@@ -1,11 +1,22 @@
 import { succeeds } from "@r_masseater/github-workflow";
-import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Record as Rec,
+  Schedule,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { goesToNpm, manifestIn } from "./manifest.ts";
 import type { Manifest } from "./manifest.ts";
 
 const WORKSPACE_PROTOCOL = "workspace:";
 const READ_CONCURRENCY = 8;
+const WAIT_INTERVAL = "30 seconds";
+const WAIT_ATTEMPTS = 120;
 
 /** @internal */
 export interface Published {
@@ -60,24 +71,37 @@ export interface Dependent {
   readonly workspaces: readonly string[];
 }
 
+const missingDependencies = Effect.fn("publish.missingDependencies")(function* missingDependencies({
+  manifest,
+  workspaces,
+}: Dependent) {
+  const wanted = workspaceDependencies(manifest);
+  const siblings = yield* Effect.forEach(
+    workspaces,
+    (directory) => manifestIn(directory).pipe(Effect.map((found) => ({ directory, ...found }))),
+    { concurrency: READ_CONCURRENCY },
+  );
+  const internal = pipe(
+    siblings,
+    Arr.filter((sibling) => Arr.contains(wanted, sibling.name) && goesToNpm(sibling)),
+  );
+  const missing = yield* Effect.filter(
+    internal,
+    (sibling) => onNpm(sibling).pipe(Effect.map((published) => !published)),
+    { concurrency: READ_CONCURRENCY },
+  );
+  yield* failWhenMissing(missing, manifest);
+});
+
 /** @internal */
-export const requirePublishedDependencies = Effect.fn("publish.dependencies")(
-  function* requirePublishedDependencies({ manifest, workspaces }: Dependent) {
-    const wanted = workspaceDependencies(manifest);
-    const siblings = yield* Effect.forEach(
-      workspaces,
-      (directory) => manifestIn(directory).pipe(Effect.map((found) => ({ directory, ...found }))),
-      { concurrency: READ_CONCURRENCY },
-    );
-    const internal = pipe(
-      siblings,
-      Arr.filter((sibling) => Arr.contains(wanted, sibling.name) && goesToNpm(sibling)),
-    );
-    const missing = yield* Effect.filter(
-      internal,
-      (sibling) => onNpm(sibling).pipe(Effect.map((published) => !published)),
-      { concurrency: READ_CONCURRENCY },
-    );
-    yield* failWhenMissing(missing, manifest);
-  },
-);
+export const requirePublishedDependencies = (
+  dependent: Dependent,
+): ReturnType<typeof missingDependencies> =>
+  missingDependencies(dependent).pipe(
+    Effect.tapError((missing) => Effect.logInfo(`waiting: ${missing.message}`)),
+    Effect.retry({
+      schedule: Schedule.spaced(WAIT_INTERVAL),
+      times: WAIT_ATTEMPTS,
+      while: Schema.is(UnpublishedDependencies),
+    }),
+  );

@@ -1,7 +1,8 @@
 import { layer } from "@effect/vitest";
-import { Array as Arr, ConfigProvider, Effect, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Clock, ConfigProvider, Effect, Option, Record as Rec, pipe } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
+import { TestClock } from "effect/testing";
 import { expect } from "vite-plus/test";
 
 import { changedRepositoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
@@ -28,6 +29,7 @@ const routes: Readonly<Record<string, readonly string[]>> = {
   "registry.npmjs.org/@r_masseater%2fok": ["1.0.0", "1.2.0"],
   "registry.npmjs.org/@r_masseater%2fzed": ["1.0.0"],
   "registry.npmjs.org/@r_masseater%2fmerged": ["0.1.0"],
+  "registry.npmjs.org/@r_masseater%2fsibling": ["1.0.0"],
 };
 
 const versionsOf = (found: readonly string[]): Readonly<Record<string, unknown>> =>
@@ -54,40 +56,63 @@ const respond = (
   );
 };
 
-const findsMissingVersions = Effect.gen(function* findsMissing() {
-  const root = yield* changedRepositoryWith(
-    {
-      "pnpm-workspace.yaml": 'packages:\n  - "libs/*"\ncatalog:\n  "@r_masseater/zed": 9.0.0\n',
-      "libs/merged/package.json": manifest("@r_masseater/merged", "0.2.0", {}),
-      "libs/bumped/package.json": manifest("@r_masseater/bumped", "1.0.0", {}),
-      "libs/user/package.json": manifest("@r_masseater/user", "1.0.0", {
-        "@r_masseater/merged": "workspace:*",
-        "@r_masseater/bumped": "workspace:*",
-        "@r_masseater/zed": "catalog:",
-        "@r_masseater/ok": "^1.0.0",
-        effect: "^4.0.0",
-      }),
-    },
-    { "libs/bumped/package.json": manifest("@r_masseater/bumped", "1.1.0", {}) },
-  );
+const PUBLISH_WINDOW_MS = 7_200_000;
+const MINUTE_MS = 60_000;
+
+const repository = changedRepositoryWith(
+  {
+    "pnpm-workspace.yaml":
+      'packages:\n  - "libs/*"\ncatalog:\n  "@r_masseater/zed": 9.0.0\n  "@r_masseater/sibling": ^2.0.0\n',
+    "libs/merged/package.json": manifest("@r_masseater/merged", "0.2.0", {}),
+    "libs/sibling/package.json": manifest("@r_masseater/sibling", "2.0.0", {}),
+    "libs/bumped/package.json": manifest("@r_masseater/bumped", "1.0.0", {}),
+    "libs/user/package.json": manifest("@r_masseater/user", "1.0.0", {
+      "@r_masseater/merged": "workspace:*",
+      "@r_masseater/bumped": "workspace:*",
+      "@r_masseater/sibling": "catalog:",
+      "@r_masseater/zed": "catalog:",
+      "@r_masseater/ok": "^1.0.0",
+      effect: "^4.0.0",
+    }),
+  },
+  { "libs/bumped/package.json": manifest("@r_masseater/bumped", "1.1.0", {}) },
+);
+
+const missingAfter = Effect.fn("missingAfter")(function* missingAfter(elapsed: number) {
+  const root = yield* repository;
+  const committed = yield* TestClock.withLive(Clock.currentTimeMillis);
+  yield* TestClock.setTime(committed + elapsed);
   const found = yield* missingVersions(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
     Effect.provideService(HttpClient.HttpClient, HttpClient.make(respond)),
   );
-  expect(
-    pipe(
-      found,
-      Arr.map(({ file, dependency }) => `${file} ${dependency}`),
-    ),
-  ).toStrictEqual([
+  return pipe(
+    found,
+    Arr.map(({ file, dependency }) => `${file} ${dependency}`),
+  );
+});
+
+const waitsForVersionsInFlight = Effect.gen(function* waitsForVersionsInFlight() {
+  const found = yield* missingAfter(MINUTE_MS);
+  expect(found).toStrictEqual(["libs/user/package.json @r_masseater/zed@9.0.0"]);
+});
+
+const reportsVersionsPublishNeverShipped = Effect.gen(function* reportsOverdue() {
+  const found = yield* missingAfter(PUBLISH_WINDOW_MS + MINUTE_MS);
+  expect(found).toStrictEqual([
     "libs/user/package.json @r_masseater/merged@0.2.0",
+    "libs/user/package.json @r_masseater/sibling@^2.0.0",
     "libs/user/package.json @r_masseater/zed@9.0.0",
   ]);
 });
 
 layer(fixtureLayer)("published dependencies", (it) => {
   it.effect(
-    "finds a dependency range that no published version satisfies",
-    () => findsMissingVersions,
+    "reports only ranges nothing in the repository will publish while siblings are in flight",
+    () => waitsForVersionsInFlight,
+  );
+  it.effect(
+    "reports sibling versions still off npm once the publish window has passed",
+    () => reportsVersionsPublishNeverShipped,
   );
 });

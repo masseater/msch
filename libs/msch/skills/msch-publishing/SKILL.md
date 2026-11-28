@@ -14,19 +14,20 @@ sources:
 
 # msch-publishing
 
-Every release is manual. Nothing publishes on a push to main, and msch reports release-please and any workflow that runs `msch-publish` from another trigger.
+A version bump on main is the only release request. A push to main runs `msch-publish dispatch main`, which starts the `publish` workflow for every workspace whose version is not on npm, not released or not tagged yet. The publish steps themselves run only from `workflow_dispatch`, and msch reports release-please and any workflow that runs `msch-publish plan`, `npm` or `release` from another trigger.
 
 ## Release a workspace
 
 1. Bump `version` in the workspace's `package.json` in a PR. When the workspace has a `Cargo.toml` or `src-tauri/Cargo.toml`, bump its version too; msch reports a mismatch.
-2. Merge the PR.
-3. Dispatch the `publish` workflow on main with the workspace directory, such as `libs/y8` or `apps/yakusu`.
+2. Merge the PR. The `release` workflow starts `publish` for the workspace.
 
-When the release adds a check or makes one stricter, run it against the latest main of masseater.dev, skills, personal-space and mirucord before dispatching, and confirm that it reports nothing that those repositories legitimately do. Count usage in a current checkout of each repository, because an old checkout hides what the newest commits added; 0.64.0 wrongly forbade `@stability` and `oxlint-disable` that way. When the release removes an allowance, grep every one of the four for the removed entry first.
+To publish one workspace by hand, dispatch the `publish` workflow on main with its directory, such as `libs/y8` or `apps/yakusu`.
 
-An AI agent dispatches the `publish` workflow itself once the version bump is on main, without asking the owner first. The owner's repositories are set up so that a release an agent starts on its own does no harm.
+When the release adds a check or makes one stricter, run it against the latest main of masseater.dev, skills, personal-space and mirucord before merging, and confirm that it reports nothing that those repositories legitimately do. Count usage in a current checkout of each repository, because an old checkout hides what the newest commits added; 0.64.0 wrongly forbade `@stability` and `oxlint-disable` that way. When the release removes an allowance, grep every one of the four for the removed entry first.
 
-A version that is already on npm or already has a GitHub Release with assets is skipped, so dispatching twice is safe. A version that is published but has no tag, including an older version, gets its tag on the next dispatch, on the commit its npm provenance names. The tag is created with a GitHub token from the credential broker when the broker grants one, because the workflow token cannot tag a commit that changes `.github/workflows`. A package whose `workspace:` dependencies are not on npm at their current versions is refused; publish those first.
+An AI agent merges a version bump without asking the owner first. The owner's repositories are set up so that a release an agent starts on its own does no harm.
+
+A version that is already on npm or already has a GitHub Release with assets is skipped, so dispatching twice is safe. A version that is published but has no tag, including an older version, gets its tag on the next dispatch, on the commit its npm provenance names. The tag is created with a GitHub token from the credential broker when the broker grants one, because the workflow token cannot tag a commit that changes `.github/workflows`. A package whose `workspace:` dependencies are not on npm at their current versions waits up to an hour for them, because their own publish runs start from the same push, and is refused after that.
 
 In the repository every dependency is an exact version, as the `version-range` check requires. When packing, msch-publish widens each exact version in `dependencies` and `peerDependencies` to a `^` range, so users of the package can share one copy with their other dependencies. `optionalDependencies`, which hold the per-target native packages, stay exact.
 

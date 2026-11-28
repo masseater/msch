@@ -4,6 +4,7 @@ import { Effect, Schema, Stdio } from "effect";
 import { runCli } from "#/app/runtime.ts";
 import {
   checkCompat,
+  dispatchPending,
   planOf,
   publishRelease,
   publishToNpm,
@@ -12,7 +13,7 @@ import {
 } from "#/features/publish-workspace/index.ts";
 
 const Arguments = Schema.Tuple([
-  Schema.Literals(["plan", "npm", "release", "compat", "compat-plan"]),
+  Schema.Literals(["dispatch", "plan", "npm", "release", "compat", "compat-plan"]),
   Schema.String,
 ]);
 
@@ -23,9 +24,11 @@ class UsageError extends taggedError<UsageError, { readonly brand: unique symbol
   { message: Schema.String },
 ) {}
 
-const USAGE = "usage: msch-publish <plan|npm|release|compat|compat-plan> <workspace directory>";
+const USAGE =
+  "usage: msch-publish <plan|npm|release|compat|compat-plan> <workspace directory> | msch-publish dispatch <ref>";
 
 const steps = {
+  dispatch: dispatchPending,
   plan: Effect.fn("plan")(function* plan(directory: string) {
     return yield* planOf(directory).pipe(Effect.flatMap(writePlan));
   }),

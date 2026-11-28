@@ -27,6 +27,7 @@ export const nodeServicesLayer = Layer.provideMerge(
 );
 
 const MISSING_SIZE = 0;
+const MILLISECONDS = 1000;
 const GENERATED_PATHSPEC = ":(attr:linguist-generated)";
 const OWNED_PATHSPECS = [":(exclude,attr:linguist-vendored)", ":(exclude,attr:linguist-generated)"];
 export const NODE_MODULES = "node_modules";
@@ -60,6 +61,7 @@ export class RepositoryFiles extends Context.Service<
       revision: string,
       name: string,
     ) => Effect.Effect<Option.Option<string>>;
+    readonly committedAt: (root: string, name: string) => Effect.Effect<Option.Option<number>>;
     readonly matchingFiles: (
       root: string,
       pathspecs: readonly string[],
@@ -173,6 +175,7 @@ const gitOperations = (
 ): Pick<
   RepositoryFiles["Service"],
   | "changedFiles"
+  | "committedAt"
   | "ignoredFiles"
   | "ignoredPaths"
   | "linkedFiles"
@@ -196,6 +199,12 @@ const gitOperations = (
     changedFiles: (root, revision) =>
       gitPaths(root, ["diff", "--name-only", "--no-renames", "-z", revision], "\0"),
     readAtRevision: (root, revision, name) => gitText(root, ["show", `${revision}:${name}`]),
+    committedAt: (root, name) =>
+      gitText(root, ["log", "-1", "--format=%ct", "HEAD", "--", name]).pipe(
+        Effect.map(Option.map(Str.trim)),
+        Effect.map(Option.filter(Str.isNonEmpty)),
+        Effect.map(Option.map((seconds) => Number(seconds) * MILLISECONDS)),
+      ),
     matchingFiles: (root, pathspecs) => files(root, [...LISTED_ARGS, "--", ...pathspecs]),
     trackedFiles: (root, pathspecs) => files(root, [...TRACKED_ARGS, "--", ...pathspecs]),
     ignoredFiles: (root, pathspecs) => files(root, [...IGNORED_ARGS, "--", ...pathspecs]),

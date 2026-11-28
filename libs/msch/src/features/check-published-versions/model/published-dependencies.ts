@@ -23,7 +23,8 @@ import { workspaceManifest } from "#/entities/workspace/index.ts";
 import { baseName } from "#/shared/lib/base-revision.ts";
 import { publicLookup, sent } from "#/shared/lib/lookup.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+
+import { overdue } from "./overdue.ts";
 
 const REGISTRY = "https://registry.npmjs.org/";
 const ABBREVIATED = "application/vnd.npm.install-v1+json";
@@ -164,8 +165,13 @@ const siblingWanted =
       Option.toArray,
     );
 
+interface Sources {
+  readonly siblings: HashMap.HashMap<string, Package>;
+  readonly catalog: HashMap.HashMap<string, string>;
+}
+
 const registryWanted =
-  (catalog: HashMap.HashMap<string, string>, owner: Package) =>
+  ({ siblings, catalog }: Sources, owner: Package) =>
   (specified: Specified): readonly Wanted[] =>
     pipe(
       Option.liftPredicate(specified, ({ name }) => OWN_SCOPE.test(name)),
@@ -174,47 +180,26 @@ const registryWanted =
         owner,
         name: specified.name,
         range,
-        sibling: Option.none(),
+        sibling: pipe(
+          HashMap.get(siblings, specified.name),
+          Option.filter(({ version }) => semver.satisfies(version, range)),
+        ),
       })),
       Option.toArray,
     );
 
 const wantedBy =
-  (siblings: HashMap.HashMap<string, Package>, catalog: HashMap.HashMap<string, string>) =>
+  (sources: Sources) =>
   (owner: Package): readonly Wanted[] =>
     pipe(
       owner.specified,
       Arr.flatMap((specified) => {
         if (Str.startsWith(WORKSPACE_PROTOCOL)(specified.specifier)) {
-          return siblingWanted(siblings, owner)(specified);
+          return siblingWanted(sources.siblings, owner)(specified);
         }
-        return registryWanted(catalog, owner)(specified);
+        return registryWanted(sources, owner)(specified);
       }),
     );
-
-const versionAtTip = (
-  root: string,
-  tip: string,
-  { file }: Package,
-): Effect.Effect<Option.Option<string>, never, RepositoryFiles> =>
-  RepositoryFiles.pipe(
-    Effect.flatMap((files) => files.readAtRevision(root, tip, file)),
-    Effect.map((before) =>
-      pipe(
-        before,
-        Option.flatMap(decodeManifest),
-        Option.flatMap((fields) => stringOf(fields["version"])),
-      ),
-    ),
-  );
-
-const notBumpedHere =
-  (root: string, tip: string) =>
-  ({ sibling }: Wanted): Effect.Effect<boolean, never, RepositoryFiles> =>
-    Option.match(sibling, {
-      onNone: () => Effect.succeed(true),
-      onSome: (found) => Effect.map(versionAtTip(root, tip, found), Option.contains(found.version)),
-    });
 
 const lookupsOf = (
   wanted: readonly Wanted[],
@@ -236,9 +221,16 @@ const lookupsOf = (
     Effect.map(HashMap.fromIterable),
   );
 
+const reasonOf = (sibling: Option.Option<Package>): string =>
+  Option.match(sibling, {
+    onNone: () => "is not on npm. Publish it first, or lower the range to a version that is.",
+    onSome: ({ file }) =>
+      `is still not on npm two hours after ${file} reached main. Read the failed publish run for it.`,
+  });
+
 const missingIn =
   (known: HashMap.HashMap<string, Option.Option<readonly string[]>>) =>
-  ({ owner, name, range }: Wanted): readonly MissingVersion[] =>
+  ({ owner, name, range, sibling }: Wanted): readonly MissingVersion[] =>
     pipe(
       HashMap.get(known, name),
       Option.flatten,
@@ -247,7 +239,7 @@ const missingIn =
         file: owner.file,
         line: lineOf(owner.text, name),
         dependency: `${name}@${range}`,
-        reason: "is not on npm. Publish it first, or lower the range to a version that is.",
+        reason: reasonOf(sibling),
       })),
       Option.toArray,
     );
@@ -266,7 +258,7 @@ const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
   );
   const settings = yield* workspaceManifest(root);
   const catalog = catalogRanges(pipe(settings, Option.map(fieldsOf)));
-  return pipe(packages, Arr.flatMap(wantedBy(siblings, catalog)));
+  return pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog })));
 });
 
 /** @internal */
@@ -275,17 +267,9 @@ export const missingVersions = Effect.fn("missingVersions")(function* missingVer
 ) {
   const tip = yield* baseName;
   const wanted = yield* wantedIn(root);
-  const keep = notBumpedHere(root, tip);
-  const kept = yield* Effect.forEach(
-    wanted,
-    (found) => Effect.map(keep(found), (unbumped) => ({ found, unbumped })),
-    { concurrency: READ_CONCURRENCY },
-  );
-  const unchanged = pipe(
-    kept,
-    Arr.filter(({ unbumped }) => unbumped),
-    Arr.map(({ found }) => found),
-  );
-  const known = yield* lookupsOf(unchanged);
-  return pipe(unchanged, Arr.flatMap(missingIn(known)));
+  const due = yield* Effect.filter(wanted, ({ sibling }) => overdue({ root, tip, sibling }), {
+    concurrency: READ_CONCURRENCY,
+  });
+  const known = yield* lookupsOf(due);
+  return pipe(due, Arr.flatMap(missingIn(known)));
 });
