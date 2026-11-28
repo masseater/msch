@@ -1,0 +1,62 @@
+import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
+import { layer } from "@effect/vitest";
+import { Array as Arr, ConfigProvider, Effect, Layer, String as Str, pipe } from "effect";
+import { expect } from "vite-plus/test";
+
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { changedRepositoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
+
+import { checkMigrationOrder } from "./migration-order.ts";
+
+const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
+
+const migration = (directory: string, folder: string): Record<string, string> => ({
+  [`${directory}/${folder}/snapshot.json`]: `{ "id": "${folder}" }\n`,
+  [`${directory}/${folder}/migration.sql`]: "SELECT 1;\n",
+});
+
+const MERGED_FIRST = "apps/merged-first/drizzle";
+const STALE = "apps/stale/drizzle";
+const FRESH = "apps/fresh/drizzle";
+
+const reportsNewMigrationsBeforeAppliedOnes = Effect.gen(
+  function* reportsNewMigrationsBeforeAppliedOnes() {
+    const root = yield* changedRepositoryWith(
+      {
+        ...migration(MERGED_FIRST, "20261001000000_first"),
+        ...migration(MERGED_FIRST, "20261003000000_applied"),
+        ...migration(STALE, "20261001000000_first"),
+        ...migration(STALE, "20261003000000_on_base"),
+      },
+      {
+        ...migration(MERGED_FIRST, "20261002000000_late"),
+        ...migration(MERGED_FIRST, "20261004000000_after"),
+        ...migration(STALE, "20261002000000_late"),
+        ...migration(FRESH, "20261001000000_first"),
+      },
+    );
+    const files = yield* RepositoryFiles;
+    yield* files.removeFile(files.join(root, STALE, "20261003000000_on_base", "snapshot.json"));
+    yield* files.removeFile(files.join(root, STALE, "20261003000000_on_base", "migration.sql"));
+    const problems = yield* checkMigrationOrder(root).pipe(
+      Effect.provideService(ConfigProvider.ConfigProvider, withBase),
+    );
+    expect(
+      pipe(
+        problems,
+        Arr.map(({ file, rule }) => `${rule} ${files.relative(root, file)}`),
+        (reported) => Arr.sort(reported, Str.Order),
+      ),
+    ).toStrictEqual([
+      `migration-order ${MERGED_FIRST}/20261002000000_late/snapshot.json`,
+      `migration-order ${STALE}/20261002000000_late/snapshot.json`,
+    ]);
+  },
+);
+
+layer(Layer.merge(fixtureLayer, nodeServicesLayer))("migration order", (it) => {
+  it.effect(
+    "reports a new migration that sorts before one the base already has",
+    () => reportsNewMigrationsBeforeAppliedOnes,
+  );
+});
