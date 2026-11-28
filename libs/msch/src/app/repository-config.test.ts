@@ -106,6 +106,15 @@ describe("repositoryConfig check", () => {
   });
 });
 
+describe("repositoryConfig daily", () => {
+  it("looks references up with the broker-granted GitHub token when the workflow has one", () => {
+    expect(config).toHaveProperty(
+      ["run", "tasks", "daily", "command"],
+      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-refs`),
+    );
+  });
+});
+
 describe("repositoryConfig dependency allowances", () => {
   it("allows a banned package only in the manifest field its reason names", () => {
     const allowance = { workspaces: ["apps/web"], dependencies: ["x"] };
