@@ -1,13 +1,13 @@
 import { Option, Record as Rec, pipe } from "effect";
 import { describe, expect, test } from "vite-plus/test";
 
-import { CRASH } from "./compat.ts";
+import { CRASH, LOAD_FAILURE } from "./compat.ts";
 
 const LITERAL = /^\/(?<source>.+)\/(?<flags>[a-z]*)$/su;
 
-const crashed = (stderr: string): boolean => {
+const matches = (literal: string, stderr: string): boolean => {
   const groups = pipe(
-    Option.fromNullishOr(LITERAL.exec(CRASH)),
+    Option.fromNullishOr(LITERAL.exec(literal)),
     Option.flatMapNullishOr((match) => match.groups),
   );
   const part = (name: string): string =>
@@ -19,6 +19,13 @@ const crashed = (stderr: string): boolean => {
   const [source, flags] = [part("source"), part("flags")];
   return new RegExp(source, flags).test(stderr);
 };
+
+const crashed = (stderr: string): boolean => matches(CRASH, stderr);
+
+const unloaded = (stderr: string): boolean => matches(LOAD_FAILURE, stderr);
+
+const OUTSIDE_RUNNER =
+  "Error: Vitest failed to access its internal state.\n    at getWorkerState (file:///node_modules/vitest/dist/utils.js:8:26)\n";
 
 describe("the crash pattern that compat runs bins against", () => {
   test("is one regular expression literal", () => {
@@ -35,5 +42,19 @@ describe("the crash pattern that compat runs bins against", () => {
 
   test("lets a one-line usage error pass", () => {
     expect(crashed("tool: usage: tool <file>\n")).toBe(false);
+  });
+});
+
+describe("the load failure pattern that compat runs imports against", () => {
+  test("is one regular expression literal", () => {
+    expect(LOAD_FAILURE).toMatch(LITERAL);
+  });
+
+  test("finds a module that does not load", () => {
+    expect(unloaded("Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'x'")).toBe(true);
+  });
+
+  test("lets an entry that only runs inside a test runner pass", () => {
+    expect(unloaded(OUTSIDE_RUNNER)).toBe(false);
   });
 });

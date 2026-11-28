@@ -27,14 +27,20 @@ import type { Tarballs } from "./compat-workspace.ts";
 const MANIFEST_FILE = "package.json";
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
 
+const NOT_LOADED = String.raw`ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError`;
+
 /** @internal */
-export const CRASH = String.raw`/ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError|\n\s+at\s.+:\d+:\d+/u`;
+export const LOAD_FAILURE = `/${NOT_LOADED}/u`;
+
+/** @internal */
+export const CRASH = String.raw`/${NOT_LOADED}|\n\s+at\s.+:\d+:\d+/u`;
 
 const BIN_ARGUMENTS: readonly (readonly string[])[] = [["--help"], ["--compat-unknown-flag"]];
 
 const IMPORT_ONLY = "await import(process.argv[1])";
 
-const SPAWN_CHECKED = `import { spawnSync } from "node:child_process"; const { stderr } = spawnSync(process.execPath, process.argv.slice(1), { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"], timeout: 60000 }); if (${CRASH}.test(stderr)) { process.stderr.write(stderr); process.exit(1); }`;
+const spawnChecked = (failure: string): string =>
+  `import { spawnSync } from "node:child_process"; const { stderr } = spawnSync(process.execPath, process.argv.slice(1), { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"], timeout: 60000 }); if (${failure}.test(stderr)) { process.stderr.write(stderr); process.exit(1); }`;
 
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 const ConsumerJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
@@ -133,13 +139,19 @@ const installedConsumer = Effect.fn("compat.consumer")(function* installedConsum
 interface Started {
   readonly runtime: string;
   readonly consumer: string;
+  readonly failure: string;
   readonly args: readonly string[];
 }
 
-const loadsCleanly = ({ runtime, consumer, args }: Started): ReturnType<typeof mustSucceed> =>
+const loadsCleanly = ({
+  runtime,
+  consumer,
+  failure,
+  args,
+}: Started): ReturnType<typeof mustSucceed> =>
   mustSucceed({
     command: runtime,
-    args: ["--input-type=module", "-e", SPAWN_CHECKED, "--", ...args],
+    args: ["--input-type=module", "-e", spawnChecked(failure), "--", ...args],
     cwd: consumer,
   });
 
@@ -176,10 +188,11 @@ const smoke = Effect.fn("compat.smoke")(function* smoke({
   );
   yield* Effect.forEach(
     importsOf(manifest, compat),
-    (specifier) => loadsCleanly({ runtime, consumer, args: [...importer, specifier] }),
+    (specifier) =>
+      loadsCleanly({ runtime, consumer, failure: LOAD_FAILURE, args: [...importer, specifier] }),
     { concurrency: 1, discard: true },
   );
-  yield* Effect.forEach(runs, (args) => loadsCleanly({ runtime, consumer, args }), {
+  yield* Effect.forEach(runs, (args) => loadsCleanly({ runtime, consumer, failure: CRASH, args }), {
     concurrency: 1,
     discard: true,
   });
