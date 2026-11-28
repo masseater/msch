@@ -1,19 +1,9 @@
-import { fileURLToPath } from "node:url";
+import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { findPackageJson } from "@r_masseater/kestrion/node";
+import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Order,
-  Predicate,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
-
-import { MANIFEST_FILE, readManifest } from "#/entities/package/index.ts";
-import type { Manifest } from "#/entities/package/index.ts";
+import { readManifest } from "#/entities/package/index.ts";
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -35,68 +25,42 @@ const SEPARATOR = "/";
 
 const BY_LENGTH = Order.mapInput(Order.Number, (text: string) => text.length);
 
-const BinMap = Schema.Record(Schema.String, Schema.String);
-const BinField = Schema.Struct({
-  bin: Schema.optional(Schema.Union([Schema.String, BinMap])),
-});
-const decodeBinField = Schema.decodeUnknownOption(Schema.fromJsonString(BinField));
-
 const escaped = (text: string): string =>
   Str.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)(text);
 
-const declaredNames = (manifest: Manifest): readonly string[] =>
-  pipe(
-    [manifest.dependencies, manifest.devDependencies, manifest.peerDependencies],
-    Arr.flatMap((field) => Rec.keys(field ?? {})),
-  );
+const declaredNames = (manifest: PackageJson): readonly string[] =>
+  namesIn(manifest, ["dependencies", "devDependencies", "peerDependencies"]);
 
-const binsIn = (name: string, text: string): readonly string[] =>
-  pipe(
-    decodeBinField(text),
-    Option.flatMap(({ bin }) => Option.fromUndefinedOr(bin)),
+const installedManifest = Effect.fn("installedManifest")(function* installedManifest(name: string) {
+  const files = yield* RepositoryFiles;
+  return yield* pipe(
+    findPackageJson(name, import.meta.url),
     Option.match({
-      onNone: (): readonly string[] => [],
-      onSome: (bin) => {
-        if (Predicate.isString(bin)) {
-          return [pipe(name, Str.split(SEPARATOR), Arr.lastNonEmpty)];
-        }
-        return Rec.keys(bin);
-      },
+      onNone: () => Effect.succeed(Option.none<PackageJson>()),
+      onSome: (file) => readManifest(files.dirname(file)),
     }),
   );
-
-const manifestOf = Option.liftThrowable((name: string): string =>
-  fileURLToPath(import.meta.resolve(`${name}/${MANIFEST_FILE}`)),
-);
+});
 
 const installedPackage = Effect.fn("installedPackage")(function* installedPackage(name: string) {
-  const files = yield* RepositoryFiles;
-  const text = yield* pipe(
-    manifestOf(name),
-    Option.match({
-      onNone: () => Effect.succeed(Option.none<string>()),
-      onSome: (file) => files.readFile(file),
-    }),
-  );
+  const manifest = yield* installedManifest(name);
   return {
     name,
     bins: pipe(
-      text,
-      Option.map((source) => binsIn(name, source)),
+      manifest,
+      Option.map((found) =>
+        pipe(
+          binEntriesOf({ ...found, name }),
+          Arr.map(([command]) => command),
+        ),
+      ),
       Option.getOrElse((): readonly string[] => []),
     ),
   };
 });
 
 const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
-  const files = yield* RepositoryFiles;
-  const manifest = yield* pipe(
-    manifestOf(MSCH),
-    Option.match({
-      onNone: () => Effect.succeed(Option.none<Manifest>()),
-      onSome: (file) => readManifest(files.dirname(file)),
-    }),
-  );
+  const manifest = yield* installedManifest(MSCH);
   const names = pipe(
     manifest,
     Option.flatMap(({ dependencies }) => Option.fromUndefinedOr(dependencies)),
@@ -148,7 +112,9 @@ const ownerOf =
     );
 
 const isScannedSource = (entry: Listed): boolean =>
-  isScannedText(entry) && !Str.endsWith(MANIFEST_FILE)(entry.name) && entry.name !== WORKSPACE_FILE;
+  isScannedText(entry) &&
+  !Str.endsWith(PACKAGE_JSON_FILE)(entry.name) &&
+  entry.name !== WORKSPACE_FILE;
 
 const consumersIn = Effect.fn("consumersIn")(function* consumersIn(
   root: string,
@@ -175,7 +141,7 @@ const manifestUses = Effect.fn("manifestUses")(function* manifestUses(
   directory: string,
 ) {
   const files = yield* RepositoryFiles;
-  const file = files.join(root, directory, MANIFEST_FILE);
+  const file = files.join(root, directory, PACKAGE_JSON_FILE);
   const text = yield* files.readFile(file);
   const manifest = yield* readManifest(files.join(root, directory));
   return pipe(

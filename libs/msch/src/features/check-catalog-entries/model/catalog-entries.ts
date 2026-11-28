@@ -1,8 +1,12 @@
+import { DEPENDENCY_SECTIONS } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { lockedPackageIds } from "@r_masseater/kestrion/pnpm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-import { decodeManifest, fieldsOf, namedCatalogsOf } from "#/entities/package/index.ts";
+import { fieldsOf, namedCatalogsOf } from "#/entities/package/index.ts";
 import type { Fields } from "#/entities/package/index.ts";
-import { lockedPackages, workspaceManifest } from "#/entities/workspace/index.ts";
+import { workspaceManifest } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -66,9 +70,15 @@ const referenceOf = ([name, specifier]: readonly [string, unknown]): readonly st
     Option.toArray,
   );
 
-const referencesIn = (manifest: Fields): readonly string[] =>
+const referencesIn = (manifest: PackageJson): readonly string[] =>
   pipe(
-    Rec.values(manifest),
+    [
+      ...pipe(
+        DEPENDENCY_SECTIONS,
+        Arr.map((section) => manifest[section]),
+      ),
+      manifest.overrides,
+    ],
     Arr.flatMap((section) => pipe(fieldsOf(section), Rec.toEntries, Arr.flatMap(referenceOf))),
   );
 
@@ -117,7 +127,7 @@ const resolvedIn =
     );
 
 const lockedKeys = (root: string): Effect.Effect<Option.Option<readonly string[]>> =>
-  lockedPackages(root).pipe(Effect.orElseSucceed(() => Option.none()));
+  lockedPackageIds(root).pipe(Effect.orElseSucceed(() => Option.none()));
 
 const usedReferences = Effect.fn("usedReferences")(function* usedReferences(
   root: string,
@@ -135,7 +145,7 @@ const usedReferences = Effect.fn("usedReferences")(function* usedReferences(
   );
   const fromManifests = pipe(
     Arr.getSomes(manifests),
-    Arr.flatMap((text) => Option.toArray(decodeManifest(text))),
+    Arr.flatMap((text) => Option.toArray(decodePackageJson(text))),
     Arr.flatMap(referencesIn),
   );
   const fromOverrides = pipe(

@@ -1,6 +1,7 @@
+import type { PackageJson } from "@r_masseater/kestrion";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
-import type { PublishedFile, PublishedManifest } from "#/entities/package/index.ts";
+import type { PublishedFile } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
@@ -32,7 +33,7 @@ const homepageOf = (url: string, directory: string): string =>
   `${repositoryUrlOf(url)}/tree/${BRANCH}/${directory}#readme`;
 
 const repositoryMessages =
-  (manifest: PublishedManifest, directory: string) =>
+  (manifest: PackageJson, directory: string) =>
   (repository: typeof RepositoryObject.Type): readonly string[] => {
     const expected = homepageOf(repository.url, directory);
     const wrongDirectory = directoryWrong(directory);
@@ -43,7 +44,7 @@ const repositoryMessages =
     ]);
   };
 
-const messagesOf = (manifest: PublishedManifest, directory: string): readonly string[] =>
+const messagesOf = (manifest: PackageJson, directory: string): readonly string[] =>
   pipe(
     decodeRepository(manifest.repository),
     Option.match({

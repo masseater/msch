@@ -1,14 +1,15 @@
 import { writeOutputs } from "@r_masseater/github-workflow";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Effect, Schema } from "effect";
 
-import { compatCasesOf, compatManifestIn } from "./compat-manifest.ts";
+import { compatCasesOf } from "./compat-manifest.ts";
 import { goesToNpm } from "./manifest.ts";
 import { graphTasks, workspacesOf } from "./plan.ts";
 
 const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 const isChecked = Effect.fn("compat.isChecked")(function* isChecked(directory: string) {
-  const manifest = yield* compatManifestIn(directory);
+  const manifest = yield* readVersionedPackageJson(directory);
   return goesToNpm(manifest) && !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });
 

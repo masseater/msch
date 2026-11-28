@@ -1,6 +1,6 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import { workspaceProjects } from "#/entities/workspace/index.ts";
 import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
@@ -109,7 +109,7 @@ const described = (
 
 const ownerIn = Effect.fn("ownerIn")(function* ownerIn(root: string) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(root, PACKAGE_JSON_FILE));
   return pipe(
     text,
     Option.flatMap(decodeRoot),
@@ -163,8 +163,8 @@ export const checkPluginMarketplace = Effect.fn("checkPluginMarketplace")(
     if (Option.isNone(header)) {
       return [
         problem(
-          files.join(root, MANIFEST_FILE),
-          `Workspaces ship Claude Code plugins, so ${MARKETPLACE_FILE} lists them. Add "author" to the root ${MANIFEST_FILE}; it becomes the marketplace owner.`,
+          files.join(root, PACKAGE_JSON_FILE),
+          `Workspaces ship Claude Code plugins, so ${MARKETPLACE_FILE} lists them. Add "author" to the root ${PACKAGE_JSON_FILE}; it becomes the marketplace owner.`,
         ),
       ];
     }

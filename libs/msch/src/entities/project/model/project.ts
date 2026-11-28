@@ -1,7 +1,7 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import {
-  MANIFEST_FILE,
   dependencyEntries,
   readManifest,
   workspaceDependencies,
@@ -72,7 +72,7 @@ const nearestPackageDirectory = (
 ): Effect.Effect<string, never, RepositoryFiles> =>
   Effect.gen(function* nearestPackage() {
     const files = yield* RepositoryFiles;
-    const hasManifest = yield* files.exists(files.join(directory, MANIFEST_FILE));
+    const hasManifest = yield* files.exists(files.join(directory, PACKAGE_JSON_FILE));
     const parent = files.dirname(directory);
     if (hasManifest || directory === root || parent === directory) {
       return directory;

@@ -1,7 +1,8 @@
 import { isInside } from "@masseater.dev/path-kit";
-import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import {
   cratesIn,
   deployEntries,
@@ -26,15 +27,6 @@ const FIRST = 1;
 const READ_CONCURRENCY = 8;
 const LIBRARY_KINDS: readonly string[] = ["lib", "rlib", "proc-macro"];
 const PROGRAM_KINDS: readonly string[] = ["bin", "cdylib", "staticlib", "dylib"];
-
-const Manifest = Schema.Struct({
-  name: Schema.optional(Schema.String),
-  private: Schema.optional(Schema.Boolean),
-  exports: Schema.optional(Schema.Unknown),
-  main: Schema.optional(Schema.Unknown),
-  bin: Schema.optional(Schema.Unknown),
-});
-const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 interface Member {
   readonly directory: string;
@@ -135,10 +127,10 @@ interface MemberRequest {
 const memberOf = Effect.fn("memberOf")(function* memberOf(request: MemberRequest) {
   const { root, directory, crateLibraries, deployed } = request;
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
   return pipe(
     text,
-    Option.flatMap(decodeManifest),
+    Option.flatMap(decodePackageJson),
     Option.map((manifest): Member => ({
       directory,
       name: Option.fromUndefinedOr(manifest.name),
@@ -207,7 +199,7 @@ export const checkUnusedWorkspaces = Effect.fn("checkUnusedWorkspaces")(
       Arr.filter(({ library, entry }) => library && !entry),
       Arr.filter((member) => !isDependedOn(links)(member)),
       Arr.map(({ directory }): Problem => ({
-        file: files.join(root, directory, MANIFEST_FILE),
+        file: files.join(root, directory, PACKAGE_JSON_FILE),
         line: FIRST,
         column: FIRST,
         rule: RULE,

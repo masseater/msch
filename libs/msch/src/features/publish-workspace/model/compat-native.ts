@@ -1,8 +1,8 @@
 import { arch, platform } from "node:os";
 
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import type { CompatManifest } from "./compat-manifest.ts";
 import { writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
@@ -10,14 +10,14 @@ type Entry = readonly [string, string];
 
 interface Built {
   readonly directory: string;
-  readonly manifest: CompatManifest;
+  readonly manifest: VersionedPackageJson;
   readonly binary: string;
   readonly target: string;
 }
 
 const HOST_PREFIX = `${platform()}-${arch()}-`;
 
-const builtOf = (directory: string, manifest: CompatManifest): Option.Option<Built> =>
+const builtOf = (directory: string, manifest: VersionedPackageJson): Option.Option<Built> =>
   pipe(
     Option.fromUndefinedOr(manifest.native),
     Option.flatMap(({ binary, targets }) =>
@@ -49,7 +49,7 @@ const packedNative = Effect.fn("compat.packedNative")(function* packedNative({
 /** @internal */
 export const nativeTarballs = Effect.fn("compat.native")(function* nativeTarballs(
   directory: string,
-  manifest: CompatManifest,
+  manifest: VersionedPackageJson,
 ) {
   const none: readonly Entry[] = [];
   return yield* pipe(

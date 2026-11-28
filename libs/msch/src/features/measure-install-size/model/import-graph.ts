@@ -1,3 +1,5 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -10,7 +12,6 @@ import {
   pipe,
 } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import {
   SyntaxKind,
   isExportDeclaration,
@@ -26,11 +27,7 @@ const SUBPATH_IMPORT = "#";
 const WILDCARD = "*";
 const SOURCE_SUFFIXES = ["", ".ts", ".tsx", "/index.ts"] as const;
 
-const ImportsField = Schema.Struct({
-  imports: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-});
-
-const decodeImports = Schema.decodeOption(Schema.fromJsonString(ImportsField));
+const isImportMap = Schema.is(Schema.Record(Schema.String, Schema.String));
 
 interface Graph {
   readonly api: API;
@@ -185,11 +182,11 @@ export const packagesByEntry = Effect.fn("packagesByEntry")(function* packagesBy
   entries: readonly string[],
 ) {
   const files = yield* RepositoryFiles;
-  const manifest = yield* files.readFile(files.join(directory, MANIFEST_FILE));
+  const manifest = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   const imports = pipe(
     manifest,
-    Option.flatMap(decodeImports),
-    Option.flatMap((field) => Option.fromUndefinedOr(field.imports)),
+    Option.flatMap(decodePackageJson),
+    Option.flatMap((found) => Option.liftPredicate(found.imports, isImportMap)),
     Option.getOrElse((): Readonly<Record<string, string>> => ({})),
   );
   const graph: Graph = { api, directory, imports };

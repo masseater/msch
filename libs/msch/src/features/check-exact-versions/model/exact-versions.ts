@@ -1,9 +1,9 @@
 import { groupOf } from "@masseater.dev/lint-host/collections";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import semver from "semver";
 
 import {
-  MANIFEST_FILE,
   manifestSpecifiers,
   fieldsOf,
   manifestPattern,
@@ -86,7 +86,10 @@ export const checkExactVersions = Effect.fn("checkExactVersions")(function* chec
   root: string,
 ) {
   const files = yield* RepositoryFiles;
-  const manifests = yield* files.matchingFiles(root, [`:(glob)**/${MANIFEST_FILE}`, ...EXCLUDED]);
+  const manifests = yield* files.matchingFiles(root, [
+    `:(glob)**/${PACKAGE_JSON_FILE}`,
+    ...EXCLUDED,
+  ]);
   const listed = pipe(
     manifests,
     Arr.map((name): Listed => ({ name, file: files.join(root, name) })),

@@ -1,13 +1,13 @@
-import { findWorkspaceProjectsNoCheck } from "@pnpm/workspace.projects-reader";
-import type { Project } from "@pnpm/workspace.projects-reader";
-import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { findWorkspaceProjects } from "@r_masseater/kestrion/pnpm";
+import type { Project } from "@r_masseater/kestrion/pnpm";
+import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { workspaceManifest } from "./workspace-manifest.ts";
-import { WorkspaceUnreadable } from "./workspace-unreadable.ts";
 
-const MANIFEST_FILE = "package.json";
 const ROOT_DIRECTORY = "";
 
 export interface WorkspaceProject {
@@ -25,10 +25,7 @@ const projectsMatching = (
   root: string,
   patterns: readonly string[],
 ): Effect.Effect<readonly Project[]> =>
-  Effect.tryPromise({
-    try: () => findWorkspaceProjectsNoCheck(root, { patterns: [...patterns] }),
-    catch: (cause) => WorkspaceUnreadable.make({ root, reason: String(cause) }),
-  }).pipe(Effect.orElseSucceed((): readonly Project[] => []));
+  findWorkspaceProjects(root, patterns).pipe(Effect.orElseSucceed((): readonly Project[] => []));
 
 const workspacePatterns = Effect.fn("workspacePatterns")(function* workspacePatterns(root: string) {
   const manifest = yield* workspaceManifest(root);
@@ -75,26 +72,16 @@ export const workspaceDirectories = Effect.fn("workspaceDirectories")(
   },
 );
 
-const Strings = Schema.Array(Schema.String);
-const RootManifest = Schema.fromJsonString(
-  Schema.Struct({
-    name: Schema.String,
-    description: Schema.optional(Schema.String),
-    private: Schema.optional(Schema.Boolean),
-    keywords: Schema.optional(Strings),
-    files: Schema.optional(Strings),
-  }),
-);
-
 const rootProject = Effect.fn("rootProject")(function* rootProject(root: string) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(root, PACKAGE_JSON_FILE));
   return pipe(
     text,
-    Option.flatMap(Schema.decodeOption(RootManifest)),
+    Option.flatMap(decodePackageJson),
+    Option.filter((own) => Predicate.isNotUndefined(own.name)),
     Option.map((own): WorkspaceProject => ({
       directory: ROOT_DIRECTORY,
-      packageName: Option.some(own.name),
+      packageName: Option.fromUndefinedOr(own.name),
       description: Option.filter(Option.fromUndefinedOr(own.description), Str.isNonEmpty),
       published: own.private !== true,
       keywords: own.keywords ?? [],

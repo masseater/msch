@@ -1,25 +1,14 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import {
-  MANIFEST_FILE,
-  isBinEntry,
-  packedWorkspaces,
-  publicEntriesOf,
-} from "#/entities/package/index.ts";
+import { isBinEntry, packedWorkspaces, publicEntriesOf } from "#/entities/package/index.ts";
 import type { PackedWorkspace, PublicEntry } from "#/entities/package/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import type { BundleFailed, BundleScope } from "./consumer-bundle.ts";
-import {
-  declaredBy,
-  manifestOf,
-  optionalPeersOf,
-  runtimeDependenciesOf,
-  stackPackagesOf,
-} from "./manifest.ts";
-import type { Declared, Manifest } from "./manifest.ts";
+import { bundleScopeOf, declaredBy, locatedManifest } from "./manifest.ts";
+import type { Declared, LocatedManifest } from "./manifest.ts";
 import { optionalPeerProblems, requiredPeerProblems } from "./optional-peers.ts";
 import type { Located } from "./optional-peers.ts";
 import { excessOf, sideEffectProblems } from "./side-effects.ts";
@@ -35,7 +24,7 @@ interface Package {
   readonly root: string;
   readonly workspace: PackedWorkspace;
   readonly located: Located;
-  readonly manifest: typeof Manifest.Type;
+  readonly manifest: LocatedManifest["manifest"];
 }
 
 interface Shape {
@@ -54,7 +43,7 @@ const shapeOf = Effect.fn("shapeOf")(function* shapeOf({ workspace, manifest }: 
     ),
   );
   return {
-    scope: { declared: runtimeDependenciesOf(manifest), bundled: workspace.alwaysBundle },
+    scope: bundleScopeOf({ manifest, workspace }),
     declared: declaredBy({ declared: manifest.sideEffects, locator: { workspace, join } }),
     entries,
   } satisfies Shape;
@@ -102,13 +91,8 @@ const analyse = Effect.fn("analyse")(function* analyse(pack: Package) {
   return [
     ...sideEffectProblems({ file: located.file, source: located.source, excesses }),
     ...effects,
-    ...optionalPeerProblems({ located, dependencies: manifest.dependencies, used }),
-    ...requiredPeerProblems({
-      located,
-      optional: optionalPeersOf(manifest),
-      stack: stackPackagesOf(manifest),
-      used,
-    }),
+    ...optionalPeerProblems({ located, manifest, used }),
+    ...requiredPeerProblems({ located, manifest, used }),
   ];
 });
 
@@ -120,15 +104,12 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
   root: string,
   workspace: PackedWorkspace,
 ) {
-  const files = yield* RepositoryFiles;
-  const file = files.join(workspace.directory, MANIFEST_FILE);
-  const source = yield* files.readFile(file);
-  const manifest = pipe(source, Option.flatMap(manifestOf));
-  if (Option.isNone(source) || Option.isNone(manifest)) {
+  const found = yield* locatedManifest(workspace);
+  if (Option.isNone(found)) {
     return [];
   }
-  const located = { file, source: source.value };
-  return yield* analyse({ root, workspace, located, manifest: manifest.value }).pipe(
+  const { file, source, manifest } = found.value;
+  return yield* analyse({ root, workspace, located: { file, source }, manifest }).pipe(
     Effect.catchTag("BundleFailed", (error) => Effect.succeed(bundleProblem(file, error))),
   );
 });

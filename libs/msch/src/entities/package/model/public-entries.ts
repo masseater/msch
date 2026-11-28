@@ -1,15 +1,8 @@
 import { baseName } from "@masseater.dev/path-kit";
-import {
-  Array as Arr,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { exportEntriesOf } from "./export-subpaths.ts";
 import type { PackEntrySource } from "./published.ts";
 
 const SOURCE = /\.[cm]?tsx?$/u;
@@ -22,11 +15,7 @@ export interface PublicEntry {
   readonly source: string;
 }
 
-export interface EntryManifest {
-  readonly name?: string | undefined;
-  readonly exports?: unknown;
-  readonly bin?: unknown;
-}
+export type EntryManifest = Pick<PackageJson, "name" | "exports" | "bin">;
 
 export interface EntryLookup {
   readonly manifest: EntryManifest;
@@ -37,29 +26,11 @@ export interface EntryLookup {
 export const isBinEntry = ({ label }: PublicEntry): boolean =>
   Str.startsWith(`${BIN_LABEL} `)(label);
 
-export const targetsIn = (held: unknown): readonly string[] => {
-  if (Predicate.isString(held)) {
-    return [held];
-  }
-  if (!Predicate.isObject(held)) {
-    return [];
-  }
-  return pipe(Rec.values(held), Arr.flatMap(targetsIn));
-};
-
-const binsOf = (manifest: EntryManifest): readonly (readonly [string, unknown])[] => {
-  if (Predicate.isString(manifest.bin)) {
-    const name = Option.getOrElse(Option.fromUndefinedOr(manifest.name), () => "");
-    return [[`${BIN_LABEL} ${name}`, manifest.bin]];
-  }
-  if (!Predicate.isObject(manifest.bin)) {
-    return [];
-  }
-  return pipe(
-    Rec.toEntries(manifest.bin),
+const binsOf = (manifest: EntryManifest): readonly (readonly [string, unknown])[] =>
+  pipe(
+    binEntriesOf(manifest),
     Arr.map(([name, target]) => [`${BIN_LABEL} ${name}`, target] as const),
   );
-};
 
 export const entryNameOf = (target: string): string => Str.replace(BUILT, "")(baseName(target));
 
@@ -90,11 +61,3 @@ export const publicEntriesOf = (lookup: EntryLookup): readonly PublicEntry[] =>
     ),
     Arr.dedupeWith((left, right) => left.label === right.label && left.source === right.source),
   );
-
-const EntryManifestFields = Schema.Struct({
-  name: Schema.optional(Schema.String),
-  exports: Schema.optional(Schema.Unknown),
-  bin: Schema.optional(Schema.Unknown),
-});
-
-export const EntryManifestJson = Schema.fromJsonString(EntryManifestFields);

@@ -1,41 +1,19 @@
-import { Effect, FileSystem, Option, Path, Schema, String as Str, pipe } from "effect";
+import { unscopedNameOf } from "@r_masseater/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { Option, pipe } from "effect";
 
-const MANIFEST_FILE = "package.json";
-const SCOPE = /^@[^/]+\//u;
 const UNVERSIONED = "0.0.0";
 const ROOT = ".";
 
-const Native = Schema.Struct({ binary: Schema.String, targets: Schema.Array(Schema.String) });
-
-const ManifestSchema = Schema.Struct({
-  name: Schema.String,
-  version: Schema.String,
-  private: Schema.optionalKey(Schema.Boolean),
-  dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-  native: Schema.optionalKey(Native),
-  "size-limit": Schema.optionalKey(Schema.Unknown),
-});
-
 /** @internal */
-export type Manifest = typeof ManifestSchema.Type;
-
-/** @internal */
-export const manifestIn = Effect.fn("publish.manifest")(function* manifestIn(directory: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(directory, MANIFEST_FILE));
-  return yield* Schema.decodeEffect(Schema.fromJsonString(ManifestSchema))(text);
-});
-
-/** @internal */
-export const releaseName = ({ name }: Pick<Manifest, "name">): string =>
-  Str.replace(SCOPE, "")(name);
+export const releaseName = ({ name }: Pick<VersionedPackageJson, "name">): string =>
+  unscopedNameOf(name);
 
 /** @internal */
 export const isRoot = (directory: string): boolean => directory === ROOT;
 
 /** @internal */
-export interface Tagged extends Pick<Manifest, "name" | "version"> {
+export interface Tagged extends Pick<VersionedPackageJson, "name" | "version"> {
   readonly directory: string;
 }
 
@@ -48,15 +26,15 @@ export const tagOf = ({ directory, name, version }: Tagged): string => {
 };
 
 /** @internal */
-export const environmentOf = (manifest: Pick<Manifest, "name">): string =>
+export const environmentOf = (manifest: Pick<VersionedPackageJson, "name">): string =>
   `${releaseName(manifest)}-release`;
 
 /** @internal */
-export const isVersioned = ({ version }: Pick<Manifest, "version">): boolean =>
+export const isVersioned = ({ version }: Pick<VersionedPackageJson, "version">): boolean =>
   version !== UNVERSIONED;
 
 /** @internal */
-export const goesToNpm = (manifest: Pick<Manifest, "private">): boolean =>
+export const goesToNpm = (manifest: Pick<VersionedPackageJson, "private">): boolean =>
   !pipe(
     Option.fromUndefinedOr(manifest.private),
     Option.getOrElse(() => false),

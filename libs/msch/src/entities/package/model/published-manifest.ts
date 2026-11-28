@@ -1,50 +1,29 @@
-import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 
 import type { Problem } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 
-import { MANIFEST_FILE } from "./dependencies.ts";
-
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
 
-const PublishedManifestSchema = Schema.Struct({
-  name: Schema.optional(Schema.String),
-  private: Schema.optional(Schema.Boolean),
-  publishConfig: Schema.optional(Schema.Unknown),
-  homepage: Schema.optional(Schema.Unknown),
-  repository: Schema.optional(Schema.Unknown),
-});
-
-export type PublishedManifest = typeof PublishedManifestSchema.Type;
-
 export interface PublishedFile {
   readonly entry: Listed;
   readonly source: string;
-  readonly manifest: PublishedManifest;
+  readonly manifest: PackageJson;
 }
 
-export interface PublishedFile {
-  readonly entry: Listed;
-  readonly source: string;
-  readonly manifest: PublishedManifest;
-}
-
-const decodePublishedManifest = Schema.decodeUnknownOption(
-  Schema.fromJsonString(PublishedManifestSchema),
-);
-
-const isPublished = (manifest: PublishedManifest): boolean =>
+const isPublished = (manifest: PackageJson): boolean =>
   manifest.private !== true && Predicate.isNotUndefined(manifest.publishConfig);
 
-export const publishedManifestOf = (
-  source: Option.Option<string>,
-): Option.Option<PublishedManifest> =>
-  pipe(source, Option.flatMap(decodePublishedManifest), Option.filter(isPublished));
+export const publishedManifestOf = (source: Option.Option<string>): Option.Option<PackageJson> =>
+  pipe(source, Option.flatMap(decodePackageJson), Option.filter(isPublished));
 
 /** @internal */
 export const scanPublishedManifests = Effect.fn("scanPublishedManifests")(
@@ -53,7 +32,10 @@ export const scanPublishedManifests = Effect.fn("scanPublishedManifests")(
     problemsIn: (found: PublishedFile) => readonly Problem[],
   ) {
     const files = yield* RepositoryFiles;
-    const manifests = yield* files.matchingFiles(root, [`:(glob)**/${MANIFEST_FILE}`, ...EXCLUDED]);
+    const manifests = yield* files.matchingFiles(root, [
+      `:(glob)**/${PACKAGE_JSON_FILE}`,
+      ...EXCLUDED,
+    ]);
     return yield* scanText(
       pipe(
         manifests,

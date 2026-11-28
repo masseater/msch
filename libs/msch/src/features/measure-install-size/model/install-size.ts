@@ -1,3 +1,5 @@
+import { PACKAGE_JSON_FILE, namesIn } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -7,20 +9,13 @@ import {
   Option,
   Order,
   Record as Rec,
-  Schema,
   String as Str,
   pipe,
 } from "effect";
 
-import {
-  MANIFEST_FILE,
-  STACK_CATALOG,
-  publicEntriesOf,
-  publishedWorkspaces,
-} from "#/entities/package/index.ts";
+import { STACK_CATALOG, publicEntriesOf, publishedWorkspaces } from "#/entities/package/index.ts";
 import type { PublicEntry, PublishedWorkspace } from "#/entities/package/index.ts";
 import { typeScriptCompiler } from "#/entities/project/index.ts";
-import { keysOf } from "#/shared/lib/keys.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
@@ -215,21 +210,13 @@ const stackProblems = (
   );
 };
 
-const PublishedManifest = Schema.Struct({
-  name: Schema.optional(Schema.String),
-  dependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-  peerDependencies: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-  exports: Schema.optional(Schema.Unknown),
-  bin: Schema.optional(Schema.Unknown),
-});
-
 const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
   workspace: PublishedWorkspace,
   file: string,
   source: string,
 ) {
   const files = yield* RepositoryFiles;
-  const manifest = Schema.decodeOption(Schema.fromJsonString(PublishedManifest))(source);
+  const manifest = decodePackageJson(source);
   if (Option.isNone(manifest)) {
     return [];
   }
@@ -242,7 +229,7 @@ const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
     join: (target) => files.join(workspace.directory, target),
     packEntries: workspace.packEntries,
   });
-  const provided = HashSet.fromIterable(keysOf(manifest.value.peerDependencies));
+  const provided = HashSet.fromIterable(namesIn(manifest.value, ["peerDependencies"]));
   const sized = yield* sizeProblems({ workspace, entries, provided }, Rec.keys(dependencies));
   return [...stackProblems(file, source, dependencies), ...sized];
 });
@@ -251,7 +238,7 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
   workspace: PublishedWorkspace,
 ) {
   const files = yield* RepositoryFiles;
-  const file = files.join(workspace.directory, MANIFEST_FILE);
+  const file = files.join(workspace.directory, PACKAGE_JSON_FILE);
   const source = yield* files.readFile(file);
   return yield* Option.match(source, {
     onNone: () => Effect.succeed<readonly Problem[]>([]),

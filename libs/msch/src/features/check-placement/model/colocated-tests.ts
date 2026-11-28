@@ -1,6 +1,8 @@
-import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE, publicEntriesOf } from "#/entities/package/index.ts";
+import { publicEntriesOf } from "#/entities/package/index.ts";
 import type { EntryManifest } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -30,12 +32,6 @@ const DIRECTORY_MESSAGE =
   "sits in a separate test directory. Put each test next to the module it tests, and test-only helpers next to the tests as <name>.test.support.ts.";
 const SIBLING_MESSAGE =
   "refers to nothing in its own directory. Move the test next to the module it tests and import that module, or a helper beside it, with ./<name>.";
-
-const Manifest = Schema.Struct({
-  name: Schema.optional(Schema.String),
-  exports: Schema.optional(Schema.Unknown),
-});
-const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 interface TestFile {
   readonly name: string;
@@ -118,11 +114,11 @@ const ownSpecifiers = Effect.fn("ownSpecifiers")(function* ownSpecifiers(
   if (Option.isNone(owner)) {
     return [];
   }
-  const text = yield* files.readFile(files.join(context.root, owner.value, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(context.root, owner.value, PACKAGE_JSON_FILE));
   const join = (target: string): string => files.join(context.root, owner.value, target);
   return pipe(
     text,
-    Option.flatMap(decodeManifest),
+    Option.flatMap(decodePackageJson),
     Option.map(specifiersBeside({ join, dirname: files.dirname, directory: test.directory })),
     Option.getOrElse((): readonly string[] => []),
   );
@@ -184,7 +180,7 @@ export const checkColocatedTests = Effect.fn("checkColocatedTests")(function* ch
     root,
     packages: pipe(
       names,
-      Arr.filter((name) => files.basename(name) === MANIFEST_FILE),
+      Arr.filter((name) => files.basename(name) === PACKAGE_JSON_FILE),
       Arr.map(Str.replace(MANIFEST_NAME, "")),
     ),
   };

@@ -1,4 +1,7 @@
 import { mustSucceed } from "@r_masseater/github-workflow";
+import { runtimeDependencyNames } from "@r_masseater/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -10,24 +13,16 @@ import {
   pipe,
 } from "effect";
 
-import { compatManifestIn } from "./compat-manifest.ts";
-import type { CompatManifest } from "./compat-manifest.ts";
 import { nativeTarballs } from "./compat-native.ts";
 import { pack } from "./pack.ts";
 
 interface Workspace {
   readonly directory: string;
-  readonly manifest: CompatManifest;
+  readonly manifest: VersionedPackageJson;
 }
 
 /** @internal */
 export type Tarballs = Readonly<Record<string, string>>;
-
-const dependencyNamesOf = (manifest: CompatManifest): readonly string[] =>
-  pipe(
-    [manifest.dependencies, manifest.peerDependencies, manifest.optionalDependencies],
-    Arr.flatMap((declared) => Rec.keys(declared ?? {})),
-  );
 
 const closureOf = (
   known: Readonly<Record<string, Workspace>>,
@@ -46,7 +41,10 @@ const closureOf = (
   if (Option.isNone(found) || reached) {
     return closureOf(known, rest, seen);
   }
-  const inner = closureOf(known, dependencyNamesOf(found.value.manifest), [...seen, found.value]);
+  const inner = closureOf(known, runtimeDependencyNames(found.value.manifest), [
+    ...seen,
+    found.value,
+  ]);
   return closureOf(known, rest, inner);
 };
 
@@ -60,7 +58,7 @@ const workspacesBeside = Effect.fn("compat.workspaces")(function* workspacesBesi
   const found = yield* Effect.forEach(
     entries,
     (entry) =>
-      compatManifestIn(path.join(parent, entry)).pipe(
+      readVersionedPackageJson(path.join(parent, entry)).pipe(
         Effect.map((manifest): readonly Workspace[] => [
           { directory: path.join(parent, entry), manifest },
         ]),
@@ -95,10 +93,10 @@ const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf({
 /** @internal */
 export const workspaceTarballs = Effect.fn("compat.local")(function* workspaceTarballs(
   directory: string,
-  manifest: CompatManifest,
+  manifest: VersionedPackageJson,
 ) {
   const known = yield* workspacesBeside(directory);
-  const reached = closureOf(known, dependencyNamesOf(manifest), [{ directory, manifest }]);
+  const reached = closureOf(known, runtimeDependencyNames(manifest), [{ directory, manifest }]);
   const packed = yield* Effect.forEach(reached, tarballsOf, { concurrency: 1 });
   return Rec.fromEntries(Arr.flatten(packed));
 });

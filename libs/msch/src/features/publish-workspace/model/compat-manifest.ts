@@ -1,9 +1,9 @@
+import { ROOT_SUBPATH, exportEntriesOf, importSpecifierOf } from "@r_masseater/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
-  Effect,
-  FileSystem,
   Option,
-  Path,
   Predicate,
   Record as Rec,
   Schema,
@@ -11,8 +11,6 @@ import {
   pipe,
 } from "effect";
 import semver from "semver";
-
-import { ROOT_SUBPATH, importSpecifierOf, exportEntriesOf } from "#/entities/package/index.ts";
 
 import { foldExports } from "./export-targets.ts";
 
@@ -32,43 +30,6 @@ export class IncompatiblePackage extends taggedError<
   IncompatiblePackage,
   { readonly brand: unique symbol }
 >()("IncompatiblePackage", { message: Schema.String }) {}
-
-const Declared = Schema.Record(Schema.String, Schema.String);
-
-const VitePlusManifestJson = Schema.fromJsonString(
-  Schema.Struct({ dependencies: Schema.optionalKey(Declared) }),
-);
-
-const Bin = Schema.Union([Schema.String, Declared]);
-
-const Native = Schema.Struct({ binary: Schema.String, targets: Schema.Array(Schema.String) });
-
-const Engines = Schema.Struct({ node: Schema.optionalKey(Schema.String) });
-
-const PublishConfig = Schema.Struct({
-  exports: Schema.optionalKey(Schema.Unknown),
-  bin: Schema.optionalKey(Bin),
-});
-
-/** @internal */
-export const CompatManifestJson = Schema.fromJsonString(
-  Schema.Struct({
-    name: Schema.String,
-    version: Schema.String,
-    private: Schema.optionalKey(Schema.Boolean),
-    native: Schema.optionalKey(Native),
-    exports: Schema.optionalKey(Schema.Unknown),
-    bin: Schema.optionalKey(Bin),
-    dependencies: Schema.optionalKey(Declared),
-    optionalDependencies: Schema.optionalKey(Declared),
-    engines: Schema.optionalKey(Engines),
-    peerDependencies: Schema.optionalKey(Declared),
-    publishConfig: Schema.optionalKey(PublishConfig),
-  }),
-);
-
-/** @internal */
-export type CompatManifest = typeof CompatManifestJson.Type;
 
 /** @internal */
 export interface CompatCase {
@@ -113,7 +74,7 @@ const pinnedPeer = ([name, range]: Pair): readonly Pair[] =>
 const floorPeers = (peers: Readonly<Record<string, string>>): Readonly<Record<string, string>> =>
   pipe(Rec.toEntries(peers), Arr.flatMap(pinnedPeer), Rec.fromEntries);
 
-const nodeFloorOf = (manifest: CompatManifest): Option.Option<string> =>
+const nodeFloorOf = (manifest: VersionedPackageJson): Option.Option<string> =>
   pipe(
     Option.fromUndefinedOr(manifest.engines),
     Option.flatMap(({ node }) => Option.fromUndefinedOr(node)),
@@ -132,13 +93,13 @@ const withoutViteOfVitePlus = (
 /** @internal */
 export const viteAliasOf = (vitePlusManifest: string): Option.Option<string> =>
   pipe(
-    Schema.decodeOption(VitePlusManifestJson)(vitePlusManifest),
+    decodePackageJson(vitePlusManifest),
     Option.flatMapNullishOr(({ dependencies }) => dependencies),
     Option.flatMap(Rec.get(VITE)),
     Option.map((spec) => `${VITE}@${spec}`),
   );
 
-const casesOf = (manifest: CompatManifest, floor: string): readonly CompatCase[] => {
+const casesOf = (manifest: VersionedPackageJson, floor: string): readonly CompatCase[] => {
   const declared = withoutViteOfVitePlus(manifest.peerDependencies ?? {});
   const latest = `^${String(semver.major(floor))}`;
   return [
@@ -149,7 +110,7 @@ const casesOf = (manifest: CompatManifest, floor: string): readonly CompatCase[]
 };
 
 /** @internal */
-export const compatCasesOf = (manifest: CompatManifest): readonly CompatCase[] =>
+export const compatCasesOf = (manifest: VersionedPackageJson): readonly CompatCase[] =>
   pipe(
     nodeFloorOf(manifest),
     Option.match({
@@ -182,7 +143,7 @@ const subpathsOf = foldExports<readonly string[]>({
   other: () => [],
 });
 
-const binFilesOf = (bin: CompatManifest["bin"]): readonly string[] => {
+const binFilesOf = (bin: VersionedPackageJson["bin"]): readonly string[] => {
   if (Predicate.isUndefined(bin)) {
     return [];
   }
@@ -193,7 +154,7 @@ const binFilesOf = (bin: CompatManifest["bin"]): readonly string[] => {
 };
 
 /** @internal */
-export const smokeTargetsOf = (manifest: CompatManifest): SmokeTargets => {
+export const smokeTargetsOf = (manifest: VersionedPackageJson): SmokeTargets => {
   const published = Option.fromUndefinedOr(manifest.publishConfig);
   const exports = pipe(
     published,
@@ -213,13 +174,3 @@ export const smokeTargetsOf = (manifest: CompatManifest): SmokeTargets => {
     bins: binFilesOf(bin),
   };
 };
-
-/** @internal */
-export const compatManifestIn = Effect.fn("compat.manifestIn")(function* compatManifestIn(
-  directory: string,
-) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(directory, "package.json"));
-  return yield* Schema.decodeEffect(CompatManifestJson)(text);
-});

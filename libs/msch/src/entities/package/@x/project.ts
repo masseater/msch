@@ -1,5 +1,4 @@
 export {
-  MANIFEST_FILE,
   dependencyEntries,
   readManifest,
   workspaceDependencies,

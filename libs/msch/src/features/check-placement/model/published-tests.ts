@@ -1,3 +1,4 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { publishedProjects } from "#/entities/workspace/index.ts";
@@ -6,7 +7,6 @@ import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const RULE: RuleName = "published-tests";
-const MANIFEST_FILE = "package.json";
 const FILE_START = 1;
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
 const MESSAGE =
@@ -32,7 +32,7 @@ const problemFor = Effect.fn("problemFor")(function* problemFor(
     return Option.none<Problem>();
   }
   return Option.some<Problem>({
-    file: files.join(absolute, MANIFEST_FILE),
+    file: files.join(absolute, PACKAGE_JSON_FILE),
     line: FILE_START,
     column: FILE_START,
     rule: RULE,

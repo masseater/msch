@@ -1,11 +1,7 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
-import {
-  MANIFEST_FILE,
-  manifestSpecifiers,
-  manifestPattern,
-  offsetIn,
-} from "#/entities/package/index.ts";
+import { manifestSpecifiers, manifestPattern, offsetIn } from "#/entities/package/index.ts";
 import type { Specified } from "#/entities/package/index.ts";
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
@@ -55,7 +51,7 @@ export const uncatalogedDependencies = Effect.fn("uncatalogedDependencies")(
     const listed = pipe(
       [ROOT_DIRECTORY, ...installed],
       Arr.map((directory): Listed => {
-        const name = files.join(directory, MANIFEST_FILE);
+        const name = files.join(directory, PACKAGE_JSON_FILE);
         return { name, file: files.join(root, name) };
       }),
     );

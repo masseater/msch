@@ -1,6 +1,6 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import { workspaceProjects } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -17,7 +17,7 @@ export const checkWorkspaceDescriptions = Effect.fn("checkWorkspaceDescriptions"
       projects,
       Arr.filter(({ description }) => Option.isNone(description)),
       Arr.map(({ directory }): Problem => ({
-        file: files.join(root, directory, MANIFEST_FILE),
+        file: files.join(root, directory, PACKAGE_JSON_FILE),
         line: FIRST,
         column: FIRST,
         rule: RULE,

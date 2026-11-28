@@ -1,34 +1,20 @@
 import { mustSucceed } from "@r_masseater/github-workflow";
-import {
-  Array as Arr,
-  Console,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Predicate,
-  Record as Rec,
-  Schema,
-  pipe,
-} from "effect";
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { readVersionedPackageJson, updatePackageJson } from "@r_masseater/kestrion/npm";
+import type { PackageJsonUnreadable } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Console, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { brokerCredential } from "./broker.ts";
 import { checkCompat } from "./compat.ts";
 import { onNpm } from "./dependencies.ts";
 import { checkExportTargets } from "./export-targets.ts";
-import { manifestIn } from "./manifest.ts";
-import type { Manifest } from "./manifest.ts";
-import { PackageJson, writeNative } from "./native-package.ts";
+import { writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
-const MANIFEST_FILE = "package.json";
 const PUBLISH_FLAGS = ["--provenance", "--access", "public"];
 
 type Env = Readonly<Record<string, string>>;
 
-const PlatformManifest = Schema.fromJsonString(
-  Schema.Struct({ name: Schema.String, version: Schema.String }),
-);
 const authEnv = Effect.fn("publish.authEnv")(function* authEnv() {
   const token = yield* brokerCredential({ kind: "npm", field: "npmToken" });
   return Option.match(token, {
@@ -39,7 +25,7 @@ const authEnv = Effect.fn("publish.authEnv")(function* authEnv() {
 
 const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
   directory: string,
-  manifest: Manifest,
+  manifest: VersionedPackageJson,
 ) {
   const size = pipe(
     Option.fromUndefinedOr(manifest["size-limit"]),
@@ -60,11 +46,7 @@ const publishNative = Effect.fn("publish.publishNative")(function* publishNative
   target: string,
   env: Env,
 ) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const { name, version } = yield* fileSystem
-    .readFileString(path.join(target, MANIFEST_FILE))
-    .pipe(Effect.flatMap(Schema.decodeEffect(PlatformManifest)));
+  const { name, version } = yield* readVersionedPackageJson(target);
   if (yield* onNpm({ directory: target, name, version })) {
     yield* Console.log(`${name}@${version} is already published, skipping`);
     return name;
@@ -78,27 +60,22 @@ const publishNative = Effect.fn("publish.publishNative")(function* publishNative
   return name;
 });
 
-const addOptionalDependencies = Effect.fn("publish.optionalDependencies")(
-  function* addOptionalDependencies(directory: string, names: readonly string[], version: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const file = path.join(directory, MANIFEST_FILE);
-    const manifest = yield* fileSystem
-      .readFileString(file)
-      .pipe(Effect.flatMap(Schema.decodeEffect(PackageJson)));
-    const optionalDependencies = pipe(
+const addOptionalDependencies = (
+  directory: string,
+  names: readonly string[],
+  version: string,
+): Effect.Effect<void, PackageJsonUnreadable> =>
+  updatePackageJson(directory, {
+    optionalDependencies: pipe(
       names,
       Arr.map((name): readonly [string, string] => [name, version]),
       Rec.fromEntries,
-    );
-    const updated = yield* Schema.encodeEffect(PackageJson)({ ...manifest, optionalDependencies });
-    yield* fileSystem.writeFileString(file, updated);
-  },
-);
+    ),
+  }).pipe(Effect.withSpan("publish.optionalDependencies"));
 
 const publishNatives = Effect.fn("publish.publishNatives")(function* publishNatives(
   directory: string,
-  manifest: Manifest,
+  manifest: VersionedPackageJson,
   env: Env,
 ) {
   if (Predicate.isUndefined(manifest.native)) {
@@ -119,7 +96,7 @@ const publishNatives = Effect.fn("publish.publishNatives")(function* publishNati
 
 /** @internal */
 export const publishToNpm = Effect.fn("publish.npm")(function* publishToNpm(directory: string) {
-  const manifest = yield* manifestIn(directory);
+  const manifest = yield* readVersionedPackageJson(directory);
   if (yield* onNpm({ directory, ...manifest })) {
     return yield* Console.log(`${manifest.name}@${manifest.version} is already published`);
   }

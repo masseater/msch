@@ -1,10 +1,10 @@
 import { mustSucceed, outputOf, succeeds } from "@r_masseater/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
 import { Array as Arr, Config, Effect, Option, Schema, pipe } from "effect";
 import semver from "semver";
 
 import { brokerCredential } from "./broker.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
-import type { Manifest } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
 const UNVERSIONED = "0.0.0";
@@ -15,7 +15,7 @@ const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 /** @internal */
 export interface Workspace {
   readonly directory: string;
-  readonly manifest: Manifest;
+  readonly manifest: VersionedPackageJson;
 }
 
 /** @internal */

@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.72.1",
+  "version": "0.73.0",
   "description": "masseater's check policy: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -118,6 +118,7 @@
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@html-eslint/eslint-plugin-react": "catalog:",
+    "@npmcli/package-json": "catalog:",
     "@pnpm/deps.path": "catalog:",
     "@pnpm/lockfile.fs": "catalog:",
     "@pnpm/logger": "catalog:",
@@ -126,6 +127,7 @@
     "@pnpm/workspace.workspace-manifest-writer": "catalog:",
     "@r_masseater/fu4": "workspace:*",
     "@r_masseater/h56m": "workspace:*",
+    "@r_masseater/kestrion": "workspace:*",
     "@r_masseater/oxlint-plugin-decision": "workspace:*",
     "@r_masseater/oxlint-typed-rules": "catalog:",
     "@r_masseater/textlint-rule-preset-ja": "workspace:*",

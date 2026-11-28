@@ -1,6 +1,8 @@
-import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE, targetsIn } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE, targetsIn } from "#/entities/package/index.ts";
 import {
   nestedValues,
   RUN_TASKS,
@@ -27,14 +29,6 @@ const RUN_FILE =
   /(?:^|[\s;&|(])(?:node|vpx|tsx|bun|deno)\s+(?:-\S+\s+)*(?<file>[^\s;&|)]+\.[cm]?[jt]s)\b/gu;
 const COMMAND = /^bin\/[^/]+\.[cm]?ts$/u;
 const NOT_COMMAND = /\.(?:test|d|test\.support)\.[cm]?ts$/u;
-
-const Manifest = Schema.Struct({
-  bin: Schema.optional(Schema.Unknown),
-  main: Schema.optional(Schema.Unknown),
-  exports: Schema.optional(Schema.Unknown),
-});
-
-const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 interface CommandRun {
   readonly path: string;
@@ -67,7 +61,7 @@ const runsIn = ({ text, start }: FoundString): readonly CommandRun[] =>
 const targetPaths = (held: unknown): readonly string[] =>
   pipe(targetsIn(held), Arr.map(withoutCurrent));
 
-const entriesOf = (manifest: typeof Manifest.Type): Entries => {
+const entriesOf = (manifest: PackageJson): Entries => {
   const bins = targetPaths(manifest.bin);
   return { all: [...bins, ...targetPaths(manifest.main), ...targetPaths(manifest.exports)], bins };
 };
@@ -77,10 +71,10 @@ const declaredEntries = Effect.fn("declaredEntries")(function* declaredEntries(
   directory: string,
 ) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
   return pipe(
     text,
-    Option.flatMap(decodeManifest),
+    Option.flatMap(decodePackageJson),
     Option.map(entriesOf),
     Option.getOrElse(() => NO_ENTRIES),
   );

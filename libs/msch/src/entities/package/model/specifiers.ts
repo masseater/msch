@@ -1,3 +1,4 @@
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 const START = 0;
@@ -7,11 +8,7 @@ export type Fields = Readonly<Record<string, unknown>>;
 
 const FieldsSchema = Schema.Record(Schema.String, Schema.Unknown);
 const decodeFields = Schema.decodeUnknownOption(FieldsSchema);
-const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(FieldsSchema));
 const decodeString = Schema.decodeUnknownOption(Schema.String);
-
-/** @internal */
-export const decodeManifest = (source: string): Option.Option<Fields> => decodeJson(source);
 
 /** @internal */
 export const fieldsOf = (value: unknown): Fields =>
@@ -64,7 +61,7 @@ const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies"] as 
 /** @internal */
 export const manifestSpecifiers = (source: string): readonly Specified[] =>
   pipe(
-    decodeJson(source),
+    decodePackageJson(source),
     Option.map((manifest) =>
       pipe(
         SECTIONS,

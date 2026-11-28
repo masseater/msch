@@ -1,7 +1,9 @@
 import { groupOf } from "@masseater.dev/lint-host/collections";
-import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { isToolVersions, listedFiles, scanText } from "#/shared/lib/scanned-files.ts";
@@ -28,14 +30,6 @@ const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
-
-const Engines = Schema.Struct({ node: Schema.optional(Schema.String) });
-const Manifest = Schema.Struct({
-  private: Schema.optional(Schema.Boolean),
-  publishConfig: Schema.optional(Schema.Unknown),
-  engines: Schema.optional(Engines),
-});
-const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 const majorOf = (found: RegExpMatchArray | null): Option.Option<number> =>
   pipe(groupOf("major")(found), Option.map(Number));
@@ -80,17 +74,17 @@ const rangeProblem =
       `${SUPPORTED} engines.node is "${range}", which admits an older one. Set it to ">=${String(MINIMUM)}".`,
     );
 
-const isPublished = (manifest: typeof Manifest.Type): boolean =>
+const isPublished = (manifest: PackageJson): boolean =>
   manifest.private !== true && Predicate.isNotUndefined(manifest.publishConfig);
 
-const rangeOf = (manifest: typeof Manifest.Type): Option.Option<string> =>
+const rangeOf = (manifest: PackageJson): Option.Option<string> =>
   pipe(
     Option.fromUndefinedOr(manifest.engines),
     Option.flatMap(({ node }) => Option.fromUndefinedOr(node)),
   );
 
 const manifestProblems = (entry: Listed, source: string): readonly Problem[] => {
-  const manifest = decodeManifest(source);
+  const manifest = decodePackageJson(source);
   if (Option.isNone(manifest)) {
     return [];
   }
@@ -161,7 +155,10 @@ export const checkNodeVersion = Effect.fn("checkNodeVersion")(function* checkNod
 ) {
   const files = yield* RepositoryFiles;
   const listed = yield* listedFiles(root);
-  const manifests = yield* files.matchingFiles(root, [`:(glob)**/${MANIFEST_FILE}`, ...EXCLUDED]);
+  const manifests = yield* files.matchingFiles(root, [
+    `:(glob)**/${PACKAGE_JSON_FILE}`,
+    ...EXCLUDED,
+  ]);
   const sources = [
     ...pipe(listed, Arr.filter(isVersionSource)),
     ...pipe(

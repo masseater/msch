@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { findSkillFiles } from "@tanstack/intent";
 import { Array as Arr, Effect, Option, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
@@ -13,7 +14,6 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 const RULE: RuleName = "published-skills";
 const KEYWORD = "tanstack-intent";
 const SKILLS = "skills";
-const MANIFEST_FILE = "package.json";
 const SKILL_FILE = "SKILL.md";
 const SUCCEEDED = 0;
 const INTENT_CLI = fileURLToPath(new URL("./cli.mjs", import.meta.resolve("@tanstack/intent")));
@@ -82,7 +82,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
 ) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
-  const manifest = files.join(directory, MANIFEST_FILE);
+  const manifest = files.join(directory, PACKAGE_JSON_FILE);
   const skills = skillDirectoriesIn(files, directory);
   if (!Arr.isReadonlyArrayNonEmpty(skills)) {
     return [

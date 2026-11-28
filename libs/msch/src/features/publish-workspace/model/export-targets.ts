@@ -1,3 +1,5 @@
+import type { PackageJson } from "@r_masseater/kestrion";
+import { readPackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -12,7 +14,6 @@ import {
 } from "effect";
 
 const PATTERN = "*";
-const MANIFEST_FILE = "package.json";
 
 const taggedError = Schema.TaggedError;
 
@@ -21,15 +22,6 @@ export class MissingExportTargets extends taggedError<
   MissingExportTargets,
   { readonly brand: unique symbol }
 >()("MissingExportTargets", { message: Schema.String }) {}
-
-const AnyExports = Schema.optionalKey(Schema.Unknown);
-const PublishConfig = Schema.Struct({ exports: AnyExports });
-
-const PublishedExports = Schema.fromJsonString(
-  Schema.Struct({ exports: AnyExports, publishConfig: Schema.optionalKey(PublishConfig) }),
-);
-
-type PublishedManifest = typeof PublishedExports.Type;
 
 const singleTarget = (target: string): readonly string[] => {
   if (Str.includes(PATTERN)(target)) {
@@ -71,7 +63,7 @@ export const exportTargetsOf = (exports: unknown): readonly string[] =>
     other: () => [],
   })(exports);
 
-const publishedExportsOf = (manifest: PublishedManifest): unknown =>
+const publishedExportsOf = (manifest: PackageJson): unknown =>
   pipe(
     Option.fromUndefinedOr(manifest.publishConfig),
     Option.flatMap((config) => Option.fromUndefinedOr(config.exports)),
@@ -87,9 +79,7 @@ export const checkExportTargets = Effect.fn("publish.checkExportTargets")(
   function* checkExportTargets(directory: string) {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const manifest = yield* fileSystem
-      .readFileString(path.join(directory, MANIFEST_FILE))
-      .pipe(Effect.flatMap(Schema.decodeEffect(PublishedExports)));
+    const manifest = yield* readPackageJson(directory);
     const missing = yield* Effect.filter(exportTargetsOf(publishedExportsOf(manifest)), (target) =>
       Effect.map(fileSystem.exists(path.join(directory, target)), (found) => !found),
     );

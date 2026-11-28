@@ -1,7 +1,8 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
 
-import { MANIFEST_FILE, publishedManifestOf } from "#/entities/package/index.ts";
+import { publishedManifestOf } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
@@ -83,7 +84,10 @@ export const checkPackSettings = Effect.fn("checkPackSettings")(function* checkP
   root: string,
 ) {
   const files = yield* RepositoryFiles;
-  const manifests = yield* files.matchingFiles(root, [`:(glob)**/${MANIFEST_FILE}`, ...EXCLUDED]);
+  const manifests = yield* files.matchingFiles(root, [
+    `:(glob)**/${PACKAGE_JSON_FILE}`,
+    ...EXCLUDED,
+  ]);
   const found = yield* Effect.forEach(manifests, (name) => problemsIn(root, name), {
     concurrency: READ_CONCURRENCY,
   });

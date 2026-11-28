@@ -1,9 +1,8 @@
+import { readWantedLockfile } from "@r_masseater/kestrion/pnpm";
+import type { ResolvedDependencies } from "@r_masseater/kestrion/pnpm";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-
-import type { ResolvedDependencies } from "./locked-graph.ts";
-import { wantedLockfile } from "./locked-packages.ts";
 
 const LINK = "link:";
 
@@ -25,7 +24,7 @@ export const linkedPaths = (
 /** @internal */
 export const workspaceLinks = Effect.fn("workspaceLinks")(function* workspaceLinks(root: string) {
   const files = yield* RepositoryFiles;
-  const lockfile = yield* wantedLockfile(root);
+  const lockfile = yield* readWantedLockfile(root);
   const linksOf = (id: string, paths: readonly string[]): readonly WorkspaceLink[] => {
     const from = files.relative(root, files.join(root, id));
     return pipe(

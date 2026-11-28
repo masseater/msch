@@ -1,7 +1,6 @@
+import type { PackageJson } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
-
-import type { Manifest } from "#/entities/package/@x/workspace.ts";
 
 import { nestedValues, propertyValue, stringsIn } from "./config-literal.ts";
 import { settingsInvalid } from "./workspace-config-source.ts";
@@ -49,11 +48,11 @@ export const hasVerifyTask = Effect.fn("hasVerifyTask")(function* hasVerifyTask(
   return Option.exists(config, isVerified);
 });
 
-const shipsAddon = (manifest: Option.Option<Manifest>): boolean =>
+const shipsAddon = (manifest: Option.Option<PackageJson>): boolean =>
   Option.exists(manifest, (found) => Predicate.isNotUndefined(found.native));
 
 export const tasksOf =
-  (manifest: Option.Option<Manifest>) =>
+  (manifest: Option.Option<PackageJson>) =>
   (program: unknown): WorkspaceTasks =>
     pipe(
       manifest,

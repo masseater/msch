@@ -1,7 +1,7 @@
 import { SEPARATOR, isInside } from "@masseater.dev/path-kit";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import { problemAtPosition } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
@@ -105,7 +105,7 @@ const matchedAtDepth = Effect.fn("matchedAtDepth")(function* matchedAtDepth(
     return [];
   }
   const manifests = yield* files.matchingFiles(root, [
-    `:(glob)${Arr.join(leading, SEPARATOR)}${SEPARATOR}${MANIFEST_FILE}`,
+    `:(glob)${Arr.join(leading, SEPARATOR)}${SEPARATOR}${PACKAGE_JSON_FILE}`,
   ]);
   return pipe(
     manifests,

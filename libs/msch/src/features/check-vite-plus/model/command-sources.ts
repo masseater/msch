@@ -1,3 +1,5 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -9,7 +11,6 @@ import {
   pipe,
 } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
 import {
   childrenOf,
   keyName,
@@ -33,7 +34,7 @@ const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
-const MANIFESTS: readonly string[] = [`:(glob)**/${MANIFEST_FILE}`, ...EXCLUDED];
+const MANIFESTS: readonly string[] = [`:(glob)**/${PACKAGE_JSON_FILE}`, ...EXCLUDED];
 const STEP_FILES: readonly string[] = [
   ":(glob).github/workflows/*.yml",
   ":(glob).github/workflows/*.yaml",
@@ -61,10 +62,6 @@ export interface CommandSource {
 
 const CommandText = Schema.Union([Schema.String, Schema.Array(Schema.String)]);
 const decodeCommandText = Schema.decodeUnknownOption(CommandText);
-const Scripts = Schema.Struct({
-  scripts: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-});
-const decodeScripts = Schema.decodeUnknownOption(Schema.fromJsonString(Scripts));
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 const decodeArguments = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
@@ -80,7 +77,7 @@ const scriptSources =
   (file: string) =>
   (source: string): readonly CommandSource[] =>
     pipe(
-      decodeScripts(source),
+      decodePackageJson(source),
       Option.flatMap(({ scripts }) => Option.fromUndefinedOr(scripts)),
       Option.map(Rec.toEntries),
       Option.getOrElse((): readonly (readonly [string, string])[] => []),

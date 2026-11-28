@@ -1,3 +1,4 @@
+import type { PackageJsonFields } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 const RUNNERS = {
@@ -81,7 +82,7 @@ export const nativeFileOf = ({ binary, target }: NativePackage): string =>
   `${binary}.${target}.node`;
 
 /** @internal */
-export const nativeFields = (native: NativePackage): Readonly<Record<string, unknown>> => {
+export const nativeFields = (native: NativePackage): PackageJsonFields => {
   const parts = Str.split(native.target, "-");
   const file = nativeFileOf(native);
   return {

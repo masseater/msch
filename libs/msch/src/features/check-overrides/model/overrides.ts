@@ -1,4 +1,4 @@
-import { updateWorkspaceManifest } from "@pnpm/workspace.workspace-manifest-writer";
+import { lockedPackageIds, updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
 import {
   Array as Arr,
   Effect,
@@ -14,7 +14,7 @@ import type { PlatformError } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
-import { lockedPackages, workspaceManifest } from "#/entities/workspace/index.ts";
+import { workspaceManifest } from "#/entities/workspace/index.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 
 import { overrideProblem } from "./override-findings.ts";
@@ -119,7 +119,7 @@ const depPathsIn = (
   directory: string,
   override: string,
 ): Effect.Effect<readonly string[], OverrideResolutionFailed> =>
-  lockedPackages(directory).pipe(
+  lockedPackageIds(directory).pipe(
     Effect.mapBoth({
       onSuccess: Option.getOrElse((): readonly string[] => []),
       onFailure: ({ reason }) => OverrideResolutionFailed.make({ override, output: reason }),
@@ -134,11 +134,9 @@ const resolutionWith = Effect.fn("resolutionWith")(function* resolutionWith(
   const fs = yield* FileSystem.FileSystem;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-overrides-" });
   yield* copyFiles(workspace, directory);
-  yield* Effect.tryPromise({
-    try: () =>
-      updateWorkspaceManifest(directory, { updatedFields: { overrides: { ...overrides } } }),
-    catch: (cause) => OverrideResolutionFailed.make({ override, output: String(cause) }),
-  });
+  yield* updateWorkspaceManifest(directory, { overrides: { ...overrides } }).pipe(
+    Effect.mapError(({ reason }) => OverrideResolutionFailed.make({ override, output: reason })),
+  );
   const output = yield* resolveIn(directory, override);
   const depPaths = yield* depPathsIn(directory, override);
   yield* Effect.annotateCurrentSpan({ "msch.override": override });

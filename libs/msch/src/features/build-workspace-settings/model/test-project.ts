@@ -1,6 +1,6 @@
+import type { PackageJson } from "@r_masseater/kestrion";
 import { Effect, Option, Schema, pipe } from "effect";
 
-import type { Manifest } from "#/entities/package/index.ts";
 import { literalSettings } from "#/entities/workspace/index.ts";
 import type { WorkspaceSource } from "#/entities/workspace/index.ts";
 
@@ -20,7 +20,7 @@ export interface ProjectPlace {
 }
 
 export const sharedTestProject =
-  (manifest: Option.Option<Manifest>) =>
+  (manifest: Option.Option<PackageJson>) =>
   ({ directory, config }: ProjectPlace): TestProject => ({
     extends: config,
     root: directory,
@@ -37,7 +37,7 @@ export const sharedTestProject =
 export const testProjectOf = Effect.fn("testProjectOf")(function* testProjectOf(
   source: WorkspaceSource,
   config: string,
-  manifest: Option.Option<Manifest>,
+  manifest: Option.Option<PackageJson>,
 ) {
   const isolated = yield* literalSettings({
     source,

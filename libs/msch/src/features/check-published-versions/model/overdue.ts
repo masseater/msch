@@ -1,6 +1,6 @@
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { Clock, Effect, Option, pipe } from "effect";
 
-import { decodeManifest } from "#/entities/package/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const PUBLISH_WINDOW_MS = 7_200_000;
@@ -15,14 +15,14 @@ const versionAt = (
   root: string,
   tip: string,
   { file }: Landed,
-): Effect.Effect<Option.Option<unknown>, never, RepositoryFiles> =>
+): Effect.Effect<Option.Option<string>, never, RepositoryFiles> =>
   RepositoryFiles.pipe(
     Effect.flatMap((files) => files.readAtRevision(root, tip, file)),
     Effect.map((before) =>
       pipe(
         before,
-        Option.flatMap(decodeManifest),
-        Option.map((fields) => fields["version"]),
+        Option.flatMap(decodePackageJson),
+        Option.flatMap(({ version }) => Option.fromUndefinedOr(version)),
       ),
     ),
   );

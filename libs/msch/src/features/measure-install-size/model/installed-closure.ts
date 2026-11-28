@@ -1,31 +1,11 @@
-import {
-  Array as Arr,
-  Effect,
-  HashSet,
-  Number as Num,
-  Option,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { PACKAGE_JSON_FILE, namesIn, optionalPeerNames } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pipe } from "effect";
 
-import { MANIFEST_FILE } from "#/entities/package/index.ts";
-import { keysOf } from "#/shared/lib/keys.ts";
 import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const EMPTY = 0;
-
-const DependencyMap = Schema.optional(Schema.Record(Schema.String, Schema.String));
-const PeerMetaEntry = Schema.Struct({ optional: Schema.optional(Schema.Boolean) });
-const PeerMeta = Schema.optional(Schema.Record(Schema.String, PeerMetaEntry));
-const InstalledManifest = Schema.Struct({
-  dependencies: DependencyMap,
-  optionalDependencies: DependencyMap,
-  peerDependencies: DependencyMap,
-  peerDependenciesMeta: PeerMeta,
-});
-type Installed = typeof InstalledManifest.Type;
 
 type Pending = readonly (readonly [string, string])[];
 
@@ -34,30 +14,17 @@ interface Collect {
   readonly seen: HashSet.HashSet<string>;
 }
 
-const decodeManifest = Schema.decodeOption(Schema.fromJsonString(InstalledManifest));
-
-const isOptionalPeer = (manifest: Installed, name: string): boolean =>
-  pipe(
-    Option.fromUndefinedOr(manifest.peerDependenciesMeta),
-    Option.flatMap(Rec.get(name)),
-    Option.exists((meta) => meta.optional === true),
-  );
-
-const installedNames = (manifest: Installed): readonly string[] => [
-  ...keysOf(manifest.dependencies),
-  ...keysOf(manifest.optionalDependencies),
-  ...pipe(
-    keysOf(manifest.peerDependencies),
-    Arr.filter((name) => !isOptionalPeer(manifest, name)),
-  ),
+const installedNames = (manifest: PackageJson): readonly string[] => [
+  ...namesIn(manifest, ["dependencies", "optionalDependencies"]),
+  ...pipe(namesIn(manifest, ["peerDependencies"]), Arr.difference(optionalPeerNames(manifest))),
 ];
 
 const childrenOf = Effect.fn("childrenOf")(function* childrenOf(directory: string) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(directory, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   return pipe(
     text,
-    Option.flatMap(decodeManifest),
+    Option.flatMap(decodePackageJson),
     Option.map(installedNames),
     Option.getOrElse((): readonly string[] => []),
     Arr.map((child) => [directory, child] as const),
@@ -71,7 +38,7 @@ const resolveFrom = (
   Effect.gen(function* resolvePackage() {
     const files = yield* RepositoryFiles;
     const candidate = files.join(from, NODE_MODULES, name);
-    const found = yield* files.exists(files.join(candidate, MANIFEST_FILE));
+    const found = yield* files.exists(files.join(candidate, PACKAGE_JSON_FILE));
     if (found) {
       const real = yield* files.realPath(candidate);
       return Option.some(real);

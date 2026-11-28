@@ -1,4 +1,6 @@
-import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { listedFiles, scanText } from "#/shared/lib/scanned-files.ts";
@@ -9,7 +11,6 @@ import { WORKSPACE_SECTIONS, cargoDeviations, workspaceDeviations } from "./devi
 import type { Deviations } from "./deviation-entries.ts";
 
 const RULE: RuleName = "upstream-deviation-place";
-const MANIFEST = "package.json";
 const NESTED_WORKSPACE = "/pnpm-workspace.yaml";
 const NESTED_CARGO = "/Cargo.toml";
 const CARGO_CONFIG = /(?:^|\/)\.cargo\/config(?:\.toml)?$/u;
@@ -18,30 +19,20 @@ const START = 0;
 const PLACE =
   "Upstream deviations live only in the root pnpm-workspace.yaml (overrides, patchedDependencies, packageExtensions) and the root Cargo.toml ([patch]), each with an exit condition.";
 
-const Fields = Schema.Record(Schema.String, Schema.Unknown);
-const Manifest = Schema.fromJsonString(
-  Schema.Struct({
-    pnpm: Schema.optional(Fields),
-    overrides: Schema.optional(Schema.Unknown),
-    resolutions: Schema.optional(Schema.Unknown),
-  }),
-);
-const decodeManifest = Schema.decodeUnknownOption(Manifest);
-
 interface Field {
   readonly name: string;
   readonly key: string;
 }
 
 const isManifest = (name: string): boolean =>
-  name === MANIFEST || Str.endsWith(`/${MANIFEST}`)(name);
+  name === PACKAGE_JSON_FILE || Str.endsWith(`/${PACKAGE_JSON_FILE}`)(name);
 
 const keyIndex = (source: string, key: string): number =>
   Option.getOrElse(Str.indexOf(`"${key}"`)(source), () => START);
 
 const fieldsIn = (source: string): readonly Field[] =>
   pipe(
-    decodeManifest(source),
+    decodePackageJson(source),
     Option.match({
       onNone: (): readonly Field[] => [],
       onSome: (manifest) => {

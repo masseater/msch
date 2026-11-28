@@ -1,4 +1,6 @@
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import {
   cratesIn,
@@ -12,15 +14,12 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const RULE: RuleName = "unverified-crate";
 const VERSION_RULE: RuleName = "release-version";
-const MANIFEST_FILE = "package.json";
 const APP_DIRECTORIES: readonly string[] = ["", "src-tauri"];
 const CARGO_FILE = "Cargo.toml";
 const CONFIG_FILE = "vite.config.ts";
 const SEPARATOR = "/";
 const FIRST = 1;
 const READ_CONCURRENCY = 8;
-
-const PackageVersion = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
 const problemFor = (crate: Crate, message: string): Problem => ({
   file: crate.manifest,
@@ -73,11 +72,11 @@ const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemI
   if (Option.isNone(workspace)) {
     return Option.none<Problem>();
   }
-  const text = yield* files.readFile(files.join(root, workspace.value, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(root, workspace.value, PACKAGE_JSON_FILE));
   const version = pipe(
     text,
-    Option.flatMap(Schema.decodeOption(PackageVersion)),
-    Option.map((manifest) => manifest.version),
+    Option.flatMap(decodePackageJson),
+    Option.flatMap(({ version: own }) => Option.fromUndefinedOr(own)),
   );
   if (Option.isNone(version) || version.value === crate.version) {
     return Option.none<Problem>();
@@ -87,7 +86,7 @@ const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemI
     line: FIRST,
     column: FIRST,
     rule: VERSION_RULE,
-    message: `crate ${crate.name} is version ${crate.version} but ${workspace.value}/${MANIFEST_FILE} is ${version.value}. msch-publish releases the version in package.json, so bump both in the same PR.`,
+    message: `crate ${crate.name} is version ${crate.version} but ${workspace.value}/${PACKAGE_JSON_FILE} is ${version.value}. msch-publish releases the version in package.json, so bump both in the same PR.`,
   });
 });
 

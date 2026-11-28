@@ -1,3 +1,5 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -11,8 +13,6 @@ import {
 import { resolveConfigFromFile } from "vite-plus";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-
-import { MANIFEST_FILE } from "./dependencies.ts";
 
 const CONFIG_FILE = "vite.config.ts";
 const SEPARATOR = "/";
@@ -49,7 +49,6 @@ const PackConfig = Schema.Struct({ pack: Schema.optional(PackList) });
 const BudgetConfig = Schema.Struct({
   msch: Schema.Struct({ publish: Schema.Struct({ installSize: SizeText }) }),
 });
-const PublicManifest = Schema.Struct({ private: Schema.optional(Schema.Literal(false)) });
 
 const taggedError = Schema.TaggedError;
 
@@ -148,9 +147,11 @@ const settingsIn = Effect.fn("settingsIn")(function* settingsIn(file: string) {
 
 const isPublicPackage = Effect.fn("isPublicPackage")(function* isPublicPackage(directory: string) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(directory, MANIFEST_FILE));
-  return Option.exists(text, (found) =>
-    Option.isSome(Schema.decodeOption(Schema.fromJsonString(PublicManifest))(found)),
+  const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
+  return pipe(
+    text,
+    Option.flatMap(decodePackageJson),
+    Option.exists((manifest) => manifest.private !== true),
   );
 });
 

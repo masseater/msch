@@ -1,4 +1,5 @@
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
 import { baseName, baseRevision } from "#/shared/lib/base-revision.ts";
@@ -14,14 +15,6 @@ const FIRST_LINE = 1;
 const FIRST_COLUMN = 1;
 const READ_CONCURRENCY = 16;
 
-const Manifest = Schema.fromJsonString(
-  Schema.Struct({
-    name: Schema.String,
-    version: Schema.String,
-    private: Schema.optional(Schema.Boolean),
-  }),
-);
-
 interface Package {
   readonly file: string;
   readonly directory: string;
@@ -34,11 +27,9 @@ const LAST_SEGMENT = /[^/]*$/u;
 
 const directoryOf = (file: string): string => Str.replace(LAST_SEGMENT, "")(file);
 
-const decodeManifest = Schema.decodeUnknownOption(Manifest);
-
 const packageAt = (file: string, text: string): Option.Option<Package> =>
   pipe(
-    decodeManifest(text),
+    decodeVersionedPackageJson(text),
     Option.filter(({ private: hidden, version }) => hidden !== true && version !== UNVERSIONED),
     Option.map(({ name, version }): Package => ({
       file,
@@ -52,7 +43,7 @@ const packageAt = (file: string, text: string): Option.Option<Package> =>
 const versionAt = (name: string, text: Option.Option<string>): Option.Option<string> =>
   pipe(
     text,
-    Option.flatMap(decodeManifest),
+    Option.flatMap(decodeVersionedPackageJson),
     Option.filter((manifest) => manifest.name === name),
     Option.map(({ version }) => version),
     Option.filter((version) => semver.valid(version) !== null),

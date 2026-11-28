@@ -1,4 +1,6 @@
-import { Array as Arr, Effect, HashSet, Option, Schema, String as Str, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, HashSet, Option, String as Str, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -13,17 +15,9 @@ export interface RepositoryNames {
   readonly dirname: (file: string) => string;
 }
 
-const MANIFEST = "package.json";
-
 const SEPARATOR = "/";
 
 const FIRST_SEGMENT = 1;
-
-const ManifestJson = Schema.fromJsonString(
-  Schema.Struct({ name: Schema.optionalKey(Schema.String) }),
-);
-
-const decodeManifest = Schema.decodeUnknownOption(ManifestJson);
 
 const prefixesOf = (file: string): readonly string[] => {
   const segments = pipe(file, Str.split(SEPARATOR));
@@ -39,7 +33,7 @@ const directoriesOf = (file: string): readonly string[] =>
 const nameOf = (text: Option.Option<string>): Option.Option<string> =>
   pipe(
     text,
-    Option.flatMap(decodeManifest),
+    Option.flatMap(decodePackageJson),
     Option.flatMap((parsed) => Option.fromUndefinedOr(parsed.name)),
   );
 
@@ -50,7 +44,7 @@ export const repositoryNamesOf = Effect.fn("repositoryNamesOf")(function* reposi
   const listed = yield* files.listedFiles(root);
   const names = yield* pipe(
     listed,
-    Arr.filter((file) => files.basename(file) === MANIFEST),
+    Arr.filter((file) => files.basename(file) === PACKAGE_JSON_FILE),
     (items) =>
       Effect.forEach(
         items,

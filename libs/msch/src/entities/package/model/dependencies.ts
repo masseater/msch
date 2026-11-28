@@ -1,10 +1,18 @@
 import {
+  PACKAGE_JSON_FILE,
+  ROOT_SUBPATH,
+  SUBPATH_PREFIX,
+  exportEntriesOf,
+  importSpecifierOf,
+} from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import {
   Array as Arr,
   Effect,
   Option,
   Order,
   Predicate,
-  Schema,
   String as Str,
   Record as Rec,
   pipe,
@@ -12,32 +20,12 @@ import {
 
 import { RepositoryFiles, NODE_MODULES } from "#/shared/lib/repository-files.ts";
 
-import { exportEntriesOf } from "./export-subpaths.ts";
-import { ROOT_SUBPATH, SUBPATH_PREFIX, importSpecifierOf } from "./import-specifier.ts";
-
 export interface DependencyEntry {
   readonly packageName: string;
   readonly specifier: string;
   readonly declarationsPath: string;
 }
 
-const DependencyMap = Schema.optional(Schema.Record(Schema.String, Schema.String));
-
-const PackageManifest = Schema.Struct({
-  name: Schema.optional(Schema.String),
-  dependencies: DependencyMap,
-  devDependencies: DependencyMap,
-  peerDependencies: DependencyMap,
-  exports: Schema.optional(Schema.Unknown),
-  types: Schema.optional(Schema.String),
-  typings: Schema.optional(Schema.String),
-  main: Schema.optional(Schema.String),
-  native: Schema.optional(Schema.Unknown),
-});
-
-export type Manifest = typeof PackageManifest.Type;
-
-export const MANIFEST_FILE = "package.json";
 const WORKSPACE_PROTOCOL = "workspace:";
 const WILDCARD = "*";
 const TYPES_CONDITION = "types";
@@ -51,10 +39,9 @@ const SCRIPT_SUFFIX = /\.(?<module>[cm]?)js$/u;
 
 export const readManifest = Effect.fn("readManifest")(function* readManifest(directory: string) {
   const files = yield* RepositoryFiles;
-  const manifestText = yield* files.readFile(files.join(directory, MANIFEST_FILE));
-  const text = yield* Effect.fromOption(manifestText);
-  return yield* Schema.decodeEffect(Schema.fromJsonString(PackageManifest))(text);
-}, Effect.option);
+  const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
+  return pipe(text, Option.flatMap(decodePackageJson));
+});
 
 const conditionsOf = (held: unknown): readonly (readonly [string, unknown])[] => {
   if (!Predicate.isObject(held)) {
@@ -143,7 +130,7 @@ const importNameOf = (packageName: string): string => {
   return `@${Str.replace(TYPES_SCOPE_SEPARATOR, "/")(unscoped)}`;
 };
 
-const rootEntryPaths = (manifest: Manifest): readonly string[] =>
+const rootEntryPaths = (manifest: PackageJson): readonly string[] =>
   Arr.getSomes([
     Option.fromUndefinedOr(manifest.types),
     Option.fromUndefinedOr(manifest.typings),
@@ -153,7 +140,7 @@ const rootEntryPaths = (manifest: Manifest): readonly string[] =>
 const subpathEntriesOf = Effect.fn("subpathEntriesOf")(function* subpathEntriesOf(
   packageName: string,
   directory: string,
-  manifest: Manifest,
+  manifest: PackageJson,
 ) {
   const found = yield* Effect.forEach(
     pipe(exportEntriesOf(manifest.exports), Arr.filter(isDeclaredSubpath)),
@@ -210,14 +197,14 @@ const namesWhere = (
     Arr.map(([packageName]) => packageName),
   );
 
-const declaredDependencies = (manifest: Manifest): readonly string[] =>
+const declaredDependencies = (manifest: PackageJson): readonly string[] =>
   namesWhere((range) => !isWorkspaceRange(range), {
     ...manifest.dependencies,
     ...manifest.devDependencies,
     ...manifest.peerDependencies,
   });
 
-export const workspaceDependencies = (manifest: Manifest): readonly string[] =>
+export const workspaceDependencies = (manifest: PackageJson): readonly string[] =>
   namesWhere(isWorkspaceRange, { ...manifest.dependencies, ...manifest.devDependencies });
 
 const entryOrder = Order.mapInput(Order.String, (entry: DependencyEntry) => entry.specifier);

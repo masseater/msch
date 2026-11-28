@@ -1,10 +1,7 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
-import {
-  MANIFEST_FILE,
-  readManifest,
-  workspaceDependencies,
-} from "#/entities/package/@x/project.ts";
+import { readManifest, workspaceDependencies } from "#/entities/package/@x/project.ts";
 import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { packageDirectoryOf, parseConfig } from "./project.ts";
@@ -27,7 +24,10 @@ export const nearestManifestDirectory = Effect.fn("nearestManifestDirectory")(
     const files = yield* RepositoryFiles;
     let directory = start;
     let parent = files.dirname(directory);
-    while (parent !== directory && !(yield* files.exists(files.join(directory, MANIFEST_FILE)))) {
+    while (
+      parent !== directory &&
+      !(yield* files.exists(files.join(directory, PACKAGE_JSON_FILE)))
+    ) {
       directory = parent;
       parent = files.dirname(directory);
     }

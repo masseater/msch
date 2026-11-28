@@ -1,15 +1,18 @@
 import { mustSucceed, succeeds, writeOutputs } from "@r_masseater/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Config, Effect, FileSystem, Option, Order, Path, pipe } from "effect";
 
-import { goesToNpm, isRoot, isVersioned, manifestIn, releaseName, tagOf } from "./manifest.ts";
-import type { Manifest } from "./manifest.ts";
+import { goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { releasedWithAssets } from "./plan.ts";
 import { provenanceCommit } from "./provenance.ts";
 import { backfillTags, createTag, tagged } from "./tags.ts";
 
 const ASSETS = "release-assets";
 
-const revisionOf = Effect.fn("publish.revision")(function* revisionOf(manifest: Manifest) {
+const revisionOf = Effect.fn("publish.revision")(function* revisionOf(
+  manifest: VersionedPackageJson,
+) {
   const head = yield* Config.String("GITHUB_SHA");
   if (!goesToNpm(manifest)) {
     return head;
@@ -20,7 +23,7 @@ const revisionOf = Effect.fn("publish.revision")(function* revisionOf(manifest: 
 
 const tagRevision = Effect.fn("publish.tag")(function* tagRevision(
   tag: string,
-  manifest: Manifest,
+  manifest: VersionedPackageJson,
 ) {
   if (yield* tagged(tag)) {
     return;
@@ -63,7 +66,7 @@ const notesOf = (directory: string): readonly string[] => {
 
 interface Release {
   readonly directory: string;
-  readonly manifest: Manifest;
+  readonly manifest: VersionedPackageJson;
 }
 
 const createRelease = Effect.fn("publish.createRelease")(function* createRelease({
@@ -117,7 +120,7 @@ const uploadAssets = Effect.fn("publish.uploadAssets")(function* uploadAssets({
 export const publishRelease = Effect.fn("publish.release")(function* publishRelease(
   directory: string,
 ) {
-  const manifest = yield* manifestIn(directory);
+  const manifest = yield* readVersionedPackageJson(directory);
   if (!isVersioned(manifest)) {
     yield* Effect.logInfo(`${manifest.name} has no version to publish`);
     return;

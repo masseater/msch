@@ -1,19 +1,14 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import {
-  MANIFEST_FILE,
-  EntryManifestJson,
-  entriesOf,
-  PackEntry,
-  publicEntriesOf,
-} from "#/entities/package/index.ts";
+import { entriesOf, PackEntry, publicEntriesOf } from "#/entities/package/index.ts";
 import type { EntryManifest, PackEntrySource } from "#/entities/package/index.ts";
 import { literalOf, nestedValues } from "#/entities/workspace/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const PACK_ENTRY = ["pack", "entry"] as const;
 
-const decodeEntryManifest = Schema.decodeUnknownOption(EntryManifestJson);
 const decodePackEntry = Schema.decodeUnknownOption(PackEntry);
 
 const packEntriesIn = (program: unknown): readonly PackEntrySource[] =>
@@ -54,7 +49,7 @@ export const publicEntryFiles = Effect.fn("publicEntryFiles")(function* publicEn
   config: Option.Option<unknown>,
 ) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
   const packEntries = pipe(
     config,
     Option.map(packEntriesIn),
@@ -63,7 +58,7 @@ export const publicEntryFiles = Effect.fn("publicEntryFiles")(function* publicEn
   const join = (target: string): string => files.join(directory, target);
   return pipe(
     text,
-    Option.flatMap(decodeEntryManifest),
+    Option.flatMap(decodePackageJson),
     Option.map(entryFilesOf({ join, packEntries })),
     Option.getOrElse((): readonly string[] => []),
   );

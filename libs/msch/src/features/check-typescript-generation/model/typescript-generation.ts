@@ -1,9 +1,8 @@
-import { parse } from "@pnpm/deps.path";
+import { lockedGraph, parseDependencyPath } from "@r_masseater/kestrion/pnpm";
+import type { LockedNode } from "@r_masseater/kestrion/pnpm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
-import { lockedGraph } from "#/entities/workspace/index.ts";
-import type { LockedNode } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -20,7 +19,7 @@ interface Legacy {
 }
 
 const legacyOf = (id: string): Option.Option<Legacy> => {
-  const { name, version } = parse(id);
+  const { name, version } = parseDependencyPath(id);
   const isOldCompiler =
     name === COMPILER &&
     pipe(

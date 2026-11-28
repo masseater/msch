@@ -1,3 +1,4 @@
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -12,12 +13,7 @@ import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";
 import semver from "semver";
 
-import {
-  decodeManifest,
-  fieldsOf,
-  namedCatalogsOf,
-  specifiedIn,
-} from "#/entities/package/index.ts";
+import { fieldsOf, namedCatalogsOf, specifiedIn } from "#/entities/package/index.ts";
 import type { Specified } from "#/entities/package/index.ts";
 import { workspaceManifest } from "#/entities/workspace/index.ts";
 import { baseName } from "#/shared/lib/base-revision.ts";
@@ -55,15 +51,15 @@ interface Package {
   readonly specified: readonly Specified[];
 }
 
-const stringOf = (value: unknown): Option.Option<string> =>
-  Option.liftPredicate(value, (found): found is string => typeof found === "string");
-
 const packageAt = (file: string, text: string): Option.Option<Package> =>
   pipe(
-    decodeManifest(text),
-    Option.filter((fields) => fields["private"] !== true),
-    Option.flatMap((fields) =>
-      Option.all({ name: stringOf(fields["name"]), version: stringOf(fields["version"]) }).pipe(
+    decodePackageJson(text),
+    Option.filter((manifest) => manifest.private !== true),
+    Option.flatMap((manifest) =>
+      Option.all({
+        name: Option.fromUndefinedOr(manifest.name),
+        version: Option.fromUndefinedOr(manifest.version),
+      }).pipe(
         Option.filter(({ version }) => version !== UNVERSIONED),
         Option.map(({ name, version }): Package => ({
           file,
@@ -72,7 +68,7 @@ const packageAt = (file: string, text: string): Option.Option<Package> =>
           text,
           specified: pipe(
             SECTIONS,
-            Arr.flatMap((section) => specifiedIn(fieldsOf(fields)[section])),
+            Arr.flatMap((section) => specifiedIn(manifest[section])),
           ),
         })),
       ),

@@ -1,13 +1,12 @@
+import { depPathsOf, readWantedLockfile } from "@r_masseater/kestrion/pnpm";
+import type { ResolvedDependencies } from "@r_masseater/kestrion/pnpm";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { reachable } from "#/shared/lib/reachable.ts";
 import type { Edges } from "#/shared/lib/reachable.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { depPathsOf } from "./locked-graph.ts";
-import type { ResolvedDependencies } from "./locked-graph.ts";
 import { linkedPaths } from "./locked-links.ts";
-import { wantedLockfile } from "./locked-packages.ts";
 
 type LockedClosures = Readonly<Record<string, readonly string[]>>;
 
@@ -54,7 +53,7 @@ const closureOf =
 /** @internal */
 export const lockedClosures = Effect.fn("lockedClosures")(function* lockedClosures(root: string) {
   const files = yield* RepositoryFiles;
-  const lockfile = yield* wantedLockfile(root);
+  const lockfile = yield* readWantedLockfile(root);
   const nodesOf = (id: string, sections: Sections): readonly string[] => [
     ...pipe(sections, Arr.flatMap(depPathsOf)),
     ...pipe(

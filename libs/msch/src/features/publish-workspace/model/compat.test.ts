@@ -1,10 +1,10 @@
+import type { VersionedPackageJson } from "@r_masseater/kestrion";
 import { Option } from "effect";
 import { describe, expect, test } from "vite-plus/test";
 
 import { compatCasesOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts";
-import type { CompatManifest } from "./compat-manifest.ts";
 
-const manifest = (fields: Partial<CompatManifest>): CompatManifest => ({
+const manifest = (fields: Partial<VersionedPackageJson>): VersionedPackageJson => ({
   name: "@scope/pkg",
   version: "1.0.0",
   ...fields,

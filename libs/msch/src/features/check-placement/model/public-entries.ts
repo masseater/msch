@@ -1,6 +1,8 @@
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { MANIFEST_FILE, EntryManifestJson, publicEntriesOf } from "#/entities/package/index.ts";
+import { publicEntriesOf } from "#/entities/package/index.ts";
 import type { PublicEntry } from "#/entities/package/index.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -14,19 +16,17 @@ const PUBLIC_ENTRY =
 const ENTRY_MESSAGE =
   "is a package entry that points inside a slice. Point exports and bin at bin/<name>.ts, src/app/<entry>.ts or a slice's index.ts.";
 
-const decodeEntryManifest = Schema.decodeUnknownOption(EntryManifestJson);
-
 const entryProblems = Effect.fn("entryProblems")(function* entryProblems(
   root: string,
   workspace: string,
 ) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, workspace);
-  const text = yield* files.readFile(files.join(directory, MANIFEST_FILE));
+  const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   const join = (target: string): string => files.join(directory, target);
   return pipe(
     text,
-    Option.flatMap(decodeEntryManifest),
+    Option.flatMap(decodePackageJson),
     Option.map((manifest) => publicEntriesOf({ manifest, join, packEntries: [] })),
     Option.getOrElse((): readonly PublicEntry[] => []),
     Arr.filter(({ source }) => !PUBLIC_ENTRY.test(files.relative(directory, source))),

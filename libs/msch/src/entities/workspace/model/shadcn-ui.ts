@@ -1,3 +1,5 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -5,16 +7,12 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { prefixed, withoutRelative } from "./workspace-patterns.ts";
 
 const SHADCN_FILE = "components.json";
-const MANIFEST_FILE = "package.json";
 const WILDCARD = "*";
 const EVERYTHING = "/**";
 
 const ShadcnConfig = Schema.Struct({ aliases: Schema.Struct({ ui: Schema.String }) });
-const ManifestImports = Schema.Struct({
-  imports: Schema.optional(Schema.Record(Schema.String, Schema.String)),
-});
+const decodeImports = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.String));
 const decodeShadcnConfig = Schema.decodeUnknownOption(Schema.fromJsonString(ShadcnConfig));
-const decodeManifestImports = Schema.decodeUnknownOption(Schema.fromJsonString(ManifestImports));
 
 const withoutWildcard = Str.replace(WILDCARD, "");
 
@@ -50,11 +48,11 @@ export const shadcnUiOf = Effect.fn("shadcnUiOf")(function* shadcnUiOf(
   const files = yield* RepositoryFiles;
   const file = files.join(root, directory, SHADCN_FILE);
   const configText = yield* files.readFile(file);
-  const manifestText = yield* files.readFile(files.join(root, directory, MANIFEST_FILE));
+  const manifestText = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
   const imports = pipe(
     manifestText,
-    Option.flatMap(decodeManifestImports),
-    Option.flatMap((manifest) => Option.fromUndefinedOr(manifest.imports)),
+    Option.flatMap(decodePackageJson),
+    Option.flatMap((manifest) => decodeImports(manifest.imports)),
   );
   return pipe(
     configText,
