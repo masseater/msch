@@ -17,8 +17,19 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 の #1703 で masseater.dev の main が赤になった）。bump だけを自動マージしない。bump と移行を同じ PR で出す。",
-      "matchPackageNames": ["@r_masseater/msch"],
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 の #1703 で masseater.dev の main が赤になった）。msch の dependencies と peerDependencies にある @r_masseater のパッケージもこの組に並べ、msch に足したらここにも足す。bump だけを自動マージしない。bump と移行を同じ PR で出す。",
+      "matchPackageNames": [
+        "@r_masseater/msch",
+        "@r_masseater/fu4",
+        "@r_masseater/h56m",
+        "@r_masseater/kestrion",
+        "@r_masseater/oxlint-plugin-decision",
+        "@r_masseater/oxlint-typed-rules",
+        "@r_masseater/textlint-rule-preset-ja",
+        "@r_masseater/vite-plus-adopt",
+        "@r_masseater/wism",
+        "@r_masseater/y8"
+      ],
       "groupName": "msch",
       "automerge": false
     },

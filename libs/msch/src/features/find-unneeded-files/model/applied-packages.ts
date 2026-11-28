@@ -63,8 +63,10 @@ const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
   const manifest = yield* installedManifest(MSCH);
   const names = pipe(
     manifest,
-    Option.flatMap(({ dependencies }) => Option.fromUndefinedOr(dependencies)),
-    Option.map(Rec.keys),
+    Option.map(({ dependencies, peerDependencies }) => [
+      ...Rec.keys(dependencies ?? {}),
+      ...Rec.keys(peerDependencies ?? {}),
+    ]),
     Option.getOrElse((): readonly string[] => []),
     Arr.filter(Str.startsWith(SCOPE)),
   );
