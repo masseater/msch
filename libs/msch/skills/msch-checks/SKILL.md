@@ -11,6 +11,7 @@ sources:
   - bin/msch.ts
   - src/app/**
   - bin/msch-exits.ts
+  - bin/msch-unbumped.ts
 ---
 
 # msch-checks
@@ -45,7 +46,7 @@ Run `vp exec msch-refs` at the repository root to look each target up on GitHub 
 
 ## Versions of published packages
 
-`unbumped-package` reports a published workspace that changed since the base (`origin/main`, or `VPA_BASE`) while its version is not above the version of the base and of `origin/main`. Two pull requests that claim the same version both look fine alone, and the second one is never published. Test files, fixtures, `AGENTS.md`, `CLAUDE.md` and `CHANGELOG.md` do not count as a change. Bump the version above the one `origin/main` holds.
+`unbumped-package` reports a published workspace that changed since the base (`origin/main`, or `VPA_BASE`) while its version is not above the version of the base and of `origin/main`. Two pull requests that claim the same version both look fine alone, and the second one is never published. Test files, fixtures, `AGENTS.md`, `CLAUDE.md` and `CHANGELOG.md` do not count as a change. Bump the version above the one `origin/main` holds. `msch-unbumped` runs only this check, so a pull request check can run it against the merge commit with `VPA_BASE=HEAD^1` and catch a version that another merged pull request already claimed.
 
 `msch-published` runs in `verify`. It reports a `@r_masseater/*` or `@masseater.dev/*` dependency range that neither npm nor a sibling workspace satisfies. A sibling version that satisfies the range is being published by the push that brought it to main, so it is reported only when it is still off npm two hours after its `package.json` was last committed, which means its publish run failed. A sibling workspace that this change bumps is skipped, because it is published first. A lookup that fails reports nothing.
 

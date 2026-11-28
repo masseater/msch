@@ -1,34 +1,17 @@
 #!/usr/bin/env node
 import { VpToolsError, runVpa } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Effect, Schema, Stdio, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Schema, Stdio, Stream } from "effect";
 
 import { checkAll } from "#/app/all-checks.ts";
-import { ProblemsFound, writeStdout } from "#/app/output.ts";
+import { failWhenAny, writeProblems, writeStdout } from "#/app/output.ts";
 import { runCli } from "#/app/runtime.ts";
 import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
-import { ProblemList, formatProblem, sortProblems } from "#/shared/lib/problem.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
+import { ProblemList, sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const NO_PROBLEMS = 0;
 const ONE_FAILURE = 1;
 const NO_CONFIG = "config-missing";
-
-const writeProblems = (
-  root: string,
-  problems: readonly Problem[],
-): Effect.Effect<void, never, RepositoryFiles | Stdio.Stdio> =>
-  Effect.gen(function* report() {
-    const files = yield* RepositoryFiles;
-    const format = formatProblem((file) => files.relative(root, file));
-    yield* writeStdout(
-      pipe(
-        problems,
-        Arr.map((problem) => `${format(problem)}\n`),
-        Arr.join(""),
-      ),
-    );
-  });
 
 const writeStderr = Effect.fn("writeStderr")(function* writeStderr(text: string) {
   const stdio = yield* Stdio.Stdio;
@@ -63,13 +46,6 @@ const toolChecks = (
     ),
   );
 
-const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> => {
-  if (count > NO_PROBLEMS) {
-    return Effect.fail(ProblemsFound.make({ count }));
-  }
-  return Effect.void;
-};
-
 const writeJson = Effect.fn("writeJson")(function* writeJson(root: string) {
   const found = yield* checkAll(root);
   const text = yield* Schema.encodeEffect(Schema.fromJsonString(ProblemList))(sortProblems(found));
@@ -79,7 +55,7 @@ const writeJson = Effect.fn("writeJson")(function* writeJson(root: string) {
 const checkEverything = Effect.fn("checkEverything")(function* checkEverything(root: string) {
   const found = yield* checkAll(root);
   const problems = sortProblems(found);
-  yield* writeProblems(root, problems);
+  yield* writeProblems(root)(problems);
   const toolFailures = yield* toolChecks(root, []);
   return yield* failWhenAny(problems.length + toolFailures);
 });

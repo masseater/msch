@@ -1,6 +1,11 @@
-import { Effect, Runtime, Schema, Stdio, Stream } from "effect";
+import { Array as Arr, Effect, Runtime, Schema, Stdio, Stream, pipe } from "effect";
+
+import { formatProblem } from "#/shared/lib/problem.ts";
+import type { Problem } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const taggedError = Schema.TaggedError;
+const NO_PROBLEMS = 0;
 
 export class ProblemsFound extends taggedError<ProblemsFound, { readonly brand: unique symbol }>()(
   "ProblemsFound",
@@ -16,3 +21,27 @@ export const writeStdout = Effect.fn("writeStdout")(function* writeStdout(text: 
   const stdio = yield* Stdio.Stdio;
   yield* Stream.make(text).pipe(Stream.run(stdio.stdout()), Effect.orDie);
 });
+
+/** @internal */
+export const writeProblems =
+  (root: string) =>
+  (problems: readonly Problem[]): Effect.Effect<void, never, RepositoryFiles | Stdio.Stdio> =>
+    Effect.gen(function* report() {
+      const files = yield* RepositoryFiles;
+      const format = formatProblem((file) => files.relative(root, file));
+      yield* writeStdout(
+        pipe(
+          problems,
+          Arr.map((problem) => `${format(problem)}\n`),
+          Arr.join(""),
+        ),
+      );
+    });
+
+/** @internal */
+export const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> => {
+  if (count > NO_PROBLEMS) {
+    return Effect.fail(ProblemsFound.make({ count }));
+  }
+  return Effect.void;
+};
