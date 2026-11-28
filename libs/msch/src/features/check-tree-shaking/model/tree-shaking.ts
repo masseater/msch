@@ -12,7 +12,7 @@ import type { Declared, LocatedManifest } from "./manifest.ts";
 import { optionalPeerProblems, requiredPeerProblems } from "./optional-peers.ts";
 import type { Located } from "./optional-peers.ts";
 import { excessOf, sideEffectProblems } from "./side-effects.ts";
-import { topLevelEffects } from "./top-level-effects.ts";
+import { bundledSideEffectProblems, topLevelEffects } from "./top-level-effects.ts";
 import { modulesToScan, usedBy } from "./usage.ts";
 import type { Used } from "./usage.ts";
 
@@ -81,18 +81,25 @@ const effectsOf = Effect.fn("effectsOf")(function* effectsOf(
 });
 
 const analyse = Effect.fn("analyse")(function* analyse(pack: Package) {
-  const { root, located, manifest } = pack;
+  const { root, workspace, located, manifest } = pack;
   const shape = yield* shapeOf(pack);
   const excesses = yield* excessesOf(shape);
   const used = yield* Effect.forEach(shape.entries, (entry) => usedBy(shape.scope, entry), {
     concurrency: BUNDLE_CONCURRENCY,
   });
   const effects = yield* effectsOf(root, shape.declared, used);
+  const bundled = yield* bundledSideEffectProblems({
+    root,
+    directory: workspace.directory,
+    located,
+    used,
+  });
   return [
     ...sideEffectProblems({ file: located.file, source: located.source, excesses }),
     ...effects,
     ...optionalPeerProblems({ located, manifest, used }),
     ...requiredPeerProblems({ located, manifest, used }),
+    ...bundled,
   ];
 });
 
