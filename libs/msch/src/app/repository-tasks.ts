@@ -1,4 +1,4 @@
-import { Record as Rec } from "effect";
+import { Array as Arr, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
@@ -43,13 +43,18 @@ const UNTRACKED_ENV = [
   "NODE_EXTRA_CA_CERTS",
 ];
 
-const FALLOW = [
-  "fallow --skip dupes --fail-on-issues --quiet --format compact",
-  "fallow dead-code --no-production --fail-on-issues --quiet --format compact",
-  "fallow dead-code --no-production --quiet --format json | jq -n 'input | {prop_drilling_chains, thin_wrappers, duplicate_prop_shapes} | with_entries(select(.value | length > 0)) | if length > 0 then halt_error else empty end'",
-  "fallow dupes --fail-on-issues --quiet --format compact",
-  "fallow security --fail-on-issues --quiet",
+const FALLOW_ARGS = [
+  "--skip dupes --fail-on-issues --quiet --format compact",
+  "dead-code --no-production --fail-on-issues --quiet --format compact",
+  "dead-code --no-production --quiet --format json | jq -n 'input | {prop_drilling_chains, thin_wrappers, duplicate_prop_shapes} | with_entries(select(.value | length > 0)) | if length > 0 then halt_error else empty end'",
+  "dupes --fail-on-issues --quiet --format compact",
+  "security --fail-on-issues --quiet",
 ];
+
+const FALLOW = pipe(
+  FALLOW_ARGS,
+  Arr.map((args) => `FALLOW_TYPE_AWARE_BACKEND=tsrs fallow ${args}`),
+);
 
 const CHECK_BATCH_SOURCES = 1000;
 

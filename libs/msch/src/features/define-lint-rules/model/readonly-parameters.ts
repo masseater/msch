@@ -1,8 +1,8 @@
 import type { ParserServices, TypedContext } from "@r_masseater/oxlint-typed-rules";
 import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
-import type { Node } from "typescript/ast";
-import { isTypeNode } from "typescript/ast/is";
-import type { Type } from "typescript/sync";
+import type { Node } from "tsrs/ast";
+import { isTypeNode } from "tsrs/ast/is";
+import type { Type } from "tsrs/sync";
 import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { typedRuleOf } from "./typed-rule.ts";

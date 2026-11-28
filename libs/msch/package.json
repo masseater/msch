@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.76.0",
+  "version": "0.77.0",
   "description": "masseater's check policy: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -165,7 +165,7 @@
     "@types/semver": "catalog:",
     "effect": "catalog:stack",
     "oxlint": "catalog:",
-    "typescript": "catalog:stack",
+    "tsrs": "catalog:stack",
     "vite": "catalog:",
     "vite-plus": "catalog:stack",
     "wordnet-db": "catalog:"
@@ -175,7 +175,7 @@
     "@r_masseater/h56m": ">=0.3.0",
     "@r_masseater/vite-plus-adopt": ">=0.16.0",
     "effect": "^4.1.0",
-    "typescript": ">=7.1.0-beta",
+    "tsrs": ">=7.1.0-beta.tsrs5",
     "vite": "*",
     "vite-plus": ">=1.8.0"
   },

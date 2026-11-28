@@ -1,6 +1,6 @@
 import { Array as Arr, Option, pipe } from "effect";
-import { SymbolFlags } from "typescript/sync";
-import type { NodeHandle, Project, Symbol as TypeSymbol } from "typescript/sync";
+import { SymbolFlags } from "tsrs/sync";
+import type { NodeHandle, Project, Symbol as TypeSymbol } from "tsrs/sync";
 
 export type Origin = "own" | "package" | "builtin";
 

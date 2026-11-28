@@ -5,7 +5,7 @@ export {
   getLeadingCommentRanges,
   getNameOfDeclaration,
   getTextOfJSDocComment,
-} from "typescript/ast";
+} from "tsrs/ast";
 export type {
   ArrayLiteralExpression,
   ArrowFunction,
@@ -31,7 +31,7 @@ export type {
   UnionTypeNode,
   VariableDeclaration,
   VariableDeclarationList,
-} from "typescript/ast";
+} from "tsrs/ast";
 export {
   isArrayLiteralExpression,
   isArrowFunction,
@@ -73,12 +73,6 @@ export {
   isVariableDeclaration,
   isVariableDeclarationList,
   isVariableStatement,
-} from "typescript/ast/is";
-export { API, IndexKind, SignatureKind, SymbolFlags } from "typescript/sync";
-export type {
-  Checker,
-  ParsedCommandLine,
-  Program,
-  Symbol as TypeSymbol,
-  Type,
-} from "typescript/sync";
+} from "tsrs/ast/is";
+export { API, IndexKind, SignatureKind, SymbolFlags } from "tsrs/sync";
+export type { Checker, ParsedCommandLine, Program, Symbol as TypeSymbol, Type } from "tsrs/sync";

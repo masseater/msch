@@ -1,5 +1,5 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import type { Checker, Project, Symbol as TypeSymbol, Type } from "typescript/sync";
+import type { Checker, Project, Symbol as TypeSymbol, Type } from "tsrs/sync";
 
 import { originOf, readonlyFormOf } from "./declared-outside.ts";
 import type { Origin } from "./declared-outside.ts";
