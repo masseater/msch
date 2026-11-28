@@ -9,6 +9,7 @@ import { checkScripts } from "#/features/check-scripts/index.ts";
 import { checkStructure } from "#/features/check-structure/index.ts";
 import { checkVitePlus } from "#/features/check-vite-plus/index.ts";
 import {
+  checkCiDrift,
   checkFullHistoryCheckout,
   checkPublishTrigger,
   checkReleasePlease,
@@ -27,6 +28,7 @@ export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(roo
       checkScripts(root),
       checkWorkflowQueues(root),
       checkWorkflowCommits(root),
+      checkCiDrift(root),
       checkFullHistoryCheckout(root),
       checkReleasePlease(root),
       checkPublishTrigger(root),

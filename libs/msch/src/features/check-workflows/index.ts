@@ -1,4 +1,5 @@
 export { checkFullHistoryCheckout } from "./model/full-history-checkout.ts";
+export { checkCiDrift } from "./model/ci-drift.ts";
 export { checkPublishTrigger } from "./model/publish-trigger.ts";
 export { checkReleasePlease } from "./model/release-please.ts";
 export { checkWorkflowQueues } from "./model/workflow-queue.ts";

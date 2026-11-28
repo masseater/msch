@@ -27,6 +27,7 @@ export const checkAll: (
     | ReturnType<typeof checkSources>
     | ReturnType<typeof checkOverrides>
     | ReturnType<typeof checkTrackedText>
+    | ReturnType<typeof checkToolUse>
   >
 > = Effect.fn("checkAll")(function* checkAll(root: string) {
   const found = yield* Effect.all(
