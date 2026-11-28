@@ -1,9 +1,11 @@
-import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { DEPENDENCY_SECTIONS, namesIn } from "@r_masseater/kestrion";
+import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
 import { baseName, baseRevision } from "#/shared/lib/base-revision.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
+import type { ManifestText } from "#/shared/lib/manifest-texts.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -21,7 +23,15 @@ interface Package {
   readonly name: string;
   readonly version: string;
   readonly text: string;
+  readonly depends: readonly string[];
 }
+
+interface Hidden {
+  readonly directory: string;
+  readonly depends: readonly string[];
+}
+
+type HiddenPackages = ReadonlyMap<string, Hidden>;
 
 const LAST_SEGMENT = /[^/]*$/u;
 
@@ -31,13 +41,59 @@ const packageAt = (file: string, text: string): Option.Option<Package> =>
   pipe(
     decodeVersionedPackageJson(text),
     Option.filter(({ private: hidden, version }) => hidden !== true && version !== UNVERSIONED),
-    Option.map(({ name, version }): Package => ({
+    Option.map((manifest): Package => ({
       file,
       directory: directoryOf(file),
-      name,
-      version,
+      name: manifest.name,
+      version: manifest.version,
       text,
+      depends: namesIn(manifest, DEPENDENCY_SECTIONS),
     })),
+  );
+
+const hiddenAt = (file: string, text: string): Option.Option<readonly [string, Hidden]> =>
+  pipe(
+    decodePackageJson(text),
+    Option.filter((manifest) => manifest.private === true),
+    Option.flatMap((manifest) =>
+      Option.map(Option.fromUndefinedOr(manifest.name), (name): readonly [string, Hidden] => [
+        name,
+        { directory: directoryOf(file), depends: namesIn(manifest, DEPENDENCY_SECTIONS) },
+      ]),
+    ),
+  );
+
+const visit = (
+  hidden: HiddenPackages,
+  seen: ReadonlySet<string>,
+  name: string,
+): ReadonlySet<string> => {
+  if (seen.has(name)) {
+    return seen;
+  }
+  return Option.match(Option.fromUndefinedOr(hidden.get(name)), {
+    onNone: () => seen,
+    onSome: (found) => {
+      const added: ReadonlySet<string> = new Set([...seen, name]);
+      return Arr.reduce(found.depends, added, (next, dependency) =>
+        visit(hidden, next, dependency),
+      );
+    },
+  });
+};
+
+const bundledBy = (hidden: HiddenPackages, depends: readonly string[]): readonly string[] => [
+  ...Arr.reduce(depends, new Set<string>() as ReadonlySet<string>, (seen, name) =>
+    visit(hidden, seen, name),
+  ),
+];
+
+const hiddenPackagesIn = (manifests: readonly ManifestText[]): HiddenPackages =>
+  new Map(
+    pipe(
+      manifests,
+      Arr.flatMap(({ file, text }) => Option.toArray(hiddenAt(file, text))),
+    ),
   );
 
 const versionAt = (name: string, text: Option.Option<string>): Option.Option<string> =>
@@ -80,8 +136,27 @@ const floorOf = (versions: readonly Option.Option<string>[]): Option.Option<stri
   return floor;
 };
 
-const message = ({ name, version }: Package, floor: string): string =>
-  `${name} changed, but its version ${version} is not above ${floor}, the version of the base or of main. Another change may already publish ${floor}. Bump the version above ${floor}.`;
+const changedPart = (
+  hidden: HiddenPackages,
+  changed: readonly string[],
+  pack: Package,
+): Option.Option<string> => {
+  if (shippedChange(pack.directory, changed)) {
+    return Option.some(pack.name);
+  }
+  return pipe(
+    bundledBy(hidden, pack.depends),
+    Arr.findFirst((name) =>
+      Option.exists(Option.fromUndefinedOr(hidden.get(name)), ({ directory }) =>
+        shippedChange(directory, changed),
+      ),
+    ),
+    Option.map((name) => `${name}, which ${pack.name} bundles,`),
+  );
+};
+
+const message = ({ name, version }: Package, part: string, floor: string): string =>
+  `${part} changed, but the version of ${name}, ${version}, is not above ${floor}, the version of the base or of main. Another change may already publish ${floor}. Bump the version above ${floor}.`;
 
 /** @internal */
 export const checkPackageVersions = Effect.fn("checkPackageVersions")(
@@ -94,16 +169,20 @@ export const checkPackageVersions = Effect.fn("checkPackageVersions")(
     const tip = yield* baseName;
     const changed = yield* files.changedFiles(root, base.value);
     const manifests = yield* manifestTexts(root);
-    const packages = pipe(
-      manifests,
-      Arr.map(({ file, text }) => packageAt(file, text)),
-    );
+    const hidden = hiddenPackagesIn(manifests);
     const found = yield* Effect.forEach(
       pipe(
-        Arr.getSomes(packages),
-        Arr.filter(({ directory }) => shippedChange(directory, changed)),
+        manifests,
+        Arr.flatMap(({ file, text }) => Option.toArray(packageAt(file, text))),
+        Arr.flatMap((pack) =>
+          pipe(
+            changedPart(hidden, changed, pack),
+            Option.map((part) => ({ pack, part })),
+            Option.toArray,
+          ),
+        ),
       ),
-      (pack) =>
+      ({ pack, part }) =>
         Effect.gen(function* compare() {
           const before = yield* files.readAtRevision(root, base.value, pack.file);
           const claimed = yield* files.readAtRevision(root, tip, pack.file);
@@ -116,7 +195,7 @@ export const checkPackageVersions = Effect.fn("checkPackageVersions")(
               line: versionLine(pack.text),
               column: FIRST_COLUMN,
               rule: RULE,
-              message: message(pack, lowest),
+              message: message(pack, part, lowest),
             })),
             Option.toArray,
           );

@@ -26,6 +26,11 @@ const flagsChangesThatKeepTheVersion = Effect.gen(function* flagsChanges() {
       "libs/hidden/package.json": manifest("hidden", "1.0.0", ',\n  "private": true'),
       "libs/hidden/src/a.ts": "export const a = 1;\n",
       "libs/unchanged/package.json": manifest("unchanged", "1.0.0"),
+      "libs/bundler/package.json": manifest(
+        "bundler",
+        "1.0.0",
+        ',\n  "devDependencies": { "hidden": "workspace:*" }',
+      ),
     },
     {
       "libs/kept/src/a.ts": "export const a = 2;\n",
@@ -43,15 +48,18 @@ const flagsChangesThatKeepTheVersion = Effect.gen(function* flagsChanges() {
       sortProblems(problems),
       Arr.map(
         (problem) =>
-          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
+          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule} ${problem.message}`,
       ),
     ),
-  ).toStrictEqual(["libs/kept/package.json:3 unbumped-package"]);
+  ).toStrictEqual([
+    "libs/bundler/package.json:3 unbumped-package hidden, which bundler bundles, changed, but the version of bundler, 1.0.0, is not above 1.0.0, the version of the base or of main. Another change may already publish 1.0.0. Bump the version above 1.0.0.",
+    "libs/kept/package.json:3 unbumped-package kept changed, but the version of kept, 1.0.0, is not above 1.0.0, the version of the base or of main. Another change may already publish 1.0.0. Bump the version above 1.0.0.",
+  ]);
 });
 
 layer(fixtureLayer)("package versions", (it) => {
   it.effect(
-    "flags a changed package that keeps the version main holds",
+    "flags a changed package, or one whose bundled private package changed, that keeps the version main holds",
     () => flagsChangesThatKeepTheVersion,
   );
 });
