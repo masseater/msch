@@ -76,6 +76,11 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
         names: Option.some(["runMain"]),
         typesAllowed: false,
       },
+      {
+        module: "@effect/platform-node-shared/NodeRuntime",
+        names: Option.some(["runMain"]),
+        typesAllowed: false,
+      },
     ],
     members: [{ object: "NodeRuntime", properties: ["runMain"] }],
   },

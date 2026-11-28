@@ -117,6 +117,10 @@ tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
       "main-through-node-main",
       'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
     ),
+    failing(
+      "main-through-node-main",
+      'import { runMain } from "@effect/platform-node-shared/NodeRuntime";\n',
+    ),
     failing("main-through-node-main", "NodeRuntime.runMain(program);\n"),
   ],
 });

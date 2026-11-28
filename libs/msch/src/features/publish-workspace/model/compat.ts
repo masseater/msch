@@ -27,8 +27,8 @@ import type { Tarballs } from "./compat-workspace.ts";
 const MANIFEST_FILE = "package.json";
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
 
-const CRASH = String.raw`/ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError|
-s+ats.+:d+:d+/u`;
+/** @internal */
+export const CRASH = String.raw`/ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError|\n\s+at\s.+:\d+:\d+/u`;
 
 const BIN_ARGUMENTS: readonly (readonly string[])[] = [["--help"], ["--compat-unknown-flag"]];
 
