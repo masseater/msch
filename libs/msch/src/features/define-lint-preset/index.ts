@@ -12,6 +12,7 @@ export { tracedRules } from "./config/traced-rules.config.ts";
 export { remotionRules } from "./config/remotion-rules.config.ts";
 export { structureOf } from "./config/structure.config.ts";
 export { textlintPresets } from "./config/textlint-presets.config.ts";
+export { textlintFilters } from "./config/textlint-filters.config.ts";
 export { default as decisionPlugin } from "./config/decision-rules.ts";
 export { markdownOf } from "./config/markdown.config.ts";
 export type { MarkdownOptions } from "./config/markdown.config.ts";

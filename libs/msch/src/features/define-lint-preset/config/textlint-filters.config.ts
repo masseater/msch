@@ -1,0 +1,22 @@
+import { createRequire } from "node:module";
+
+import type { ToolSections } from "@r_masseater/vite-plus-adopt";
+import { Option, Predicate, pipe } from "effect";
+
+type Filter = NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]>[string];
+
+const isFilter = (value: unknown): value is Filter => Predicate.isFunction(value);
+
+const filterIn = (specifier: string, loaded: unknown): Filter =>
+  pipe(
+    Option.liftPredicate(loaded, isFilter),
+    Option.getOrThrowWith(() => new TypeError(`${specifier} does not export a textlint filter`)),
+  );
+
+export const textlintFilters: NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]> =
+  {
+    comments: filterIn(
+      "textlint-filter-rule-comments",
+      createRequire(import.meta.url)("textlint-filter-rule-comments"),
+    ),
+  };

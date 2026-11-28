@@ -38,5 +38,6 @@ export const markdownOf = ({ ignores = [], rules = {}, docs = {} }: MarkdownOpti
     }),
   ],
   rules: { "agnix/XP-001": "off", ...rules },
+  reportUnusedDirectives: true,
   ignores: [...MARKDOWN_IGNORES, ...ignores],
 });

@@ -14,13 +14,13 @@ import {
   checkPackageVersions,
   checkRenovateSettings,
 } from "#/features/check-version-downgrades/index.ts";
-import { checkHiddenUnicode } from "#/features/find-invisible-characters/index.ts";
 import {
   checkAppliedPackages,
   checkReplacedTools,
   checkUnneededFiles,
 } from "#/features/find-unneeded-files/index.ts";
 
+import { checkDocuments } from "./document-checks.ts";
 import { checkManifests } from "./manifest-checks.ts";
 
 /** @internal */
@@ -29,7 +29,7 @@ export const checkTrackedText = Effect.fn("checkTrackedText")(function* checkTra
 ) {
   const found = yield* Effect.all(
     [
-      checkHiddenUnicode(root),
+      checkDocuments(root),
       checkPython(root),
       checkDocker(root),
       checkUnneededFiles(root),

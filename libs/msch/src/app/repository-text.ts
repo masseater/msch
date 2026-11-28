@@ -3,7 +3,7 @@ import { betterleaks } from "@r_masseater/h56m/presets";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, pipe } from "effect";
 
-import { textlintPresets } from "#/features/define-lint-preset/index.ts";
+import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/index.ts";
 
 export interface TextOptions {
   readonly ignores?: readonly string[];
@@ -34,8 +34,10 @@ export const textlintOf = ({
 }: TextOptions): NonNullable<ToolSections["textlint"]> => ({
   ignores: [...TEXT_IGNORES, ...ignores],
   presets: textlintPresets,
+  filterModules: textlintFilters,
+  reportUnusedDirectives: true,
   sources,
-  filters: { ...filters },
+  filters: { comments: true, ...filters },
   rules: {
     "@textlint-ja/preset-ai-writing": true,
     "@r_masseater/preset-ja": true,

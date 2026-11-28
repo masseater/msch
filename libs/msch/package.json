@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.69.0",
+  "version": "0.70.0",
   "description": "masseater's check policy: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -145,6 +145,7 @@
     "oxlint-plugin-eslint": "catalog:",
     "semver": "catalog:",
     "sql-parser-cst": "catalog:",
+    "textlint-filter-rule-comments": "catalog:",
     "textlint-rule-preset-ja-technical-writing": "catalog:",
     "toml-eslint-parser": "catalog:",
     "yaml": "catalog:"
