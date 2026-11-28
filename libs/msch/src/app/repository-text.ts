@@ -36,7 +36,10 @@ export const textlintOf = ({
   presets: textlintPresets,
   filterModules: textlintFilters,
   reportUnusedDirectives: true,
-  sources,
+  sources: pipe(
+    sources,
+    Arr.map((source) => ({ ...source, filters: { comments: true, ...source.filters } })),
+  ),
   filters: { comments: true, ...filters },
   rules: {
     "@textlint-ja/preset-ai-writing": true,

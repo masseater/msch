@@ -212,3 +212,21 @@ describe("repositoryConfig default exports", () => {
     );
   });
 });
+
+describe("repositoryConfig comment filter", () => {
+  it("turns the comment filter on for the text and for every source", () => {
+    const withSources = repositoryConfig({
+      workspace: WORKSPACE,
+      textlint: {
+        sources: [{ files: ["**/*.ts"] }, { files: ["**/*.tsx"], filters: { comments: false } }],
+      },
+    });
+    expect(withSources).toMatchObject({
+      textlint: {
+        reportUnusedDirectives: true,
+        filters: { comments: true },
+        sources: [{ filters: { comments: true } }, { filters: { comments: false } }],
+      },
+    });
+  });
+});
