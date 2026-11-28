@@ -143,6 +143,7 @@
     "htmlparser2": "catalog:",
     "modern-web-guidance": "catalog:",
     "oxlint-plugin-eslint": "catalog:",
+    "rolldown": "catalog:",
     "semver": "catalog:",
     "sql-parser-cst": "catalog:",
     "textlint-filter-rule-comments": "catalog:",

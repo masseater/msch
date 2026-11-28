@@ -42,4 +42,4 @@ const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
   );
 });
 
-runCli(lookupReport({ row: MetRow, rows: rowsIn, describe: describeRow }));
+runCli("msch-exits")(lookupReport({ row: MetRow, rows: rowsIn, describe: describeRow }));

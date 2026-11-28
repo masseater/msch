@@ -107,6 +107,20 @@ tester.run("platform-node-by-module", ruleNamed("platform-node-by-module"), {
   ],
 });
 
+tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
+  valid: [
+    'import { runMain } from "@r_masseater/node-main";\n',
+    'import { layer } from "@effect/platform-node/NodeServices";\n',
+  ],
+  invalid: [
+    failing(
+      "main-through-node-main",
+      'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
+    ),
+    failing("main-through-node-main", "NodeRuntime.runMain(program);\n"),
+  ],
+});
+
 tester.run("typed-calls-not-reflect", ruleNamed("typed-calls-not-reflect"), {
   valid: ["const keys = Reflect.ownKeys(target);\n", "const value = target.key;\n"],
   invalid: [

@@ -49,4 +49,4 @@ const publish = Effect.gen(function* publish() {
   return yield* steps[step](directory);
 });
 
-runCli(publish);
+runCli("msch-publish")(publish);

@@ -44,12 +44,16 @@ describe("compat cases", () => {
     const [floor] = compatCasesOf(
       manifest({ engines: { node: ">=26" }, peerDependencies: { odd: "workspace:^" } }),
     );
-    expect(floor).toStrictEqual({ label: "floor", node: "~26.0.0", peers: {} });
+    expect(floor).toStrictEqual({
+      label: "floor",
+      node: "~26.0.0",
+      peers: {},
+    });
   });
 });
 
 describe("compat cases with a vite peer", () => {
-  test("a vite peer is left to the vite that vite-plus brings in, as in a repository set up by vite-plus-adopt", () => {
+  test("a vite peer is left to the vite that vite-plus brings in, as vite-plus-adopt does, and npx installs the package alone, so npm resolves vite itself", () => {
     expect(
       compatCasesOf(
         manifest({
@@ -60,6 +64,7 @@ describe("compat cases with a vite peer", () => {
     ).toStrictEqual([
       { label: "floor", node: "~26.0.0", peers: { "vite-plus": "~1.8.0" } },
       { label: "latest", node: "^26", peers: { "vite-plus": "^1.8.0" } },
+      { label: "npx", node: "^26", peers: {} },
     ]);
   });
 
@@ -67,7 +72,11 @@ describe("compat cases with a vite peer", () => {
     const [, latest] = compatCasesOf(
       manifest({ engines: { node: ">=26.0.0" }, peerDependencies: { vite: "^8.0.0" } }),
     );
-    expect(latest).toStrictEqual({ label: "latest", node: "^26", peers: { vite: "^8.0.0" } });
+    expect(latest).toStrictEqual({
+      label: "latest",
+      node: "^26",
+      peers: { vite: "^8.0.0" },
+    });
   });
 });
 

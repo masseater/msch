@@ -17,4 +17,4 @@ type RowType = typeof Row.Type;
 const describeRow = (row: RowType): string =>
   `${row.file}:${String(row.line)} ${row.dependency} ${row.reason}`;
 
-runCli(lookupReport({ row: Row, rows: missingVersions, describe: describeRow }));
+runCli("msch-published")(lookupReport({ row: Row, rows: missingVersions, describe: describeRow }));

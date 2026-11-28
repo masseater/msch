@@ -1,4 +1,4 @@
-import { Effect, Schema, Stdio, Stream } from "effect";
+import { Effect, Runtime, Schema, Stdio, Stream } from "effect";
 
 const taggedError = Schema.TaggedError;
 
@@ -7,7 +7,9 @@ export class ProblemsFound extends taggedError<ProblemsFound, { readonly brand: 
   {
     count: Schema.Finite,
   },
-) {}
+) {
+  public override readonly [Runtime.errorReported] = false;
+}
 
 /** @internal */
 export const writeStdout = Effect.fn("writeStdout")(function* writeStdout(text: string) {

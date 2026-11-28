@@ -82,6 +82,7 @@ const rules = {
   "msch-lint/explicit-import-path": "error",
   "msch-lint/get-or-insert": "error",
   "msch-lint/mcp-tool-layer": "error",
+  "msch-lint/main-through-node-main": "error",
   "msch-lint/inline-exports": "error",
   "msch-lint/ui-state-in-atoms": "error",
   "msch-lint/no-hand-written-sql": "error",
@@ -129,6 +130,10 @@ const overrides = [
   {
     files: ["**/bin/**"],
     rules: { "baseline-js/use-baseline": "off" },
+  },
+  {
+    files: ["**/node-main/src/**"],
+    rules: { "msch-lint/main-through-node-main": "off" },
   },
   {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts", "**/vite.config.ts"],

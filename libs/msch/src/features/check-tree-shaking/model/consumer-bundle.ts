@@ -11,8 +11,8 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { rolldown } from "vite/rolldown";
-import type { InputOptions, OutputChunk } from "vite/rolldown";
+import { rolldown } from "rolldown";
+import type { InputOptions, OutputChunk } from "rolldown";
 
 import { bundleErrorDetail } from "#/shared/lib/bundle-error.ts";
 import { packageNameOf } from "#/shared/lib/package-name.ts";

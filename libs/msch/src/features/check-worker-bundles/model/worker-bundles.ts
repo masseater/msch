@@ -1,5 +1,5 @@
 import { Array as Arr, Effect, Option } from "effect";
-import { rolldown } from "vite/rolldown";
+import { rolldown } from "rolldown";
 
 import { bundledEntries } from "#/entities/workspace/index.ts";
 import { bundleErrorDetail } from "#/shared/lib/bundle-error.ts";

@@ -40,4 +40,4 @@ const changed = Effect.gen(function* changed() {
   return yield* Effect.void;
 });
 
-runCli(changed);
+runCli("msch-changed")(changed);

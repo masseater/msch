@@ -98,4 +98,4 @@ const msch = Effect.gen(function* msch() {
   return yield* checkEverything(root);
 });
 
-runCli(msch);
+runCli("msch")(msch);

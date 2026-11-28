@@ -67,6 +67,18 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
     imports: [{ module: "@effect/platform-node", names: Option.none(), typesAllowed: true }],
     members: [],
   },
+  "main-through-node-main": {
+    message:
+      'Start a Node.js program with runMain from "@r_masseater/node-main", so that it is traced and a failure prints one line instead of a stack trace.',
+    imports: [
+      {
+        module: "@effect/platform-node/NodeRuntime",
+        names: Option.some(["runMain"]),
+        typesAllowed: false,
+      },
+    ],
+    members: [{ object: "NodeRuntime", properties: ["runMain"] }],
+  },
   "typed-calls-not-reflect": {
     message:
       "Read properties and call functions through typed access, or decode untyped values with Schema at the boundary. Do not go around the types with Reflect.",

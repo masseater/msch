@@ -23,4 +23,4 @@ const VERDICTS: Readonly<Record<RowType["outcome"], string>> = {
 const describeRow = (row: RowType): string =>
   `${row.file}:${String(row.line)} ${row.reference} ${VERDICTS[row.outcome]} ${row.reason}`;
 
-runCli(lookupReport({ row: Row, rows: unresolvedReferences, describe: describeRow }));
+runCli("msch-refs")(lookupReport({ row: Row, rows: unresolvedReferences, describe: describeRow }));
