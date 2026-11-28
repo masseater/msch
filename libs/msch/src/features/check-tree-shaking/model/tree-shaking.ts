@@ -12,7 +12,13 @@ import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import type { BundleFailed, BundleScope } from "./consumer-bundle.ts";
-import { declaredBy, manifestOf, optionalPeersOf, runtimeDependenciesOf } from "./manifest.ts";
+import {
+  declaredBy,
+  manifestOf,
+  optionalPeersOf,
+  runtimeDependenciesOf,
+  stackPackagesOf,
+} from "./manifest.ts";
 import type { Declared, Manifest } from "./manifest.ts";
 import { optionalPeerProblems, requiredPeerProblems } from "./optional-peers.ts";
 import type { Located } from "./optional-peers.ts";
@@ -97,7 +103,12 @@ const analyse = Effect.fn("analyse")(function* analyse(pack: Package) {
     ...sideEffectProblems({ file: located.file, source: located.source, excesses }),
     ...effects,
     ...optionalPeerProblems({ located, dependencies: manifest.dependencies, used }),
-    ...requiredPeerProblems({ located, optional: optionalPeersOf(manifest), used }),
+    ...requiredPeerProblems({
+      located,
+      optional: optionalPeersOf(manifest),
+      stack: stackPackagesOf(manifest),
+      used,
+    }),
   ];
 });
 

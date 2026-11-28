@@ -1,5 +1,6 @@
 export { MANIFEST_FILE, readManifest } from "./model/dependencies.ts";
 export type { Manifest } from "./model/dependencies.ts";
+export { STACK_CATALOG } from "./model/stack-catalog.ts";
 export { exportEntriesOf } from "./model/export-subpaths.ts";
 export { ROOT_SUBPATH, importSpecifierOf } from "./model/import-specifier.ts";
 export {

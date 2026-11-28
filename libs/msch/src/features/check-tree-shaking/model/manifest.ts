@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Record as Rec, Schema, pipe } from "effect";
 
-import { entryNameOf } from "#/entities/package/index.ts";
+import { STACK_CATALOG, entryNameOf } from "#/entities/package/index.ts";
 import type { PackedWorkspace } from "#/entities/package/index.ts";
 import { keysOf } from "#/shared/lib/keys.ts";
 
@@ -16,6 +16,7 @@ export const Manifest = Schema.Struct({
   bin: Schema.optional(Schema.Unknown),
   sideEffects: Schema.optional(Schema.Unknown),
   dependencies: Schema.optional(Versions),
+  devDependencies: Schema.optional(Versions),
   peerDependencies: Schema.optional(Versions),
   optionalDependencies: Schema.optional(Versions),
   peerDependenciesMeta: Schema.optional(Schema.Record(Schema.String, PeerMeta)),
@@ -34,6 +35,14 @@ export const optionalPeersOf = ({
   pipe(
     Option.fromUndefinedOr(peerDependenciesMeta),
     Option.map(Rec.filter(({ optional }) => optional === true)),
+    Option.map(Rec.keys),
+    Option.getOrElse((): readonly string[] => []),
+  );
+
+export const stackPackagesOf = ({ devDependencies }: typeof Manifest.Type): readonly string[] =>
+  pipe(
+    Option.fromUndefinedOr(devDependencies),
+    Option.map(Rec.filter((specifier) => specifier === STACK_CATALOG)),
     Option.map(Rec.keys),
     Option.getOrElse((): readonly string[] => []),
   );

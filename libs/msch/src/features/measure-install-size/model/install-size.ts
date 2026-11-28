@@ -12,7 +12,12 @@ import {
   pipe,
 } from "effect";
 
-import { MANIFEST_FILE, publicEntriesOf, publishedWorkspaces } from "#/entities/package/index.ts";
+import {
+  MANIFEST_FILE,
+  STACK_CATALOG,
+  publicEntriesOf,
+  publishedWorkspaces,
+} from "#/entities/package/index.ts";
 import type { PublicEntry, PublishedWorkspace } from "#/entities/package/index.ts";
 import { typeScriptCompiler } from "#/entities/project/index.ts";
 import { keysOf } from "#/shared/lib/keys.ts";
@@ -25,7 +30,6 @@ import { installedClosure, installedSize } from "./installed-closure.ts";
 
 const INSTALL_SIZE: RuleName = "install-size";
 const STACK_DEPENDENCY: RuleName = "stack-dependency";
-const STACK_CATALOG = "catalog:stack";
 const BUDGET_KEY = "installSize";
 const DEPENDENCIES_KEY = '"dependencies"';
 const LISTED_LARGEST = 5;
@@ -93,7 +97,7 @@ const budgetProblem = Effect.fn("budgetProblem")(function* budgetProblem(overrun
     file: workspace.configFile,
     ...positionOf(source)(index),
     rule: INSTALL_SIZE,
-    message: `installing this package adds ${megabytes(total)} of dependencies besides its peers, over the ${workspace.installSize} in msch.publish.installSize. Largest: ${listed(overrun)}. Make a dependency imported only from some entries an optional peer, move one that the installing project already has to peerDependencies, or replace a heavy one. Raise installSize only when none of these applies.`,
+    message: `installing this package adds ${megabytes(total)} of dependencies besides its peers, over the ${workspace.installSize} in msch.publish.installSize. Largest: ${listed(overrun)}. Make a dependency imported only from some library entries an optional peer, make one that a bin needs at startup a required peer, move one that the installing project already has to peerDependencies, or replace a heavy one. Raise installSize only when none of these applies.`,
   } satisfies Problem;
 });
 

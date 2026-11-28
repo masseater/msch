@@ -114,7 +114,23 @@ const flagsOptionalPeerOfBin = Effect.gen(function* flagsOptionalPeerOfBin() {
     ]),
   });
   expect(findings).toStrictEqual([
-    "libs/pkg/package.json:9 required-peer dep-cli is an optional peer, but `bin pkg` import it at startup, so installing the package without it breaks them. Move it to dependencies.",
+    "libs/pkg/package.json:9 required-peer dep-cli is an optional peer, but `bin pkg` import it at startup, so installing the package without it breaks them. Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward msch.publish.installSize.",
+  ]);
+});
+
+const flagsStackOptionalPeerOfBin = Effect.gen(function* flagsStackOptionalPeerOfBin() {
+  const findings = yield* findingsFor({
+    "libs/pkg/package.json": manifest([
+      '"sideEffects": false',
+      EXPORTS,
+      '"bin": { "pkg": "./src/cli.ts" }',
+      DEPENDENCIES,
+      '"devDependencies": { "dep-cli": "catalog:stack" }',
+      '"peerDependencies": { "dep-extra": "1.0.0", "dep-cli": "1.0.0" },\n  "peerDependenciesMeta": { "dep-extra": { "optional": true }, "dep-cli": { "optional": true } }',
+    ]),
+  });
+  expect(findings).toStrictEqual([
+    "libs/pkg/package.json:10 required-peer dep-cli is an optional peer, but `bin pkg` import it at startup, so installing the package without it breaks them. Make it a required peer by removing it from peerDependenciesMeta; it comes from the stack catalog, so every project that installs this package already has it.",
   ]);
 });
 
@@ -136,7 +152,7 @@ const flagsOptionalPeerOfBundledDevDependency = Effect.gen(
       ]),
     });
     expect(findings).toStrictEqual([
-      "libs/pkg/package.json:10 required-peer dep-cli is an optional peer, but `bin pkg` import it at startup, so installing the package without it breaks them. Move it to dependencies.",
+      "libs/pkg/package.json:10 required-peer dep-cli is an optional peer, but `bin pkg` import it at startup, so installing the package without it breaks them. Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward msch.publish.installSize.",
     ]);
   },
 );
@@ -151,7 +167,7 @@ const flagsOptionalPeerOfEveryEntry = Effect.gen(function* flagsOptionalPeerOfEv
     ]),
   });
   expect(findings).toStrictEqual([
-    "libs/pkg/package.json:8 required-peer dep-one is an optional peer, but `.`, `./extra` import it at startup, so installing the package without it breaks them. Move it to dependencies.",
+    "libs/pkg/package.json:8 required-peer dep-one is an optional peer, but `.`, `./extra` import it at startup, so installing the package without it breaks them. Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward msch.publish.installSize.",
   ]);
 });
 
@@ -238,6 +254,10 @@ layer(fixtureLayer)("tree shaking of published packages", (it) => {
 
 layer(fixtureLayer)("peers of published packages", (it) => {
   it.effect("flags an optional peer that a bin imports", () => flagsOptionalPeerOfBin);
+  it.effect(
+    "tells a stack catalog optional peer that a bin imports to become a required peer",
+    () => flagsStackOptionalPeerOfBin,
+  );
   it.effect(
     "flags an optional peer that a bundled dev dependency of a bin imports",
     () => flagsOptionalPeerOfBundledDevDependency,

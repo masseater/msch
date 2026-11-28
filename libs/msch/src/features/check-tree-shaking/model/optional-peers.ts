@@ -51,6 +51,13 @@ const problemFor = (located: Located, name: string, importers: readonly Used[]):
   message: `${name} is imported only from ${labelsOf(importers)}, so installing the other entries must not require it. Move it to peerDependencies, mark it optional in peerDependenciesMeta and keep it in devDependencies.`,
 });
 
+const requiredPeerAdvice = (fromStack: boolean): string => {
+  if (fromStack) {
+    return "Make it a required peer by removing it from peerDependenciesMeta; it comes from the stack catalog, so every project that installs this package already has it.";
+  }
+  return "Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward msch.publish.installSize.";
+};
+
 export interface Peering {
   readonly located: Located;
   readonly dependencies: Readonly<Record<string, string>> | undefined;
@@ -90,12 +97,14 @@ export const optionalPeerProblems = ({
 export interface OptionalPeering {
   readonly located: Located;
   readonly optional: readonly string[];
+  readonly stack: readonly string[];
   readonly used: readonly Used[];
 }
 
 export const requiredPeerProblems = ({
   located,
   optional,
+  stack,
   used,
 }: OptionalPeering): readonly Problem[] => {
   const libraries = pipe(
@@ -125,7 +134,7 @@ export const requiredPeerProblems = ({
           file: located.file,
           ...positionIn(located, PEER_META_KEY, name),
           rule: REQUIRED_RULE,
-          message: `${name} is an optional peer, but ${labelsOf(importers)} import it at startup, so installing the package without it breaks them. Move it to dependencies.`,
+          message: `${name} is an optional peer, but ${labelsOf(importers)} import it at startup, so installing the package without it breaks them. ${requiredPeerAdvice(Arr.contains(stack, name))}`,
         },
       ];
     }),
