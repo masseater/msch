@@ -86,23 +86,11 @@ describe("repositoryConfig task cache", () => {
 });
 
 describe("repositoryConfig check", () => {
-  it("runs the type check through effect-tsgo unless the repository names a launcher", () => {
+  it("runs vp check directly on the tsrs that Vite+ bundles", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "check", "command"],
-      expect.stringContaining("msch-changed --batch-sources 1000 effect-tsgo --tsrs-lint vp check"),
+      "TSRS_LINT_RUN_EXTERNAL_CODE=1 msch-changed --batch-sources 1000 vp check --deny-warnings --continue-on-error",
     );
-  });
-
-  it("runs the type check through the launcher the repository names after its build", () => {
-    const launched = repositoryConfig({
-      workspace: WORKSPACE,
-      run: { check: { launcher: "tsrs-effect", dependsOn: ["tsrs-effect#native"] } },
-    });
-    expect(launched).toHaveProperty(
-      ["run", "tasks", "check", "command"],
-      expect.stringContaining("msch-changed --batch-sources 1000 tsrs-effect vp check"),
-    );
-    expect(launched).toHaveProperty(["run", "tasks", "check", "dependsOn"], ["tsrs-effect#native"]);
   });
 });
 

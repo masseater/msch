@@ -69,13 +69,13 @@ They also apply `decisionTestRules` to `*.test.ts`.
 
 ## Options
 
-| Option      | Holds                                                                                                                                                                                                                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `workspace` | The result of `workspaceSettings`                                                                                                                                                                                                                                  |
-| `overrides` | Extra oxlint overrides for the repository                                                                                                                                                                                                                          |
-| `secrets`   | `lines` and `paths` regular expressions that h56m accepts as public                                                                                                                                                                                                |
-| `textlint`  | `ignores`, `kanji` words allowed past the kanji run limit, `technicalWriting` and `rules` settings, `filters` and `sources`                                                                                                                                        |
-| `run`       | `tasks`, extra root tasks as `{ name: command }`; `remoteCache`, the URL of the remote task cache that every `vp run` reads; and `check`, `{ launcher, dependsOn }` to run `vp check` through another command than `effect-tsgo --tsrs-lint` after the named tasks |
+| Option      | Holds                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace` | The result of `workspaceSettings`                                                                                               |
+| `overrides` | Extra oxlint overrides for the repository                                                                                       |
+| `secrets`   | `lines` and `paths` regular expressions that h56m accepts as public                                                             |
+| `textlint`  | `ignores`, `kanji` words allowed past the kanji run limit, `technicalWriting` and `rules` settings, `filters` and `sources`     |
+| `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads |
 
 ## Rule sets
 
@@ -110,8 +110,8 @@ Run `vp lint --fix` to apply the fixes.
 
 ## Common mistakes
 
-| Mistake                                                                           | Fix                                                                                             |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Writing a workspace path in the root config                                       | The `root-workspace-path` check rejects it. Use the workspace's `msch` block                    |
-| Adding commitlint, textlint presets or `@ast-grep/cli` to the root `package.json` | msch already depends on them                                                                    |
-| Running effecttsgo rules on a plain oxlint                                        | Run `effect-tsgo patch --typescript --oxlint` in `prepare`, or lint with `effect-tsgo vp check` |
+| Mistake                                                                           | Fix                                                                                                               |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Writing a workspace path in the root config                                       | The `root-workspace-path` check rejects it. Use the workspace's `msch` block                                      |
+| Adding commitlint, textlint presets or `@ast-grep/cli` to the root `package.json` | msch already depends on them                                                                                      |
+| Running effecttsgo rules on a plain oxlint                                        | Run `effect-tsgo patch --typescript --oxlint --tsrs` in `prepare`, so `vp check` lints on the Effect-patched tsrs |
