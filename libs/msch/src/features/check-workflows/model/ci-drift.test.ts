@@ -36,6 +36,36 @@ const flagsAJobThatRunsVpWithoutTheSharedSetup = Effect.gen(
   },
 );
 
+const STALE_QUEUE = lines([
+  "name: update-branches",
+  "on:",
+  "  pull_request:",
+  "    types: [auto_merge_enabled]",
+  "jobs:",
+  "  update:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  "      - uses: masseater/typescript-template/.github/actions/update-branches@9ecb0fb2417f850c05a91c5af4703b4f1380a028",
+]);
+
+const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
+  function* flagsAQueueWorkflowThatDriftedFromTheTemplate() {
+    const repositoryFiles = yield* RepositoryFiles;
+    const root = yield* gitRepositoryWith({
+      ".github/workflows/verify.yml": HAND_WRITTEN,
+      ".github/workflows/update-branches.yml": STALE_QUEUE,
+    });
+    const problems = yield* checkCiDrift(root);
+    expect(
+      pipe(
+        sortProblems(problems),
+        Arr.filter(({ rule }) => rule === "ci-template-workflow"),
+        Arr.map((problem) => repositoryFiles.relative(root, problem.file)),
+      ),
+    ).toStrictEqual([".github/workflows/update-branches.yml"]);
+  },
+);
+
 const ignoresARepositoryWhereNoJobRunsVp = Effect.gen(
   function* ignoresARepositoryWhereNoJobRunsVp() {
     const root = yield* gitRepositoryWith({
@@ -55,6 +85,10 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("ci drift", (it) => {
   it.effect(
     "flags a job that runs vp without the shared setup",
     () => flagsAJobThatRunsVpWithoutTheSharedSetup,
+  );
+  it.effect(
+    "flags a queue workflow that drifted from the template",
+    () => flagsAQueueWorkflowThatDriftedFromTheTemplate,
   );
   it.effect("ignores a repository where no job runs vp", () => ignoresARepositoryWhereNoJobRunsVp);
 });
