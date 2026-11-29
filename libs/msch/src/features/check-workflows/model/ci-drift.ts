@@ -13,7 +13,7 @@ const SETUP_MESSAGE =
 const REF_MESSAGE =
   "pins a different commit of the template than the other workflows. Run `vpa ci` to pin them all to one.";
 const WORKFLOW_MESSAGE =
-  "differs from the template's workflow, which Renovate does not update because it only moves the pinned commits. Run `vpa ci`: it writes the template's triggers and jobs, such as the hourly run and the `wake` job that start the merge queue, and keeps the jobs the repository owns.";
+  "differs from the template's workflow, which Renovate does not update because it only moves the pinned commits. Run `vpa ci`: it writes the template's triggers and jobs, such as the `wake` job that starts the merge queue, and keeps the jobs the repository owns.";
 
 const setupProblem = problemInFile(SETUP_RULE);
 const refProblem = problemInFile(REF_RULE);
