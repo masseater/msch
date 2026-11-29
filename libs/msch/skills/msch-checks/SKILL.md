@@ -12,6 +12,7 @@ sources:
   - src/app/**
   - bin/msch-exits.ts
   - bin/msch-unbumped.ts
+  - bin/msch-upstream.ts
 ---
 
 # msch-checks
@@ -37,6 +38,22 @@ Every overrides, patchedDependencies and packageExtensions entry in the root `pn
 Run `vp exec msch-exits` at the repository root to look the conditions up on npm, crates.io and GitHub. It exits with 1 when a condition is met or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it.
 
 For a met condition, remove the entry and its patch file and run verify. If verify still needs the deviation, keep it and replace the condition with the next event that could end it.
+
+## Upstream of a reimplementation
+
+A workspace that reimplements something records what it follows in the `upstream` field of its `package.json`, keyed by `npm:<package>`, `crate:<crate>` or `github:<owner>/<repo>`:
+
+```json
+"upstream": {
+  "github:rhysd/actionlint": { "reviewed": "1.7.12", "verdict": "adopted", "reason": "The conformance fixtures were recorded from it." }
+}
+```
+
+`reviewed` is the last upstream version whose changes were decided on, written without a `v`. `verdict` is `adopted` when the workspace now follows that version, `skipped` when the changes were read and nothing was taken, and `changed` when the way the workspace follows the upstream changed. `reason` says why. msch reports a record it cannot read as `upstream-record`.
+
+Run `vp exec msch-upstream` at the repository root to look up the releases after `reviewed`. It exits with 1 when an upstream released since or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it, with the same token handling as `msch-refs`. Prereleases count only when `reviewed` is one.
+
+To clear a report, read the upstream changes, decide, and write the version you decided on, the verdict and the reason into the record.
 
 ## Reference links
 

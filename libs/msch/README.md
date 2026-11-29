@@ -24,6 +24,7 @@ The package has these entry points.
 | `msch-changed` (bin)                   | Runs a command on the workspaces that changed since it passed, in batches |
 | `msch-exits` (bin)                     | Reports upstream deviations whose exit condition is met                   |
 | `msch-refs` (bin)                      | Reports `github:` and `npm:` reference links whose target is gone         |
+| `msch-upstream` (bin)                  | Reports an upstream of a reimplementation that released since its verdict |
 | `msch-published` (bin)                 | Reports a dependency range that no version on npm satisfies               |
 | `msch-unbumped` (bin)                  | Reports a changed workspace whose version is not above the base           |
 | `msch-publish` (bin)                   | Plans and publishes a workspace to npm and GitHub Releases                |

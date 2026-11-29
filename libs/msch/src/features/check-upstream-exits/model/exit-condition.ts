@@ -2,7 +2,8 @@ import { groupOf } from "@masseater.dev/lint-host/collections";
 import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
-export type Registry = "npm" | "crate";
+import type { Registry } from "#/shared/lib/registry-releases.ts";
+
 export type Relation = "drops" | "allows" | "requires";
 
 export interface Unused {

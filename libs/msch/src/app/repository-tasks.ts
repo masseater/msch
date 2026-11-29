@@ -64,7 +64,8 @@ const checkCommand = (launcher: string): string =>
 const AUDIT =
   'before="$(cksum pnpm-workspace.yaml)"; vp pm audit --fix || exit; if [ "$before" != "$(cksum pnpm-workspace.yaml)" ]; then echo "vp pm audit --fix rewrote pnpm-workspace.yaml. Run vp install and commit the diff." >&2; exit 1; fi';
 
-const DAILY = `msch-exits; exits=$?; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-refs; refs=$?; exit $((exits | refs))`;
+const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
+const DAILY = `msch-exits; exits=$?; ${BROKER_TOKEN} msch-refs; refs=$?; ${BROKER_TOKEN} msch-upstream; upstream=$?; exit $((exits | refs | upstream))`;
 
 export const tasksOf = ({
   workspace,

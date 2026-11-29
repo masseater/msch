@@ -1,0 +1,102 @@
+import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { HttpClientResponse } from "effect/http";
+import type { HttpClient, HttpClientError } from "effect/http";
+
+import { fetched, publicLookup } from "./lookup.ts";
+
+const NPM = "https://registry.npmjs.org/";
+const CRATES = "https://crates.io/api/v1/crates/";
+
+const DECLARING_SECTIONS = ["optionalDependencies", "peerDependencies", "dependencies"] as const;
+const Dependencies = Schema.Record(Schema.String, Schema.String);
+const NpmVersion = Schema.Record(Schema.String, Schema.Unknown);
+const decodeDependencies = Schema.decodeUnknownOption(Dependencies);
+const NpmPackument = Schema.Struct({
+  "dist-tags": Schema.Struct({ latest: Schema.String }),
+  versions: Schema.Record(Schema.String, NpmVersion),
+});
+const Crate = Schema.Struct({
+  crate: Schema.Struct({
+    max_stable_version: Schema.NullOr(Schema.String),
+    newest_version: Schema.String,
+  }),
+  versions: Schema.Array(Schema.Struct({ num: Schema.String, yanked: Schema.Boolean })),
+});
+const CrateDependencies = Schema.Struct({
+  dependencies: Schema.Array(Schema.Struct({ crate_id: Schema.String, req: Schema.String })),
+});
+
+type NpmVersionType = typeof NpmVersion.Type;
+
+/** @internal */
+export type LookupError = HttpClientError.HttpClientError | Schema.SchemaError;
+
+/** @internal */
+export type Registry = "npm" | "crate";
+
+/** @internal */
+export interface Release {
+  readonly versions: readonly string[];
+  readonly latestDependencies: Readonly<Record<string, string>>;
+}
+
+const declaredBy = (version: NpmVersionType): Readonly<Record<string, string>> =>
+  pipe(
+    DECLARING_SECTIONS,
+    Arr.flatMap((section) =>
+      pipe(
+        decodeDependencies(version[section]),
+        Option.map(Rec.toEntries),
+        Option.getOrElse((): readonly (readonly [string, string])[] => []),
+      ),
+    ),
+    Rec.fromEntries,
+  );
+
+const npmRelease = (name: string): Effect.Effect<Release, LookupError, HttpClient.HttpClient> =>
+  fetched(publicLookup(`${NPM}${Str.replace("/", "%2f")(name)}`)).pipe(
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(NpmPackument)),
+    Effect.map(({ "dist-tags": tags, versions }) => ({
+      versions: Rec.keys(versions),
+      latestDependencies: pipe(
+        Rec.get(versions, tags.latest),
+        Option.map(declaredBy),
+        Option.getOrElse(() => ({})),
+      ),
+    })),
+  );
+
+const crateRelease = Effect.fn("crateRelease")(function* lookupCrate(name: string) {
+  const found = yield* fetched(publicLookup(`${CRATES}${name}`)).pipe(
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(Crate)),
+  );
+  const latest = found.crate.max_stable_version ?? found.crate.newest_version;
+  const { dependencies } = yield* fetched(
+    publicLookup(`${CRATES}${name}/${latest}/dependencies`),
+  ).pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(CrateDependencies)));
+  const release: Release = {
+    versions: pipe(
+      found.versions,
+      Arr.filter(({ yanked }) => !yanked),
+      Arr.map(({ num }) => num),
+    ),
+    latestDependencies: Rec.fromEntries(
+      pipe(
+        dependencies,
+        Arr.map(({ crate_id: crateId, req }) => [crateId, req] as const),
+      ),
+    ),
+  };
+  return release;
+});
+
+/** @internal */
+export const registryRelease = Effect.fn("registryRelease")(function* registryRelease(
+  registry: Registry,
+  name: string,
+) {
+  if (registry === "npm") {
+    return yield* npmRelease(name);
+  }
+  return yield* crateRelease(name);
+});

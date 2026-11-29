@@ -32,6 +32,7 @@ export default defineConfig({
       published: "bin/msch-published.ts",
       refs: "bin/msch-refs.ts",
       unbumped: "bin/msch-unbumped.ts",
+      upstream: "bin/msch-upstream.ts",
       wake: "bin/msch-wake.ts",
       "cargo-inputs": "src/features/derive-cargo-inputs/index.ts",
       library: "src/features/define-library/index.ts",

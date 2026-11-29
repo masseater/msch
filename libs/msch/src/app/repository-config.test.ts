@@ -107,10 +107,14 @@ describe("repositoryConfig check", () => {
 });
 
 describe("repositoryConfig daily", () => {
-  it("looks references up with the broker-granted GitHub token when the workflow has one", () => {
+  it("looks references and upstream releases up with the broker-granted GitHub token when the workflow has one", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "daily", "command"],
       expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-refs`),
+    );
+    expect(config).toHaveProperty(
+      ["run", "tasks", "daily", "command"],
+      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-upstream`),
     );
   });
 });

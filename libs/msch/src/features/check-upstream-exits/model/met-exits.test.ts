@@ -1,10 +1,11 @@
 import { Array as Arr, Option, pipe } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
+import type { Release } from "#/shared/lib/registry-releases.ts";
+
 import { parseCondition } from "./exit-condition.ts";
 import type { ExitCondition } from "./exit-condition.ts";
 import { isMet } from "./met-exits.ts";
-import type { Release } from "./met-exits.ts";
 
 const RELEASE: Release = {
   versions: ["0.70.0", "0.71.0", "1.0.0-beta.1"],
