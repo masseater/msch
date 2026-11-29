@@ -1,9 +1,9 @@
 import { Array as Arr, Effect } from "effect";
 
 import { recordsIn } from "#/shared/lib/pass-records.ts";
-import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { MSCH_CACHE, RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-const RECORDS = [NODE_MODULES, ".cache", "msch", "changed"] as const;
+const RECORDS = [...MSCH_CACHE, "changed"] as const;
 const ARGUMENT_SEPARATOR = "\0";
 
 export const recordsOf = Effect.fn("recordsOf")(function* recordsOf(

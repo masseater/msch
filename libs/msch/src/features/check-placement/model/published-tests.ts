@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { publishedProjects } from "#/entities/workspace/index.ts";

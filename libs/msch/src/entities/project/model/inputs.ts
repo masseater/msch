@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
 import { readManifest, workspaceDependencies } from "#/entities/package/@x/project.ts";

@@ -1,6 +1,10 @@
-import { PACKAGE_JSON_FILE, namesIn, optionalPeerNames } from "@r_masseater/kestrion";
-import type { PackageJson } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import {
+  PACKAGE_JSON_FILE,
+  namesIn,
+  optionalPeerNames,
+} from "@r_masseater/masseater-utils/kestrion";
+import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pipe } from "effect";
 
 import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";

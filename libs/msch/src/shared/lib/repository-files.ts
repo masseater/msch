@@ -5,6 +5,7 @@ import {
   NodeStdio,
 } from "@effect/platform-node-shared";
 import { groupOf } from "@masseater.dev/lint-host/collections";
+import { CACHE_DIRECTORY_NAME } from "@r_masseater/masseater-utils/plugin-kit";
 import {
   Array as Arr,
   Context,
@@ -20,6 +21,8 @@ import {
 import { Digest } from "effect/crypto";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { TOOL_NAME } from "#/shared/lib/tool-name.ts";
+
 /** @internal */
 export const nodeServicesLayer = Layer.provideMerge(
   NodeChildProcessSpawner.layer,
@@ -31,6 +34,9 @@ const MILLISECONDS = 1000;
 const GENERATED_PATHSPEC = ":(attr:linguist-generated)";
 const OWNED_PATHSPECS = [":(exclude,attr:linguist-vendored)", ":(exclude,attr:linguist-generated)"];
 export const NODE_MODULES = "node_modules";
+
+/** @internal */
+export const MSCH_CACHE = [NODE_MODULES, CACHE_DIRECTORY_NAME, TOOL_NAME] as const;
 const LISTED_ARGS = ["--cached", "--others", "--exclude-standard", `--exclude=${NODE_MODULES}/`];
 const IGNORED_ARGS = ["--others", "--ignored", "--exclude-standard"];
 const TRACKED_ARGS = ["--cached"];

@@ -1,5 +1,5 @@
-import { unscopedNameOf } from "@r_masseater/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { unscopedNameOf } from "@r_masseater/masseater-utils/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Option, pipe } from "effect";
 
 const UNVERSIONED = "0.0.0";

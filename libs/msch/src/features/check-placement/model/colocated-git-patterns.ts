@@ -1,5 +1,5 @@
 import { SEPARATOR, isInside } from "@masseater.dev/path-kit";
-import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { workspaceDirectories } from "#/entities/workspace/index.ts";

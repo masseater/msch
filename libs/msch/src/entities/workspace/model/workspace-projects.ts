@@ -1,7 +1,7 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import { findWorkspaceProjects } from "@r_masseater/kestrion/pnpm";
-import type { Project } from "@r_masseater/kestrion/pnpm";
+import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { findWorkspaceProjects } from "@r_masseater/masseater-utils/kestrion/pnpm";
+import type { Project } from "@r_masseater/masseater-utils/kestrion/pnpm";
 import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";

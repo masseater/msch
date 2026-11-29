@@ -3,7 +3,7 @@ import { Option } from "effect";
 import type { Intent } from "./intent-rule.ts";
 
 const RUN_MESSAGE =
-  "Run Effects with run or runner from @r_masseater/workers-tracing/effect, so their spans reach the Workers trace.";
+  "Run Effects with run or runner from @r_masseater/masseater-utils/workers-tracing/effect, so their spans reach the Workers trace.";
 
 const RUN_FUNCTIONS: readonly string[] = [
   "runPromise",
@@ -46,7 +46,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   },
   "traced-elysia": {
     message:
-      "Import Elysia from @r_masseater/workers-tracing/elysia, so every handle call is a span.",
+      "Import Elysia from @r_masseater/masseater-utils/workers-tracing/elysia, so every handle call is a span.",
     imports: [{ module: "elysia", names: Option.some(["Elysia", "default"]), typesAllowed: true }],
     members: [],
   },
@@ -69,7 +69,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   },
   "main-through-node-main": {
     message:
-      'Start a Node.js program with runMain from "@r_masseater/node-main", so that it is traced and a failure prints one line instead of a stack trace.',
+      'Start a Node.js program with runMain from "@r_masseater/masseater-utils/node-main", so that it is traced and a failure prints one line instead of a stack trace.',
     imports: [
       {
         module: "@effect/platform-node/NodeRuntime",

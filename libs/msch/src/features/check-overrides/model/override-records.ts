@@ -3,9 +3,9 @@ import { Array as Arr, Effect, pipe } from "effect";
 import { implementationFingerprint } from "#/entities/project/index.ts";
 import { contentKey, keepOnly, recordsIn } from "#/shared/lib/pass-records.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
-import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { MSCH_CACHE, RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-const RECORDS = [NODE_MODULES, ".cache", "msch", "overrides"] as const;
+const RECORDS = [...MSCH_CACHE, "overrides"] as const;
 const NO_PROBLEMS: readonly Problem[] = [];
 
 const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly string[]) {

@@ -1,5 +1,5 @@
 import { groupOf } from "@masseater.dev/lint-host/collections";
-import { PACKAGE_JSON_FILE } from "@r_masseater/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import semver from "semver";
 

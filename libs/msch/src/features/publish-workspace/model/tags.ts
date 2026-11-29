@@ -1,5 +1,5 @@
-import { mustSucceed, outputOf, succeeds } from "@r_masseater/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import { mustSucceed, outputOf, succeeds } from "@r_masseater/masseater-utils/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Config, Effect, Option, Schema, pipe } from "effect";
 import semver from "semver";
 

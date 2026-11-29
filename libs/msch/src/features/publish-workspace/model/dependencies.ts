@@ -1,6 +1,6 @@
-import { succeeds } from "@r_masseater/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { succeeds } from "@r_masseater/masseater-utils/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
   Effect,

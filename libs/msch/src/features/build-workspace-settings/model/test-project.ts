@@ -1,4 +1,4 @@
-import type { PackageJson } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Effect, Option, Schema, pipe } from "effect";
 
 import { literalSettings } from "#/entities/workspace/index.ts";

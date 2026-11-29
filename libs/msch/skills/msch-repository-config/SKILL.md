@@ -84,7 +84,7 @@ They also apply `decisionTestRules` to `*.test.ts`.
 | Rule set        | Use                                                                                    |
 | --------------- | -------------------------------------------------------------------------------------- |
 | `decisionRules` | Each check costs a request, so the preset leaves them off. Name them only where needed |
-| `tracedRules`   | Worker code that records spans with @r_masseater/workers-tracing                       |
+| `tracedRules`   | Worker code that records spans with @r_masseater/masseater-utils/workers-tracing       |
 | `remotionRules` | Workspaces that build videos with Remotion                                             |
 | `videoRules`    | Video scripts: the words of each line and the rules of each series, given as options   |
 

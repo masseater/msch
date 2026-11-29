@@ -11,9 +11,9 @@ import {
 import { implementationFingerprint } from "#/entities/project/index.ts";
 import type { ProjectInputs } from "#/entities/project/index.ts";
 import { ProblemList } from "#/shared/lib/problem.ts";
-import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { MSCH_CACHE, RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-const CACHE_DIRECTORY = [NODE_MODULES, ".cache", "msch", "value-owners"] as const;
+const CACHE_DIRECTORY = [...MSCH_CACHE, "value-owners"] as const;
 const CACHE_SUFFIX = ".json";
 const EMPTY = "";
 const FIELD_SEPARATOR = "\0";

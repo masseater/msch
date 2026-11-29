@@ -1,4 +1,4 @@
-import { runMainWith } from "@r_masseater/node-main";
+import { runMainWith } from "@r_masseater/masseater-utils/node-main";
 import type { Effect, FileSystem, Path, Stdio } from "effect";
 import type { HttpClient } from "effect/http";
 import type { ChildProcessSpawner } from "effect/process";

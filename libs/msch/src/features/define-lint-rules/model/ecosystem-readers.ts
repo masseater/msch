@@ -15,13 +15,13 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
     name: /^pnpm-workspace\.yaml$/u,
     format: "yaml",
     reader:
-      "readWorkspaceManifest, findWorkspaceProjects or updateWorkspaceManifest from @r_masseater/kestrion/pnpm, which run the @pnpm readers",
+      "readWorkspaceManifest, findWorkspaceProjects or updateWorkspaceManifest from @r_masseater/masseater-utils/kestrion/pnpm, which run the @pnpm readers",
   },
   {
     name: /^pnpm-lock\.yaml$/u,
     format: "yaml",
     reader:
-      "readWantedLockfile, lockedPackageIds or lockedGraph from @r_masseater/kestrion/pnpm, which run @pnpm/lockfile.fs",
+      "readWantedLockfile, lockedPackageIds or lockedGraph from @r_masseater/masseater-utils/kestrion/pnpm, which run @pnpm/lockfile.fs",
   },
   { name: /^Cargo\.(?:toml|lock)$/u, format: "toml", reader: "cargo metadata" },
   {

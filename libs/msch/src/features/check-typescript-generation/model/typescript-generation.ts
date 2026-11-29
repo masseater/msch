@@ -1,5 +1,5 @@
-import { lockedGraph, parseDependencyPath } from "@r_masseater/kestrion/pnpm";
-import type { LockedNode } from "@r_masseater/kestrion/pnpm";
+import { lockedGraph, parseDependencyPath } from "@r_masseater/masseater-utils/kestrion/pnpm";
+import type { LockedNode } from "@r_masseater/masseater-utils/kestrion/pnpm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 

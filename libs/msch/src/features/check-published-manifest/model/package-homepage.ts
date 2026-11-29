@@ -1,4 +1,4 @@
-import type { PackageJson } from "@r_masseater/kestrion";
+import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
 import type { PublishedFile } from "#/entities/package/index.ts";

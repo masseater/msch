@@ -1,5 +1,5 @@
-import { PACKAGE_JSON_FILE, namesIn } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { PACKAGE_JSON_FILE, namesIn } from "@r_masseater/masseater-utils/kestrion";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
   Effect,

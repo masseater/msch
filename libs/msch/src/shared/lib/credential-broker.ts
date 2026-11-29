@@ -1,4 +1,4 @@
-import { mask } from "@r_masseater/github-workflow";
+import { mask } from "@r_masseater/masseater-utils/github-workflow";
 import { Config, Effect, Option, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 

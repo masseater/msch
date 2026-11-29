@@ -1,4 +1,4 @@
-import type { PackageJsonFields } from "@r_masseater/kestrion/npm";
+import type { PackageJsonFields } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 const RUNNERS = {

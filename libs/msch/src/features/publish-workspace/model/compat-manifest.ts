@@ -1,6 +1,10 @@
-import { ROOT_SUBPATH, exportEntriesOf, importSpecifierOf } from "@r_masseater/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import {
+  ROOT_SUBPATH,
+  exportEntriesOf,
+  importSpecifierOf,
+} from "@r_masseater/masseater-utils/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
   Option,

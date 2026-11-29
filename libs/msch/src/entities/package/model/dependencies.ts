@@ -4,9 +4,9 @@ import {
   SUBPATH_PREFIX,
   exportEntriesOf,
   importSpecifierOf,
-} from "@r_masseater/kestrion";
-import type { PackageJson } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+} from "@r_masseater/masseater-utils/kestrion";
+import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
   Effect,

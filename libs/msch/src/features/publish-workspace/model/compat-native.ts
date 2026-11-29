@@ -1,6 +1,6 @@
 import { arch, platform } from "node:os";
 
-import type { VersionedPackageJson } from "@r_masseater/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { writeNative } from "./native-package.ts";

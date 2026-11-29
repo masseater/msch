@@ -1,6 +1,6 @@
-import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/kestrion";
-import type { PackageJson } from "@r_masseater/kestrion";
-import { findPackageJson } from "@r_masseater/kestrion/node";
+import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/masseater-utils/kestrion";
+import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
 import { readManifest } from "#/entities/package/index.ts";

@@ -1,4 +1,4 @@
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
   Effect,

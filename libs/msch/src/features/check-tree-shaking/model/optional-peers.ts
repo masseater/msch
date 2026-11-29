@@ -1,5 +1,5 @@
-import { optionalPeerNames } from "@r_masseater/kestrion";
-import type { PackageJson } from "@r_masseater/kestrion";
+import { optionalPeerNames } from "@r_masseater/masseater-utils/kestrion";
+import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { isBinEntry } from "#/entities/package/index.ts";

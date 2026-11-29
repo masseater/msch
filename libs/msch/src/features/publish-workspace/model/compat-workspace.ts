@@ -1,7 +1,7 @@
-import { mustSucceed } from "@r_masseater/github-workflow";
-import { runtimeDependencyNames } from "@r_masseater/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
+import { runtimeDependencyNames } from "@r_masseater/masseater-utils/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
   Effect,

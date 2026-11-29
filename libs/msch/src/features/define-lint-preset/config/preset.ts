@@ -133,7 +133,7 @@ const overrides = [
     rules: { "baseline-js/use-baseline": "off" },
   },
   {
-    files: ["**/node-main/src/**"],
+    files: ["**/masseater-utils/src/**"],
     rules: { "msch-lint/main-through-node-main": "off" },
   },
   {

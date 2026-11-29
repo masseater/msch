@@ -1,4 +1,4 @@
-import { readRawPackageJson, writePackageJson } from "@r_masseater/kestrion/npm";
+import { readRawPackageJson, writePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "effect";
 
 import { nativeFields, nativeFileOf, nativeReadme } from "./platforms.ts";

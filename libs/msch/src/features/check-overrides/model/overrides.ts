@@ -1,4 +1,7 @@
-import { lockedPackageIds, updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
+import {
+  lockedPackageIds,
+  updateWorkspaceManifest,
+} from "@r_masseater/masseater-utils/kestrion/pnpm";
 import {
   Array as Arr,
   Effect,

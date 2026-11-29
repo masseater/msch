@@ -23,6 +23,7 @@ import type {
 import { problemAt } from "#/shared/lib/problem.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import { columnOf, descendantsOf, lineOf } from "#/shared/lib/syntax.ts";
+import { TOOL_NAME } from "#/shared/lib/tool-name.ts";
 import { finiteValuesOf, formatValues, literalValuesOf, sameValues } from "#/shared/lib/values.ts";
 import type { Value } from "#/shared/lib/values.ts";
 
@@ -47,7 +48,7 @@ interface Annotated {
   readonly conceptId: string;
 }
 
-export const OWNER_TAG = "msch";
+export const OWNER_TAG = TOOL_NAME;
 const FIRST_OWNER_COUNT = 1;
 
 export const ownerKeyOf = (declaration: Declaration): Option.Option<string> => {

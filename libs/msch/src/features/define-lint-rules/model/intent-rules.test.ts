@@ -63,7 +63,7 @@ tester.run("traced-elysia", ruleNamed("traced-elysia"), {
   valid: [
     'import type { Elysia } from "elysia";\n',
     'import { type Elysia, t } from "elysia";\n',
-    'import { Elysia } from "@r_masseater/workers-tracing/elysia";\n',
+    'import { Elysia } from "@r_masseater/masseater-utils/workers-tracing/elysia";\n',
   ],
   invalid: [
     failing("traced-elysia", 'import { Elysia } from "elysia";\n'),
@@ -109,7 +109,7 @@ tester.run("platform-node-by-module", ruleNamed("platform-node-by-module"), {
 
 tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
   valid: [
-    'import { runMain } from "@r_masseater/node-main";\n',
+    'import { runMain } from "@r_masseater/masseater-utils/node-main";\n',
     'import { layer } from "@effect/platform-node/NodeServices";\n',
   ],
   invalid: [

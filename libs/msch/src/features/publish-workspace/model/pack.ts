@@ -1,4 +1,4 @@
-import { mustSucceed } from "@r_masseater/github-workflow";
+import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
 import { Effect, FileSystem, Path } from "effect";
 
 import { widenRangesEnv } from "./widened-ranges.ts";

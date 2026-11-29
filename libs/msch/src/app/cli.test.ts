@@ -1,7 +1,7 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { waitForSpans } from "@r_masseater/vitest-otlp";
-import type { ReceivedSpan } from "@r_masseater/vitest-otlp";
+import { waitForSpans } from "@r_masseater/masseater-utils/vitest-otlp";
+import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
 import {
   Array as Arr,
   Effect,
