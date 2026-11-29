@@ -12,15 +12,11 @@ import {
   pipe,
 } from "effect";
 
-import {
-  SyntaxKind,
-  isExportDeclaration,
-  isImportDeclaration,
-  isStringLiteral,
-} from "#/shared/lib/compiler.ts";
+import { SyntaxKind, isExportDeclaration, isImportDeclaration } from "#/shared/lib/compiler.ts";
 import type { API, Node } from "#/shared/lib/compiler.ts";
 import { packageNameOf } from "#/shared/lib/package-name.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { moduleSpecifierOf } from "#/shared/lib/syntax.ts";
 
 const RELATIVE = /^\.\.?(?:\/|$)/u;
 const SUBPATH_IMPORT = "#";
@@ -43,25 +39,18 @@ interface Walk {
 
 type Reference = Result.Result<string, string>;
 
-const literalText = (specifier: Node): Option.Option<string> =>
-  pipe(
-    Option.liftPredicate(specifier, isStringLiteral),
-    Option.map((literal) => literal.text),
-  );
-
-const runtimeSpecifierOf = (statement: Node): Option.Option<string> => {
+const isTypeOnly = (statement: Node): boolean => {
   if (isImportDeclaration(statement)) {
-    const typeOnly = pipe(
+    return pipe(
       Option.fromUndefinedOr(statement.importClause),
       Option.exists((clause) => clause.phaseModifier === SyntaxKind.TypeKeyword),
     );
-    return Option.filter(literalText(statement.moduleSpecifier), () => !typeOnly);
   }
-  if (isExportDeclaration(statement) && !statement.isTypeOnly) {
-    return Option.flatMap(Option.fromUndefinedOr(statement.moduleSpecifier), literalText);
-  }
-  return Option.none();
+  return isExportDeclaration(statement) && statement.isTypeOnly;
 };
+
+const runtimeSpecifierOf = (statement: Node): Option.Option<string> =>
+  Option.filter(moduleSpecifierOf(statement), () => !isTypeOnly(statement));
 
 const specifiersIn = (api: API, file: string, text: string): readonly string[] => {
   const retained = api.createSourceFile(file, text);

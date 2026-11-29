@@ -26,6 +26,7 @@ import type {
   Node,
   Program,
   SourceFile,
+  StringLiteral,
   TypeSymbol,
   Type,
   TypeAliasDeclaration,
@@ -234,15 +235,15 @@ export const propertyNamesOf =
       Arr.map((property) => property.name),
     );
 
-const moduleSpecifierOf = (statement: Node): Option.Option<string> => {
+export const moduleSpecifierLiteralOf = (statement: Node): Option.Option<StringLiteral> => {
   if (!isImportDeclaration(statement) && !isExportDeclaration(statement)) {
     return Option.none();
   }
-  return Option.fromUndefinedOr(statement.moduleSpecifier).pipe(
-    Option.filter((specifier) => isStringLiteral(specifier)),
-    Option.map((specifier) => specifier.text),
-  );
+  return Option.fromUndefinedOr(statement.moduleSpecifier).pipe(Option.filter(isStringLiteral));
 };
+
+export const moduleSpecifierOf = (statement: Node): Option.Option<string> =>
+  Option.map(moduleSpecifierLiteralOf(statement), (specifier) => specifier.text);
 
 export const importedModulesOf = (sourceFile: SourceFile): readonly string[] =>
   pipe(

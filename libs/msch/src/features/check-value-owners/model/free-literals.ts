@@ -17,6 +17,7 @@ import {
   declarationsOf,
   descendantsOf,
   isInsideAny,
+  moduleSpecifierLiteralOf,
   symbolAtLocation,
 } from "#/shared/lib/syntax.ts";
 import { finiteValuesOf } from "#/shared/lib/values.ts";
@@ -71,19 +72,12 @@ const isTyped =
       Option.isSome,
     );
 
-const specifierOf = (statement: Node): Option.Option<StringLiteral> => {
-  if (!isImportDeclaration(statement) && !isExportDeclaration(statement)) {
-    return Option.none();
-  }
-  return Option.fromUndefinedOr(statement.moduleSpecifier).pipe(Option.filter(isStringLiteral));
-};
-
 const importedFilesOf =
   (checker: Checker) =>
   (sourceFile: SourceFile): readonly string[] =>
     pipe(
       sourceFile.statements,
-      Arr.map(specifierOf),
+      Arr.map(moduleSpecifierLiteralOf),
       Arr.getSomes,
       Arr.flatMap((specifier) =>
         pipe(
