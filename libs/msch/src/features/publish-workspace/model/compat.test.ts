@@ -174,4 +174,12 @@ describe("compat tarballs", () => {
       "@scope/peer-linux-x64-gnu": "peer-native.tgz",
     });
   });
+
+  test("a sibling whose peer range is a workspace protocol has no npm version to fall back on, so it is installed from its workspace", () => {
+    expect(tarballsFor({ "@scope/peer": "workspace:^" })(local)).toStrictEqual({
+      "@scope/pkg": "pkg.tgz",
+      "@scope/peer": "peer.tgz",
+      "@scope/peer-linux-x64-gnu": "peer-native.tgz",
+    });
+  });
 });

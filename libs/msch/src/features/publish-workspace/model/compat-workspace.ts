@@ -117,7 +117,7 @@ const meetsPeer =
   ({ name, version }: LocalPackage): boolean =>
     Option.match(Rec.get(peers, name), {
       onNone: () => true,
-      onSome: (range) => semver.satisfies(version, range),
+      onSome: (range) => semver.validRange(range) === null || semver.satisfies(version, range),
     });
 
 /** @internal */
