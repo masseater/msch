@@ -78,7 +78,11 @@ const SERIES_OPTIONS = [
         intro: "plain",
       },
       tools: { values: { bgm: "SERIES.tools.bgm" }, intro: "beats" },
-      yarakashi: { opener: "VOICE.zundamon", closer: "VOICE.zundamon" },
+      yarakashi: {
+        opener: "VOICE.zundamon",
+        closer: "VOICE.zundamon",
+        afterIntro: { startsAt: "SERIES.yarakashi.explainAt" },
+      },
     },
   },
 ];
@@ -99,6 +103,13 @@ tester.run("video-series", ruleOf("video-series"), {
     },
   ],
   invalid: [
+    {
+      code: 'const s = { series: "yarakashi", voice: VOICE.zundamon, cuts: [{ id: "intro", say: ["あ"] }, { id: "code", say: ["い"] }, { id: "end", say: ["う"], startsAt: 3 }] };\n',
+      options: SERIES_OPTIONS,
+      errors: [{ messageId: "value" }],
+      output:
+        'const s = { series: "yarakashi", voice: VOICE.zundamon, cuts: [{ id: "intro", say: ["あ"] }, { startsAt: SERIES.yarakashi.explainAt, id: "code", say: ["い"] }, { id: "end", say: ["う"], startsAt: 3 }] };\n',
+    },
     {
       code: 'const s = { series: "relearn", voice: VOICE.tsumugi, speeds: SPEEDS, bgm: SERIES.tools.bgm, cuts: [{ id: "intro", say: ["Rustを|学び直す"], at: [0, 1] }] };\n',
       options: SERIES_OPTIONS,

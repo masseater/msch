@@ -13,6 +13,7 @@ import {
   removedRange,
   stringsOf,
 } from "./video-script-ast.ts";
+import { checkValues } from "./video-values.ts";
 
 export type IntroRule = VideoIntro;
 
@@ -27,6 +28,7 @@ const ID = "id";
 const AT = "at";
 const INTRO = "intro";
 const PART = "|";
+const NEXT = 1;
 
 const isIntro = (cut: ObjectExpression): boolean =>
   pipe(
@@ -81,4 +83,22 @@ export const checkIntro = (check: IntroCheck): void => {
     return;
   }
   checkPlain(check, intro.value);
+};
+
+export interface AfterIntroCheck {
+  readonly context: Context;
+  readonly script: ObjectExpression;
+  readonly name: string;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+export const checkAfterIntro = ({ context, script, name, values }: AfterIntroCheck): void => {
+  const cuts = cutsOf({ context, script });
+  const next = pipe(
+    Arr.findFirstIndex(cuts, isIntro),
+    Option.flatMap((index) => Arr.get(cuts, index + NEXT)),
+  );
+  for (const cut of Option.toArray(next)) {
+    checkValues({ context, object: cut, values, name, before: Option.none() });
+  }
 };

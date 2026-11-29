@@ -3,12 +3,11 @@ import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
 import { VIDEO_INTROS } from "#/shared/config/index.ts";
 
-import { checkIntro } from "./video-intro.ts";
-import type { ObjectExpression, Property } from "./video-script-ast.ts";
+import { checkAfterIntro, checkIntro } from "./video-intro.ts";
+import type { ObjectExpression } from "./video-script-ast.ts";
 import {
   CUTS,
   Texts,
-  asObject,
   cutsOf,
   isStringLiteral,
   keyOf,
@@ -17,6 +16,7 @@ import {
   propertyOf,
   removedRange,
 } from "./video-script-ast.ts";
+import { checkValues, textOf } from "./video-values.ts";
 
 const MESSAGES = {
   unknown: "series「{{series}}」の決まりがない。{{known}} のどれかにする",
@@ -33,8 +33,6 @@ const MESSAGES = {
 
 const SERIES = "series";
 const VOICE = "voice";
-const START = 0;
-const NEXT = 1;
 
 const SeriesSchema = Schema.Struct({
   values: Schema.optional(Texts),
@@ -42,6 +40,7 @@ const SeriesSchema = Schema.Struct({
   opener: Schema.optional(Schema.String),
   closer: Schema.optional(Schema.String),
   intro: Schema.optional(Schema.Literals(VIDEO_INTROS)),
+  afterIntro: Schema.optional(Texts),
 });
 
 type Series = typeof SeriesSchema.Type;
@@ -62,67 +61,8 @@ interface Check {
   readonly series: Series;
 }
 
-const textOf = (context: Context, node: ESTree.Node): string => context.sourceCode.getText(node);
-
 const voiceOf = (context: Context, object: ObjectExpression): Option.Option<string> =>
-  Option.map(propertyOf(VOICE)(object), ({ value }) => textOf(context, value));
-
-const valueTarget = (property: Property): ESTree.Node =>
-  pipe(
-    asObject(property.value),
-    Option.flatMap(({ properties }) =>
-      Arr.findFirst(
-        properties,
-        (part): part is ESTree.SpreadElement => part.type === "SpreadElement",
-      ),
-    ),
-    Option.match({ onNone: () => property.value, onSome: ({ argument }) => argument }),
-  );
-
-const reportMissing = (
-  { context, script }: Check,
-  {
-    key,
-    expected,
-    data,
-  }: Readonly<{ key: string; expected: string; data: Readonly<Record<string, string>> }>,
-): void => {
-  context.report({
-    node: script,
-    messageId: "value",
-    data,
-    fix: (fixer) =>
-      Option.match(propertyOf(CUTS)(script), {
-        onNone: () =>
-          fixer.insertTextAfterRange(
-            [script.range[START], script.range[START] + NEXT],
-            ` ${key}: ${expected},`,
-          ),
-        onSome: (cuts) => fixer.insertTextBefore(cuts, `${key}: ${expected},\n  `),
-      }),
-  });
-};
-
-const checkValue =
-  (check: Check) =>
-  ([key, expected]: readonly [string, string]): void => {
-    const { context, script, name } = check;
-    const data = { series: name, key, expected };
-    const property = propertyOf(key)(script);
-    if (Option.isNone(property)) {
-      reportMissing(check, { key, expected, data });
-      return;
-    }
-    const target = valueTarget(property.value);
-    if (textOf(context, target) !== expected) {
-      context.report({
-        node: target,
-        messageId: "value",
-        data,
-        fix: (fixer) => fixer.replaceText(target, expected),
-      });
-    }
-  };
+  Option.map(propertyOf(VOICE)(object), ({ value }) => textOf(context)(value));
 
 const speakerOf =
   ({ context, script }: Check) =>
@@ -179,7 +119,7 @@ const checkBanned = (
       context.report({
         node: property,
         messageId: "banned",
-        data: { key: textOf(context, property.key), reason },
+        data: { key: textOf(context)(property.key), reason },
         fix: (fixer) => fixer.removeRange(removedRange({ object, property })),
       });
     }
@@ -194,9 +134,15 @@ const seriesNameOf = (script: ObjectExpression): Option.Option<ESTree.StringLite
   );
 
 const checkSeries = (check: Check): void => {
-  for (const entry of Rec.toEntries(check.series.values ?? {})) {
-    checkValue(check)(entry);
-  }
+  const { context, script, name, series } = check;
+  checkValues({
+    context,
+    object: script,
+    values: series.values ?? {},
+    name,
+    before: propertyOf(CUTS)(script),
+  });
+  checkAfterIntro({ context, script, name, values: series.afterIntro ?? {} });
   checkVoices(check);
   for (const rule of Option.toArray(Option.fromNullishOr(check.series.intro))) {
     checkIntro({ context: check.context, script: check.script, name: check.name, rule });

@@ -104,6 +104,8 @@ It sets each `values` entry to the given source text and removes every property 
 It checks every cut's `voice` against `voices`, and the first and last speaker against `opener` and `closer`.
 With `intro: "beats"`, the `intro` cut needs `at` and `|` parts. With `intro: "plain"`, both are removed.
 
+`afterIntro` gives the source text that each property of the cut after the `intro` cut must have. Use it for a fixed start time. A missing or different value is fixed.
+
 Run `vp lint --fix` to apply the fixes.
 
 ## Common mistakes
