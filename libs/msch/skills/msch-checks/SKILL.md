@@ -11,6 +11,7 @@ sources:
   - bin/msch.ts
   - src/app/**
   - bin/msch-exits.ts
+  - bin/msch-judge.ts
   - bin/msch-unbumped.ts
   - bin/msch-upstream.ts
 ---
@@ -38,6 +39,16 @@ Every overrides, patchedDependencies and packageExtensions entry in the root `pn
 Run `vp exec msch-exits` at the repository root to look the conditions up on npm, crates.io and GitHub. It exits with 1 when a condition is met or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it.
 
 For a met condition, remove the entry and its patch file and run verify. If verify still needs the deviation, keep it and replace the condition with the next event that could end it.
+
+## Judgment checks
+
+A rule that no code can decide, such as a README that copies what the code shows or two skills that state the same rule, is judged by a model. `vp exec msch-judge <cache directory>` lists every pair of a rule and a file, skips the pairs whose verdict is cached, judges the rest and reports each violation as a finding. `--json` prints the findings as JSON. It exits with 1 when it finds a violation or cannot decide a pair.
+
+Run it from a cloud session as a step of the daily audit, not in `verify`, a hook or CI, because a model does not answer the same way twice. The cache directory must live outside the repository, such as a folder of the project, so that nothing is committed and every repository shares one cache. The cache key holds the rule, the model, the prompt version, the target file and the context files, so a verdict changes only when one of them changes.
+
+A rule that reads one file goes to the Cloudflare decision model and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. A rule that must read other files goes to `claude -p` in a temporary folder that holds only the target file and the declared context files, with read-only tools. It runs on the logged-in subscription, so no API key is needed. A violation must quote the offending text exactly. A verdict whose quote is not in the file is discarded as `judge-unknown`, as is a pair that could not be decided, and neither is cached, so the next run asks again.
+
+To add a rule, add it to `JUDGE_RULES` in `libs/msch/src/features/judge-documents/model/judge-rules.ts` in masseater/ecosystems with its file globs, an English question that tells the model when to answer no, and a message that names the fix and its reason.
 
 ## Upstream of a reimplementation
 

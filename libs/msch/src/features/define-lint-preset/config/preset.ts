@@ -6,6 +6,8 @@ import { plugin as shadcn } from "@shadcn/lint";
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
 
+import { DECISION_MODEL, DECISION_TIMEOUT_MS } from "#/shared/config/index.ts";
+
 import {
   alchemyOverride,
   cloudflareResourceSyntax,
@@ -25,8 +27,6 @@ import { flakeMaskingSyntax, testDoubleSyntax, testRules } from "./test-rules.co
 type LintConfig = NonNullable<UserConfig["lint"]>;
 
 const resolved = (specifier: string): string => fileURLToPath(import.meta.resolve(specifier));
-
-const DECISION_TIMEOUT_MS = 50_000;
 
 const typedRules = "@r_masseater/oxlint-typed-rules";
 
@@ -187,7 +187,7 @@ export const lint = {
   overrides,
   settings: {
     [decisionPluginName]: {
-      model: "cloudflare/@cf/cloudflare/clef-flash",
+      model: DECISION_MODEL,
       timeoutMs: DECISION_TIMEOUT_MS,
       ci: "skip",
     },

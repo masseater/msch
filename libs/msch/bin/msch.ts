@@ -3,10 +3,10 @@ import { VpToolsError, runVpa } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Effect, Schema, Stdio, Stream } from "effect";
 
 import { checkAll } from "#/app/all-checks.ts";
-import { failWhenAny, writeProblems, writeStdout } from "#/app/output.ts";
+import { failWhenAny, writeJsonProblems, writeProblems } from "#/app/output.ts";
 import { runCli } from "#/app/runtime.ts";
 import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
-import { ProblemList, sortProblems } from "#/shared/lib/problem.ts";
+import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const NO_PROBLEMS = 0;
@@ -48,8 +48,7 @@ const toolChecks = (
 
 const writeJson = Effect.fn("writeJson")(function* writeJson(root: string) {
   const found = yield* checkAll(root);
-  const text = yield* Schema.encodeEffect(Schema.fromJsonString(ProblemList))(sortProblems(found));
-  return yield* writeStdout(text);
+  return yield* writeJsonProblems(sortProblems(found));
 });
 
 const checkEverything = Effect.fn("checkEverything")(function* checkEverything(root: string) {

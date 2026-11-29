@@ -4,3 +4,7 @@ export const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/
 export const VIDEO_INTROS = ["beats", "plain"] as const;
 
 export type VideoIntro = (typeof VIDEO_INTROS)[number];
+
+export const DECISION_MODEL = "cloudflare/@cf/cloudflare/clef-flash";
+
+export const DECISION_TIMEOUT_MS = 50_000;

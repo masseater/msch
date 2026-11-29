@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Runtime, Schema, Stdio, Stream, pipe } from "effect";
 
-import { formatProblem } from "#/shared/lib/problem.ts";
+import { ProblemList, formatProblem } from "#/shared/lib/problem.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -37,6 +37,14 @@ export const writeProblems =
         ),
       );
     });
+
+/** @internal */
+export const writeJsonProblems = Effect.fn("writeJsonProblems")(function* writeJsonProblems(
+  problems: readonly Problem[],
+) {
+  const text = yield* Schema.encodeEffect(Schema.fromJsonString(ProblemList))(problems);
+  return yield* writeStdout(text);
+});
 
 /** @internal */
 export const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> => {

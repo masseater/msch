@@ -23,6 +23,7 @@ The package has these entry points.
 | `msch` (bin)                           | Runs every check against the repository                                   |
 | `msch-changed` (bin)                   | Runs a command on the workspaces that changed since it passed, in batches |
 | `msch-exits` (bin)                     | Reports upstream deviations whose exit condition is met                   |
+| `msch-judge` (bin)                     | Judges documents against rules that need reading, and reports violations  |
 | `msch-refs` (bin)                      | Reports `github:` and `npm:` reference links whose target is gone         |
 | `msch-upstream` (bin)                  | Reports an upstream of a reimplementation that released since its verdict |
 | `msch-published` (bin)                 | Reports a dependency range that no version on npm satisfies               |

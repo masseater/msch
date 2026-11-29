@@ -28,6 +28,7 @@ export default defineConfig({
       cli: "bin/msch.ts",
       changed: "bin/msch-changed.ts",
       exits: "bin/msch-exits.ts",
+      judge: "bin/msch-judge.ts",
       publish: "bin/msch-publish.ts",
       published: "bin/msch-published.ts",
       refs: "bin/msch-refs.ts",
