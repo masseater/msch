@@ -86,6 +86,25 @@ They also apply `decisionTestRules` to `*.test.ts`.
 | `decisionRules` | Each check costs a request, so the preset leaves them off. Name them only where needed |
 | `tracedRules`   | Worker code that records spans with @r_masseater/workers-tracing                       |
 | `remotionRules` | Workspaces that build videos with Remotion                                             |
+| `videoRules`    | Video scripts: the words of each line and the rules of each series, given as options   |
+
+## Video script rules
+
+`videoRules({ say, series, banned })` returns the rule set for video scripts.
+A script is an object literal with `cuts`, whose cuts have `say` arrays.
+
+`msch-lint/video-say` checks each `say` string.
+It removes a space between Japanese and Latin letters or digits, and replaces each `say.terms` word outside `{漢字|よみ}` ruby.
+It reports each `say.banned` word with its reason, and more than `say.maxEmphasis` `**` runs in one line.
+
+`msch-lint/video-readings` reports a Latin word in a line that no key of the script's `readings` covers.
+
+`msch-lint/video-series` reads the script's `series` string and applies the options of that series.
+It sets each `values` entry to the given source text and removes every property named in `banned`.
+It checks every cut's `voice` against `voices`, and the first and last speaker against `opener` and `closer`.
+With `intro: "beats"`, the `intro` cut needs `at` and `|` parts. With `intro: "plain"`, both are removed.
+
+Run `vp lint --fix` to apply the fixes.
 
 ## Common mistakes
 

@@ -10,6 +10,12 @@ export { allRulesOf, decisionRules, decisionTestRules, generated } from "./confi
 export { INSTRUMENTATION, requiredStack } from "./config/required-stack.config.ts";
 export { tracedRules } from "./config/traced-rules.config.ts";
 export { remotionRules } from "./config/remotion-rules.config.ts";
+export { videoRules } from "./config/video-rules.config.ts";
+export type {
+  VideoRulesOptions,
+  VideoSayOptions,
+  VideoSeriesOptions,
+} from "./config/video-rules.config.ts";
 export { structureOf } from "./config/structure.config.ts";
 export { textlintPresets } from "./config/textlint-presets.config.ts";
 export { textlintFilters } from "./config/textlint-filters.config.ts";

@@ -7,6 +7,7 @@ import { getOrInsert } from "./get-or-insert.ts";
 import { inlineExports } from "./inline-exports.ts";
 import { mcpToolLayer } from "./mcp-tool-layer.ts";
 import { readonlyParameters } from "./readonly-parameters.ts";
+import { VIDEO_RULES } from "./video-rules.ts";
 
 export const CODED_RULES: Readonly<Record<string, Rule>> = {
   "array-from-async": arrayFromAsync,
@@ -16,4 +17,5 @@ export const CODED_RULES: Readonly<Record<string, Rule>> = {
   "inline-exports": inlineExports,
   "mcp-tool-layer": mcpToolLayer,
   "readonly-parameters": readonlyParameters,
+  ...VIDEO_RULES,
 };

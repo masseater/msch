@@ -1,0 +1,84 @@
+import { Array as Arr, Option, String as Str, pipe } from "effect";
+import type { Context } from "vite-plus/lint/plugins";
+
+import type { VideoIntro } from "#/shared/config/index.ts";
+
+import type { ObjectExpression, StringLiteral } from "./video-script-ast.ts";
+import {
+  SAY,
+  cutsOf,
+  isStringLiteral,
+  propertyOf,
+  quotedOf,
+  removedRange,
+  stringsOf,
+} from "./video-script-ast.ts";
+
+export type IntroRule = VideoIntro;
+
+export interface IntroCheck {
+  readonly context: Context;
+  readonly script: ObjectExpression;
+  readonly name: string;
+  readonly rule: IntroRule;
+}
+
+const ID = "id";
+const AT = "at";
+const INTRO = "intro";
+const PART = "|";
+
+const isIntro = (cut: ObjectExpression): boolean =>
+  pipe(
+    propertyOf(ID)(cut),
+    Option.exists(({ value }) => isStringLiteral(value) && value.value === INTRO),
+  );
+
+const partedLines = (cut: ObjectExpression): readonly StringLiteral[] =>
+  pipe(
+    propertyOf(SAY)(cut),
+    Option.map(({ value }) => stringsOf(value)),
+    Option.getOrElse((): readonly StringLiteral[] => []),
+    Arr.filter(({ value }) => Str.includes(PART)(value)),
+  );
+
+const checkBeats = ({ context, name }: IntroCheck, cut: ObjectExpression): void => {
+  if (Option.isNone(propertyOf(AT)(cut)) || Arr.isReadonlyArrayEmpty(partedLines(cut))) {
+    context.report({ node: cut, messageId: "beats", data: { series: name } });
+  }
+};
+
+const checkPlain = ({ context, name }: IntroCheck, cut: ObjectExpression): void => {
+  const data = { series: name };
+  for (const property of Option.toArray(propertyOf(AT)(cut))) {
+    context.report({
+      node: property,
+      messageId: "plainBeats",
+      data,
+      fix: (fixer) => fixer.removeRange(removedRange({ object: cut, property })),
+    });
+  }
+  for (const line of partedLines(cut)) {
+    context.report({
+      node: line,
+      messageId: "plainParts",
+      data,
+      fix: (fixer) =>
+        fixer.replaceText(line, quotedOf(Str.replaceAll(PART, Str.empty)(line.value))),
+    });
+  }
+};
+
+export const checkIntro = (check: IntroCheck): void => {
+  const { context, script, name, rule } = check;
+  const intro = Arr.findFirst(cutsOf({ context, script }), isIntro);
+  if (Option.isNone(intro)) {
+    context.report({ node: script, messageId: "noIntro", data: { series: name } });
+    return;
+  }
+  if (rule === "beats") {
+    checkBeats(check, intro.value);
+    return;
+  }
+  checkPlain(check, intro.value);
+};
