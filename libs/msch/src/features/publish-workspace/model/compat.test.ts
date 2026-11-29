@@ -151,6 +151,22 @@ describe("types-only exports", () => {
   });
 });
 
+describe("stylesheet exports", () => {
+  test("are not imported because Node.js cannot load them as modules", () => {
+    const targets = smokeTargetsOf(
+      manifest({
+        publishConfig: {
+          exports: {
+            ".": { types: "./dist/index.d.mts", default: "./dist/index.mjs" },
+            "./style.css": "./src/app/style.css",
+          },
+        },
+      }),
+    );
+    expect(targets.imports).toStrictEqual(["@scope/pkg"]);
+  });
+});
+
 describe("compat tarballs", () => {
   const local: readonly LocalPackage[] = [
     { name: "@scope/pkg", version: "1.0.0", tarballs: { "@scope/pkg": "pkg.tgz" } },

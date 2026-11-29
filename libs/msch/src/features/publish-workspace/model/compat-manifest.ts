@@ -12,16 +12,14 @@ import {
 } from "effect";
 import semver from "semver";
 
-import { foldExports } from "./export-targets.ts";
+import { exportTargetsOf, foldExports } from "./export-targets.ts";
 
-const PACKAGE_JSON_EXPORT = "./package.json";
-const PATTERN = "*";
 const UNVERSIONED = "0.0.0";
 const VITE = "vite";
 
 /** @internal */
 export const VITE_PLUS = "vite-plus";
-const TYPES = "types";
+const MODULE_EXTENSIONS = [".js", ".mjs", ".cjs"];
 
 const taggedError = Schema.TaggedError;
 
@@ -119,20 +117,21 @@ export const compatCasesOf = (manifest: VersionedPackageJson): readonly CompatCa
     }),
   );
 
-const isTypesOnly = (target: unknown): boolean =>
-  Predicate.isReadonlyObject(target) &&
+const loadsAModule = (target: unknown): boolean =>
   pipe(
-    Rec.keys(target),
-    Arr.every((key) => key === TYPES),
+    exportTargetsOf(target),
+    Arr.some((file) =>
+      pipe(
+        MODULE_EXTENSIONS,
+        Arr.some((extension) => Str.endsWith(extension)(file)),
+      ),
+    ),
   );
 
 const exportedSubpaths = (exports: Readonly<Record<string, unknown>>): readonly string[] =>
   pipe(
     exportEntriesOf(exports),
-    Arr.filter(
-      ([subpath, target]) =>
-        subpath !== PACKAGE_JSON_EXPORT && !Str.includes(PATTERN)(subpath) && !isTypesOnly(target),
-    ),
+    Arr.filter(([, target]) => loadsAModule(target)),
     Arr.map(([subpath]) => subpath),
   );
 
