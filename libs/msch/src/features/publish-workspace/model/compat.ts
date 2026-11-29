@@ -24,8 +24,8 @@ import {
   viteAliasOf,
 } from "./compat-manifest.ts";
 import type { CompatCase } from "./compat-manifest.ts";
-import { workspaceTarballs } from "./compat-workspace.ts";
-import type { Tarballs } from "./compat-workspace.ts";
+import { tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
+import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
 
@@ -195,15 +195,16 @@ const smoke = Effect.fn("compat.smoke")(function* smoke({
 
 interface Run {
   readonly manifest: VersionedPackageJson;
-  readonly tarballs: Tarballs;
+  readonly local: readonly LocalPackage[];
   readonly compat: CompatCase;
 }
 
-const runCase = Effect.fn("compat.case")(function* runCase({ manifest, tarballs, compat }: Run) {
+const runCase = Effect.fn("compat.case")(function* runCase({ manifest, local, compat }: Run) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fileSystem.makeTempDirectoryScoped();
   const runtime = yield* installedNode(path.join(root, "runtime"), compat.node);
+  const tarballs = tarballsFor(compat.peers)(local);
   const consumer = yield* installedConsumer(root, { peers: compat.peers, tarballs });
   const peers = pipe(
     Rec.toEntries(compat.peers),
@@ -225,8 +226,8 @@ export const checkCompat = Effect.fn("publish.compat")(function* checkCompat(dir
       message: `${manifest.name} declares no engines.node, so there is no supported Node.js range to check`,
     });
   }
-  const tarballs = yield* workspaceTarballs(directory, manifest);
-  return yield* Effect.forEach(cases, (compat) => runCase({ manifest, tarballs, compat }), {
+  const local = yield* workspaceTarballs(directory, manifest);
+  return yield* Effect.forEach(cases, (compat) => runCase({ manifest, local, compat }), {
     concurrency: 1,
     discard: true,
   });

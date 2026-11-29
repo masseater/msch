@@ -12,6 +12,7 @@ import {
   Record as Rec,
   pipe,
 } from "effect";
+import semver from "semver";
 
 import { nativeTarballs } from "./compat-native.ts";
 import { pack } from "./pack.ts";
@@ -23,6 +24,13 @@ interface Workspace {
 
 /** @internal */
 export type Tarballs = Readonly<Record<string, string>>;
+
+/** @internal */
+export interface LocalPackage {
+  readonly name: string;
+  readonly version: string;
+  readonly tarballs: Tarballs;
+}
 
 const closureOf = (
   known: Readonly<Record<string, Workspace>>,
@@ -87,7 +95,11 @@ const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf({
   const tarball = yield* builtTarball(directory);
   const natives = yield* nativeTarballs(directory, manifest);
   const own: readonly Entry[] = [[manifest.name, tarball]];
-  return [...own, ...natives];
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    tarballs: Rec.fromEntries([...own, ...natives]),
+  } satisfies LocalPackage;
 });
 
 /** @internal */
@@ -97,6 +109,24 @@ export const workspaceTarballs = Effect.fn("compat.local")(function* workspaceTa
 ) {
   const known = yield* workspacesBeside(directory);
   const reached = closureOf(known, runtimeDependencyNames(manifest), [{ directory, manifest }]);
-  const packed = yield* Effect.forEach(reached, tarballsOf, { concurrency: 1 });
-  return Rec.fromEntries(Arr.flatten(packed));
+  return yield* Effect.forEach(reached, tarballsOf, { concurrency: 1 });
 });
+
+const meetsPeer =
+  (peers: Readonly<Record<string, string>>) =>
+  ({ name, version }: LocalPackage): boolean =>
+    Option.match(Rec.get(peers, name), {
+      onNone: () => true,
+      onSome: (range) => semver.satisfies(version, range),
+    });
+
+/** @internal */
+export const tarballsFor =
+  (peers: Readonly<Record<string, string>>) =>
+  (local: readonly LocalPackage[]): Tarballs =>
+    pipe(
+      local,
+      Arr.filter(meetsPeer(peers)),
+      Arr.flatMap(({ tarballs }) => Rec.toEntries(tarballs)),
+      Rec.fromEntries,
+    );

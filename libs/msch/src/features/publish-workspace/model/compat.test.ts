@@ -3,6 +3,8 @@ import { Option } from "effect";
 import { describe, expect, test } from "vite-plus/test";
 
 import { compatCasesOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts";
+import { tarballsFor } from "./compat-workspace.ts";
+import type { LocalPackage } from "./compat-workspace.ts";
 
 const manifest = (fields: Partial<VersionedPackageJson>): VersionedPackageJson => ({
   name: "@scope/pkg",
@@ -146,5 +148,30 @@ describe("types-only exports", () => {
       }),
     );
     expect(targets.imports).toStrictEqual(["@scope/pkg"]);
+  });
+});
+
+describe("compat tarballs", () => {
+  const local: readonly LocalPackage[] = [
+    { name: "@scope/pkg", version: "1.0.0", tarballs: { "@scope/pkg": "pkg.tgz" } },
+    {
+      name: "@scope/peer",
+      version: "0.20.2",
+      tarballs: { "@scope/peer": "peer.tgz", "@scope/peer-linux-x64-gnu": "peer-native.tgz" },
+    },
+  ];
+
+  test("a sibling outside the floor of its peer range comes from npm, so the floor case runs the oldest version the range allows", () => {
+    expect(tarballsFor({ "@scope/peer": "~0.16.0" })(local)).toStrictEqual({
+      "@scope/pkg": "pkg.tgz",
+    });
+  });
+
+  test("a sibling inside the peer range is installed from its workspace with its native packages", () => {
+    expect(tarballsFor({ "@scope/peer": ">=0.16.0" })(local)).toStrictEqual({
+      "@scope/pkg": "pkg.tgz",
+      "@scope/peer": "peer.tgz",
+      "@scope/peer-linux-x64-gnu": "peer-native.tgz",
+    });
   });
 });
