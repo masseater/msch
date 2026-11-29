@@ -45,7 +45,7 @@ const STALE_QUEUE = lines([
   "  update:",
   "    runs-on: ubuntu-latest",
   "    steps:",
-  "      - uses: masseater/typescript-template/.github/actions/update-branches@9ecb0fb2417f850c05a91c5af4703b4f1380a028",
+  "      - uses: masseater/typescript-template/.github/actions/update-branches@5e76f3a93f86e75256944671d89b5d0bca0ed0fd",
 ]);
 
 const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
