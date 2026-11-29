@@ -37,6 +37,11 @@
       "description": "持ち主自身が公開するパッケージは待たせない。公開した版を、公開した直後に取り込む。",
       "matchPackageNames": ["@r_masseater/**"],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
+      "matchPackageNames": ["effect", "@effect/**", "alchemy", "@alchemy.run/**"],
+      "minimumReleaseAge": null
     }
   ]
 }
