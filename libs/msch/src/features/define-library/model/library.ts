@@ -36,6 +36,7 @@ export const library = ({
     pack: {
       entry: { ...entry },
       platform,
+      fixedExtension: true,
       deps: { alwaysBundle: [...alwaysBundle] },
       sourcemap: true,
       publint: { strict: true },

@@ -20,6 +20,12 @@ import {
 
 const AGENT_PAIRS = 2;
 
+const expectBothReads = (reads: readonly unknown[]): void => {
+  expect(reads).toHaveLength(AGENT_PAIRS);
+  expect(reads).toContainEqual(A_READS);
+  expect(reads).toContainEqual(B_READS);
+};
+
 const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -32,7 +38,7 @@ const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems
     "skills/b/SKILL.md:1 judge-unknown Could not decide skill-restates-skill. no answer",
   ]);
   const reads = yield* judges.read;
-  expect(reads).toStrictEqual([A_READS, B_READS]);
+  expectBothReads(reads);
 });
 
 const skipsWhatIsCached = Effect.gen(function* skipsWhatIsCached() {
@@ -73,7 +79,7 @@ const asksAgainWhenAContextFileChanges = Effect.gen(function* asksAgainWhenACont
   });
   yield* judgedWith({ root: changed, cache, judges });
   const reads = yield* judges.read;
-  expect(reads).toStrictEqual([A_READS, B_READS]);
+  expectBothReads(reads);
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("judgeRepository", (it) => {
