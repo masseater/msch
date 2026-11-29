@@ -88,6 +88,7 @@ const rules = {
   "msch-lint/no-hand-written-sql": "error",
   "msch-lint/platform-node-by-module": "error",
   "msch-lint/readonly-parameters": "error",
+  "msch-lint/separate-min-max": "error",
   "msch-lint/typed-calls-not-reflect": "error",
   "react/react-in-jsx-scope": "off",
   "eslint/no-undef": "off",

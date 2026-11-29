@@ -1,5 +1,5 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
-import { isMap, isPair, isScalar, parseDocument, visit } from "yaml";
+import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
 import type { Pair } from "yaml";
 
 import type { Finding, Problem } from "#/shared/lib/problem.ts";
@@ -89,3 +89,29 @@ export const scalarKeyOffsets =
         ),
       ),
     );
+
+export const triggersOf = (node: unknown): readonly string[] => {
+  if (isScalar(node)) {
+    return [String(node.value)];
+  }
+  if (isSeq(node)) {
+    return pipe(
+      node.items,
+      Arr.filter(isScalar),
+      Arr.map((item) => String(item.value)),
+    );
+  }
+  if (isMap(node)) {
+    return pipe(
+      node.items,
+      Arr.flatMap(({ key }) =>
+        pipe(
+          Option.liftPredicate(key, isScalar),
+          Option.map((scalar) => String(scalar.value)),
+          Option.toArray,
+        ),
+      ),
+    );
+  }
+  return [];
+};
