@@ -1,0 +1,117 @@
+import { layer } from "@effect/vitest";
+import { Array as Arr, Effect, Option, pipe } from "effect";
+import { expect } from "vite-plus/test";
+
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
+
+import { checkReadmeSkills } from "./readme-skills.ts";
+
+const START = "<!-- skills:generated -->";
+const SINGLE = 1;
+const END = "<!-- /skills:generated -->";
+
+const skillFile = (frontmatter: readonly string[], body: string): string =>
+  pipe(["---", ...frontmatter, "---", "", body, ""], Arr.join("\n"));
+
+const TABLE = pipe(
+  [
+    "| 呼び出し | 使う場面 | 本体のスキル |",
+    "| --- | --- | --- |",
+    "| `/sample:build` | Build the site. |  |",
+    "| `/sample:do-build [名前]` | サイトを作る。 | `sample:build` |",
+  ],
+  Arr.join("\n"),
+);
+
+const REPOSITORY: Readonly<Record<string, string>> = {
+  "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
+  "package.json": '{ "name": "example", "private": true }\n',
+  "plugins/sample/package.json": '{ "name": "sample", "private": true }\n',
+  "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample" }\n',
+  "plugins/sample/skills/build/SKILL.md": skillFile(
+    ["name: build", "description: Build the site. Use when the site changes."],
+    "# build",
+  ),
+  "plugins/sample/skills/do-build/SKILL.md": skillFile(
+    [
+      "name: do-build",
+      "description: サイトを作る。何度でも呼べる。",
+      'argument-hint: "[名前]"',
+      "disable-model-invocation: true",
+    ],
+    "# do-build\n\nサイトを作る（`sample:build`）。",
+  ),
+  "plugins/sample/README.md": "# sample\n\n説明。\n",
+  "plugins/plain/package.json": '{ "name": "plain", "private": true }\n',
+  "plugins/plain/README.md": "# plain\n",
+};
+
+const readmeOf = Effect.fn("readmeOf")(function* readmeOf(root: string, plugin: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.join(root, "plugins", plugin, "README.md"));
+  return Option.getOrElse(text, () => "");
+});
+
+const appendsTheSectionWhenTheReadmeHasNone = Effect.gen(
+  function* appendsTheSectionWhenTheReadmeHasNone() {
+    const files = yield* RepositoryFiles;
+    const root = yield* gitRepositoryWith(REPOSITORY);
+    const first = yield* checkReadmeSkills(root);
+    const written = yield* readmeOf(root, "sample");
+    const second = yield* checkReadmeSkills(root);
+    expect(
+      pipe(
+        first,
+        Arr.map(({ file, rule }) => `${files.relative(root, file)} ${rule}`),
+      ),
+    ).toStrictEqual(["plugins/sample/README.md readme-skills"]);
+    expect(written).toBe(`# sample\n\n説明。\n\n## スキル\n\n${START}\n${TABLE}\n${END}\n`);
+    expect(second).toStrictEqual([]);
+  },
+);
+
+const replacesOnlyTheGeneratedBlock = Effect.gen(function* replacesOnlyTheGeneratedBlock() {
+  const root = yield* gitRepositoryWith({
+    ...REPOSITORY,
+    "plugins/sample/README.md": `# sample\n\n## スキル\n\n${START}\nold\n${END}\n\n## 使い方\n\n手順。\n`,
+  });
+  const found = yield* checkReadmeSkills(root);
+  const written = yield* readmeOf(root, "sample");
+  expect(found).toHaveLength(SINGLE);
+  expect(written).toBe(
+    `# sample\n\n## スキル\n\n${START}\n${TABLE}\n${END}\n\n## 使い方\n\n手順。\n`,
+  );
+});
+
+const escapesPipesInTheDescription = Effect.gen(function* escapesPipesInTheDescription() {
+  const root = yield* gitRepositoryWith({
+    ...REPOSITORY,
+    "plugins/sample/skills/build/SKILL.md": skillFile(
+      ["name: build", "description: a | b. Use it."],
+      "# build",
+    ),
+  });
+  yield* checkReadmeSkills(root);
+  const written = yield* readmeOf(root, "sample");
+  expect(written).toContain("| `/sample:build` | a \\| b. |  |");
+});
+
+const leavesWorkspacesWithoutAPluginAlone = Effect.gen(
+  function* leavesWorkspacesWithoutAPluginAlone() {
+    const root = yield* gitRepositoryWith(REPOSITORY);
+    yield* checkReadmeSkills(root);
+    const plain = yield* readmeOf(root, "plain");
+    expect(plain).toBe("# plain\n");
+  },
+);
+
+layer(fixtureLayer)("a plugin README lists the skills of the plugin", (it) => {
+  it.effect(
+    "appends the section when the README has none",
+    () => appendsTheSectionWhenTheReadmeHasNone,
+  );
+  it.effect("replaces only the generated block", () => replacesOnlyTheGeneratedBlock);
+  it.effect("escapes pipes in the description", () => escapesPipesInTheDescription);
+  it.effect("leaves workspaces without a plugin alone", () => leavesWorkspacesWithoutAPluginAlone);
+});

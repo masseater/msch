@@ -1,0 +1,114 @@
+import { layer } from "@effect/vitest";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { expect } from "vite-plus/test";
+
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
+
+import { checkSkillReferences } from "./skill-references.ts";
+
+const skillFile = (frontmatter: readonly string[], body: readonly string[]): string =>
+  pipe(["---", ...frontmatter, "---", "", ...body, ""], Arr.join("\n"));
+
+const skill = (name: string, body: readonly string[] = []): string =>
+  skillFile([`name: ${name}`, "description: Use it."], [`# ${name}`, ...body]);
+
+const owner = (name: string, body: readonly string[]): string =>
+  skillFile(
+    [`name: ${name}`, "description: Do it.", "disable-model-invocation: true"],
+    [`# ${name}`, ...body],
+  );
+
+const BASE: Readonly<Record<string, string>> = {
+  "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
+  "package.json": '{ "name": "example", "private": true }\n',
+  "plugins/sample/package.json": '{ "name": "sample", "private": true }\n',
+  "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample" }\n',
+  "plugins/sample/skills/masseater-style/SKILL.md": skill("masseater-style", [
+    "Load `alpha-check` and `beta-check`.",
+  ]),
+  "plugins/sample/skills/alpha-check/SKILL.md": skill("alpha-check", ["Checks alpha."]),
+  "plugins/sample/skills/beta-check/SKILL.md": skill("beta-check", ["Checks beta."]),
+  "plugins/sample/skills/do-check/SKILL.md": owner("do-check", [
+    "アルファを確かめる（`sample:alpha-check`）。",
+  ]),
+};
+
+const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
+  extra: Readonly<Record<string, string>>,
+) {
+  const files = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith({ ...BASE, ...extra });
+  const problems = yield* checkSkillReferences(root);
+  return Arr.sort(
+    pipe(
+      problems,
+      Arr.dedupeWith((left, right) => left.file === right.file),
+      Arr.map(({ file }) => files.relative(root, file)),
+    ),
+    Str.Order,
+  );
+});
+
+const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
+  const found = yield* findingsFor({});
+  expect(found).toStrictEqual([]);
+});
+
+const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAnother() {
+  const found = yield* findingsFor({
+    "plugins/sample/skills/alpha-check/usecases/run.md": "Then run beta-check.\n",
+  });
+  expect(found).toStrictEqual(["plugins/sample/skills/alpha-check/usecases/run.md"]);
+});
+
+const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMissingSkill() {
+  const found = yield* findingsFor({
+    "plugins/sample/skills/masseater-style/SKILL.md": skill("masseater-style", [
+      "Load `gone-check`.",
+    ]),
+  });
+  expect(found).toStrictEqual(["plugins/sample/skills/masseater-style/SKILL.md"]);
+});
+
+const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
+  const found = yield* findingsFor({
+    "plugins/sample/skills/do-open/SKILL.md": skill("do-open", ["開く。"]),
+    "plugins/sample/skills/quiet/SKILL.md": owner("quiet", ["開く（`sample:alpha-check`）。"]),
+  });
+  expect(found).toStrictEqual([
+    "plugins/sample/skills/do-open/SKILL.md",
+    "plugins/sample/skills/quiet/SKILL.md",
+  ]);
+});
+
+const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThatIsAProcedure() {
+  const found = yield* findingsFor({
+    "plugins/sample/skills/do-list/SKILL.md": owner("do-list", [
+      "- 一つ目（`sample:alpha-check`）",
+      "- gh で開く",
+    ]),
+    "plugins/sample/skills/do-lost/SKILL.md": owner("do-lost", [
+      "消えたものを呼ぶ（`sample:gone`）。",
+    ]),
+    "plugins/sample/skills/do-chain/SKILL.md": owner("do-chain", [
+      "入口を呼ぶ（`sample:do-check`）。",
+    ]),
+  });
+  expect(found).toStrictEqual([
+    "plugins/sample/skills/do-chain/SKILL.md",
+    "plugins/sample/skills/do-list/SKILL.md",
+    "plugins/sample/skills/do-lost/SKILL.md",
+  ]);
+});
+
+layer(fixtureLayer)("skills name each other only through the hub", (it) => {
+  it.effect("passes the base layout", () => passesTheBaseLayout);
+  it.effect("flags a skill that names another skill", () => flagsASkillThatNamesAnother);
+  it.effect("flags a hub that names a missing skill", () => flagsTheHubNamingAMissingSkill);
+  it.effect(
+    "flags a mismatch between the do- prefix and owner-only",
+    () => flagsOwnerEntryMismatch,
+  );
+  it.effect("flags an owner entry that is a procedure", () => flagsOwnerEntryThatIsAProcedure);
+});

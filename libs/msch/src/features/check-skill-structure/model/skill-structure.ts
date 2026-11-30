@@ -1,0 +1,81 @@
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+
+import { pluginsIn } from "#/entities/workspace/index.ts";
+import { problemInFile } from "#/shared/lib/problem.ts";
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+
+const RULE: RuleName = "skill-maintainer-context";
+const CONCURRENCY = 16;
+const MARKDOWN = ".md";
+const PROJECT_FILE =
+  /(?:^|\/)(?:package\.json|tsconfig[^/]*\.json|vite\.config\.[cm]?[jt]s|vitest\.config\.[cm]?[jt]s)$|\.[jt]sx$/u;
+const SCRIPT_FILE = /\.[cm]?[jt]s$/u;
+const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const BINARY_FILE = /\.(?:png|jpe?g|gif|webp|pdf|woff2?)$/u;
+const WRITE_CALL = /\b(?:writeFileSync|cpSync|renameSync|appendFileSync|copyFileSync)\(/u;
+const MAINTAINER_HEADING =
+  /^#{1,6}\s.*(?:メンテナンス|保守|更新手順|再生成|撮り直|maintenance|maintainer|regenerat)/imu;
+
+const REASON =
+  "A distributed skill holds only what the model needs while using it. Move this to maintenance/ (maintenance/<skill>.md, maintenance/bin/, maintenance/<skill>/) so loading the skill does not carry maintainer context.";
+
+const problem = problemInFile(RULE);
+
+const signalsOf = (file: string, text: string): readonly string[] => [
+  ...pipe(
+    Option.liftPredicate(
+      "a build project file (package.json, tsconfig, vite config or a .tsx source)",
+      () => PROJECT_FILE.test(file),
+    ),
+    Option.toArray,
+  ),
+  ...pipe(
+    Option.liftPredicate(
+      "a script that writes files next to itself, which regenerates the skill's own files",
+      () =>
+        SCRIPT_FILE.test(file) &&
+        !TEST_FILE.test(file) &&
+        Str.includes("import.meta.dirname")(text) &&
+        WRITE_CALL.test(text),
+    ),
+    Option.toArray,
+  ),
+  ...pipe(
+    Option.liftPredicate(
+      "a heading about maintaining, regenerating or updating the skill",
+      () => Str.endsWith(MARKDOWN)(file) && MAINTAINER_HEADING.test(text),
+    ),
+    Option.toArray,
+  ),
+];
+
+const problemsIn = Effect.fn("problemsIn")(function* problemsIn(file: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(file);
+  const source = pipe(
+    text,
+    Option.filter(() => !BINARY_FILE.test(file)),
+  );
+  return pipe(
+    signalsOf(
+      files.basename(file),
+      Option.getOrElse(source, () => ""),
+    ),
+    Arr.map((signal): Problem => problem(file, `is ${signal}. ${REASON}`)),
+  );
+});
+
+/** @internal */
+export const checkSkillStructure = Effect.fn("checkSkillStructure")(function* checkSkillStructure(
+  root: string,
+) {
+  const plugins = yield* pluginsIn(root);
+  const inside = pipe(
+    plugins,
+    Arr.flatMap(({ skills }) => skills),
+    Arr.flatMap(({ files }) => files),
+  );
+  const found = yield* Effect.forEach(inside, problemsIn, { concurrency: CONCURRENCY });
+  return Arr.flatten(found);
+});

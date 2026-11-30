@@ -1,0 +1,196 @@
+import { groupOf } from "@masseater.dev/lint-host/collections";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+
+import { namesSkill, pluginsIn } from "#/entities/workspace/index.ts";
+import type { PluginSkill } from "#/entities/workspace/index.ts";
+import { FRONTMATTER } from "#/shared/lib/frontmatter.ts";
+import { problemInFile } from "#/shared/lib/problem.ts";
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+
+const RULE: RuleName = "skill-reference";
+const HUB = "masseater-style";
+const OWNER_PREFIX = "do-";
+const MARKDOWN = ".md";
+const CONCURRENCY = 16;
+const MOST_OWNER_LINES = 4;
+const NAMED_IN_BACKTICKS = /`(?<name>[a-z0-9]+(?:-[a-z0-9]+)*)`(?!\]\()/gu;
+const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/gu;
+const LIST_ITEM = /^\s*(?:[-*]|\d+\.)\s/u;
+const TOOL_NAME = /ツール|\bgh\b|\bgit\b|\bcurl\b|\bclaude\b|\bvp\b|\bbun\b/u;
+const QUALIFIER = ":";
+
+const problem = problemInFile(RULE);
+
+const groupsOf = (pattern: RegExp, text: string): readonly string[] =>
+  pipe(
+    Arr.fromIterable(Str.matchAll(pattern)(text)),
+    Arr.flatMap((found) => Option.toArray(groupOf("name")(found))),
+  );
+
+const isOwnerEntry = ({ name }: PluginSkill): boolean => Str.startsWith(OWNER_PREFIX)(name);
+
+const isOwnerOnly = ({ frontmatter }: PluginSkill): boolean =>
+  frontmatter.fields["disable-model-invocation"] === true;
+
+const prefixMessage = (skill: PluginSkill): Option.Option<string> =>
+  pipe(
+    Option.liftPredicate(
+      `starts with ${OWNER_PREFIX} but the model can still invoke it. Add disable-model-invocation: true.`,
+      () => isOwnerEntry(skill) && !isOwnerOnly(skill),
+    ),
+    Option.orElse(() =>
+      Option.liftPredicate(
+        `is owner-only but its name does not start with ${OWNER_PREFIX}. Rename it.`,
+        () => isOwnerOnly(skill) && !isOwnerEntry(skill),
+      ),
+    ),
+  );
+
+const bodyLines = (skill: PluginSkill): readonly string[] =>
+  pipe(
+    Str.split("\n")(skill.frontmatter.body),
+    Arr.filter((line) => Str.isNonEmpty(Str.trim(line)) && !Str.startsWith("# ")(line)),
+  );
+
+const procedureMessage = (skill: PluginSkill): Option.Option<string> => {
+  const lines = bodyLines(skill);
+  return Option.liftPredicate(
+    `is a procedure, but an owner entry is a request the owner would type: at most ${MOST_OWNER_LINES} lines and no list.`,
+    () =>
+      lines.length > MOST_OWNER_LINES ||
+      pipe(
+        lines,
+        Arr.some((line) => LIST_ITEM.test(line)),
+      ),
+  );
+};
+
+const toolMessage = (skill: PluginSkill): Option.Option<string> =>
+  Option.liftPredicate("names a tool or command, but the means belong to the skill it calls.", () =>
+    TOOL_NAME.test(skill.source),
+  );
+
+const isOwnerTarget = (name: string): boolean =>
+  pipe(Str.split(QUALIFIER)(name), Arr.last, Option.exists(Str.startsWith(OWNER_PREFIX)));
+
+const calledMessage = (
+  skill: PluginSkill,
+  qualified: ReadonlySet<string>,
+): Option.Option<string> => {
+  const called = groupsOf(CALLED_SKILL, skill.source);
+  const broken = pipe(
+    called,
+    Arr.filter((name) => !qualified.has(name) || isOwnerTarget(name)),
+  );
+  return Option.liftPredicate(
+    `must name the skills it calls as plugin:skill, and each must exist and not be an owner entry (${Arr.join(broken, ", ")}).`,
+    () => !Arr.isReadonlyArrayNonEmpty(called) || Arr.isReadonlyArrayNonEmpty(broken),
+  );
+};
+
+const ownerOnlyMessages = (
+  skill: PluginSkill,
+  qualified: ReadonlySet<string>,
+): readonly Option.Option<string>[] =>
+  pipe(
+    Option.liftPredicate(skill, isOwnerEntry),
+    Option.toArray,
+    Arr.flatMap((owner) => [
+      procedureMessage(owner),
+      toolMessage(owner),
+      calledMessage(owner, qualified),
+    ]),
+  );
+
+const ownerProblems = (skill: PluginSkill, qualified: ReadonlySet<string>): readonly Problem[] =>
+  pipe(
+    [prefixMessage(skill), ...ownerOnlyMessages(skill, qualified)],
+    Arr.getSomes,
+    Arr.map((message) => problem(skill.file, message)),
+  );
+
+const hubProblems = (hub: PluginSkill, names: ReadonlySet<string>): readonly Problem[] =>
+  pipe(
+    groupsOf(NAMED_IN_BACKTICKS, hub.source),
+    Arr.filter((name) => !names.has(name)),
+    Arr.map((name) => problem(hub.file, `names ${name}, which is not a skill.`)),
+  );
+
+const documentProblems = Effect.fn("documentProblems")(function* documentProblems(
+  file: string,
+  skill: PluginSkill,
+  others: readonly PluginSkill[],
+) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(file);
+  const body = Str.replace(FRONTMATTER, "")(Option.getOrElse(text, () => ""));
+  return pipe(
+    others,
+    Arr.filter((other) => other.name !== skill.name && namesSkill(other.name)(body)),
+    Arr.map((other) =>
+      problem(
+        file,
+        `names ${other.name}. Only ${HUB} names other skills; point to it from the hub instead.`,
+      ),
+    ),
+  );
+});
+
+const spokeProblems = Effect.fn("spokeProblems")(function* spokeProblems(
+  skill: PluginSkill,
+  others: readonly PluginSkill[],
+) {
+  const documents = pipe(skill.files, Arr.filter(Str.endsWith(MARKDOWN)));
+  const found = yield* Effect.forEach(documents, (file) => documentProblems(file, skill, others), {
+    concurrency: CONCURRENCY,
+  });
+  return Arr.flatten(found);
+});
+
+const referencesFrom = Effect.fn("referencesFrom")(function* referencesFrom(
+  hub: PluginSkill,
+  skills: readonly PluginSkill[],
+) {
+  const others = pipe(
+    skills,
+    Arr.filter((skill) => skill.name !== HUB && !isOwnerEntry(skill)),
+  );
+  const spokes = yield* Effect.forEach(others, (skill) => spokeProblems(skill, others), {
+    concurrency: CONCURRENCY,
+  });
+  const names = new Set(
+    pipe(
+      skills,
+      Arr.map(({ name }) => name),
+    ),
+  );
+  return [...hubProblems(hub, names), ...Arr.flatten(spokes)];
+});
+
+/** @internal */
+export const checkSkillReferences = Effect.fn("checkSkillReferences")(
+  function* checkSkillReferences(root: string) {
+    const plugins = yield* pluginsIn(root);
+    const skills = pipe(
+      plugins,
+      Arr.flatMap(({ skills: own }) => own),
+    );
+    const qualified = new Set(
+      pipe(
+        skills,
+        Arr.map(({ plugin, name }) => `${plugin}${QUALIFIER}${name}`),
+      ),
+    );
+    const owners = pipe(
+      skills,
+      Arr.flatMap((skill) => ownerProblems(skill, qualified)),
+    );
+    const hub = Arr.findFirst(skills, ({ name }) => name === HUB);
+    const hubbed = yield* Option.match(hub, {
+      onNone: () => Effect.succeed<readonly Problem[]>([]),
+      onSome: (found) => referencesFrom(found, skills),
+    });
+    return [...owners, ...hubbed];
+  },
+);

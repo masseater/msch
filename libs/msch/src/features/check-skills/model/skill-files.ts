@@ -1,7 +1,7 @@
 import { groupOf } from "@masseater.dev/lint-host/collections";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import { parse } from "yaml";
 
+import { FRONTMATTER, splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
@@ -12,7 +12,6 @@ const INSTALLED = /(?:^|\/)\.(?:agents|claude|codex)\/skills\//u;
 const FIXTURE = /(?:^|\/)fixtures\//u;
 const MARKDOWN = ".md";
 const LICENSE_FILE = /^LICEN[CS]E(?:\.[^/]+)?$/iu;
-const FRONTMATTER = /^---\n(?<yaml>[\s\S]*?)\n---\n/u;
 const HEADING = /^# (?<title>.+)$/mu;
 const NAME_KEY = /^name:/mu;
 const LICENSE_KEY = /^license:/mu;
@@ -50,9 +49,8 @@ const offsetOf = (source: string, pattern: RegExp | string): number =>
 
 const frontmatterOf = (source: string): Option.Option<typeof Frontmatter.Type> =>
   pipe(
-    groupOf("yaml")(FRONTMATTER.exec(source)),
-    Option.flatMap(Option.liftThrowable((yaml: string): unknown => parse(yaml))),
-    Option.flatMap(decodeFrontmatter),
+    splitFrontmatter(source),
+    Option.flatMap(({ fields }) => decodeFrontmatter(fields)),
   );
 
 const bodyStartOf = (source: string): number =>
