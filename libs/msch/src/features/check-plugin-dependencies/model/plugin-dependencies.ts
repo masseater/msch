@@ -52,6 +52,9 @@ const shipsDependencies = Effect.fn("shipsDependencies")(function* shipsDependen
   root: string,
   project: WorkspaceProject,
 ) {
+  if (project.published) {
+    return false;
+  }
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
   const plugin = yield* files.exists(files.join(directory, PLUGIN_FILE));

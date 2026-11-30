@@ -20,6 +20,9 @@ const asksForALockfileOnlyWhereDependenciesNeedInstalling = Effect.gen(
       "plugins/with-dependencies/.claude-plugin/plugin.json": PLUGIN,
       "plugins/without/package.json": '{ "name": "without", "private": true }\n',
       "plugins/without/.claude-plugin/plugin.json": PLUGIN,
+      "plugins/from-npm/package.json":
+        '{ "name": "from-npm", "dependencies": { "dep": "catalog:" }, "devDependencies": { "tool": "workspace:*" } }\n',
+      "plugins/from-npm/.claude-plugin/plugin.json": PLUGIN,
       "plugins/library/package.json":
         '{ "name": "library", "private": true, "dependencies": { "dep": "1.0.0" } }\n',
     });
@@ -36,7 +39,7 @@ const asksForALockfileOnlyWhereDependenciesNeedInstalling = Effect.gen(
 
 layer(Layer.merge(fixtureLayer, nodeServices))("plugin dependencies", (it) => {
   it.effect(
-    "asks for bun.lock only from a plugin that has dependencies",
+    "asks for bun.lock only from a git plugin that has dependencies",
     () => asksForALockfileOnlyWhereDependenciesNeedInstalling,
   );
 });
