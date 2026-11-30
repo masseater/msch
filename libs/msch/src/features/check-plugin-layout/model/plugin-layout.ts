@@ -44,6 +44,10 @@ const when = (path: string, message: string, broken: boolean): Option.Option<Vio
   Option.liftPredicate(violation(path, message), () => broken);
 
 const VERSIONED = "sets version. Leave it out so that every commit reaches installed copies.";
+const UNVERSIONED =
+  "sets no version. A plugin installed from npm has the version unknown without it, so set the version of the package.";
+const STALE_VERSION =
+  "sets a version other than the one in package.json. Claude Code keeps installed copies on the manifest's version, so set the version of the package.";
 const WORDY = `has a description longer than ${String(LONGEST_DESCRIPTION)} characters.`;
 
 const manifestViolations = (plugin: Plugin): readonly Violation[] => {
@@ -51,7 +55,13 @@ const manifestViolations = (plugin: Plugin): readonly Violation[] => {
   const named = `names the plugin ${plugin.name}, which is not 1 to 64 lowercase letters, digits or hyphens.`;
   return pipe(
     [
-      when(PLUGIN_FILE, VERSIONED, plugin.versioned),
+      when(PLUGIN_FILE, VERSIONED, plugin.versioned && !plugin.published),
+      when(PLUGIN_FILE, UNVERSIONED, plugin.published && !plugin.versioned),
+      when(
+        PLUGIN_FILE,
+        STALE_VERSION,
+        plugin.published && plugin.versioned && !plugin.matchesPackageVersion,
+      ),
       when(PLUGIN_FILE, named, !PLUGIN_NAME.test(plugin.name)),
       when(PLUGIN_FILE, WORDY, wordy),
     ],

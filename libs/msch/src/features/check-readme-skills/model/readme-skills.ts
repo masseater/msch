@@ -3,6 +3,7 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/entities/workspace/index.ts";
 import type { Plugin, PluginSkill } from "#/entities/workspace/index.ts";
+import { isPublicRegistry, ownerSettings } from "#/shared/lib/owner-settings.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -13,7 +14,18 @@ const FIRST_SENTENCE = /^[\s\S]*?(?:。|\.(?=\s|$))/u;
 const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/u;
 const EMPTY = "";
 const START = 0;
-const HEADER = ["| 呼び出し | 使う場面 | 本体のスキル |", "| --- | --- | --- |"];
+const DIVIDER = "| --- | --- | --- |";
+
+type Labels = Readonly<{ heading: string; header: string }>;
+
+const JAPANESE_LABELS: Labels = {
+  heading: "## スキル",
+  header: "| 呼び出し | 使う場面 | 本体のスキル |",
+};
+const ENGLISH_LABELS: Labels = {
+  heading: "## Skills",
+  header: "| Command | When to use | Skill it runs |",
+};
 
 const SkillFields = Schema.Struct({
   description: Schema.optionalKey(Schema.String),
@@ -60,10 +72,12 @@ const rowOf = ({ plugin, name, frontmatter }: PluginSkill): Option.Option<string
     }),
   );
 
-const skillsTable = (skills: readonly PluginSkill[]): string =>
-  pipe(skills, Arr.map(rowOf), Arr.getSomes, (rows) => [...HEADER, ...rows], Arr.join("\n"));
+const skillsTable = (skills: readonly PluginSkill[], { header }: Labels): string =>
+  pipe(skills, Arr.map(rowOf), Arr.getSomes, (rows) => [header, DIVIDER, ...rows], Arr.join("\n"));
 
-const withSkillsTable = (readme: string, table: string): string => {
+type Section = Readonly<{ readme: string; table: string; heading: string }>;
+
+const withSkillsTable = ({ readme, table, heading }: Section): string => {
   const block = `${SKILLS_START}\n${table}\n${SKILLS_END}`;
   const start = Str.indexOf(SKILLS_START)(readme);
   const end = Str.indexOf(SKILLS_END)(readme);
@@ -71,19 +85,26 @@ const withSkillsTable = (readme: string, table: string): string => {
     Option.all([start, end]),
     Option.filter(([from, to]) => to > from),
     Option.match({
-      onNone: () => `${Str.trimEnd(readme)}\n\n## スキル\n\n${block}\n`,
+      onNone: () => `${Str.trimEnd(readme)}\n\n${heading}\n\n${block}\n`,
       onSome: ([from, to]) =>
         `${Str.slice(START, from)(readme)}${block}${Str.slice(to + SKILLS_END.length)(readme)}`,
     }),
   );
 };
 
-const syncReadme = Effect.fn("syncReadme")(function* syncReadme({ directory, skills }: Plugin) {
+const syncReadme = Effect.fn("syncReadme")(function* syncReadme(
+  { directory, skills }: Plugin,
+  labels: Labels,
+) {
   const files = yield* RepositoryFiles;
   const file = files.join(directory, README_FILE);
   const text = yield* files.readFile(file);
   const current = Option.getOrElse(text, () => EMPTY);
-  const expected = withSkillsTable(current, skillsTable(skills));
+  const expected = withSkillsTable({
+    readme: current,
+    table: skillsTable(skills, labels),
+    heading: labels.heading,
+  });
   if (expected === current) {
     return [];
   }
@@ -101,10 +122,21 @@ export const checkReadmeSkills = Effect.fn("checkReadmeSkills")(function* checkR
   root: string,
 ) {
   const plugins = yield* pluginsIn(root);
+  const { publishRegistry } = yield* ownerSettings(root);
+  const english = isPublicRegistry(publishRegistry);
+  const labelsOf = ({ published }: Plugin): Labels =>
+    pipe(
+      Option.liftPredicate(ENGLISH_LABELS, () => published && english),
+      Option.getOrElse(() => JAPANESE_LABELS),
+    );
   const withSkills = pipe(
     plugins,
     Arr.filter(({ skills }) => Arr.isReadonlyArrayNonEmpty(skills)),
   );
-  const found = yield* Effect.forEach(withSkills, syncReadme, { concurrency: "unbounded" });
+  const found = yield* Effect.forEach(
+    withSkills,
+    (plugin) => syncReadme(plugin, labelsOf(plugin)),
+    { concurrency: "unbounded" },
+  );
   return Arr.flatten(found);
 });

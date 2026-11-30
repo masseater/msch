@@ -97,6 +97,21 @@ const escapesPipesInTheDescription = Effect.gen(function* escapesPipesInTheDescr
   expect(written).toContain("| `/sample:build` | a \\| b. |  |");
 });
 
+const writesEnglishLabelsInAPublishedPackage = Effect.gen(
+  function* writesEnglishLabelsInAPublishedPackage() {
+    const root = yield* gitRepositoryWith({
+      ...REPOSITORY,
+      "plugins/sample/package.json": '{ "name": "sample", "version": "1.0.0" }\n',
+      "plugins/sample/README.md": "# sample\n\nA sample.\n",
+    });
+    yield* checkReadmeSkills(root);
+    const written = yield* readmeOf(root, "sample");
+    expect(written).toContain(
+      `## Skills\n\n${START}\n| Command | When to use | Skill it runs |\n| --- | --- | --- |\n`,
+    );
+  },
+);
+
 const leavesWorkspacesWithoutAPluginAlone = Effect.gen(
   function* leavesWorkspacesWithoutAPluginAlone() {
     const root = yield* gitRepositoryWith(REPOSITORY);
@@ -113,5 +128,9 @@ layer(fixtureLayer)("a plugin README lists the skills of the plugin", (it) => {
   );
   it.effect("replaces only the generated block", () => replacesOnlyTheGeneratedBlock);
   it.effect("escapes pipes in the description", () => escapesPipesInTheDescription);
+  it.effect(
+    "writes English labels in a package published to npm",
+    () => writesEnglishLabelsInAPublishedPackage,
+  );
   it.effect("leaves workspaces without a plugin alone", () => leavesWorkspacesWithoutAPluginAlone);
 });

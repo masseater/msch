@@ -58,6 +58,25 @@ const flagsTheManifest = Effect.gen(function* flagsTheManifest() {
   expect(nested).toStrictEqual(["plugins/sample/skills/build/.claude-plugin/plugin.json"]);
 });
 
+const PUBLISHED = '{ "name": "sample", "version": "1.0.0" }\n';
+
+const wantsAVersionOnlyInAPublishedPackage = Effect.gen(
+  function* wantsAVersionOnlyInAPublishedPackage() {
+    const versioned = yield* findingsFor({
+      "plugins/sample/package.json": PUBLISHED,
+      "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample", "version": "1.0.0" }\n',
+    });
+    const unversioned = yield* findingsFor({ "plugins/sample/package.json": PUBLISHED });
+    const stale = yield* findingsFor({
+      "plugins/sample/package.json": PUBLISHED,
+      "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample", "version": "0.9.0" }\n',
+    });
+    expect(versioned).toStrictEqual([]);
+    expect(stale).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
+    expect(unversioned).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
+  },
+);
+
 const flagsFilesTheSyncRejects = Effect.gen(function* flagsFilesTheSyncRejects() {
   const found = yield* findingsFor({
     "plugins/sample/bin/tool.sh": "echo\n",
@@ -99,6 +118,10 @@ const flagsAMarketplaceThatIsAlsoAPlugin = Effect.gen(
 layer(fixtureLayer)("a plugin follows the layout claude.ai syncs", (it) => {
   it.effect("passes the base layout", () => passesTheBaseLayout);
   it.effect("flags a manifest that breaks the format", () => flagsTheManifest);
+  it.effect(
+    "wants a version only in a package published to npm",
+    () => wantsAVersionOnlyInAPublishedPackage,
+  );
   it.effect("flags files the sync rejects", () => flagsFilesTheSyncRejects);
   it.effect("flags skills the sync rejects", () => flagsSkillsTheSyncRejects);
   it.effect("flags a marketplace that is also a plugin", () => flagsAMarketplaceThatIsAlsoAPlugin);

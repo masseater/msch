@@ -21,6 +21,12 @@ const PluginManifest = Schema.fromJsonString(
 );
 const decodeManifest = Schema.decodeUnknownOption(PluginManifest);
 
+const PACKAGE_FILE = "package.json";
+const PackageVersion = Schema.fromJsonString(
+  Schema.Struct({ version: Schema.optionalKey(Schema.String) }),
+);
+const decodePackageVersion = Schema.decodeUnknownOption(PackageVersion);
+
 export interface PluginSkill {
   readonly plugin: string;
   readonly name: string;
@@ -36,6 +42,8 @@ export interface Plugin {
   readonly directory: string;
   readonly description: Option.Option<string>;
   readonly versioned: boolean;
+  readonly published: boolean;
+  readonly matchesPackageVersion: boolean;
   readonly files: readonly string[];
   readonly skills: readonly PluginSkill[];
 }
@@ -101,7 +109,27 @@ const skillsOf = Effect.fn("skillsOf")(function* skillsOf(
   return Arr.sort(Arr.getSomes(found), bySkillName);
 });
 
-const pluginAt = Effect.fn("pluginAt")(function* pluginAt(scan: Scan, directory: string) {
+const packageVersionAt = Effect.fn("packageVersionAt")(function* packageVersionAt(
+  directory: string,
+) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.join(directory, PACKAGE_FILE));
+  return pipe(
+    text,
+    Option.flatMap(decodePackageVersion),
+    Option.flatMapNullishOr(({ version }) => version),
+  );
+});
+
+interface Workspace {
+  readonly directory: string;
+  readonly published: boolean;
+}
+
+const pluginAt = Effect.fn("pluginAt")(function* pluginAt(
+  scan: Scan,
+  { directory, published }: Workspace,
+) {
   const files = yield* RepositoryFiles;
   const manifest = yield* files.readFile(files.join(directory, PLUGIN_FILE));
   const decoded = pipe(manifest, Option.flatMap(decodeManifest));
@@ -109,6 +137,7 @@ const pluginAt = Effect.fn("pluginAt")(function* pluginAt(scan: Scan, directory:
     return Option.none<Plugin>();
   }
   const { name } = decoded.value;
+  const packageVersion = yield* packageVersionAt(directory);
   const inside = yield* filesUnder(scan, directory);
   const skills = yield* skillsOf(scan, name, directory);
   return Option.some<Plugin>({
@@ -116,6 +145,8 @@ const pluginAt = Effect.fn("pluginAt")(function* pluginAt(scan: Scan, directory:
     directory,
     description: Option.fromUndefinedOr(decoded.value.description),
     versioned: "version" in decoded.value,
+    published,
+    matchesPackageVersion: Option.contains(packageVersion, decoded.value.version),
     files: inside,
     skills,
   });
@@ -128,7 +159,8 @@ export const pluginsIn = Effect.fn("pluginsIn")(function* pluginsIn(root: string
   const listed = yield* files.listedFiles(root);
   const found = yield* Effect.forEach(
     projects,
-    ({ directory }) => pluginAt({ root, listed }, files.join(root, directory)),
+    ({ directory, published }) =>
+      pluginAt({ root, listed }, { directory: files.join(root, directory), published }),
     { concurrency: CONCURRENCY },
   );
   return Arr.getSomes(found);
