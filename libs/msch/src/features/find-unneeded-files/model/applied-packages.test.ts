@@ -6,7 +6,7 @@ import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
 
-import { appliedPackageProblems } from "./applied-packages.ts";
+import { appliedPackageProblems, isApplied } from "./applied-packages.ts";
 
 const ADOPT = "@r_masseater/vite-plus-adopt";
 const RULES = "@r_masseater/oxlint-typed-rules";
@@ -65,4 +65,14 @@ layer(fixtureLayer)("applied packages", (it) => {
     () => flagsDirectUseBesideMsch,
   );
   it.effect("leaves a workspace without msch alone", () => passesWithoutMsch);
+});
+
+layer(fixtureLayer)("applied package names", (it) => {
+  it.effect("leaves the library that consumers import directly out of the applied packages", () =>
+    Effect.sync(() => {
+      expect(isApplied("@r_masseater/masseater-utils")).toBe(false);
+      expect(isApplied(RULES)).toBe(true);
+      expect(isApplied("effect")).toBe(false);
+    }),
+  );
 });

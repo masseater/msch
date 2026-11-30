@@ -18,10 +18,15 @@ export interface AppliedPackage {
 
 const MSCH = "@r_masseater/msch";
 const SCOPE = "@r_masseater/";
+const LIBRARIES = ["@r_masseater/masseater-utils"] as const;
 const RULE: RuleName = "applied-package";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 const NOT_FOUND = -1;
 const SEPARATOR = "/";
+
+/** @internal */
+export const isApplied = (name: string): boolean =>
+  Str.startsWith(SCOPE)(name) && !Arr.contains(LIBRARIES, name);
 
 const BY_LENGTH = Order.mapInput(Order.Number, (text: string) => text.length);
 
@@ -68,7 +73,7 @@ const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
       ...Rec.keys(peerDependencies ?? {}),
     ]),
     Option.getOrElse((): readonly string[] => []),
-    Arr.filter(Str.startsWith(SCOPE)),
+    Arr.filter(isApplied),
   );
   return yield* Effect.forEach(names, installedPackage, { concurrency: 1 });
 });
