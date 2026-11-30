@@ -18,6 +18,7 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 const OUTSIDE_BIN: RuleName = "command-outside-bin";
 const UNRUN: RuleName = "unrun-command";
 const SCRIPTS: RuleName = "scripts-directory";
+const CODE_IN_BIN: RuleName = "code-in-bin";
 const BIN = "bin";
 const SCRIPTS_DIRECTORY = "scripts";
 const WORKFLOW_DIRECTORY = ".github/";
@@ -28,6 +29,7 @@ const FIRST = 1;
 const RUN_FILE =
   /(?:^|[\s;&|(])(?:node|vpx|tsx|bun|deno)\s+(?:-\S+\s+)*(?<file>[^\s;&|)]+\.[cm]?[jt]s)\b/gu;
 const COMMAND = /^bin\/[^/]+\.[cm]?ts$/u;
+const COMMAND_FILE = /^bin\/[^/]+$/u;
 const NOT_COMMAND = /\.(?:test|d|test\.support)\.[cm]?ts$/u;
 
 interface CommandRun {
@@ -191,6 +193,30 @@ const scriptsProblem = Effect.fn("scriptsProblem")(function* scriptsProblem(
   );
 });
 
+const isCommandFile = (path: string): boolean =>
+  isCommand(path) || (COMMAND_FILE.test(path) && NOT_COMMAND.test(path));
+
+const codeInBinProblems = Effect.fn("codeInBinProblems")(function* codeInBinProblems(
+  root: string,
+  directory: string,
+) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const prefix = workspacePath(directory, `${BIN}${SEPARATOR}`);
+  return pipe(
+    listed,
+    Arr.filter(Str.startsWith(prefix)),
+    Arr.filter((file) => !isCommandFile(`${BIN}${SEPARATOR}${Str.slice(prefix.length)(file)}`)),
+    Arr.map((file): Problem => ({
+      file: files.join(root, file),
+      line: FIRST,
+      column: FIRST,
+      rule: CODE_IN_BIN,
+      message: `${file} is in ${BIN}/ but is not a command. Put only commands at ${BIN}/<name>.ts and the code that they share in the package own source, in a slice under src/, so that fallow judges it as ordinary code instead of as an entry point that is never reported unused.`,
+    })),
+  );
+});
+
 /** @internal */
 export const checkCommandEntries = Effect.fn("checkCommandEntries")(function* checkCommandEntries(
   root: string,
@@ -204,5 +230,8 @@ export const checkCommandEntries = Effect.fn("checkCommandEntries")(function* ch
   const scripts = yield* Effect.forEach(all, (directory) => scriptsProblem(root, directory), {
     concurrency: READ_CONCURRENCY,
   });
-  return [...Arr.flatten(found), ...Arr.getSomes(scripts)];
+  const code = yield* Effect.forEach(all, (directory) => codeInBinProblems(root, directory), {
+    concurrency: READ_CONCURRENCY,
+  });
+  return [...Arr.flatten(found), ...Arr.getSomes(scripts), ...Arr.flatten(code)];
 });

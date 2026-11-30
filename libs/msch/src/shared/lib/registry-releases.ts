@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effec
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
 
-import { fetched, publicLookup } from "./lookup.ts";
+import { fetched, publicLookup, sent } from "./lookup.ts";
 import { PackageRoutesOf, packageLookup } from "./package-routes.ts";
 
 const CRATES = "https://crates.io/api/v1/crates/";
@@ -11,6 +11,8 @@ const DECLARING_SECTIONS = ["optionalDependencies", "peerDependencies", "depende
 const Dependencies = Schema.Record(Schema.String, Schema.String);
 const NpmVersion = Schema.Record(Schema.String, Schema.Unknown);
 const decodeDependencies = Schema.decodeUnknownOption(Dependencies);
+const NOT_FOUND = 404;
+const NOT_PUBLISHED: Release = { versions: [], latestDependencies: {} };
 const NpmPackument = Schema.Struct({
   "dist-tags": Schema.Struct({ latest: Schema.String }),
   versions: Schema.Record(Schema.String, NpmVersion),
@@ -53,18 +55,30 @@ const declaredBy = (version: NpmVersionType): Readonly<Record<string, string>> =
     Rec.fromEntries,
   );
 
+const releaseOfPackument = ({
+  "dist-tags": tags,
+  versions,
+}: typeof NpmPackument.Type): Release => ({
+  versions: Rec.keys(versions),
+  latestDependencies: pipe(
+    Rec.get(versions, tags.latest),
+    Option.map(declaredBy),
+    Option.getOrElse(() => ({})),
+  ),
+});
+
 const npmRelease = (name: string): Effect.Effect<Release, LookupError, HttpClient.HttpClient> =>
   PackageRoutesOf.pipe(
-    Effect.flatMap((routes) => fetched(packageLookup(routes)(name))),
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(NpmPackument)),
-    Effect.map(({ "dist-tags": tags, versions }) => ({
-      versions: Rec.keys(versions),
-      latestDependencies: pipe(
-        Rec.get(versions, tags.latest),
-        Option.map(declaredBy),
-        Option.getOrElse(() => ({})),
-      ),
-    })),
+    Effect.flatMap((routes) => sent(packageLookup(routes)(name))),
+    Effect.flatMap((response) => {
+      if (response.status === NOT_FOUND) {
+        return Effect.succeed(NOT_PUBLISHED);
+      }
+      return HttpClientResponse.filterStatusOk(response).pipe(
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(NpmPackument)),
+        Effect.map(releaseOfPackument),
+      );
+    }),
   );
 
 const crateRelease = Effect.fn("crateRelease")(function* lookupCrate(name: string) {

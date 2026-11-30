@@ -50,7 +50,6 @@ const acceptsBinAndDeclaredEntries = Effect.gen(function* acceptsBinAndDeclaredE
     "tools/measure/bin/measure.ts": COMMAND,
     "tools/measure/bin/share.ts": COMMAND,
     "tools/measure/bin/publish.ts": COMMAND,
-    "tools/measure/bin/lib/shared.ts": COMMAND,
     "tools/measure/bin/measure.test.ts": COMMAND,
     "tools/measure/vite.config.ts": configWith(
       `measure: "node bin/measure.ts", start: \`node src/main.ts \${"x"}\``,
@@ -69,6 +68,22 @@ const reportsUnrunCommands = Effect.gen(function* reportsUnrunCommands() {
   expect(found).toStrictEqual(["unrun-command tools/measure/bin/forgotten.ts:1:1"]);
 });
 
+const reportsCodeInBin = Effect.gen(function* reportsCodeInBin() {
+  const found = yield* locationsIn({
+    "tools/measure/package.json": `{ "name": "measure" }`,
+    "tools/measure/bin/measure.ts": COMMAND,
+    "tools/measure/bin/lib/shared.ts": COMMAND,
+    "tools/measure/bin/helper.sh": COMMAND,
+    "tools/measure/bin/lib/shared.test.ts": COMMAND,
+    "tools/measure/vite.config.ts": configWith(`measure: "node bin/measure.ts"`),
+  });
+  expect(found).toStrictEqual([
+    "code-in-bin tools/measure/bin/helper.sh:1:1",
+    "code-in-bin tools/measure/bin/lib/shared.test.ts:1:1",
+    "code-in-bin tools/measure/bin/lib/shared.ts:1:1",
+  ]);
+});
+
 layer(fixtureLayer)("command entries", (it) => {
   it.effect(
     "reports a task that runs a file outside bin/ and a scripts directory",
@@ -79,4 +94,5 @@ layer(fixtureLayer)("command entries", (it) => {
     () => acceptsBinAndDeclaredEntries,
   );
   it.effect("reports a command in bin/ that nothing runs", () => reportsUnrunCommands);
+  it.effect("reports a file in bin/ that is not a command", () => reportsCodeInBin);
 });
