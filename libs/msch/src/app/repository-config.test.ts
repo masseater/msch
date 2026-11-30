@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 
-import { repositoryConfig } from "./repository-config.ts";
+import { repositoryConfig, secretsOf } from "./repository-config.ts";
 
 const WORKSPACE: WorkspaceSettings = {
   lint: {
@@ -204,6 +204,12 @@ describe("repositoryConfig", () => {
     expect(config).toMatchObject({
       h56m: { filter: `matchesAny(finding.line, [\`${BEACON}\`, \`${OWNER}\`])` },
     });
+  });
+});
+
+describe("secretsOf", () => {
+  it("returns the h56m section that repositoryConfig builds, for a repository that sets only that section", () => {
+    expect(secretsOf({ lines: [OWNER] })).toStrictEqual(config.h56m);
   });
 });
 
