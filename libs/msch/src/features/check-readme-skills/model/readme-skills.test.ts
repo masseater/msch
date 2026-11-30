@@ -66,7 +66,7 @@ const appendsTheSectionWhenTheReadmeHasNone = Effect.gen(
         Arr.map(({ file, rule }) => `${files.relative(root, file)} ${rule}`),
       ),
     ).toStrictEqual(["plugins/sample/README.md readme-skills"]);
-    expect(written).toBe(`# sample\n\n説明。\n\n## スキル\n\n${START}\n${TABLE}\n${END}\n`);
+    expect(written).toBe(`# sample\n\n説明。\n\n## スキル\n\n${START}\n\n${TABLE}\n\n${END}\n`);
     expect(second).toStrictEqual([]);
   },
 );
@@ -80,7 +80,7 @@ const replacesOnlyTheGeneratedBlock = Effect.gen(function* replacesOnlyTheGenera
   const written = yield* readmeOf(root, "sample");
   expect(found).toHaveLength(SINGLE);
   expect(written).toBe(
-    `# sample\n\n## スキル\n\n${START}\n${TABLE}\n${END}\n\n## 使い方\n\n手順。\n`,
+    `# sample\n\n## スキル\n\n${START}\n\n${TABLE}\n\n${END}\n\n## 使い方\n\n手順。\n`,
   );
 });
 
@@ -107,8 +107,29 @@ const writesEnglishLabelsInAPublishedPackage = Effect.gen(
     yield* checkReadmeSkills(root);
     const written = yield* readmeOf(root, "sample");
     expect(written).toContain(
-      `## Skills\n\n${START}\n| Command | When to use | Skill it runs |\n| --- | --- | --- |\n`,
+      `## Skills\n\n${START}\n\n| Command | When to use | Skill it runs |\n| --- | --- | --- |\n`,
     );
+  },
+);
+
+const ALIGNED = pipe(
+  [
+    "| 呼び出し                  | 使う場面        | 本体のスキル    |",
+    "| ------------------------- | --------------- | --------------- |",
+    "| `/sample:build`           | Build the site. |                 |",
+    "| `/sample:do-build [名前]` | サイトを作る。  | `sample:build`  |",
+  ],
+  Arr.join("\n"),
+);
+
+const acceptsTheTableAsTheFormatterAlignsIt = Effect.gen(
+  function* acceptsTheTableAsTheFormatterAlignsIt() {
+    const readme = `# sample\n\n## スキル\n\n${START}\n\n${ALIGNED}\n\n${END}\n`;
+    const root = yield* gitRepositoryWith({ ...REPOSITORY, "plugins/sample/README.md": readme });
+    const found = yield* checkReadmeSkills(root);
+    const written = yield* readmeOf(root, "sample");
+    expect(found).toStrictEqual([]);
+    expect(written).toBe(readme);
   },
 );
 
@@ -131,6 +152,10 @@ layer(fixtureLayer)("a plugin README lists the skills of the plugin", (it) => {
   it.effect(
     "writes English labels in a package published to npm",
     () => writesEnglishLabelsInAPublishedPackage,
+  );
+  it.effect(
+    "accepts the table as the formatter aligns it",
+    () => acceptsTheTableAsTheFormatterAlignsIt,
   );
   it.effect("leaves workspaces without a plugin alone", () => leavesWorkspacesWithoutAPluginAlone);
 });

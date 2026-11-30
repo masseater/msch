@@ -15,6 +15,9 @@ const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/u;
 const EMPTY = "";
 const START = 0;
 const DIVIDER = "| --- | --- | --- |";
+const CELL_BORDER = /(?<!\\)\|/u;
+const DIVIDER_CELL = /^:?-+:?$/u;
+const TABLE_ROW = /^\|.*\|$/u;
 
 type Labels = Readonly<{ heading: string; header: string }>;
 
@@ -75,10 +78,43 @@ const rowOf = ({ plugin, name, frontmatter }: PluginSkill): Option.Option<string
 const skillsTable = (skills: readonly PluginSkill[], { header }: Labels): string =>
   pipe(skills, Arr.map(rowOf), Arr.getSomes, (rows) => [header, DIVIDER, ...rows], Arr.join("\n"));
 
+const canonicalRow = (line: string): string =>
+  pipe(
+    Str.split(CELL_BORDER)(line),
+    Arr.map(Str.trim),
+    Arr.map(Str.replace(DIVIDER_CELL, "---")),
+    Arr.join("|"),
+  );
+
+const canonicalLine = (inside: boolean, line: string): Option.Option<string> => {
+  const trimmed = Str.trim(line);
+  if (!inside) {
+    return Option.some(line);
+  }
+  if (Str.isEmpty(trimmed)) {
+    return Option.none();
+  }
+  if (TABLE_ROW.test(trimmed)) {
+    return Option.some(canonicalRow(trimmed));
+  }
+  return Option.some(line);
+};
+
+const canonical = (readme: string): string =>
+  pipe(
+    Str.split("\n")(readme),
+    Arr.mapAccum(false, (inside, line) => {
+      const opened = inside || Str.includes(SKILLS_START)(line);
+      return [opened && !Str.includes(SKILLS_END)(line), canonicalLine(inside, line)] as const;
+    }),
+    ([, lines]) => Arr.getSomes(lines),
+    Arr.join("\n"),
+  );
+
 type Section = Readonly<{ readme: string; table: string; heading: string }>;
 
 const withSkillsTable = ({ readme, table, heading }: Section): string => {
-  const block = `${SKILLS_START}\n${table}\n${SKILLS_END}`;
+  const block = `${SKILLS_START}\n\n${table}\n\n${SKILLS_END}`;
   const start = Str.indexOf(SKILLS_START)(readme);
   const end = Str.indexOf(SKILLS_END)(readme);
   return pipe(
@@ -105,7 +141,7 @@ const syncReadme = Effect.fn("syncReadme")(function* syncReadme(
     table: skillsTable(skills, labels),
     heading: labels.heading,
   });
-  if (expected === current) {
+  if (canonical(expected) === canonical(current)) {
     return [];
   }
   yield* files.writeFile(file, expected);
