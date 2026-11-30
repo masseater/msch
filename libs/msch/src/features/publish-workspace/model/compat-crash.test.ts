@@ -1,7 +1,7 @@
 import { Option, Record as Rec, pipe } from "effect";
 import { describe, expect, test } from "vite-plus/test";
 
-import { CRASH, LOAD_FAILURE } from "./compat.ts";
+import { CRASH, LOAD_FAILURE } from "./compat-start.ts";
 
 const LITERAL = /^\/(?<source>.+)\/(?<flags>[a-z]*)$/su;
 

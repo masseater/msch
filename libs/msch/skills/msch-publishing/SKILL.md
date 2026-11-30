@@ -33,6 +33,8 @@ A version that is already on npm or already has a GitHub Release with assets is 
 
 In the repository every dependency is an exact version, as the `version-range` check requires. When packing, msch-publish widens each exact version in `dependencies` and `peerDependencies` to a `^` range, so users of the package can share one copy with their other dependencies. `optionalDependencies`, which hold the per-target native packages, stay exact.
 
+A workspace with `.claude-plugin/plugin.json` is a Claude Code plugin that is installed from npm. Claude Code installs the dependencies of such a plugin only from a lockfile inside the package, at exact versions and without install scripts. For a plugin, msch-publish therefore keeps `dependencies` exact, leaves `devDependencies` out of the packed `package.json`, and writes `npm-shrinkwrap.json` into the tarball when the plugin has dependencies. List what the build bundles into `dist` in `devDependencies`, and keep in `dependencies` only what must be on disk, such as a package that loads a native addon. A plugin declares no `peerDependencies`, because nothing in the plugin cache provides them.
+
 ## What the workspace declares
 
 `msch-publish plan <directory>` reads the workspace and decides what to publish.
@@ -52,6 +54,8 @@ The tag is the package name without its scope, then `-v` and the version. The re
 ## Supported versions
 
 A published package supports the latest major and minor of what it runs on, not one exact version. `engines.node` and each `peerDependencies` range start at the version the repository develops against, such as `>=26.13.1` and `^4.1.0`, and a peer range names no patch. A package that declares `engines.node` is checked by `msch-publish compat <directory>`: it builds and packs the workspace and every workspace it depends on, installs the tarballs into a clean consumer, and imports every published export and starts every published bin on two runtimes. The floor case runs the newest patch of the lowest declared Node.js and peer minors, and a sibling workspace whose version is outside its peer floor comes from npm at that floor instead of from its tarball, so a peer range that admits a version without an API the package uses fails here. The latest case runs the newest Node.js of the same major with the declared peer ranges. An import or start that fails to load, as a missing module, an unexported subpath or a syntax error, fails the check; an error raised while the module runs does not. A package that needs a runtime dependency to load declares it as a required peer, not an optional one.
+
+For a plugin, the check also unpacks the tarball, installs its dependencies with `npm ci --ignore-scripts` from the `npm-shrinkwrap.json` inside it, as Claude Code does when it caches a plugin, and starts every published bin from there. A plugin with dependencies and no lockfile in its tarball fails.
 
 The `verify` workflow runs the check for every package `msch-publish compat-plan .` lists, on every push to main and on the daily schedule, so a new upstream release that breaks a package shows up the same day. `msch-publish npm` runs it again before it publishes.
 

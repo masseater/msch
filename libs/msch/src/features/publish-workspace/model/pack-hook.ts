@@ -1,6 +1,6 @@
 import { Effect, FileSystem, Path } from "effect";
 
-const HOOK_FILE = "widen-ranges.mjs";
+const HOOK_FILE = "pack-hook.mjs";
 
 /** @internal */
 export const WIDEN_RANGES = `const EXACT = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/u;
@@ -18,12 +18,26 @@ export const hooks = {
 `;
 
 /** @internal */
-export const widenRangesEnv = Effect.fn("publish.widenRanges")(function* widenRangesEnv(
+export const LOCKABLE_PLUGIN = `export const hooks = {
+  beforePacking: ({ devDependencies, ...manifest }) => manifest,
+};
+`;
+
+const hookOf = (plugin: boolean): string => {
+  if (plugin) {
+    return LOCKABLE_PLUGIN;
+  }
+  return WIDEN_RANGES;
+};
+
+/** @internal */
+export const packHookEnv = Effect.fn("publish.packHook")(function* packHookEnv(
   directory: string,
+  plugin: boolean,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const hook = path.join(directory, HOOK_FILE);
-  yield* fileSystem.writeFileString(hook, WIDEN_RANGES);
+  yield* fileSystem.writeFileString(hook, hookOf(plugin));
   return { pnpm_config_pnpmfile: hook };
 });
