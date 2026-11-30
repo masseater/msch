@@ -105,6 +105,23 @@ describe("repositoryConfig daily", () => {
       expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-upstream`),
     );
   });
+
+  it("fails only on msch-refs, since the daily audit reads the exits and upstream releases from the log", () => {
+    expect(config).toHaveProperty(
+      ["run", "tasks", "daily", "command"],
+      expect.stringMatching(/; GH_TOKEN="\$\{GITHUB_APP_TOKEN:-\$GH_TOKEN\}" msch-refs$/u),
+    );
+  });
+
+  it("builds the native addons first, because msch-refs reads Markdown through y8", () => {
+    const native = repositoryConfig({
+      workspace: { ...WORKSPACE, tasks: { verify: [], native: ["@r_masseater/y8#native"] } },
+    });
+    expect(native).toHaveProperty(
+      ["run", "tasks", "daily", "dependsOn"],
+      ["@r_masseater/y8#native"],
+    );
+  });
 });
 
 describe("repositoryConfig dependency allowances", () => {

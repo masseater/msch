@@ -56,7 +56,7 @@ const AUDIT =
   'before="$(cksum pnpm-workspace.yaml)"; vp pm audit --fix || exit; if [ "$before" != "$(cksum pnpm-workspace.yaml)" ]; then echo "vp pm audit --fix rewrote pnpm-workspace.yaml. Run vp install and commit the diff." >&2; exit 1; fi';
 
 const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
-const DAILY = `msch-exits; ${BROKER_TOKEN} msch-refs; refs=$?; ${BROKER_TOKEN} msch-upstream; upstream=$?; exit $((refs | upstream))`;
+const DAILY = `msch-exits; ${BROKER_TOKEN} msch-upstream; ${BROKER_TOKEN} msch-refs`;
 
 export const tasksOf = ({
   workspace,
@@ -87,7 +87,7 @@ export const tasksOf = ({
   };
   return {
     ...checks,
-    daily: { command: DAILY, cache: false },
+    daily: { command: DAILY, dependsOn: [...workspace.tasks.native], cache: false },
     verify: { command: [], dependsOn: [...workspace.tasks.verify, ...Rec.keys(checks)] },
   };
 };

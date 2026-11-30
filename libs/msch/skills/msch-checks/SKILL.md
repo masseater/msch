@@ -36,7 +36,7 @@ The lint preset `@r_masseater/msch/lint` reports the rest through `vp lint`, inc
 
 Every overrides, patchedDependencies and packageExtensions entry in the root `pnpm-workspace.yaml` and every `[patch]` entry in the root `Cargo.toml` ends its line with `# exit: <condition>`. msch reports an entry without a condition it can check, and a deviation written anywhere else.
 
-Run `vp exec msch-exits` at the repository root to look the conditions up on npm, crates.io and GitHub. It exits with 1 when a condition is met or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it.
+Run `vp exec msch-exits` at the repository root to look the conditions up on npm, crates.io and GitHub. It exits with 1 when a condition is met or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it and passes whatever it finds, because the daily audit reads the met conditions from the log and a failed `daily` stays a sign of a broken job.
 
 For a met condition, remove the entry and its patch file and run verify. If verify still needs the deviation, keep it and replace the condition with the next event that could end it.
 
@@ -62,7 +62,7 @@ A workspace that reimplements something records what it follows in the `upstream
 
 `reviewed` is the last upstream version whose changes were decided on, written without a `v`. `verdict` is `adopted` when the workspace now follows that version, `skipped` when the changes were read and nothing was taken, and `changed` when the way the workspace follows the upstream changed. `reason` says why. msch reports a record it cannot read as `upstream-record`.
 
-Run `vp exec msch-upstream` at the repository root to look up the releases after `reviewed`. It exits with 1 when an upstream released since or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it, with the same token handling as `msch-refs`. Prereleases count only when `reviewed` is one.
+Run `vp exec msch-upstream` at the repository root to look up the releases after `reviewed`. It exits with 1 when an upstream released since or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it, with the same token handling as `msch-refs`, and passes whatever it finds, as with `msch-exits`, because the daily audit decides each release from the log. Prereleases count only when `reviewed` is one.
 
 To clear a report, read the upstream changes, decide, and write the version you decided on, the verdict and the reason into the record.
 
@@ -70,7 +70,7 @@ To clear a report, read the upstream changes, decide, and write the version you 
 
 A Markdown link whose destination is `github:<owner>/<repo>[/<path>][#<symbol>]` or `npm:<package>[@<version>]` points at a source. The version is an exact version or a dist-tag, not a range. The `docs/source-reference` rule of the y8 markdown check reports a destination in a form that cannot be looked up. A link to a path of a branch on github.com (`https://github.com/<owner>/<repo>/blob/<branch>/<path>`) is checked as the same kind of pointer, so a README can keep a link that readers can click.
 
-Run `vp exec msch-refs` at the repository root to look each target up on GitHub and npm. It reports a repository that moved or was archived, a path or symbol that is gone, a package or version that is not published and a deprecated version, and exits with 1 when it finds one or cannot check one. `--json` prints the results as JSON. The root `daily` task runs it, and a private repository needs a token to be readable. The daily task reads `GITHUB_APP_TOKEN`, which the credentials action writes to `GITHUB_ENV`, and falls back to `GH_TOKEN`, which a workflow sets to `github.token`. `github.token` reads only the repository the workflow runs in and public ones.
+Run `vp exec msch-refs` at the repository root to look each target up on GitHub and npm. It reports a repository that moved or was archived, a path or symbol that is gone, a package or version that is not published and a deprecated version, and exits with 1 when it finds one or cannot check one. `--json` prints the results as JSON. The root `daily` task runs it after the native addons of the repository are built, because it reads Markdown through y8, and fails when it fails, and a private repository needs a token to be readable. The daily task reads `GITHUB_APP_TOKEN`, which the credentials action writes to `GITHUB_ENV`, and falls back to `GH_TOKEN`, which a workflow sets to `github.token`. `github.token` reads only the repository the workflow runs in and public ones.
 
 ## Versions of published packages
 
