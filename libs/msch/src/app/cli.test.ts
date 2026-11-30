@@ -103,9 +103,13 @@ const textOf = <Err, Req>(
   stream: Stream.Stream<Uint8Array, Err, Req>,
 ): Effect.Effect<string, Err, Req> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-const mschIn = Effect.fn("mschIn")(function* mschIn(root: string, args: readonly string[]) {
+const binIn = Effect.fn("binIn")(function* binIn(
+  root: string,
+  bin: string,
+  args: readonly string[],
+) {
   const path = yield* Path.Path;
-  const cli = path.join(import.meta.dirname, "..", "..", "bin", "msch.ts");
+  const cli = path.join(import.meta.dirname, "..", "..", "bin", `${bin}.ts`);
   const handle = yield* ChildProcess.make(process.execPath, [cli, ...args], {
     cwd: root,
     extendEnv: true,
@@ -116,6 +120,9 @@ const mschIn = Effect.fn("mschIn")(function* mschIn(root: string, args: readonly
   );
   return { stdout, stderr, status: Number(status) };
 });
+
+const mschIn = (root: string, args: readonly string[]): ReturnType<typeof binIn> =>
+  binIn(root, "msch", args);
 
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
@@ -168,6 +175,17 @@ const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   expect(measured).toStrictEqual([true, true, true]);
 });
 
+const WAKE_OUTCOME = /nothing to tell|Asked/u;
+
+const wakesNothingWhenAskedForHelp = Effect.gen(function* wakesNothingWhenAskedForHelp() {
+  const root = yield* repositoryWith(CLEAN_SOURCE);
+  const help = yield* binIn(root, "msch-wake", ["--help"]);
+  const unknown = yield* binIn(root, "msch-wake", ["--compat-unknown-flag"]);
+  expect([help.status, unknown.status]).toStrictEqual([PASSED, FAILED]);
+  expect(help.stdout).toContain("msch-wake [flags]");
+  expect(pipe([help.stdout, unknown.stdout], Arr.join(""))).not.toMatch(WAKE_OUTCOME);
+});
+
 const CLI_TIMEOUT = 120_000;
 
 layer(nodeServicesLayer)("msch CLI", (it) => {
@@ -181,6 +199,14 @@ layer(nodeServicesLayer)("msch CLI", (it) => {
   it.effect(
     "traces the memory of itself and the compiler per project",
     () => tracesMemoryPerProject,
+    CLI_TIMEOUT,
+  );
+});
+
+layer(nodeServicesLayer)("msch-wake CLI", (it) => {
+  it.effect(
+    "prints the help and tells the broker nothing for --help or a flag it does not know",
+    () => wakesNothingWhenAskedForHelp,
     CLI_TIMEOUT,
   );
 });
