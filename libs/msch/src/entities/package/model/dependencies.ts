@@ -6,6 +6,7 @@ import {
   importSpecifierOf,
 } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
   Array as Arr,
@@ -41,6 +42,20 @@ export const readManifest = Effect.fn("readManifest")(function* readManifest(dir
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   return pipe(text, Option.flatMap(decodePackageJson));
+});
+
+export const installedManifest = Effect.fn("installedManifest")(function* installedManifest(
+  name: string,
+  base: string,
+) {
+  const files = yield* RepositoryFiles;
+  return yield* pipe(
+    findPackageJson(name, base),
+    Option.match({
+      onNone: () => Effect.succeed(Option.none<PackageJson>()),
+      onSome: (file) => readManifest(files.dirname(file)),
+    }),
+  );
 });
 
 const conditionsOf = (held: unknown): readonly (readonly [string, unknown])[] => {

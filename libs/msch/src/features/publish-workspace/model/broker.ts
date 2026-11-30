@@ -2,7 +2,8 @@ import { mask } from "@r_masseater/masseater-utils/github-workflow";
 import { Console, Effect, Option, Schema } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { BROKER, actionsOidcToken } from "#/shared/lib/credential-broker.ts";
+import { actionsOidcToken, repositoryBroker } from "#/shared/lib/credential-broker.ts";
+import type { CredentialBroker } from "#/shared/lib/owner-settings.ts";
 
 const Issued = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -13,11 +14,12 @@ export interface Credential {
 }
 
 const issued = Effect.fn("publish.issued")(function* issued(
+  broker: CredentialBroker,
   oidc: string,
   { kind, field }: Credential,
 ) {
   const client = yield* HttpClient.HttpClient;
-  const request = HttpClientRequest.post(`${BROKER}?only=${kind}`).pipe(
+  const request = HttpClientRequest.post(`${broker.url}?only=${kind}`).pipe(
     HttpClientRequest.bearerToken(oidc),
   );
   const response = yield* HttpClient.filterStatusOk(client).execute(request);
@@ -31,17 +33,29 @@ const issued = Effect.fn("publish.issued")(function* issued(
 });
 
 /** @internal */
-export const brokerCredential = Effect.fn("publish.brokerCredential")(function* brokerCredential(
+export const credentialFrom = Effect.fn("publish.credentialFrom")(function* credentialFrom(
+  broker: Option.Option<CredentialBroker>,
   credential: Credential,
 ) {
-  return yield* actionsOidcToken.pipe(
+  if (Option.isNone(broker)) {
+    return Option.none<string>();
+  }
+  return yield* actionsOidcToken(broker.value).pipe(
     Effect.flatMap(
       Option.match({
         onNone: () => Effect.succeedNone,
-        onSome: (oidc) => issued(oidc, credential),
+        onSome: (oidc) => issued(broker.value, oidc, credential),
       }),
     ),
     Effect.tapError(() => Console.log(`The credential broker gave no ${credential.field}`)),
     Effect.orElseSucceed(() => Option.none<string>()),
   );
+});
+
+/** @internal */
+export const brokerCredential = Effect.fn("publish.brokerCredential")(function* brokerCredential(
+  credential: Credential,
+) {
+  const broker = yield* repositoryBroker;
+  return yield* credentialFrom(broker, credential);
 });

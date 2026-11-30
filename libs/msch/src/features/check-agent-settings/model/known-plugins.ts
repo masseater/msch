@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
-import marketplace from "#/shared/config/masseater-marketplace.json" with { type: "json" };
+import { ownerSettings } from "#/shared/lib/owner-settings.ts";
+import type { AgentMarketplace } from "#/shared/lib/owner-settings.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -21,23 +22,18 @@ const decodeSettings = Schema.decodeUnknownOption(Schema.fromJsonString(Settings
 
 type Settings = typeof SettingsSchema.Type;
 
-const REPOSITORY_NAME = "masseater/masseater.dev";
-const MARKETPLACE = marketplace.name;
-const PLUGINS = pipe(
-  marketplace.plugins,
-  Arr.map(({ name }) => `${name}@${MARKETPLACE}`),
-);
-
 const problem = problemInFile(RULE);
 
-const fromGithub = ({ source }: typeof KnownMarketplace.Type): boolean =>
-  source.source === GITHUB && source.repo === REPOSITORY_NAME;
+const fromGithub =
+  (repository: string) =>
+  ({ source }: typeof KnownMarketplace.Type): boolean =>
+    source.source === GITHUB && source.repo === repository;
 
-const marketplaceKnown = (settings: Settings): boolean =>
+const marketplaceKnown = (marketplace: AgentMarketplace, settings: Settings): boolean =>
   pipe(
     Option.fromUndefinedOr(settings.extraKnownMarketplaces),
-    Option.flatMap(Rec.get(MARKETPLACE)),
-    Option.exists(fromGithub),
+    Option.flatMap(Rec.get(marketplace.name)),
+    Option.exists(fromGithub(marketplace.repository)),
   );
 
 const pluginEnabled =
@@ -49,22 +45,31 @@ const pluginEnabled =
       Option.getOrElse(() => false),
     );
 
-const marketplaceProblems = (file: string, settings: Settings): readonly Problem[] => {
-  if (marketplaceKnown(settings)) {
+const marketplaceProblems = (
+  marketplace: AgentMarketplace,
+  file: string,
+  settings: Settings,
+): readonly Problem[] => {
+  if (marketplaceKnown(marketplace, settings)) {
     return [];
   }
   return [
     problem(
       file,
-      `Agents miss masseater's own tools when the ${MARKETPLACE} marketplace is not known. Add "extraKnownMarketplaces": { "${MARKETPLACE}": { "source": { "source": "${GITHUB}", "repo": "${REPOSITORY_NAME}" } } }.`,
+      `Agents miss the owner's own tools when the ${marketplace.name} marketplace is not known. Add "extraKnownMarketplaces": { "${marketplace.name}": { "source": { "source": "${GITHUB}", "repo": "${marketplace.repository}" } } }.`,
     ),
   ];
 };
 
-const pluginProblems = (file: string, settings: Settings): readonly Problem[] => {
+const pluginProblems = (
+  marketplace: AgentMarketplace,
+  file: string,
+  settings: Settings,
+): readonly Problem[] => {
   const enabled = pluginEnabled(settings);
   return pipe(
-    PLUGINS,
+    marketplace.plugins,
+    Arr.map((name) => `${name}@${marketplace.name}`),
     Arr.filter((plugin) => !enabled(plugin)),
     Arr.map((plugin) =>
       problem(file, `Enable "${plugin}" in "enabledPlugins" so every session gets it.`),
@@ -77,6 +82,7 @@ export const checkKnownPlugins = Effect.fn("checkKnownPlugins")(function* checkK
   root: string,
 ) {
   const files = yield* RepositoryFiles;
+  const { marketplace } = yield* ownerSettings(root);
   const file = files.join(root, SETTINGS_FILE);
   const text = yield* files.readFile(file);
   const settings = pipe(
@@ -84,5 +90,8 @@ export const checkKnownPlugins = Effect.fn("checkKnownPlugins")(function* checkK
     Option.flatMap(decodeSettings),
     Option.getOrElse((): Settings => ({})),
   );
-  return [...marketplaceProblems(file, settings), ...pluginProblems(file, settings)];
+  return [
+    ...marketplaceProblems(marketplace, file, settings),
+    ...pluginProblems(marketplace, file, settings),
+  ];
 });

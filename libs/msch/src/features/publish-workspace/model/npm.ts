@@ -9,12 +9,10 @@ import { Array as Arr, Console, Effect, Option, Predicate, Record as Rec, pipe }
 
 import { brokerCredential } from "./broker.ts";
 import { checkCompat } from "./compat.ts";
-import { onNpm } from "./dependencies.ts";
+import { onNpm, publishFlags, publishRegistry } from "./dependencies.ts";
 import { checkExportTargets } from "./export-targets.ts";
 import { writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
-
-const PUBLISH_FLAGS = ["--provenance", "--access", "public"];
 
 type Env = Readonly<Record<string, string>>;
 
@@ -49,6 +47,7 @@ const publishNative = Effect.fn("publish.publishNative")(function* publishNative
   target: string,
   env: Env,
 ) {
+  const registry = yield* publishRegistry;
   const { name, version } = yield* readVersionedPackageJson(target);
   if (yield* onNpm({ directory: target, name, version })) {
     yield* Console.log(`${name}@${version} is already published, skipping`);
@@ -56,7 +55,7 @@ const publishNative = Effect.fn("publish.publishNative")(function* publishNative
   }
   yield* mustSucceed({
     command: "npm",
-    args: ["publish", ".", ...PUBLISH_FLAGS],
+    args: ["publish", ".", ...publishFlags(registry)],
     env,
     cwd: target,
   });
@@ -107,9 +106,10 @@ export const publishToNpm = Effect.fn("publish.npm")(function* publishToNpm(dire
   const env = yield* authEnv();
   yield* publishNatives(directory, manifest, env);
   const tarball = yield* pack(directory);
+  const registry = yield* publishRegistry;
   return yield* mustSucceed({
     command: "npm",
-    args: ["publish", tarball, ...PUBLISH_FLAGS],
+    args: ["publish", tarball, ...publishFlags(registry)],
     env,
     cwd: directory,
   });

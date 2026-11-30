@@ -3,7 +3,10 @@ import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion
 import { Array as Arr, Config, Effect, Option, Schema, pipe } from "effect";
 import semver from "semver";
 
+import { isPublicRegistry } from "#/shared/lib/owner-settings.ts";
+
 import { brokerCredential } from "./broker.ts";
+import { publishRegistry, registryFlags } from "./dependencies.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
@@ -73,12 +76,13 @@ const publishedVersions = Effect.fn("publish.publishedVersions")(function* publi
   directory,
   manifest,
 }: Workspace) {
-  if (!goesToNpm(manifest)) {
+  const registry = yield* publishRegistry;
+  if (!goesToNpm(manifest) || !isPublicRegistry(registry)) {
     return [];
   }
   const text = yield* outputOf({
     command: "npm",
-    args: ["view", manifest.name, "versions", "--json"],
+    args: ["view", manifest.name, "versions", "--json", ...registryFlags(registry)],
     cwd: directory,
   }).pipe(Effect.orElseSucceed(() => "[]"));
   const versions = yield* Schema.decodeEffect(Versions)(text).pipe(

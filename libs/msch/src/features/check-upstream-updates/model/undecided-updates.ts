@@ -1,6 +1,8 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 
+import { PackageRoutesOf, packageRoutes } from "#/shared/lib/package-routes.ts";
+
 import { newerVersions } from "./newer-versions.ts";
 import { releasedVersions } from "./released-versions.ts";
 import { upstreamRecords } from "./upstream-record.ts";
@@ -54,6 +56,9 @@ export const undecidedUpdates = Effect.fn("undecidedUpdates")(function* undecide
   root: string,
 ) {
   const { records } = yield* upstreamRecords(root);
-  const found = yield* Effect.forEach(records, updateOf, { concurrency: LOOKUP_CONCURRENCY });
+  const routes = yield* packageRoutes(root);
+  const found = yield* Effect.forEach(records, updateOf, { concurrency: LOOKUP_CONCURRENCY }).pipe(
+    Effect.provideService(PackageRoutesOf, routes),
+  );
   return Arr.getSomes(found);
 });

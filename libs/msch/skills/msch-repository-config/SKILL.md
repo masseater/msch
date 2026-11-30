@@ -13,6 +13,7 @@ sources:
   - src/app/repository-text.ts
   - src/features/define-lint-preset/index.ts
   - src/features/build-workspace-settings/index.ts
+  - src/shared/lib/owner-settings.ts
 ---
 
 # msch-repository-config
@@ -76,6 +77,38 @@ They also apply `decisionTestRules` to `*.test.ts`.
 | `secrets`   | `lines` and `paths` regular expressions that h56m accepts as public                                                             |
 | `textlint`  | `ignores`, `kanji` words allowed past the kanji run limit, `technicalWriting` and `rules` settings, `filters` and `sources`     |
 | `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads |
+
+## Owner settings
+
+msch checks whose packages a repository publishes and where its packages and agent tools come from. The root `msch` block names them. A key that is left out keeps masseater's value.
+Changing a key moves the checks to the new place and keeps them as strict.
+
+| Key                  | Holds                                                                                                                                                                                                         | Left out                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `packages.scope`     | The scope every published package uses. Dependencies in it, or in the scope of any workspace, are looked up in `packages.registry`                                                                            | `@r_masseater`                             |
+| `packages.registry`  | The registry that `msch-publish` publishes to and that msch reads own-scope versions from. Other registries than the public npm one get no provenance or public access, and their READMEs need not be English | `https://registry.npmjs.org/`              |
+| `installs.registry`  | The registry `pnpm-workspace.yaml` must install from. pnpm's default is the public npm registry, so no `registry` line is needed for it                                                                       | `https://npm.flatt.tech/` (Takumi Guard)   |
+| `agents.marketplace` | `{ name, repository, plugins }`: the Claude Code marketplace `.claude/settings.json` must know and the plugins it must enable                                                                                 | masseater-dev from masseater/masseater.dev |
+| `agents.skills`      | `{ repository, root }`: the skill repository the `skills` section must install with `skills: "all"`, or `"marketplace"` when the skills ship as marketplace plugins                                           | masseater/skills                           |
+| `broker`             | `{ url, audience }`: the credential broker that takes the GitHub Actions OIDC token, or `false` to use the tokens already in the environment                                                                  | credentials.masseater.dev                  |
+
+This is the block of a repository that publishes privately to GitHub Packages and installs from the default registry.
+
+```ts
+msch: {
+  packages: { scope: "@example-org", registry: "https://npm.pkg.github.com" },
+  installs: { registry: "https://registry.npmjs.org" },
+  agents: {
+    marketplace: { name: "example-tools", repository: "example-org/agent-tools", plugins: ["helper"] },
+    skills: "marketplace",
+  },
+  broker: false,
+},
+```
+
+Its publish job sets `registry-url: https://npm.pkg.github.com` in `actions/setup-node`.
+The job grants `packages: write` and passes `NODE_AUTH_TOKEN`.
+msch reads own-scope versions with `NODE_AUTH_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`.
 
 ## Rule sets
 

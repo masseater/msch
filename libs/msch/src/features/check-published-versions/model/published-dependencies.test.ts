@@ -30,6 +30,8 @@ const routes: Readonly<Record<string, readonly string[]>> = {
   "registry.npmjs.org/@r_masseater%2fzed": ["1.0.0"],
   "registry.npmjs.org/@r_masseater%2fmerged": ["0.1.0"],
   "registry.npmjs.org/@r_masseater%2fsibling": ["1.0.0"],
+  "npm.example.test/@example-org%2fok": ["1.0.0", "1.2.0"],
+  "npm.example.test/@example-org%2fzed": ["1.0.0"],
 };
 
 const versionsOf = (found: readonly string[]): Readonly<Record<string, unknown>> =>
@@ -78,8 +80,25 @@ const repository = changedRepositoryWith(
   { "libs/bumped/package.json": manifest("@r_masseater/bumped", "1.1.0", {}) },
 );
 
-const missingAfter = Effect.fn("missingAfter")(function* missingAfter(elapsed: number) {
-  const root = yield* repository;
+const ownRegistryRepository = changedRepositoryWith(
+  {
+    "vite.config.ts":
+      'export default { msch: { packages: { scope: "@example-org", registry: "https://npm.example.test" } } };\n',
+    "pnpm-workspace.yaml": 'packages:\n  - "libs/*"\n',
+    "libs/user/package.json": manifest("@example-org/user", "1.0.0", {
+      "@example-org/ok": "^1.0.0",
+      "@example-org/zed": "9.0.0",
+      "@r_masseater/zed": "9.0.0",
+    }),
+  },
+  { "README.md": "# fixture\n" },
+);
+
+const missingIn = Effect.fn("missingIn")(function* missingIn(
+  fixture: typeof repository,
+  elapsed: number,
+) {
+  const root = yield* fixture;
   const committed = yield* TestClock.withLive(Clock.currentTimeMillis);
   yield* TestClock.setTime(committed + elapsed);
   const found = yield* missingVersions(root).pipe(
@@ -91,6 +110,16 @@ const missingAfter = Effect.fn("missingAfter")(function* missingAfter(elapsed: n
     Arr.map(({ file, dependency }) => `${file} ${dependency}`),
   );
 });
+
+const missingAfter = (elapsed: number): ReturnType<typeof missingIn> =>
+  missingIn(repository, elapsed);
+
+const looksUpOwnScopeInTheConfiguredRegistry = Effect.gen(
+  function* looksUpOwnScopeInTheConfiguredRegistry() {
+    const found = yield* missingIn(ownRegistryRepository, MINUTE_MS);
+    expect(found).toStrictEqual(["libs/user/package.json @example-org/zed@9.0.0"]);
+  },
+);
 
 const waitsForVersionsInFlight = Effect.gen(function* waitsForVersionsInFlight() {
   const found = yield* missingAfter(MINUTE_MS);
@@ -114,5 +143,9 @@ layer(fixtureLayer)("published dependencies", (it) => {
   it.effect(
     "reports sibling versions still off npm once the publish window has passed",
     () => reportsVersionsPublishNeverShipped,
+  );
+  it.effect(
+    "looks up the scope and registry of msch.packages in the root vite.config.ts",
+    () => looksUpOwnScopeInTheConfiguredRegistry,
   );
 });

@@ -3,7 +3,11 @@ import { Array as Arr, Effect } from "effect";
 import { checkComments } from "#/features/ban-comments/index.ts";
 import { checkDocker, checkPython } from "#/features/ban-tools/index.ts";
 import { checkCatalogEntries } from "#/features/check-catalog-entries/index.ts";
-import { checkGitSubpath, checkPackageRegistry } from "#/features/check-overrides/index.ts";
+import {
+  checkGitSubpath,
+  checkPackageRegistry,
+  checkRemovedPeers,
+} from "#/features/check-overrides/index.ts";
 import {
   checkPublishedSkills,
   checkSkillEntry,
@@ -46,6 +50,7 @@ export const checkTrackedText = Effect.fn("checkTrackedText")(function* checkTra
       checkRenovateSettings(root),
       checkCatalogEntries(root),
       checkPackageRegistry(root),
+      checkRemovedPeers(root),
     ],
     { concurrency: "unbounded" },
   );

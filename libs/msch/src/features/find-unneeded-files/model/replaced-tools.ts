@@ -57,7 +57,7 @@ const REPLACED: readonly ReplacedTool[] = [
   {
     pattern: /(?:^|\/)\.claude\/rules\//u,
     tool: ".claude/rules",
-    replacement: "the root AGENTS.md and the skills in masseater/skills",
+    replacement: "the root AGENTS.md and agent skills",
   },
 ];
 

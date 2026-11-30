@@ -29,6 +29,8 @@ An AI agent merges a version bump without asking the owner first. The owner's re
 
 A version that is already on npm or already has a GitHub Release with assets is skipped, so dispatching twice is safe. A version that is published but has no tag, including an older version, gets its tag on the next dispatch, on the commit its npm provenance names. The tag is created with a GitHub token from the credential broker when the broker grants one, because the workflow token cannot tag a commit that changes `.github/workflows`. A package whose `workspace:` dependencies are not on npm at their current versions waits up to an hour for them, because their own publish runs start from the same push, and is refused after that.
 
+`msch.packages.registry` in the root `vite.config.ts` names the registry. On the public npm registry, `msch-publish` publishes with provenance and public access. On any other registry, such as GitHub Packages, it publishes without them, and it tags only the version it publishes, because older versions have no provenance that names their commit. `msch.broker: false` skips the credential broker, so the job's own `NODE_AUTH_TOKEN` and `GH_TOKEN` are used.
+
 In the repository every dependency is an exact version, as the `version-range` check requires. When packing, msch-publish widens each exact version in `dependencies` and `peerDependencies` to a `^` range, so users of the package can share one copy with their other dependencies. `optionalDependencies`, which hold the per-target native packages, stay exact.
 
 ## What the workspace declares

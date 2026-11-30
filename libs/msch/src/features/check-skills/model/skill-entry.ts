@@ -1,6 +1,8 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
 
+import { ownerSettings } from "#/shared/lib/owner-settings.ts";
+import type { SkillSource } from "#/shared/lib/owner-settings.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
@@ -9,7 +11,6 @@ const ENTRY_RULE: RuleName = "unlocked-skill";
 const VISIBLE_RULE: RuleName = "skill-source-visible";
 const CONFIG_FILE = "vite.config.ts";
 const RENOVATE_FILE = "renovate.json";
-const SOURCE = "masseater/skills";
 const PRESET = "github>masseater/ecosystems//libs/vite-plus-adopt/renovate";
 const START = 0;
 const LOCAL_PREFIX = "./";
@@ -71,24 +72,31 @@ const declaredSkills = Effect.fn("declaredSkills")(function* declaredSkills(root
   );
 });
 
-const entryProblems = ({ file, text, sources }: Declared): readonly Problem[] => {
+const entryProblems = (
+  required: SkillSource | "marketplace",
+  { file, text, sources }: Declared,
+): readonly Problem[] => {
+  if (required === "marketplace") {
+    return [];
+  }
   const at = problemAt(ENTRY_RULE, file, text);
+  const { repository: source, root } = required;
   return pipe(
-    Rec.get(sources, SOURCE),
+    Rec.get(sources, source),
     Option.match({
       onNone: () => [
         at(
           "skills",
-          `does not install ${SOURCE}. Add "${SOURCE}": { commit, root: "plugins/masseater-skills/skills", skills: "all" } to skills.`,
+          `does not install ${source}. Add "${source}": { commit, root: "${root}", skills: "all" } to skills.`,
         ),
       ],
-      onSome: (source) =>
+      onSome: (found) =>
         pipe(
-          Option.liftPredicate(source, ({ skills }) => skills !== "all"),
+          Option.liftPredicate(found, ({ skills }) => skills !== "all"),
           Option.map(() =>
             at(
-              `"${SOURCE}"`,
-              `picks skills from ${SOURCE} by name. Write skills: "all", so every repository gets each new skill with the next digest update.`,
+              `"${source}"`,
+              `picks skills from ${source} by name. Write skills: "all", so every repository gets each new skill with the next digest update.`,
             ),
           ),
           Option.toArray,
@@ -149,5 +157,6 @@ export const checkSkillEntry = Effect.fn("checkSkillEntry")(function* checkSkill
     return [];
   }
   const preset = yield* presetProblems(root);
-  return [...entryProblems(declared.value), ...visibleProblems(declared.value), ...preset];
+  const { skills } = yield* ownerSettings(root);
+  return [...entryProblems(skills, declared.value), ...visibleProblems(declared.value), ...preset];
 });

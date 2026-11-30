@@ -3,6 +3,7 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { scanPublishedManifests } from "#/entities/package/index.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
+import { ownerSettings } from "#/shared/lib/owner-settings.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { homepageProblems } from "./package-homepage.ts";
@@ -32,9 +33,10 @@ export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
     const files = yield* RepositoryFiles;
     const homepage = homepageProblems(files.dirname);
     const privateNames = yield* privateNamesIn(root);
+    const { scope } = yield* ownerSettings(root);
     const privateDependencies = privateDependencyProblems(privateNames);
     return yield* scanPublishedManifests(root, (found) => [
-      ...scopeProblems(found),
+      ...scopeProblems(scope)(found),
       ...homepage(found),
       ...privateDependencies(found),
     ]);

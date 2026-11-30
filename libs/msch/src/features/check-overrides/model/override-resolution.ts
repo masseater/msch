@@ -1,5 +1,15 @@
-import { Array as Arr, Option, Order, Record as Rec, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Order,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
+import { workspaceManifest } from "#/entities/workspace/index.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
 const VerdictSchema = Schema.Literals(["unused", "keep", "verify"]);
@@ -216,6 +226,17 @@ const QUOTES = ['"', "'"];
 const PREVIOUS = 1;
 
 export type Overrides = Readonly<Record<string, string>>;
+
+export const workspaceOverrides = Effect.fn("workspaceOverrides")(function* workspaceOverrides(
+  root: string,
+) {
+  const manifest = yield* workspaceManifest(root);
+  return pipe(
+    manifest,
+    Option.flatMap((found) => Option.fromUndefinedOr(found.overrides)),
+    Option.getOrElse((): Overrides => ({})),
+  );
+});
 
 export interface OverrideKey {
   readonly key: string;

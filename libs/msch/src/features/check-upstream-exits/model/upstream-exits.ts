@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, HashMap, HashSet, Option, pipe } from "effect";
 
+import { PackageRoutesOf, packageRoutes } from "#/shared/lib/package-routes.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
@@ -122,6 +123,7 @@ export const upstreamExitsMet = Effect.fn("upstreamExitsMet")(function* upstream
   root: string,
 ) {
   const read = yield* readRootFiles(root);
+  const routes = yield* packageRoutes(root);
   const perFile = yield* Effect.forEach(
     read,
     ({ file, deviations }) => {
@@ -132,6 +134,6 @@ export const upstreamExitsMet = Effect.fn("upstreamExitsMet")(function* upstream
       );
     },
     { concurrency: 1 },
-  );
+  ).pipe(Effect.provideService(PackageRoutesOf, routes));
   return Arr.flatten(perFile);
 });

@@ -16,6 +16,23 @@ const EXTENDS = '{ "extends": ["github>masseater/ecosystems//libs/vite-plus-adop
 const configWith = (sources: readonly string[]): string =>
   pipe(["export default {", "  skills: {", ...sources, "  },", "};", ""], Arr.join("\n"));
 
+const configWithOwner = (owner: string, sources: readonly string[]): string =>
+  pipe(
+    [
+      "export default {",
+      `  msch: { agents: { skills: ${owner} } },`,
+      "  skills: {",
+      ...sources,
+      "  },",
+      "};",
+      "",
+    ],
+    Arr.join("\n"),
+  );
+
+const OWN_SOURCE = '{ repository: "example-org/skills", root: "skills" }';
+const OWN_ALL = `    "example-org/skills": { commit: "${COMMIT}", skills: "all" },`;
+
 const ALL = `    "masseater/skills": { commit: "${COMMIT}", skills: "all" },`;
 const NAMED = `    "masseater/skills": { commit: "${COMMIT}", skills: ["vite-plus"] },`;
 const OTHER = `    "example/skills": { commit: "${COMMIT}", skills: ["effect-ts"] },`;
@@ -77,6 +94,30 @@ const passesACompleteSectionAndNoSection = Effect.gen(
   },
 );
 
+const followsTheConfiguredSkillSource = Effect.gen(function* followsTheConfiguredSkillSource() {
+  const own = yield* findingsFor({
+    [CONFIG]: configWithOwner(OWN_SOURCE, [OWN_ALL, OTHER]),
+    [RENOVATE]: EXTENDS,
+  });
+  const missing = yield* findingsFor({
+    [CONFIG]: configWithOwner(OWN_SOURCE, [ALL]),
+    [RENOVATE]: EXTENDS,
+  });
+  const marketplace = yield* findingsFor({
+    [CONFIG]: configWithOwner('"marketplace"', [OTHER]),
+    [RENOVATE]: EXTENDS,
+  });
+  expect([own, missing, marketplace]).toStrictEqual([
+    [],
+    [
+      expect.stringMatching(
+        /^vite\.config\.ts:\d+ unlocked-skill does not install example-org\/skills. Add "example-org\/skills": \{ commit, root: "skills"/u,
+      ),
+    ],
+    [],
+  ]);
+});
+
 layer(fixtureLayer)("the skills section in vite.config.ts", (it) => {
   it.effect(
     "flags masseater/skills picked by name or not installed",
@@ -89,5 +130,9 @@ layer(fixtureLayer)("the skills section in vite.config.ts", (it) => {
   it.effect(
     "passes a complete section and a repository without one",
     () => passesACompleteSectionAndNoSection,
+  );
+  it.effect(
+    "takes the required source from msch.agents.skills in the root vite.config.ts",
+    () => followsTheConfiguredSkillSource,
   );
 });

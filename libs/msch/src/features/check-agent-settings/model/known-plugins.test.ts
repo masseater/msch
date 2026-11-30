@@ -16,8 +16,11 @@ const pluginIds = pipe(
   Arr.map(({ name }) => `${name}@${marketplace.name}`),
 );
 
-const messagesFor = Effect.fn("messagesFor")(function* messagesFor(settings: string) {
-  const root = yield* gitRepositoryWith({ [SETTINGS]: settings });
+const messagesFor = Effect.fn("messagesFor")(function* messagesFor(
+  settings: string,
+  config: Readonly<Record<string, string>> = {},
+) {
+  const root = yield* gitRepositoryWith({ [SETTINGS]: settings, ...config });
   const problems = yield* checkKnownPlugins(root);
   return pipe(
     problems,
@@ -48,10 +51,37 @@ const passesCompleteSettings = Effect.gen(function* passesCompleteSettings() {
   expect(messages).toStrictEqual([]);
 });
 
+const OWN_MARKETPLACE_CONFIG = {
+  "vite.config.ts":
+    'export default { msch: { agents: { marketplace: { name: "example-tools", repository: "example-org/agent-tools", plugins: ["helper"] } } } };\n',
+};
+
+const followsTheConfiguredMarketplace = Effect.gen(function* followsTheConfiguredMarketplace() {
+  const own = yield* encodeSettings({
+    extraKnownMarketplaces: {
+      "example-tools": { source: { source: "github", repo: "example-org/agent-tools" } },
+    },
+    enabledPlugins: { "helper@example-tools": true },
+  });
+  const passing = yield* messagesFor(own, OWN_MARKETPLACE_CONFIG);
+  const missing = yield* messagesFor("{}\n", OWN_MARKETPLACE_CONFIG);
+  const unconfigured = yield* messagesFor(own);
+  expect(passing).toStrictEqual([]);
+  expect(missing).toStrictEqual([
+    expect.stringContaining('"repo": "example-org/agent-tools"'),
+    expect.stringContaining('"helper@example-tools"'),
+  ]);
+  expect(unconfigured).toHaveLength(MARKETPLACE_PROBLEMS + pluginIds.length);
+});
+
 layer(fixtureLayer)("the masseater marketplace is known", (it) => {
   it.effect("flags settings without the marketplace or its plugins", () => flagsMissingSettings);
   it.effect(
     "passes settings that know the marketplace and enable every plugin",
     () => passesCompleteSettings,
+  );
+  it.effect(
+    "takes the marketplace from msch.agents.marketplace in the root vite.config.ts",
+    () => followsTheConfiguredMarketplace,
   );
 });

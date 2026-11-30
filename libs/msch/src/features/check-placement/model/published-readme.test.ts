@@ -58,6 +58,31 @@ const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
   expect(findings).toStrictEqual(["libs/bare/README.md:1:1"]);
 });
 
+const PRIVATE_REGISTRY_CONFIG =
+  'export default { msch: { packages: { registry: "https://npm.example.test" } } };\n';
+
+const keepsJapaneseOffThePublicRegistryOnly = Effect.gen(
+  function* keepsJapaneseOffThePublicRegistryOnly() {
+    const repository = {
+      "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
+      "package.json": '{ "name": "repo", "private": true }',
+      "README.md": "# repo\n",
+      "libs/kit/package.json": '{ "name": "kit" }',
+      "libs/kit/README.md": "# kit\n\n社内向け\n",
+      "libs/bare/package.json": '{ "name": "bare" }',
+    };
+    const privateRegistry = yield* findingsFor({
+      ...repository,
+      "vite.config.ts": PRIVATE_REGISTRY_CONFIG,
+    });
+    const publicRegistry = yield* findingsFor(repository);
+    expect([privateRegistry, publicRegistry]).toStrictEqual([
+      ["libs/bare/README.md:1:1"],
+      ["libs/bare/README.md:1:1", "libs/kit/README.md:3:1"],
+    ]);
+  },
+);
+
 layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("checkPublishedReadme", (it) => {
   it.effect(
     "flags Japanese in the README of a published workspace",
@@ -68,4 +93,8 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("checkPublishedReadme", (
     () => flagsPublishedRootPackage,
   );
   it.effect("flags a published workspace without a README", () => flagsMissingReadme);
+  it.effect(
+    "asks for English only when msch.packages.registry is the public npm registry",
+    () => keepsJapaneseOffThePublicRegistryOnly,
+  );
 });

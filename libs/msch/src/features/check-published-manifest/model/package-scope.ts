@@ -5,15 +5,16 @@ import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
 const RULE: RuleName = "package-scope";
-const SCOPE = "@r_masseater/";
 const NAME_KEY = '"name"';
 const START = 0;
 
-const unscopedName = ({ manifest }: PublishedFile): Option.Option<string> =>
-  pipe(
-    Option.fromUndefinedOr(manifest.name),
-    Option.filter((name) => !Str.startsWith(SCOPE)(name)),
-  );
+const unscopedName =
+  (scope: string) =>
+  ({ manifest }: PublishedFile): Option.Option<string> =>
+    pipe(
+      Option.fromUndefinedOr(manifest.name),
+      Option.filter((name) => !Str.startsWith(scope)(name)),
+    );
 
 const nameIndex = (source: string): number =>
   pipe(
@@ -21,18 +22,20 @@ const nameIndex = (source: string): number =>
     Option.getOrElse(() => START),
   );
 
-const messageFor = (name: string): string =>
-  `Packages are published only under the ${SCOPE} scope. Rename "${name}" to "${SCOPE}${Str.replace(/^@[^/]+\//u, "")(name)}".`;
+const messageFor = (scope: string, name: string): string =>
+  `Packages are published only under the ${scope} scope. Rename "${name}" to "${scope}${Str.replace(/^@[^/]+\//u, "")(name)}".`;
 
 /** @internal */
-export const scopeProblems = (found: PublishedFile): readonly Problem[] =>
-  pipe(
-    unscopedName(found),
-    Option.map((name) =>
-      problemAtIndex(RULE)(found.entry.file, found.source)(
-        nameIndex(found.source),
-        messageFor(name),
+export const scopeProblems =
+  (scope: string) =>
+  (found: PublishedFile): readonly Problem[] =>
+    pipe(
+      unscopedName(scope)(found),
+      Option.map((name) =>
+        problemAtIndex(RULE)(found.entry.file, found.source)(
+          nameIndex(found.source),
+          messageFor(scope, name),
+        ),
       ),
-    ),
-    Option.toArray,
-  );
+      Option.toArray,
+    );

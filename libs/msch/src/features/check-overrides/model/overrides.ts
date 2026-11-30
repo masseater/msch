@@ -17,7 +17,6 @@ import type { PlatformError } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
-import { workspaceManifest } from "#/entities/workspace/index.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 
 import { overrideProblem } from "./override-findings.ts";
@@ -31,6 +30,7 @@ import {
   resolutionOf,
   withBaselineProbe,
   withoutOverride,
+  workspaceOverrides,
 } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
@@ -175,12 +175,7 @@ export const checkOverrides = Effect.fn("checkOverrides")(function* checkOverrid
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const source = yield* fs.readFileString(path.join(root, WORKSPACE_FILE)).pipe(Effect.option);
-  const manifest = yield* workspaceManifest(root);
-  const overrides: Overrides = pipe(
-    manifest,
-    Option.flatMap((found) => Option.fromUndefinedOr(found.overrides)),
-    Option.getOrElse((): Overrides => ({})),
-  );
+  const overrides = yield* workspaceOverrides(root);
   const keys = pipe(
     source,
     Option.map((text) => overrideKeysOf(text)(overrides)),

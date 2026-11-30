@@ -2,6 +2,10 @@ import { Array as Arr, Config, Effect, Option, Schema, String as Str, pipe } fro
 import { Base64 } from "effect/encoding";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { isPublicRegistry } from "#/shared/lib/owner-settings.ts";
+
+import { publishRegistry } from "./dependencies.ts";
+
 const ATTESTATIONS = "https://registry.npmjs.org/-/npm/v1/attestations/";
 const SLSA = /slsa\.dev\/provenance/u;
 
@@ -45,6 +49,10 @@ export const provenanceCommit = Effect.fn("publish.provenanceCommit")(function* 
   name,
   version,
 }: Version) {
+  const registry = yield* publishRegistry;
+  if (!isPublicRegistry(registry)) {
+    return Option.none<string>();
+  }
   const client = yield* HttpClient.HttpClient;
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   const url = `${ATTESTATIONS}${Str.replace("/", "%2f")(name)}@${version}`;

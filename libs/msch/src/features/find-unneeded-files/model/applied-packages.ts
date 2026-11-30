@@ -1,10 +1,10 @@
 import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/entities/package/index.ts";
+import { installedManifest, readManifest } from "#/entities/package/index.ts";
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
+import { scopeOfName } from "#/shared/lib/owner-settings.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { isScannedText, listedFiles, scanText } from "#/shared/lib/scanned-files.ts";
@@ -17,7 +17,7 @@ export interface AppliedPackage {
 }
 
 const MSCH = "@r_masseater/msch";
-const SCOPE = "@r_masseater/";
+const SCOPE = Option.getOrElse(scopeOfName(MSCH), () => MSCH);
 const PLUGIN_KEYWORDS = ["oxlint-plugin", "textlint-rule"] as const;
 const RULE: RuleName = "applied-package";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
@@ -46,19 +46,8 @@ const escaped = (text: string): string =>
 const declaredNames = (manifest: PackageJson): readonly string[] =>
   namesIn(manifest, ["dependencies", "devDependencies", "peerDependencies"]);
 
-const installedManifest = Effect.fn("installedManifest")(function* installedManifest(name: string) {
-  const files = yield* RepositoryFiles;
-  return yield* pipe(
-    findPackageJson(name, import.meta.url),
-    Option.match({
-      onNone: () => Effect.succeed(Option.none<PackageJson>()),
-      onSome: (file) => readManifest(files.dirname(file)),
-    }),
-  );
-});
-
 const installedPackage = Effect.fn("installedPackage")(function* installedPackage(name: string) {
-  const manifest = yield* installedManifest(name);
+  const manifest = yield* installedManifest(name, import.meta.url);
   return pipe(
     manifest,
     Option.map((found) => ({
@@ -75,7 +64,7 @@ const installedPackage = Effect.fn("installedPackage")(function* installedPackag
 });
 
 const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
-  const manifest = yield* installedManifest(MSCH);
+  const manifest = yield* installedManifest(MSCH, import.meta.url);
   const names = pipe(
     manifest,
     Option.map(({ dependencies, peerDependencies }) => [

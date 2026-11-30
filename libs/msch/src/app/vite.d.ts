@@ -33,7 +33,41 @@ export interface CommentSettings {
   readonly allow: readonly string[];
 }
 
+export interface PackageSettings {
+  readonly scope?: `@${string}`;
+  readonly registry?: string;
+}
+
+export interface InstallSettings {
+  readonly registry?: string;
+}
+
+export interface MarketplaceSettings {
+  readonly name: string;
+  readonly repository: string;
+  readonly plugins: readonly string[];
+}
+
+export interface SkillSourceSettings {
+  readonly repository: string;
+  readonly root: string;
+}
+
+export interface AgentSettings {
+  readonly marketplace?: MarketplaceSettings;
+  readonly skills?: SkillSourceSettings | "marketplace";
+}
+
+export interface BrokerSettings {
+  readonly url: string;
+  readonly audience: string;
+}
+
 export interface MschConfig {
+  readonly packages?: PackageSettings;
+  readonly installs?: InstallSettings;
+  readonly agents?: AgentSettings;
+  readonly broker?: BrokerSettings | false;
   readonly comments?: CommentSettings;
   readonly publish?: PublishSettings;
   readonly lint?: WorkspaceLintSettings;

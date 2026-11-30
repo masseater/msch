@@ -17,14 +17,12 @@ import { fieldsOf, namedCatalogsOf, specifiedIn } from "#/entities/package/index
 import type { Specified } from "#/entities/package/index.ts";
 import { workspaceManifest } from "#/entities/workspace/index.ts";
 import { baseName } from "#/shared/lib/base-revision.ts";
-import { publicLookup, sent } from "#/shared/lib/lookup.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
+import { abbreviatedPackument, isOwnPackage, packageRoutes } from "#/shared/lib/package-routes.ts";
+import type { PackageRoutes } from "#/shared/lib/package-routes.ts";
 
 import { overdue } from "./overdue.ts";
 
-const REGISTRY = "https://registry.npmjs.org/";
-const ABBREVIATED = "application/vnd.npm.install-v1+json";
-const OWN_SCOPE = /^@(?:r_masseater|masseater\.dev)\//u;
 const WORKSPACE_PROTOCOL = "workspace:";
 const CATALOG_PROTOCOL = "catalog:";
 const UNVERSIONED = "0.0.0";
@@ -92,16 +90,13 @@ const versionsIn = (response: HttpClientResponse.HttpClientResponse): Versions =
   return Effect.succeedNone;
 };
 
-const publishedVersions = (
-  name: string,
-): Effect.Effect<Option.Option<readonly string[]>, never, HttpClient.HttpClient> =>
-  sent({
-    ...publicLookup(`${REGISTRY}${Str.replace("/", "%2f")(name)}`),
-    accept: ABBREVIATED,
-  }).pipe(
-    Effect.flatMap(versionsIn),
-    Effect.orElseSucceed(() => Option.none<readonly string[]>()),
-  );
+const publishedVersions =
+  (routes: PackageRoutes) =>
+  (name: string): Effect.Effect<Option.Option<readonly string[]>, never, HttpClient.HttpClient> =>
+    abbreviatedPackument(routes)(name).pipe(
+      Effect.flatMap(versionsIn),
+      Effect.orElseSucceed(() => Option.none<readonly string[]>()),
+    );
 
 const catalogRanges = (
   settings: Option.Option<Readonly<Record<string, unknown>>>,
@@ -164,13 +159,14 @@ const siblingWanted =
 interface Sources {
   readonly siblings: HashMap.HashMap<string, Package>;
   readonly catalog: HashMap.HashMap<string, string>;
+  readonly routes: PackageRoutes;
 }
 
 const registryWanted =
-  ({ siblings, catalog }: Sources, owner: Package) =>
+  ({ siblings, catalog, routes }: Sources, owner: Package) =>
   (specified: Specified): readonly Wanted[] =>
     pipe(
-      Option.liftPredicate(specified, ({ name }) => OWN_SCOPE.test(name)),
+      Option.liftPredicate(specified, ({ name }) => isOwnPackage(routes)(name)),
       Option.flatMap((own) => rangeOf(catalog, own)),
       Option.map((range): Wanted => ({
         owner,
@@ -198,6 +194,7 @@ const wantedBy =
     );
 
 const lookupsOf = (
+  routes: PackageRoutes,
   wanted: readonly Wanted[],
 ): Effect.Effect<
   HashMap.HashMap<string, Option.Option<readonly string[]>>,
@@ -211,7 +208,7 @@ const lookupsOf = (
     (names) =>
       Effect.forEach(
         names,
-        (name) => Effect.map(publishedVersions(name), (found) => [name, found] as const),
+        (name) => Effect.map(publishedVersions(routes)(name), (found) => [name, found] as const),
         { concurrency: LOOKUP_CONCURRENCY },
       ),
     Effect.map(HashMap.fromIterable),
@@ -254,7 +251,11 @@ const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
   );
   const settings = yield* workspaceManifest(root);
   const catalog = catalogRanges(pipe(settings, Option.map(fieldsOf)));
-  return pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog })));
+  const routes = yield* packageRoutes(root);
+  return {
+    routes,
+    wanted: pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog, routes }))),
+  };
 });
 
 /** @internal */
@@ -262,10 +263,10 @@ export const missingVersions = Effect.fn("missingVersions")(function* missingVer
   root: string,
 ) {
   const tip = yield* baseName;
-  const wanted = yield* wantedIn(root);
+  const { routes, wanted } = yield* wantedIn(root);
   const due = yield* Effect.filter(wanted, ({ sibling }) => overdue({ root, tip, sibling }), {
     concurrency: READ_CONCURRENCY,
   });
-  const known = yield* lookupsOf(due);
+  const known = yield* lookupsOf(routes, due);
   return pipe(due, Arr.flatMap(missingIn(known)));
 });

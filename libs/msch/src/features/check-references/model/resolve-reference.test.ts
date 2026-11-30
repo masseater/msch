@@ -5,6 +5,8 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 import { expect } from "vite-plus/test";
 
+import { PUBLIC_ROUTES, PackageRoutesOf } from "#/shared/lib/package-routes.ts";
+
 import { resolveReference } from "./resolve-reference.ts";
 import type { Outcome } from "./resolve-reference.ts";
 
@@ -46,6 +48,8 @@ const routes: Readonly<Record<string, () => Response>> = {
       "dist-tags": { latest: "2.0.0", next: "3.0.0-beta.1" },
       versions: { "1.0.0": { deprecated: "use 2" }, "2.0.0": {}, "3.0.0-beta.1": {} },
     }),
+  "npm.example.test/@example-org%2ftool": () =>
+    json({ "dist-tags": { latest: "1.0.0" }, versions: { "1.0.0": {} } }),
   "registry.npmjs.org/old-package": () =>
     json({
       "dist-tags": { latest: "1.0.0" },
@@ -188,6 +192,23 @@ it.effect("checks a link that names a branch on that branch", () =>
       FOUND,
       expect.stringContaining("src/b.ts does not exist on main of o/r"),
       FOUND,
+    ]);
+  }),
+);
+
+it.effect("looks up the owner's scope in the registry of msch.packages", () =>
+  Effect.gen(function* looksUpOwnRegistry() {
+    const own = yield* resolved(["npm:@example-org/tool"]).pipe(
+      Effect.provideService(PackageRoutesOf, {
+        ...PUBLIC_ROUTES,
+        ownScopes: ["@example-org/"],
+        registry: "https://npm.example.test/",
+      }),
+    );
+    const unconfigured = yield* resolved(["npm:@example-org/tool"]);
+    expect([own, unconfigured]).toStrictEqual([
+      [FOUND],
+      [expect.stringContaining("broken: @example-org/tool is not published on npm.")],
     ]);
   }),
 );

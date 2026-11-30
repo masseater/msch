@@ -4,15 +4,14 @@ import { Array as Arr, Effect, HashSet, Match, Option, Schema, String as Str, pi
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
 
-import { githubToken, jsonLookup, publicLookup, sent } from "#/shared/lib/lookup.ts";
+import { githubToken, jsonLookup, sent } from "#/shared/lib/lookup.ts";
 import type { Lookup } from "#/shared/lib/lookup.ts";
+import { PackageRoutesOf, abbreviatedLookup } from "#/shared/lib/package-routes.ts";
 
 import { declaredSymbols, grammarOf, supportedExtensions } from "./declared-symbols.ts";
 
 const GITHUB = "https://api.github.com/repos/";
-const NPM = "https://registry.npmjs.org/";
 const RAW = "application/vnd.github.raw+json";
-const ABBREVIATED = "application/vnd.npm.install-v1+json";
 const NOT_FOUND = 404;
 const MULTIPLE_CHOICES = 300;
 const SEPARATOR = "/";
@@ -160,16 +159,17 @@ const versionOutcome = (
   });
 
 const npmOutcome = (reference: NpmReference): Lookups =>
-  answered(
-    {
-      ...publicLookup(`${NPM}${Str.replace("/", "%2f")(reference.name)}`),
-      accept: ABBREVIATED,
-    },
-    `${reference.name} is not published on npm.`,
-    (response) =>
-      Effect.map(HttpClientResponse.schemaBodyJson(Packument)(response), (packument) =>
-        versionOutcome(reference, packument),
+  PackageRoutesOf.pipe(
+    Effect.flatMap((routes) =>
+      answered(
+        abbreviatedLookup(routes)(reference.name),
+        `${reference.name} is not published on npm.`,
+        (response) =>
+          Effect.map(HttpClientResponse.schemaBodyJson(Packument)(response), (packument) =>
+            versionOutcome(reference, packument),
+          ),
       ),
+    ),
   );
 
 /** @internal */
