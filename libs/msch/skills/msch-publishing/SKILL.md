@@ -55,6 +55,8 @@ A published package supports the latest major and minor of what it runs on, not 
 
 The `verify` workflow runs the check for every package `msch-publish compat-plan .` lists, on every push to main and on the daily schedule, so a new upstream release that breaks a package shows up the same day. `msch-publish npm` runs it again before it publishes.
 
+The `compat` task of `vp run verify`, which the pre-push hook and the stop hook run, catches a missing dependency before the push instead of after it lands on main. It runs `msch-publish compat-changed` through `msch-changed`, so it checks only the packages whose own files or workspace dependencies changed since the check last passed. A dependency that breaks several consumers, such as moving code into a shared package, therefore rechecks every package that depends on it. The `verify` job in CI skips it, because the compat jobs above already check every package there.
+
 ## The workflow
 
 The `publish` workflow runs `msch-publish plan`, the builds and checks the plan lists, `msch-publish npm` in the `npm` environment, and `msch-publish release`, which tags the commit and uploads `release-assets/`. Runs for the same workspace are serialized and never cancelled; different workspaces publish independently.

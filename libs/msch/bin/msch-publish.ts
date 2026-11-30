@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { Effect, Schema, Stdio } from "effect";
+import { Effect, Option, Schema, Stdio } from "effect";
 
 import { runCli } from "#/app/runtime.ts";
 import {
+  checkChangedCompat,
   checkCompat,
   dispatchPending,
   planOf,
@@ -17,6 +18,10 @@ const Arguments = Schema.Tuple([
   Schema.String,
 ]);
 
+const ChangedArguments = Schema.TupleWithRest(Schema.Tuple([Schema.Literal("compat-changed")]), [
+  Schema.String,
+]);
+
 const taggedError = Schema.TaggedError;
 
 class UsageError extends taggedError<UsageError, { readonly brand: unique symbol }>()(
@@ -25,7 +30,7 @@ class UsageError extends taggedError<UsageError, { readonly brand: unique symbol
 ) {}
 
 const USAGE =
-  "usage: msch-publish <plan|npm|release|compat|compat-plan> <workspace directory> | msch-publish dispatch <ref>";
+  "usage: msch-publish <plan|npm|release|compat|compat-plan> <workspace directory> | msch-publish dispatch <ref> | msch-publish compat-changed [workspace directory...]";
 
 const steps = {
   dispatch: dispatchPending,
@@ -43,6 +48,11 @@ const steps = {
 const publish = Effect.gen(function* publish() {
   const stdio = yield* Stdio.Stdio;
   const args = yield* stdio.args;
+  const changed = Schema.decodeUnknownOption(ChangedArguments)(args);
+  if (Option.isSome(changed)) {
+    const [, ...directories] = changed.value;
+    return yield* checkChangedCompat(directories);
+  }
   const [step, directory] = yield* Schema.decodeUnknownEffect(Arguments)(args).pipe(
     Effect.mapError(() => UsageError.make({ message: USAGE })),
   );

@@ -8,7 +8,8 @@ import { graphTasks, workspacesOf } from "./plan.ts";
 
 const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-const isChecked = Effect.fn("compat.isChecked")(function* isChecked(directory: string) {
+/** @internal */
+export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(directory: string) {
   const manifest = yield* readVersionedPackageJson(directory);
   return goesToNpm(manifest) && !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });

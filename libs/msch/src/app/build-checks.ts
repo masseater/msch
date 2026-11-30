@@ -1,6 +1,7 @@
 import { Array as Arr, Effect } from "effect";
 
 import { checkMigrationOrder } from "#/features/check-migration-order/index.ts";
+import { checkPluginDependencies } from "#/features/check-plugin-dependencies/index.ts";
 import { checkTreeShaking } from "#/features/check-tree-shaking/index.ts";
 import { checkTypescriptGeneration } from "#/features/check-typescript-generation/index.ts";
 import { checkWorkerBundles } from "#/features/check-worker-bundles/index.ts";
@@ -13,6 +14,7 @@ export const checkBuilds = Effect.fn("checkBuilds")(function* checkBuilds(root: 
       checkWorkerBundles(root),
       checkTreeShaking(root),
       checkMigrationOrder(root),
+      checkPluginDependencies(root),
     ],
     {
       concurrency: "unbounded",

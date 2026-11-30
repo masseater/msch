@@ -124,6 +124,15 @@ describe("repositoryConfig daily", () => {
   });
 });
 
+describe("repositoryConfig compat task", () => {
+  it("runs compat only for the workspaces whose inputs changed since it last passed", () => {
+    expect(config).toHaveProperty(
+      ["run", "tasks", "compat", "command"],
+      "msch-changed msch-publish compat-changed",
+    );
+  });
+});
+
 describe("repositoryConfig dependency allowances", () => {
   it("allows a banned package only in the manifest field its reason names", () => {
     const allowance = { workspaces: ["apps/web"], dependencies: ["x"] };
@@ -149,6 +158,7 @@ const VERIFY_DEPENDENCIES = [
   "msch",
   "audit",
   "published",
+  "compat",
   "db-check-all",
 ];
 

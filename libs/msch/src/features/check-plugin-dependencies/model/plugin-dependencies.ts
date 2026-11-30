@@ -1,0 +1,213 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Option,
+  Record as Rec,
+  Stream,
+  String as Str,
+  pipe,
+} from "effect";
+import { ChildProcess } from "effect/process";
+
+import { workspaceProjects } from "#/entities/workspace/index.ts";
+import type { WorkspaceProject } from "#/entities/workspace/index.ts";
+import { problemInFile } from "#/shared/lib/problem.ts";
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+
+import { unresolvedFrom } from "./unresolved-imports.ts";
+
+const RULE: RuleName = "plugin-dependencies";
+const PLUGIN_FILE = ".claude-plugin/plugin.json";
+const LOCK_FILE = "bun.lock";
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
+const TEST_FILE = /\.test(?:\.support)?\.[cm]?[jt]sx?$/u;
+const SUCCESS = 0;
+const NOT_STARTED = -1;
+const DETAIL_LINES = 3;
+const PLUGIN_CONCURRENCY = 2;
+
+const problemFor = problemInFile(RULE);
+
+interface Installed {
+  readonly code: number;
+  readonly detail: string;
+}
+
+const hasDependencies = Effect.fn("hasDependencies")(function* hasDependencies(directory: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
+  return pipe(
+    text,
+    Option.flatMap(decodePackageJson),
+    Option.flatMapNullishOr(({ dependencies }) => dependencies),
+    Option.exists((dependencies) => !Rec.isEmptyRecord(dependencies)),
+  );
+});
+
+const shipsDependencies = Effect.fn("shipsDependencies")(function* shipsDependencies(
+  root: string,
+  project: WorkspaceProject,
+) {
+  const files = yield* RepositoryFiles;
+  const directory = files.join(root, project.directory);
+  const plugin = yield* files.exists(files.join(directory, PLUGIN_FILE));
+  if (!plugin) {
+    return false;
+  }
+  return yield* hasDependencies(directory);
+});
+
+const needed =
+  (project: WorkspaceProject) =>
+  (file: string): boolean => {
+    const prefix = `${project.directory}/`;
+    return (
+      Str.startsWith(prefix)(file) &&
+      (SOURCE_FILE.test(file) ||
+        file === `${prefix}${PACKAGE_JSON_FILE}` ||
+        file === `${prefix}${LOCK_FILE}`)
+    );
+  };
+
+const copied = Effect.fn("copied")(function* copied(
+  root: string,
+  project: WorkspaceProject,
+  sandbox: string,
+) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const copies = pipe(
+    listed,
+    Arr.filter(needed(project)),
+    Arr.map((file) => ({
+      from: files.join(root, file),
+      name: files.relative(project.directory, file),
+    })),
+  );
+  yield* Effect.forEach(
+    copies,
+    ({ from, name }) =>
+      files.readFile(from).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.void,
+            onSome: (source) => files.writeFile(files.join(sandbox, name), source),
+          }),
+        ),
+      ),
+    { concurrency: 1, discard: true },
+  );
+  return pipe(
+    copies,
+    Arr.map(({ name }) => name),
+    Arr.filter((name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name)),
+    Arr.map((name) => files.join(sandbox, name)),
+  );
+});
+
+const installed = Effect.fn("installed")(function* installed(sandbox: string) {
+  const handle = yield* ChildProcess.make("bun", ["install", "--frozen-lockfile"], {
+    cwd: sandbox,
+    extendEnv: true,
+    stdin: "ignore",
+    stdout: "ignore",
+  });
+  const detail = yield* handle.stderr.pipe(Stream.decodeText(), Stream.mkString);
+  const code = yield* handle.exitCode;
+  return { code: Number(code), detail } satisfies Installed;
+}, Effect.scoped);
+
+const bunNotStarted = (): Installed => ({
+  code: NOT_STARTED,
+  detail:
+    "bun could not be started. Install bun, because Claude Code installs plugin dependencies with it.",
+});
+
+const firstLines = (detail: string): string =>
+  pipe(Str.split(detail, "\n"), Arr.filter(Str.isNonEmpty), Arr.take(DETAIL_LINES), Arr.join(" "));
+
+const installProblem = (file: string, { detail }: Installed): Problem =>
+  problemFor(
+    file,
+    `\`bun install --frozen-lockfile\` with only package.json and ${LOCK_FILE} fails, and Claude Code installs a plugin's dependencies this way. ${firstLines(detail)}`,
+  );
+
+const missingLock = (file: string): Problem =>
+  problemFor(
+    file,
+    `Claude Code installs a plugin's dependencies from package.json and a lockfile only. Commit ${LOCK_FILE}, which \`bun install\` writes in the plugin directory.`,
+  );
+
+const unresolvedProblem = (file: string, names: readonly string[]): Problem =>
+  problemFor(
+    file,
+    `${Arr.join(names, ", ")} cannot be resolved after installing only the dependencies in package.json and ${LOCK_FILE}, so a hook that loads it fails in the plugin cache, where optional peers are not installed. List each package the plugin or a dependency imports in "dependencies", or bundle it into the dependency.`,
+  );
+
+const bundleProblem = (file: string, detail: string): Problem =>
+  problemFor(
+    file,
+    `A source of the plugin does not bundle against the installed dependencies. ${detail}`,
+  );
+
+const unresolvedProblems = (file: string, names: readonly string[]): readonly Problem[] => {
+  if (Arr.isReadonlyArrayEmpty(names)) {
+    return [];
+  }
+  return [unresolvedProblem(file, names)];
+};
+
+const checkInstalled = Effect.fn("checkInstalled")(function* checkInstalled(
+  manifest: string,
+  sandbox: string,
+  entries: readonly string[],
+) {
+  const result = yield* installed(sandbox).pipe(Effect.orElseSucceed(bunNotStarted));
+  if (result.code !== SUCCESS) {
+    return [installProblem(manifest, result)];
+  }
+  if (!Arr.isReadonlyArrayNonEmpty(entries)) {
+    return [];
+  }
+  return yield* unresolvedFrom(entries).pipe(
+    Effect.match({
+      onFailure: (detail): readonly Problem[] => [bundleProblem(manifest, detail)],
+      onSuccess: (names) => unresolvedProblems(manifest, names),
+    }),
+  );
+});
+
+const checkPlugin = Effect.fn("checkPlugin")(function* checkPlugin(
+  root: string,
+  project: WorkspaceProject,
+) {
+  const files = yield* RepositoryFiles;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const directory = files.join(root, project.directory);
+  const manifest = files.join(directory, PACKAGE_JSON_FILE);
+  const locked = yield* files.exists(files.join(directory, LOCK_FILE));
+  if (!locked) {
+    return [missingLock(manifest)];
+  }
+  const sandbox = yield* fileSystem.makeTempDirectoryScoped({ prefix: "msch-plugin-" });
+  const entries = yield* copied(root, project, sandbox);
+  return yield* checkInstalled(manifest, sandbox, entries);
+}, Effect.scoped);
+
+/** @internal */
+export const checkPluginDependencies = Effect.fn("checkPluginDependencies")(
+  function* checkPluginDependencies(root: string) {
+    const projects = yield* workspaceProjects(root);
+    const plugins = yield* Effect.filter(projects, (project) => shipsDependencies(root, project), {
+      concurrency: "unbounded",
+    });
+    const found = yield* Effect.forEach(plugins, (project) => checkPlugin(root, project), {
+      concurrency: PLUGIN_CONCURRENCY,
+    });
+    return Arr.flatten(found);
+  },
+);
