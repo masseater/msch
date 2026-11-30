@@ -14,7 +14,7 @@ describe("publish names", () => {
   });
 
   it("tags the repository root with the bare version", () => {
-    expect(tagOf({ directory: ".", name: "typescript-template", version: "1.2.0" })).toBe("v1.2.0");
+    expect(tagOf({ directory: ".", name: "example-app", version: "1.2.0" })).toBe("v1.2.0");
   });
 
   it("publishes to npm unless private and releases only versioned workspaces", () => {
