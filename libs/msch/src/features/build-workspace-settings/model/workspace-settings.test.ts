@@ -84,8 +84,7 @@ const LITERAL_SETTINGS = {
     },
   },
   indexSkill: Option.none(),
-  publishedArticles: [],
-  draftArticles: [],
+  articles: [],
 };
 
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
@@ -108,6 +107,19 @@ const readsTasks = Effect.gen(function* readsTasks() {
     "libs/other/vite.config.ts": `export default { run: { tasks: { build: { command: "vp pack" } } } };\n`,
   });
   expect(settings.tasks).toStrictEqual({ verify: ["own#verify"], native: [] });
+});
+
+const readsArticleStores = Effect.gen(function* readsArticleStores() {
+  const settings = yield* settingsOf({
+    "apps/zenn/package.json": `{ "name": "zenn" }`,
+    "apps/zenn/vite.config.ts": `export default { msch: { text: { use: ["zenn"] } } };\n`,
+    "apps/web/package.json": `{ "name": "web" }`,
+    "apps/web/vite.config.ts": `export default {};\n`,
+  });
+  expect(settings.articles).toStrictEqual([
+    "apps/zenn/articles/**/*.md",
+    "apps/zenn/books/**/*.md",
+  ]);
 });
 
 const ADDON_MANIFEST = `{ "name": "addon", "native": { "binary": "addon", "targets": ["linux-x64-gnu"] } }`;
@@ -226,6 +238,10 @@ layer(fixtureLayer)("workspace settings", (it) => {
   it.effect(
     "shares test workers between the files of a workspace unless its config sets test.isolate to true, and leaves out a workspace whose verify runs its own test task",
     () => sharesTestWorkers,
+  );
+  it.effect(
+    "reads the article stores that a workspace declares with msch.text.use",
+    () => readsArticleStores,
   );
   it.effect(
     "lists the source files a package exposes, following dist targets back to pack entries",

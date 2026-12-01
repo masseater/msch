@@ -25,8 +25,7 @@ const WORKSPACE: WorkspaceSettings = {
   devDependencies: {},
   dependencies: {},
   indexSkill: Option.none(),
-  publishedArticles: [],
-  draftArticles: [],
+  articles: [],
 };
 
 const EXPECTED: Expectations = {
@@ -158,6 +157,13 @@ describe("weakeningsOf on text checks", () => {
     expect(anchorsOf(withText({ ignores: [...TEXT_IGNORES, "docs/**"] }))).toStrictEqual([
       "ignores",
     ]);
+  });
+
+  it("accepts files taken out of the Markdown pass that an article store checks with msch's rules", () => {
+    const stores = repositoryConfig({
+      workspace: { ...WORKSPACE, articles: ["apps/zenn/articles/**/*.md"] },
+    });
+    expect(anchorsOf({ ...built, textlint: stores.textlint })).toStrictEqual([]);
   });
 
   it("finds Markdown rules changed or files taken out after markdownOf", () => {

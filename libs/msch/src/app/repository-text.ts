@@ -3,7 +3,11 @@ import { betterleaks } from "@r_masseater/h56m/presets";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
-import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/index.ts";
+import {
+  textlintFilters,
+  textlintPresets,
+  zennMarkdown,
+} from "#/features/define-lint-preset/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
 type Source = NonNullable<NonNullable<ToolSections["textlint"]>["sources"]>[number];
@@ -20,8 +24,7 @@ export interface TextOptions {
 }
 
 export interface BuiltTextOptions extends TextOptions {
-  readonly published: readonly string[];
-  readonly drafts: readonly string[];
+  readonly articles: readonly string[];
 }
 
 export const TEXT_IGNORES = [
@@ -31,10 +34,7 @@ export const TEXT_IGNORES = [
   "CHANGELOG.md",
   ...exempt,
 ];
-export const textIgnoresOf = (articles: readonly string[]): readonly string[] => [
-  ...TEXT_IGNORES,
-  ...articles,
-];
+const ZENN_MARKDOWN = "zenn-markdown";
 const QUOTATION = String.raw`/「[^」]*」/`;
 const SENTENCE_LENGTH = 120;
 const KANJI_RUN = 6;
@@ -68,25 +68,25 @@ export const textlintOf = ({
   properNouns = [],
   rules = {},
   sources = [],
-  published,
-  drafts,
+  articles,
 }: BuiltTextOptions): NonNullable<ToolSections["textlint"]> => {
   const textRules = { ...rules, ...builtRules(properNouns, "である") };
   const articleSources = Arr.filter(
     [
       {
-        files: [...drafts],
-        plugins: {},
+        files: [...articles],
+        plugins: { [ZENN_MARKDOWN]: true },
         rules: { ...rules, ...builtRules(properNouns, "ですます") },
         filters: { comments: true },
       } satisfies Source,
     ],
-    () => Arr.isReadonlyArrayNonEmpty(drafts),
+    () => Arr.isReadonlyArrayNonEmpty(articles),
   );
   return {
-    ignores: [...textIgnoresOf([...published, ...drafts])],
+    ignores: [...TEXT_IGNORES, ...articles],
     presets: textlintPresets,
     filterModules: textlintFilters,
+    pluginModules: { [ZENN_MARKDOWN]: zennMarkdown },
     reportUnusedDirectives: true,
     sources: pipe(
       sources,

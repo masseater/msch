@@ -34,7 +34,12 @@ export interface CommentSettings {
   readonly allow: readonly string[];
 }
 
+export interface TextSettings {
+  readonly use: readonly "zenn"[];
+}
+
 export interface MschConfig {
+  readonly text?: TextSettings;
   readonly comments?: CommentSettings;
   readonly publish?: PublishSettings;
   readonly lint?: WorkspaceLintSettings;

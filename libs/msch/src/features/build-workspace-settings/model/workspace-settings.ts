@@ -5,8 +5,6 @@ import { readManifest } from "#/entities/package/index.ts";
 import {
   deployEntries,
   indexSkillIn,
-  publishedArticlesIn,
-  draftArticlesIn,
   literalSettings,
   merged,
   programOf,
@@ -40,6 +38,8 @@ const CONFIG_FILE = "vite.config.ts";
 const READ_CONCURRENCY = 16;
 const ROOT_WORKSPACE = ".";
 const MSCH_LINT = ["msch", "lint"] as const;
+const MSCH_TEXT = ["msch", "text"] as const;
+const ZENN_FILES = ["articles/**/*.md", "books/**/*.md"];
 
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
@@ -52,6 +52,8 @@ const WorkspaceOverride = Schema.Struct({
 const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
 });
+
+const WorkspaceTextSettings = Schema.Struct({ use: Schema.Array(Schema.Literal("zenn")) });
 
 export interface WorkspaceLint {
   readonly overrides: readonly OxlintOverride[];
@@ -70,8 +72,7 @@ export interface WorkspaceSettings {
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
-  readonly publishedArticles: readonly string[];
-  readonly draftArticles: readonly string[];
+  readonly articles: readonly string[];
 }
 
 export interface SettingsOptions {
@@ -89,6 +90,7 @@ interface Workspace {
   readonly testProject: TestProject;
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
+  readonly articles: readonly string[];
 }
 
 const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
@@ -130,11 +132,26 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource, rul
   return { overrides };
 });
 
+const articlesOf = Effect.fn("articlesOf")(function* articlesOf(source: WorkspaceSource) {
+  const settings = yield* literalSettings({
+    source,
+    path: MSCH_TEXT,
+    decode: Schema.decodeUnknownEffect(WorkspaceTextSettings, { onExcessProperty: "error" }),
+  });
+  return pipe(
+    settings,
+    Option.filter(({ use }) => Arr.contains(use, "zenn")),
+    Option.map(() => pipe(ZENN_FILES, Arr.map(prefixed(source.directory)))),
+    Option.getOrElse((): readonly string[] => []),
+  );
+});
+
 const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
   source: WorkspaceSource,
   options: SettingsOptions,
 ) {
   const lint = yield* lintOf(source, options.ruleSets);
+  const articles = yield* articlesOf(source);
   const devDependencies = yield* allowancesOf(
     source,
     options.dependencySets,
@@ -149,6 +166,7 @@ const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
   return {
     directory: source.directory,
     ...lint,
+    articles,
     devDependencies,
     dependencies,
     ownTests,
@@ -167,6 +185,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   return {
     directory,
     overrides: [],
+    articles: [],
     devDependencies: {},
     dependencies: {},
     ownTests: false,
@@ -261,8 +280,10 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       tasks: mergedTasks(found),
       ...mergedAllowances(found),
       indexSkill: yield* indexSkillIn(options.root),
-      publishedArticles: yield* publishedArticlesIn(options.root),
-      draftArticles: yield* draftArticlesIn(options.root),
+      articles: pipe(
+        found,
+        Arr.flatMap(({ articles }) => articles),
+      ),
     };
   },
 );

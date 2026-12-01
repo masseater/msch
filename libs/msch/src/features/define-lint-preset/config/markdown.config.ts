@@ -32,20 +32,10 @@ export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
 export interface MarkdownOptions {
   readonly indexSkill: Option.Option<string>;
-  readonly published?: readonly string[];
   readonly docs?: RecommendedOptions;
 }
 
-export const markdownIgnoresOf = (published: readonly string[]): readonly string[] => [
-  ...MARKDOWN_IGNORES,
-  ...published,
-];
-
-export const markdownOf = ({
-  indexSkill,
-  published = [],
-  docs = {},
-}: MarkdownOptions): Y8Config => {
+export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Config => {
   const base = docsOf(indexSkill);
   return {
     extends: [
@@ -58,6 +48,6 @@ export const markdownOf = ({
     ],
     rules: MARKDOWN_RULES,
     reportUnusedDirectives: true,
-    ignores: [...markdownIgnoresOf(published)],
+    ignores: MARKDOWN_IGNORES,
   };
 };

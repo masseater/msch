@@ -124,16 +124,8 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
       members: workspace.members,
       ignorePatterns: exempt,
     }),
-    textlint: textlintOf({
-      ...textlint,
-      published: workspace.publishedArticles,
-      drafts: workspace.draftArticles,
-    }),
-    y8: markdownOf({
-      ...markdown,
-      indexSkill: workspace.indexSkill,
-      published: workspace.publishedArticles,
-    }),
+    textlint: textlintOf({ ...textlint, articles: workspace.articles }),
+    y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: { "*": "vp fmt --no-error-on-unmatched-pattern" },

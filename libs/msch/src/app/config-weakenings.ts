@@ -173,9 +173,23 @@ const textRuleWeakenings =
     ),
   ];
 
+const checkedBySources = (section: Section): readonly unknown[] =>
+  pipe(
+    listOf(section["sources"]),
+    Arr.flatMap((source) => listOf(sectionOf(source)["files"])),
+  );
+
+const ignoredOutsideSources = (section: Section): readonly unknown[] => {
+  const checked = checkedBySources(section);
+  return pipe(
+    listOf(section["ignores"]),
+    Arr.filter((ignored) => !Arr.contains(checked, ignored)),
+  );
+};
+
 const textWeakenings = (expected: ExpectedText): Weakenings =>
   whenPresent("textlint section, so the Japanese text checks do not run", (section) => [
-    ...unless(Equal.equals(section["ignores"], expected.ignores), {
+    ...unless(Equal.equals(ignoredOutsideSources(section), expected.ignores), {
       anchor: "ignores",
       message:
         "textlint.ignores differs from the files msch exempts. Files are not taken out of the text checks in a repository that uses msch.",
