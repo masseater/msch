@@ -10,9 +10,9 @@ import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "#/shared/config/
 
 import {
   alchemyOverride,
-  cloudflareResourceSyntax,
-  removalPolicyOverride,
   commandsOverride,
+  removalPolicyOverride,
+  resourceRules,
 } from "./lint-overrides.config.ts";
 import {
   allRulesOf,
@@ -21,7 +21,7 @@ import {
   shadcnRestyleContracts,
   webGuidanceRules,
 } from "./lint.config.ts";
-import { flakeMaskingSyntax, testDoubleSyntax, testRules } from "./test-rules.config.ts";
+import { testHonestyRules, testRules } from "./test-rules.config.ts";
 
 type LintConfig = NonNullable<UserConfig["lint"]>;
 
@@ -107,7 +107,7 @@ const rules = {
     "error",
     { exemptedBy: ["inheritdoc", "internal", "msch", "stability"] },
   ],
-  "eslint-js/no-restricted-syntax": ["error", ...cloudflareResourceSyntax],
+  ...resourceRules,
   "typescript/prefer-readonly-parameter-types": "off",
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
   "react/function-component-definition": [
@@ -159,14 +159,7 @@ const overrides = [
   },
   {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts", "**/vite.config.ts"],
-    rules: {
-      "eslint-js/no-restricted-syntax": [
-        "error",
-        ...cloudflareResourceSyntax,
-        ...flakeMaskingSyntax,
-        ...testDoubleSyntax,
-      ],
-    },
+    rules: testHonestyRules,
   },
   {
     files: ["**/vite.config.ts"],

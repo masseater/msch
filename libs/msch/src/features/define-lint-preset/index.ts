@@ -1,10 +1,8 @@
 export { lint } from "./config/preset.ts";
 export {
   alchemyOverride,
-  cloudflareResourceSyntax,
-  removalPolicyOverride,
-  removalPolicySyntax,
   commandsOverride,
+  removalPolicyOverride,
 } from "./config/lint-overrides.config.ts";
 export { allRulesOf, decisionRules, decisionTestRules } from "./config/lint.config.ts";
 export { exempt } from "#/shared/config/index.ts";

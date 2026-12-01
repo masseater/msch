@@ -2,9 +2,6 @@ import type { UserConfig } from "vite-plus";
 
 type LintRules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 
-const NO_TEST_DOUBLES =
-  "依存の振る舞いを差し替えない。Effect の Layer を差し替えるか、本物の実装を使う";
-
 export const testRules = {
   "vitest/expect-expect": [
     "error",
@@ -32,22 +29,7 @@ export const testRules = {
   "vitest/max-expects": "off",
 } satisfies LintRules;
 
-const NO_FLAKE_MASKING =
-  "再試行や flakyTest で不安定なテストを隠さない。待つ対象のイベントを await して直す";
-
-export const testDoubleSyntax: readonly Readonly<{ selector: string; message: string }>[] = [
-  {
-    selector: 'CallExpression[callee.object.name="vi"][callee.property.name=/^(mock|doMock)$/]',
-    message: NO_TEST_DOUBLES,
-  },
-  {
-    selector: 'CallExpression[callee.object.name="vi"][callee.property.name="stubGlobal"]',
-    message: NO_TEST_DOUBLES,
-  },
-];
-
-export const flakeMaskingSyntax: readonly Readonly<{ selector: string; message: string }>[] = [
-  { selector: 'Property[key.name="retry"]', message: NO_FLAKE_MASKING },
-  { selector: 'MemberExpression[property.name="retry"]', message: NO_FLAKE_MASKING },
-  { selector: 'MemberExpression[property.name="flakyTest"]', message: NO_FLAKE_MASKING },
-];
+export const testHonestyRules = {
+  "msch-lint/no-test-doubles": "error",
+  "msch-lint/no-flake-masking": "error",
+} satisfies LintRules;

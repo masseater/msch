@@ -8,7 +8,7 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 const RULE: RuleName = "unnamed-restriction";
 const WHOLE_MATCH = 0;
 const RESTRICTED = "no-restricted-";
-const UNNAMED = new RegExp(`(?:[\\w@-]+/)?${RESTRICTED}(?:imports|properties)\\b`, "gu");
+const UNNAMED = new RegExp(`(?:[\\w@-]+/)?${RESTRICTED}[a-z]+(?:-[a-z]+)*\\b`, "gu");
 
 const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
   pipe(
