@@ -53,3 +53,14 @@ export const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> =
   }
   return Effect.void;
 };
+
+/** @internal */
+export const reportProblems = Effect.fn("reportProblems")(function* reportProblems(
+  root: string,
+  { problems, json }: { readonly problems: readonly Problem[]; readonly json: boolean },
+) {
+  if (json) {
+    return yield* writeJsonProblems(problems);
+  }
+  return yield* writeProblems(root)(problems);
+});

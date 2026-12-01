@@ -1,0 +1,76 @@
+import { Effect } from "effect";
+import { Argument, Command } from "effect/cli";
+
+import {
+  checkChangedCompat,
+  checkCompat,
+  checkConsumers,
+  dispatchPending,
+  planOf,
+  publishRelease,
+  publishToNpm,
+  writeCompatPlan,
+  writePlan,
+} from "#/features/publish-workspace/index.ts";
+
+const directory = Argument.String("directory").pipe(
+  Argument.withDescription("The workspace directory"),
+);
+
+const plan = Command.make("plan", { directory }, (input) =>
+  planOf(input.directory).pipe(Effect.flatMap(writePlan)),
+).pipe(Command.withDescription("Decides what publishing the workspace takes"));
+
+const npm = Command.make("npm", { directory }, (input) => publishToNpm(input.directory)).pipe(
+  Command.withDescription("Publishes the workspace to npm"),
+);
+
+const release = Command.make("release", { directory }, (input) =>
+  publishRelease(input.directory),
+).pipe(Command.withDescription("Publishes the workspace as a GitHub Release"));
+
+const compat = Command.make("compat", { directory }, (input) => checkCompat(input.directory)).pipe(
+  Command.withDescription("Checks the packed workspace against what it says it supports"),
+);
+
+const consumers = Command.make("consumers", { directory }, (input) =>
+  checkConsumers([input.directory]),
+).pipe(Command.withDescription("Checks the repositories that use the workspace against its build"));
+
+const compatPlan = Command.make("compat-plan", {}, () => writeCompatPlan()).pipe(
+  Command.withDescription("Lists the workspaces whose compatibility is checked"),
+);
+
+const compatChanged = Command.make(
+  "compat-changed",
+  {
+    directories: Argument.String("directory").pipe(
+      Argument.withDescription("The workspace directories that changed"),
+      Argument.variadic(),
+    ),
+  },
+  (input) => checkChangedCompat(input.directories),
+).pipe(Command.withDescription("Checks the compatibility of the workspaces that changed"));
+
+const dispatch = Command.make(
+  "dispatch",
+  { ref: Argument.String("ref").pipe(Argument.withDescription("The ref to publish from")) },
+  (input) => dispatchPending(input.ref),
+).pipe(
+  Command.withDescription("Starts the publish workflow for every version that is not out yet"),
+);
+
+/** @internal */
+export const publishCommand = Command.make("publish").pipe(
+  Command.withDescription("Plans and publishes a workspace to npm and GitHub Releases"),
+  Command.withSubcommands([
+    plan,
+    npm,
+    release,
+    compat,
+    consumers,
+    compatPlan,
+    compatChanged,
+    dispatch,
+  ]),
+);

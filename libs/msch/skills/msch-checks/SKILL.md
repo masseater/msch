@@ -10,10 +10,10 @@ metadata:
 sources:
   - bin/msch.ts
   - src/app/**
-  - bin/msch-exits.ts
-  - bin/msch-judge.ts
-  - bin/msch-unbumped.ts
-  - bin/msch-upstream.ts
+  - src/app/exits-command.ts
+  - src/app/judge-command.ts
+  - src/app/unbumped-command.ts
+  - src/app/upstream-command.ts
 ---
 
 # msch-checks
@@ -36,13 +36,13 @@ The lint preset `@r_masseater/msch/lint` reports the rest through `vp lint`, inc
 
 Every overrides, patchedDependencies and packageExtensions entry in the root `pnpm-workspace.yaml` and every `[patch]` entry in the root `Cargo.toml` ends its line with `# exit: <condition>`. msch reports an entry without a condition it can check, and a deviation written anywhere else.
 
-Run `vp exec msch-exits` at the repository root to look the conditions up on npm, crates.io and GitHub. It exits with 1 when a condition is met or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it and passes whatever it finds, because the daily audit reads the met conditions from the log and a failed `daily` stays a sign of a broken job.
+Run `vp exec msch exits` at the repository root to look the conditions up on npm, crates.io and GitHub. It exits with 1 when a condition is met or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it and passes whatever it finds, because the daily audit reads the met conditions from the log and a failed `daily` stays a sign of a broken job.
 
 For a met condition, remove the entry and its patch file and run verify. If verify still needs the deviation, keep it and replace the condition with the next event that could end it.
 
 ## Judgment checks
 
-A rule that no code can decide, such as a README that copies what the code shows or two skills that state the same rule, is judged by a model. `vp exec msch-judge <cache directory>` lists every pair of a rule and a file, skips the pairs whose verdict is cached, judges the rest and reports each violation as a finding. `--json` prints the findings as JSON. It exits with 1 when it finds a violation or cannot decide a pair.
+A rule that no code can decide, such as a README that copies what the code shows or two skills that state the same rule, is judged by a model. `vp exec msch judge <cache directory>` lists every pair of a rule and a file, skips the pairs whose verdict is cached, judges the rest and reports each violation as a finding. `--json` prints the findings as JSON. It exits with 1 when it finds a violation or cannot decide a pair.
 
 Run it from a cloud session as a step of the daily audit, not in `verify`, a hook or CI, because a model does not answer the same way twice. The cache directory must live outside the repository, such as a folder of the project, so that nothing is committed and every repository shares one cache. The cache key holds the rule, the model, the prompt version, the target file and the context files, so a verdict changes only when one of them changes.
 
@@ -62,7 +62,7 @@ A workspace that reimplements something records what it follows in the `upstream
 
 `reviewed` is the last upstream version whose changes were decided on, written without a `v`. `verdict` is `adopted` when the workspace now follows that version, `skipped` when the changes were read and nothing was taken, and `changed` when the way the workspace follows the upstream changed. `reason` says why. msch reports a record it cannot read as `upstream-record`.
 
-Run `vp exec msch-upstream` at the repository root to look up the releases after `reviewed`. It exits with 1 when an upstream released since or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it, with the same token handling as `msch-refs`, and passes whatever it finds, as with `msch-exits`, because the daily audit decides each release from the log. Prereleases count only when `reviewed` is one.
+Run `vp exec msch upstream` at the repository root to look up the releases after `reviewed`. It exits with 1 when an upstream released since or could not be checked, and `--json` prints the results as JSON. The root `daily` task runs it, with the same token handling as `msch refs`, and passes whatever it finds, as with `msch exits`, because the daily audit decides each release from the log. Prereleases count only when `reviewed` is one.
 
 To clear a report, read the upstream changes, decide, and write the version you decided on, the verdict and the reason into the record.
 
@@ -70,13 +70,13 @@ To clear a report, read the upstream changes, decide, and write the version you 
 
 A Markdown link whose destination is `github:<owner>/<repo>[/<path>][#<symbol>]` or `npm:<package>[@<version>]` points at a source. The version is an exact version or a dist-tag, not a range. The `docs/source-reference` rule of the y8 markdown check reports a destination in a form that cannot be looked up. A link to a path of a branch on github.com (`https://github.com/<owner>/<repo>/blob/<branch>/<path>`) is checked as the same kind of pointer, so a README can keep a link that readers can click.
 
-Run `vp exec msch-refs` at the repository root to look each target up on GitHub and npm. It reports a repository that moved or was archived, a path or symbol that is gone, a package or version that is not published and a deprecated version, and exits with 1 when it finds one or cannot check one. `--json` prints the results as JSON. The root `daily` task runs it after the native addons of the repository are built, because it reads Markdown through y8, and fails when it fails, and a private repository needs a token to be readable. The daily task reads `GITHUB_APP_TOKEN`, which the credentials action writes to `GITHUB_ENV`, and falls back to `GH_TOKEN`, which a workflow sets to `github.token`. `github.token` reads only the repository the workflow runs in and public ones.
+Run `vp exec msch refs` at the repository root to look each target up on GitHub and npm. It reports a repository that moved or was archived, a path or symbol that is gone, a package or version that is not published and a deprecated version, and exits with 1 when it finds one or cannot check one. `--json` prints the results as JSON. The root `daily` task runs it after the native addons of the repository are built, because it reads Markdown through y8, and fails when it fails, and a private repository needs a token to be readable. The daily task reads `GITHUB_APP_TOKEN`, which the credentials action writes to `GITHUB_ENV`, and falls back to `GH_TOKEN`, which a workflow sets to `github.token`. `github.token` reads only the repository the workflow runs in and public ones.
 
 ## Versions of published packages
 
-`unbumped-package` reports a published workspace that changed since the base (`origin/main`, or `VPA_BASE`) while its version is not above the version of the base and of `origin/main`. Two pull requests that claim the same version both look fine alone, and the second one is never published. Test files, fixtures, `AGENTS.md`, `CLAUDE.md` and `CHANGELOG.md` do not count as a change. Bump the version above the one `origin/main` holds. `msch-unbumped` runs only this check, so a pull request check can run it against the merge commit with `VPA_BASE=HEAD^1` and catch a version that another merged pull request already claimed.
+`unbumped-package` reports a published workspace that changed since the base (`origin/main`, or `VPA_BASE`) while its version is not above the version of the base and of `origin/main`. Two pull requests that claim the same version both look fine alone, and the second one is never published. Test files, fixtures, `AGENTS.md`, `CLAUDE.md` and `CHANGELOG.md` do not count as a change. Bump the version above the one `origin/main` holds. `msch unbumped` runs only this check, so a pull request check can run it against the merge commit with `VPA_BASE=HEAD^1` and catch a version that another merged pull request already claimed.
 
-`msch-published` runs in `verify`. It reports a `@r_masseater/*` or `@masseater.dev/*` dependency range that neither npm nor a sibling workspace satisfies. A sibling version that satisfies the range is being published by the push that brought it to main, so it is reported only when it is still off npm two hours after its `package.json` was last committed, which means its publish run failed. A sibling workspace that this change bumps is skipped, because it is published first. A lookup that fails reports nothing.
+`msch published` runs in `verify`. It reports a `@r_masseater/*` or `@masseater.dev/*` dependency range that neither npm nor a sibling workspace satisfies. A sibling version that satisfies the range is being published by the push that brought it to main, so it is reported only when it is still off npm two hours after its `package.json` was last committed, which means its publish run failed. A sibling workspace that this change bumps is skipped, because it is published first. A lookup that fails reports nothing.
 
 ## Git hooks
 

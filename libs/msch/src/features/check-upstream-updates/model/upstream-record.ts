@@ -33,7 +33,7 @@ const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest
 const decodeEntry = Schema.decodeUnknownOption(Entry);
 
 const REASON =
-  "A workspace that reimplements something records its upstream so that msch-upstream can tell when the upstream moves on without a decision.";
+  "A workspace that reimplements something records its upstream so that msch upstream can tell when the upstream moves on without a decision.";
 const VERDICT_CHOICES = pipe(
   VERDICTS,
   Arr.map((verdict) => `"${verdict}"`),
@@ -99,7 +99,7 @@ const foundFrom = (place: Place, value: unknown): Found => {
   if (Option.isNone(upstream)) {
     return problemOf(
       place,
-      `The upstream \`${place.key}\` is not a source msch-upstream can look up. ${REASON} Write ${SOURCE_GRAMMAR}.`,
+      `The upstream \`${place.key}\` is not a source msch upstream can look up. ${REASON} Write ${SOURCE_GRAMMAR}.`,
     );
   }
   const entry = decodeEntry(value);

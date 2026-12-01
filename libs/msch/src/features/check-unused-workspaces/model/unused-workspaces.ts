@@ -1,8 +1,8 @@
 import { isInside } from "@masseater.dev/path-kit";
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
+import { readManifest } from "#/entities/package/index.ts";
 import {
   cratesIn,
   deployEntries,
@@ -127,10 +127,9 @@ interface MemberRequest {
 const memberOf = Effect.fn("memberOf")(function* memberOf(request: MemberRequest) {
   const { root, directory, crateLibraries, deployed } = request;
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
+  const read = yield* readManifest(files.join(root, directory));
   return pipe(
-    text,
-    Option.flatMap(decodePackageJson),
+    read,
     Option.map((manifest): Member => ({
       directory,
       name: Option.fromUndefinedOr(manifest.name),

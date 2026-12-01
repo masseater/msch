@@ -143,3 +143,17 @@ tester.run("typed-calls-not-reflect", ruleNamed("typed-calls-not-reflect"), {
     failing("typed-calls-not-reflect", "Reflect.apply(callback, undefined, []);\n"),
   ],
 });
+
+tester.run("declared-arguments", ruleNamed("declared-arguments"), {
+  valid: [
+    'import { Command, Flag } from "effect/cli";\n\nexport const command = Command.make("run", { json: Flag.Boolean("json") });\n',
+    "export const size = (args: readonly string[]): number => args.length;\n",
+  ],
+  invalid: [
+    failing("declared-arguments", "export const args = process.argv;\n"),
+    failing(
+      "declared-arguments",
+      "export function* read(stdio: { args: unknown }) {\n  return yield* stdio.args;\n}\n",
+    ),
+  ],
+});

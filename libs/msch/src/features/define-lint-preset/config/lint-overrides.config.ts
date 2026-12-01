@@ -33,12 +33,10 @@ export const alchemyOverride: {
 
 export const commandsOverride: {
   files: string[];
-  rules: Readonly<Record<string, "off">>;
+  rules: Readonly<Record<string, "error">>;
 } = {
-  files: ["bin/**"],
+  files: ["**/bin/**"],
   rules: {
-    "node/no-process-env": "off",
-    "node/no-sync": "off",
-    "effecttsgo/node-builtin-import": "off",
+    "msch-lint/wiring-only-commands": "error",
   },
 };

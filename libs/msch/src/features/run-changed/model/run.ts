@@ -18,7 +18,7 @@ const SINGLE_BATCH = 1;
 
 const report = Effect.fn("report")(function* report(text: string) {
   const stdio = yield* Stdio.Stdio;
-  yield* Stream.make(`msch-changed: ${text}\n`).pipe(Stream.run(stdio.stderr()), Effect.orDie);
+  yield* Stream.make(`msch changed: ${text}\n`).pipe(Stream.run(stdio.stderr()), Effect.orDie);
 });
 
 const pathsOf = (units: readonly Unit[], changed: readonly Unit[]): readonly string[] => {

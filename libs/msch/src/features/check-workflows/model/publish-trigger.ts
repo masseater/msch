@@ -7,11 +7,11 @@ import { runScriptsOf } from "#/shared/lib/workflow-run.ts";
 import { keyOffsetIn, pairIn, triggersOf, workflowCheck } from "./workflow-yaml.ts";
 
 const RULE: RuleName = "publish-trigger";
-const PUBLISH = /\bmsch-publish\s+(?:plan|npm|release)\b/u;
+const PUBLISH = /\bmsch\s+publish\s+(?:plan|npm|release)\b/u;
 const MANUAL = "workflow_dispatch";
 const TRIGGER_KEY = "on";
 const MESSAGE =
-  "publishes with `msch-publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch-publish dispatch`.";
+  "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`.";
 
 const publishTriggerOffsetsOf = (source: string): readonly number[] => {
   const publishes = pipe(

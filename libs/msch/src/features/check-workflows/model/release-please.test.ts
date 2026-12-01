@@ -58,7 +58,7 @@ const flagsAutomaticPublishing = Effect.gen(function* flagsAutomaticPublishing()
       "jobs:",
       "  npm:",
       "    steps:",
-      '      - run: vp exec msch-publish npm "$DIRECTORY"',
+      '      - run: vp exec msch publish npm "$DIRECTORY"',
     ]),
     ".github/workflows/push.yml": lines([
       "on:",
@@ -67,7 +67,7 @@ const flagsAutomaticPublishing = Effect.gen(function* flagsAutomaticPublishing()
       "jobs:",
       "  npm:",
       "    steps:",
-      '      - run: vp exec msch-publish npm "$DIRECTORY"',
+      '      - run: vp exec msch publish npm "$DIRECTORY"',
     ]),
     ".github/workflows/verify.yml": lines([
       "on: [push]",
@@ -75,7 +75,7 @@ const flagsAutomaticPublishing = Effect.gen(function* flagsAutomaticPublishing()
       "  verify:",
       "    steps:",
       "      - run: vp run verify",
-      '      - run: vp exec msch-publish compat "$DIRECTORY"',
+      '      - run: vp exec msch publish compat "$DIRECTORY"',
     ]),
   });
   const problems = yield* checkPublishTrigger(root);
@@ -85,5 +85,5 @@ const flagsAutomaticPublishing = Effect.gen(function* flagsAutomaticPublishing()
 
 layer(fixtureLayer)("release triggers", (it) => {
   it.effect("flags release-please steps and files", () => flagsReleasePlease);
-  it.effect("flags msch-publish outside workflow_dispatch", () => flagsAutomaticPublishing);
+  it.effect("flags msch publish outside workflow_dispatch", () => flagsAutomaticPublishing);
 });

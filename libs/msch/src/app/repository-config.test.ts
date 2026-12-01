@@ -89,7 +89,7 @@ describe("repositoryConfig check", () => {
   it("runs vp check directly on the tsrs that Vite+ bundles", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "check", "command"],
-      "TSRS_LINT_RUN_EXTERNAL_CODE=1 msch-changed --batch-sources 1000 vp check --deny-warnings --continue-on-error",
+      "TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources 1000 -- vp check --deny-warnings --continue-on-error",
     );
   });
 });
@@ -98,22 +98,22 @@ describe("repositoryConfig daily", () => {
   it("looks references and upstream releases up with GITHUB_APP_TOKEN when the workflow has one", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "daily", "command"],
-      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-refs`),
+      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch refs`),
     );
     expect(config).toHaveProperty(
       ["run", "tasks", "daily", "command"],
-      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch-upstream`),
+      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch upstream`),
     );
   });
 
-  it("fails only on msch-refs, since the daily audit reads the exits and upstream releases from the log", () => {
+  it("fails only on msch refs, since the daily audit reads the exits and upstream releases from the log", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "daily", "command"],
-      expect.stringMatching(/; GH_TOKEN="\$\{GITHUB_APP_TOKEN:-\$GH_TOKEN\}" msch-refs$/u),
+      expect.stringMatching(/; GH_TOKEN="\$\{GITHUB_APP_TOKEN:-\$GH_TOKEN\}" msch refs$/u),
     );
   });
 
-  it("builds the native addons first, because msch-refs reads Markdown through y8", () => {
+  it("builds the native addons first, because msch refs reads Markdown through y8", () => {
     const native = repositoryConfig({
       workspace: { ...WORKSPACE, tasks: { verify: [], native: ["@r_masseater/y8#native"] } },
     });
@@ -128,7 +128,7 @@ describe("repositoryConfig compat task", () => {
   it("runs compat only for the workspaces whose inputs changed since it last passed", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "compat", "command"],
-      "msch-changed msch-publish compat-changed",
+      "msch changed -- msch publish compat-changed",
     );
   });
 });

@@ -1,19 +1,22 @@
-#!/usr/bin/env node
 import { Effect } from "effect";
+import { Command } from "effect/cli";
 
-import { failWhenAny, writeProblems } from "#/app/output.ts";
-import { runCli } from "#/app/runtime.ts";
 import { checkPackageVersions } from "#/features/check-version-downgrades/index.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-const unbumped = Effect.gen(function* unbumped() {
+import { failWhenAny, reportProblems } from "./output.ts";
+
+const unbumped = Effect.fn("unbumped")(function* unbumped() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const found = yield* checkPackageVersions(root);
   const problems = sortProblems(found);
-  yield* writeProblems(root)(problems);
+  yield* reportProblems(root, { problems, json: false });
   return yield* failWhenAny(problems.length);
 });
 
-runCli("msch-unbumped")(unbumped);
+/** @internal */
+export const unbumpedCommand = Command.make("unbumped", {}, unbumped).pipe(
+  Command.withDescription("Reports a changed workspace whose version is not above the base"),
+);

@@ -16,14 +16,6 @@ export default defineConfig({
   pack: {
     entry: {
       cli: "bin/msch.ts",
-      changed: "bin/msch-changed.ts",
-      exits: "bin/msch-exits.ts",
-      judge: "bin/msch-judge.ts",
-      publish: "bin/msch-publish.ts",
-      published: "bin/msch-published.ts",
-      refs: "bin/msch-refs.ts",
-      unbumped: "bin/msch-unbumped.ts",
-      upstream: "bin/msch-upstream.ts",
       "cargo-inputs": "src/features/derive-cargo-inputs/index.ts",
       library: "src/features/define-library/index.ts",
       "locked-inputs": "src/shared/lib/locked-inputs.ts",

@@ -187,7 +187,7 @@ const runsAgainAfterAFailure = Effect.gen(function* runsAgainAfterAFailure() {
   expect(runs).toStrictEqual({ codes: [FAILED, FAILED], recorded: `${EVERYTHING}${EVERYTHING}` });
 });
 
-layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch-changed", (it) => {
+layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch changed", (it) => {
   it.effect("skips the command when nothing changed", () => skipsTheCommandWhenNothingChanged);
   it.effect(
     "passes the workspace that changed and the workspaces that depend on it",

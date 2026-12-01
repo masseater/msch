@@ -104,4 +104,14 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
     imports: [],
     members: [{ object: "db", properties: ["insert", "update", "delete", "batch", "run"] }],
   },
+  "declared-arguments": {
+    message:
+      "Declare what a command takes with Command, Flag and Argument from effect/cli, and pass the typed input to a function. Do not read the argument list by hand: hand-written parsing is code that only an entry has, so no other rule or test covers it.",
+    imports: [],
+    members: [
+      { object: "process", properties: ["argv"] },
+      { object: "stdio", properties: ["args"] },
+    ],
+    home: Option.none(),
+  },
 };

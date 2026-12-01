@@ -1,0 +1,193 @@
+import { layer } from "@effect/vitest";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { expect } from "vite-plus/test";
+
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
+
+import { checkSurfaceCallers, surfaceProblems } from "./surface-callers.ts";
+
+const WORKSPACE = "packages:\n  - libs/*\n  - tools/*\n";
+
+const KIT = `{ "name": "@fixture/kit", "private": true, "exports": { ".": "./src/index.ts", "./colors": "./src/colors.ts", "./package.json": "./package.json" } }`;
+
+const TOOL = `{ "name": "@fixture/tool", "private": true, "bin": { "tool": "./bin/tool.ts" } }`;
+
+const COMMANDS = Arr.join(
+  [
+    'import { Command, Flag } from "effect/cli";',
+    'const build = Command.make("build", { watch: Flag.Boolean("watch"), out: Flag.String("out") });',
+    'const clean = Command.make("clean");',
+    'export const tool = Command.make("tool").pipe(Command.withSubcommands([build, clean]));',
+    "",
+  ],
+  "\n",
+);
+
+const foundIn = Effect.fn("foundIn")(function* foundIn(contents: Readonly<Record<string, string>>) {
+  const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
+  const files = yield* RepositoryFiles;
+  const problems = yield* checkSurfaceCallers(root);
+  const found = pipe(
+    problems,
+    Arr.map(
+      ({ file, line, rule, message }) =>
+        `${rule} ${files.relative(root, file)}:${line} ${pipe(message, Str.split(" is "), Arr.headNonEmpty)}`,
+    ),
+  );
+  return Arr.sort(found, Str.Order);
+});
+
+const reportsExportsNobodyImports = Effect.gen(function* reportsExportsNobodyImports() {
+  const found = yield* foundIn({
+    "libs/kit/package.json": KIT,
+    "libs/kit/README.md": 'import { red } from "@fixture/kit/colors";\n',
+    "libs/kit/src/colors.test.ts": 'import { red } from "@fixture/kit/colors";\n',
+    "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true, "dependencies": { "@fixture/kit": "workspace:*" } }`,
+  });
+  expect(found).toStrictEqual([
+    "uncalled-export libs/kit/package.json:1 @fixture/kit",
+    "uncalled-export libs/kit/package.json:1 @fixture/kit/colors",
+  ]);
+});
+
+const acceptsImportedExports = Effect.gen(function* acceptsImportedExports() {
+  const found = yield* foundIn({
+    "libs/kit/package.json": KIT,
+    "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true }`,
+    "tools/tool/src/main.ts": 'import { kit } from "@fixture/kit";\n',
+    "tools/tool/src/theme.css": "@import '@fixture/kit/colors';\n",
+  });
+  expect(found).toStrictEqual([]);
+});
+
+const leavesPublishedExportsAlone = Effect.gen(function* leavesPublishedExportsAlone() {
+  const found = yield* foundIn({
+    "libs/kit/package.json": `{ "name": "@fixture/kit", "exports": { "./colors": "./src/colors.ts" } }`,
+  });
+  expect(found).toStrictEqual([]);
+});
+
+const reportsCommandsAndFlagsNobodyUses = Effect.gen(function* reportsCommandsAndFlagsNobodyUses() {
+  const found = yield* foundIn({
+    "tools/tool/package.json": TOOL,
+    "tools/tool/src/app/cli.ts": COMMANDS,
+    "tools/tool/src/app/cli.test.ts": 'const run = "tool clean --out dist --watch";\n',
+    "tools/tool/README.md": "Run `tool clean` and `tool build --watch`.\n",
+    "tools/tool/vite.config.ts":
+      'export default { run: { tasks: { build: "tool build --out dist" } } };\n',
+  });
+  expect(found).toStrictEqual([
+    "uncalled-command tools/tool/src/app/cli.ts:3 The command clean",
+    "uncalled-flag tools/tool/src/app/cli.ts:2 The flag --watch",
+  ]);
+});
+
+const acceptsCommandsRunByTasksWorkflowsAndSkills = Effect.gen(
+  function* acceptsCommandsRunByTasksWorkflowsAndSkills() {
+    const found = yield* foundIn({
+      "tools/tool/package.json": TOOL,
+      "tools/tool/src/app/cli.ts": COMMANDS,
+      "tools/tool/vite.config.ts":
+        'export default { run: { tasks: { build: "tool build --out dist" } } };\n',
+      ".github/workflows/clean.yml": "run: vp exec tool clean\n",
+      "skills/build/SKILL.md": "Run `tool build --watch` while editing.\n",
+    });
+    expect(found).toStrictEqual([]);
+  },
+);
+
+const readsCommandFilesAsCommands = Effect.gen(function* readsCommandFilesAsCommands() {
+  const found = yield* foundIn({
+    "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true }`,
+    "tools/tool/bin/measure.ts": 'import { run } from "#/app/cli.ts";\n\nrun();\n',
+    "tools/tool/src/app/cli.ts":
+      'export const measure = Command.make("measure", { rounds: Flag.Int("rounds"), warm: Flag.Boolean("warm") });\n',
+    "tools/tool/vite.config.ts":
+      'export default { run: { tasks: { measure: "node bin/measure.ts --rounds 3" } } };\n',
+  });
+  expect(found).toStrictEqual(["uncalled-flag tools/tool/src/app/cli.ts:1 The flag --warm"]);
+});
+
+const PUBLISHED_TOOL = `{ "name": "@fixture/tool", "bin": { "tool": "./bin/tool.ts" }, "exports": { "./colors": "./src/colors.ts" } }`;
+
+const publishedFoundWith = Effect.fn("publishedFoundWith")(function* publishedFoundWith(
+  callers: readonly { readonly file: string; readonly text: string }[],
+) {
+  const root = yield* gitRepositoryWith({
+    "pnpm-workspace.yaml": WORKSPACE,
+    "tools/tool/package.json": PUBLISHED_TOOL,
+    "tools/tool/src/app/cli.ts": COMMANDS,
+  });
+  const files = yield* RepositoryFiles;
+  const problems = yield* surfaceProblems(root, { reach: "published", callers });
+  const found = pipe(
+    problems,
+    Arr.map(({ file, rule }) => `${rule} ${files.relative(root, file)}`),
+  );
+  return Arr.sort(found, Str.Order);
+});
+
+const looksUpPublishedCallersElsewhere = Effect.gen(function* looksUpPublishedCallersElsewhere() {
+  const found = yield* publishedFoundWith([
+    { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist --watch"\n' },
+    { file: "owner/site/src/theme.css", text: '@import "@fixture/tool/colors";\n' },
+    { file: "owner/notes/skills/clean/SKILL.md", text: "Run `tool clean`.\n" },
+  ]);
+  expect(found).toStrictEqual([]);
+});
+
+const reportsPublishedSurfaceNobodyUses = Effect.gen(function* reportsPublishedSurfaceNobodyUses() {
+  const found = yield* publishedFoundWith([
+    { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist"\n' },
+  ]);
+  expect(found).toStrictEqual([
+    "uncalled-command tools/tool/src/app/cli.ts",
+    "uncalled-export tools/tool/package.json",
+    "uncalled-flag tools/tool/src/app/cli.ts",
+  ]);
+});
+
+const skipsPackagesWithoutACommand = Effect.gen(function* skipsPackagesWithoutACommand() {
+  const found = yield* foundIn({
+    "libs/kit/package.json": `{ "name": "@fixture/kit" }`,
+    "libs/kit/src/cli.ts": COMMANDS,
+  });
+  expect(found).toStrictEqual([]);
+});
+
+layer(fixtureLayer)("checkSurfaceCallers", (it) => {
+  it.effect(
+    "reports a private export that only a README, a test or a dependency entry names",
+    () => reportsExportsNobodyImports,
+  );
+  it.effect("accepts exports that code or a stylesheet imports", () => acceptsImportedExports);
+  it.effect(
+    "leaves the exports of a published package alone, because its importers are elsewhere",
+    () => leavesPublishedExportsAlone,
+  );
+  it.effect(
+    "reports a command and a flag that only a README or a test uses",
+    () => reportsCommandsAndFlagsNobodyUses,
+  );
+  it.effect(
+    "accepts commands and flags that a task, a workflow or a skill uses",
+    () => acceptsCommandsRunByTasksWorkflowsAndSkills,
+  );
+  it.effect(
+    "takes a file in bin as a command, so its own name needs no caller but its flags do",
+    () => readsCommandFilesAsCommands,
+  );
+  it.effect(
+    "counts the callers in the owner's other repositories for a published package",
+    () => looksUpPublishedCallersElsewhere,
+  );
+  it.effect(
+    "reports what a published package offers and no repository uses",
+    () => reportsPublishedSurfaceNobodyUses,
+  );
+  it.effect(
+    "skips declarations in a package that has no command of its own",
+    () => skipsPackagesWithoutACommand,
+  );
+});

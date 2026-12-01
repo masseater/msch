@@ -29,7 +29,7 @@ const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-generated)",
 ];
 const MESSAGE =
-  "is a range. The lockfile decides the version anyway, so a range only lets the next install move it without a diff. Write the exact version the lockfile resolves; `msch-publish` widens `dependencies` and `peerDependencies` to `^` in the published package.";
+  "is a range. The lockfile decides the version anyway, so a range only lets the next install move it without a diff. Write the exact version the lockfile resolves; `msch publish` widens `dependencies` and `peerDependencies` to `^` in the published package.";
 
 const versionOf = (specifier: string): string =>
   Option.getOrElse(groupOf("version")(ALIAS.exec(specifier)), () => specifier);

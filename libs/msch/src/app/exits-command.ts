@@ -1,11 +1,12 @@
-#!/usr/bin/env node
 import { Array as Arr, Effect, Schema, pipe } from "effect";
+import { Command } from "effect/cli";
 
-import { lookupReport } from "#/app/lookup-report.ts";
-import { runCli } from "#/app/runtime.ts";
 import { upstreamExitsMet } from "#/features/check-upstream-exits/index.ts";
 import type { FileExit } from "#/features/check-upstream-exits/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+
+import { jsonFlag } from "./json-flag.ts";
+import { lookupReport } from "./lookup-report.ts";
 
 const MetRow = Schema.Struct({
   file: Schema.String,
@@ -42,4 +43,11 @@ const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
   );
 });
 
-runCli("msch-exits")(lookupReport({ row: MetRow, rows: rowsIn, describe: describeRow }));
+/** @internal */
+export const exitsCommand = Command.make("exits", { json: jsonFlag }, ({ json }) =>
+  lookupReport({
+    row: MetRow,
+    rows: rowsIn,
+    describe: describeRow,
+  })(json),
+).pipe(Command.withDescription("Reports upstream deviations whose exit condition is met"));

@@ -1,8 +1,8 @@
-import { PACKAGE_JSON_FILE, targetsIn } from "@r_masseater/masseater-utils/kestrion";
+import { targetsIn } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
+import { readManifest } from "#/entities/package/index.ts";
 import {
   nestedValues,
   RUN_TASKS,
@@ -73,10 +73,9 @@ const declaredEntries = Effect.fn("declaredEntries")(function* declaredEntries(
   directory: string,
 ) {
   const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
+  const manifest = yield* readManifest(files.join(root, directory));
   return pipe(
-    text,
-    Option.flatMap(decodePackageJson),
+    manifest,
     Option.map(entriesOf),
     Option.getOrElse(() => NO_ENTRIES),
   );

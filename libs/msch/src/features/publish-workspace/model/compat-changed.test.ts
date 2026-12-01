@@ -4,7 +4,7 @@ import { selectedWorkspaces } from "./compat-changed.ts";
 
 const WORKSPACES = ["libs/fu4", "libs/msch", "tools/x"];
 
-it("checks every workspace when msch-changed passes no paths, because every unit changed", () => {
+it("checks every workspace when msch changed passes no paths, because every unit changed", () => {
   expect(selectedWorkspaces(WORKSPACES, [])).toStrictEqual(WORKSPACES);
 });
 

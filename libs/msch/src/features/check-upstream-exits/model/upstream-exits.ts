@@ -16,7 +16,7 @@ const ROOT_FILES = [
   { name: "Cargo.toml", deviationsOf: cargoDeviations },
 ] as const;
 const REASON =
-  "Every deviation from an upstream package is temporary, and the comment says when to go back to the official package so that msch-exits can tell.";
+  "Every deviation from an upstream package is temporary, and the comment says when to go back to the official package so that msch exits can tell.";
 const STRAY =
   "An exit condition belongs at the end of the line of an overrides, patchedDependencies, packageExtensions or [patch] entry. Move it there or delete it.";
 
@@ -38,7 +38,7 @@ const messageFor = (
   const conditions = parseCondition(exitText.value);
   if (Option.isNone(conditions)) {
     return Option.some(
-      `The exit condition \`${exitText.value}\` of ${entry.key} is not one msch-exits can check. Write ${GRAMMAR}.`,
+      `The exit condition \`${exitText.value}\` of ${entry.key} is not one msch exits can check. Write ${GRAMMAR}.`,
     );
   }
   if (entry.section !== "overrides" && pipe(conditions.value, Arr.some(isUnused))) {

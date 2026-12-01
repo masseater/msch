@@ -78,6 +78,7 @@ const rules = {
   ...testRules,
   ...webGuidanceRules,
   "msch-lint/array-from-async": "error",
+  "msch-lint/declared-arguments": "error",
   "msch-lint/ecosystem-readers": "error",
   "msch-lint/explicit-import-path": "error",
   "msch-lint/get-or-insert": "error",
@@ -154,12 +155,8 @@ const overrides = [
   },
   commandsOverride,
   {
-    files: ["**/bin/**"],
-    rules: { "baseline-js/use-baseline": "off" },
-  },
-  {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts", "**/vite.config.ts"],
-    rules: testHonestyRules,
+    rules: { "msch-lint/declared-arguments": "off", ...testHonestyRules },
   },
   {
     files: ["**/vite.config.ts"],

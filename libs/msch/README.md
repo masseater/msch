@@ -16,24 +16,7 @@ The package ships agent skills in `skills/`. Add `permissions: { "@r_masseater/m
 | `msch-repository-config`  | Building the root `vite.config.ts`          |
 | `msch-workspace-settings` | Changing the settings of a single workspace |
 
-The package has these entry points.
-
-| Entry point                            | Contents                                                                  |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `msch` (bin)                           | Runs every check against the repository                                   |
-| `msch-changed` (bin)                   | Runs a command on the workspaces that changed since it passed, in batches |
-| `msch-exits` (bin)                     | Reports upstream deviations whose exit condition is met                   |
-| `msch-judge` (bin)                     | Judges documents against rules that need reading, and reports violations  |
-| `msch-refs` (bin)                      | Reports `github:` and `npm:` reference links whose target is gone         |
-| `msch-upstream` (bin)                  | Reports an upstream of a reimplementation that released since its verdict |
-| `msch-published` (bin)                 | Reports a dependency range that no version on npm satisfies               |
-| `msch-unbumped` (bin)                  | Reports a changed workspace whose version is not above the base           |
-| `msch-publish` (bin)                   | Plans and publishes a workspace to npm and GitHub Releases                |
-| `@r_masseater/msch/config`             | `repositoryConfig`, which builds the root `vite.config.ts`                |
-| `@r_masseater/msch/workspace-settings` | `workspaceSettings`, which loads the settings of a workspace              |
-| `@r_masseater/msch/lint`               | The oxlint preset and rule sets                                           |
-| `@r_masseater/msch/oxlint`             | A JS plugin that reports msch findings as oxlint diagnostics              |
-| `@r_masseater/msch/decision-rules`     | The decision rule plugin that the preset loads                            |
+`msch` is the one command. Without a subcommand it runs every check against the repository, and `msch <subcommand>` runs one of the lookups and release steps that the skills above describe. The modules that a `vite.config.ts` imports are the `exports` of `package.json`.
 
 ## Published to
 

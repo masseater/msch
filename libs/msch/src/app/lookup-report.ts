@@ -1,6 +1,6 @@
-import { Array as Arr, Effect, Order, Schema, Stdio, pipe } from "effect";
+import { Array as Arr, Effect, Order, Schema, pipe } from "effect";
+import type { Stdio } from "effect";
 
-import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { ProblemsFound, writeStdout } from "./output.ts";
@@ -39,27 +39,26 @@ const textOf =
   };
 
 /** @internal */
-export const lookupReport = <Row extends Place, Failure, Requirements>({
-  row,
-  rows,
-  describe,
-}: LookupReport<Row, Failure, Requirements>): Effect.Effect<
-  number,
-  Failure | Schema.SchemaError | ProblemsFound,
-  Requirements | RepositoryFiles | Stdio.Stdio
-> =>
-  Effect.gen(function* report() {
-    const stdio = yield* Stdio.Stdio;
-    const files = yield* RepositoryFiles;
-    const args = yield* stdio.args;
-    const found = yield* rows(files.resolve("."));
-    const text = yield* textOf(row, describe)(
-      Arr.contains(args, JSON_FLAG),
-      Arr.sort(found, byPlace),
-    );
-    yield* writeStdout(text);
-    if (found.length > NONE_FOUND) {
-      return yield* ProblemsFound.make({ count: found.length });
-    }
-    return NONE_FOUND;
-  });
+export const lookupReport =
+  <Row extends Place, Failure, Requirements>({
+    row,
+    rows,
+    describe,
+  }: LookupReport<Row, Failure, Requirements>) =>
+  (
+    json: boolean,
+  ): Effect.Effect<
+    number,
+    Failure | Schema.SchemaError | ProblemsFound,
+    Requirements | RepositoryFiles | Stdio.Stdio
+  > =>
+    Effect.gen(function* report() {
+      const files = yield* RepositoryFiles;
+      const found = yield* rows(files.resolve("."));
+      const text = yield* textOf(row, describe)(json, Arr.sort(found, byPlace));
+      yield* writeStdout(text);
+      if (found.length > NONE_FOUND) {
+        return yield* ProblemsFound.make({ count: found.length });
+      }
+      return NONE_FOUND;
+    });

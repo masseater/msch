@@ -59,7 +59,7 @@ The `wism` section declares the layout of workspaces, crates and skills.
 wism checks the layout and imports of every member workspace, Rust crate and skill.
 The `verify` task depends on every workspace's `verify` and on every root task.
 A task added to `run.tasks` is therefore verified without listing it anywhere.
-The root `check` and `test` tasks run through `msch-changed`.
+The root `check` and `test` tasks run through `msch changed`.
 It passes them only the workspaces whose files, dependencies or installed packages changed since the last pass.
 The `check` task passes `--batch-sources 1000` and runs the command once per batch of at most 1000 source files.
 The peak memory of the type-aware lint then follows the largest batch, not the size of the repository.
@@ -104,7 +104,7 @@ msch names no owner and has no setting for one. It reads these from the reposito
 | The Renovate presets            | The `repository` field of the installed msch and vite-plus-adopt                                                                     |
 
 Packages publish to the public npm registry, and installs go through Takumi Guard (`https://npm.flatt.tech/`).
-`msch-publish` talks to no credential service. It publishes with the `NODE_AUTH_TOKEN` of the job, and tags with `GITHUB_APP_TOKEN` when the job has one.
+`msch publish` talks to no credential service. It publishes with the `NODE_AUTH_TOKEN` of the job, and tags with `GITHUB_APP_TOKEN` when the job has one.
 
 A published package that must work for any owner sets `publish.anyOwner: true` in its `msch` block. The `owner-name` check then reports the owner's name in that package. The full name of the package or of a dependency passes.
 
