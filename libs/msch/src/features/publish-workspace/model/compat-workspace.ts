@@ -56,7 +56,8 @@ const closureOf = (
   return closureOf(known, rest, inner);
 };
 
-const workspacesBeside = Effect.fn("compat.workspaces")(function* workspacesBeside(
+/** @internal */
+export const workspacesBeside = Effect.fn("compat.workspaces")(function* workspacesBeside(
   directory: string,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;

@@ -1,4 +1,5 @@
 export { checkCompat } from "./model/compat.ts";
+export { checkConsumers } from "./model/consumers.ts";
 export { checkChangedCompat } from "./model/compat-changed.ts";
 export { writeCompatPlan } from "./model/compat-plan.ts";
 export { publishToNpm } from "./model/npm.ts";

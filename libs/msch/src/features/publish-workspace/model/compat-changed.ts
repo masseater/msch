@@ -3,6 +3,7 @@ import { dual } from "effect/Function";
 
 import { isChecked } from "./compat-plan.ts";
 import { checkCompat } from "./compat.ts";
+import { checkConsumers } from "./consumers.ts";
 import { graphTasks, workspacesOf } from "./plan.ts";
 
 const LOCAL_ONLY = "the compat jobs of the verify workflow run it for every package in CI";
@@ -39,5 +40,6 @@ export const checkChangedCompat = Effect.fn("publish.compatChanged")(function* c
   const graph = yield* graphTasks;
   const chosen = selectedWorkspaces(workspacesOf(graph), directories);
   const checked = yield* Effect.filter(chosen, isChecked, { concurrency: 1 });
-  return yield* Effect.forEach(checked, checkCompat, { concurrency: 1, discard: true });
+  yield* Effect.forEach(checked, checkCompat, { concurrency: 1, discard: true });
+  return yield* checkConsumers(checked);
 });
