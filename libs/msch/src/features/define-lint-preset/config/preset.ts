@@ -133,10 +133,6 @@ const overrides = [
     rules: { "baseline-js/use-baseline": "off" },
   },
   {
-    files: ["**/masseater-utils/src/**"],
-    rules: { "msch-lint/main-through-node-main": "off" },
-  },
-  {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts", "**/vite.config.ts"],
     rules: {
       "eslint-js/no-restricted-syntax": [

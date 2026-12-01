@@ -3,7 +3,6 @@ import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 import { publishedProjects } from "#/entities/workspace/index.ts";
 import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { JAPANESE } from "#/shared/config/index.ts";
-import { isPublicRegistry, ownerSettings } from "#/shared/lib/owner-settings.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
@@ -18,7 +17,6 @@ const MISSING_MESSAGE =
 
 const problemIn = Effect.fn("problemIn")(function* problemIn(
   root: string,
-  english: boolean,
   { directory }: WorkspaceProject,
 ) {
   const readme = yield* readReadme({
@@ -32,7 +30,6 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
     onSuccess: ({ file, source }) =>
       pipe(
         Option.fromNullishOr(JAPANESE.exec(source)),
-        Option.filter(() => english),
         Option.map((found): Problem => {
           const { line, column } = positionOf(source)(found.index);
           return { file, line, column, rule: RULE, message: MESSAGE };
@@ -45,9 +42,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
 export const checkPublishedReadme = Effect.fn("checkPublishedReadme")(
   function* checkPublishedReadme(root: string) {
     const projects = yield* publishedProjects(root);
-    const { publishRegistry } = yield* ownerSettings(root);
-    const english = isPublicRegistry(publishRegistry);
-    const found = yield* Effect.forEach(projects, (project) => problemIn(root, english, project), {
+    const found = yield* Effect.forEach(projects, (project) => problemIn(root, project), {
       concurrency: READ_CONCURRENCY,
     });
     return Arr.getSomes(found);

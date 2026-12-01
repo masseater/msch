@@ -1,17 +1,18 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
 
-import { ownerSettings } from "#/shared/lib/owner-settings.ts";
-import type { SkillSource } from "#/shared/lib/owner-settings.ts";
+import { installedManifest } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { originOf, repositoryOrigin, slugOf } from "#/shared/lib/repository-origin.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
 const ENTRY_RULE: RuleName = "unlocked-skill";
 const VISIBLE_RULE: RuleName = "skill-source-visible";
 const CONFIG_FILE = "vite.config.ts";
 const RENOVATE_FILE = "renovate.json";
-const PRESET = "github>masseater/ecosystems//libs/vite-plus-adopt/renovate";
+const ADOPTER = "@r_masseater/vite-plus-adopt";
+const SOURCE_SEPARATOR = "/";
 const START = 0;
 const LOCAL_PREFIX = "./";
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/gu;
@@ -72,36 +73,20 @@ const declaredSkills = Effect.fn("declaredSkills")(function* declaredSkills(root
   );
 });
 
-const entryProblems = (
-  required: SkillSource | "marketplace",
-  { file, text, sources }: Declared,
-): readonly Problem[] => {
-  if (required === "marketplace") {
-    return [];
-  }
+const ownerOfSource = (source: string): string =>
+  pipe(Str.split(SOURCE_SEPARATOR)(source), Arr.headNonEmpty);
+
+const entryProblems = (owner: string, { file, text, sources }: Declared): readonly Problem[] => {
   const at = problemAt(ENTRY_RULE, file, text);
-  const { repository: source, root } = required;
   return pipe(
-    Rec.get(sources, source),
-    Option.match({
-      onNone: () => [
-        at(
-          "skills",
-          `does not install ${source}. Add "${source}": { commit, root: "${root}", skills: "all" } to skills.`,
-        ),
-      ],
-      onSome: (found) =>
-        pipe(
-          Option.liftPredicate(found, ({ skills }) => skills !== "all"),
-          Option.map(() =>
-            at(
-              `"${source}"`,
-              `picks skills from ${source} by name. Write skills: "all", so every repository gets each new skill with the next digest update.`,
-            ),
-          ),
-          Option.toArray,
-        ),
-    }),
+    Rec.toEntries(sources),
+    Arr.filter(([source, { skills }]) => ownerOfSource(source) === owner && skills !== "all"),
+    Arr.map(([source]) =>
+      at(
+        `"${source}"`,
+        `picks skills from ${source} by name. ${owner} owns both repositories, so write skills: "all" and every repository gets each new skill with the next digest update.`,
+      ),
+    ),
   );
 };
 
@@ -128,11 +113,31 @@ const visibleProblems = ({ file, text, sources }: Declared): readonly Problem[] 
     ),
   );
 
-const presetProblems = Effect.fn("presetProblems")(function* presetProblems(root: string) {
+const RepositoryField = Schema.Struct({ url: Schema.String, directory: Schema.String });
+const decodeRepository = Schema.decodeUnknownOption(RepositoryField);
+
+const adopterPreset = Effect.fn("adopterPreset")(function* adopterPreset() {
+  const manifest = yield* installedManifest(ADOPTER, import.meta.url);
+  return pipe(
+    manifest,
+    Option.flatMap(({ repository }) => decodeRepository(repository)),
+    Option.flatMap(({ url, directory }) =>
+      pipe(
+        originOf(url),
+        Option.map((origin) => `github>${slugOf(origin)}//${directory}/renovate`),
+      ),
+    ),
+  );
+});
+
+const presetProblems = Effect.fn("presetProblems")(function* presetProblems(
+  root: string,
+  preset: string,
+) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, RENOVATE_FILE);
   const text = yield* files.readFile(file);
-  const extended = pipe(text, Option.exists(Str.includes(`"${PRESET}"`)));
+  const extended = pipe(text, Option.exists(Str.includes(`"${preset}"`)));
   if (extended) {
     return [];
   }
@@ -143,7 +148,7 @@ const presetProblems = Effect.fn("presetProblems")(function* presetProblems(root
       Option.getOrElse(text, () => ""),
     )(
       "extends",
-      `does not extend ${PRESET}, so Renovate never updates the commits in the skills section of ${CONFIG_FILE}.`,
+      `does not extend ${preset}, so Renovate never updates the commits in the skills section of ${CONFIG_FILE}.`,
     ),
   ];
 });
@@ -156,7 +161,17 @@ export const checkSkillEntry = Effect.fn("checkSkillEntry")(function* checkSkill
   if (Option.isNone(declared)) {
     return [];
   }
-  const preset = yield* presetProblems(root);
-  const { skills } = yield* ownerSettings(root);
-  return [...entryProblems(skills, declared.value), ...visibleProblems(declared.value), ...preset];
+  const preset = yield* adopterPreset();
+  const unextended = yield* Effect.forEach(
+    Option.toArray(preset),
+    (found) => presetProblems(root, found),
+    { concurrency: 1 },
+  );
+  const origin = yield* repositoryOrigin(root);
+  const entries = pipe(
+    origin,
+    Option.map(({ owner }) => entryProblems(owner, declared.value)),
+    Option.getOrElse((): readonly Problem[] => []),
+  );
+  return [...entries, ...visibleProblems(declared.value), ...Arr.flatten(unextended)];
 });

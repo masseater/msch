@@ -2,7 +2,9 @@ import { Config, Effect, Option } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { HttpClientError } from "effect/http";
 
-const USER_AGENT = "msch (https://github.com/masseater/ecosystems/tree/main/libs/msch)";
+import { SELF_HOMEPAGE } from "#/shared/config/index.ts";
+
+const USER_AGENT = `msch (${SELF_HOMEPAGE})`;
 
 /** @internal */
 export const JSON_ACCEPT = "application/json";

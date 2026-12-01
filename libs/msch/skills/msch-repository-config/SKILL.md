@@ -13,12 +13,14 @@ sources:
   - src/app/repository-text.ts
   - src/features/define-lint-preset/index.ts
   - src/features/build-workspace-settings/index.ts
-  - src/shared/lib/owner-settings.ts
+  - src/shared/lib/repository-origin.ts
+  - src/shared/lib/index-skill.ts
+  - src/features/check-owner-names/**
 ---
 
 # msch-repository-config
 
-The root `vite.config.ts` builds the whole configuration with `repositoryConfig` from `@r_masseater/msch/config`. It passes only what belongs to the repository. Everything shared by masseater's repositories comes from msch.
+The root `vite.config.ts` builds the whole configuration with `repositoryConfig` from `@r_masseater/msch/config`. It passes only what belongs to the repository. Everything shared by the owner's repositories comes from msch.
 
 ## Setup
 
@@ -78,37 +80,22 @@ They also apply `decisionTestRules` to `*.test.ts`.
 | `textlint`  | `ignores`, `kanji` words allowed past the kanji run limit, `technicalWriting` and `rules` settings, `filters` and `sources`                                                               |
 | `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                                           |
 
-## Owner settings
+## What msch reads from the repository
 
-msch checks whose packages a repository publishes and where its packages and agent tools come from. The root `msch` block names them. A key that is left out keeps masseater's value.
-Changing a key moves the checks to the new place and keeps them as strict.
+msch names no owner and has no setting for one. It reads these from the repository it runs in.
 
-| Key                  | Holds                                                                                                                                                                                                         | Left out                                   |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `packages.scope`     | The scope every published package uses. Dependencies in it, or in the scope of any workspace, are looked up in `packages.registry`                                                                            | `@r_masseater`                             |
-| `packages.registry`  | The registry that `msch-publish` publishes to and that msch reads own-scope versions from. Other registries than the public npm one get no provenance or public access, and their READMEs need not be English | `https://registry.npmjs.org/`              |
-| `installs.registry`  | The registry `pnpm-workspace.yaml` must install from. pnpm's default is the public npm registry, so no `registry` line is needed for it                                                                       | `https://npm.flatt.tech/` (Takumi Guard)   |
-| `agents.marketplace` | `{ name, repository, plugins }`: the Claude Code marketplace `.claude/settings.json` must know and the plugins it must enable                                                                                 | masseater-dev from masseater/masseater.dev |
-| `agents.skills`      | `{ repository, root }`: the skill repository the `skills` section must install with `skills: "all"`, or `"marketplace"` when the skills ship as marketplace plugins                                           | masseater/skills                           |
-| `broker`             | `{ url, audience }`: the credential broker that takes the GitHub Actions OIDC token, or `false` to use the tokens already in the environment                                                                  | credentials.masseater.dev                  |
+| Fact                            | Read from                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The owner                       | `git remote get-url origin`. A source of the `skills` section that the same owner holds must install with `skills: "all"`            |
+| The scope of published packages | The scope most published packages of the repository use. A published package outside it is reported                                  |
+| The repository's own plugins    | `.claude-plugin/marketplace.json`. When `.claude/settings.json` knows that marketplace from this repository, it enables every plugin |
+| The index skill                 | The installed skill whose frontmatter has `metadata.role: index`. Only that skill may name other skills                              |
+| The Renovate presets            | The `repository` field of the installed msch and vite-plus-adopt                                                                     |
 
-This is the block of a repository that publishes privately to GitHub Packages and installs from the default registry.
+Packages publish to the public npm registry, and installs go through Takumi Guard (`https://npm.flatt.tech/`).
+`msch-publish` talks to no credential service. It publishes with the `NODE_AUTH_TOKEN` of the job, and tags with `GITHUB_APP_TOKEN` when the job has one.
 
-```ts
-msch: {
-  packages: { scope: "@example-org", registry: "https://npm.pkg.github.com" },
-  installs: { registry: "https://registry.npmjs.org" },
-  agents: {
-    marketplace: { name: "example-tools", repository: "example-org/agent-tools", plugins: ["helper"] },
-    skills: "marketplace",
-  },
-  broker: false,
-},
-```
-
-Its publish job sets `registry-url: https://npm.pkg.github.com` in `actions/setup-node`.
-The job grants `packages: write` and passes `NODE_AUTH_TOKEN`.
-msch reads own-scope versions with `NODE_AUTH_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN`.
+A published package that must work for any owner sets `publish.anyOwner: true` in its `msch` block. The `owner-name` check then reports the owner's name in that package. The full name of the package or of a dependency passes.
 
 ## Rule sets
 

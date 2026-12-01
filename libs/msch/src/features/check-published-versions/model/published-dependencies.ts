@@ -90,13 +90,13 @@ const versionsIn = (response: HttpClientResponse.HttpClientResponse): Versions =
   return Effect.succeedNone;
 };
 
-const publishedVersions =
-  (routes: PackageRoutes) =>
-  (name: string): Effect.Effect<Option.Option<readonly string[]>, never, HttpClient.HttpClient> =>
-    abbreviatedPackument(routes)(name).pipe(
-      Effect.flatMap(versionsIn),
-      Effect.orElseSucceed(() => Option.none<readonly string[]>()),
-    );
+const publishedVersions = (
+  name: string,
+): Effect.Effect<Option.Option<readonly string[]>, never, HttpClient.HttpClient> =>
+  abbreviatedPackument(name).pipe(
+    Effect.flatMap(versionsIn),
+    Effect.orElseSucceed(() => Option.none<readonly string[]>()),
+  );
 
 const catalogRanges = (
   settings: Option.Option<Readonly<Record<string, unknown>>>,
@@ -194,7 +194,6 @@ const wantedBy =
     );
 
 const lookupsOf = (
-  routes: PackageRoutes,
   wanted: readonly Wanted[],
 ): Effect.Effect<
   HashMap.HashMap<string, Option.Option<readonly string[]>>,
@@ -208,7 +207,7 @@ const lookupsOf = (
     (names) =>
       Effect.forEach(
         names,
-        (name) => Effect.map(publishedVersions(routes)(name), (found) => [name, found] as const),
+        (name) => Effect.map(publishedVersions(name), (found) => [name, found] as const),
         { concurrency: LOOKUP_CONCURRENCY },
       ),
     Effect.map(HashMap.fromIterable),
@@ -252,10 +251,7 @@ const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
   const settings = yield* workspaceManifest(root);
   const catalog = catalogRanges(pipe(settings, Option.map(fieldsOf)));
   const routes = yield* packageRoutes(root);
-  return {
-    routes,
-    wanted: pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog, routes }))),
-  };
+  return pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog, routes })));
 });
 
 /** @internal */
@@ -263,10 +259,10 @@ export const missingVersions = Effect.fn("missingVersions")(function* missingVer
   root: string,
 ) {
   const tip = yield* baseName;
-  const { routes, wanted } = yield* wantedIn(root);
+  const wanted = yield* wantedIn(root);
   const due = yield* Effect.filter(wanted, ({ sibling }) => overdue({ root, tip, sibling }), {
     concurrency: READ_CONCURRENCY,
   });
-  const known = yield* lookupsOf(routes, due);
+  const known = yield* lookupsOf(due);
   return pipe(due, Arr.flatMap(missingIn(known)));
 });

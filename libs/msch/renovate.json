@@ -2,10 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "rangeStrategy": "pin",
   "prHourlyLimit": 0,
-  "gitIgnoredAuthors": [
-    "41898282+github-actions[bot]@users.noreply.github.com",
-    "342306539+masseater-manager[bot]@users.noreply.github.com"
-  ],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
       "description": "peerDependencies は利用側との互換の範囲を宣言するもので、版を選ばない。範囲のまま広げる。",
@@ -18,7 +15,7 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 の #1703 で masseater.dev の main が赤になった）。msch の dependencies と peerDependencies にある @r_masseater のパッケージもこの組に並べ、msch に足したらここにも足す。bump だけを自動マージしない。bump と移行を同じ PR で出す。",
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べ、msch に足したらここにも足す。bump だけを自動マージしない。bump と移行を同じ PR で出す。",
       "matchPackageNames": [
         "@r_masseater/msch",
         "@r_masseater/fu4",
@@ -33,11 +30,6 @@
       ],
       "groupName": "msch",
       "automerge": false
-    },
-    {
-      "description": "持ち主自身が公開するパッケージは待たせない。公開した版を、公開した直後に取り込む。",
-      "matchPackageNames": ["@r_masseater/**"],
-      "minimumReleaseAge": null
     },
     {
       "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",

@@ -5,7 +5,7 @@ import { describe, expect } from "vite-plus/test";
 import { commitOf } from "./provenance.ts";
 
 const COMMIT = "96fe341bd3d6424ab030d29e0df8ea94ff8d0e31";
-const THIS_REPOSITORY = "masseater/ecosystems";
+const THIS_REPOSITORY = "example-org/tools";
 
 const Json = Schema.fromJsonString(Schema.Unknown);
 
@@ -36,7 +36,7 @@ const readsOwnCommit = Effect.gen(function* readsOwnCommit() {
 });
 
 const ignoresOtherRepository = Effect.gen(function* ignoresOtherRepository() {
-  const found = yield* commitBuiltIn("masseater/masseater.dev");
+  const found = yield* commitBuiltIn("example-org/site");
   expect(found).toStrictEqual(Option.none());
 });
 

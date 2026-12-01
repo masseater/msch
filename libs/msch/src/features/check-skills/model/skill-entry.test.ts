@@ -1,40 +1,28 @@
 import { layer } from "@effect/vitest";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
+import {
+  FixtureFiles,
+  fixtureLayer,
+  gitRepositoryWith,
+} from "#/shared/lib/repository.test.support.ts";
 
 import { checkSkillEntry } from "./skill-entry.ts";
 
 const CONFIG = "vite.config.ts";
 const RENOVATE = "renovate.json";
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
-const EXTENDS = '{ "extends": ["github>masseater/ecosystems//libs/vite-plus-adopt/renovate"] }\n';
+const ORIGIN = "https://github.com/example-org/app.git";
+const PRESET = /github>[\w.-]+\/[\w.-]+\/\/[\w./-]+\/renovate/u;
 
 const configWith = (sources: readonly string[]): string =>
   pipe(["export default {", "  skills: {", ...sources, "  },", "};", ""], Arr.join("\n"));
 
-const configWithOwner = (owner: string, sources: readonly string[]): string =>
-  pipe(
-    [
-      "export default {",
-      `  msch: { agents: { skills: ${owner} } },`,
-      "  skills: {",
-      ...sources,
-      "  },",
-      "};",
-      "",
-    ],
-    Arr.join("\n"),
-  );
-
-const OWN_SOURCE = '{ repository: "example-org/skills", root: "skills" }';
-const OWN_ALL = `    "example-org/skills": { commit: "${COMMIT}", skills: "all" },`;
-
-const ALL = `    "masseater/skills": { commit: "${COMMIT}", skills: "all" },`;
-const NAMED = `    "masseater/skills": { commit: "${COMMIT}", skills: ["vite-plus"] },`;
+const ALL = `    "example-org/skills": { commit: "${COMMIT}", skills: "all" },`;
+const NAMED = `    "example-org/skills": { commit: "${COMMIT}", skills: ["vite-plus"] },`;
 const OTHER = `    "example/skills": { commit: "${COMMIT}", skills: ["effect-ts"] },`;
 const LOCAL = `    "./docs/skills": { skills: "all" },`;
 const HIDDEN = `    "example/skills": { skills: ["effect-ts"], commit: "${COMMIT}" },`;
@@ -43,7 +31,9 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
   const repositoryFiles = yield* RepositoryFiles;
+  const fixtures = yield* FixtureFiles;
   const root = yield* gitRepositoryWith(files);
+  yield* fixtures.setOrigin(root, ORIGIN);
   const problems = yield* checkSkillEntry(root);
   return pipe(
     sortProblems(problems),
@@ -54,26 +44,32 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-const flagsNamedOrMissingEcosystemSkills = Effect.gen(
-  function* flagsNamedOrMissingEcosystemSkills() {
-    const named = yield* findingsFor({ [CONFIG]: configWith([NAMED]), [RENOVATE]: EXTENDS });
-    const missing = yield* findingsFor({ [CONFIG]: configWith([OTHER]), [RENOVATE]: EXTENDS });
-    expect([named, missing]).toStrictEqual([
-      [
-        expect.stringMatching(
-          /^vite\.config\.ts:3 unlocked-skill picks skills from masseater\/skills by name/u,
-        ),
-      ],
-      [
-        expect.stringMatching(
-          /^vite\.config\.ts:2 unlocked-skill does not install masseater\/skills/u,
-        ),
-      ],
-    ]);
-  },
-);
+const extendsPreset = Effect.gen(function* extendsPreset() {
+  const [missing] = yield* findingsFor({ [CONFIG]: configWith([ALL]), [RENOVATE]: "{}\n" });
+  const preset = pipe(
+    Option.fromNullishOr(PRESET.exec(missing ?? "")),
+    Option.map(([found]) => found),
+    Option.getOrElse(() => ""),
+  );
+  return `{ "extends": ["${preset}"] }\n`;
+});
+
+const flagsOwnSkillsPickedByName = Effect.gen(function* flagsOwnSkillsPickedByName() {
+  const EXTENDS = yield* extendsPreset;
+  const named = yield* findingsFor({ [CONFIG]: configWith([NAMED]), [RENOVATE]: EXTENDS });
+  const others = yield* findingsFor({ [CONFIG]: configWith([OTHER]), [RENOVATE]: EXTENDS });
+  expect([named, others]).toStrictEqual([
+    [
+      expect.stringMatching(
+        /^vite\.config\.ts:3 unlocked-skill picks skills from example-org\/skills by name/u,
+      ),
+    ],
+    [],
+  ]);
+});
 
 const flagsSourcesRenovateCannotRead = Effect.gen(function* flagsSourcesRenovateCannotRead() {
+  const EXTENDS = yield* extendsPreset;
   const hidden = yield* findingsFor({ [CONFIG]: configWith([ALL, HIDDEN]), [RENOVATE]: EXTENDS });
   const noPreset = yield* findingsFor({ [CONFIG]: configWith([ALL]), [RENOVATE]: "{}\n" });
   expect([hidden, noPreset]).toStrictEqual([
@@ -84,6 +80,7 @@ const flagsSourcesRenovateCannotRead = Effect.gen(function* flagsSourcesRenovate
 
 const passesACompleteSectionAndNoSection = Effect.gen(
   function* passesACompleteSectionAndNoSection() {
+    const EXTENDS = yield* extendsPreset;
     const complete = yield* findingsFor({
       [CONFIG]: configWith([ALL, OTHER, LOCAL]),
       [RENOVATE]: EXTENDS,
@@ -94,34 +91,10 @@ const passesACompleteSectionAndNoSection = Effect.gen(
   },
 );
 
-const followsTheConfiguredSkillSource = Effect.gen(function* followsTheConfiguredSkillSource() {
-  const own = yield* findingsFor({
-    [CONFIG]: configWithOwner(OWN_SOURCE, [OWN_ALL, OTHER]),
-    [RENOVATE]: EXTENDS,
-  });
-  const missing = yield* findingsFor({
-    [CONFIG]: configWithOwner(OWN_SOURCE, [ALL]),
-    [RENOVATE]: EXTENDS,
-  });
-  const marketplace = yield* findingsFor({
-    [CONFIG]: configWithOwner('"marketplace"', [OTHER]),
-    [RENOVATE]: EXTENDS,
-  });
-  expect([own, missing, marketplace]).toStrictEqual([
-    [],
-    [
-      expect.stringMatching(
-        /^vite\.config\.ts:\d+ unlocked-skill does not install example-org\/skills. Add "example-org\/skills": \{ commit, root: "skills"/u,
-      ),
-    ],
-    [],
-  ]);
-});
-
 layer(fixtureLayer)("the skills section in vite.config.ts", (it) => {
   it.effect(
-    "flags masseater/skills picked by name or not installed",
-    () => flagsNamedOrMissingEcosystemSkills,
+    "flags skills picked by name from a repository of the same owner",
+    () => flagsOwnSkillsPickedByName,
   );
   it.effect(
     "flags sources the Renovate preset cannot read and a missing preset",
@@ -130,9 +103,5 @@ layer(fixtureLayer)("the skills section in vite.config.ts", (it) => {
   it.effect(
     "passes a complete section and a repository without one",
     () => passesACompleteSectionAndNoSection,
-  );
-  it.effect(
-    "takes the required source from msch.agents.skills in the root vite.config.ts",
-    () => followsTheConfiguredSkillSource,
   );
 });

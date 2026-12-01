@@ -12,7 +12,7 @@ import {
   pipe,
 } from "effect";
 
-import { isPublicRegistry, ownerSettings } from "#/shared/lib/owner-settings.ts";
+import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
 
 import { goesToNpm } from "./manifest.ts";
 
@@ -20,25 +20,12 @@ const WORKSPACE_PROTOCOL = "workspace:";
 const READ_CONCURRENCY = 8;
 const WAIT_INTERVAL = "30 seconds";
 const WAIT_ATTEMPTS = 120;
-const REPOSITORY_ROOT = ".";
-const PUBLIC_FLAGS = ["--provenance", "--access", "public"] as const;
 
 /** @internal */
-export const publishRegistry = Effect.map(
-  ownerSettings(REPOSITORY_ROOT),
-  ({ publishRegistry: registry }) => registry,
-);
+export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 
 /** @internal */
-export const registryFlags = (registry: string): readonly string[] => ["--registry", registry];
-
-/** @internal */
-export const publishFlags = (registry: string): readonly string[] => {
-  if (isPublicRegistry(registry)) {
-    return [...PUBLIC_FLAGS, ...registryFlags(registry)];
-  }
-  return registryFlags(registry);
-};
+export const PUBLISH_FLAGS = ["--provenance", "--access", "public", ...REGISTRY_FLAGS] as const;
 
 /** @internal */
 export interface Published {
@@ -53,10 +40,9 @@ export const onNpm = Effect.fn("publish.onNpm")(function* onNpm({
   name,
   version,
 }: Published) {
-  const registry = yield* publishRegistry;
   return yield* succeeds({
     command: "npm",
-    args: ["view", `${name}@${version}`, "version", ...registryFlags(registry)],
+    args: ["view", `${name}@${version}`, "version", ...REGISTRY_FLAGS],
     cwd: directory,
   });
 });

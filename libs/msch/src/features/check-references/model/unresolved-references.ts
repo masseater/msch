@@ -2,7 +2,6 @@ import { describeReference, linksIn, referenceOf } from "@r_masseater/y8";
 import type { LinkAt, Reference } from "@r_masseater/y8";
 import { Array as Arr, Effect, HashMap, Option, pipe } from "effect";
 
-import { PackageRoutesOf, packageRoutes } from "#/shared/lib/package-routes.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { markdownTexts } from "./markdown-texts.ts";
@@ -84,7 +83,6 @@ export const unresolvedReferences = Effect.fn("unresolvedReferences")(
       ),
       Arr.map(({ reference }) => reference),
     );
-    const routes = yield* packageRoutes(root);
     const resolved = yield* Effect.forEach(
       distinct,
       (reference) =>
@@ -93,7 +91,7 @@ export const unresolvedReferences = Effect.fn("unresolvedReferences")(
           (outcome) => [describeReference(reference), outcome] as const,
         ),
       { concurrency: LOOKUP_CONCURRENCY },
-    ).pipe(Effect.provideService(PackageRoutesOf, routes));
+    );
     const outcomes = HashMap.fromIterable(resolved);
     return pipe(occurrences, Arr.flatMap(unresolvedOf(outcomes)));
   },

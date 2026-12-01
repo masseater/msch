@@ -13,6 +13,7 @@ export class FixtureFiles extends Context.Service<
     readonly symlink: (target: string, link: string) => Effect.Effect<void>;
     readonly commitAll: (root: string) => Effect.Effect<void>;
     readonly commit: (root: string) => Effect.Effect<void>;
+    readonly setOrigin: (root: string, url: string) => Effect.Effect<void>;
   }
 >()("@r_masseater/msch/shared/lib/repository.test.support/FixtureFiles") {}
 
@@ -40,6 +41,10 @@ const fixtureFiles = Layer.effect(
       symlink: (target, link) =>
         makeParent(link).pipe(Effect.andThen(fs.symlink(target, link)), Effect.orDie),
       commitAll: (root) => git(root, ["init", "-q"]).pipe(Effect.andThen(git(root, ["add", "-A"]))),
+      setOrigin: (root, url) =>
+        git(root, ["init", "-q"]).pipe(
+          Effect.andThen(git(root, ["config", "remote.origin.url", url])),
+        ),
       commit: (root) =>
         git(root, [
           "-c",

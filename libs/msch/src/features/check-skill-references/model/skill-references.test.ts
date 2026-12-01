@@ -13,6 +13,12 @@ const skillFile = (frontmatter: readonly string[], body: readonly string[]): str
 const skill = (name: string, body: readonly string[] = []): string =>
   skillFile([`name: ${name}`, "description: Use it."], [`# ${name}`, ...body]);
 
+const hub = (name: string, body: readonly string[]): string =>
+  skillFile(
+    [`name: ${name}`, "description: Use it.", "metadata:", "  role: index"],
+    [`# ${name}`, ...body],
+  );
+
 const owner = (name: string, body: readonly string[]): string =>
   skillFile(
     [`name: ${name}`, "description: Do it.", "disable-model-invocation: true"],
@@ -24,7 +30,7 @@ const BASE: Readonly<Record<string, string>> = {
   "package.json": '{ "name": "example", "private": true }\n',
   "plugins/sample/package.json": '{ "name": "sample", "private": true }\n',
   "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample" }\n',
-  "plugins/sample/skills/masseater-style/SKILL.md": skill("masseater-style", [
+  "plugins/sample/skills/house-style/SKILL.md": hub("house-style", [
     "Load `alpha-check` and `beta-check`.",
   ]),
   "plugins/sample/skills/alpha-check/SKILL.md": skill("alpha-check", ["Checks alpha."]),
@@ -64,11 +70,9 @@ const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAno
 
 const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMissingSkill() {
   const found = yield* findingsFor({
-    "plugins/sample/skills/masseater-style/SKILL.md": skill("masseater-style", [
-      "Load `gone-check`.",
-    ]),
+    "plugins/sample/skills/house-style/SKILL.md": hub("house-style", ["Load `gone-check`."]),
   });
-  expect(found).toStrictEqual(["plugins/sample/skills/masseater-style/SKILL.md"]);
+  expect(found).toStrictEqual(["plugins/sample/skills/house-style/SKILL.md"]);
 });
 
 const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {

@@ -16,7 +16,6 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import marketplace from "#/shared/config/masseater-marketplace.json" with { type: "json" };
 import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
 
 const PASSED = 0;
@@ -37,20 +36,9 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
     },
     include: ["src"],
   });
-  const settings = yield* encodeJson({
-    extraKnownMarketplaces: {
-      [marketplace.name]: { source: { source: "github", repo: "masseater/masseater.dev" } },
-    },
-    enabledPlugins: pipe(
-      marketplace.plugins,
-      Arr.map(({ name }): readonly [string, boolean] => [`${name}@${marketplace.name}`, true]),
-      Rec.fromEntries,
-    ),
-  });
   return {
     "package.json": manifest,
     "tsconfig.json": tsconfig,
-    ".claude/settings.json": settings,
   };
 }).pipe(Effect.orDie);
 
@@ -175,17 +163,6 @@ const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   expect(measured).toStrictEqual([true, true, true]);
 });
 
-const WAKE_OUTCOME = /nothing to tell|Asked/u;
-
-const wakesNothingWhenAskedForHelp = Effect.gen(function* wakesNothingWhenAskedForHelp() {
-  const root = yield* repositoryWith(CLEAN_SOURCE);
-  const help = yield* binIn(root, "msch-wake", ["--help"]);
-  const unknown = yield* binIn(root, "msch-wake", ["--compat-unknown-flag"]);
-  expect([help.status, unknown.status]).toStrictEqual([PASSED, FAILED]);
-  expect(help.stdout).toContain("msch-wake [flags]");
-  expect(pipe([help.stdout, unknown.stdout], Arr.join(""))).not.toMatch(WAKE_OUTCOME);
-});
-
 const CLI_TIMEOUT = 120_000;
 
 layer(nodeServicesLayer)("msch CLI", (it) => {
@@ -199,14 +176,6 @@ layer(nodeServicesLayer)("msch CLI", (it) => {
   it.effect(
     "traces the memory of itself and the compiler per project",
     () => tracesMemoryPerProject,
-    CLI_TIMEOUT,
-  );
-});
-
-layer(nodeServicesLayer)("msch-wake CLI", (it) => {
-  it.effect(
-    "prints the help and tells the broker nothing for --help or a flag it does not know",
-    () => wakesNothingWhenAskedForHelp,
     CLI_TIMEOUT,
   );
 });

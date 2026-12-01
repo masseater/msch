@@ -3,10 +3,7 @@ import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion
 import { Array as Arr, Config, Effect, Option, Schema, pipe } from "effect";
 import semver from "semver";
 
-import { isPublicRegistry } from "#/shared/lib/owner-settings.ts";
-
-import { brokerCredential } from "./broker.ts";
-import { publishRegistry, registryFlags } from "./dependencies.ts";
+import { REGISTRY_FLAGS } from "./dependencies.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
@@ -36,7 +33,7 @@ export const tagged = Effect.fn("publish.tagged")(function* tagged(tag: string) 
   });
 });
 
-const tokenEnv = brokerCredential({ kind: "github", field: "githubToken" }).pipe(
+const tokenEnv = Config.option(Config.String("GITHUB_APP_TOKEN")).pipe(
   Effect.map(
     Option.match({
       onNone: (): Readonly<Record<string, string>> => ({}),
@@ -76,13 +73,12 @@ const publishedVersions = Effect.fn("publish.publishedVersions")(function* publi
   directory,
   manifest,
 }: Workspace) {
-  const registry = yield* publishRegistry;
-  if (!goesToNpm(manifest) || !isPublicRegistry(registry)) {
+  if (!goesToNpm(manifest)) {
     return [];
   }
   const text = yield* outputOf({
     command: "npm",
-    args: ["view", manifest.name, "versions", "--json", ...registryFlags(registry)],
+    args: ["view", manifest.name, "versions", "--json", ...REGISTRY_FLAGS],
     cwd: directory,
   }).pipe(Effect.orElseSucceed(() => "[]"));
   const versions = yield* Schema.decodeEffect(Versions)(text).pipe(

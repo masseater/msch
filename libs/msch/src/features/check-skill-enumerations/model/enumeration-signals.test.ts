@@ -12,7 +12,7 @@ const ENTITIES = [
   "delta-check",
   "epsilon-check",
   "cogload",
-  "masseater-skills",
+  "house-skills",
 ];
 const FIVE = 5;
 const TWO = 2;

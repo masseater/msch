@@ -1,7 +1,7 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.94.0",
-  "description": "masseater's check policy: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
+  "version": "0.95.0",
+  "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
     "oxlint",
@@ -27,8 +27,7 @@
     "msch-published": "./bin/msch-published.ts",
     "msch-refs": "./bin/msch-refs.ts",
     "msch-unbumped": "./bin/msch-unbumped.ts",
-    "msch-upstream": "./bin/msch-upstream.ts",
-    "msch-wake": "./bin/msch-wake.ts"
+    "msch-upstream": "./bin/msch-upstream.ts"
   },
   "files": [
     "dist",
@@ -70,8 +69,7 @@
       "msch-published": "./dist/published.mjs",
       "msch-refs": "./dist/refs.mjs",
       "msch-unbumped": "./dist/unbumped.mjs",
-      "msch-upstream": "./dist/upstream.mjs",
-      "msch-wake": "./dist/wake.mjs"
+      "msch-upstream": "./dist/upstream.mjs"
     },
     "exports": {
       "./cli": "./dist/cli.mjs",

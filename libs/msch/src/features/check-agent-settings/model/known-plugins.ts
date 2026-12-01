@@ -1,13 +1,13 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
-import { ownerSettings } from "#/shared/lib/owner-settings.ts";
-import type { AgentMarketplace } from "#/shared/lib/owner-settings.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { repositoryOrigin, slugOf } from "#/shared/lib/repository-origin.ts";
 
 const RULE: RuleName = "known-plugins";
 const SETTINGS_FILE = ".claude/settings.json";
+const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
 const GITHUB = "github";
 
 const Source = Schema.Struct({ source: Schema.String, repo: Schema.optionalKey(Schema.String) });
@@ -20,20 +20,22 @@ const SettingsSchema = Schema.Struct({
 });
 const decodeSettings = Schema.decodeUnknownOption(Schema.fromJsonString(SettingsSchema));
 
+const MarketplaceSchema = Schema.Struct({
+  name: Schema.String,
+  plugins: Schema.Array(Schema.Struct({ name: Schema.String })),
+});
+const decodeMarketplace = Schema.decodeUnknownOption(Schema.fromJsonString(MarketplaceSchema));
+
 type Settings = typeof SettingsSchema.Type;
+type OwnMarketplace = typeof MarketplaceSchema.Type;
 
 const problem = problemInFile(RULE);
 
-const fromGithub =
-  (repository: string) =>
-  ({ source }: typeof KnownMarketplace.Type): boolean =>
-    source.source === GITHUB && source.repo === repository;
-
-const marketplaceKnown = (marketplace: AgentMarketplace, settings: Settings): boolean =>
+const knownFrom = (repository: string, marketplace: OwnMarketplace, settings: Settings): boolean =>
   pipe(
     Option.fromUndefinedOr(settings.extraKnownMarketplaces),
     Option.flatMap(Rec.get(marketplace.name)),
-    Option.exists(fromGithub(marketplace.repository)),
+    Option.exists(({ source }) => source.source === GITHUB && source.repo === repository),
   );
 
 const pluginEnabled =
@@ -45,34 +47,21 @@ const pluginEnabled =
       Option.getOrElse(() => false),
     );
 
-const marketplaceProblems = (
-  marketplace: AgentMarketplace,
-  file: string,
-  settings: Settings,
-): readonly Problem[] => {
-  if (marketplaceKnown(marketplace, settings)) {
-    return [];
-  }
-  return [
-    problem(
-      file,
-      `Agents miss the owner's own tools when the ${marketplace.name} marketplace is not known. Add "extraKnownMarketplaces": { "${marketplace.name}": { "source": { "source": "${GITHUB}", "repo": "${marketplace.repository}" } } }.`,
-    ),
-  ];
-};
-
 const pluginProblems = (
-  marketplace: AgentMarketplace,
+  marketplace: OwnMarketplace,
   file: string,
   settings: Settings,
 ): readonly Problem[] => {
   const enabled = pluginEnabled(settings);
   return pipe(
     marketplace.plugins,
-    Arr.map((name) => `${name}@${marketplace.name}`),
+    Arr.map(({ name }) => `${name}@${marketplace.name}`),
     Arr.filter((plugin) => !enabled(plugin)),
     Arr.map((plugin) =>
-      problem(file, `Enable "${plugin}" in "enabledPlugins" so every session gets it.`),
+      problem(
+        file,
+        `The settings know this repository's own ${marketplace.name} marketplace but leave "${plugin}" off. Enable it in "enabledPlugins" so every session here gets it.`,
+      ),
     ),
   );
 };
@@ -82,7 +71,8 @@ export const checkKnownPlugins = Effect.fn("checkKnownPlugins")(function* checkK
   root: string,
 ) {
   const files = yield* RepositoryFiles;
-  const { marketplace } = yield* ownerSettings(root);
+  const origin = yield* repositoryOrigin(root);
+  const manifest = yield* files.readFile(files.join(root, MARKETPLACE_FILE));
   const file = files.join(root, SETTINGS_FILE);
   const text = yield* files.readFile(file);
   const settings = pipe(
@@ -90,8 +80,15 @@ export const checkKnownPlugins = Effect.fn("checkKnownPlugins")(function* checkK
     Option.flatMap(decodeSettings),
     Option.getOrElse((): Settings => ({})),
   );
-  return [
-    ...marketplaceProblems(marketplace, file, settings),
-    ...pluginProblems(marketplace, file, settings),
-  ];
+  const marketplace = pipe(manifest, Option.flatMap(decodeMarketplace));
+  return pipe(
+    Option.all({ origin, marketplace }),
+    Option.filter(({ origin: found, marketplace: listed }) =>
+      knownFrom(slugOf(found), listed, settings),
+    ),
+    Option.match({
+      onNone: (): readonly Problem[] => [],
+      onSome: ({ marketplace: listed }) => pluginProblems(listed, file, settings),
+    }),
+  );
 });

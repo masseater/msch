@@ -197,13 +197,20 @@ const packedIn = Effect.fn("packedIn")(function* packedIn(root: string, configNa
   );
 });
 
-const packedPairs = Effect.fn("packedPairs")(function* packedPairs(root: string) {
+/** @internal */
+export const workspaceConfigs = Effect.fn("workspaceConfigs")(function* workspaceConfigs(
+  root: string,
+) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
-  const configs = pipe(
+  return pipe(
     names,
     Arr.filter((name) => files.basename(name) === CONFIG_FILE && Str.includes(SEPARATOR)(name)),
   );
+});
+
+const packedPairs = Effect.fn("packedPairs")(function* packedPairs(root: string) {
+  const configs = yield* workspaceConfigs(root);
   const found = yield* Effect.forEach(configs, (name) => packedIn(root, name), {
     concurrency: READ_CONCURRENCY,
   });

@@ -4,6 +4,7 @@ import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { installedManifest, readManifest } from "#/entities/package/index.ts";
+import { SELF_NAME } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -11,7 +12,6 @@ import { overrideKeysOf, workspaceOverrides } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
 const RULE: RuleName = "removed-peer";
-const MSCH = "@r_masseater/msch";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 const REMOVED = "-";
 const PARENT_SEPARATOR = ">";
@@ -105,7 +105,7 @@ const requiredPeersOf = (dependent: string, manifest: PackageJson): readonly Req
 
 const mschPeers = Effect.fn("mschPeers")(function* mschPeers() {
   const files = yield* RepositoryFiles;
-  const own = findPackageJson(MSCH, import.meta.url);
+  const own = findPackageJson(SELF_NAME, import.meta.url);
   if (Option.isNone(own)) {
     return [];
   }

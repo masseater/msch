@@ -61,6 +61,7 @@ export class RepositoryFiles extends Context.Service<
     readonly linkedFiles: (root: string) => Effect.Effect<readonly string[]>;
     readonly readLink: (file: string) => Effect.Effect<Option.Option<string>>;
     readonly mergeBase: (root: string, revision: string) => Effect.Effect<Option.Option<string>>;
+    readonly originUrl: (root: string) => Effect.Effect<Option.Option<string>>;
     readonly changedFiles: (root: string, revision: string) => Effect.Effect<readonly string[]>;
     readonly readAtRevision: (
       root: string,
@@ -188,6 +189,7 @@ const gitOperations = (
   | "listedFiles"
   | "matchingFiles"
   | "mergeBase"
+  | "originUrl"
   | "ownedFiles"
   | "readAtRevision"
   | "trackedFiles"
@@ -199,6 +201,11 @@ const gitOperations = (
     linkedFiles: (root) => files(root, STAGED_ARGS).pipe(Effect.map(Arr.flatMap(linkName))),
     mergeBase: (root, revision) =>
       gitText(root, ["merge-base", "HEAD", revision]).pipe(
+        Effect.map(Option.map(Str.trim)),
+        Effect.map(Option.filter(Str.isNonEmpty)),
+      ),
+    originUrl: (root) =>
+      gitText(root, ["config", "--get", "remote.origin.url"]).pipe(
         Effect.map(Option.map(Str.trim)),
         Effect.map(Option.filter(Str.isNonEmpty)),
       ),

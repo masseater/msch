@@ -3,6 +3,7 @@ import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } 
 
 import { namedWorkspaces, patternOf } from "#/entities/workspace/index.ts";
 import type { NamedWorkspace } from "#/entities/workspace/index.ts";
+import { SELF_NAME } from "#/shared/config/index.ts";
 import { problemAtPosition } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -12,7 +13,6 @@ const RULE: RuleName = "root-readme";
 const ROOT_DOC = /^(?:README(?:\.[^/]+)?|AGENTS\.md|CLAUDE\.md)$/iu;
 const READ_CONCURRENCY = 16;
 const START = 0;
-const CHECK_POLICY = "@r_masseater/msch";
 const MARKETPLACE = ".claude-plugin/marketplace.json";
 const RELATIVE = /^\.\//u;
 const MarketplacePlugin = Schema.Struct({
@@ -31,7 +31,7 @@ interface Plugins {
 const NO_PLUGINS: Plugins = { directories: [], names: [] };
 
 const isCheckPolicy = ({ packageName }: NamedWorkspace): boolean =>
-  Option.contains(packageName, CHECK_POLICY);
+  Option.contains(packageName, SELF_NAME);
 
 const messageFor = (directory: string): string =>
   `names the workspace ${directory}. The root README, AGENTS.md and CLAUDE.md describe the repository as a whole. Write what belongs to the workspace in ${directory}/README.md, or for agents in ${directory}/AGENTS.md.`;

@@ -11,10 +11,11 @@ import {
   pipe,
 } from "effect";
 
+import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
+
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
 const PACKED_ROOT = "package";
 const NPM_LOCK = "package-lock.json";
-const NPM_REGISTRY = "https://registry.npmjs.org/";
 const MINIMUM_RELEASE_AGE_DAYS = 1;
 const SCOPE = /^@[^/]+\//u;
 
@@ -74,7 +75,13 @@ export const agedFlags = ({ name, direct }: Locked): readonly string[] =>
 const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof mustSucceed> =>
   mustSucceed({
     command: "npm",
-    args: ["install", "--package-lock-only", `--registry=${NPM_REGISTRY}`, ...flags, ...NPM_QUIET],
+    args: [
+      "install",
+      "--package-lock-only",
+      `--registry=${PUBLIC_REGISTRY}`,
+      ...flags,
+      ...NPM_QUIET,
+    ],
     cwd: root,
   });
 

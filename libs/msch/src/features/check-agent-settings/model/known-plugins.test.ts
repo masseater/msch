@@ -1,26 +1,35 @@
 import { layer } from "@effect/vitest";
-import { Array as Arr, Effect, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import marketplace from "#/shared/config/masseater-marketplace.json" with { type: "json" };
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
+import {
+  FixtureFiles,
+  fixtureLayer,
+  gitRepositoryWith,
+} from "#/shared/lib/repository.test.support.ts";
 
 import { checkKnownPlugins } from "./known-plugins.ts";
 
 const SETTINGS = ".claude/settings.json";
-const MARKETPLACE_PROBLEMS = 1;
-const encodeSettings = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+const MARKETPLACE = ".claude-plugin/marketplace.json";
+const ORIGIN = "https://github.com/example-org/agent-tools.git";
+const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-const pluginIds = pipe(
-  marketplace.plugins,
-  Arr.map(({ name }) => `${name}@${marketplace.name}`),
-);
+const OWN_MARKETPLACE = { name: "example-tools", plugins: [{ name: "helper" }, { name: "guard" }] };
+const KNOWN = {
+  "example-tools": { source: { source: "github", repo: "example-org/agent-tools" } },
+};
 
 const messagesFor = Effect.fn("messagesFor")(function* messagesFor(
-  settings: string,
-  config: Readonly<Record<string, string>> = {},
+  settings: unknown,
+  marketplace: unknown,
 ) {
-  const root = yield* gitRepositoryWith({ [SETTINGS]: settings, ...config });
+  const fixtures = yield* FixtureFiles;
+  const root = yield* gitRepositoryWith({
+    [SETTINGS]: yield* encode(settings),
+    [MARKETPLACE]: yield* encode(marketplace),
+  });
+  yield* fixtures.setOrigin(root, ORIGIN);
   const problems = yield* checkKnownPlugins(root);
   return pipe(
     problems,
@@ -28,60 +37,43 @@ const messagesFor = Effect.fn("messagesFor")(function* messagesFor(
   );
 });
 
-const mentioned =
-  (messages: readonly string[]) =>
-  (plugin: string): boolean =>
-    pipe(messages, Arr.some(Str.includes(plugin)));
-
-const flagsMissingSettings = Effect.gen(function* flagsMissingSettings() {
-  const messages = yield* messagesFor("{}\n");
-  expect(messages).toHaveLength(MARKETPLACE_PROBLEMS + pluginIds.length);
-  const allMentioned = pipe(pluginIds, Arr.every(mentioned(messages)));
-  expect(allMentioned).toBe(true);
+const flagsPluginsLeftOff = Effect.gen(function* flagsPluginsLeftOff() {
+  const messages = yield* messagesFor(
+    { extraKnownMarketplaces: KNOWN, enabledPlugins: { "helper@example-tools": true } },
+    OWN_MARKETPLACE,
+  );
+  expect(messages).toStrictEqual([expect.stringContaining('"guard@example-tools"')]);
 });
 
-const passesCompleteSettings = Effect.gen(function* passesCompleteSettings() {
-  const settings = yield* encodeSettings({
-    extraKnownMarketplaces: {
-      [marketplace.name]: { source: { source: "github", repo: "masseater/masseater.dev" } },
+const passesEveryPluginEnabled = Effect.gen(function* passesEveryPluginEnabled() {
+  const messages = yield* messagesFor(
+    {
+      extraKnownMarketplaces: KNOWN,
+      enabledPlugins: { "helper@example-tools": true, "guard@example-tools": true },
     },
-    enabledPlugins: Rec.fromIterableWith(pluginIds, (plugin) => [plugin, true]),
-  });
-  const messages = yield* messagesFor(settings);
+    OWN_MARKETPLACE,
+  );
   expect(messages).toStrictEqual([]);
 });
 
-const OWN_MARKETPLACE_CONFIG = {
-  "vite.config.ts":
-    'export default { msch: { agents: { marketplace: { name: "example-tools", repository: "example-org/agent-tools", plugins: ["helper"] } } } };\n',
-};
-
-const followsTheConfiguredMarketplace = Effect.gen(function* followsTheConfiguredMarketplace() {
-  const own = yield* encodeSettings({
-    extraKnownMarketplaces: {
-      "example-tools": { source: { source: "github", repo: "example-org/agent-tools" } },
+const leavesOtherRepositoriesAlone = Effect.gen(function* leavesOtherRepositoriesAlone() {
+  const unknown = yield* messagesFor({}, OWN_MARKETPLACE);
+  const elsewhere = yield* messagesFor(
+    {
+      extraKnownMarketplaces: {
+        "example-tools": { source: { source: "github", repo: "another-org/agent-tools" } },
+      },
     },
-    enabledPlugins: { "helper@example-tools": true },
-  });
-  const passing = yield* messagesFor(own, OWN_MARKETPLACE_CONFIG);
-  const missing = yield* messagesFor("{}\n", OWN_MARKETPLACE_CONFIG);
-  const unconfigured = yield* messagesFor(own);
-  expect(passing).toStrictEqual([]);
-  expect(missing).toStrictEqual([
-    expect.stringContaining('"repo": "example-org/agent-tools"'),
-    expect.stringContaining('"helper@example-tools"'),
-  ]);
-  expect(unconfigured).toHaveLength(MARKETPLACE_PROBLEMS + pluginIds.length);
+    OWN_MARKETPLACE,
+  );
+  expect([unknown, elsewhere]).toStrictEqual([[], []]);
 });
 
-layer(fixtureLayer)("the masseater marketplace is known", (it) => {
-  it.effect("flags settings without the marketplace or its plugins", () => flagsMissingSettings);
+layer(fixtureLayer)("the repository's own marketplace is enabled in full", (it) => {
+  it.effect("flags a plugin of the own marketplace that is left off", () => flagsPluginsLeftOff);
+  it.effect("passes settings that enable every plugin", () => passesEveryPluginEnabled);
   it.effect(
-    "passes settings that know the marketplace and enable every plugin",
-    () => passesCompleteSettings,
-  );
-  it.effect(
-    "takes the marketplace from msch.agents.marketplace in the root vite.config.ts",
-    () => followsTheConfiguredMarketplace,
+    "checks nothing when the settings do not know the marketplace from this repository",
+    () => leavesOtherRepositoriesAlone,
   );
 });

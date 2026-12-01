@@ -3,11 +3,11 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { scanPublishedManifests } from "#/entities/package/index.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
-import { ownerSettings } from "#/shared/lib/owner-settings.ts";
+import type { Problem } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { homepageProblems } from "./package-homepage.ts";
-import { scopeProblems } from "./package-scope.ts";
+import { scopeProblems, sharedScope } from "./package-scope.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
 
 const privateNamesIn = Effect.fn("privateNamesIn")(function* privateNamesIn(root: string) {
@@ -33,10 +33,19 @@ export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
     const files = yield* RepositoryFiles;
     const homepage = homepageProblems(files.dirname);
     const privateNames = yield* privateNamesIn(root);
-    const { scope } = yield* ownerSettings(root);
     const privateDependencies = privateDependencyProblems(privateNames);
+    const names: string[] = [];
+    yield* scanPublishedManifests(root, ({ manifest }) => {
+      names.push(...Option.toArray(Option.fromUndefinedOr(manifest.name)));
+      return [];
+    });
+    const scoped = pipe(
+      sharedScope(names),
+      Option.map(scopeProblems),
+      Option.getOrElse(() => (): readonly Problem[] => []),
+    );
     return yield* scanPublishedManifests(root, (found) => [
-      ...scopeProblems(scope)(found),
+      ...scoped(found),
       ...homepage(found),
       ...privateDependencies(found),
     ]);

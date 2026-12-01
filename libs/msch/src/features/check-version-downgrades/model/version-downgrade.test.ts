@@ -2,6 +2,7 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, ConfigProvider, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
+import { RENOVATE_PRESET } from "#/shared/config/index.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import {
@@ -93,11 +94,7 @@ const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
 
 const acceptsPreset = Effect.gen(function* acceptsPreset() {
   const root = yield* gitRepositoryWith({
-    "renovate.json": lines([
-      "{",
-      '  "extends": ["github>masseater/ecosystems//libs/msch/renovate"]',
-      "}",
-    ]),
+    "renovate.json": lines(["{", `  "extends": ["${RENOVATE_PRESET}"]`, "}"]),
   });
   const problems = yield* checkRenovateSettings(root);
   expect(problems).toStrictEqual([]);

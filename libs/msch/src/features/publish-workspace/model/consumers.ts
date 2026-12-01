@@ -4,7 +4,6 @@ import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion
 import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Config, Console, Effect, Option, Record as Rec, pipe } from "effect";
 
-import { brokerCredential } from "./broker.ts";
 import { IncompatiblePackage } from "./compat-manifest.ts";
 import { tarballsFor, workspaceTarballs, workspacesBeside } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
@@ -48,13 +47,7 @@ export const dependentsOf =
     return dependentsOf(known)([...names, ...added]);
   };
 
-const tokenOf = Effect.fn("consumers.token")(function* tokenOf() {
-  const given = yield* Config.option(Config.String("GITHUB_APP_TOKEN"));
-  if (Option.isSome(given)) {
-    return given;
-  }
-  return yield* brokerCredential({ kind: "github", field: "githubToken" });
-});
+const tokenOf = Config.option(Config.String("GITHUB_APP_TOKEN"));
 
 const selfOf = Effect.fn("consumers.self")(function* selfOf() {
   const given = yield* Config.option(Config.String("GITHUB_REPOSITORY"));
@@ -180,7 +173,7 @@ export const checkConsumers = Effect.fn("publish.consumers")(function* checkCons
   if (Arr.isReadonlyArrayEmpty(directories)) {
     return yield* Effect.void;
   }
-  const token = yield* tokenOf();
+  const token = yield* tokenOf;
   const found = yield* consumersAffected(directories, token);
   if (Option.isNone(found)) {
     return yield* unlisted();

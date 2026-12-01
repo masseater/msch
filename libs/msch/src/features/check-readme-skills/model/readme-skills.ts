@@ -3,7 +3,6 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/entities/workspace/index.ts";
 import type { Plugin, PluginSkill } from "#/entities/workspace/index.ts";
-import { isPublicRegistry, ownerSettings } from "#/shared/lib/owner-settings.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -153,18 +152,17 @@ const syncReadme = Effect.fn("syncReadme")(function* syncReadme(
   ];
 });
 
+const labelsOf = ({ published }: Plugin): Labels =>
+  pipe(
+    Option.liftPredicate(ENGLISH_LABELS, () => published),
+    Option.getOrElse(() => JAPANESE_LABELS),
+  );
+
 /** @internal */
 export const checkReadmeSkills = Effect.fn("checkReadmeSkills")(function* checkReadmeSkills(
   root: string,
 ) {
   const plugins = yield* pluginsIn(root);
-  const { publishRegistry } = yield* ownerSettings(root);
-  const english = isPublicRegistry(publishRegistry);
-  const labelsOf = ({ published }: Plugin): Labels =>
-    pipe(
-      Option.liftPredicate(ENGLISH_LABELS, () => published && english),
-      Option.getOrElse(() => JAPANESE_LABELS),
-    );
   const withSkills = pipe(
     plugins,
     Arr.filter(({ skills }) => Arr.isReadonlyArrayNonEmpty(skills)),

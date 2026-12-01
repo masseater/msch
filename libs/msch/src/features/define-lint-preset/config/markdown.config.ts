@@ -1,17 +1,29 @@
 import type { RuleEntry, Y8Config } from "@r_masseater/y8";
 import { recommended } from "@r_masseater/y8/presets";
 import type { RecommendedOptions } from "@r_masseater/y8/presets";
+import { Option } from "effect";
 
-const INDEX_SKILL = "masseater-style";
+import { indexSkillIn } from "./index-skill.config.ts";
 
-const MASSEATER_DOCS: RecommendedOptions = {
-  agents: {
-    sections: [["Tech stack"], ["Commands"], ["Rules"]],
-    commands: ["Commands"],
-    stack: ["Tech stack"],
-    skillNames: { index: INDEX_SKILL },
-  },
-  skills: { skillNames: { index: INDEX_SKILL } },
+type SkillNames = NonNullable<NonNullable<RecommendedOptions["skills"]>["skillNames"]>;
+
+const skillNamesIn = (root: string): SkillNames =>
+  Option.match(indexSkillIn(root), {
+    onNone: (): SkillNames => ({}),
+    onSome: (index): SkillNames => ({ index }),
+  });
+
+const docsIn = (root: string): RecommendedOptions => {
+  const skillNames = skillNamesIn(root);
+  return {
+    agents: {
+      sections: [["Tech stack"], ["Commands"], ["Rules"]],
+      commands: ["Commands"],
+      stack: ["Tech stack"],
+      skillNames,
+    },
+    skills: { skillNames },
+  };
 };
 
 const MARKDOWN_IGNORES = [
@@ -28,16 +40,19 @@ export interface MarkdownOptions {
   readonly docs?: RecommendedOptions;
 }
 
-export const markdownOf = ({ ignores = [], rules = {}, docs = {} }: MarkdownOptions): Y8Config => ({
-  extends: [
-    recommended({
-      ...MASSEATER_DOCS,
-      ...docs,
-      agents: { ...MASSEATER_DOCS.agents, ...docs.agents },
-      skills: { ...MASSEATER_DOCS.skills, ...docs.skills },
-    }),
-  ],
-  rules: { "agnix/XP-001": "off", ...rules },
-  reportUnusedDirectives: true,
-  ignores: [...MARKDOWN_IGNORES, ...ignores],
-});
+export const markdownOf = ({ ignores = [], rules = {}, docs = {} }: MarkdownOptions): Y8Config => {
+  const base = docsIn(process.cwd());
+  return {
+    extends: [
+      recommended({
+        ...base,
+        ...docs,
+        agents: { ...base.agents, ...docs.agents },
+        skills: { ...base.skills, ...docs.skills },
+      }),
+    ],
+    rules: { "agnix/XP-001": "off", ...rules },
+    reportUnusedDirectives: true,
+    ignores: [...MARKDOWN_IGNORES, ...ignores],
+  };
+};

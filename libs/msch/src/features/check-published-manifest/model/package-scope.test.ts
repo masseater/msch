@@ -8,8 +8,6 @@ import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.su
 
 import { checkPublishedManifests } from "./published-manifests.ts";
 
-const OWN_SCOPE_CONFIG = 'export default { msch: { packages: { scope: "@example-org" } } };\n';
-
 const scopeFindings = Effect.fn("scopeFindings")(function* scopeFindings(
   files: Readonly<Record<string, string>>,
 ) {
@@ -32,7 +30,8 @@ const flagsPublishedPackagesOutsideTheScope = Effect.gen(
       "package.json": '{ "name": "root", "private": true }\n',
       "apps/web/package.json": '{ "name": "web" }\n',
       "libs/scoped/package.json":
-        '{ "name": "@r_masseater/scoped", "publishConfig": { "access": "public" } }\n',
+        '{ "name": "@example-org/scoped", "publishConfig": { "access": "public" } }\n',
+      "libs/second/package.json": '{ "name": "@example-org/second", "publishConfig": {} }\n',
       "libs/bare/package.json":
         '{\n  "publishConfig": { "access": "public" },\n  "name": "bare"\n}\n',
       "libs/other/package.json": '{ "name": "@other/tool", "publishConfig": {} }\n',
@@ -45,27 +44,21 @@ const flagsPublishedPackagesOutsideTheScope = Effect.gen(
   },
 );
 
-const followsTheConfiguredScope = Effect.gen(function* followsTheConfiguredScope() {
-  const manifests = {
+const checksNothingWithoutAScope = Effect.gen(function* checksNothingWithoutAScope() {
+  const findings = yield* scopeFindings({
     "package.json": '{ "name": "root", "private": true }\n',
-    "libs/own/package.json": '{ "name": "@example-org/own", "publishConfig": {} }\n',
-    "libs/default/package.json": '{ "name": "@r_masseater/tool", "publishConfig": {} }\n',
-  };
-  const configured = yield* scopeFindings({ ...manifests, "vite.config.ts": OWN_SCOPE_CONFIG });
-  const unconfigured = yield* scopeFindings(manifests);
-  expect([configured, unconfigured]).toStrictEqual([
-    ["libs/default/package.json:1 package-scope"],
-    ["libs/own/package.json:1 package-scope"],
-  ]);
+    "libs/bare/package.json": '{ "name": "bare", "publishConfig": {} }\n',
+  });
+  expect(findings).toStrictEqual([]);
 });
 
-layer(fixtureLayer)("published packages use the owner's scope", (it) => {
+layer(fixtureLayer)("published packages share one scope", (it) => {
   it.effect(
-    "flags a published package outside @r_masseater",
+    "flags a published package outside the scope most of them use",
     () => flagsPublishedPackagesOutsideTheScope,
   );
   it.effect(
-    "takes the scope from msch.packages.scope in the root vite.config.ts",
-    () => followsTheConfiguredScope,
+    "checks nothing when no published package has a scope",
+    () => checksNothingWithoutAScope,
   );
 });

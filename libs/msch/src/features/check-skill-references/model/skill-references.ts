@@ -4,12 +4,12 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { namesSkill, pluginsIn } from "#/entities/workspace/index.ts";
 import type { PluginSkill } from "#/entities/workspace/index.ts";
 import { FRONTMATTER } from "#/shared/lib/frontmatter.ts";
+import { isIndexSkill } from "#/shared/lib/index-skill.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const RULE: RuleName = "skill-reference";
-const HUB = "masseater-style";
 const OWNER_PREFIX = "do-";
 const MARKDOWN = ".md";
 const CONCURRENCY = 16;
@@ -118,7 +118,7 @@ const hubProblems = (hub: PluginSkill, names: ReadonlySet<string>): readonly Pro
   );
 
 const documentProblems = Effect.fn("documentProblems")(function* documentProblems(
-  file: string,
+  { file, hub }: { readonly file: string; readonly hub: PluginSkill },
   skill: PluginSkill,
   others: readonly PluginSkill[],
 ) {
@@ -131,20 +131,25 @@ const documentProblems = Effect.fn("documentProblems")(function* documentProblem
     Arr.map((other) =>
       problem(
         file,
-        `names ${other.name}. Only ${HUB} names other skills; point to it from the hub instead.`,
+        `names ${other.name}. Only ${hub.name} names other skills; point to it from the hub instead.`,
       ),
     ),
   );
 });
 
 const spokeProblems = Effect.fn("spokeProblems")(function* spokeProblems(
+  hub: PluginSkill,
   skill: PluginSkill,
   others: readonly PluginSkill[],
 ) {
   const documents = pipe(skill.files, Arr.filter(Str.endsWith(MARKDOWN)));
-  const found = yield* Effect.forEach(documents, (file) => documentProblems(file, skill, others), {
-    concurrency: CONCURRENCY,
-  });
+  const found = yield* Effect.forEach(
+    documents,
+    (file) => documentProblems({ file, hub }, skill, others),
+    {
+      concurrency: CONCURRENCY,
+    },
+  );
   return Arr.flatten(found);
 });
 
@@ -154,9 +159,9 @@ const referencesFrom = Effect.fn("referencesFrom")(function* referencesFrom(
 ) {
   const others = pipe(
     skills,
-    Arr.filter((skill) => skill.name !== HUB && !isOwnerEntry(skill)),
+    Arr.filter((skill) => skill.name !== hub.name && !isOwnerEntry(skill)),
   );
-  const spokes = yield* Effect.forEach(others, (skill) => spokeProblems(skill, others), {
+  const spokes = yield* Effect.forEach(others, (skill) => spokeProblems(hub, skill, others), {
     concurrency: CONCURRENCY,
   });
   const names = new Set(
@@ -186,7 +191,7 @@ export const checkSkillReferences = Effect.fn("checkSkillReferences")(
       skills,
       Arr.flatMap((skill) => ownerProblems(skill, qualified)),
     );
-    const hub = Arr.findFirst(skills, ({ name }) => name === HUB);
+    const hub = Arr.findFirst(skills, ({ frontmatter }) => isIndexSkill(frontmatter));
     const hubbed = yield* Option.match(hub, {
       onNone: () => Effect.succeed<readonly Problem[]>([]),
       onSome: (found) => referencesFrom(found, skills),

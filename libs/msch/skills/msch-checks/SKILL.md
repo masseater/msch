@@ -3,7 +3,7 @@ name: msch-checks
 description: >
   Use in a repository that depends on @r_masseater/msch: before changing code, config, workflows,
   skills or docs there, and whenever msch, its lint preset or a git hook reports a finding. msch holds
-  masseater's repository conventions as checks, so its findings stand in for a written rule list.
+  the repository conventions as checks, so its findings stand in for a written rule list.
 metadata:
   type: core
   library: "@r_masseater/msch"
@@ -18,7 +18,7 @@ sources:
 
 # msch-checks
 
-msch holds masseater's repository conventions as checks. No list of those conventions is kept anywhere else, this skill included. Run msch to learn what a repository expects.
+msch holds the repository conventions as checks. No list of those conventions is kept anywhere else, this skill included. Run msch to learn what a repository expects.
 
 ## Run the checks
 
@@ -48,7 +48,7 @@ Run it from a cloud session as a step of the daily audit, not in `verify`, a hoo
 
 A rule that reads one file goes to the Cloudflare decision model and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. A rule that must read other files goes to `claude -p` in a temporary folder that holds only the target file and the declared context files, with read-only tools. It runs on the logged-in subscription, so no API key is needed. A violation must quote the offending text exactly. A verdict whose quote is not in the file is discarded as `judge-unknown`, as is a pair that could not be decided, and neither is cached, so the next run asks again.
 
-To add a rule, add it to `JUDGE_RULES` in `libs/msch/src/features/judge-documents/model/judge-rules.ts` in masseater/ecosystems with its file globs, an English question that tells the model when to answer no, and a message that names the fix and its reason.
+To add a rule, add it to `JUDGE_RULES` in `src/features/judge-documents/model/judge-rules.ts` in msch's own repository, which the `repository` field of its `package.json` names, with its file globs, an English question that tells the model when to answer no, and a message that names the fix and its reason.
 
 ## Upstream of a reimplementation
 

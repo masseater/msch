@@ -5,8 +5,6 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 import { expect } from "vite-plus/test";
 
-import { PUBLIC_ROUTES, PackageRoutesOf } from "#/shared/lib/package-routes.ts";
-
 import { resolveReference } from "./resolve-reference.ts";
 import type { Outcome } from "./resolve-reference.ts";
 
@@ -192,23 +190,6 @@ it.effect("checks a link that names a branch on that branch", () =>
       FOUND,
       expect.stringContaining("src/b.ts does not exist on main of o/r"),
       FOUND,
-    ]);
-  }),
-);
-
-it.effect("looks up the owner's scope in the registry of msch.packages", () =>
-  Effect.gen(function* looksUpOwnRegistry() {
-    const own = yield* resolved(["npm:@example-org/tool"]).pipe(
-      Effect.provideService(PackageRoutesOf, {
-        ...PUBLIC_ROUTES,
-        ownScopes: ["@example-org/"],
-        registry: "https://npm.example.test/",
-      }),
-    );
-    const unconfigured = yield* resolved(["npm:@example-org/tool"]);
-    expect([own, unconfigured]).toStrictEqual([
-      [FOUND],
-      [expect.stringContaining("broken: @example-org/tool is not published on npm.")],
     ]);
   }),
 );

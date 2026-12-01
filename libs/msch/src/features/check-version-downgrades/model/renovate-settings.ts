@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
+import { RENOVATE_PRESET } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
@@ -10,7 +11,6 @@ const VERSION_CAP = /["']?allowedVersions["']?\s*:\s*["'](?<range>[^"']*<[^"']*)
 const AUTOMERGE_RULE: RuleName = "renovate-platform-automerge";
 const CAP_RULE: RuleName = "renovate-version-cap";
 const PRESET_RULE: RuleName = "renovate-msch-preset";
-const PRESET = "github>masseater/ecosystems//libs/msch/renovate";
 const START = 0;
 const READ_CONCURRENCY = 16;
 const AUTOMERGE_MESSAGE =
@@ -18,7 +18,7 @@ const AUTOMERGE_MESSAGE =
 const CAP_MESSAGE =
   "caps a dependency below a version with `allowedVersions`. A cap holds the dependency on an old version, which is a downgrade that never ends: fix what breaks on the new version instead.";
 
-const PRESET_MESSAGE = `does not extend \`${PRESET}\`, so Renovate writes ranges that the \`version-range\` check rejects. Add it to \`extends\`.`;
+const PRESET_MESSAGE = `does not extend \`${RENOVATE_PRESET}\`, so Renovate writes ranges that the \`version-range\` check rejects. Add it to \`extends\`.`;
 
 const offsetsOf = (pattern: RegExp, source: string): readonly number[] =>
   pipe(
@@ -38,7 +38,7 @@ const problemsIn = (file: string, source: string): readonly Problem[] => {
     ...found(VERSION_CAP, CAP_RULE, CAP_MESSAGE),
     ...pipe(
       [{ file, ...at(START), rule: PRESET_RULE, message: PRESET_MESSAGE }],
-      Arr.filter(() => !Str.includes(`"${PRESET}"`)(source)),
+      Arr.filter(() => !Str.includes(`"${RENOVATE_PRESET}"`)(source)),
     ),
   ];
 };

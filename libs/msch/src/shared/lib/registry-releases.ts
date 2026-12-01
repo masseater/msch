@@ -3,7 +3,7 @@ import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
 
 import { fetched, publicLookup, sent } from "./lookup.ts";
-import { PackageRoutesOf, packageLookup } from "./package-routes.ts";
+import { packageLookup } from "./package-routes.ts";
 
 const CRATES = "https://crates.io/api/v1/crates/";
 
@@ -68,8 +68,7 @@ const releaseOfPackument = ({
 });
 
 const npmRelease = (name: string): Effect.Effect<Release, LookupError, HttpClient.HttpClient> =>
-  PackageRoutesOf.pipe(
-    Effect.flatMap((routes) => sent(packageLookup(routes)(name))),
+  sent(packageLookup(name)).pipe(
     Effect.flatMap((response) => {
       if (response.status === NOT_FOUND) {
         return Effect.succeed(NOT_PUBLISHED);

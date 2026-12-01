@@ -52,6 +52,7 @@ export default defineConfig({
 | `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use` names a dependency set from the root |
 | `dependencies`        | The same for packages the workspace ships at run time, for a banned package with no other way to do the job                 |
 | `publish.installSize` | The largest install size a published package may reach                                                                      |
+| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                  |
 
 ## Test and build tasks
 

@@ -52,31 +52,6 @@ const passesTheGuard = Effect.gen(function* passesTheGuard() {
   expect(findings).toStrictEqual([]);
 });
 
-const DEFAULT_REGISTRY_CONFIG =
-  'export default { msch: { installs: { registry: "https://registry.npmjs.org" } } };\n';
-
-const followsTheConfiguredRegistry = Effect.gen(function* followsTheConfiguredRegistry() {
-  const workspace = {
-    "package.json": '{ "private": true }\n',
-    "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
-  };
-  const guarded = {
-    "package.json": '{ "private": true }\n',
-    "pnpm-workspace.yaml": "packages:\n  - libs/*\nregistry: https://npm.flatt.tech/\n",
-  };
-  const configured = yield* findingsFor({
-    ...workspace,
-    "vite.config.ts": DEFAULT_REGISTRY_CONFIG,
-  });
-  const elsewhere = yield* findingsFor({ ...guarded, "vite.config.ts": DEFAULT_REGISTRY_CONFIG });
-  const unconfigured = yield* findingsFor(workspace);
-  expect([configured, elsewhere, unconfigured]).toStrictEqual([
-    [],
-    ["pnpm-workspace.yaml:3 package-registry"],
-    ["pnpm-workspace.yaml:1 package-registry"],
-  ]);
-});
-
 const skipsRepositoriesWithoutAWorkspace = Effect.gen(
   function* skipsRepositoriesWithoutAWorkspace() {
     const findings = yield* findingsFor({ "README.md": "# none\n" });
@@ -88,9 +63,5 @@ layer(fixtureLayer)("installs go through Takumi Guard", (it) => {
   it.effect("flags a workspace without the guard", () => flagsAWorkspaceWithoutTheGuard);
   it.effect("flags another registry", () => flagsAnotherRegistry);
   it.effect("passes the guard", () => passesTheGuard);
-  it.effect(
-    "takes the registry from msch.installs.registry in the root vite.config.ts",
-    () => followsTheConfiguredRegistry,
-  );
   it.effect("skips repositories without a workspace", () => skipsRepositoriesWithoutAWorkspace);
 });

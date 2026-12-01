@@ -6,7 +6,7 @@ import type { HttpClient, HttpClientError } from "effect/http";
 
 import { githubToken, jsonLookup, sent } from "#/shared/lib/lookup.ts";
 import type { Lookup } from "#/shared/lib/lookup.ts";
-import { PackageRoutesOf, abbreviatedLookup } from "#/shared/lib/package-routes.ts";
+import { abbreviatedLookup } from "#/shared/lib/package-routes.ts";
 
 import { declaredSymbols, grammarOf, supportedExtensions } from "./declared-symbols.ts";
 
@@ -159,17 +159,13 @@ const versionOutcome = (
   });
 
 const npmOutcome = (reference: NpmReference): Lookups =>
-  PackageRoutesOf.pipe(
-    Effect.flatMap((routes) =>
-      answered(
-        abbreviatedLookup(routes)(reference.name),
-        `${reference.name} is not published on npm.`,
-        (response) =>
-          Effect.map(HttpClientResponse.schemaBodyJson(Packument)(response), (packument) =>
-            versionOutcome(reference, packument),
-          ),
+  answered(
+    abbreviatedLookup(reference.name),
+    `${reference.name} is not published on npm.`,
+    (response) =>
+      Effect.map(HttpClientResponse.schemaBodyJson(Packument)(response), (packument) =>
+        versionOutcome(reference, packument),
       ),
-    ),
   );
 
 /** @internal */

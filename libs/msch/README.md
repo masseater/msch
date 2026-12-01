@@ -1,6 +1,6 @@
 # @r_masseater/msch
 
-msch packages the check policy shared across masseater's repositories. It requires Vite+ and Node.js 26 or later.
+msch packages one check policy for every repository of an owner, and reads who that owner is from the repository it runs in. It requires Vite+ and Node.js 26 or later.
 
 ```sh
 vp add -D @r_masseater/msch

@@ -4,8 +4,9 @@ import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe
 
 import { installedManifest, readManifest } from "#/entities/package/index.ts";
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
-import { scopeOfName } from "#/shared/lib/owner-settings.ts";
+import { SELF_NAME } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { scopeOfName } from "#/shared/lib/registries.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { isScannedText, listedFiles, scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
@@ -16,8 +17,7 @@ export interface AppliedPackage {
   readonly bins: readonly string[];
 }
 
-const MSCH = "@r_masseater/msch";
-const SCOPE = Option.getOrElse(scopeOfName(MSCH), () => MSCH);
+const SCOPE = Option.getOrElse(scopeOfName(SELF_NAME), () => SELF_NAME);
 const PLUGIN_KEYWORDS = ["oxlint-plugin", "textlint-rule"] as const;
 const RULE: RuleName = "applied-package";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
@@ -64,7 +64,7 @@ const installedPackage = Effect.fn("installedPackage")(function* installedPackag
 });
 
 const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
-  const manifest = yield* installedManifest(MSCH, import.meta.url);
+  const manifest = yield* installedManifest(SELF_NAME, import.meta.url);
   const names = pipe(
     manifest,
     Option.map(({ dependencies, peerDependencies }) => [
@@ -134,7 +134,8 @@ const consumersIn = Effect.fn("consumersIn")(function* consumersIn(
       readManifest(files.join(root, directory)).pipe(
         Effect.map(
           Option.exists(
-            (manifest) => manifest.name !== MSCH && Arr.contains(declaredNames(manifest), MSCH),
+            (manifest) =>
+              manifest.name !== SELF_NAME && Arr.contains(declaredNames(manifest), SELF_NAME),
           ),
         ),
       ),
