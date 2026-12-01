@@ -26,6 +26,11 @@ const importsPackage =
   ({ packages }: Used): boolean =>
     Arr.contains(packages, name);
 
+const loadsAtStartup =
+  (name: string) =>
+  ({ startup }: Used): boolean =>
+    Arr.contains(startup, name);
+
 const labelsOf = (importers: readonly Used[]): string =>
   pipe(
     importers,
@@ -103,12 +108,12 @@ export const requiredPeerProblems = ({ located, manifest, used }: Peering): read
     Arr.flatMap((name) => {
       const bins = pipe(
         used,
-        Arr.filter((entry) => isBinEntry(entry.entry) && importsPackage(name)(entry)),
+        Arr.filter((entry) => isBinEntry(entry.entry) && loadsAtStartup(name)(entry)),
       );
       const everyLibrary = pipe(
         libraries,
         Option.liftPredicate(
-          (all) => Arr.isReadonlyArrayNonEmpty(all) && pipe(all, Arr.every(importsPackage(name))),
+          (all) => Arr.isReadonlyArrayNonEmpty(all) && pipe(all, Arr.every(loadsAtStartup(name))),
         ),
         Option.getOrElse((): readonly Used[] => []),
       );

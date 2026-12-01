@@ -10,6 +10,7 @@ import type { Declared } from "./manifest.ts";
 export interface Used {
   readonly entry: PublicEntry;
   readonly packages: readonly string[];
+  readonly startup: readonly string[];
   readonly modules: readonly string[];
 }
 
@@ -25,7 +26,12 @@ const inputOf = (entry: PublicEntry): BundleInput => {
 
 export const usedBy = Effect.fn("usedBy")(function* usedBy(scope: BundleScope, entry: PublicEntry) {
   const kept = yield* keptIn(scope, inputOf(entry), always);
-  return { entry, packages: kept.packages, modules: kept.modules } satisfies Used;
+  return {
+    entry,
+    packages: kept.packages,
+    startup: kept.startup,
+    modules: kept.modules,
+  } satisfies Used;
 });
 
 export interface Scan {

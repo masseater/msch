@@ -118,6 +118,23 @@ const flagsOptionalPeerOfBin = Effect.gen(function* flagsOptionalPeerOfBin() {
   ]);
 });
 
+const passesOptionalPeerThatBinLoadsLater = Effect.gen(
+  function* passesOptionalPeerThatBinLoadsLater() {
+    const findings = yield* findingsFor({
+      "libs/pkg/src/cli.ts":
+        'const config = async (): Promise<unknown> => import("dep-cli");\nexport { config };\n',
+      "libs/pkg/package.json": manifest([
+        '"sideEffects": false',
+        EXPORTS,
+        '"bin": { "pkg": "./src/cli.ts" }',
+        DEPENDENCIES,
+        '"peerDependencies": { "dep-extra": "1.0.0", "dep-cli": "1.0.0" },\n  "peerDependenciesMeta": { "dep-extra": { "optional": true }, "dep-cli": { "optional": true } }',
+      ]),
+    });
+    expect(findings).toStrictEqual([]);
+  },
+);
+
 const flagsStackOptionalPeerOfBin = Effect.gen(function* flagsStackOptionalPeerOfBin() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
@@ -254,6 +271,10 @@ layer(fixtureLayer)("tree shaking of published packages", (it) => {
 
 layer(fixtureLayer)("peers of published packages", (it) => {
   it.effect("flags an optional peer that a bin imports", () => flagsOptionalPeerOfBin);
+  it.effect(
+    "passes an optional peer that a bin imports only when it needs it",
+    () => passesOptionalPeerThatBinLoadsLater,
+  );
   it.effect(
     "tells a stack catalog optional peer that a bin imports to become a required peer",
     () => flagsStackOptionalPeerOfBin,

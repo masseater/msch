@@ -47,6 +47,7 @@ export interface BundleScope {
 export interface Kept {
   readonly modules: readonly string[];
   readonly packages: readonly string[];
+  readonly startup: readonly string[];
 }
 
 export interface Consumer {
@@ -118,6 +119,44 @@ const optionsFor = (scope: BundleScope, input: BundleInput, effectful: Effectful
 
 const isChunk = (item: { readonly type: string }): item is OutputChunk => item.type === "chunk";
 
+const packagesIn = (specifiers: readonly string[]): readonly string[] =>
+  pipe(
+    specifiers,
+    Arr.filter((specifier) => isBare(specifier) && !isBuiltin(specifier)),
+    Arr.map(packageNameOf),
+    Arr.dedupe,
+    Arr.sortBy(Order.String),
+  );
+
+const importsOf =
+  (byFile: Readonly<Record<string, OutputChunk>>) =>
+  (file: string): readonly string[] =>
+    Option.match(Rec.get(byFile, file), { onNone: () => [], onSome: (chunk) => chunk.imports });
+
+const reachedFrom = (
+  byFile: Readonly<Record<string, OutputChunk>>,
+  files: readonly string[],
+): readonly string[] => {
+  const next = pipe(files, Arr.flatMap(importsOf(byFile)), Arr.prependAll(files), Arr.dedupe);
+  if (next.length === files.length) {
+    return files;
+  }
+  return reachedFrom(byFile, next);
+};
+
+const loadedAtStartup = (chunks: readonly OutputChunk[]): readonly OutputChunk[] => {
+  const byFile = Rec.fromIterableWith(chunks, (chunk) => [chunk.fileName, chunk] as const);
+  const entries = pipe(
+    chunks,
+    Arr.filter((chunk) => chunk.isEntry),
+    Arr.map((chunk) => chunk.fileName),
+  );
+  return pipe(
+    reachedFrom(byFile, entries),
+    Arr.flatMap((file) => Option.toArray(Rec.get(byFile, file))),
+  );
+};
+
 const keptBy = (chunks: readonly OutputChunk[]): Kept => ({
   modules: pipe(
     chunks,
@@ -126,13 +165,17 @@ const keptBy = (chunks: readonly OutputChunk[]): Kept => ({
     Arr.dedupe,
     Arr.sortBy(Order.String),
   ),
-  packages: pipe(
-    chunks,
-    Arr.flatMap((chunk) => [...chunk.imports, ...chunk.dynamicImports]),
-    Arr.filter((specifier) => isBare(specifier) && !isBuiltin(specifier)),
-    Arr.map(packageNameOf),
-    Arr.dedupe,
-    Arr.sortBy(Order.String),
+  packages: packagesIn(
+    pipe(
+      chunks,
+      Arr.flatMap((chunk) => [...chunk.imports, ...chunk.dynamicImports]),
+    ),
+  ),
+  startup: packagesIn(
+    pipe(
+      loadedAtStartup(chunks),
+      Arr.flatMap((chunk) => chunk.imports),
+    ),
   ),
 });
 
