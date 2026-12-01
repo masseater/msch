@@ -85,6 +85,7 @@ const LITERAL_SETTINGS = {
   },
   indexSkill: Option.none(),
   publishedArticles: [],
+  draftArticles: [],
 };
 
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {

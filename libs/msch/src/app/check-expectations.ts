@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { publishedArticlesIn } from "#/entities/workspace/index.ts";
+import { draftArticlesIn, publishedArticlesIn } from "#/entities/workspace/index.ts";
 import { MARKDOWN_RULES, markdownIgnoresOf } from "#/features/define-lint-preset/index.ts";
 
 import type { Expectations } from "./config-weakenings.ts";
@@ -56,9 +56,10 @@ const enabledRulesIn = Effect.fn("enabledRulesIn")(function* enabledRulesIn(root
 export const expectationsIn = Effect.fn("expectationsIn")(function* expectationsIn(root: string) {
   const enabledRules = yield* enabledRulesIn(root);
   const published = yield* publishedArticlesIn(root);
+  const drafts = yield* draftArticlesIn(root);
   const expected: Expectations = {
     enabledRules,
-    text: { ignores: textIgnoresOf(published), builtRuleNames: builtTextRuleNames },
+    text: { ignores: textIgnoresOf([...published, ...drafts]), builtRuleNames: builtTextRuleNames },
     markdown: { ignores: markdownIgnoresOf(published), rules: MARKDOWN_RULES },
     tasks: MSCH_TASK_COMMANDS,
     verifyTasks: Rec.keys(MSCH_TASK_COMMANDS),

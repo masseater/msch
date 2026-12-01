@@ -6,6 +6,7 @@ import {
   deployEntries,
   indexSkillIn,
   publishedArticlesIn,
+  draftArticlesIn,
   literalSettings,
   merged,
   programOf,
@@ -70,6 +71,7 @@ export interface WorkspaceSettings {
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
   readonly publishedArticles: readonly string[];
+  readonly draftArticles: readonly string[];
 }
 
 export interface SettingsOptions {
@@ -260,6 +262,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       ...mergedAllowances(found),
       indexSkill: yield* indexSkillIn(options.root),
       publishedArticles: yield* publishedArticlesIn(options.root),
+      draftArticles: yield* draftArticlesIn(options.root),
     };
   },
 );

@@ -124,7 +124,11 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
       members: workspace.members,
       ignorePatterns: exempt,
     }),
-    textlint: textlintOf({ ...textlint, published: workspace.publishedArticles }),
+    textlint: textlintOf({
+      ...textlint,
+      published: workspace.publishedArticles,
+      drafts: workspace.draftArticles,
+    }),
     y8: markdownOf({
       ...markdown,
       indexSkill: workspace.indexSkill,

@@ -26,6 +26,7 @@ const WORKSPACE: WorkspaceSettings = {
   dependencies: {},
   indexSkill: Option.none(),
   publishedArticles: [],
+  draftArticles: [],
 };
 
 const EXPECTED: Expectations = {

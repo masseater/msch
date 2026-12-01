@@ -6,31 +6,40 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 const ARTICLES = [":(glob)**/articles/*.md"];
 const READ_CONCURRENCY = 16;
 
-const PublishedArticle = Schema.Struct({
+const Article = Schema.Struct({
   emoji: Schema.String,
   topics: Schema.Array(Schema.String),
-  published: Schema.Literal(true),
+  published: Schema.Boolean,
 });
-const isPublishedArticle = Schema.is(PublishedArticle);
+const decodeArticle = Schema.decodeUnknownOption(Article);
 
-const publishedAt = Effect.fn("publishedAt")(function* publishedAt(root: string, file: string) {
+const articleAt = Effect.fn("articleAt")(function* articleAt(
+  root: string,
+  file: string,
+  published: boolean,
+) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, file));
   return pipe(
     source,
     Option.flatMap(splitFrontmatter),
-    Option.filter(({ fields }) => isPublishedArticle(fields)),
+    Option.flatMap(({ fields }) => decodeArticle(fields)),
+    Option.filter((article) => article.published === published),
     Option.map(() => file),
   );
 });
 
-export const publishedArticlesIn = Effect.fn("publishedArticlesIn")(function* publishedArticlesIn(
-  root: string,
-) {
+const articlesIn = Effect.fn("articlesIn")(function* articlesIn(root: string, published: boolean) {
   const files = yield* RepositoryFiles;
   const candidates = yield* files.matchingFiles(root, ARTICLES);
-  const published = yield* Effect.forEach(candidates, (file) => publishedAt(root, file), {
+  const found = yield* Effect.forEach(candidates, (file) => articleAt(root, file, published), {
     concurrency: READ_CONCURRENCY,
   });
-  return pipe(Arr.getSomes(published), Arr.sortBy(Order.String));
+  return pipe(Arr.getSomes(found), Arr.sortBy(Order.String));
 });
+
+export const publishedArticlesIn = (root: string): ReturnType<typeof articlesIn> =>
+  articlesIn(root, true);
+
+export const draftArticlesIn = (root: string): ReturnType<typeof articlesIn> =>
+  articlesIn(root, false);

@@ -21,6 +21,7 @@ export interface TextOptions {
 
 export interface BuiltTextOptions extends TextOptions {
   readonly published: readonly string[];
+  readonly drafts: readonly string[];
 }
 
 export const TEXT_IGNORES = [
@@ -30,9 +31,9 @@ export const TEXT_IGNORES = [
   "CHANGELOG.md",
   ...exempt,
 ];
-export const textIgnoresOf = (published: readonly string[]): readonly string[] => [
+export const textIgnoresOf = (articles: readonly string[]): readonly string[] => [
   ...TEXT_IGNORES,
-  ...published,
+  ...articles,
 ];
 const QUOTATION = String.raw`/「[^」]*」/`;
 const SENTENCE_LENGTH = 120;
@@ -44,31 +45,46 @@ const PUBLIC_LINES = [
 ];
 const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream)/`];
 
+type Style = "である" | "ですます";
+
 const builtRules = (
   properNouns: readonly string[],
+  style: Style,
 ): Readonly<Record<string, boolean | object>> => ({
   "@textlint-ja/preset-ai-writing": true,
   "@r_masseater/preset-ja": true,
   "preset-ja-technical-writing": {
     "sentence-length": { max: SENTENCE_LENGTH },
     "ja-no-mixed-period": { allowPeriodMarks: [":"] },
-    "no-mix-dearu-desumasu": { preferInBody: "である", preferInList: "である" },
+    "no-mix-dearu-desumasu": { preferInBody: style, preferInList: style },
     "max-kanji-continuous-len": { max: KANJI_RUN, allow: [...properNouns] },
     "no-exclamation-question-mark": { allow: [QUOTATION, ...properNouns] },
   },
 });
 
-export const builtTextRuleNames: readonly string[] = Rec.keys(builtRules([]));
+export const builtTextRuleNames: readonly string[] = Rec.keys(builtRules([], "である"));
 
 export const textlintOf = ({
   properNouns = [],
   rules = {},
   sources = [],
   published,
+  drafts,
 }: BuiltTextOptions): NonNullable<ToolSections["textlint"]> => {
-  const textRules = { ...rules, ...builtRules(properNouns) };
+  const textRules = { ...rules, ...builtRules(properNouns, "である") };
+  const articleSources = Arr.filter(
+    [
+      {
+        files: [...drafts],
+        plugins: {},
+        rules: { ...rules, ...builtRules(properNouns, "ですます") },
+        filters: { comments: true },
+      } satisfies Source,
+    ],
+    () => Arr.isReadonlyArrayNonEmpty(drafts),
+  );
   return {
-    ignores: [...textIgnoresOf(published)],
+    ignores: [...textIgnoresOf([...published, ...drafts])],
     presets: textlintPresets,
     filterModules: textlintFilters,
     reportUnusedDirectives: true,
@@ -80,6 +96,7 @@ export const textlintOf = ({
         rules: textRules,
         filters: { comments: true },
       })),
+      Arr.appendAll(articleSources),
     ),
     filters: { comments: true },
     rules: textRules,

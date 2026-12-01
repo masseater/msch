@@ -24,6 +24,7 @@ const WORKSPACE: WorkspaceSettings = {
   dependencies: {},
   indexSkill: Option.none(),
   publishedArticles: [],
+  draftArticles: [],
 };
 
 const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream)/`;
