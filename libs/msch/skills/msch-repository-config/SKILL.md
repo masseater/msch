@@ -57,8 +57,11 @@ It also returns the vite-plus-adopt sections `commitlint`, `dependencyRules`, `h
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.
-The `verify` task depends on every workspace's `verify` and on every root task.
+The `verify` task depends on every workspace's `verify` and on every root task except `test`.
 A task added to `run.tasks` is therefore verified without listing it anywhere.
+The pre-push hook runs `verify`, so it runs no tests.
+The `ci` task depends on `verify`, the root `test` and every workspace's `test` and `cargo-test`, and the verify workflow of GitHub Actions runs it.
+A test failure is therefore caught in CI on the default branch, not before a push.
 The root `check` and `test` tasks run through `msch changed`.
 It passes them only the workspaces whose files, dependencies or installed packages changed since the last pass.
 The `check` task passes `--batch-sources 1000` and runs the command once per batch of at most 1000 source files.

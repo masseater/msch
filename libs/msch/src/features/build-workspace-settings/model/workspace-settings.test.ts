@@ -70,7 +70,7 @@ const LITERAL_SETTINGS = {
       test: { name: "web", isolate: false },
     },
   ],
-  tasks: { verify: ["own#test"], native: [] },
+  tasks: { verify: [], test: ["own#test"], native: [] },
   devDependencies: {
     "apps/web: spans are sent from the SDK in tests": {
       workspaces: ["apps/web"],
@@ -105,8 +105,14 @@ const readsTasks = Effect.gen(function* readsTasks() {
     "libs/own/vite.config.ts": `export default { run: { tasks: { verify: { command: [], dependsOn: ["lint"] } } } };\n`,
     "libs/other/package.json": `{ "name": "other" }`,
     "libs/other/vite.config.ts": `export default { run: { tasks: { build: { command: "vp pack" } } } };\n`,
+    "libs/rust/package.json": `{ "name": "rust" }`,
+    "libs/rust/vite.config.ts": `export default { run: { tasks: { "cargo-test": "cargo test -p rust" } } };\n`,
   });
-  expect(settings.tasks).toStrictEqual({ verify: ["own#verify"], native: [] });
+  expect(settings.tasks).toStrictEqual({
+    verify: ["own#verify"],
+    test: ["rust#cargo-test"],
+    native: [],
+  });
 });
 
 const readsArticleStores = Effect.gen(function* readsArticleStores() {

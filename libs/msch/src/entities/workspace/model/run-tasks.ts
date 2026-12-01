@@ -27,7 +27,7 @@ export interface RunTasks {
   readonly tasks: readonly RunTask[];
 }
 
-const tasksIn = (program: unknown): readonly RunTask[] =>
+export const runTasksIn = (program: unknown): readonly RunTask[] =>
   pipe(
     nestedValues(RUN_TASKS)(program),
     Arr.flatMap((tasks) =>
@@ -50,7 +50,7 @@ export const runTasksOf = Effect.fn("runTasksOf")(function* runTasksOf(
     Option.map(({ file, source, program }): RunTasks => ({
       file,
       source,
-      tasks: tasksIn(program),
+      tasks: runTasksIn(program),
     })),
   );
 });

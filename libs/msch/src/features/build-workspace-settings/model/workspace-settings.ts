@@ -216,6 +216,10 @@ const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): Work
     found,
     Arr.flatMap(({ tasks }) => tasks.verify),
   ),
+  test: pipe(
+    found,
+    Arr.flatMap(({ tasks }) => tasks.test),
+  ),
   native: pipe(
     found,
     Arr.flatMap(({ tasks }) => tasks.native),

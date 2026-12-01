@@ -1,6 +1,7 @@
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
+import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 
 type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
@@ -64,15 +65,18 @@ const DAILY = `msch exits; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch c
 
 const TEST = "msch changed -- vp test run --passWithNoTests";
 
-export const MSCH_TASK_COMMANDS = {
+export const MSCH_VERIFY_COMMANDS = {
   fallow: FALLOW,
   check: CHECK,
-  test: TEST,
   msch: "msch",
   audit: AUDIT,
   published: "msch published",
   compat: COMPAT,
 } as const;
+
+export const MSCH_TASK_COMMANDS = { ...MSCH_VERIFY_COMMANDS, test: TEST } as const;
+
+export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 
 export const tasksOf = ({
   workspace,
@@ -92,11 +96,6 @@ export const tasksOf = ({
       command: CHECK,
       cache: { input: inputs, untrackedEnv: UNTRACKED_ENV },
     },
-    test: {
-      command: TEST,
-      dependsOn: ["check", ...workspace.tasks.native],
-      cache: { input: [...inputs, "!**/.cache/**"] },
-    },
     msch: { command: "msch", dependsOn: ["check", ...workspace.tasks.native], cache: false },
     audit: { command: AUDIT, cache: false },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
@@ -104,7 +103,13 @@ export const tasksOf = ({
   };
   return {
     ...checks,
+    test: {
+      command: TEST,
+      dependsOn: ["check", ...workspace.tasks.native],
+      cache: { input: [...inputs, "!**/.cache/**"] },
+    },
     daily: { command: DAILY, dependsOn: [...workspace.tasks.native], cache: false },
     verify: { command: [], dependsOn: [...workspace.tasks.verify, ...Rec.keys(checks)] },
+    ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
   };
 };

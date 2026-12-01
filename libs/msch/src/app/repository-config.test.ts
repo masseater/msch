@@ -19,7 +19,7 @@ const WORKSPACE: WorkspaceSettings = {
   members: ["apps/web", "libs/kit"],
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
   testProjects: ["apps/web"],
-  tasks: { verify: ["web#verify"], native: [] },
+  tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
   devDependencies: {},
   dependencies: {},
   indexSkill: Option.none(),
@@ -118,7 +118,10 @@ describe("repositoryConfig daily", () => {
 
   it("builds the native addons first, because msch refs reads Markdown through y8", () => {
     const native = repositoryConfig({
-      workspace: { ...WORKSPACE, tasks: { verify: [], native: ["@r_masseater/y8#native"] } },
+      workspace: {
+        ...WORKSPACE,
+        tasks: { verify: [], test: [], native: ["@r_masseater/y8#native"] },
+      },
     });
     expect(native).toHaveProperty(
       ["run", "tasks", "daily", "dependsOn"],
@@ -158,7 +161,6 @@ const VERIFY_DEPENDENCIES = [
   "db-check-all",
   "fallow",
   "check",
-  "test",
   "msch",
   "audit",
   "published",
@@ -166,7 +168,7 @@ const VERIFY_DEPENDENCIES = [
 ];
 
 describe("repositoryConfig", () => {
-  it("makes verify depend on workspace verifies and every root task", () => {
+  it("makes verify depend on every root task but test, and ci run verify and every test", () => {
     expect(config).toMatchObject({
       run: {
         tasks: {
@@ -174,6 +176,7 @@ describe("repositoryConfig", () => {
             command: [],
             dependsOn: VERIFY_DEPENDENCIES,
           },
+          ci: { command: [], dependsOn: ["verify", "test", "web#test"] },
         },
       },
     });

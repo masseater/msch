@@ -3,11 +3,18 @@ import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
 
 import { nestedValues, propertyValue, stringsIn } from "./config-literal.ts";
+import type { FoundString } from "./config-literal.ts";
 import { settingsInvalid } from "./workspace-config-source.ts";
 
-export const VERIFY_TASK = ["tasks", "verify"] as const;
+export const TASK_NAMES = { verify: "verify", test: "test", cargoTest: "cargo-test" } as const;
 
-export const TEST_TASK = ["tasks", "test"] as const;
+export const TEST_TASK_NAMES: readonly string[] = [TASK_NAMES.test, TASK_NAMES.cargoTest];
+
+export const VERIFY_TASK = ["tasks", TASK_NAMES.verify] as const;
+
+export const TEST_TASK = ["tasks", TASK_NAMES.test] as const;
+
+const CARGO_TEST_TASK = ["tasks", TASK_NAMES.cargoTest] as const;
 
 const NATIVE_TASK = ["tasks", "native"] as const;
 
@@ -15,10 +22,11 @@ export const RUN_TASKS = ["run", "tasks"] as const;
 
 export interface WorkspaceTasks {
   readonly verify: readonly string[];
+  readonly test: readonly string[];
   readonly native: readonly string[];
 }
 
-export const NO_TASKS: WorkspaceTasks = { verify: [], native: [] };
+export const NO_TASKS: WorkspaceTasks = { verify: [], test: [], native: [] };
 
 const Tasks = Schema.Struct({ verify: Schema.Unknown });
 const isVerified = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: Tasks }) }));
@@ -28,17 +36,18 @@ export const definesTask =
   (program: unknown): boolean =>
     Arr.isReadonlyArrayNonEmpty(nestedValues(path)(program));
 
-const TEST_TASK_NAME = "test";
 const DEPENDS_ON = "dependsOn";
 
-export const testsItself = (program: unknown): boolean =>
-  definesTask(TEST_TASK)(program) ||
+const testsInVerify = (program: unknown): readonly FoundString[] =>
   pipe(
     nestedValues(VERIFY_TASK)(program),
     Arr.flatMap((verify) => Option.toArray(propertyValue(DEPENDS_ON)(verify))),
     Arr.flatMap(stringsIn),
-    Arr.some(({ text }) => text === TEST_TASK_NAME),
+    Arr.filter(({ text }) => text === TASK_NAMES.test),
   );
+
+export const testsItself = (program: unknown): boolean =>
+  definesTask(TEST_TASK)(program) || Arr.isReadonlyArrayNonEmpty(testsInVerify(program));
 
 export const hasVerifyTask = Effect.fn("hasVerifyTask")(function* hasVerifyTask(file: string) {
   const config = yield* Effect.tryPromise({
@@ -60,9 +69,10 @@ export const tasksOf =
       Option.match({
         onNone: () => NO_TASKS,
         onSome: (name) => ({
-          verify: Arr.getSomes([
-            Option.liftPredicate(`${name}#verify`, () => definesTask(VERIFY_TASK)(program)),
+          verify: Arr.filter([`${name}#verify`], () => definesTask(VERIFY_TASK)(program)),
+          test: Arr.getSomes([
             Option.liftPredicate(`${name}#test`, () => definesTask(TEST_TASK)(program)),
+            Option.liftPredicate(`${name}#cargo-test`, () => definesTask(CARGO_TEST_TASK)(program)),
           ]),
           native: Arr.filter(
             [`${name}#native`],
