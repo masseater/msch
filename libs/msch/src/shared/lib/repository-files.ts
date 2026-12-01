@@ -71,6 +71,7 @@ export class RepositoryFiles extends Context.Service<
     readonly originUrl: (root: string) => Effect.Effect<Option.Option<string>>;
     readonly history: (root: string) => Effect.Effect<string>;
     readonly changedFiles: (root: string, revision: string) => Effect.Effect<readonly string[]>;
+    readonly commitMessages: (root: string, revision: string) => Effect.Effect<readonly string[]>;
     readonly readAtRevision: (
       root: string,
       revision: string,
@@ -184,13 +185,32 @@ const gitFiles =
   (root: string, args: readonly string[]): Effect.Effect<readonly string[]> =>
     gitPaths(root, ["ls-files", "-z", ...args], "\0");
 
+const gitHistory = (
+  gitText: GitText,
+): Pick<RepositoryFiles["Service"], "commitMessages" | "committedAt"> => ({
+  commitMessages: (root, revision) =>
+    gitText(root, ["log", `${revision}..HEAD`, "--format=%B%x00"]).pipe(
+      Effect.map(
+        Option.match({
+          onNone: (): readonly string[] => [],
+          onSome: (text) => Str.split(text, "\0"),
+        }),
+      ),
+    ),
+  committedAt: (root, name) =>
+    gitText(root, ["log", "-1", "--format=%ct", "HEAD", "--", name]).pipe(
+      Effect.map(Option.map(Str.trim)),
+      Effect.map(Option.filter(Str.isNonEmpty)),
+      Effect.map(Option.map((seconds) => Number(seconds) * MILLISECONDS)),
+    ),
+});
+
 const gitOperations = (
   gitPaths: GitPaths,
   gitText: GitText,
 ): Pick<
   RepositoryFiles["Service"],
   | "changedFiles"
-  | "committedAt"
   | "ignoredFiles"
   | "ignoredPaths"
   | "linkedFiles"
@@ -222,12 +242,6 @@ const gitOperations = (
     changedFiles: (root, revision) =>
       gitPaths(root, ["diff", "--name-only", "--no-renames", "-z", revision], "\0"),
     readAtRevision: (root, revision, name) => gitText(root, ["show", `${revision}:${name}`]),
-    committedAt: (root, name) =>
-      gitText(root, ["log", "-1", "--format=%ct", "HEAD", "--", name]).pipe(
-        Effect.map(Option.map(Str.trim)),
-        Effect.map(Option.filter(Str.isNonEmpty)),
-        Effect.map(Option.map((seconds) => Number(seconds) * MILLISECONDS)),
-      ),
     matchingFiles: (root, pathspecs) => files(root, [...LISTED_ARGS, "--", ...pathspecs]),
     trackedFiles: (root, pathspecs) => files(root, [...TRACKED_ARGS, "--", ...pathspecs]),
     ignoredFiles: (root, pathspecs) => files(root, [...IGNORED_ARGS, "--", ...pathspecs]),
@@ -249,6 +263,7 @@ export const nodeRepositoryFiles = Layer.effect(
           Effect.map(Arr.map((file) => path.join(root, file))),
         ),
       ...gitOperations(gitPaths, gitText),
+      ...gitHistory(gitText),
       readLink: (file) => fs.readLink(file).pipe(Effect.option),
       readFile: (file) => fs.readFileString(file).pipe(Effect.option),
       exists: (file) => fs.exists(file).pipe(Effect.orElseSucceed(() => false)),

@@ -13,6 +13,8 @@ export class FixtureFiles extends Context.Service<
     readonly symlink: (target: string, link: string) => Effect.Effect<void>;
     readonly commitAll: (root: string) => Effect.Effect<void>;
     readonly commit: (root: string) => Effect.Effect<void>;
+    readonly commitWith: (root: string, message: string) => Effect.Effect<void>;
+    readonly tag: (root: string, name: string) => Effect.Effect<void>;
     readonly setOrigin: (root: string, url: string) => Effect.Effect<void>;
   }
 >()("@r_masseater/msch/shared/lib/repository.test.support/FixtureFiles") {}
@@ -34,6 +36,16 @@ const fixtureFiles = Layer.effect(
       );
     const makeParent = (file: string): Effect.Effect<void> =>
       fs.makeDirectory(path.dirname(file), { recursive: true }).pipe(Effect.orDie);
+    const commitAs = (root: string, message: string): Effect.Effect<void> =>
+      git(root, [
+        "-c",
+        "user.name=msch",
+        "-c",
+        "user.email=msch@example.com",
+        "commit",
+        "-qm",
+        message,
+      ]);
     return FixtureFiles.of({
       makeTempDirectory: fs.makeTempDirectoryScoped({ prefix: "msch-" }).pipe(Effect.orDie),
       writeFile: (file, source) =>
@@ -45,16 +57,10 @@ const fixtureFiles = Layer.effect(
         git(root, ["init", "-q"]).pipe(
           Effect.andThen(git(root, ["config", "remote.origin.url", url])),
         ),
-      commit: (root) =>
-        git(root, [
-          "-c",
-          "user.name=msch",
-          "-c",
-          "user.email=msch@example.com",
-          "commit",
-          "-qm",
-          "base",
-        ]),
+      commit: (root) => commitAs(root, "base"),
+      commitWith: (root, message) =>
+        git(root, ["add", "-A"]).pipe(Effect.andThen(commitAs(root, message))),
+      tag: (root, name) => git(root, ["tag", name]),
     });
   }),
 );
@@ -86,6 +92,27 @@ export const gitRepositoryWith = Effect.fn("gitRepositoryWith")(function* gitRep
   yield* fixtures.commitAll(root);
   return root;
 });
+
+export const committedRepositoryWith = Effect.fn("committedRepositoryWith")(
+  function* committedRepositoryWith(
+    before: Readonly<Record<string, string>>,
+    after: Readonly<Record<string, string>>,
+    message: string,
+  ) {
+    const fixtures = yield* FixtureFiles;
+    const repositoryFiles = yield* RepositoryFiles;
+    const root = yield* gitRepositoryWith(before);
+    yield* fixtures.commit(root);
+    yield* fixtures.tag(root, "base");
+    yield* Effect.forEach(
+      Rec.toEntries(after),
+      ([fileName, source]) => fixtures.writeFile(repositoryFiles.join(root, fileName), source),
+      { concurrency: 1, discard: true },
+    );
+    yield* fixtures.commitWith(root, message);
+    return root;
+  },
+);
 
 export const changedRepositoryWith = Effect.fn("changedRepositoryWith")(
   function* changedRepositoryWith(

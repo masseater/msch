@@ -86,6 +86,10 @@ Run `vp exec msch refs` at the repository root to look each target up on GitHub 
 
 `msch published` runs in `verify`. It reports a `@r_masseater/*` or `@masseater.dev/*` dependency range that neither npm nor a sibling workspace satisfies. A sibling version that satisfies the range is being published by the push that brought it to main, so it is reported only when it is still off npm two hours after its `package.json` was last committed, which means its publish run failed. A sibling workspace that this change bumps is skipped, because it is published first. A lookup that fails reports nothing.
 
+## Owner decisions
+
+A rule that carries the marker `(owner, YYYY-MM-DD)` records a decision of the owner. `owner-decision-removed` reports a file that has fewer of these markers at `HEAD` than at the base (`origin/main`, or `VPA_BASE`), because a decision that was dropped or moved is lost unless someone says where it went. A commit between the base and `HEAD` passes the check by carrying the trailer `Owner-Decision-Moved: <new place>` when the decision moved to a stronger home, or `Owner-Decision-Revoked: <the owner's words>` when the owner revoked it. An empty trailer does not count. Rewording a rule keeps its marker and needs no trailer.
+
 ## Git hooks
 
 | Hook       | Command                  |
