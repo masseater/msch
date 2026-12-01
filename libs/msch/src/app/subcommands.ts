@@ -1,3 +1,4 @@
+import { agentsCommand } from "./agents-command.ts";
 import { callersCommand } from "./callers-command.ts";
 import { changedCommand } from "./changed-command.ts";
 import { exitsCommand } from "./exits-command.ts";
@@ -10,6 +11,7 @@ import { upstreamCommand } from "./upstream-command.ts";
 
 /** @internal */
 export const SUBCOMMANDS = [
+  agentsCommand,
   callersCommand,
   changedCommand,
   exitsCommand,

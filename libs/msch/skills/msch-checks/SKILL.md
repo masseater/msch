@@ -46,9 +46,17 @@ A rule that no code can decide, such as a README that copies what the code shows
 
 Run it from a cloud session as a step of the daily audit, not in `verify`, a hook or CI, because a model does not answer the same way twice. The cache directory must live outside the repository, such as a folder of the project, so that nothing is committed and every repository shares one cache. The cache key holds the rule, the model, the prompt version, the target file and the context files, so a verdict changes only when one of them changes.
 
-A rule that reads one file goes to the Cloudflare decision model and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. A rule that must read other files goes to `claude -p` in a temporary folder that holds only the target file and the declared context files, with read-only tools. It runs on the logged-in subscription, so no API key is needed. A violation must quote the offending text exactly. A verdict whose quote is not in the file is discarded as `judge-unknown`, as is a pair that could not be decided, and neither is cached, so the next run asks again.
+A rule that reads one file goes to the Cloudflare decision model and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. A rule that must read other files goes to a Claude Agent SDK query in a temporary folder that holds only the target file and the declared context files, with read-only tools. The SDK is an optional peer dependency: add `@anthropic-ai/claude-agent-sdk` to the devDependencies of the repository root. It runs on the logged-in subscription or `CLAUDE_CODE_OAUTH_TOKEN`, so no API key is needed. A violation must quote the offending text exactly. A verdict whose quote is not in the file is discarded as `judge-unknown`, as is a pair that could not be decided, and neither is cached, so the next run asks again.
 
 To add a rule, add it to `JUDGE_RULES` in `src/features/judge-documents/model/judge-rules.ts` in msch's own repository, which the `repository` field of its `package.json` names, with its file globs, an English question that tells the model when to answer no, and a message that names the fix and its reason.
+
+## Agent swarm
+
+`msch agents <state directory>` has agents look for what the repository's rules and checks miss, from five viewpoints: the gap between the stated ideal and the code, conventions no check enforces, corrections the history repeats, prose that drifted from the code, and rules a static check could decide. For each viewpoint a lead agent reads the agent docs, the index skill, the skill list and the recent history that msch gathers, and plans questions. Investigators answer each question in parallel with read-only tools, and every finding must quote its file exactly. A lead agent then tries to refute each finding, and only the upheld ones are reported. The lead plans again with what was found until it has no new question or nothing new is upheld. A finding that a static check could decide says so, so the next step is to build that check into msch.
+
+Each step is one SDK query whose answer is checked against a schema and, for a finding, against the file. A rejected answer is retried twice with the reason. Every step, finished or failed, is saved in the state directory with its prompt and the rejected answers, so a rerun resumes from the last finished step and the records show where the swarm went wrong. A viewpoint whose step fails three times is reported as `agent-check-failed`.
+
+The daily task runs it after `msch refs` with the state directory under `RUNNER_TEMP`. It needs the SDK and Claude credentials, such as `CLAUDE_CODE_OAUTH_TOKEN`, in the daily workflow. Upload the state directory as an artifact to keep the records.
 
 ## Upstream of a reimplementation
 

@@ -2,7 +2,6 @@ import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
 const LINE_BREAK = "\n";
 const FIRST_LINE = 1;
-const START = 0;
 
 const Violation = Schema.Struct({
   status: Schema.Literal("violation"),
@@ -30,23 +29,6 @@ export const unknownBecause = (reason: string): Verdict => ({ status: "unknown",
 /** @internal */
 export const isDecided = (verdict: Verdict): verdict is DecidedVerdict =>
   verdict.status !== "unknown";
-
-/** @internal */
-export const lineOfQuote = ({
-  text,
-  quote,
-}: {
-  readonly text: string;
-  readonly quote: string;
-}): Option.Option<number> => {
-  if (Str.isEmpty(quote)) {
-    return Option.none();
-  }
-  return pipe(
-    Str.indexOf(quote)(text),
-    Option.map((index) => pipe(Str.slice(START, index)(text), Str.split(LINE_BREAK)).length),
-  );
-};
 
 /** @internal */
 export const textOfLine = ({

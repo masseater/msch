@@ -2,12 +2,12 @@ import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 
 import {
-  CLAUDE,
   DECISION_JUDGE,
   JUDGE_RULES,
   agentJudge,
   judgeRepository,
 } from "#/features/judge-documents/index.ts";
+import { sdkAgentQuery } from "#/shared/lib/agent-query.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -24,7 +24,7 @@ const judge = Effect.fn("judge")(function* judge(input: {
     cacheDirectory: files.resolve(input.cacheDirectory),
     rules: JUDGE_RULES,
     decision: DECISION_JUDGE,
-    agent: agentJudge(CLAUDE),
+    agent: agentJudge(sdkAgentQuery),
   });
   const problems = sortProblems(found);
   yield* reportProblems(root, { problems, json: input.json });

@@ -1,15 +1,17 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { Effect, Path } from "effect";
-import type { FileSystem } from "effect";
-import type { ChildProcessSpawner } from "effect/process";
+import { Array as Arr, Effect, FileSystem, Order, String as Str, pipe } from "effect";
+import type { Path } from "effect";
 import { expect } from "vite-plus/test";
+
+import type { AgentQuery, AgentRequest } from "#/shared/lib/agent-query.ts";
 
 import { agentJudge } from "./agent-judge.ts";
 import type { AgentInput } from "./judge-input.ts";
 import type { Verdict } from "./verdict.ts";
 
 const VIOLATION_LINE = 3;
+const QUOTE = "Always run the check.";
 
 const input: AgentInput = {
   rule: {
@@ -20,45 +22,58 @@ const input: AgentInput = {
     question: "Does it restate another skill?",
     message: "Keep each rule in one skill.",
   },
-  target: { name: "skills/a/SKILL.md", text: "# A\n\nAlways run the check.\n" },
+  target: { name: "skills/a/SKILL.md", text: `# A\n\n${QUOTE}\n` },
   context: [
     { name: "skills/a/usecases/run.md", text: "# Run\n" },
-    { name: "skills/b/SKILL.md", text: "# B\n\nAlways run the check.\n" },
+    { name: "skills/b/SKILL.md", text: `# B\n\n${QUOTE}\n` },
   ],
 };
 
-const judgeIn = (
-  mode: string,
-): Effect.Effect<
-  Verdict,
-  never,
-  FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
-> =>
+const reportOf = (fs: FileSystem.FileSystem, request: AgentRequest): Effect.Effect<string> =>
+  Effect.gen(function* reporting() {
+    const files = yield* fs
+      .readDirectory(request.directory, { recursive: true })
+      .pipe(Effect.orDie);
+    const names = pipe(
+      files,
+      Arr.filter(Str.endsWith(".md")),
+      Arr.sortBy(Order.String),
+      Arr.join(","),
+    );
+    return `files=${names} tools=${Arr.join(request.tools, ",")} model=${request.model}`;
+  });
+
+const judgeWith = (
+  answer: (report: string) => unknown,
+): Effect.Effect<Verdict, never, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* judging() {
-    const path = yield* Path.Path;
-    const script = path.join(import.meta.dirname, "fake-claude.test.support.ts");
-    const claude = agentJudge({ command: [process.execPath, script, mode] });
-    return yield* claude.judge(input);
+    const fs = yield* FileSystem.FileSystem;
+    const query: AgentQuery = (request) => reportOf(fs, request).pipe(Effect.map(answer));
+    return yield* agentJudge(query).judge(input);
   });
 
 const locatesAViolationByItsQuote = Effect.gen(function* locatesAViolationByItsQuote() {
-  const verdict = yield* judgeIn("violation");
+  const verdict = yield* judgeWith((reason) => ({ verdict: "violation", quote: QUOTE, reason }));
   expect(verdict).toStrictEqual({
     status: "violation",
     line: VIOLATION_LINE,
-    quote: "Always run the check.",
+    quote: QUOTE,
     reason:
-      "files=skills/a/SKILL.md,skills/a/usecases/run.md,skills/b/SKILL.md restricted=true tools=Read,Grep,Glob model=claude-sonnet-5-5",
+      "files=skills/a/SKILL.md,skills/a/usecases/run.md,skills/b/SKILL.md tools=Read,Grep,Glob model=claude-sonnet-5-5",
   });
 });
 
 const passes = Effect.gen(function* passes() {
-  const verdict = yield* judgeIn("pass");
+  const verdict = yield* judgeWith((reason) => ({ verdict: "pass", quote: "", reason }));
   expect(verdict.status).toBe("pass");
 });
 
 const discardsAQuoteThatTheFileDoesNotHold = Effect.gen(function* discardsInventedQuote() {
-  const verdict = yield* judgeIn("invented");
+  const verdict = yield* judgeWith((reason) => ({
+    verdict: "violation",
+    quote: "Text that no file holds.",
+    reason,
+  }));
   expect(verdict).toStrictEqual({
     status: "unknown",
     reason: "the quoted text is not in the target file",
@@ -66,20 +81,26 @@ const discardsAQuoteThatTheFileDoesNotHold = Effect.gen(function* discardsInvent
 });
 
 const keepsUnknownUnknown = Effect.gen(function* keepsUnknownUnknown() {
-  const verdict = yield* judgeIn("unknown");
+  const verdict = yield* judgeWith(() => ({
+    verdict: "unknown",
+    quote: "",
+    reason: "Not enough to decide.",
+  }));
   expect(verdict).toStrictEqual({ status: "unknown", reason: "Not enough to decide." });
 });
 
-const reportsAnErrorResult = Effect.gen(function* reportsAnErrorResult() {
-  const verdict = yield* judgeIn("error");
+const reportsAMalformedAnswer = Effect.gen(function* reportsAMalformedAnswer() {
+  const verdict = yield* judgeWith(() => ({ verdict: "maybe" }));
   expect(verdict.status).toBe("unknown");
 });
 
-const reportsAFailedProcess = Effect.gen(function* reportsAFailedProcess() {
-  const verdict = yield* judgeIn("crash");
+const reportsAFailedAgent = Effect.gen(function* reportsAFailedAgent() {
+  const verdict = yield* agentJudge(() =>
+    Effect.fail("the agent ended with error_max_turns"),
+  ).judge(input);
   expect(verdict).toStrictEqual({
     status: "unknown",
-    reason: "claude exited with 3: claude: boom",
+    reason: "the agent ended with error_max_turns",
   });
 });
 
@@ -94,6 +115,6 @@ layer(nodeServicesLayer)("agentJudge", (it) => {
     () => discardsAQuoteThatTheFileDoesNotHold,
   );
   it.effect("keeps an unknown answer unknown", () => keepsUnknownUnknown);
-  it.effect("reports an error result as unknown", () => reportsAnErrorResult);
-  it.effect("reports a failed process as unknown", () => reportsAFailedProcess);
+  it.effect("reports a malformed answer as unknown", () => reportsAMalformedAnswer);
+  it.effect("reports a failed agent as unknown", () => reportsAFailedAgent);
 });

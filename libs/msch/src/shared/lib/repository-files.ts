@@ -41,6 +41,13 @@ const LISTED_ARGS = ["--cached", "--others", "--exclude-standard", `--exclude=${
 const IGNORED_ARGS = ["--others", "--ignored", "--exclude-standard"];
 const TRACKED_ARGS = ["--cached"];
 const STAGED_ARGS = ["--stage"];
+const HISTORY_ARGS = [
+  "log",
+  "--max-count=300",
+  "--no-merges",
+  "--format=%n%h %as %s",
+  "--name-only",
+];
 const LINK_ENTRY = /^120000 \S+ \d+\t(?<name>.+)$/u;
 
 export class RepositoryFiles extends Context.Service<
@@ -62,6 +69,7 @@ export class RepositoryFiles extends Context.Service<
     readonly readLink: (file: string) => Effect.Effect<Option.Option<string>>;
     readonly mergeBase: (root: string, revision: string) => Effect.Effect<Option.Option<string>>;
     readonly originUrl: (root: string) => Effect.Effect<Option.Option<string>>;
+    readonly history: (root: string) => Effect.Effect<string>;
     readonly changedFiles: (root: string, revision: string) => Effect.Effect<readonly string[]>;
     readonly readAtRevision: (
       root: string,
@@ -190,6 +198,7 @@ const gitOperations = (
   | "matchingFiles"
   | "mergeBase"
   | "originUrl"
+  | "history"
   | "ownedFiles"
   | "readAtRevision"
   | "trackedFiles"
@@ -209,6 +218,7 @@ const gitOperations = (
         Effect.map(Option.map(Str.trim)),
         Effect.map(Option.filter(Str.isNonEmpty)),
       ),
+    history: (root) => gitText(root, HISTORY_ARGS).pipe(Effect.map(Option.getOrElse(() => ""))),
     changedFiles: (root, revision) =>
       gitPaths(root, ["diff", "--name-only", "--no-renames", "-z", revision], "\0"),
     readAtRevision: (root, revision, name) => gitText(root, ["show", `${revision}:${name}`]),
