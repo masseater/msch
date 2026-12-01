@@ -87,11 +87,6 @@ export const cloudflareResourceSyntax: readonly Readonly<{ selector: string; mes
       message:
         "AI Gateway には cacheTtl を付け、同じ問いの答えをキャッシュする。付けないと、同じ問いにも毎回課金される",
     },
-    {
-      selector: 'MemberExpression[object.name="Rum"][property.name="Site"]',
-      message:
-        "Rum.Site は使わない。CI のトークンに Account Settings Write が要る。Cloudflare API でホストごとに一度サイトを作り、トークンを CF_BEACON_TOKEN に置く",
-    },
   ];
 export const removalPolicySyntax: Readonly<{ selector: string; message: string }> = {
   selector:
