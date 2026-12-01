@@ -148,6 +148,40 @@ const reportsPublishedSurfaceNobodyUses = Effect.gen(function* reportsPublishedS
   ]);
 });
 
+const ROOT_COMMAND = Arr.join(
+  [
+    'import { Command, Flag } from "effect/cli";',
+    'const command = Command.make("tool-archive", { platform: Flag.String("platform") });',
+    "export const runArchive = () => Command.run(command, { version: VERSION });",
+    "",
+  ],
+  "\n",
+);
+
+const takesARunCommandAsTheProgramItself = Effect.gen(
+  function* takesARunCommandAsTheProgramItself() {
+    const found = yield* foundIn({
+      "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true }`,
+      "tools/tool/bin/archive.ts":
+        'import { runArchive } from "#/app/archive.ts";\n\nrunArchive();\n',
+      "tools/tool/src/app/archive.ts": ROOT_COMMAND,
+      "tools/tool/vite.config.ts":
+        'export default { run: { tasks: { archive: "node bin/archive.ts --platform linux" } } };\n',
+    });
+    expect(found).toStrictEqual([]);
+  },
+);
+
+const readsInstalledSkills = Effect.gen(function* readsInstalledSkills() {
+  const found = yield* foundIn({
+    ".gitignore": ".agents/skills/*\n",
+    ".agents/skills/build/SKILL.md": "Run `tool build --watch --out dist` and `tool clean`.\n",
+    "tools/tool/package.json": TOOL,
+    "tools/tool/src/app/cli.ts": COMMANDS,
+  });
+  expect(found).toStrictEqual([]);
+});
+
 const skipsPackagesWithoutACommand = Effect.gen(function* skipsPackagesWithoutACommand() {
   const found = yield* foundIn({
     "libs/kit/package.json": `{ "name": "@fixture/kit" }`,
@@ -166,6 +200,9 @@ layer(fixtureLayer)("checkSurfaceCallers", (it) => {
     "leaves the exports of a published package alone, because its importers are elsewhere",
     () => leavesPublishedExportsAlone,
   );
+});
+
+layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
   it.effect(
     "reports a command and a flag that only a README or a test uses",
     () => reportsCommandsAndFlagsNobodyUses,
@@ -185,6 +222,14 @@ layer(fixtureLayer)("checkSurfaceCallers", (it) => {
   it.effect(
     "reports what a published package offers and no repository uses",
     () => reportsPublishedSurfaceNobodyUses,
+  );
+  it.effect(
+    "takes the command a module runs as the program itself, which its file's callers already run",
+    () => takesARunCommandAsTheProgramItself,
+  );
+  it.effect(
+    "counts the skills that vp install puts in .agents/skills, though git ignores them",
+    () => readsInstalledSkills,
   );
   it.effect(
     "skips declarations in a package that has no command of its own",

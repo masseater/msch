@@ -5,8 +5,8 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 const READ_CONCURRENCY = 64;
 const SEPARATOR = "/";
 const UNTRACKED = /(?:^|\/)(?:node_modules|\.git)\//u;
-const NOT_A_CALLER =
-  /(?:^|\/)(?:README\.md|CHANGELOG\.md|pnpm-lock\.yaml|[^/]+\.test(?:\.support)?\.[cm]?[jt]sx?)$/u;
+const NOT_A_CALLER = /(?:^|\/)(?:README\.md|CHANGELOG\.md|pnpm-lock\.yaml)$/u;
+const TEST = /\.test(?:\.support)?\.[cm]?[jt]sx?$/u;
 const TEXT_FILE =
   /(?:\.(?:[cm]?[jt]sx?|jsonc?|ya?ml|toml|sh|mdx?|css|html|rs)|(?:^|\/)\.vite-hooks\/[^/.]+)$/u;
 /** @internal */
@@ -14,6 +14,9 @@ export interface TextFile {
   readonly file: string;
   readonly text: string;
 }
+
+/** @internal */
+export const isTest = ({ file }: TextFile): boolean => TEST.test(file);
 
 const isCallerText = (file: string): boolean => TEXT_FILE.test(file) && !NOT_A_CALLER.test(file);
 

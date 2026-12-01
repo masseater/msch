@@ -1,49 +1,31 @@
-import {
-  PACKAGE_JSON_FILE,
-  binEntriesOf,
-  exportEntriesOf,
-} from "@r_masseater/masseater-utils/kestrion";
+import { binEntriesOf } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Predicate,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { readManifest } from "#/entities/package/index.ts";
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { problemInFile } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
-import { ownTexts } from "./caller-texts.ts";
+import { isTest, ownTexts, textsUnder } from "./caller-texts.ts";
 import type { TextFile } from "./caller-texts.ts";
+import { exportProblems } from "./export-callers.ts";
 
-const EXPORT_RULE: RuleName = "uncalled-export";
 const COMMAND_RULE: RuleName = "uncalled-command";
 const FLAG_RULE: RuleName = "uncalled-flag";
 const READ_CONCURRENCY = 64;
 const SEPARATOR = "/";
 const START = 0;
-const ROOT_SUBPATH = ".";
-const MANIFEST_SUBPATH = "./package.json";
-const WILDCARD = "*";
-const QUOTES = ['"', "'", "`", "\\"];
 const NAME_GROUP = "name";
-const MANIFEST = /(?:^|\/)package\.json$/u;
 const SOURCE = /\.[cm]?tsx?$/u;
 const DECLARED_COMMAND = /\bCommand\.make\(\s*["'](?<name>[a-z][a-z0-9-]*)["']/gu;
 const DECLARED_FLAG = /\bFlag\.[A-Z]\w*\(\s*["'](?<name>[a-z][a-z0-9-]*)["']/gu;
+const RUN_COMMAND = /\bCommand\.run\(\s*(?<name>[A-Za-z_$][\w$]*)/gu;
+const INSTALLED_SKILLS = ".agents/skills";
 const COMMAND_FILE = /^bin\/(?<name>[^/.]+)\.[cm]?ts$/u;
 const SAFE_NAME = /^[a-z][a-z0-9-]*$/u;
 
-const EXPORT_MESSAGE =
-  "is exported, and nothing imports it. Every name that code outside a package can use exists only while something uses it, and fallow never reports what an entry exports as unused. Delete the subpath, or import it from the code that needs it.";
 const COMMAND_MESSAGE =
   "is declared, and no task, workflow, hook or skill runs it. Every name that a caller outside a package can use exists only while something uses it. Delete the command, or run it from what needs it.";
 const FLAG_MESSAGE =
@@ -82,49 +64,6 @@ const workspaceOf = Effect.fn("workspaceOf")(function* workspaceOf(
   );
 });
 
-const specifiersOf = ({ name, exports }: PackageJson): readonly string[] =>
-  pipe(
-    Option.fromUndefinedOr(name),
-    Option.filter(() => Predicate.isNotUndefined(exports)),
-    Option.map((own) =>
-      pipe(
-        exportEntriesOf(exports),
-        Arr.map(([subpath]) => subpath),
-        Arr.filter((subpath) => subpath !== MANIFEST_SUBPATH && !Str.includes(WILDCARD)(subpath)),
-        Arr.map((subpath) => Str.replace(ROOT_SUBPATH, own)(subpath)),
-      ),
-    ),
-    Option.getOrElse((): readonly string[] => []),
-  );
-
-const imports =
-  (specifier: string) =>
-  ({ text }: TextFile): boolean =>
-    pipe(
-      QUOTES,
-      Arr.some((quote) => Str.includes(`${specifier}${quote}`)(text)),
-    );
-
-const exportProblems =
-  (root: string, join: (...segments: readonly string[]) => string, corpus: readonly TextFile[]) =>
-  ({ directory, manifest }: Workspace): readonly Problem[] => {
-    const importersOf = (specifier: string): readonly TextFile[] =>
-      pipe(
-        corpus,
-        Arr.filter(({ file }) => specifier !== manifest.name || !MANIFEST.test(file)),
-      );
-    return pipe(
-      specifiersOf(manifest),
-      Arr.filter((specifier) => !pipe(importersOf(specifier), Arr.some(imports(specifier)))),
-      Arr.map((specifier) =>
-        problemInFile(EXPORT_RULE)(
-          join(root, directory, PACKAGE_JSON_FILE),
-          `${specifier} ${EXPORT_MESSAGE}`,
-        ),
-      ),
-    );
-  };
-
 const declaredIn =
   (pattern: RegExp) =>
   (source: TextFile): readonly Declared[] =>
@@ -140,12 +79,32 @@ const declaredIn =
       ),
     );
 
+const runIn = (source: TextFile): readonly string[] =>
+  pipe(
+    Arr.fromIterable(Str.matchAll(RUN_COMMAND)(source.text)),
+    Arr.flatMap((found) =>
+      pipe(
+        Option.fromUndefinedOr(found.groups),
+        Option.flatMap(Rec.get(NAME_GROUP)),
+        Option.toArray,
+      ),
+    ),
+  );
+
+const isRoot = ({ index, source }: Declared): boolean =>
+  pipe(
+    runIn(source),
+    Arr.some((binding) =>
+      new RegExp(`\\b${binding}\\s*=\\s*$`, "u").test(Str.slice(START, index)(source.text)),
+    ),
+  );
+
 const elsewhere =
   (corpus: readonly TextFile[]) =>
   ({ source }: Declared): readonly TextFile[] =>
     pipe(
       corpus,
-      Arr.filter(({ file }) => file !== source.file),
+      Arr.filter((text) => text.file !== source.file && !isTest(text)),
     );
 
 const passesFlag = (declared: Declared): ((file: TextFile) => boolean) => {
@@ -193,6 +152,7 @@ interface Uncalled {
   readonly pattern: RegExp;
   readonly skipped: readonly string[];
   readonly message: string;
+  readonly root: (declared: Declared) => boolean;
   readonly label: (name: string) => string;
   readonly calls: (declared: Declared) => (file: TextFile) => boolean;
 }
@@ -203,7 +163,7 @@ const uncalledIn =
     pipe(
       sources,
       Arr.flatMap(declaredIn(kind.pattern)),
-      Arr.filter(({ name }) => !Arr.contains(kind.skipped, name)),
+      Arr.filter((declared) => !Arr.contains(kind.skipped, declared.name) && !kind.root(declared)),
       Arr.filter((declared) => !pipe(elsewhere(corpus)(declared), Arr.some(kind.calls(declared)))),
       Arr.map((declared) =>
         problemAtIndex(kind.rule)(join(root, declared.source.file), declared.source.text)(
@@ -240,6 +200,7 @@ const commandProblems =
       rule: COMMAND_RULE,
       pattern: DECLARED_COMMAND,
       skipped: bins,
+      root: isRoot,
       message: COMMAND_MESSAGE,
       label: (name) => `The command ${name}`,
       calls: runsCommand(bins),
@@ -248,6 +209,7 @@ const commandProblems =
       rule: FLAG_RULE,
       pattern: DECLARED_FLAG,
       skipped: [],
+      root: () => false,
       message: FLAG_MESSAGE,
       label: (name) => `The flag --${name}`,
       calls: passesFlag,
@@ -272,7 +234,10 @@ export const surfaceProblems = Effect.fn("surfaceProblems")(function* surfacePro
     Arr.filter((workspace) => reachOf(workspace) === reach),
   );
   return [
-    ...pipe(workspaces, Arr.flatMap(exportProblems(root, files.join, corpus))),
+    ...pipe(
+      workspaces,
+      Arr.flatMap((owner) => exportProblems({ root, join: files.join, corpus, owner })),
+    ),
     ...pipe(workspaces, Arr.flatMap(commandProblems(root, files.join, corpus))),
   ];
 });
@@ -281,5 +246,7 @@ export const surfaceProblems = Effect.fn("surfaceProblems")(function* surfacePro
 export const checkSurfaceCallers = Effect.fn("checkSurfaceCallers")(function* checkSurfaceCallers(
   root: string,
 ) {
-  return yield* surfaceProblems(root, { reach: "repository", callers: [] });
+  const files = yield* RepositoryFiles;
+  const skills = yield* textsUnder(files.join(root, INSTALLED_SKILLS), INSTALLED_SKILLS);
+  return yield* surfaceProblems(root, { reach: "repository", callers: skills });
 });
