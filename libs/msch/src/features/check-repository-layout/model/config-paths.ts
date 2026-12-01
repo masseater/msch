@@ -1,12 +1,12 @@
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import { unmatchedWorkspacePatterns } from "#/entities/workspace/index.ts";
+import { existsAt, isIgnored } from "#/shared/lib/path-existence.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
 import { cargoMentions } from "./cargo-paths.ts";
-import { existsAt, isIgnored } from "./path-existence.ts";
 import { indexOfText } from "./path-mention.ts";
 import type { PathMention } from "./path-mention.ts";
 import { tsconfigMentions } from "./tsconfig-paths.ts";

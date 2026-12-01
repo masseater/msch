@@ -1,1 +1,1 @@
-export { checkScripts } from "./model/script-checks.ts";
+export { checkShellScripts } from "./model/shell-scripts.ts";

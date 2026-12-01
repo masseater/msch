@@ -1,0 +1,37 @@
+import { NOOP, actionOf, runOf, workflowRule } from "@r_masseater/fu4/rules";
+import type { Visitor } from "@r_masseater/fu4/rules";
+import { Option, pipe } from "effect";
+
+const GIT_WRITE = /\bgit\s+(?:-{1,2}\S+\s+(?:\S+\s+)?)*(?:commit|push)\b/u;
+const COMMIT_ACTION = /^[^@/]+\/[^@]*(?:commit|push)[^@]*(?:@|$)/iu;
+const MESSAGE =
+  "commits or pushes from a workflow. A bot commit leaves generated files out of review and races the next push. Regenerate the files in a commit hook (for example `.vite-hooks/pre-commit`) so they land in the author's commit, and let CI only check that they are current.";
+
+/** @internal */
+export const workflowCommit = workflowRule({
+  description: "Reports git commit, git push and commit actions in a workflow",
+  visitor: (fail): Visitor => ({
+    ...NOOP,
+    step: (step): void => {
+      const writes = pipe(
+        runOf(step),
+        Option.flatMap((exec) =>
+          Option.zipRight(
+            Option.filter(Option.fromNullishOr(exec.run), ({ value }) => GIT_WRITE.test(value)),
+            Option.orElse(Option.fromNullishOr(exec.runPosition), () =>
+              Option.fromNullishOr(exec.run),
+            ),
+          ),
+        ),
+      );
+      const commits = pipe(
+        actionOf(step),
+        Option.flatMap(({ uses }) => Option.fromNullishOr(uses)),
+        Option.filter(({ value }) => COMMIT_ACTION.test(value)),
+      );
+      for (const found of Option.toArray(Option.orElse(writes, () => commits))) {
+        fail(found, MESSAGE);
+      }
+    },
+  }),
+});

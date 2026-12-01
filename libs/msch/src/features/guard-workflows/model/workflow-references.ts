@@ -1,15 +1,8 @@
+import type { YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import { parseDocument } from "yaml";
 
-import {
-  childOf,
-  entriesOf,
-  itemsOf,
-  scalarsIn,
-  stringOf,
-  workingDirectoryOf,
-} from "./workflow-nodes.ts";
-import type { Entry, Located } from "./workflow-nodes.ts";
+import { childOf, descend, entriesOf, itemsOf, scalarsIn, stringOf } from "./yaml.ts";
+import type { Located } from "./yaml.ts";
 
 const ROOT = ".";
 const LOCAL = "./";
@@ -26,19 +19,17 @@ const QUOTED = /'(?<path>[^']*)'/gu;
 const SCRIPT = /^[\w.@/-]+\.(?:ts|mts|cts|sh)$/u;
 const TOKEN_SEPARATOR = /[\s;&|()<>"'`=]+/u;
 
-/** @internal */
 export const ACTION_DEFINITIONS: readonly string[] = ["action.yml", "action.yaml"];
 
-/** @internal */
 export type ReferenceKind = "glob" | "file" | "script" | "directory" | "action";
 
-/** @internal */
-export interface WorkflowReference {
+export interface WorkflowReference extends Located {
   readonly kind: ReferenceKind;
   readonly field: string;
   readonly path: string;
-  readonly offset: number;
 }
+
+type Entry = readonly [string, YamlNode];
 
 const containsAny =
   (markers: readonly string[]) =>
@@ -78,20 +69,20 @@ const joinPath = (base: string, path: string): string => {
 
 const reference =
   (kind: ReferenceKind, field: string, base = ROOT) =>
-  ({ text, offset }: Located): readonly WorkflowReference[] => {
+  ({ text, line, column }: Located): readonly WorkflowReference[] => {
     const path = Str.trim(text);
     if (!isLiteralPath(path) || !isLiteralPath(base)) {
       return [];
     }
-    return [{ kind, field, path: joinPath(base, path), offset }];
+    return [{ kind, field, path: joinPath(base, path), text, line, column }];
   };
 
 const isPositive = ({ text }: Located): boolean => !Str.startsWith(NEGATION)(Str.trim(text));
 
-const globsIn = (field: string, node: unknown): readonly WorkflowReference[] =>
+const globsIn = (field: string, node: Option.Option<YamlNode>): readonly WorkflowReference[] =>
   pipe(
     itemsOf(node),
-    Arr.flatMap((item) => Option.toArray(stringOf(item))),
+    Arr.flatMap((item) => pipe(item, Option.some, stringOf, Option.toArray)),
     Arr.filter(isPositive),
     Arr.flatMap(reference("glob", field)),
   );
@@ -99,12 +90,15 @@ const globsIn = (field: string, node: unknown): readonly WorkflowReference[] =>
 const filtersOf = ([event, filters]: Entry): readonly WorkflowReference[] =>
   pipe(
     FILTER_KEYS,
-    Arr.flatMap((key) => globsIn(`on.${event}.${key}`, childOf(key)(filters))),
+    Arr.flatMap((key) => globsIn(`on.${event}.${key}`, pipe(filters, Option.some, childOf(key)))),
   );
 
-const directoryOf = (located: Option.Option<Located>, base: string): string =>
+const workingDirectoryOf = (owner: Option.Option<YamlNode>): Option.Option<Located> =>
+  pipe(owner, descend("defaults", "run", "working-directory"), stringOf);
+
+const directoryOf = (found: Option.Option<Located>, base: string): string =>
   pipe(
-    located,
+    found,
     Option.map(({ text }) => joinPath(ROOT, text)),
     Option.getOrElse(() => base),
   );
@@ -114,58 +108,79 @@ const located =
   (found: Option.Option<Located>): readonly WorkflowReference[] =>
     pipe(found, Option.toArray, Arr.flatMap(reference(kind, field, base)));
 
-const localUses = (node: unknown): Option.Option<Located> =>
+const localUses = (node: Option.Option<YamlNode>): Option.Option<Located> =>
   pipe(
-    stringOf(childOf("uses")(node)),
+    node,
+    childOf("uses"),
+    stringOf,
     Option.filter(({ text }) => Str.startsWith(LOCAL)(text)),
   );
 
 const scriptsIn =
   (field: string, base: string) =>
-  ({ text, offset }: Located): readonly WorkflowReference[] =>
+  ({ text, line, column }: Located): readonly WorkflowReference[] =>
     pipe(
       Str.split(text, TOKEN_SEPARATOR),
       Arr.filter((token) => SCRIPT.test(token)),
       Arr.dedupe,
-      Arr.flatMap((token) => reference("script", field, base)({ text: token, offset })),
+      Arr.flatMap((token) => pipe({ text: token, line, column }, reference("script", field, base))),
     );
 
 const isFileInput = ([key]: Entry): boolean =>
   Str.endsWith(FILE_INPUT_SUFFIX)(key) || key === DEPENDENCY_PATH_INPUT;
 
-const linesOf = ({ text, offset }: Located): readonly Located[] =>
+const linesOf = ({ text, line, column }: Located): readonly Located[] =>
   pipe(
     Str.split(text, LINE),
-    Arr.map((line) => ({ text: line, offset })),
+    Arr.map((each) => ({ text: each, line, column })),
   );
 
 const fileInputOf =
   (field: string) =>
   ([key, value]: Entry): readonly WorkflowReference[] =>
     pipe(
-      stringOf(value),
+      value,
+      Option.some,
+      stringOf,
       Option.toArray,
       Arr.flatMap(linesOf),
       Arr.flatMap(reference("glob", `${field}.with.${key}`)),
     );
 
-const fileInputsIn = (field: string, step: unknown): readonly WorkflowReference[] =>
-  pipe(entriesOf(childOf("with")(step)), Arr.filter(isFileInput), Arr.flatMap(fileInputOf(field)));
+const fileInputsIn = (field: string, step: YamlNode): readonly WorkflowReference[] =>
+  pipe(
+    step,
+    Option.some,
+    childOf("with"),
+    entriesOf,
+    Arr.filter(isFileInput),
+    Arr.flatMap(fileInputOf(field)),
+  );
+
+const scriptReferencesOf = (
+  field: string,
+  directory: string,
+  step: YamlNode,
+): readonly WorkflowReference[] =>
+  pipe(
+    step,
+    Option.some,
+    childOf("run"),
+    stringOf,
+    Option.toArray,
+    Arr.flatMap(scriptsIn(`${field}.run`, directory)),
+  );
 
 const stepReferences =
   (job: string, base: string) =>
-  (step: unknown, index: number): readonly WorkflowReference[] => {
+  (step: YamlNode, index: number): readonly WorkflowReference[] => {
     const field = `jobs.${job}.steps[${index}]`;
-    const own = stringOf(childOf("working-directory")(step));
+    const own = pipe(step, Option.some, childOf("working-directory"), stringOf);
     const directory = directoryOf(own, base);
     return [
-      ...located("action", `${field}.uses`)(localUses(step)),
-      ...located("directory", `${field}.working-directory`)(own),
-      ...pipe(
-        stringOf(childOf("run")(step)),
-        Option.toArray,
-        Arr.flatMap(scriptsIn(`${field}.run`, directory)),
-      ),
+      ...pipe(step, Option.some, localUses, located("action", `${field}.uses`)),
+      ...pipe(own, located("directory", `${field}.working-directory`)),
+      ...scriptReferencesOf(field, directory, step),
       ...fileInputsIn(field, step),
     ];
   };
@@ -173,19 +188,19 @@ const stepReferences =
 const jobReferences =
   (base: string) =>
   ([job, node]: Entry): readonly WorkflowReference[] => {
-    const own = workingDirectoryOf(node);
-    const steps = itemsOf(childOf("steps")(node));
+    const own = pipe(node, Option.some, workingDirectoryOf);
+    const steps = pipe(node, Option.some, childOf("steps"), itemsOf);
     const directory = directoryOf(own, base);
     return [
-      ...located("file", `jobs.${job}.uses`)(localUses(node)),
-      ...located("directory", `jobs.${job}.defaults.run.working-directory`)(own),
+      ...pipe(node, Option.some, localUses, located("file", `jobs.${job}.uses`)),
+      ...pipe(own, located("directory", `jobs.${job}.defaults.run.working-directory`)),
       ...pipe(steps, Arr.flatMap(stepReferences(job, directory))),
     ];
   };
 
 const groupsOf =
   (pattern: RegExp, group: string) =>
-  ({ text, offset }: Located): readonly Located[] =>
+  ({ text, line, column }: Located): readonly Located[] =>
     pipe(
       Arr.fromIterable(Str.matchAll(pattern)(text)),
       Arr.flatMap((match) =>
@@ -195,39 +210,39 @@ const groupsOf =
           Option.toArray,
         ),
       ),
-      Arr.map((value) => ({ text: value, offset })),
+      Arr.map((value) => ({ text: value, line, column })),
     );
 
-const hashFilesIn = (source: string): readonly WorkflowReference[] =>
+const hashFilesIn = (root: YamlNode): readonly WorkflowReference[] =>
   pipe(
-    scalarsIn(source),
+    scalarsIn(root),
     Arr.flatMap(groupsOf(HASH_FILES, "arguments")),
     Arr.flatMap(groupsOf(QUOTED, "path")),
     Arr.filter(isPositive),
     Arr.flatMap(reference("glob", "hashFiles")),
   );
 
-const jobsOf = (source: string): readonly Entry[] =>
-  entriesOf(childOf("jobs")(parseDocument(source).contents));
+const jobsOf = (root: YamlNode): readonly Entry[] =>
+  pipe(root, Option.some, childOf("jobs"), entriesOf);
 
 /** @internal */
-export const workflowReferences = (source: string): readonly WorkflowReference[] => {
-  const root = parseDocument(source).contents;
-  const workflowDefault = workingDirectoryOf(root);
+export const workflowReferences = (root: YamlNode): readonly WorkflowReference[] => {
+  const workflowDefault = pipe(root, Option.some, workingDirectoryOf);
   const base = directoryOf(workflowDefault, ROOT);
   return [
-    ...pipe(entriesOf(childOf("on")(root)), Arr.flatMap(filtersOf)),
-    ...located("directory", "defaults.run.working-directory")(workflowDefault),
-    ...pipe(jobsOf(source), Arr.flatMap(jobReferences(base))),
-    ...hashFilesIn(source),
+    ...pipe(root, Option.some, childOf("on"), entriesOf, Arr.flatMap(filtersOf)),
+    ...pipe(workflowDefault, located("directory", "defaults.run.working-directory")),
+    ...pipe(jobsOf(root), Arr.flatMap(jobReferences(base))),
+    ...hashFilesIn(root),
   ];
 };
 
-const pathInputOf = (step: unknown): unknown => childOf("path")(childOf("with")(step));
-
-const outputPathsOf = (step: unknown): readonly string[] =>
+const outputPathsOf = (step: YamlNode): readonly string[] =>
   pipe(
-    stringOf(pathInputOf(step)),
+    step,
+    Option.some,
+    descend("with", "path"),
+    stringOf,
     Option.toArray,
     Arr.flatMap(linesOf),
     Arr.map(({ text }) => joinPath(ROOT, text)),
@@ -235,9 +250,9 @@ const outputPathsOf = (step: unknown): readonly string[] =>
   );
 
 /** @internal */
-export const producedPaths = (source: string): readonly string[] =>
+export const producedPaths = (root: YamlNode): readonly string[] =>
   pipe(
-    jobsOf(source),
-    Arr.flatMap(([, job]) => itemsOf(childOf("steps")(job))),
+    jobsOf(root),
+    Arr.flatMap(([, job]) => pipe(job, Option.some, childOf("steps"), itemsOf)),
     Arr.flatMap(outputPathsOf),
   );

@@ -1,6 +1,5 @@
 import { fileURLToPath } from "node:url";
 
-import { recommended } from "@r_masseater/fu4/presets";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
@@ -15,6 +14,7 @@ import {
   requiredStack,
   structureOf,
 } from "#/features/define-lint-preset/index.ts";
+import { fu4Of } from "#/features/guard-workflows/index.ts";
 import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
 import { tasksOf } from "./repository-tasks.ts";
@@ -134,7 +134,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
       indexSkill: workspace.indexSkill,
       published: workspace.publishedArticles,
     }),
-    fu4: recommended(),
+    fu4: fu4Of(),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: { "*": "vp fmt --no-error-on-unmatched-pattern" },
     fmt: {
