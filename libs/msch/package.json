@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.101.0",
+  "version": "0.102.0",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -42,6 +42,7 @@
     "./locked-inputs": "./src/shared/lib/locked-inputs.ts",
     "./config": "./src/app/repository-config.ts",
     "./decision-rules": "./src/app/decision-rules.ts",
+    "./baseline-rules": "./src/app/baseline-rules.ts",
     "./lint-rules": "./src/features/define-lint-rules/index.ts",
     "./lint": "./src/features/define-lint-preset/index.ts",
     "./oxlint": "./src/app/oxlint.ts",
@@ -76,6 +77,10 @@
       "./decision-rules": {
         "types": "./dist/decision-rules.d.mts",
         "default": "./dist/decision-rules.mjs"
+      },
+      "./baseline-rules": {
+        "types": "./dist/baseline-rules.d.mts",
+        "default": "./dist/baseline-rules.mjs"
       },
       "./lint-rules": {
         "types": "./dist/lint-rules.d.mts",
@@ -147,10 +152,12 @@
     "@masseater.dev/path-kit": "workspace:*",
     "@r_masseater/h56m": "workspace:*",
     "@r_masseater/vite-plus-adopt": "catalog:",
+    "@textlint/kernel": "catalog:",
     "@types/node": "catalog:",
     "@types/semver": "catalog:",
     "effect": "catalog:stack",
     "oxlint": "catalog:",
+    "textlint": "catalog:",
     "tsrs": "catalog:stack",
     "vite": "catalog:",
     "vite-plus": "catalog:stack",

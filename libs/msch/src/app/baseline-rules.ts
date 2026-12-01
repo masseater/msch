@@ -1,0 +1,103 @@
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import baselineJs from "eslint-plugin-baseline-js";
+
+const useBaseline = pipe(
+  Rec.get(baselineJs.rules, "use-baseline"),
+  Option.getOrThrowWith(() => new TypeError("eslint-plugin-baseline-js has no use-baseline rule")),
+);
+
+const CONTEXT = 0;
+const DESCRIPTOR = 0;
+const FIRST_LINE = 1;
+const FIRST_INDEX = 0;
+const NEXT = 1;
+
+type RuleModule = typeof useBaseline;
+type Context = Parameters<RuleModule["create"]>[typeof CONTEXT];
+type Descriptor = Parameters<Context["report"]>[typeof DESCRIPTOR];
+
+const DETECTION = /["'](?<name>[\w$]+)["']\s+in\s+(?<owner>[\w$.]+)/gu;
+
+const detectedIn = (text: string): readonly string[] =>
+  pipe(
+    Arr.fromIterable(Str.matchAll(DETECTION)(text)),
+    Arr.flatMap(({ groups }) =>
+      pipe(
+        Option.fromUndefinedOr(groups),
+        Option.map(({ name, owner }) => `${String(owner)}.${String(name)}`),
+        Option.toArray,
+      ),
+    ),
+  );
+
+type Position = Readonly<{ line: string; column: number }>;
+
+const positionOf = (context: Context, descriptor: Descriptor): Option.Option<Position> =>
+  pipe(
+    Option.liftPredicate(descriptor, (found) => "node" in found),
+    Option.flatMap(({ node }) => Option.fromNullishOr(node.loc)),
+    Option.flatMap(({ start }) =>
+      pipe(
+        Arr.get(context.sourceCode.lines, start.line - FIRST_LINE),
+        Option.map((line): Position => ({ line, column: start.column })),
+      ),
+    ),
+  );
+
+const covers =
+  ({ line, column }: Position) =>
+  (member: string): boolean =>
+    pipe(
+      Arr.range(Math.max(FIRST_INDEX, column - member.length + NEXT), column),
+      Arr.some((index) => Str.startsWith(member, index)(line)),
+    );
+
+const isDetected = (detected: readonly string[], position: Option.Option<Position>): boolean =>
+  Option.exists(position, (found) => pipe(detected, Arr.some(covers(found))));
+
+const reportingUndetected = (context: Context): Context => {
+  const detected = detectedIn(context.sourceCode.text);
+  return {
+    get id() {
+      return context.id;
+    },
+    get options(): unknown[] {
+      return Arr.fromIterable<unknown>(context.options);
+    },
+    get settings() {
+      return context.settings;
+    },
+    get languageOptions() {
+      return context.languageOptions;
+    },
+    get sourceCode() {
+      return context.sourceCode;
+    },
+    get cwd() {
+      return context.cwd;
+    },
+    get filename() {
+      return context.filename;
+    },
+    get physicalFilename() {
+      return context.physicalFilename;
+    },
+    report: (descriptor) => {
+      if (!isDetected(detected, positionOf(context, descriptor))) {
+        context.report(descriptor);
+      }
+    },
+  };
+};
+
+const guardedUseBaseline: RuleModule = {
+  ...useBaseline,
+  create: (context) => useBaseline.create(reportingUndetected(context)),
+};
+
+const baselineRules: typeof baselineJs = {
+  ...baselineJs,
+  rules: { ...baselineJs.rules, "use-baseline": guardedUseBaseline },
+};
+
+export default baselineRules;

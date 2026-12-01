@@ -5,6 +5,7 @@ import { readManifest } from "#/entities/package/index.ts";
 import {
   deployEntries,
   indexSkillIn,
+  publishedArticlesIn,
   literalSettings,
   merged,
   programOf,
@@ -68,6 +69,7 @@ export interface WorkspaceSettings {
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
+  readonly publishedArticles: readonly string[];
 }
 
 export interface SettingsOptions {
@@ -257,6 +259,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       tasks: mergedTasks(found),
       ...mergedAllowances(found),
       indexSkill: yield* indexSkillIn(options.root),
+      publishedArticles: yield* publishedArticlesIn(options.root),
     };
   },
 );

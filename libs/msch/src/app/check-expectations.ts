@@ -1,11 +1,12 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { MARKDOWN_IGNORES, MARKDOWN_RULES } from "#/features/define-lint-preset/index.ts";
+import { publishedArticlesIn } from "#/entities/workspace/index.ts";
+import { MARKDOWN_RULES, markdownIgnoresOf } from "#/features/define-lint-preset/index.ts";
 
 import type { Expectations } from "./config-weakenings.ts";
 import { MSCH_TASK_COMMANDS } from "./repository-tasks.ts";
-import { TEXT_IGNORES, builtTextRuleNames, secretsOf } from "./repository-text.ts";
+import { builtTextRuleNames, secretsOf, textIgnoresOf } from "./repository-text.ts";
 
 const OFF_NUMBER = 0;
 const OFF: readonly unknown[] = ["off", "allow", OFF_NUMBER];
@@ -54,10 +55,11 @@ const enabledRulesIn = Effect.fn("enabledRulesIn")(function* enabledRulesIn(root
 /** @internal */
 export const expectationsIn = Effect.fn("expectationsIn")(function* expectationsIn(root: string) {
   const enabledRules = yield* enabledRulesIn(root);
+  const published = yield* publishedArticlesIn(root);
   const expected: Expectations = {
     enabledRules,
-    text: { ignores: TEXT_IGNORES, builtRuleNames: builtTextRuleNames },
-    markdown: { ignores: MARKDOWN_IGNORES, rules: MARKDOWN_RULES },
+    text: { ignores: textIgnoresOf(published), builtRuleNames: builtTextRuleNames },
+    markdown: { ignores: markdownIgnoresOf(published), rules: MARKDOWN_RULES },
     tasks: MSCH_TASK_COMMANDS,
     verifyTasks: Rec.keys(MSCH_TASK_COMMANDS),
     secrets: secretsOf(),

@@ -23,6 +23,7 @@ export default defineConfig({
       oxlint: "src/app/oxlint.ts",
       lint: "src/features/define-lint-preset/index.ts",
       "decision-rules": "src/app/decision-rules.ts",
+      "baseline-rules": "src/app/baseline-rules.ts",
       "lint-rules": "src/features/define-lint-rules/index.ts",
       "workspace-settings": "src/features/build-workspace-settings/index.ts",
     },

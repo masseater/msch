@@ -19,12 +19,20 @@ export interface TextOptions {
   readonly sources?: readonly TextSource[];
 }
 
+export interface BuiltTextOptions extends TextOptions {
+  readonly published: readonly string[];
+}
+
 export const TEXT_IGNORES = [
   "AGENTS.md",
   "CLAUDE.md",
   ".agents/skills/**",
   "CHANGELOG.md",
   ...exempt,
+];
+export const textIgnoresOf = (published: readonly string[]): readonly string[] => [
+  ...TEXT_IGNORES,
+  ...published,
 ];
 const QUOTATION = String.raw`/「[^」]*」/`;
 const SENTENCE_LENGTH = 120;
@@ -56,10 +64,11 @@ export const textlintOf = ({
   properNouns = [],
   rules = {},
   sources = [],
-}: TextOptions): NonNullable<ToolSections["textlint"]> => {
+  published,
+}: BuiltTextOptions): NonNullable<ToolSections["textlint"]> => {
   const textRules = { ...rules, ...builtRules(properNouns) };
   return {
-    ignores: TEXT_IGNORES,
+    ignores: [...textIgnoresOf(published)],
     presets: textlintPresets,
     filterModules: textlintFilters,
     reportUnusedDirectives: true,

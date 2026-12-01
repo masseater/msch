@@ -1,0 +1,47 @@
+import { TextlintKernelDescriptor } from "@textlint/kernel";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
+import { createLinter } from "textlint";
+import { loadBuiltinPlugins } from "textlint/lib/src/loader/TextlintrcLoader.js";
+import { describe, expect, it } from "vite-plus/test";
+
+import { textlintPresets } from "./textlint-presets.config.ts";
+
+const RULE = "no-exclamation-question-mark";
+
+const messagesIn = (text: string): Effect.Effect<readonly string[]> =>
+  Effect.gen(function* lintedMessages() {
+    const rule = yield* pipe(
+      Rec.get(textlintPresets, "preset-ja-technical-writing"),
+      Option.flatMap(({ rules }) => Rec.get(rules, RULE)),
+      Effect.fromOption,
+      Effect.orDie,
+    );
+    const builtIn = yield* Effect.promise(loadBuiltinPlugins);
+    const linter = createLinter({
+      descriptor: new TextlintKernelDescriptor({
+        rules: [{ ruleId: RULE, rule, options: true }],
+        filterRules: [],
+        plugins: builtIn.toKernelOptions().plugins ?? [],
+      }),
+    });
+    const result = yield* Effect.promise(() => linter.lintText(text, "doc.md"));
+    return pipe(
+      result.messages,
+      Arr.map((message) => message.message),
+    );
+  });
+
+const check = <Value>(found: Effect.Effect<Value>, assert: (value: Value) => void): Promise<void> =>
+  Effect.runPromise(found.pipe(Effect.map(assert)));
+
+describe("Japanese text presets", () => {
+  it("do not report text that has no Japanese in a Japanese document", () =>
+    check(messagesIn("日本語の段落を書く。\n\nIs it fast?\n"), (messages) => {
+      expect(messages).toStrictEqual([]);
+    }));
+
+  it("still report Japanese text", () =>
+    check(messagesIn("日本語の段落を書く。\n\nこれは何?\n"), (messages) => {
+      expect(messages).toStrictEqual([expect.stringContaining("?")]);
+    }));
+});

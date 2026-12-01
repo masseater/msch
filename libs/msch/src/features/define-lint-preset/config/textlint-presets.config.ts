@@ -12,6 +12,7 @@ type Reporter = Extract<Rule, (...args: never) => unknown>;
 type Fixable = Exclude<Rule, Reporter>;
 
 const NO_HANDLERS = {};
+const CONTEXT = 0;
 
 const isPreset = (value: unknown): value is Preset =>
   Predicate.hasProperty(value, "rules") &&
@@ -37,11 +38,42 @@ const presetOf = (specifier: string, loaded: unknown): Preset =>
     () => new TypeError(`${specifier} does not export a textlint preset`),
   );
 
+type Context = Parameters<Reporter>[typeof CONTEXT];
+
+const reportingJapanese = (context: Context): Context => ({
+  get id() {
+    return context.id;
+  },
+  get Syntax() {
+    return context.Syntax;
+  },
+  get severity() {
+    return context.severity;
+  },
+  get RuleError() {
+    return context.RuleError;
+  },
+  get fixer() {
+    return context.fixer;
+  },
+  get locator() {
+    return context.locator;
+  },
+  getFilePath: () => context.getFilePath(),
+  getSource: (node, beforeCount, afterCount) => context.getSource(node, beforeCount, afterCount),
+  getConfigBaseDir: () => context.getConfigBaseDir(),
+  report: (node, error) => {
+    if (JAPANESE.test(context.getSource(node))) {
+      context.report(node, error);
+    }
+  },
+});
+
 const japaneseOnly =
   (reporter: Reporter): Reporter =>
   (context, options) => {
     if (JAPANESE.test(context.getSource())) {
-      return reporter(context, options);
+      return reporter(reportingJapanese(context), options);
     }
     return NO_HANDLERS;
   };
