@@ -11,7 +11,7 @@ export const TEST_HONESTY_RULES: Readonly<Record<string, Restriction>> = {
   "no-flake-masking": {
     message: "再試行や flakyTest で不安定なテストを隠さない。待つ対象のイベントを await して直す",
     selectors: [
-      'Property[key.name="retry"]',
+      'Property[key.name="retry"]:not([value.type=/FunctionExpression$/])',
       'MemberExpression[property.name="retry"]',
       'MemberExpression[property.name="flakyTest"]',
     ],

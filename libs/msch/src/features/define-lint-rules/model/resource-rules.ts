@@ -29,8 +29,10 @@ export const RESOURCE_RULES: Readonly<Record<string, Restriction>> = {
     ],
   },
   "stack-named-by-app": {
-    message: "スタック名には app-name.ts の APP_NAME を渡す",
-    selectors: ['CallExpression[callee.name="Stack"]:not([arguments.0.name="APP_NAME"])'],
+    message: "スタック名には app-name.ts の APP_NAME か、PREFIX で始まるテンプレートリテラルを渡す",
+    selectors: [
+      'CallExpression[callee.name="Stack"]:not([arguments.0.name="APP_NAME"]):not([arguments.0.type="TemplateLiteral"][arguments.0.quasis.0.value.raw=""][arguments.0.expressions.0.name="PREFIX"])',
+    ],
   },
   "stack-checks-app-prefix": {
     message:

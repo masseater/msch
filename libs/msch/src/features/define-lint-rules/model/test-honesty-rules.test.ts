@@ -20,7 +20,11 @@ testNamedRule({
 testNamedRule({
   rules: TEST_HONESTY_RULES,
   name: "no-flake-masking",
-  valid: ['test("reads", async () => { await ready; });\n', "const retries = 3;\n"],
+  valid: [
+    'test("reads", async () => { await ready; });\n',
+    "const retries = 3;\n",
+    "const message = { retry: () => { retried += 1; } };\n",
+  ],
   flaggedOnce: [
     'test("reads", { retry: 3 }, async () => {});\n',
     "export default { test: { retry: 2 } };\n",
