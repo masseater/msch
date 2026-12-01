@@ -92,6 +92,12 @@ export interface AfterIntroCheck {
   readonly values: Readonly<Record<string, string>>;
 }
 
+export const checkIntroValues = ({ context, script, name, values }: AfterIntroCheck): void => {
+  for (const cut of Option.toArray(Arr.findFirst(cutsOf({ context, script }), isIntro))) {
+    checkValues({ context, object: cut, values, name, before: Option.none() });
+  }
+};
+
 export const checkAfterIntro = ({ context, script, name, values }: AfterIntroCheck): void => {
   const cuts = cutsOf({ context, script });
   const next = pipe(

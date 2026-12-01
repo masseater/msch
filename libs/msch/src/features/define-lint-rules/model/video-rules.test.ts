@@ -77,7 +77,11 @@ const SERIES_OPTIONS = [
         opener: "VOICE.tsumugi",
         intro: "plain",
       },
-      tools: { values: { bgm: "SERIES.tools.bgm" }, intro: "beats" },
+      tools: {
+        values: { bgm: "SERIES.tools.bgm" },
+        intro: "beats",
+        introValues: { at: "SERIES.tools.intro.at" },
+      },
       yarakashi: {
         opener: "VOICE.zundamon",
         closer: "VOICE.zundamon",
@@ -94,7 +98,7 @@ tester.run("video-series", ruleOf("video-series"), {
       options: SERIES_OPTIONS,
     },
     {
-      code: 'const s = { series: "tools", bgm: { ...SERIES.tools.bgm, start: 0.1 }, cuts: [{ id: "intro", say: ["30秒で|解説"], at: INTRO.at }] };\n',
+      code: 'const s = { series: "tools", bgm: { ...SERIES.tools.bgm, start: 0.1 }, cuts: [{ id: "intro", say: ["30秒で|解説"], at: SERIES.tools.intro.at }] };\n',
       options: SERIES_OPTIONS,
     },
     {
@@ -103,6 +107,18 @@ tester.run("video-series", ruleOf("video-series"), {
     },
   ],
   invalid: [
+    {
+      code: 'const s = { series: "tools", bgm: SERIES.tools.bgm, cuts: [{ id: "intro", say: ["30秒で|解説"], at: INTRO.at }] };\n',
+      options: SERIES_OPTIONS,
+      errors: [
+        {
+          messageId: "value",
+          data: { series: "tools", key: "at", expected: "SERIES.tools.intro.at" },
+        },
+      ],
+      output:
+        'const s = { series: "tools", bgm: SERIES.tools.bgm, cuts: [{ id: "intro", say: ["30秒で|解説"], at: SERIES.tools.intro.at }] };\n',
+    },
     {
       code: 'const s = { series: "yarakashi", voice: VOICE.zundamon, cuts: [{ id: "intro", say: ["あ"] }, { id: "code", say: ["い"] }, { id: "end", say: ["う"], startsAt: 3 }] };\n',
       options: SERIES_OPTIONS,
@@ -130,9 +146,9 @@ tester.run("video-series", ruleOf("video-series"), {
     {
       code: 'const s = { series: "tools", bgm: { ...SERIES.tools.bgm, loudThrough: "a" }, cuts: [{ id: "intro", say: ["解説"] }] };\n',
       options: SERIES_OPTIONS,
-      errors: [{ messageId: "banned" }, { messageId: "beats" }],
+      errors: [{ messageId: "banned" }, { messageId: "value" }, { messageId: "beats" }],
       output:
-        'const s = { series: "tools", bgm: { ...SERIES.tools.bgm }, cuts: [{ id: "intro", say: ["解説"] }] };\n',
+        'const s = { series: "tools", bgm: { ...SERIES.tools.bgm }, cuts: [{ at: SERIES.tools.intro.at, id: "intro", say: ["解説"] }] };\n',
     },
     {
       code: 'const s = { series: "yarakashi", voice: VOICE.tsumugi, cuts: [{ id: "a", say: ["あ"] }] };\n',
@@ -145,11 +161,11 @@ tester.run("video-series", ruleOf("video-series"), {
       errors: [{ messageId: "unknown" }],
     },
     {
-      code: 'const s = { series: "tools", cuts: [{ id: "intro", say: ["30秒で|解説"], at: INTRO.at }] };\n',
+      code: 'const s = { series: "tools", cuts: [{ id: "intro", say: ["30秒で|解説"], at: SERIES.tools.intro.at }] };\n',
       options: SERIES_OPTIONS,
       errors: [{ messageId: "value" }],
       output:
-        'const s = { series: "tools", bgm: SERIES.tools.bgm,\n  cuts: [{ id: "intro", say: ["30秒で|解説"], at: INTRO.at }] };\n',
+        'const s = { series: "tools", bgm: SERIES.tools.bgm,\n  cuts: [{ id: "intro", say: ["30秒で|解説"], at: SERIES.tools.intro.at }] };\n',
     },
   ],
 });

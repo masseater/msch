@@ -3,7 +3,7 @@ import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
 import { VIDEO_INTROS } from "#/shared/config/index.ts";
 
-import { checkAfterIntro, checkIntro } from "./video-intro.ts";
+import { checkAfterIntro, checkIntro, checkIntroValues } from "./video-intro.ts";
 import type { ObjectExpression } from "./video-script-ast.ts";
 import {
   CUTS,
@@ -40,6 +40,7 @@ const SeriesSchema = Schema.Struct({
   opener: Schema.optional(Schema.String),
   closer: Schema.optional(Schema.String),
   intro: Schema.optional(Schema.Literals(VIDEO_INTROS)),
+  introValues: Schema.optional(Texts),
   afterIntro: Schema.optional(Texts),
 });
 
@@ -142,6 +143,7 @@ const checkSeries = (check: Check): void => {
     name,
     before: propertyOf(CUTS)(script),
   });
+  checkIntroValues({ context, script, name, values: series.introValues ?? {} });
   checkAfterIntro({ context, script, name, values: series.afterIntro ?? {} });
   checkVoices(check);
   for (const rule of Option.toArray(Option.fromNullishOr(check.series.intro))) {

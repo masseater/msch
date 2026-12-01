@@ -12,6 +12,7 @@ export interface VideoSeriesOptions {
   readonly opener?: string;
   readonly closer?: string;
   readonly intro?: VideoIntro;
+  readonly introValues?: Readonly<Record<string, string>>;
   readonly afterIntro?: Readonly<Record<string, string>>;
 }
 
