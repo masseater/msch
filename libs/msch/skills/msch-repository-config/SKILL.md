@@ -41,7 +41,7 @@ The root `vite.config.ts` builds the whole configuration with `repositoryConfig`
    export default defineConfig({
      ...repositoryConfig({
        workspace,
-       textlint: { kanji: ["個人情報保護法"] },
+       textlint: { properNouns: ["個人情報保護法"] },
        run: { tasks: { "db-check-all": "vp run -r db:check" } },
      }),
      msch: { comments: { allow: [] } },
@@ -70,15 +70,26 @@ It records that pass under `node_modules/.cache/msch/overrides`; delete that dir
 The lint overrides already relax the rules for shadcn/ui components, public entries and deploy entries.
 They also apply `decisionTestRules` to `*.test.ts`.
 
+## Checks cannot be turned off
+
+Every check skips generated files, `**/fixtures/**` and `**/upstream/**`, and nothing else.
+Fixtures are the inputs of a checker's tests, and upstream holds code copied from another project.
+No option turns a rule off, lowers it to a warning, changes its preset options or takes a file out.
+The `disabled-rule` check of `msch` resolves `vite.config.ts` and compares it with what `repositoryConfig` builds.
+It reports each difference in lint, textlint, y8, h56m and the msch tasks.
+It also reports each config file that a tool would read from outside `vite.config.ts`.
+The `suppression` check reports each comment that turns a check off, such as `oxlint-disable` or `@ts-expect-error`.
+When a check reports something that is right, fix the code or text. When the check is wrong, fix the check in msch.
+
 ## Options
 
-| Option      | Holds                                                                                                                                                                                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace` | The result of `workspaceSettings`                                                                                                                                                         |
-| `overrides` | Extra oxlint overrides for the repository                                                                                                                                                 |
-| `secrets`   | `lines` and `paths` regular expressions that h56m accepts as public. `secretsOf` from `@r_masseater/msch/config` returns the same `h56m` section for a repository that sets only that one |
-| `textlint`  | `ignores`, `kanji` words allowed past the kanji run limit, `technicalWriting` and `rules` settings, `filters` and `sources`                                                               |
-| `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                                           |
+| Option      | Holds                                                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspace` | The result of `workspaceSettings`                                                                                                                                         |
+| `overrides` | Extra oxlint overrides that only add rules: each rule is `"error"`, `"deny"` or `["error", options]`, and options only for a rule the preset does not enable              |
+| `textlint`  | `properNouns`, names that may break the kanji run limit or end in `!` or `?`; `rules`, rules msch does not set; and `sources`, the files and plugins of non-Markdown text |
+| `markdown`  | `docs`, the y8 options that name the headings of AGENTS.md and skills                                                                                                     |
+| `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                           |
 
 ## What msch reads from the repository
 

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Match, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Match, Option, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -16,14 +16,12 @@ const SKIPPED_DIRECTORIES = [".agents/skills/", "/fixtures/", "/upstream/"];
 const SKIPPED_FILES = ["CHANGELOG.md", "CLAUDE.md"];
 
 const DISABLE =
-  /<!--\s*(?:y8|markdownlint|textlint)-disable(?:-next-line|-line|-file)?(?<rest>(?:\s[\s\S]*?)?)-->/giu;
+  /<!--\s*(?:y8|markdownlint|textlint)-(?:disable|enable|capture|restore|configure-file)(?:-next-line|-line|-file)?(?:\s[\s\S]*?)?-->/giu;
 const FENCE = /^\s{0,3}(?:`{3,}|~{3,})/u;
 const BACKTICK = /`/gu;
-const DESCRIPTION = / -- .*/u;
-const SEPARATORS = /[\s,]+/u;
 
 const MESSAGE =
-  "Name the rules this comment disables, as in `<!-- y8-disable MD033 -->`. A comment with no rule name stops every rule, so it also hides violations that are added later.";
+  "This comment turns a Markdown or text check off. Checks are not turned off in a repository that uses msch: fix what the check reports, or, when the check itself is wrong, fix the check in msch.";
 
 const fenceStep = (inside: boolean, line: string): readonly [boolean, boolean] =>
   Match.value(FENCE.test(line)).pipe(
@@ -33,16 +31,6 @@ const fenceStep = (inside: boolean, line: string): readonly [boolean, boolean] =
 
 const insideCodeSpan = (before: string): boolean =>
   Arr.fromIterable(Str.matchAll(BACKTICK)(before)).length % PAIR === ODD;
-
-const namedRules = (rest: string): readonly string[] =>
-  pipe(rest, Str.replace(DESCRIPTION, ""), Str.split(SEPARATORS), Arr.filter(Str.isNonEmpty));
-
-const restOf = (found: RegExpMatchArray): string =>
-  pipe(
-    Option.fromNullishOr(found.groups),
-    Option.flatMap(Rec.get("rest")),
-    Option.getOrElse(() => ""),
-  );
 
 const problemsIn = (file: string, source: string): readonly Problem[] => {
   const lines = Str.split("\n")(source);
@@ -63,7 +51,6 @@ const problemsIn = (file: string, source: string): readonly Problem[] => {
   };
   return pipe(
     Arr.fromIterable(Str.matchAll(DISABLE)(source)),
-    Arr.filter((match) => Arr.isReadonlyArrayEmpty(namedRules(restOf(match)))),
     Arr.filter((match) => !isCode(match.index ?? START)),
     Arr.map((match) => problemAtIndex(RULE)(file, source)(match.index ?? START, MESSAGE)),
   );

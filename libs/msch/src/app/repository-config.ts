@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import { recommended } from "@r_masseater/fu4/presets";
-import { Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
@@ -9,25 +9,31 @@ import type { WorkspaceSettings } from "#/features/build-workspace-settings/inde
 import type { MarkdownOptions } from "#/features/define-lint-preset/index.ts";
 import {
   decisionTestRules,
-  generated,
+  exempt,
   lint as preset,
   markdownOf,
   requiredStack,
   structureOf,
 } from "#/features/define-lint-preset/index.ts";
+import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
 import { tasksOf } from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
-import type { SecretOptions, TextOptions } from "./repository-text.ts";
+import type { TextOptions } from "./repository-text.ts";
 
 export { secretsOf } from "./repository-text.ts";
 
+export interface AddedOverride {
+  readonly files: readonly string[];
+  readonly excludeFiles?: readonly string[];
+  readonly rules: AddedRulesValue;
+}
+
 export interface RepositoryOptions {
   readonly workspace: WorkspaceSettings;
-  readonly overrides?: readonly OxlintOverride[];
-  readonly secrets?: SecretOptions;
+  readonly overrides?: readonly AddedOverride[];
   readonly textlint?: TextOptions;
-  readonly markdown?: MarkdownOptions;
+  readonly markdown?: Omit<MarkdownOptions, "indexSkill">;
   readonly run?: {
     readonly tasks?: Readonly<Record<string, string>>;
     readonly remoteCache?: string;
@@ -62,12 +68,25 @@ const allowedIn = (
 
 const COMMIT_CONVENTION = fileURLToPath(import.meta.resolve("@commitlint/config-conventional"));
 
+const added = ({ files, excludeFiles, rules }: AddedOverride): OxlintOverride =>
+  pipe(
+    Option.fromUndefinedOr(excludeFiles),
+    Option.match({
+      onNone: (): OxlintOverride => ({ files: [...files], rules: { ...rules } }),
+      onSome: (excluded): OxlintOverride => ({
+        files: [...files],
+        excludeFiles: [...excluded],
+        rules: { ...rules },
+      }),
+    }),
+  );
+
 const lintOf = ({
   workspace,
   overrides = [],
 }: RepositoryOptions): NonNullable<UserConfig["lint"]> => ({
   ...preset,
-  ignorePatterns: [...generated, ...workspace.lint.ignorePatterns],
+  ignorePatterns: exempt,
   overrides: [
     ...preset.overrides,
     {
@@ -82,14 +101,14 @@ const lintOf = ({
       ],
       rules: { "import/no-default-export": "off" },
     },
-    ...overrides,
+    ...pipe(overrides, Arr.map(added)),
     ...workspace.lint.overrides,
     { files: ["**/*.test.ts"], rules: decisionTestRules },
   ],
 });
 
 export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
-  const { workspace, secrets = {}, textlint = {}, markdown = {}, run = {} } = options;
+  const { workspace, textlint = {}, markdown = {}, run = {} } = options;
   return {
     commitlint: { extends: [COMMIT_CONVENTION] },
     dependencyRules: {
@@ -100,18 +119,18 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
       banned: requiredStack,
       peerRanges: "intersect",
     },
-    h56m: secretsOf(secrets),
+    h56m: secretsOf(),
     wism: structureOf({
       members: workspace.members,
-      ignorePatterns: workspace.lint.ignorePatterns,
+      ignorePatterns: exempt,
     }),
     textlint: textlintOf(textlint),
-    y8: markdownOf(markdown),
+    y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: recommended(),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: { "*": "vp fmt --no-error-on-unmatched-pattern" },
     fmt: {
-      ignorePatterns: [...generated, ...workspace.lint.ignorePatterns],
+      ignorePatterns: exempt,
       sortImports: true,
       sortTailwindcss: true,
       sortPackageJson: true,

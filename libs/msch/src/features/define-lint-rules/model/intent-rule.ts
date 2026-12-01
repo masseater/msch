@@ -1,4 +1,5 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { toPosix } from "@masseater.dev/path-kit";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
 const NAMESPACE = "*";
@@ -17,6 +18,7 @@ export interface MemberBan {
 
 export interface Intent {
   readonly message: string;
+  readonly home: Option.Option<string>;
   readonly imports: readonly ImportBan[];
   readonly members: readonly MemberBan[];
 }
@@ -94,16 +96,24 @@ const reportImports = (context: Context, intent: Intent, node: ESTree.ImportDecl
   }
 };
 
+const isHome = (intent: Intent, filename: string): boolean =>
+  Option.exists(intent.home, (home) => Str.endsWith(home)(toPosix(filename)));
+
 export const ruleOf = (intent: Intent): Rule => ({
   meta: { type: "problem" },
-  create: (context) => ({
-    ImportDeclaration: (node): void => {
-      reportImports(context, intent, node);
-    },
-    MemberExpression: (node): void => {
-      if (pipe(intent.members, Arr.some(isBannedMember(node)))) {
-        context.report({ node, message: intent.message });
-      }
-    },
-  }),
+  create: (context) => {
+    if (isHome(intent, context.filename)) {
+      return {};
+    }
+    return {
+      ImportDeclaration: (node): void => {
+        reportImports(context, intent, node);
+      },
+      MemberExpression: (node): void => {
+        if (pipe(intent.members, Arr.some(isBannedMember(node)))) {
+          context.report({ node, message: intent.message });
+        }
+      },
+    };
+  },
 });

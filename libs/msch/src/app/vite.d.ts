@@ -2,7 +2,6 @@ import type { Fu4Config } from "@r_masseater/fu4";
 import type { H56mConfig } from "@r_masseater/h56m";
 import type { WismConfig } from "@r_masseater/wism";
 import type { Y8Config } from "@r_masseater/y8";
-import type { OxlintOverride } from "vite-plus/lint";
 
 export type { ToolSections } from "@r_masseater/vite-plus-adopt";
 
@@ -13,15 +12,16 @@ export interface PublishSettings {
   readonly anyOwner?: true;
 }
 
+export type AddedRule = "error" | "deny" | readonly ["error" | "deny", ...unknown[]];
+
 export interface WorkspaceLintOverride {
   readonly files: readonly string[];
   readonly excludeFiles?: readonly string[];
-  readonly rules?: OxlintOverride["rules"];
+  readonly rules?: Readonly<Record<string, AddedRule>>;
   readonly use?: readonly string[];
 }
 
 export interface WorkspaceLintSettings {
-  readonly ignorePatterns?: readonly string[];
   readonly overrides?: readonly WorkspaceLintOverride[];
 }
 

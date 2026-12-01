@@ -3,12 +3,13 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
+import { exempt } from "#/shared/config/index.ts";
 
 import { repositoryConfig, secretsOf } from "./repository-config.ts";
+import { TEXT_IGNORES } from "./repository-text.ts";
 
 const WORKSPACE: WorkspaceSettings = {
   lint: {
-    ignorePatterns: ["apps/web/upstream/**"],
     overrides: [],
     shadcnUi: [],
     publicEntries: ["libs/kit/src/index.ts"],
@@ -21,15 +22,14 @@ const WORKSPACE: WorkspaceSettings = {
   tasks: { verify: ["web#verify"], native: [] },
   devDependencies: {},
   dependencies: {},
+  indexSkill: Option.none(),
 };
 
-const OWNER = String.raw`\bOWNER = "[0-9]+"`;
-const BEACON = String.raw`\bCF_BEACON_TOKEN = "[0-9a-f]{32}"`;
+const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream)/`;
 
 const config = repositoryConfig({
   workspace: WORKSPACE,
-  secrets: { lines: [OWNER] },
-  textlint: { ignores: ["docs/**"], kanji: ["個人情報保護法"] },
+  textlint: { properNouns: ["個人情報保護法", "超かぐや姫!"] },
   run: { tasks: { "db-check-all": "vp run -r db:check" } },
 });
 
@@ -152,6 +152,7 @@ describe("repositoryConfig dependency allowances", () => {
 
 const VERIFY_DEPENDENCIES = [
   "web#verify",
+  "db-check-all",
   "fallow",
   "check",
   "test",
@@ -159,7 +160,6 @@ const VERIFY_DEPENDENCIES = [
   "audit",
   "published",
   "compat",
-  "db-check-all",
 ];
 
 describe("repositoryConfig", () => {
@@ -187,29 +187,43 @@ describe("repositoryConfig", () => {
     expect(reported).toStrictEqual(["apps/web/stray.ts"]);
   });
 
-  it("adds repository words to the shared text rules", () => {
+  it("adds the proper nouns of the repository to every rule that accepts names", () => {
     expect(config).toMatchObject({
       textlint: {
-        ignores: ["AGENTS.md", "CLAUDE.md", ".agents/skills/**", "CHANGELOG.md", "docs/**"],
+        ignores: TEXT_IGNORES,
         rules: {
           "preset-ja-technical-writing": {
-            "max-kanji-continuous-len": { max: 6, allow: ["個人情報保護法"] },
+            "max-kanji-continuous-len": { max: 6, allow: ["個人情報保護法", "超かぐや姫!"] },
+            "no-exclamation-question-mark": {
+              allow: [String.raw`/「[^」]*」/`, "個人情報保護法", "超かぐや姫!"],
+            },
           },
         },
       },
     });
   });
+});
 
-  it("allows public values on top of the shared ones", () => {
+describe("repositoryConfig exemptions", () => {
+  it("exempts only generated files, checker fixtures and upstream code from every check", () => {
     expect(config).toMatchObject({
-      h56m: { filter: `matchesAny(finding.line, [\`${BEACON}\`, \`${OWNER}\`])` },
+      lint: { ignorePatterns: exempt },
+      fmt: { ignorePatterns: exempt },
+      textlint: { ignores: TEXT_IGNORES },
     });
+  });
+
+  it("skips only checker fixtures and upstream code in the secret scan", () => {
+    expect(config).toHaveProperty(
+      ["h56m", "filter"],
+      expect.stringContaining(`matchesAny(attributes["path"], [\`${EXEMPT_PATHS}\`])`),
+    );
   });
 });
 
 describe("secretsOf", () => {
   it("returns the h56m section that repositoryConfig builds, for a repository that sets only that section", () => {
-    expect(secretsOf({ lines: [OWNER] })).toStrictEqual(config.h56m);
+    expect(secretsOf()).toStrictEqual(config.h56m);
   });
 });
 
@@ -238,20 +252,42 @@ describe("repositoryConfig default exports", () => {
   });
 });
 
-describe("repositoryConfig comment filter", () => {
-  it("turns the comment filter on for the text and for every source", () => {
+describe("repositoryConfig text sources", () => {
+  it("runs the same rules and the comment filter on every source as on Markdown", () => {
     const withSources = repositoryConfig({
       workspace: WORKSPACE,
       textlint: {
-        sources: [{ files: ["**/*.ts"] }, { files: ["**/*.tsx"], filters: { comments: false } }],
+        rules: { prh: { rulePaths: ["./prh.yml"] } },
+        sources: [{ files: ["**/*.ts"], plugins: { jsx: true } }],
       },
     });
+    expect(withSources).toHaveProperty(["textlint", "rules", "prh"]);
+    const rules = pipe(
+      Option.fromNullishOr(withSources.textlint),
+      Option.flatMap((textlint) => Option.fromNullishOr(textlint.rules)),
+      Option.getOrElse(() => ({})),
+    );
     expect(withSources).toMatchObject({
       textlint: {
         reportUnusedDirectives: true,
         filters: { comments: true },
-        sources: [{ filters: { comments: true } }, { filters: { comments: false } }],
+        sources: [{ files: ["**/*.ts"], rules, filters: { comments: true } }],
       },
     });
+  });
+});
+
+describe("repositoryConfig keeps what msch builds", () => {
+  it("keeps msch's textlint rules when the options pass the same rule", () => {
+    const kept = repositoryConfig({
+      workspace: WORKSPACE,
+      textlint: { rules: { "@r_masseater/preset-ja": { "no-taigendome": false } } },
+    });
+    expect(kept).toHaveProperty(["textlint", "rules", "@r_masseater/preset-ja"], true);
+  });
+
+  it("keeps msch's tasks when the options pass a task of the same name", () => {
+    const kept = repositoryConfig({ workspace: WORKSPACE, run: { tasks: { check: "true" } } });
+    expect(kept).not.toHaveProperty(["run", "tasks", "check", "command"], "true");
   });
 });

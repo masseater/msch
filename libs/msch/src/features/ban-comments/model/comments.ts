@@ -1,8 +1,8 @@
-import { matcher } from "@masseater.dev/path-kit";
 import {
   Array as Arr,
   Effect,
   HashSet,
+  Match,
   Option,
   Predicate,
   Schema,
@@ -11,20 +11,25 @@ import {
 } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
 
-import { COMMENT_DIRECTIVES } from "#/shared/lib/comment-directives.ts";
-import { problemInFile } from "#/shared/lib/problem.ts";
+import {
+  COMMENT_DIRECTIVES,
+  SUPPRESSION,
+  SUPPRESSION_MESSAGE,
+} from "#/shared/lib/comment-directives.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
+import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
 import { commentsWith, loadGrammars } from "./comment-readers.ts";
 import type { FoundComment } from "./found-comment.ts";
 import { readerOf } from "./reader-of.ts";
+import { scannedFiles } from "./scanned-files.ts";
+import type { Listed } from "./scanned-files.ts";
 
 const RULE: RuleName = "comment";
+const SUPPRESSION_RULE: RuleName = "suppression";
 const UNUSED_RULE: RuleName = "unused-comment-allowance";
 const CONFIG_FILE = "vite.config.ts";
-const VENDORED_PATHSPEC = ":(attr:linguist-vendored)";
 const READ_CONCURRENCY = 64;
 const START = 0;
 
@@ -38,26 +43,17 @@ const MESSAGE =
 const Patterns = Schema.Array(Schema.String);
 const CommentSettings = Schema.Struct({ allow: Patterns });
 const MschSettings = Schema.Struct({ comments: Schema.optional(CommentSettings) });
-const LintSettings = Schema.Struct({ ignorePatterns: Schema.optional(Patterns) });
-
 const RootConfig = Schema.Struct({
   msch: Schema.optional(MschSettings),
-  lint: Schema.optional(LintSettings),
 });
 
 type RootConfigType = typeof RootConfig.Type;
 
 interface RootSettings {
   readonly allow: readonly string[];
-  readonly ignorePatterns: readonly string[];
 }
 
-interface Listed {
-  readonly name: string;
-  readonly file: string;
-}
-
-const NO_SETTINGS: RootSettings = { allow: [], ignorePatterns: [] };
+const NO_SETTINGS: RootSettings = { allow: [] };
 
 const taggedError = Schema.TaggedError;
 
@@ -79,10 +75,13 @@ const isPinVersion = (source: string, { index, text }: FoundComment): boolean =>
 const isShebang = ({ index, text }: FoundComment): boolean =>
   index === START && Str.startsWith(SHEBANG)(text);
 
+const isSuppression = (comment: FoundComment): boolean => SUPPRESSION.test(comment.text);
+
 const isAllowed =
   (source: string, directives: RegExp) =>
   (comment: FoundComment): boolean =>
-    isShebang(comment) || directives.test(valueOf(comment.text)) || isPinVersion(source, comment);
+    !isSuppression(comment) &&
+    (isShebang(comment) || directives.test(valueOf(comment.text)) || isPinVersion(source, comment));
 
 interface Scanned {
   readonly problems: readonly Problem[];
@@ -96,23 +95,19 @@ const unusedMessage = (entry: string): string =>
 
 const problemOf =
   (file: string, source: string) =>
-  ({ index }: FoundComment): Problem => ({
-    file,
-    ...positionOf(source)(index),
-    rule: RULE,
-    message: MESSAGE,
-  });
+  (comment: FoundComment): Problem =>
+    Match.value(isSuppression(comment)).pipe(
+      Match.when(true, () =>
+        problemAtIndex(SUPPRESSION_RULE)(file, source)(comment.index, SUPPRESSION_MESSAGE),
+      ),
+      Match.orElse(() => problemAtIndex(RULE)(file, source)(comment.index, MESSAGE)),
+    );
 
-const settingsOf = ({ msch, lint }: RootConfigType): RootSettings => ({
+const settingsOf = ({ msch }: RootConfigType): RootSettings => ({
   allow: pipe(
     Option.fromUndefinedOr(msch),
     Option.flatMap(({ comments }) => Option.fromUndefinedOr(comments)),
     Option.match({ onNone: () => NO_SETTINGS.allow, onSome: ({ allow }) => allow }),
-  ),
-  ignorePatterns: pipe(
-    Option.fromUndefinedOr(lint),
-    Option.flatMap(({ ignorePatterns }) => Option.fromUndefinedOr(ignorePatterns)),
-    Option.getOrElse(() => NO_SETTINGS.ignorePatterns),
   ),
 });
 
@@ -137,30 +132,6 @@ const rootSettings = Effect.fn("rootSettings")(function* rootSettings(root: stri
 const directivePattern = (directives: readonly string[]): RegExp =>
   new RegExp(String.raw`^\s?(?:${Arr.join(directives, "|")})`, "u");
 
-const scannedFiles = Effect.fn("scannedFiles")(function* scannedFiles(
-  root: string,
-  settings: RootSettings,
-) {
-  const files = yield* RepositoryFiles;
-  const listed = yield* files.listedFiles(root);
-  const generated = yield* files.generatedFiles(root);
-  const vendored = yield* files.matchingFiles(root, [VENDORED_PATHSPEC]);
-  const isIgnored = matcher(settings.ignorePatterns);
-  const skipped = HashSet.fromIterable([
-    ...generated,
-    ...pipe(
-      vendored,
-      Arr.map((name) => files.join(root, name)),
-    ),
-  ]);
-  return pipe(
-    listed,
-    Arr.filter((name) => !isIgnored(name)),
-    Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
-    Arr.filter(({ file }) => !HashSet.has(skipped, file)),
-  );
-});
-
 const usedAllowances = (
   allowances: readonly RegExp[],
   found: readonly FoundComment[],
@@ -171,7 +142,7 @@ const usedAllowances = (
     Arr.filter(([pattern]) =>
       pipe(
         found,
-        Arr.some((comment) => pattern.test(valueOf(comment.text))),
+        Arr.some((comment) => !isSuppression(comment) && pattern.test(valueOf(comment.text))),
       ),
     ),
     Arr.map(([, index]) => index),
@@ -195,12 +166,9 @@ const unusedAllowances = Effect.fn("unusedAllowances")(function* unusedAllowance
   return pipe(
     settings.allow,
     Arr.filter((_entry, index) => !HashSet.has(used, index)),
-    Arr.map((entry): Problem => ({
-      file,
-      ...positionOf(source)(entryOffset(source, entry)),
-      rule: UNUSED_RULE,
-      message: unusedMessage(entry),
-    })),
+    Arr.map((entry) =>
+      problemAtIndex(UNUSED_RULE)(file, source)(entryOffset(source, entry), unusedMessage(entry)),
+    ),
   );
 });
 
@@ -226,8 +194,8 @@ const scanFile =
           Effect.catchTag("CommentsUnreadable", ({ message }) =>
             Effect.succeed({
               problems: [
-                problemInFile(RULE)(
-                  file,
+                problemAtIndex(RULE)(file, source)(
+                  START,
                   `msch could not read the comments in this file: ${message}`,
                 ),
               ],
@@ -242,7 +210,7 @@ const scanFile =
 export const checkComments = Effect.fn("checkComments")(function* checkComments(root: string) {
   const files = yield* RepositoryFiles;
   const settings = yield* rootSettings(root);
-  const scanned = yield* scannedFiles(root, settings);
+  const scanned = yield* scannedFiles(root);
   const grammars = yield* loadGrammars();
   const scan = scanFile({
     directives: directivePattern([...COMMENT_DIRECTIVES, ...settings.allow]),

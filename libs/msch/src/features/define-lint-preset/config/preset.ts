@@ -6,7 +6,7 @@ import { plugin as shadcn } from "@shadcn/lint";
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
 
-import { DECISION_MODEL, DECISION_TIMEOUT_MS } from "#/shared/config/index.ts";
+import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "#/shared/config/index.ts";
 
 import {
   alchemyOverride,
@@ -17,7 +17,6 @@ import {
 import {
   allRulesOf,
   decisionPluginName,
-  generated,
   pluginRules,
   shadcnRestyleContracts,
   webGuidanceRules,
@@ -63,6 +62,7 @@ const rules = {
     "error",
     {
       available: "widely",
+      ignoreFeatures: ["top-level-await"],
       includeWebApis: { preset: "auto" },
       includeJsBuiltins: { preset: "auto" },
     },
@@ -120,8 +120,33 @@ const rules = {
   "react/only-export-components": ["error", { allowExportNames: ["Route"] }],
 } satisfies LintConfig["rules"];
 
+const actionScriptsOverride = {
+  files: [".github/**/*.ts"],
+  rules: {
+    "baseline-js/use-baseline": "off",
+    "effecttsgo/async-function": "off",
+    "effecttsgo/global-console": "off",
+    "effecttsgo/global-fetch": "off",
+    "effecttsgo/global-json": "off",
+    "effecttsgo/missing-pipeable-signature": "off",
+    "effecttsgo/node-builtin-import": "off",
+    "effecttsgo/prefer-effect-array": "off",
+    "effecttsgo/prefer-effect-record": "off",
+    "effecttsgo/prefer-effect-string": "off",
+    "effecttsgo/process-env": "off",
+    "eslint/no-console": "off",
+    "eslint/no-undefined": "off",
+    "import/no-relative-parent-imports": "off",
+    "node/no-process-env": "off",
+    "node/no-sync": "off",
+    "oxc/no-async-await": "off",
+    "unicorn/no-process-exit": "off",
+  },
+} satisfies NonNullable<LintConfig["overrides"]>[number];
+
 const overrides = [
   removalPolicyOverride,
+  actionScriptsOverride,
   alchemyOverride,
   {
     files: ["**/*.config.ts", "**/alchemy.*.ts", "**/decision-rules.ts"],

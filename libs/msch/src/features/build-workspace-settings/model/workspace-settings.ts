@@ -1,9 +1,10 @@
-import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
-import type { AllowWarnDeny, OxlintOverride } from "vite-plus/lint";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import type { OxlintOverride } from "vite-plus/lint";
 
 import { readManifest } from "#/entities/package/index.ts";
 import {
   deployEntries,
+  indexSkillIn,
   literalSettings,
   merged,
   programOf,
@@ -19,6 +20,7 @@ import {
   testsItself,
 } from "#/entities/workspace/index.ts";
 import type { WorkspaceSource, WorkspaceTasks } from "#/entities/workspace/index.ts";
+import { AddedRules } from "#/shared/lib/added-rules.ts";
 import { collectIgnoredDirectories } from "#/shared/lib/ignored-directories.ts";
 import type { IgnoredDirectory } from "#/shared/lib/ignored-directories.ts";
 import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -37,22 +39,7 @@ const READ_CONCURRENCY = 16;
 const ROOT_WORKSPACE = ".";
 const MSCH_LINT = ["msch", "lint"] as const;
 
-type SeverityName = Extract<AllowWarnDeny, string>;
-
-const SEVERITY_NAMES: Readonly<Record<SeverityName, true>> = {
-  off: true,
-  allow: true,
-  warn: true,
-  error: true,
-  deny: true,
-};
-const Severity = Schema.Literals<readonly SeverityName[]>(Rec.keys(SEVERITY_NAMES));
-const SeverityWithOptions = Schema.mutable(
-  Schema.TupleWithRest(Schema.Tuple([Severity]), [Schema.Unknown]),
-);
-const RuleSetting = Schema.Union([Severity, SeverityWithOptions]);
-const Rules = Schema.Record(Schema.String, RuleSetting);
-const decodeRules = Schema.decodeUnknownEffect(Rules);
+const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 const WorkspaceOverride = Schema.Struct({
   files: Schema.Array(Schema.String),
@@ -61,12 +48,10 @@ const WorkspaceOverride = Schema.Struct({
   use: Names,
 });
 const WorkspaceLintSettings = Schema.Struct({
-  ignorePatterns: Names,
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
 });
 
 export interface WorkspaceLint {
-  readonly ignorePatterns: readonly string[];
   readonly overrides: readonly OxlintOverride[];
   readonly shadcnUi: readonly string[];
   readonly publicEntries: readonly string[];
@@ -82,6 +67,7 @@ export interface WorkspaceSettings {
   readonly tasks: WorkspaceTasks;
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
+  readonly indexSkill: Option.Option<string>;
 }
 
 export interface SettingsOptions {
@@ -92,7 +78,6 @@ export interface SettingsOptions {
 
 interface Workspace {
   readonly directory: string;
-  readonly ignorePatterns: readonly string[];
   readonly overrides: readonly OxlintOverride[];
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
@@ -130,7 +115,7 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource, rul
   const settings = yield* literalSettings({
     source,
     path: MSCH_LINT,
-    decode: Schema.decodeUnknownEffect(WorkspaceLintSettings),
+    decode: Schema.decodeUnknownEffect(WorkspaceLintSettings, { onExcessProperty: "error" }),
   });
   const lint = Option.getOrElse(settings, (): typeof WorkspaceLintSettings.Type => ({}));
   const overrides = yield* Effect.forEach(
@@ -138,8 +123,7 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource, rul
     (override) => overrideOf(source, ruleSets, override),
     { concurrency: 1 },
   );
-  const ignorePatterns = pipe(lint.ignorePatterns ?? [], Arr.map(prefixed(source.directory)));
-  return { ignorePatterns, overrides };
+  return { overrides };
 });
 
 const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
@@ -178,7 +162,6 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   const manifest = yield* readManifest(files.join(root, directory));
   return {
     directory,
-    ignorePatterns: [],
     overrides: [],
     devDependencies: {},
     dependencies: {},
@@ -254,10 +237,6 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       ),
       ignoredDirectories: yield* collectIgnoredDirectories(options.root),
       lint: {
-        ignorePatterns: pipe(
-          found,
-          Arr.flatMap(({ ignorePatterns }) => ignorePatterns),
-        ),
         overrides: pipe(
           found,
           Arr.flatMap(({ overrides }) => overrides),
@@ -277,6 +256,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       ),
       tasks: mergedTasks(found),
       ...mergedAllowances(found),
+      indexSkill: yield* indexSkillIn(options.root),
     };
   },
 );

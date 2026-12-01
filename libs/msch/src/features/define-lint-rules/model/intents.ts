@@ -27,6 +27,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   "ui-state-in-atoms": {
     message:
       "Keep UI state in effect-atom (Atom.make, useAtom, useAtomValue), so that state has one home outside the component tree. Do not use React state hooks or context.",
+    home: Option.none(),
     imports: [
       {
         module: "react",
@@ -38,6 +39,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   },
   "no-hand-written-sql": {
     message: HAND_WRITTEN_SQL,
+    home: Option.none(),
     imports: [
       { module: "drizzle-orm", names: Option.some(["sql"]), typesAllowed: false },
       { module: "drizzle-orm/sql", names: Option.none(), typesAllowed: false },
@@ -47,11 +49,13 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   "traced-elysia": {
     message:
       "Import Elysia from @r_masseater/masseater-utils/workers-tracing/elysia, so every handle call is a span.",
+    home: Option.none(),
     imports: [{ module: "elysia", names: Option.some(["Elysia", "default"]), typesAllowed: true }],
     members: [],
   },
   "traced-effect-run": {
     message: RUN_MESSAGE,
+    home: Option.none(),
     imports: [
       { module: "effect/Effect", names: Option.some(RUN_FUNCTIONS), typesAllowed: false },
       { module: "effect/ManagedRuntime", names: Option.some(["make"]), typesAllowed: false },
@@ -64,12 +68,14 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   "platform-node-by-module": {
     message:
       'Import names from a module path, such as import { layer } from "@effect/platform-node/NodeServices". The package root loads every module, the Redis client included, and adds about 250 ms to each start.',
+    home: Option.none(),
     imports: [{ module: "@effect/platform-node", names: Option.none(), typesAllowed: true }],
     members: [],
   },
   "main-through-node-main": {
     message:
       'Start a Node.js program with runMain from "@r_masseater/masseater-utils/node-main", so that it is traced and a failure prints one line instead of a stack trace.',
+    home: Option.some("/src/features/run-main/model/run-main.ts"),
     imports: [
       {
         module: "@effect/platform-node/NodeRuntime",
@@ -87,12 +93,14 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   "typed-calls-not-reflect": {
     message:
       "Read properties and call functions through typed access, or decode untyped values with Schema at the boundary. Do not go around the types with Reflect.",
+    home: Option.none(),
     imports: [],
     members: [{ object: "Reflect", properties: ["get", "apply"] }],
   },
   "db-writes-in-writers": {
     message:
       "Write tables only from a *-writer.server.ts module, so that a table update and its revision go into the same batch. Call the writer here instead of writing through db.",
+    home: Option.none(),
     imports: [],
     members: [{ object: "db", properties: ["insert", "update", "delete", "batch", "run"] }],
   },

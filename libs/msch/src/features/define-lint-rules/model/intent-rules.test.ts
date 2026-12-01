@@ -111,12 +111,23 @@ tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
   valid: [
     'import { runMain } from "@r_masseater/masseater-utils/node-main";\n',
     'import { layer } from "@effect/platform-node/NodeServices";\n',
+    {
+      code: 'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
+      filename: "/repo/libs/utils/src/features/run-main/model/run-main.ts",
+    },
   ],
   invalid: [
     failing(
       "main-through-node-main",
       'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
     ),
+    {
+      ...failing(
+        "main-through-node-main",
+        'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
+      ),
+      filename: "/repo/libs/utils/src/features/run-main/model/run-main.test.ts",
+    },
     failing(
       "main-through-node-main",
       'import { runMain } from "@effect/platform-node-shared/NodeRuntime";\n',

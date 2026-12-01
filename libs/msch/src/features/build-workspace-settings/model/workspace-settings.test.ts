@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { expect } from "vite-plus/test";
 
 import { gitRepositoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
@@ -31,7 +31,6 @@ const WEB_CONFIG = `import { defineConfig } from "vite-plus";
 export default defineConfig(({ mode }) => ({
   msch: {
     lint: {
-      ignorePatterns: ["upstream/**", "!upstream/keep.ts"],
       overrides: [
         { files: ["worker/**/*.ts"], excludeFiles: ["**/*.test.ts"], use: ["traced"] },
         { files: ["src/serve.ts"], rules: { "import/no-nodejs-modules": ["error", { allow: [\`node:http\`] }] } },
@@ -48,7 +47,6 @@ const LITERAL_SETTINGS = {
   members: ["apps/web", "libs/own"],
   ignoredDirectories: VITE_CACHES,
   lint: {
-    ignorePatterns: ["apps/web/upstream/**", "!apps/web/upstream/keep.ts"],
     overrides: [
       {
         files: ["apps/web/worker/**/*.ts"],
@@ -85,6 +83,7 @@ const LITERAL_SETTINGS = {
       dependencies: ["@opentelemetry/sdk-trace-base"],
     },
   },
+  indexSkill: Option.none(),
 };
 
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
@@ -94,7 +93,7 @@ const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
     "apps/web/package.json": MANIFEST,
     "libs/own/package.json": `{ "name": "own" }`,
     "libs/own/vite.config.ts": `export default { run: { tasks: { test: "vp test run" } } };\n`,
-    "libs/fixture/nested/vite.config.ts": `export default { msch: { lint: { ignorePatterns: ["x"] } } };\n`,
+    "libs/fixture/nested/vite.config.ts": `export default { msch: { lint: { overrides: [] } } };\n`,
   });
   expect(settings).toStrictEqual(LITERAL_SETTINGS);
 });
@@ -165,6 +164,14 @@ const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   expect(String(failure)).toContain("missing");
 });
 
+const rejectsWeakening = Effect.fn("rejectsWeakening")(function* rejectsWeakening(lint: string) {
+  const failure = yield* settingsOf({
+    "libs/core/package.json": `{ "name": "core" }`,
+    "libs/core/vite.config.ts": `export default { msch: { lint: ${lint} } };\n`,
+  }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
+  expect(String(failure)).toContain("libs/core/vite.config.ts");
+});
+
 const listsPublicEntries = Effect.gen(function* listsPublicEntries() {
   const settings = yield* settingsOf({
     "libs/rule/package.json": `{ "name": "rule", "exports": { ".": "./src/index.ts", "./package.json": "./package.json" } }`,
@@ -218,10 +225,26 @@ layer(fixtureLayer)("workspace settings", (it) => {
     "shares test workers between the files of a workspace unless its config sets test.isolate to true, and leaves out a workspace whose verify runs its own test task",
     () => sharesTestWorkers,
   );
-  it.effect("rejects msch settings that need the file to run", () => rejectsRunningCode);
-  it.effect("rejects a set the root does not define", () => rejectsUnknownSets);
   it.effect(
     "lists the source files a package exposes, following dist targets back to pack entries",
     () => listsPublicEntries,
+  );
+});
+
+layer(fixtureLayer)("workspace settings refusals", (it) => {
+  it.effect("rejects msch settings that need the file to run", () => rejectsRunningCode);
+  it.effect("rejects a set the root does not define", () => rejectsUnknownSets);
+  it.effect("rejects an override that turns a rule off", () =>
+    rejectsWeakening(
+      `{ overrides: [{ files: ["src/**"], rules: { "eslint/no-console": "off" } }] }`,
+    ),
+  );
+  it.effect("rejects an override that lowers a rule to a warning", () =>
+    rejectsWeakening(
+      `{ overrides: [{ files: ["src/**"], rules: { "eslint/no-console": ["warn"] } }] }`,
+    ),
+  );
+  it.effect("rejects files taken out of lint", () =>
+    rejectsWeakening(`{ ignorePatterns: ["src/old/**"] }`),
   );
 });

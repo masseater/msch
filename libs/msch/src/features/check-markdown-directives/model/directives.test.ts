@@ -23,28 +23,32 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-const flagsDisableCommentsWithoutRuleNames = Effect.gen(
-  function* flagsDisableCommentsWithoutRuleNames() {
-    const findings = yield* findingsFor({
-      "a.md": "# A\n\n<!-- y8-disable -->\ntext\n<!-- y8-enable -->\n",
-      "b.md": "# B\n\nsentence <!-- textlint-disable --> text <!-- textlint-enable -->\n",
-      "c.md": "# C\n\n<!-- markdownlint-disable-next-line -->\ntext\n",
-      "d.md": "# D\n\n<!-- y8-disable-file  -- only a reason -->\ntext\n",
-    });
-    expect(findings).toStrictEqual([
-      "a.md:3:1 markdown-directive",
-      "b.md:3:10 markdown-directive",
-      "c.md:3:1 markdown-directive",
-      "d.md:3:1 markdown-directive",
-    ]);
-  },
-);
-
-const passesNamedAndQuotedComments = Effect.gen(function* passesNamedAndQuotedComments() {
+const flagsEveryDisableComment = Effect.gen(function* flagsEveryDisableComment() {
   const findings = yield* findingsFor({
-    "a.md": "# A\n\n<!-- y8-disable MD033 MD041 -->\ntext\n<!-- y8-enable MD033 MD041 -->\n",
-    "b.md":
-      "# B\n\nsentence <!-- textlint-disable no-taigendome -- why -->text<!-- textlint-enable no-taigendome -->\n",
+    "a.md": "# A\n\n<!-- y8-disable -->\ntext\n<!-- y8-enable -->\n",
+    "b.md": "# B\n\nsentence <!-- textlint-disable --> text <!-- textlint-enable -->\n",
+    "c.md": "# C\n\n<!-- markdownlint-disable-next-line -->\ntext\n",
+    "d.md": "# D\n\n<!-- y8-disable-file  -- only a reason -->\ntext\n",
+    "e.md": "# E\n\n<!-- y8-disable MD033 MD041 -->\ntext\n<!-- y8-enable MD033 MD041 -->\n",
+    "f.md":
+      "# F\n\nsentence <!-- textlint-disable no-taigendome -- why -->text<!-- textlint-enable no-taigendome -->\n",
+  });
+  expect(findings).toStrictEqual([
+    "a.md:3:1 markdown-directive",
+    "a.md:5:1 markdown-directive",
+    "b.md:3:10 markdown-directive",
+    "b.md:3:41 markdown-directive",
+    "c.md:3:1 markdown-directive",
+    "d.md:3:1 markdown-directive",
+    "e.md:3:1 markdown-directive",
+    "e.md:5:1 markdown-directive",
+    "f.md:3:10 markdown-directive",
+    "f.md:3:60 markdown-directive",
+  ]);
+});
+
+const passesQuotedComments = Effect.gen(function* passesQuotedComments() {
+  const findings = yield* findingsFor({
     "c.md":
       "# C\n\nWrite `<!-- y8-disable -->` to stop every rule.\n\n```md\n<!-- y8-disable -->\n```\n",
     "d.md": "# D\n\n<!-- y8-disabled-by-hand -->\n",
@@ -56,9 +60,6 @@ const passesNamedAndQuotedComments = Effect.gen(function* passesNamedAndQuotedCo
 });
 
 layer(fixtureLayer)("markdown directives", (it) => {
-  it.effect("flags disable comments that name no rule", () => flagsDisableCommentsWithoutRuleNames);
-  it.effect(
-    "passes named comments, quoted examples, fixtures and other file types",
-    () => passesNamedAndQuotedComments,
-  );
+  it.effect("flags every comment that turns a check off", () => flagsEveryDisableComment);
+  it.effect("passes quoted examples, fixtures and other file types", () => passesQuotedComments);
 });

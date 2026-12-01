@@ -29,10 +29,9 @@ export default defineConfig({
   msch: {
     publish: { installSize: "16.5 MB" },
     lint: {
-      ignorePatterns: ["src/generated/**"],
       overrides: [
         { files: ["src/**/*.server.ts"], excludeFiles: ["**/*.test.ts"], use: ["traced"] },
-        { files: ["src/app/cli.ts"], rules: { "node/no-sync": "off" } },
+        { files: ["src/app/db/**"], rules: { "msch-lint/db-writes-in-writers": "error" } },
       ],
     },
     devDependencies: {
@@ -45,14 +44,13 @@ export default defineConfig({
 });
 ```
 
-| Key                   | Holds                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `lint.ignorePatterns` | Paths in the workspace that oxlint skips                                                                                    |
-| `lint.overrides`      | Oxlint overrides. `use` names a rule set the root passes to `workspaceSettings`                                             |
-| `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use` names a dependency set from the root |
-| `dependencies`        | The same for packages the workspace ships at run time, for a banned package with no other way to do the job                 |
-| `publish.installSize` | The largest install size a published package may reach                                                                      |
-| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                  |
+| Key                   | Holds                                                                                                                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lint.overrides`      | Oxlint overrides that only add rules. `use` names a rule set the root passes to `workspaceSettings`. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails `workspaceSettings`, so every `vp` command fails until it is removed |
+| `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use` names a dependency set from the root                                                                                                                                              |
+| `dependencies`        | The same for packages the workspace ships at run time, for a banned package with no other way to do the job                                                                                                                                                              |
+| `publish.installSize` | The largest install size a published package may reach                                                                                                                                                                                                                   |
+| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                                                                               |
 
 ## Test and build tasks
 

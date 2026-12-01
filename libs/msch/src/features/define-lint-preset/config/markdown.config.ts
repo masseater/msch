@@ -1,20 +1,20 @@
-import type { RuleEntry, Y8Config } from "@r_masseater/y8";
+import type { Y8Config } from "@r_masseater/y8";
 import { recommended } from "@r_masseater/y8/presets";
 import type { RecommendedOptions } from "@r_masseater/y8/presets";
 import { Option } from "effect";
 
-import { indexSkillIn } from "./index-skill.config.ts";
+import { exempt } from "#/shared/config/index.ts";
 
 type SkillNames = NonNullable<NonNullable<RecommendedOptions["skills"]>["skillNames"]>;
 
-const skillNamesIn = (root: string): SkillNames =>
-  Option.match(indexSkillIn(root), {
+const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
+  Option.match(indexSkill, {
     onNone: (): SkillNames => ({}),
     onSome: (index): SkillNames => ({ index }),
   });
 
-const docsIn = (root: string): RecommendedOptions => {
-  const skillNames = skillNamesIn(root);
+const docsOf = (indexSkill: Option.Option<string>): RecommendedOptions => {
+  const skillNames = skillNamesOf(indexSkill);
   return {
     agents: {
       sections: [["Tech stack"], ["Commands"], ["Rules"]],
@@ -26,22 +26,17 @@ const docsIn = (root: string): RecommendedOptions => {
   };
 };
 
-const MARKDOWN_IGNORES = [
-  ".agents/skills/**",
-  "**/fixtures/**",
-  "**/upstream/**",
-  "CHANGELOG.md",
-  "**/CLAUDE.md",
-];
+export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE.md", ...exempt];
+
+export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
 export interface MarkdownOptions {
-  readonly ignores?: readonly string[];
-  readonly rules?: Readonly<Record<string, RuleEntry>>;
+  readonly indexSkill: Option.Option<string>;
   readonly docs?: RecommendedOptions;
 }
 
-export const markdownOf = ({ ignores = [], rules = {}, docs = {} }: MarkdownOptions): Y8Config => {
-  const base = docsIn(process.cwd());
+export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Config => {
+  const base = docsOf(indexSkill);
   return {
     extends: [
       recommended({
@@ -51,8 +46,8 @@ export const markdownOf = ({ ignores = [], rules = {}, docs = {} }: MarkdownOpti
         skills: { ...base.skills, ...docs.skills },
       }),
     ],
-    rules: { "agnix/XP-001": "off", ...rules },
+    rules: MARKDOWN_RULES,
     reportUnusedDirectives: true,
-    ignores: [...MARKDOWN_IGNORES, ...ignores],
+    ignores: MARKDOWN_IGNORES,
   };
 };
