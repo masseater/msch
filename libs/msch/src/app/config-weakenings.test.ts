@@ -207,6 +207,17 @@ describe("weakeningsOf on tasks and secrets", () => {
     expect(anchorsOf(built)).toStrictEqual([]);
   });
 
+  it("accepts the metered check tasks that usage in vite.config.ts builds", () => {
+    expect(
+      anchorsOf(
+        repositoryConfig({
+          workspace: WORKSPACE,
+          usage: { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" },
+        }),
+      ),
+    ).toStrictEqual([]);
+  });
+
   it("finds findings or files taken out of the secret scan", () => {
     expect(
       anchorsOf({ ...built, h56m: { ...built.h56m, filter: "matchesAny(finding.line, [`x`])" } }),

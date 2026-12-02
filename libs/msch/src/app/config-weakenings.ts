@@ -4,6 +4,8 @@ import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import { decisionTestRules, lint as preset } from "#/features/define-lint-preset/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
+import { meteredCommand } from "./repository-tasks.ts";
+
 export interface Weakening {
   readonly anchor: string;
   readonly message: string;
@@ -239,7 +241,13 @@ const taskWeakenings = (run: unknown, expected: Expectations): readonly Weakenin
   return [
     ...pipe(
       Rec.toEntries(expected.tasks),
-      Arr.filter(([name, command]) => !Equal.equals(sectionOf(tasks[name])["command"], command)),
+      Arr.filter(([name, command]) => {
+        const actual = sectionOf(tasks[name])["command"];
+        return (
+          !Equal.equals(actual, command) &&
+          !(Predicate.isString(command) && Equal.equals(actual, meteredCommand(command)))
+        );
+      }),
       Arr.map(([name]): Weakening => ({
         anchor: "run",
         message: `The ${name} task does not run what msch builds for it. Leave msch's tasks as repositoryConfig builds them; add other work under another task name.`,

@@ -93,6 +93,11 @@ When a check reports something that is right, fix the code or text. When the che
 | `textlint`  | `properNouns`, names that may break the kanji run limit or end in `!` or `?`; `rules`, rules msch does not set; and `sources`, the files and plugins of non-Markdown text |
 | `markdown`  | `docs`, the y8 options that name the headings of AGENTS.md and skills                                                                                                     |
 | `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                           |
+| `usage`     | `endpoint`, and optionally `apiKeyEnv`. Turns on usage metering, described below                                                                                          |
+
+### Usage metering
+
+With `usage`, the `check` and `msch` tasks run with `USAGE_METER_SPOOL` set. The libraries that wrap their rules or functions with `usageMeter` from `@r_masseater/masseater-utils/usage-meter`, and the plugins that wism, y8 and fu4 load, count each call in memory and write one file per process to `node_modules/.cache/usage-meter`. The `usage` task runs after them: `msch usage` merges the files and sends them once as an OTLP/HTTP JSON delta sum `code.usage.calls` to `<endpoint>/v1/metrics`, with the bearer token from the `apiKeyEnv` variable when both are set. Leave `apiKeyEnv` out for an endpoint that takes no key or when a proxy adds it. An unreachable endpoint or a 5xx keeps the files for the next run, a 401 or 403 drops them, and neither fails `verify`. Without `usage` nothing is wrapped and nothing is sent.
 
 ## What msch reads from the repository
 

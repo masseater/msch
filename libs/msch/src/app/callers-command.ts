@@ -22,7 +22,8 @@ export class RepositoriesUnlisted extends taggedError<
   { readonly brand: unique symbol }
 >()("RepositoriesUnlisted", { message: Schema.String }) {}
 
-const ownRepository = Effect.fn("ownRepository")(function* ownRepository() {
+/** @internal */
+export const ownRepository = Effect.fn("ownRepository")(function* ownRepository() {
   const given = yield* Config.option(Config.String("GITHUB_REPOSITORY"));
   if (Option.isSome(given)) {
     return given;
