@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { zennMarkdown } from "#/features/define-lint-preset/index.ts";
 
-import { textlintOf } from "./repository-text.ts";
+import { secretsOf, textlintOf } from "./repository-text.ts";
 
 const ARTICLES = "apps/zenn/articles/**/*.md";
 
@@ -53,5 +53,15 @@ describe("quotations", () => {
       { filters: { "node-types": { nodeTypes: ["BlockQuote"] } } },
     ]);
     expect(config.filterModules).toHaveProperty("node-types");
+  });
+});
+
+const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`;
+
+describe("secret scan", () => {
+  it("skips only checker fixtures, upstream code and the upstream code vendored into mods", () => {
+    expect(secretsOf().filter).toStrictEqual(
+      expect.stringContaining(`matchesAny(attributes["path"], [\`${EXEMPT_PATHS}\`])`),
+    );
   });
 });

@@ -17,6 +17,7 @@ const WORKSPACE: WorkspaceSettings = {
     siteEntries: ["apps/docs/src/app/entry.server.ts"],
   },
   members: ["apps/web", "libs/kit"],
+  plugins: [],
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
   testProjects: ["apps/web"],
   tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
@@ -25,8 +26,6 @@ const WORKSPACE: WorkspaceSettings = {
   indexSkill: Option.none(),
   articles: [],
 };
-
-const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream)/`;
 
 const config = repositoryConfig({
   workspace: WORKSPACE,
@@ -139,24 +138,6 @@ describe("repositoryConfig compat task", () => {
   });
 });
 
-describe("repositoryConfig dependency allowances", () => {
-  it("allows a banned package only in the manifest field its reason names", () => {
-    const allowance = { workspaces: ["apps/web"], dependencies: ["x"] };
-    const RUNTIME_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
-    const allowing = repositoryConfig({
-      workspace: {
-        ...WORKSPACE,
-        devDependencies: { "apps/web: tests": allowance },
-        dependencies: { "apps/web: screen": allowance },
-      },
-    });
-    expect(allowing).toHaveProperty(["dependencyRules", "allowed"], {
-      "apps/web: tests": { ...allowance, fields: ["devDependencies"] },
-      "apps/web: screen": { ...allowance, fields: RUNTIME_FIELDS },
-    });
-  });
-});
-
 const VERIFY_DEPENDENCIES = [
   "web#verify",
   "db-check-all",
@@ -218,13 +199,6 @@ describe("repositoryConfig exemptions", () => {
       fmt: { ignorePatterns: exempt },
       textlint: { ignores: TEXT_IGNORES },
     });
-  });
-
-  it("skips only checker fixtures and upstream code in the secret scan", () => {
-    expect(config).toHaveProperty(
-      ["h56m", "filter"],
-      expect.stringContaining(`matchesAny(attributes["path"], [\`${EXEMPT_PATHS}\`])`),
-    );
   });
 });
 

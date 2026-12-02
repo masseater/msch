@@ -11,6 +11,7 @@ import { MSCH_VERIFY_COMMANDS, tasksOf } from "./repository-tasks.ts";
 const WORKSPACE: WorkspaceSettings = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
   members: ["libs/kit"],
+  plugins: [],
   ignoredDirectories: [],
   testProjects: ["libs/kit"],
   tasks: { verify: [], test: [], native: [] },

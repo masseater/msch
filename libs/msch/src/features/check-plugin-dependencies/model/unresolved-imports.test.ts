@@ -17,6 +17,10 @@ const FILES = {
     '{ "name": "whole", "type": "module", "exports": "./index.js" }\n',
   "node_modules/whole/index.js": "export const complete = 1;\n",
   "hooks/whole.ts": `import { complete } from "whole";\n\nconsole.log(complete);\n`,
+  "node_modules/lazy/package.json":
+    '{ "name": "lazy", "type": "module", "exports": "./index.js" }\n',
+  "node_modules/lazy/index.js": `export const negotiate = () => import("kerberos");\n`,
+  "hooks/lazy.ts": `import { negotiate } from "lazy";\n\nconsole.log(negotiate);\n`,
 };
 
 const namesThePackagesThatCannotBeResolved = Effect.gen(
@@ -38,10 +42,23 @@ const passesWhenEveryImportResolves = Effect.gen(function* passesWhenEveryImport
   expect(missing).toStrictEqual([]);
 });
 
+const leavesOutImportsMadeOnlyWhenCalled = Effect.gen(
+  function* leavesOutImportsMadeOnlyWhenCalled() {
+    const files = yield* RepositoryFiles;
+    const root = yield* directoryWith(FILES);
+    const missing = yield* unresolvedFrom([files.join(root, "hooks/lazy.ts")]);
+    expect(missing).toStrictEqual([]);
+  },
+);
+
 layer(fixtureLayer)("unresolved imports", (it) => {
   it.effect(
     "names the packages that an entry or an installed dependency imports but node_modules lacks",
     () => namesThePackagesThatCannotBeResolved,
   );
   it.effect("reports nothing when every import resolves", () => passesWhenEveryImportResolves);
+  it.effect(
+    "leaves out a package that a dependency imports with import() only when a function runs, since loading the hook does not need it",
+    () => leavesOutImportsMadeOnlyWhenCalled,
+  );
 });

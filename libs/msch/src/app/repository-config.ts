@@ -21,6 +21,7 @@ import type { CargoInputs, UsageOptions } from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
 import type { TextOptions } from "./repository-text.ts";
 
+export { PLUGIN_DEPENDENCIES } from "./repository-dependencies.ts";
 export { secretsOf } from "./repository-text.ts";
 
 export interface AddedOverride {

@@ -45,7 +45,7 @@ const PUBLIC_LINES = [
   String.raw`\b\w*DISCORD_\w*ID = "[0-9]{17,20}"`,
   String.raw`untrusted comment: minisign public key: [0-9A-F]{16}`,
 ];
-const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream)/`];
+const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`];
 
 type Style = "である" | "ですます";
 

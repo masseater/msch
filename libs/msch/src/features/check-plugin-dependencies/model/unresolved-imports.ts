@@ -17,7 +17,7 @@ export const unresolvedIn = (chunks: readonly OutputChunk[]): readonly string[] 
   );
   return pipe(
     chunks,
-    Arr.flatMap((chunk) => [...chunk.imports, ...chunk.dynamicImports]),
+    Arr.flatMap((chunk) => chunk.imports),
     Arr.filter(
       (specifier) =>
         !NOT_A_PACKAGE.test(specifier) &&

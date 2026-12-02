@@ -11,16 +11,22 @@ const isPlugin = Effect.fn("isPlugin")(function* isPlugin(root: string, director
   return yield* files.exists(files.join(root, directory, PLUGIN_MANIFEST));
 });
 
+export const pluginWorkspaces = Effect.fn("pluginWorkspaces")(function* pluginWorkspaces(
+  root: string,
+  directories: readonly string[],
+) {
+  return yield* Effect.filter(directories, (directory) => isPlugin(root, directory), {
+    concurrency: READ_CONCURRENCY,
+  });
+});
+
 export const structureMembers = Effect.fn("structureMembers")(function* structureMembers(
   root: string,
   directories: readonly string[],
 ) {
-  const plugins = yield* Effect.forEach(directories, (directory) => isPlugin(root, directory), {
-    concurrency: READ_CONCURRENCY,
-  });
+  const plugins = yield* pluginWorkspaces(root, directories);
   return pipe(
-    Arr.zip(directories, plugins),
-    Arr.filter(([directory, plugin]) => directory !== ROOT_WORKSPACE && !plugin),
-    Arr.map(([directory]) => directory),
+    directories,
+    Arr.filter((directory) => directory !== ROOT_WORKSPACE && !Arr.contains(plugins, directory)),
   );
 });

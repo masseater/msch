@@ -19,6 +19,7 @@ const WORKSPACE: WorkspaceSettings = {
     siteEntries: [],
   },
   members: ["apps/web", "libs/kit"],
+  plugins: [],
   ignoredDirectories: [],
   testProjects: ["apps/web"],
   tasks: { verify: [], test: [], native: [] },

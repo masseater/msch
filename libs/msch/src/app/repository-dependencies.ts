@@ -18,11 +18,15 @@ const allowedIn = (
     Rec.map(({ workspaces, dependencies }) => ({ workspaces, dependencies, fields: [...fields] })),
   );
 
+export const PLUGIN_DEPENDENCIES =
+  "Claude Code installs a plugin's dependencies from its own package.json and lockfile, where only exact registry versions install";
+
 export const dependencyRulesOf = (workspace: WorkspaceSettings): DependencyRules => ({
   allowed: {
     ...allowedIn(workspace.devDependencies, ["devDependencies"]),
     ...allowedIn(workspace.dependencies, RUNTIME_SECTIONS),
   },
   banned: requiredStack,
+  exactDependencies: { [PLUGIN_DEPENDENCIES]: workspace.plugins },
   peerRanges: "intersect",
 });
