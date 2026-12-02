@@ -1,9 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 4 * * *"],
+  "separateMajorMinor": false,
   "rangeStrategy": "pin",
   "prHourlyLimit": 0,
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
+    {
+      "description": "依存の更新は 1 日 1 回、朝 4 時台にまとめて 1 つの PR で出す。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
+      "matchPackageNames": ["*"],
+      "groupName": "all dependencies",
+      "groupSlug": "all"
+    },
     {
       "description": "peerDependencies は利用側との互換の範囲を宣言するもので、版を選ばない。範囲のまま広げる。",
       "matchDepTypes": ["peerDependencies"],
@@ -15,7 +24,7 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べ、msch に足したらここにも足す。bump だけを自動マージしない。bump と移行を同じ PR で出す。",
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べ、msch に足したらここにも足す。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。",
       "matchPackageNames": [
         "@r_masseater/msch",
         "@r_masseater/fu4",
