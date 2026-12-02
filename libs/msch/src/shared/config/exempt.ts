@@ -11,10 +11,11 @@ export const generated = [
   "**/.release-please-manifest.json",
   "**/*.d.*.ts",
   "**/src-tauri/gen/**",
+  "**/.claude-plugin/types/**",
 ];
 
 const checkerInputs = ["**/fixtures/**"];
 
-const vendored = ["**/upstream/**"];
+const vendored = ["**/upstream/**", "**/hooks/vendor/**"];
 
 export const exempt = [...generated, ...checkerInputs, ...vendored];

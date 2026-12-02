@@ -55,3 +55,4 @@ export type { Crate } from "./model/cargo-crates.ts";
 export { SKILLS_END, SKILLS_START, namesSkill, pluginsIn } from "./model/plugins.ts";
 export type { Plugin, PluginSkill } from "./model/plugins.ts";
 export { indexSkillIn } from "./model/index-skill.ts";
+export { modDirectories } from "./model/mod-directories.ts";

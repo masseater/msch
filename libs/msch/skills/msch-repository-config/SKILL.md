@@ -58,6 +58,9 @@ The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.
 A Claude Code plugin, a workspace with `.claude-plugin/plugin.json`, is not held to the FSD layout, because Claude Code fixes where its hooks, skills and commands go.
+
+A mod, a hooks module that `hooks/hooks.json` lists under `modules`, imports only its own files by relative path and `claude-code`, so it imports a package such as Effect from `vendor/<package>.js` beside it, as `import { Effect } from "./vendor/effect.js"`. msch's `mod-vendor` check bundles the names the mod imports out of the installed package, unminified and one file per module of the package, writes them into `vendor/` with a `<package>.d.ts` that re-exports the package's types, and fails until the result is committed. Claude Code reads at most 1 MiB in one file and 8 MiB in one mod, so the check fails above those as well.
+A mod imports its types from `claude-code`, which Claude Code writes only in an interactive session. `msch --prepare` writes them from the installed `@anthropic-ai/claude-code` to `.claude-plugin/types/claude-code/index.d.ts` of each plugin with a mod, where Claude Code writes them, so the repository ignores that directory and the mod's own `tsconfig.json` includes it.
 The `verify` task depends on every workspace's `verify` and on every root task except `test`.
 A task added to `run.tasks` is therefore verified without listing it anywhere.
 The pre-push hook runs `verify`, so it runs no tests.

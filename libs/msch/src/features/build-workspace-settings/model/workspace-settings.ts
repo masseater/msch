@@ -6,6 +6,7 @@ import {
   deployEntries,
   indexSkillIn,
   literalSettings,
+  modDirectories,
   merged,
   programOf,
   settingsInvalid,
@@ -28,8 +29,8 @@ import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-fi
 
 import { MSCH_DEPENDENCIES, MSCH_DEV_DEPENDENCIES, allowancesOf } from "./dependency-allowances.ts";
 import type { DependencyAllowances, DependencySets } from "./dependency-allowances.ts";
-import { sharedTestProject, testProjectOf } from "./test-project.ts";
-import type { TestProject } from "./test-project.ts";
+import { sharedTestProject, testProjectOf, vitestProjectOf } from "./test-project.ts";
+import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
 
 export type RuleSet = Readonly<Record<string, unknown>>;
@@ -67,7 +68,7 @@ export interface WorkspaceSettings {
   readonly lint: WorkspaceLint;
   readonly members: readonly string[];
   readonly ignoredDirectories: readonly IgnoredDirectory[];
-  readonly testProjects: readonly TestProject[];
+  readonly testProjects: readonly VitestProject[];
   readonly tasks: WorkspaceTasks;
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
@@ -182,6 +183,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   const files = yield* RepositoryFiles;
   const publicEntries = yield* publicEntryFiles(root, directory, Option.none());
   const manifest = yield* readManifest(files.join(root, directory));
+  const mods = yield* modDirectories(files.join(root, directory));
   return {
     directory,
     overrides: [],
@@ -189,7 +191,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
     devDependencies: {},
     dependencies: {},
     ownTests: false,
-    testProject: sharedTestProject(manifest)({ directory, config: false }),
+    testProject: sharedTestProject(manifest)({ directory, config: false, mods }),
     tasks: NO_TASKS,
     publicEntries,
   };
@@ -276,7 +278,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       testProjects: pipe(
         found,
         Arr.filter(({ ownTests }) => !ownTests),
-        Arr.map(({ testProject }) => testProject),
+        Arr.map(({ testProject }) => vitestProjectOf(testProject)),
       ),
       tasks: mergedTasks(found),
       ...mergedAllowances(found),

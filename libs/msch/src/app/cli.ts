@@ -1,5 +1,4 @@
-import { VpToolsError, runVpa } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Effect, Option, Schema, Stdio, Stream } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import { Command } from "effect/cli";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -10,49 +9,14 @@ import { failWhenAny } from "./output.ts";
 import { reportProblemCount, writeJson } from "./repository-report.ts";
 import { runCli } from "./runtime.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
+import { toolChecks, writeModTypes } from "./tool-checks.ts";
 
-const NO_PROBLEMS = 0;
-const ONE_FAILURE = 1;
-const NO_CONFIG = "config-missing";
 const PREPARE = "prepare";
 const STAGED = "staged";
 const PRE_PUSH = "pre-push";
 const COMMIT_MSG = "commit-msg";
 const MESSAGE = "message";
 const FLAG_PREFIX = "--";
-
-const writeStderr = Effect.fn("writeStderr")(function* writeStderr(text: string) {
-  const stdio = yield* Stdio.Stdio;
-  yield* Stream.make(text).pipe(Stream.run(stdio.stderr()), Effect.orDie);
-});
-
-const failuresOf = (
-  args: readonly string[],
-  kind: string,
-  message: string,
-): Effect.Effect<number, never, Stdio.Stdio> => {
-  if (Arr.isReadonlyArrayEmpty(args) && kind === NO_CONFIG) {
-    return Effect.succeed(NO_PROBLEMS);
-  }
-  return writeStderr(`${message}\n`).pipe(Effect.as(ONE_FAILURE));
-};
-
-type VpaRun = ReturnType<typeof runVpa>;
-
-const toolChecks = (
-  root: string,
-  args: readonly string[],
-): Effect.Effect<
-  number,
-  Exclude<Effect.Error<VpaRun>, VpToolsError>,
-  Effect.Services<VpaRun> | Stdio.Stdio
-> =>
-  runVpa(root, args).pipe(
-    Effect.as(NO_PROBLEMS),
-    Effect.catchIf(Schema.is(VpToolsError), (failure) =>
-      failuresOf(args, failure.kind, failure.message),
-    ),
-  );
 
 const checkEverything = Effect.fn("checkEverything")(function* checkEverything(root: string) {
   const problemCount = yield* reportProblemCount(root);
@@ -95,6 +59,9 @@ const checks = Effect.fn("checks")(function* checks(input: HookInput) {
   const root = files.resolve(".");
   if (input.json) {
     return yield* writeJson(root);
+  }
+  if (input.prepare) {
+    yield* writeModTypes(root);
   }
   const args = hookArguments(input);
   if (Arr.isReadonlyArrayNonEmpty(args)) {
