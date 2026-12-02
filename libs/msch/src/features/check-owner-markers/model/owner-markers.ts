@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { baseRevision } from "#/shared/lib/base-revision.ts";
+import { branchCarries } from "#/shared/lib/branch-trailer.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -76,15 +77,6 @@ const removalsSince = Effect.fn("removalsSince")(function* removalsSince(
   return Arr.flatten(found);
 });
 
-const hasTrailer = Effect.fn("hasTrailer")(function* hasTrailer(root: string, base: string) {
-  const files = yield* RepositoryFiles;
-  const messages = yield* files.commitMessages(root, base);
-  return pipe(
-    messages,
-    Arr.some((commit) => TRAILER.test(commit)),
-  );
-});
-
 /** @internal */
 export const checkOwnerMarkers = Effect.fn("checkOwnerMarkers")(function* checkOwnerMarkers(
   root: string,
@@ -94,7 +86,7 @@ export const checkOwnerMarkers = Effect.fn("checkOwnerMarkers")(function* checkO
     return [];
   }
   const removals = yield* removalsSince(root, base.value);
-  if (!Arr.isReadonlyArrayNonEmpty(removals) || (yield* hasTrailer(root, base.value))) {
+  if (!Arr.isReadonlyArrayNonEmpty(removals) || (yield* branchCarries(root, base.value, TRAILER))) {
     return [];
   }
   return pipe(
