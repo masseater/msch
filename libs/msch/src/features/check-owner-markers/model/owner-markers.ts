@@ -10,7 +10,6 @@ const MARKER = /\(owner, \d{4}-\d{2}-\d{2}\)/gu;
 const TRAILER = /^Owner-Decision-(?:Moved|Revoked):[ \t]*\S/mu;
 const READ_CONCURRENCY = 16;
 const HEAD = "HEAD";
-const NONE = 0;
 
 interface Removal {
   readonly file: string;
@@ -36,7 +35,11 @@ const lostMarkers = (before: readonly string[], after: readonly string[]): reado
   pipe(
     Arr.dedupe(before),
     Arr.flatMap((marker) =>
-      Arr.replicate(marker, Math.max(NONE, countOf(before)(marker) - countOf(after)(marker))),
+      pipe(
+        before,
+        Arr.filter((candidate) => candidate === marker),
+        Arr.take(countOf(before)(marker) - countOf(after)(marker)),
+      ),
     ),
   );
 

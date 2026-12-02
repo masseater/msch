@@ -21,9 +21,17 @@ const AFTER = {
 
 const FLAGGED = ["AGENTS.md owner-decision-removed"];
 
-const reportedFor = Effect.fn("reportedFor")(function* reportedFor(message: string) {
+const KEPT = {
+  "AGENTS.md": "Use spaces. (owner, 2026-12-01)\nKeep it short. (owner, 2026-11-20)\n",
+  "notes.md": "Plain text.\n",
+};
+
+const reportedFor = Effect.fn("reportedFor")(function* reportedFor(
+  message: string,
+  after: Readonly<Record<string, string>> = AFTER,
+) {
   const repositoryFiles = yield* RepositoryFiles;
-  const root = yield* committedRepositoryWith(BEFORE, AFTER, message);
+  const root = yield* committedRepositoryWith(BEFORE, after, message);
   const problems = yield* checkOwnerMarkers(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
   );
@@ -58,6 +66,12 @@ layer(fixtureLayer)("owner markers", (it) => {
     Effect.gen(function* check() {
       const reported = yield* reportedFor("docs: move a rule\n\nOwner-Decision-Moved:");
       expect(reported).toStrictEqual(FLAGGED);
+    }),
+  );
+  it.effect("accepts an edit that keeps every marker", () =>
+    Effect.gen(function* check() {
+      const reported = yield* reportedFor("docs: reword a rule", KEPT);
+      expect(reported).toStrictEqual([]);
     }),
   );
 });
