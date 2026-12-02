@@ -1,3 +1,4 @@
+import { RUNTIME_SECTIONS } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
@@ -7,7 +8,7 @@ import { packageLookup } from "./package-routes.ts";
 
 const CRATES = "https://crates.io/api/v1/crates/";
 
-const DECLARING_SECTIONS = ["optionalDependencies", "peerDependencies", "dependencies"] as const;
+const DECLARING_SECTIONS = Arr.reverse(RUNTIME_SECTIONS);
 const Dependencies = Schema.Record(Schema.String, Schema.String);
 const NpmVersion = Schema.Record(Schema.String, Schema.Unknown);
 const decodeDependencies = Schema.decodeUnknownOption(Dependencies);

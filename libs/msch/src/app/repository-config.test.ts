@@ -142,6 +142,7 @@ describe("repositoryConfig compat task", () => {
 describe("repositoryConfig dependency allowances", () => {
   it("allows a banned package only in the manifest field its reason names", () => {
     const allowance = { workspaces: ["apps/web"], dependencies: ["x"] };
+    const RUNTIME_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
     const allowing = repositoryConfig({
       workspace: {
         ...WORKSPACE,
@@ -151,7 +152,7 @@ describe("repositoryConfig dependency allowances", () => {
     });
     expect(allowing).toHaveProperty(["dependencyRules", "allowed"], {
       "apps/web: tests": { ...allowance, fields: ["devDependencies"] },
-      "apps/web: screen": { ...allowance, fields: ["dependencies"] },
+      "apps/web: screen": { ...allowance, fields: RUNTIME_FIELDS },
     });
   });
 });

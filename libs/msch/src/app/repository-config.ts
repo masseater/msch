@@ -1,8 +1,7 @@
 import { fileURLToPath } from "node:url";
 
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
-import type { OxlintOverride } from "vite-plus/lint";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import type { MarkdownOptions } from "#/features/define-lint-preset/index.ts";
@@ -11,12 +10,12 @@ import {
   exempt,
   lint as preset,
   markdownOf,
-  requiredStack,
   structureOf,
 } from "#/features/define-lint-preset/index.ts";
 import { fu4Of } from "#/features/guard-workflows/index.ts";
 import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
+import { dependencyRulesOf } from "./repository-dependencies.ts";
 import { tasksOf } from "./repository-tasks.ts";
 import type { CargoInputs, UsageOptions } from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
@@ -43,6 +42,8 @@ export interface RepositoryOptions {
   readonly cargo?: { readonly inputs: CargoInputs };
 }
 
+type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
+
 interface SharedCache {
   readonly scripts: true;
   readonly tasks: true;
@@ -56,17 +57,6 @@ const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
       onNone: (): SharedCache | true => true,
       onSome: (url) => ({ scripts: true, tasks: true, remote: { url } }),
     }),
-  );
-
-type Allowed = NonNullable<NonNullable<UserConfig["dependencyRules"]>["allowed"]>;
-
-const allowedIn = (
-  allowances: WorkspaceSettings["devDependencies"],
-  field: "dependencies" | "devDependencies",
-): Allowed =>
-  pipe(
-    allowances,
-    Rec.map(({ workspaces, dependencies }) => ({ workspaces, dependencies, fields: [field] })),
   );
 
 const COMMIT_CONVENTION = fileURLToPath(import.meta.resolve("@commitlint/config-conventional"));
@@ -114,14 +104,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
   const { workspace, textlint = {}, markdown = {}, run = {}, usage, cargo } = options;
   return {
     commitlint: { extends: [COMMIT_CONVENTION] },
-    dependencyRules: {
-      allowed: {
-        ...allowedIn(workspace.devDependencies, "devDependencies"),
-        ...allowedIn(workspace.dependencies, "dependencies"),
-      },
-      banned: requiredStack,
-      peerRanges: "intersect",
-    },
+    dependencyRules: dependencyRulesOf(workspace),
     h56m: secretsOf(),
     wism: structureOf({
       members: workspace.members,
