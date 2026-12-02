@@ -14,7 +14,10 @@ describe("addon tasks", () => {
     expect(tasks).not.toHaveProperty("cargo");
     expect(tasks).toHaveProperty("cargo-test.command", "cargo test -p lint-core --locked");
     expect(tasks).toHaveProperty("native.cache.input", [...INPUTS, "package.json"]);
-    expect(tasks).toHaveProperty("build.dependsOn", [{ task: "build", from: "dependencies" }]);
+    expect(tasks).toHaveProperty("build.dependsOn", [
+      "native",
+      { task: "build", from: "dependencies" },
+    ]);
   });
 
   it("builds the addon the checks load in dev and the published one in release", () => {

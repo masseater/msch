@@ -62,7 +62,7 @@ export const addonTasksOf = ({
   },
   build: {
     command: "vp pack",
-    dependsOn: [{ task: "build", from: "dependencies" }],
+    dependsOn: ["native", { task: "build", from: "dependencies" }],
     cache: { input: [...ADDON_LOCKED] },
   },
 });
