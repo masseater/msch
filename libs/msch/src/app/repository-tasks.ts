@@ -62,8 +62,21 @@ const CHECK = `TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources ${Stri
 
 const COMPAT = "msch changed -- msch publish compat-changed";
 
-const AUDIT =
-  'before="$(cksum pnpm-workspace.yaml)"; vp pm audit --fix || exit; if [ "$before" != "$(cksum pnpm-workspace.yaml)" ]; then echo "vp pm audit --fix rewrote pnpm-workspace.yaml. Run vp install and commit the diff." >&2; exit 1; fi';
+const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
+
+const AUDIT = Arr.join(
+  [
+    'copy="$(mktemp -d)"',
+    `trap 'rm -rf "$copy"' EXIT`,
+    `for file in ${Arr.join(AUDIT_FILES, " ")}; do if [ -f "$file" ]; then cp "$file" "$copy/"; fi; done`,
+    '(cd "$copy" && vp pm audit --fix >/dev/null) || exit',
+    `added="$(diff pnpm-workspace.yaml "$copy/pnpm-workspace.yaml" | sed -n 's/^> \\(.*\\)$/\\1 # exit: unused/p')"`,
+    'if [ -z "$added" ]; then exit 0; fi',
+    `printf '%s\\n' "vp pm audit --fix found vulnerable versions. First update them within their ranges with vp update -r --no-save <package>... -- --depth Infinity. For each one still reported by vp pm audit, add its line to overrides in pnpm-workspace.yaml and run vp install:" "$added" >&2`,
+    "exit 1",
+  ],
+  "; ",
+);
 
 const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
 const AGENT_STATE = `"\${RUNNER_TEMP:-\${TMPDIR:-/tmp}}/msch-agents"`;
@@ -145,7 +158,7 @@ export const tasksOf = ({
     },
     audit: { command: AUDIT, cache: false },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
-    compat: { command: COMPAT, cache: false },
+    compat: { command: COMPAT, dependsOn: ["msch", "fallow"], cache: false },
     ...usageTasks(usage),
   };
   return {

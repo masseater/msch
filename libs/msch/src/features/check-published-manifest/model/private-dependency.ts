@@ -31,11 +31,14 @@ const listedIn = (manifest: PackageJson): readonly Listed[] =>
 const messageFor = ({ section, name }: Listed): string =>
   `lists the private workspace package "${name}" in ${section}. A private package is never on npm, so pnpm refuses to pack this package and an install could not resolve it. Move "${name}" to devDependencies so that vp pack bundles it.`;
 
-const indexOf = (source: string, name: string): number =>
-  pipe(
-    Str.indexOf(`"${name}"`)(source),
-    Option.getOrElse(() => START),
-  );
+/** @internal */
+export const quotedNameIndex =
+  (source: string) =>
+  (name: string): number =>
+    pipe(
+      Str.indexOf(`"${name}"`)(source),
+      Option.getOrElse(() => START),
+    );
 
 /** @internal */
 export const privateDependencyProblems =
@@ -46,7 +49,7 @@ export const privateDependencyProblems =
       Arr.filter(({ name }) => privateNames.has(name)),
       Arr.map((listed) =>
         problemAtIndex(RULE)(found.entry.file, found.source)(
-          indexOf(found.source, listed.name),
+          quotedNameIndex(found.source)(listed.name),
           messageFor(listed),
         ),
       ),

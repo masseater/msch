@@ -2,10 +2,12 @@ import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { scanPublishedManifests } from "#/entities/package/index.ts";
+import type { PublishedFile } from "#/entities/package/index.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
+import { dependencyPeerFloorProblems, installedPeersOf } from "./dependency-peer-floor.ts";
 import { homepageProblems } from "./package-homepage.ts";
 import { scopeProblems, sharedScope } from "./package-scope.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
@@ -27,6 +29,15 @@ const privateNamesIn = Effect.fn("privateNamesIn")(function* privateNamesIn(root
   );
 });
 
+const publishedIn = Effect.fn("publishedIn")(function* publishedIn(root: string) {
+  const published: PublishedFile[] = [];
+  yield* scanPublishedManifests(root, (found) => {
+    published.push(found);
+    return [];
+  });
+  return published;
+});
+
 /** @internal */
 export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
   function* checkPublishedManifests(root: string) {
@@ -34,11 +45,13 @@ export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
     const homepage = homepageProblems(files.dirname);
     const privateNames = yield* privateNamesIn(root);
     const privateDependencies = privateDependencyProblems(privateNames);
-    const names: string[] = [];
-    yield* scanPublishedManifests(root, ({ manifest }) => {
-      names.push(...Option.toArray(Option.fromUndefinedOr(manifest.name)));
-      return [];
-    });
+    const published = yield* publishedIn(root);
+    const installed = yield* installedPeersOf(published);
+    const peerFloor = dependencyPeerFloorProblems(installed);
+    const names = pipe(
+      published,
+      Arr.flatMap(({ manifest }) => Option.toArray(Option.fromUndefinedOr(manifest.name))),
+    );
     const scoped = pipe(
       sharedScope(names),
       Option.map(scopeProblems),
@@ -48,6 +61,7 @@ export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
       ...scoped(found),
       ...homepage(found),
       ...privateDependencies(found),
+      ...peerFloor(found),
     ]);
   },
 );
