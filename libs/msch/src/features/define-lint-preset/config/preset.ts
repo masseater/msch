@@ -112,6 +112,7 @@ const rules = {
     { exemptedBy: ["inheritdoc", "internal", "msch", "stability"] },
   ],
   ...resourceRules,
+  "effecttsgo/missing-pipeable-signature": "off",
   "typescript/prefer-readonly-parameter-types": "off",
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
   "react/function-component-definition": [
@@ -132,7 +133,6 @@ const actionScriptsOverride = {
     "effecttsgo/global-console": "off",
     "effecttsgo/global-fetch": "off",
     "effecttsgo/global-json": "off",
-    "effecttsgo/missing-pipeable-signature": "off",
     "effecttsgo/node-builtin-import": "off",
     "effecttsgo/prefer-effect-array": "off",
     "effecttsgo/prefer-effect-record": "off",

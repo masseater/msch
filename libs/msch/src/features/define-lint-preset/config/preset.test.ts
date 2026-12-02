@@ -4,7 +4,7 @@ import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
-import { expect } from "vite-plus/test";
+import { expect, it as test } from "vite-plus/test";
 
 import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
 
@@ -65,4 +65,8 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("lint preset imports", (it) 
     "still reports a script imported only for its side effects",
     () => flagsScriptSideEffects,
   );
+});
+
+test("turns off missing-pipeable-signature, which reports every exported Effect UI component", () => {
+  expect(lint.rules["effecttsgo/missing-pipeable-signature"]).toBe("off");
 });
