@@ -224,10 +224,24 @@ const listsMembersAndIgnoredDirectories = Effect.gen(function* listsMembersAndIg
   ]);
 });
 
+const leavesOutClaudeCodePlugins = Effect.gen(function* leavesOutClaudeCodePlugins() {
+  const settings = yield* settingsOf({
+    "apps/web/package.json": `{ "name": "web" }`,
+    "libs/plugin/package.json": `{ "name": "plugin" }`,
+    "libs/plugin/.claude-plugin/plugin.json": `{ "name": "plugin" }`,
+    "libs/plugin/hooks/stop.ts": "export const stop = 1;\n",
+  });
+  expect(settings.members).toStrictEqual(["apps/web"]);
+});
+
 layer(fixtureLayer)("workspace settings", (it) => {
   it.effect(
     "lists the member workspaces and the directories .gitignore hides",
     () => listsMembersAndIgnoredDirectories,
+  );
+  it.effect(
+    "leaves Claude Code plugins out of the members, because Claude Code fixes their layout",
+    () => leavesOutClaudeCodePlugins,
   );
   it.effect(
     "reads msch settings and tasks of each workspace without running it, roots its patterns and leaves out workspaces that test themselves",

@@ -57,6 +57,7 @@ It also returns the vite-plus-adopt sections `commitlint`, `dependencyRules`, `h
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.
+A Claude Code plugin, a workspace with `.claude-plugin/plugin.json`, is not held to the FSD layout, because Claude Code fixes where its hooks, skills and commands go.
 The `verify` task depends on every workspace's `verify` and on every root task except `test`.
 A task added to `run.tasks` is therefore verified without listing it anywhere.
 The pre-push hook runs `verify`, so it runs no tests.

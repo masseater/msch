@@ -10,6 +10,7 @@ import {
   programOf,
   settingsInvalid,
   siteEntries,
+  structureMembers,
   usedFrom,
   workspaceDirectories,
   writeLockedClosures,
@@ -36,7 +37,6 @@ export type RuleSets = Readonly<Record<string, RuleSet>>;
 
 const CONFIG_FILE = "vite.config.ts";
 const READ_CONCURRENCY = 16;
-const ROOT_WORKSPACE = ".";
 const MSCH_LINT = ["msch", "lint"] as const;
 const MSCH_TEXT = ["msch", "text"] as const;
 const ZENN_FILES = ["articles/**/*.md", "books/**/*.md"];
@@ -258,10 +258,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       { concurrency: READ_CONCURRENCY },
     );
     return {
-      members: pipe(
-        directories,
-        Arr.filter((directory) => directory !== ROOT_WORKSPACE),
-      ),
+      members: yield* structureMembers(options.root, directories),
       ignoredDirectories: yield* collectIgnoredDirectories(options.root),
       lint: {
         overrides: pipe(
