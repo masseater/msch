@@ -4,7 +4,7 @@ import { expect } from "vite-plus/test";
 
 import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
 
-import { pluginWorkspaces, structureMembers } from "./structure-members.ts";
+import { pluginWorkspaces, sourcePlugins, structureMembers } from "./structure-members.ts";
 
 const keepsWorkspaces = Effect.gen(function* keepsWorkspaces() {
   const root = yield* directoryWith({
@@ -26,8 +26,24 @@ const findsPlugins = Effect.gen(function* findsPlugins() {
   expect(plugins).toStrictEqual(["plugins/sample"]);
 });
 
+const findsSourcePlugins = Effect.gen(function* findsSourcePlugins() {
+  const root = yield* directoryWith({
+    "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
+    "plugins/source/package.json": `{ "name": "source", "private": true }`,
+    "plugins/source/.claude-plugin/plugin.json": `{ "name": "source" }`,
+    "plugins/npm/package.json": `{ "name": "npm" }`,
+    "plugins/npm/.claude-plugin/plugin.json": `{ "name": "npm" }`,
+  });
+  const plugins = yield* sourcePlugins(root, ["plugins/npm", "plugins/source"]);
+  expect(plugins).toStrictEqual(["plugins/source"]);
+});
+
 layer(fixtureLayer)("plugin workspaces", (it) => {
   it.effect("lists only the workspaces that are Claude Code plugins", () => findsPlugins);
+  it.effect(
+    "lists only the plugins that Claude Code installs from the repository, because a published plugin installs from npm",
+    () => findsSourcePlugins,
+  );
 });
 
 layer(fixtureLayer)("structure members", (it) => {

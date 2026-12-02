@@ -2,6 +2,8 @@ import { Array as Arr, Effect, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
+import { workspaceProjects } from "./workspace-projects.ts";
+
 const ROOT_WORKSPACE = ".";
 const PLUGIN_MANIFEST = ".claude-plugin/plugin.json";
 const READ_CONCURRENCY = 16;
@@ -18,6 +20,23 @@ export const pluginWorkspaces = Effect.fn("pluginWorkspaces")(function* pluginWo
   return yield* Effect.filter(directories, (directory) => isPlugin(root, directory), {
     concurrency: READ_CONCURRENCY,
   });
+});
+
+export const sourcePlugins = Effect.fn("sourcePlugins")(function* sourcePlugins(
+  root: string,
+  directories: readonly string[],
+) {
+  const plugins = yield* pluginWorkspaces(root, directories);
+  const projects = yield* workspaceProjects(root);
+  const published = pipe(
+    projects,
+    Arr.filter((project) => project.published),
+    Arr.map(({ directory }) => directory),
+  );
+  return pipe(
+    plugins,
+    Arr.filter((directory) => !Arr.contains(published, directory)),
+  );
 });
 
 export const structureMembers = Effect.fn("structureMembers")(function* structureMembers(

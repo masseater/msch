@@ -8,7 +8,7 @@ import {
   literalSettings,
   modDirectories,
   merged,
-  pluginWorkspaces,
+  sourcePlugins,
   programOf,
   settingsInvalid,
   siteEntries,
@@ -263,7 +263,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
     );
     return {
       members: yield* structureMembers(options.root, directories),
-      plugins: yield* pluginWorkspaces(options.root, directories),
+      plugins: yield* sourcePlugins(options.root, directories),
       ignoredDirectories: yield* collectIgnoredDirectories(options.root),
       lint: {
         overrides: pipe(
