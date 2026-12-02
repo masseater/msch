@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.118.0",
+  "version": "0.119.0",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -40,6 +40,7 @@
   },
   "exports": {
     "./cli": "./bin/msch.ts",
+    "./addon-tasks": "./src/app/addon-tasks.ts",
     "./cargo-inputs": "./src/features/derive-cargo-inputs/index.ts",
     "./library": "./src/features/define-library/index.ts",
     "./locked-inputs": "./src/shared/lib/locked-inputs.ts",
@@ -61,6 +62,7 @@
     },
     "exports": {
       "./cli": "./dist/cli.mjs",
+      "./addon-tasks": "./dist/addon-tasks.mjs",
       "./cargo-inputs": "./dist/cargo-inputs.mjs",
       "./library": "./dist/library.mjs",
       "./locked-inputs": "./dist/locked-inputs.mjs",

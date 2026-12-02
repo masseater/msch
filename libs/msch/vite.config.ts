@@ -26,7 +26,11 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      test: { command: "vp test run", cache: { input: inputs } },
+      test: {
+        command: "vp test run",
+        dependsOn: [{ task: "native", from: ["dependencies", "devDependencies"] }],
+        cache: { input: inputs },
+      },
       verify: { command: [], dependsOn: ["build"] },
       build: {
         command: "vp pack",

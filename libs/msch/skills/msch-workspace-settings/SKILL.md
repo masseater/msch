@@ -89,6 +89,13 @@ Do not write `entry` or `publishConfig` by hand; a hand-written list drifts from
 Options other than `directory` pass through to tsdown.
 `groups` gives a set of subpaths, such as `["./workers-tracing/*"]`, its own pack with its own settings, for an entry that needs another platform or other bundling.
 
+## Rust addon tasks
+
+A workspace that ships a napi addon from `native/core` and `native/node` spreads `await addonTasks({ directory: import.meta.dirname, crate })` from `@r_masseater/msch/addon-tasks` into `run.tasks`.
+It declares `cargo` (fmt and clippy), `cargo-test`, `native` and `build` from the crate name; `release: true` runs the crate tests in release.
+Write `test: ADDON_TEST` as a literal key beside it, because the root reads the file without running it to find the tests that `ci` runs.
+A workspace whose tests load another workspace's addon depends on `{ task: "native", from: ["dependencies", "devDependencies"] }`.
+
 ## Rules
 
 Write values, not imports or function calls.
