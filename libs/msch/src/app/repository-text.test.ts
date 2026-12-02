@@ -36,3 +36,22 @@ describe("article stores", () => {
     expect(textlintOf({ articles: [] }).ignores).not.toContain(ARTICLES);
   });
 });
+
+describe("prose rules", () => {
+  it("accepts the two-character ellipsis 「……」 that Japanese typesetting uses", () => {
+    expect(textlintOf({ articles: [] }).rules).toMatchObject({
+      "preset-ja-technical-writing": { "ja-no-successive-word": { allow: ["…"] } },
+    });
+  });
+});
+
+describe("quotations", () => {
+  it("leaves the text of a block quote alone, because it is someone else's words", () => {
+    const config = textlintOf({ articles: [], sources: [{ files: ["**/*.ts"], plugins: {} }] });
+    expect(config.filters).toMatchObject({ "node-types": { nodeTypes: ["BlockQuote"] } });
+    expect(config.sources).toMatchObject([
+      { filters: { "node-types": { nodeTypes: ["BlockQuote"] } } },
+    ]);
+    expect(config.filterModules).toHaveProperty("node-types");
+  });
+});

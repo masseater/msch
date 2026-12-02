@@ -19,4 +19,8 @@ export const textlintFilters: NonNullable<NonNullable<ToolSections["textlint"]>[
       "textlint-filter-rule-comments",
       createRequire(import.meta.url)("textlint-filter-rule-comments"),
     ),
+    "node-types": filterIn(
+      "textlint-filter-rule-node-types",
+      createRequire(import.meta.url)("textlint-filter-rule-node-types"),
+    ),
   };
