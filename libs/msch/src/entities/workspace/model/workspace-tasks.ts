@@ -49,12 +49,23 @@ const testsInVerify = (program: unknown): readonly FoundString[] =>
 export const testsItself = (program: unknown): boolean =>
   definesTask(TEST_TASK)(program) || Arr.isReadonlyArrayNonEmpty(testsInVerify(program));
 
-export const hasVerifyTask = Effect.fn("hasVerifyTask")(function* hasVerifyTask(file: string) {
-  const config = yield* Effect.tryPromise({
+const CargoTasks = Schema.Struct({ cargo: Schema.Unknown });
+const checksCargo = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: CargoTasks }) }));
+
+const resolvedConfig = (file: string): Effect.Effect<Option.Option<unknown>> =>
+  Effect.tryPromise({
     try: () => resolveConfigFromFile(file),
     catch: () => settingsInvalid(file)("vite.config.ts does not load."),
   }).pipe(Effect.option);
+
+export const hasVerifyTask = Effect.fn("hasVerifyTask")(function* hasVerifyTask(file: string) {
+  const config = yield* resolvedConfig(file);
   return Option.exists(config, isVerified);
+});
+
+export const hasCargoTask = Effect.fn("hasCargoTask")(function* hasCargoTask(file: string) {
+  const config = yield* resolvedConfig(file);
+  return Option.exists(config, checksCargo);
 });
 
 const shipsAddon = (manifest: Option.Option<PackageJson>): boolean =>

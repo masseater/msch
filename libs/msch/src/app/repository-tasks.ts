@@ -3,6 +3,7 @@ import type { UserConfig } from "vite-plus";
 
 import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
+import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
 
 type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
@@ -16,7 +17,10 @@ export interface TaskOptions {
   readonly workspace: WorkspaceSettings;
   readonly commands: Readonly<Record<string, string>>;
   readonly usage: Option.Option<UsageOptions>;
+  readonly cargo: Option.Option<CargoInputs>;
 }
+
+export type CargoInputs = readonly CargoInput[];
 
 const NOT_INPUTS = [
   "!node_modules/.pnpm-store",
@@ -85,6 +89,20 @@ const DAILY = `msch exits; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch c
 
 const TEST = "msch changed -- vp test run --passWithNoTests";
 
+const CARGO =
+  "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings";
+
+const cargoTasks = (cargo: Option.Option<CargoInputs>): Tasks =>
+  Option.match(cargo, {
+    onNone: (): Tasks => ({}),
+    onSome: (inputs): Tasks => ({
+      cargo: {
+        command: CARGO,
+        cache: { input: [...inputs], output: [], untrackedEnv: UNTRACKED_ENV },
+      },
+    }),
+  });
+
 export const MSCH_VERIFY_COMMANDS = {
   fallow: FALLOW,
   check: CHECK,
@@ -135,6 +153,7 @@ export const tasksOf = ({
   workspace,
   commands,
   usage,
+  cargo,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
   const run = commandOf(usage);
@@ -159,6 +178,7 @@ export const tasksOf = ({
     audit: { command: AUDIT, cache: false },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
     compat: { command: COMPAT, dependsOn: ["msch", "fallow"], cache: false },
+    ...cargoTasks(cargo),
     ...usageTasks(usage),
   };
   return {

@@ -4,6 +4,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import {
   cratesIn,
+  hasCargoTask,
   hasVerifyTask,
   owningWorkspace,
   workspaceDirectories,
@@ -90,6 +91,9 @@ const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemI
   });
 });
 
+const lintedPerWorkspace = (config: string): Effect.Effect<boolean> =>
+  Effect.map(hasCargoTask(config), (atRoot) => !atRoot);
+
 /** @internal */
 export const checkCrates = Effect.fn("checkCrates")(function* checkCrates(root: string) {
   const files = yield* RepositoryFiles;
@@ -99,15 +103,17 @@ export const checkCrates = Effect.fn("checkCrates")(function* checkCrates(root: 
   }
   const directories = yield* workspaceDirectories(root);
   const crates = yield* cratesIn(root);
+  const notAtRoot = yield* Effect.cached(lintedPerWorkspace(files.join(root, CONFIG_FILE)));
+  const unverified = (
+    crate: Crate,
+  ): Effect.Effect<Option.Option<Problem>, never, RepositoryFiles> =>
+    problemIn(root, directories, crate).pipe(Effect.when(notAtRoot), Effect.map(Option.flatten));
   const found = yield* Effect.forEach(
     crates,
     (crate) =>
-      Effect.all(
-        [problemIn(root, directories, crate), versionProblemIn(root, directories, crate)],
-        {
-          concurrency: "unbounded",
-        },
-      ),
+      Effect.all([unverified(crate), versionProblemIn(root, directories, crate)], {
+        concurrency: "unbounded",
+      }),
     { concurrency: READ_CONCURRENCY },
   );
   return Arr.getSomes(Arr.flatten(found));

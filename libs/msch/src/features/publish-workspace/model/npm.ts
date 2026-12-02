@@ -10,7 +10,7 @@ import { Array as Arr, Console, Effect, Option, Predicate, Record as Rec, pipe }
 import { checkCompat } from "./compat.ts";
 import { PUBLISH_FLAGS, onNpm } from "./dependencies.ts";
 import { checkExportTargets } from "./export-targets.ts";
-import { writeNative } from "./native-package.ts";
+import { RELEASE_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
 const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
@@ -70,7 +70,11 @@ const publishNatives = Effect.fn("publish.publishNatives")(function* publishNati
   const written = yield* Effect.forEach(
     targets,
     (target) =>
-      writeNative(directory, { name: manifest.name, version: manifest.version, binary, target }),
+      writeNative(
+        directory,
+        { name: manifest.name, version: manifest.version, binary, target },
+        RELEASE_DIR,
+      ),
     { concurrency: 1 },
   );
   const names = yield* Effect.forEach(written, publishNative, {

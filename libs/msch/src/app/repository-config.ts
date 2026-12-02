@@ -18,7 +18,7 @@ import { fu4Of } from "#/features/guard-workflows/index.ts";
 import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
 import { tasksOf } from "./repository-tasks.ts";
-import type { UsageOptions } from "./repository-tasks.ts";
+import type { CargoInputs, UsageOptions } from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
 import type { TextOptions } from "./repository-text.ts";
 
@@ -40,6 +40,7 @@ export interface RepositoryOptions {
     readonly remoteCache?: string;
   };
   readonly usage?: UsageOptions;
+  readonly cargo?: { readonly inputs: CargoInputs };
 }
 
 interface SharedCache {
@@ -110,7 +111,7 @@ const lintOf = ({
 });
 
 export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
-  const { workspace, textlint = {}, markdown = {}, run = {}, usage } = options;
+  const { workspace, textlint = {}, markdown = {}, run = {}, usage, cargo } = options;
   return {
     commitlint: { extends: [COMMIT_CONVENTION] },
     dependencyRules: {
@@ -144,6 +145,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
         workspace,
         commands: run.tasks ?? {},
         usage: Option.fromUndefinedOr(usage),
+        cargo: Option.map(Option.fromUndefinedOr(cargo), ({ inputs }) => inputs),
       }),
     },
   };

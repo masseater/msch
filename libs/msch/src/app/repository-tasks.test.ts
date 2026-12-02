@@ -24,20 +24,63 @@ const USAGE = { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" };
 
 describe("compat", () => {
   it("packs the workspaces only after msch and fallow, so the heaviest tasks never share memory", () => {
-    const tasks = tasksOf({ workspace: WORKSPACE, commands: {}, usage: Option.none() });
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+    });
     expect(tasks).toHaveProperty("compat.dependsOn", ["msch", "fallow"]);
+  });
+});
+
+describe("cargo", () => {
+  it("adds no cargo task to a repository without a cargo workspace", () => {
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+    });
+    expect(tasks).not.toHaveProperty("cargo");
+  });
+
+  it("checks every crate of the cargo workspace in one cargo call keyed on its inputs", () => {
+    const inputs = [{ pattern: "libs/**", base: "workspace" }] as const;
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.some(inputs),
+    });
+    expect(tasks).toHaveProperty(
+      "cargo.command",
+      "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
+    );
+    expect(tasks).toHaveProperty("cargo.cache.input", [...inputs]);
+    expect(tasks).toHaveProperty("verify.dependsOn", expect.arrayContaining(["cargo"]));
   });
 });
 
 describe("usage", () => {
   it("leaves the checks unmetered and adds no usage task without usage", () => {
-    const tasks = tasksOf({ workspace: WORKSPACE, commands: {}, usage: Option.none() });
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+    });
     expect(tasks).not.toHaveProperty("usage");
     expect(tasks).toHaveProperty("msch.command", "msch");
   });
 
   it("meters the checks and sends the counters after them when usage is set", () => {
-    const tasks = tasksOf({ workspace: WORKSPACE, commands: {}, usage: Option.some(USAGE) });
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.some(USAGE),
+      cargo: Option.none(),
+    });
     expect(tasks).toHaveProperty(
       "msch.command",
       'USAGE_METER_SPOOL="$PWD/node_modules/.cache/usage-meter" msch',
@@ -55,6 +98,7 @@ describe("usage", () => {
       workspace: WORKSPACE,
       commands: {},
       usage: Option.some({ endpoint: "https://usage.example" }),
+      cargo: Option.none(),
     });
     expect(tasks).toHaveProperty("usage.command", "msch usage --endpoint https://usage.example");
   });

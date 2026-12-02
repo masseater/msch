@@ -1,9 +1,10 @@
 import { arch, platform } from "node:os";
 
+import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { writeNative } from "./native-package.ts";
+import { BUILT_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
 type Entry = readonly [string, string];
@@ -35,12 +36,12 @@ const packedNative = Effect.fn("compat.packedNative")(function* packedNative({
   binary,
   target,
 }: Built) {
-  const written = yield* writeNative(directory, {
-    name: manifest.name,
-    version: manifest.version,
-    binary,
-    target,
-  });
+  yield* mustSucceed({ command: "vp", args: ["run", "native"], cwd: directory });
+  const written = yield* writeNative(
+    directory,
+    { name: manifest.name, version: manifest.version, binary, target },
+    BUILT_DIR,
+  );
   const tarball = yield* pack(written);
   const entries: readonly Entry[] = [[`${manifest.name}-${target}`, tarball]];
   return entries;

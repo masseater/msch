@@ -38,6 +38,7 @@ export {
   TEST_TASK_NAMES,
   VERIFY_TASK,
   definesTask,
+  hasCargoTask,
   hasVerifyTask,
   tasksOf,
   testsItself,

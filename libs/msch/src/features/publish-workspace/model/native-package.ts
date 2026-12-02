@@ -5,7 +5,10 @@ import { nativeFields, nativeFileOf, nativeReadme } from "./platforms.ts";
 import type { NativePackage } from "./platforms.ts";
 
 const NPM_DIR = "npm";
-const NATIVE_DIR = "native";
+/** @internal */
+export const BUILT_DIR = "native";
+/** @internal */
+export const RELEASE_DIR = "native/release";
 const KEPT_FIELDS: readonly string[] = ["license", "repository", "homepage", "bugs", "engines"];
 
 const keptFields = Effect.fn("keptFields")(function* keptFields(directory: string) {
@@ -20,6 +23,7 @@ const keptFields = Effect.fn("keptFields")(function* keptFields(directory: strin
 export const writeNative = Effect.fn("publish.writeNative")(function* writeNative(
   directory: string,
   native: NativePackage,
+  builtIn: string,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -27,7 +31,7 @@ export const writeNative = Effect.fn("publish.writeNative")(function* writeNativ
   const target = path.resolve(directory, NPM_DIR, native.target);
   const file = nativeFileOf(native);
   yield* fileSystem.makeDirectory(target, { recursive: true });
-  yield* fileSystem.copyFile(path.join(directory, NATIVE_DIR, file), path.join(target, file));
+  yield* fileSystem.copyFile(path.join(directory, builtIn, file), path.join(target, file));
   yield* Effect.all(
     [
       writePackageJson(target, { ...kept, ...nativeFields(native) }),

@@ -15,6 +15,7 @@ import {
   Path,
   Record as Rec,
   Schema,
+  Semaphore,
   pipe,
 } from "effect";
 import semver from "semver";
@@ -33,6 +34,8 @@ import { tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
+
+const SINGLE = 1;
 
 const IMPORT_ONLY = "await import(process.argv[1])";
 
@@ -191,7 +194,10 @@ const runCase = Effect.fn("compat.case")(function* runCase({ manifest, local, co
 }, Effect.scoped);
 
 /** @internal */
-export const checkCompat = Effect.fn("publish.compat")(function* checkCompat(directory: string) {
+export const checkCompatPacking = Effect.fn("publish.compat")(function* checkCompatPacking(
+  directory: string,
+  packing: Semaphore.Semaphore,
+) {
   const manifest = yield* readVersionedPackageJson(directory);
   const cases = compatCasesOf(manifest);
   if (Arr.isReadonlyArrayEmpty(cases)) {
@@ -199,10 +205,18 @@ export const checkCompat = Effect.fn("publish.compat")(function* checkCompat(dir
       message: `${manifest.name} declares no engines.node, so there is no supported Node.js range to check`,
     });
   }
-  const local = yield* workspaceTarballs(directory, manifest);
+  const local = yield* workspaceTarballs(directory, manifest).pipe(
+    Semaphore.withPermits(packing, SINGLE),
+  );
   yield* Effect.forEach(cases, (compat) => runCase({ manifest, local, compat }), {
-    concurrency: 1,
+    concurrency: "unbounded",
     discard: true,
   });
   return yield* checkPluginInstall(directory, manifest, tarballsFor({})(local));
 }, Effect.scoped);
+
+/** @internal */
+export const checkCompat = Effect.fn("publish.compatOne")(function* checkCompat(directory: string) {
+  const packing = yield* Semaphore.make(SINGLE);
+  return yield* checkCompatPacking(directory, packing);
+});
