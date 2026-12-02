@@ -18,7 +18,7 @@ const MAINTAINER_HEADING =
   /^#{1,6}\s.*(?:メンテナンス|保守|更新手順|再生成|撮り直|maintenance|maintainer|regenerat)/imu;
 
 const REASON =
-  "A distributed skill holds only what the model needs while using it. Move this to maintenance/ (maintenance/<skill>.md, maintenance/bin/, maintenance/<skill>/) so loading the skill does not carry maintainer context.";
+  "A distributed skill holds only what the model needs while using it, so loading it does not carry maintainer context. Turn this into something that runs on its own, such as a check, a hook or a task in the repository that owns what the skill describes. A note that only asks to be read before a change is never read.";
 
 const problem = problemInFile(RULE);
 
