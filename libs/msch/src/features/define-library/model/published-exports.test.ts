@@ -1,0 +1,46 @@
+import { String as Str, pipe } from "effect";
+import { describe, expect, it } from "vite-plus/test";
+
+import { exportsFor } from "./published-exports.ts";
+import type { Publishing } from "./published-exports.ts";
+
+const publishing: Publishing = {
+  built: (target) => pipe(target, Str.replace("./src/", "./dist/"), Str.replace(/\.ts$/u, ".mjs")),
+  shipped: (target) => target === "./package.json" || Str.startsWith("./src/assets/")(target),
+};
+
+const written = {
+  ".": "./src/index.ts",
+  "./vite": { types: "./src/vite.ts" },
+  "./styles.css": "./src/assets/styles.css",
+  "./native/*": "./native/*",
+  "./package.json": "./package.json",
+};
+
+describe("exportsFor", () => {
+  it("keeps the generated exports when package.json writes no export map", () => {
+    expect(
+      exportsFor({
+        generated: { ".": "./dist/index.mjs" },
+        written: "./src/index.ts",
+        isPublish: true,
+        publishing,
+      }),
+    ).toStrictEqual({ ".": "./dist/index.mjs" });
+  });
+
+  it("keeps the written source exports outside publishing", () => {
+    expect(exportsFor({ generated: {}, written, isPublish: false, publishing })).toStrictEqual(
+      written,
+    );
+  });
+
+  it("points sources at built files and drops targets the package does not ship", () => {
+    expect(exportsFor({ generated: {}, written, isPublish: true, publishing })).toStrictEqual({
+      ".": "./dist/index.mjs",
+      "./vite": { types: "./dist/vite.d.mts" },
+      "./styles.css": "./src/assets/styles.css",
+      "./package.json": "./package.json",
+    });
+  });
+});

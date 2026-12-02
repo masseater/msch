@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.115.3",
+  "version": "0.115.4",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -30,7 +30,10 @@
     "src/app/vite.d.ts"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/cli.mjs",
+    "./dist/oxlint.mjs"
+  ],
   "imports": {
     "#/*": "./src/*",
     "#package.json": "./package.json"
@@ -58,49 +61,19 @@
     },
     "exports": {
       "./cli": "./dist/cli.mjs",
-      "./cargo-inputs": {
-        "types": "./dist/cargo-inputs.d.mts",
-        "default": "./dist/cargo-inputs.mjs"
-      },
-      "./library": {
-        "types": "./dist/library.d.mts",
-        "default": "./dist/library.mjs"
-      },
-      "./locked-inputs": {
-        "types": "./dist/locked-inputs.d.mts",
-        "default": "./dist/locked-inputs.mjs"
-      },
-      "./config": {
-        "types": "./dist/config.d.mts",
-        "default": "./dist/config.mjs"
-      },
-      "./decision-rules": {
-        "types": "./dist/decision-rules.d.mts",
-        "default": "./dist/decision-rules.mjs"
-      },
-      "./baseline-rules": {
-        "types": "./dist/baseline-rules.d.mts",
-        "default": "./dist/baseline-rules.mjs"
-      },
-      "./lint-rules": {
-        "types": "./dist/lint-rules.d.mts",
-        "default": "./dist/lint-rules.mjs"
-      },
-      "./lint": {
-        "types": "./dist/lint.d.mts",
-        "default": "./dist/lint.mjs"
-      },
-      "./oxlint": {
-        "types": "./dist/oxlint.d.mts",
-        "default": "./dist/oxlint.mjs"
-      },
-      "./workspace-settings": {
-        "types": "./dist/workspace-settings.d.mts",
-        "default": "./dist/workspace-settings.mjs"
-      },
+      "./cargo-inputs": "./dist/cargo-inputs.mjs",
+      "./library": "./dist/library.mjs",
+      "./locked-inputs": "./dist/locked-inputs.mjs",
+      "./config": "./dist/config.mjs",
+      "./decision-rules": "./dist/decision-rules.mjs",
+      "./baseline-rules": "./dist/baseline-rules.mjs",
+      "./lint-rules": "./dist/lint-rules.mjs",
+      "./lint": "./dist/lint.mjs",
+      "./oxlint": "./dist/oxlint.mjs",
       "./vite": {
         "types": "./src/app/vite.d.ts"
       },
+      "./workspace-settings": "./dist/workspace-settings.mjs",
       "./package.json": "./package.json"
     },
     "access": "public",

@@ -37,7 +37,8 @@ export const PackEntry = Schema.Union([
   Schema.Array(Schema.String),
   Schema.Record(Schema.String, Schema.String),
 ]);
-const AlwaysBundle = Schema.Array(Schema.String);
+const BundledPattern = Schema.Union([Schema.String, Schema.instanceOf(RegExp)]);
+const AlwaysBundle = Schema.Union([BundledPattern, Schema.Array(BundledPattern)]);
 const PackDeps = Schema.Struct({ alwaysBundle: Schema.optional(AlwaysBundle) });
 const PackSettings = Schema.Struct({
   entry: Schema.optional(PackEntry),
@@ -66,7 +67,7 @@ export interface PackedWorkspace {
   readonly directory: string;
   readonly configFile: string;
   readonly packEntries: readonly PackEntrySource[];
-  readonly alwaysBundle: readonly string[];
+  readonly alwaysBundle: readonly (string | RegExp)[];
 }
 
 export interface PublishedWorkspace extends PackedWorkspace {
@@ -124,14 +125,15 @@ const packEntriesOf = (pack: typeof PackConfig.Type.pack): readonly PackEntrySou
     ),
   );
 
-const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly string[] =>
+const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly (string | RegExp)[] =>
   pipe(
     packSettingsOf(pack),
     Arr.flatMap((setting) =>
       pipe(
         Option.fromUndefinedOr(setting.deps),
         Option.flatMap((deps) => Option.fromUndefinedOr(deps.alwaysBundle)),
-        Option.getOrElse((): readonly string[] => []),
+        Option.map(Arr.ensure),
+        Option.getOrElse((): readonly (string | RegExp)[] => []),
       ),
     ),
     Arr.dedupe,

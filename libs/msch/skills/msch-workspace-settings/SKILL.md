@@ -81,6 +81,14 @@ It writes the list to `node_modules/.cache/msch/locked-inputs.lock` in that work
 A task that needs more inputs spreads `LOCKED.input` into its own list.
 The `unlocked-task` check reports a test or build task whose inputs are written by hand.
 
+## Pack configuration
+
+Write the entry points once, in `package.json`.
+`exports` and `bin` point at the TypeScript sources, and `pack: await library({ directory: import.meta.dirname })` from `@r_masseater/msch/library` turns them into the tsdown entries and writes `publishConfig.exports` and `publishConfig.bin` from the build output.
+Do not write `entry` or `publishConfig` by hand; a hand-written list drifts from `exports`.
+Options other than `directory` pass through to tsdown.
+`groups` gives a set of subpaths, such as `["./workers-tracing/*"]`, its own pack with its own settings, for an entry that needs another platform or other bundling.
+
 ## Rules
 
 Write values, not imports or function calls.

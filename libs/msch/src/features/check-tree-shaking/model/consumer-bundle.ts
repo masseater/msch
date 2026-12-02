@@ -41,7 +41,7 @@ export const never: Effectful = () => false;
 
 export interface BundleScope {
   readonly declared: readonly string[];
-  readonly bundled: readonly string[];
+  readonly bundled: readonly (string | RegExp)[];
 }
 
 export interface Kept {
@@ -78,6 +78,18 @@ const isBare = (specifier: string): boolean =>
 const isBuiltin = (specifier: string): boolean =>
   Str.startsWith(NODE_PROTOCOL)(specifier) || builtins.has(packageNameOf(specifier));
 
+const matchesPattern =
+  (name: string) =>
+  (pattern: string | RegExp): boolean => {
+    if (Predicate.isString(pattern)) {
+      return pattern === name;
+    }
+    return pattern.test(name);
+  };
+
+const isBundledBy = (bundled: readonly (string | RegExp)[], name: string): boolean =>
+  pipe(bundled, Arr.some(matchesPattern(name)));
+
 const isExternal =
   ({ declared, bundled }: BundleScope) =>
   (specifier: string, importer: string | undefined): boolean =>
@@ -85,7 +97,7 @@ const isExternal =
     isBare(specifier) &&
     (isBuiltin(specifier) ||
       (Arr.contains(declared, packageNameOf(specifier)) &&
-        !Arr.contains(bundled, packageNameOf(specifier))));
+        !isBundledBy(bundled, packageNameOf(specifier))));
 
 const consumerSource = ({ entry, member }: Consumer): string =>
   Option.match(member, {

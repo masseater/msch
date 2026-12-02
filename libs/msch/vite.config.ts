@@ -1,4 +1,5 @@
 import { otlp } from "@r_masseater/masseater-utils/vitest-otlp";
+import { library } from "@r_masseater/msch/library";
 import { LOCKED } from "@r_masseater/msch/locked-inputs";
 import { ignoredDirectories } from "@r_masseater/msch/workspace-settings";
 import { defineConfig } from "vite-plus";
@@ -13,26 +14,7 @@ export default defineConfig({
   resolve: {
     dedupe: ["vitest"],
   },
-  pack: {
-    entry: {
-      cli: "bin/msch.ts",
-      "cargo-inputs": "src/features/derive-cargo-inputs/index.ts",
-      library: "src/features/define-library/index.ts",
-      "locked-inputs": "src/shared/lib/locked-inputs.ts",
-      config: "src/app/repository-config.ts",
-      oxlint: "src/app/oxlint.ts",
-      lint: "src/features/define-lint-preset/index.ts",
-      "decision-rules": "src/app/decision-rules.ts",
-      "baseline-rules": "src/app/baseline-rules.ts",
-      "lint-rules": "src/features/define-lint-rules/index.ts",
-      "workspace-settings": "src/features/build-workspace-settings/index.ts",
-    },
-    platform: "node",
-    deps: { alwaysBundle: [/^@masseater\.dev\//u, /^@r_masseater\/node-main$/u] },
-    sourcemap: true,
-    dts: { generator: "tsgo" },
-    publint: { strict: true },
-  },
+  pack: await library({ directory: import.meta.dirname }),
   test: {
     isolate: false,
     testTimeout: 30_000,
