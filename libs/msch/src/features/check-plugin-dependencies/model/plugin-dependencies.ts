@@ -6,6 +6,7 @@ import {
   FileSystem,
   Option,
   Record as Rec,
+  Schema,
   Stream,
   String as Str,
   pipe,
@@ -24,7 +25,8 @@ const RULE: RuleName = "plugin-dependencies";
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
 const LOCK_FILE = "bun.lock";
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
-const TEST_FILE = /\.test(?:\.support)?\.[cm]?[jt]sx?$/u;
+const TEST_FILE = /\.(?:test|spec)(?:\.support)?\.[cm]?[jt]sx?$/u;
+const HOOKS_FILE = "hooks/hooks.json";
 const SUCCESS = 0;
 const NOT_STARTED = -1;
 const DETAIL_LINES = 3;
@@ -76,6 +78,55 @@ const needed =
     );
   };
 
+const Modules = Schema.String.pipe(Schema.Array, Schema.optional);
+const HooksFile = Schema.fromJsonString(Schema.Struct({ modules: Modules }));
+const decodeHooks = Schema.decodeUnknownOption(HooksFile);
+const PARENT = 1;
+
+const directoryOf = (module: string): string => {
+  const parts = pipe(
+    Str.split(`hooks/${module}`, "/"),
+    Arr.filter((part) => part !== "" && part !== "."),
+  );
+  return `${Arr.join(Arr.dropRight(parts, PARENT), "/")}/`;
+};
+
+/** @internal */
+export const modDirectoriesOf = (hooks: string): readonly string[] =>
+  pipe(
+    decodeHooks(hooks),
+    Option.flatMap(({ modules }) => Option.fromNullishOr(modules)),
+    Option.getOrElse((): readonly string[] => []),
+    Arr.map(directoryOf),
+    Arr.dedupe,
+  );
+
+const underAny =
+  (directories: readonly string[]) =>
+  (name: string): boolean =>
+    pipe(
+      directories,
+      Arr.some((directory) => Str.startsWith(directory)(name)),
+    );
+
+/** @internal */
+export const bundledEntries = (
+  names: readonly string[],
+  modDirectories: readonly string[],
+): readonly string[] =>
+  pipe(
+    names,
+    Arr.filter(
+      (name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name) && !underAny(modDirectories)(name),
+    ),
+  );
+
+const modDirectories = Effect.fn("modDirectories")(function* modDirectories(directory: string) {
+  const files = yield* RepositoryFiles;
+  const hooks = yield* files.readFile(files.join(directory, HOOKS_FILE));
+  return Option.match(hooks, { onNone: () => [], onSome: modDirectoriesOf });
+});
+
 const copied = Effect.fn("copied")(function* copied(
   root: string,
   project: WorkspaceProject,
@@ -104,10 +155,13 @@ const copied = Effect.fn("copied")(function* copied(
       ),
     { concurrency: 1, discard: true },
   );
-  return pipe(
+  const mods = yield* modDirectories(files.join(root, project.directory));
+  const names = pipe(
     copies,
     Arr.map(({ name }) => name),
-    Arr.filter((name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name)),
+  );
+  return pipe(
+    bundledEntries(names, mods),
     Arr.map((name) => files.join(sandbox, name)),
   );
 });

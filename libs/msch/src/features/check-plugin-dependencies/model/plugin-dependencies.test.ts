@@ -1,12 +1,16 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
-import { expect } from "vite-plus/test";
+import { describe, expect, it as plain } from "vite-plus/test";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
 
-import { checkPluginDependencies } from "./plugin-dependencies.ts";
+import {
+  bundledEntries,
+  checkPluginDependencies,
+  modDirectoriesOf,
+} from "./plugin-dependencies.ts";
 
 const PLUGIN = '{ "name": "plugin" }\n';
 
@@ -42,4 +46,32 @@ layer(Layer.merge(fixtureLayer, nodeServices))("plugin dependencies", (it) => {
     "asks for bun.lock only from a git plugin that has dependencies",
     () => asksForALockfileOnlyWhereDependenciesNeedInstalling,
   );
+});
+
+describe("bundledEntries", () => {
+  plain(
+    "leaves out tests, specs and the files of a mod, which Claude Code runs without Node",
+    () => {
+      expect(
+        bundledEntries(
+          [
+            "hooks/register.tsx",
+            "hooks/lib/state.ts",
+            "related/hook.ts",
+            "related/hook.test.ts",
+            "skills/pages/scripts/build.spec.ts",
+            "skills/pages/scripts/build.ts",
+            "README.md",
+          ],
+          modDirectoriesOf('{ "modules": ["./register.tsx"] }'),
+        ),
+      ).toStrictEqual(["related/hook.ts", "skills/pages/scripts/build.ts"]);
+    },
+  );
+
+  plain("keeps every source when the hooks file lists no modules", () => {
+    expect(modDirectoriesOf('{ "hooks": {} }')).toStrictEqual([]);
+    expect(modDirectoriesOf("not json")).toStrictEqual([]);
+    expect(modDirectoriesOf('{ "modules": ["./mod/register.tsx"] }')).toStrictEqual(["hooks/mod/"]);
+  });
 });
