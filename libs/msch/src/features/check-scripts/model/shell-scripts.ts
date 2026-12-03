@@ -9,10 +9,12 @@ const SHELL_FILE = /\.(?:sh|bash|zsh|ksh|fish|command)$/u;
 const SHELL_SHEBANG = /^#!\S*(?:\/|\s)(?:env\s+)?(?:-\S+\s+)*(?:ba|z|k|da)?sh\b|^#!\S*fish\b/u;
 const EXTENSION = /\.[^./]+$/u;
 const SETTINGS_FILE = ".claude/settings.json";
+const PLUGIN_HOOKS = /(?:^|\/)hooks\/hooks\.json$/u;
+const PLUGIN_ROOT = /\$\{CLAUDE_PLUGIN_ROOT\}/gu;
 const READ_CONCURRENCY = 64;
 const RULE: RuleName = "shell-script";
 const MESSAGE =
-  "is a shell script. Do the work in TypeScript as a Vite+ task in vite.config.ts, a test, or the tool's own hook, and delete this file. Only the SessionStart hook in .claude/settings.json, which installs the toolchain before TypeScript can run, stays a shell script.";
+  "is a shell script. Do the work in TypeScript as a Vite+ task in vite.config.ts, a test, or the tool's own hook, and delete this file. Only a SessionStart hook in .claude/settings.json or a plugin's hooks/hooks.json, which installs the toolchain or the plugin's dependencies before TypeScript can run, stays a shell script.";
 
 const HookSchema = Schema.Struct({
   command: Schema.optional(Schema.String),
@@ -57,7 +59,43 @@ const sessionStartCommands = (source: string): readonly string[] => {
   );
 };
 
+const pluginRootOf = (hooksFile: string): string => Str.replace(PLUGIN_HOOKS, "")(hooksFile);
+
+const pluginCommands = (hooksFile: string, source: string): readonly string[] => {
+  const root = pluginRootOf(hooksFile);
+  return pipe(
+    sessionStartCommands(source),
+    Arr.map((text) => Str.replaceAll(PLUGIN_ROOT, root)(text)),
+    Arr.map((text) => Str.replace(/^\//u, "")(text)),
+  );
+};
+
 const hasExtension = (name: string): boolean => EXTENSION.test(baseName(name));
+
+const pluginSessionStarts = Effect.fn("pluginSessionStarts")(function* pluginSessionStarts(
+  root: string,
+  names: readonly string[],
+) {
+  const files = yield* RepositoryFiles;
+  const commands = yield* Effect.forEach(
+    pipe(
+      names,
+      Arr.filter((name) => PLUGIN_HOOKS.test(name)),
+    ),
+    (name) =>
+      files.readFile(files.join(root, name)).pipe(
+        Effect.map((source) =>
+          pipe(
+            source,
+            Option.map((text) => pluginCommands(name, text)),
+            Option.getOrElse(() => NO_TEXT),
+          ),
+        ),
+      ),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(commands);
+});
 
 /** @internal */
 export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkShellScripts(
@@ -66,11 +104,15 @@ export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkS
   const files = yield* RepositoryFiles;
   const names = yield* files.ownedFiles(root);
   const settings = yield* files.readFile(files.join(root, SETTINGS_FILE));
-  const commands = pipe(
-    settings,
-    Option.map(sessionStartCommands),
-    Option.getOrElse(() => NO_TEXT),
-  );
+  const pluginHooks = yield* pluginSessionStarts(root, names);
+  const commands = [
+    ...pipe(
+      settings,
+      Option.map(sessionStartCommands),
+      Option.getOrElse(() => NO_TEXT),
+    ),
+    ...pluginHooks,
+  ];
   const isSessionStartHook = (name: string): boolean =>
     pipe(commands, Arr.some(Str.includes(name)));
   const isShell = (name: string): Effect.Effect<boolean> => {

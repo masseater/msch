@@ -75,6 +75,24 @@ const passesVendoredAndGeneratedFiles = Effect.gen(function* passesVendoredAndGe
   expect(findings).toStrictEqual(["tools/check.sh:1 shell-script"]);
 });
 
+const PLUGIN_HOOKS = (event: string): string =>
+  `{ "hooks": { "${event}": [{ "hooks": [{ "type": "command", "command": "sh", "args": ["\${CLAUDE_PLUGIN_ROOT}/hooks/install-deps.sh", "start.ts"] }] }] } }`;
+
+const passesAPluginSessionStartHook = Effect.gen(function* passesAPluginSessionStartHook() {
+  const findings = yield* findingsFor({
+    "plugins/style/hooks/hooks.json": PLUGIN_HOOKS("SessionStart"),
+    "plugins/style/hooks/install-deps.sh": "#!/bin/sh\nnpm install\n",
+    "plugins/guard/hooks/hooks.json": PLUGIN_HOOKS("PreToolUse"),
+    "plugins/guard/hooks/install-deps.sh": "#!/bin/sh\nnpm install\n",
+    "plugins/other/hooks/install-deps.sh": "#!/bin/sh\nnpm install\n",
+  });
+
+  expect(findings).toStrictEqual([
+    "plugins/guard/hooks/install-deps.sh:1 shell-script",
+    "plugins/other/hooks/install-deps.sh:1 shell-script",
+  ]);
+});
+
 layer(fixtureLayer)("shell scripts are not kept", (it) => {
   it.effect("passes vendored and generated files", () => passesVendoredAndGeneratedFiles);
 
@@ -83,5 +101,10 @@ layer(fixtureLayer)("shell scripts are not kept", (it) => {
   it.effect(
     "passes the SessionStart hook, Vite+ hooks and PowerShell",
     () => passesTheSessionStartHookAndViteHooks,
+  );
+
+  it.effect(
+    "passes the SessionStart hook a plugin runs before its TypeScript hooks can load",
+    () => passesAPluginSessionStartHook,
   );
 });
