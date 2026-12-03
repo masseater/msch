@@ -1,6 +1,6 @@
+import type { AgentQuery } from "@r_masseater/masseater-utils/agent-query";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
-import type { AgentQuery } from "#/shared/lib/agent-query.ts";
 import { lineOfQuote } from "#/shared/lib/quote-line.ts";
 
 import { AGENT_PROMPT_VERSION, AGENT_SCHEMA, AgentAnswer, promptOf } from "./agent-prompt.ts";

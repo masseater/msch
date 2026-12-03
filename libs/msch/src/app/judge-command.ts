@@ -1,3 +1,4 @@
+import { sdkAgentQuery } from "@r_masseater/masseater-utils/agent-query";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 
@@ -7,7 +8,6 @@ import {
   agentJudge,
   judgeRepository,
 } from "#/features/judge-documents/index.ts";
-import { sdkAgentQuery } from "#/shared/lib/agent-query.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 

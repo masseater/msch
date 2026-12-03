@@ -1,6 +1,6 @@
+import type { AgentQuery, AgentRequest } from "@r_masseater/masseater-utils/agent-query";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import type { AgentQuery, AgentRequest } from "#/shared/lib/agent-query.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const ATTEMPTS = 3;

@@ -1,9 +1,9 @@
 import { layer } from "@effect/vitest";
+import type { AgentQuery, AgentRequest } from "@r_masseater/masseater-utils/agent-query";
 import { Array as Arr, Effect, Ref, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { expect } from "vite-plus/test";
 
-import type { AgentQuery, AgentRequest } from "#/shared/lib/agent-query.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import type { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { directoryWith, FixtureFiles, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
