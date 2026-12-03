@@ -89,7 +89,14 @@ describe("repositoryConfig check", () => {
   it("runs vp check directly on the tsrs that Vite+ bundles", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "check", "command"],
-      "TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources 1000 -- vp check --deny-warnings --continue-on-error",
+      "TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources 1000 -- vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern",
+    );
+  });
+
+  it("passes a changed batch that holds only files vp lint does not read, such as Markdown", () => {
+    expect(config).toHaveProperty(
+      ["run", "tasks", "check", "command"],
+      expect.stringContaining("--no-error-on-unmatched-pattern"),
     );
   });
 });

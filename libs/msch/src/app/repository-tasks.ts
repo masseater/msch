@@ -62,7 +62,7 @@ const FALLOW = pipe(
 
 const CHECK_BATCH_SOURCES = 1000;
 
-const CHECK = `TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources ${String(CHECK_BATCH_SOURCES)} -- vp check --deny-warnings --continue-on-error`;
+const CHECK = `TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources ${String(CHECK_BATCH_SOURCES)} -- vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern`;
 
 const COMPAT = "msch changed -- msch publish compat-changed";
 
