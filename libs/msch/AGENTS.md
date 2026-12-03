@@ -8,15 +8,11 @@ msch depends on these packages and applies them itself. A repository with msch g
 
 In a repository with msch, do not use these packages directly anywhere else: do not list them in package.json, import them or configure them in vite.config.ts. msch checks this and reports every direct use. The packages msch applies are the packages of msch's own scope in msch's dependencies and peerDependencies. msch takes vite-plus-adopt and h56m, which other workspaces also import, as peers with an open range, so pnpm installs one copy of each that every workspace shares, even when a workspace pins another minor of a 0.x version.
 
-## Where a check or setting goes
-
-Decide by its reason, the sentence its message gives for why the code is wrong.
+Decide where a check or setting goes by its reason, the sentence its message gives for why the code is wrong.
 
 - In an engine: the reason is a behaviour of a format, a tool or a runtime, so the check is right for anyone who uses that format whether or not they share the philosophy. It goes in the engine of that format, and msch only turns it on: fu4 for GitHub Actions, y8 for Markdown, wism for structure and imports, oxlint-typed-rules for code, vite-plus-adopt for Vite+, oxlint-plugin-decision for judging with a model. The engine layers only read and run; the rules live in the engine's presets.
 - In msch: the reason is a choice of the philosophy (a convention, a layout, a way of working), the setting bundles several tools, or the check compares several formats. Write a check on one format as a plugin of the engine that parses that format, so msch never parses a format itself.
 - In neither: the owner's own environment (broker defaults, the marketplace copy, the default skills repository, the wake script) goes in the owner's repositories, in their vite.config.ts. Claude hooks and skills go in the owner's skills repository, and Cloudflare resources in the repository that deploys the owner's services.
-
-## Writing msch
 
 - A rule that needs other files to judge goes to the Claude Agent SDK, and a rule that one file decides goes to the decision model. Neither runs in CI, a hook or `verify`, because verdicts vary.
 - Every module-level constant carries `/** @msch <concept-id> */`, and declaring one concept ID twice is an error. Every definition carries a prose JSDoc that explains its concept, which `no-comments` allows. Judge duplicates by concept ID, never by value, and pick a concept by its meaning. (owner)
