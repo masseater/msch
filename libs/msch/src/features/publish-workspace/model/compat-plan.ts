@@ -1,5 +1,8 @@
 import { writeOutputs } from "@r_masseater/masseater-utils/github-workflow";
-import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import {
+  readPackageJson,
+  readVersionedPackageJson,
+} from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Schema } from "effect";
 
 import { compatCasesOf } from "./compat-manifest.ts";
@@ -10,8 +13,12 @@ const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 /** @internal */
 export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(directory: string) {
+  const plain = yield* readPackageJson(directory);
+  if (!goesToNpm(plain)) {
+    return false;
+  }
   const manifest = yield* readVersionedPackageJson(directory);
-  return goesToNpm(manifest) && !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
+  return !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });
 
 /** @internal */

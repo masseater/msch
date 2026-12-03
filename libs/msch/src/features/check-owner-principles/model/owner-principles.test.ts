@@ -77,7 +77,7 @@ layer(fixtureLayer)("owner principles with the owner's words", (it) => {
       expect(reported).toStrictEqual(FLAGGED);
     }),
   );
-  it.effect("guards every file of a principle and of a principles plugin", () =>
+  it.effect("guards every file of a principle and leaves the code of a principles plugin", () =>
     Effect.gen(function* check() {
       const added = {
         ...BEFORE,
@@ -86,7 +86,6 @@ layer(fixtureLayer)("owner principles with the owner's words", (it) => {
       };
       const reported = yield* reportedFor(added, "docs: add a method");
       expect(reported).toStrictEqual([
-        "plugins/style-principles/hooks/guard.ts owner-principle-changed",
         "plugins/style/skills/principle-measure/usecases/trace.md owner-principle-changed",
       ]);
     }),

@@ -7,8 +7,7 @@ import { problemInFile } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const RULE: RuleName = "owner-principle-changed";
-const PRINCIPLE_FILE =
-  /(?:^|\/)(?:skills\/principle-[^/]+\/|plugins\/[^/]+-principles\/|PRINCIPLE\.md$)/u;
+const PRINCIPLE_FILE = /(?:^|\/)(?:skills\/principle-[^/]+\/|PRINCIPLE\.md$)/u;
 const TRAILER = /^Owner-Said:[ \t]*\S/mu;
 
 const MESSAGE =
