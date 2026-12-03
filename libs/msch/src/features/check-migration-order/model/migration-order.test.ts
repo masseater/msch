@@ -41,6 +41,7 @@ const reportsNewMigrationsBeforeAppliedOnes = Effect.gen(
     const problems = yield* checkMigrationOrder(root).pipe(
       Effect.provideService(ConfigProvider.ConfigProvider, withBase),
     );
+
     expect(
       pipe(
         problems,

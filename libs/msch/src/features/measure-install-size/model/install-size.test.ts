@@ -72,6 +72,7 @@ const flagsOverBudget = Effect.gen(function* flagsOverBudget() {
     "libs/published/vite.config.ts": configWith("100 kB"),
   });
   const [stack, size] = findings;
+
   expect(findings).toHaveLength(EXPECTED_FINDINGS);
   expect(stack).toMatch(
     /^libs\/published\/package\.json:4 stack-dependency shared comes from the stack catalog/u,
@@ -87,6 +88,7 @@ const passesWithinBudget = Effect.gen(function* passesWithinBudget() {
     "libs/published/package.json": publishedPackage,
     "libs/published/vite.config.ts": configWith("1 MB"),
   });
+
   expect(
     pipe(
       findings,
@@ -102,6 +104,7 @@ const skipsPrivatePackages = Effect.gen(function* skipsPrivatePackages() {
       '{ "name": "private", "private": true, "dependencies": { "heavy": "1.0.0" } }',
     "libs/published/vite.config.ts": configWith("0 B"),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -110,6 +113,8 @@ layer(fixtureLayer)("install size", (it) => {
     "flags a published package whose dependencies exceed msch.publish.installSize, leaving out its peers and optional peers",
     () => flagsOverBudget,
   );
+
   it.effect("passes a published package within its budget", () => passesWithinBudget);
+
   it.effect("skips a private package", () => skipsPrivatePackages);
 });

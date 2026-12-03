@@ -28,6 +28,7 @@ layer(Layer.empty)("registry release of an npm package", (it) => {
   it.effect("is empty while the package is not on the registry", () =>
     Effect.gen(function* notPublished() {
       const release = yield* releaseFrom(() => new Response("", { status: NOT_FOUND }));
+
       expect(release).toStrictEqual({ versions: [], latestDependencies: {} });
     }),
   );
@@ -35,6 +36,7 @@ layer(Layer.empty)("registry release of an npm package", (it) => {
   it.effect("lists the published versions and what the latest declares", () =>
     Effect.gen(function* published() {
       const release = yield* releaseFrom(() => Response.json(PUBLISHED_BODY));
+
       expect(release).toStrictEqual({
         versions: ["1.0.0", "1.2.0"],
         latestDependencies: { effect: "^4" },
@@ -47,6 +49,7 @@ layer(Layer.empty)("registry release of an npm package", (it) => {
       const outcome = yield* Effect.exit(
         releaseFrom(() => new Response("", { status: UNAVAILABLE })),
       );
+
       expect(Exit.isFailure(outcome)).toBe(true);
     }),
   );

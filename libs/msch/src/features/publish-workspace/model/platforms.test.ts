@@ -6,6 +6,7 @@ import { buildsOf, checksOf, nativeFields, nativeTargetsOf } from "./platforms.t
 describe("publish names", () => {
   it("names the tag and environment after the unscoped package name", () => {
     const manifest = { name: "@r_masseater/y8", version: "0.2.0" };
+
     expect([
       releaseName(manifest),
       tagOf({ directory: "libs/y8", ...manifest }),
@@ -33,6 +34,7 @@ describe("publish names", () => {
 describe("publish platforms", () => {
   it("derives build and check runners from release tasks", () => {
     const tasks = ["release:windows", "release:linux", "release:check:linux", "release:publish"];
+
     expect(buildsOf(tasks)).toStrictEqual([
       { os: "linux", runner: "ubuntu-latest" },
       { os: "windows", runner: "windows-latest" },

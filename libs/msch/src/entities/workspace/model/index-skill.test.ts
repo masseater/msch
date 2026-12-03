@@ -20,6 +20,7 @@ const namesMarkedSkill = Effect.gen(function* namesMarkedSkill() {
     ".agents/skills/house-style/SKILL.md": skill("house-style", INDEX),
   });
   const found = yield* indexSkillIn(root);
+
   expect(found).toStrictEqual(Option.some("house-style"));
 });
 
@@ -28,6 +29,7 @@ const namesPluginSkill = Effect.gen(function* namesPluginSkill() {
     "plugins/sample/skills/house-style/SKILL.md": skill("house-style", INDEX),
   });
   const found = yield* indexSkillIn(root);
+
   expect(found).toStrictEqual(Option.some("house-style"));
 });
 
@@ -36,6 +38,7 @@ const namesNothing = Effect.gen(function* namesNothing() {
     "plugins/sample/skills/alpha-check/SKILL.md": skill("alpha-check", []),
   });
   const found = yield* indexSkillIn(root);
+
   expect(found).toStrictEqual(Option.none());
 });
 
@@ -44,6 +47,8 @@ layer(fixtureLayer)("indexSkillIn", (it) => {
     "names the skill whose frontmatter says metadata.role is index",
     () => namesMarkedSkill,
   );
+
   it.effect("names a marked skill inside a plugin", () => namesPluginSkill);
+
   it.effect("names nothing when no skill is marked", () => namesNothing);
 });

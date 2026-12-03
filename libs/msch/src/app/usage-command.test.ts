@@ -40,6 +40,9 @@ interface Outcome {
   readonly left: readonly string[];
 }
 
+const fieldsOf = (sent: readonly Sent[], pick: (one: Sent) => string): readonly string[] =>
+  pipe(sent, Arr.map(pick));
+
 const tallyText = (calls: number): string =>
   `[{"library":"@r_masseater/kit","version":"1.0.0","kind":"rule","name":"a","calls":${String(calls)}}]`;
 
@@ -94,17 +97,14 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch usage", (it) => {
   it.effect("sends the merged counters once with the key and empties the spool", () =>
     Effect.gen(function* sends() {
       const { sent, left } = yield* sentFrom(accepted, KEYED);
+
+      expect(fieldsOf(sent, ({ url, authorization }) => `${url} ${authorization}`)).toStrictEqual([
+        "https://usage.example/v1/metrics Bearer secret",
+      ]);
       expect(
-        pipe(
-          sent,
-          Arr.map(({ url, authorization }) => `${url} ${authorization}`),
-        ),
-      ).toStrictEqual(["https://usage.example/v1/metrics Bearer secret"]);
-      expect(
-        pipe(
-          sent,
-          Arr.map(({ text }) => text),
-          Arr.join(""),
+        Arr.join(
+          fieldsOf(sent, ({ text }) => text),
+          "",
         ),
       ).toContain('"asInt":"5"');
       expect(left).toStrictEqual([]);
@@ -114,6 +114,7 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch usage", (it) => {
   it.effect("keeps the spool for the next run when the endpoint fails", () =>
     Effect.gen(function* keeps() {
       const { left } = yield* sentFrom(unavailable, KEYED);
+
       expect(left).toHaveLength(SPOOL_FILES);
     }),
   );
@@ -121,12 +122,8 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch usage", (it) => {
   it.effect("sends without a key so that a proxy can add it", () =>
     Effect.gen(function* sendsBare() {
       const { sent, left } = yield* sentFrom(accepted, {});
-      expect(
-        pipe(
-          sent,
-          Arr.map(({ authorization }) => authorization),
-        ),
-      ).toStrictEqual([""]);
+
+      expect(fieldsOf(sent, ({ authorization }) => authorization)).toStrictEqual([""]);
       expect(left).toStrictEqual([]);
     }),
   );
@@ -134,6 +131,7 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch usage", (it) => {
   it.effect("drops the counters when the endpoint refuses the key", () =>
     Effect.gen(function* drops() {
       const { left } = yield* sentFrom(refused, {});
+
       expect(left).toStrictEqual([]);
     }),
   );

@@ -18,6 +18,7 @@ layer(nodeServicesLayer)("isChecked", (it) => {
     Effect.gen(function* check() {
       const directory = yield* workspaceWith('{"name":"root","private":true}');
       const checked = yield* isChecked(directory);
+
       expect(checked).toBe(false);
     }).pipe(Effect.scoped),
   );

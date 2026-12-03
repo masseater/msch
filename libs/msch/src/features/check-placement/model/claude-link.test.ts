@@ -35,6 +35,7 @@ const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTarge
     { "AGENTS.md": AGENTS, "CLAUDE.md": "@AGENTS.md\n", "apps/site/README.md": "# site\n" },
     { "apps/site/CLAUDE.md": "README.md" },
   );
+
   expect(findings).toStrictEqual([
     "CLAUDE.md CLAUDE.md must be a symbolic link to AGENTS.md",
     "apps/site/CLAUDE.md CLAUDE.md must be a symbolic link to AGENTS.md",
@@ -46,6 +47,7 @@ const passesLinksToAgents = Effect.gen(function* passesLinksToAgents() {
     { "AGENTS.md": AGENTS, "apps/site/AGENTS.md": "# site\n" },
     { "CLAUDE.md": "AGENTS.md", "apps/site/CLAUDE.md": "AGENTS.md" },
   );
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -54,5 +56,6 @@ layer(fixtureLayer)("CLAUDE.md links to AGENTS.md", (it) => {
     "flags a CLAUDE.md that is a file or links elsewhere",
     () => flagsCopiesAndOtherTargets,
   );
+
   it.effect("passes a CLAUDE.md that links to AGENTS.md", () => passesLinksToAgents);
 });

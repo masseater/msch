@@ -38,6 +38,7 @@ const flagsShellFiles = Effect.gen(function* flagsShellFiles() {
     "tools/run.ts": "#!/usr/bin/env node\nconsole.log(1);\n",
     "tools/notes": "fetch the runtime first\n",
   });
+
   expect(findings).toStrictEqual([
     ".github/scripts/release.sh:1 shell-script",
     "apps/site/scripts/check.bash:1 shell-script",
@@ -58,6 +59,7 @@ const passesTheSessionStartHookAndViteHooks = Effect.gen(
       ".vite-hooks/pre-push": "vp run verify\n",
       "tools/sts2-mcp/vm/host.ps1": "Write-Output 1\n",
     });
+
     expect(findings).toStrictEqual([".claude/hooks/gate.sh:1 shell-script"]);
   },
 );
@@ -69,12 +71,15 @@ const passesVendoredAndGeneratedFiles = Effect.gen(function* passesVendoredAndGe
     "gen/run.sh": "exit 0\n",
     "tools/check.sh": "exit 0\n",
   });
+
   expect(findings).toStrictEqual(["tools/check.sh:1 shell-script"]);
 });
 
 layer(fixtureLayer)("shell scripts are not kept", (it) => {
   it.effect("passes vendored and generated files", () => passesVendoredAndGeneratedFiles);
+
   it.effect("flags shell files by extension and by shebang", () => flagsShellFiles);
+
   it.effect(
     "passes the SessionStart hook, Vite+ hooks and PowerShell",
     () => passesTheSessionStartHookAndViteHooks,

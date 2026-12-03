@@ -44,6 +44,7 @@ const flagsPythonFiles = Effect.gen(function* flagsPythonFiles() {
     ".python-version": "3.15\n",
     "src/copy.ts": "export const answer = 42;\n",
   });
+
   expect(findings).toStrictEqual([
     ".python-version:1 python-file",
     "notes/analysis.ipynb:1 python-file",
@@ -73,6 +74,7 @@ const flagsCommandsInWorkflowsAndScripts = Effect.gen(
       "scripts/build.sh": `${INTERPRETER} -m venv .venv\n${RUNNER} zizmor .\n`,
       "vite.config.ts": `export const task = "${MANAGER} run --project prepare prepare.ts";\n`,
     });
+
     expect(findings).toStrictEqual([
       ".github/workflows/verify.yml:4 python-command",
       ".github/workflows/verify.yml:5 python-command",
@@ -95,6 +97,7 @@ const flagsSpawnedCommandsAndTools = Effect.gen(function* flagsSpawnedCommandsAn
     ".codex/config.toml": `[mcp_servers.serena]\ncommand = "${RUNNER}"\n`,
     "mise.toml": `[tools]\nnode = "26"\n${MANAGER} = "latest"\n"pipx:zizmor" = "1"\n`,
   });
+
   expect(findings).toStrictEqual([
     ".codex/config.toml:2 python-command",
     ".mcp.json:1 python-command",
@@ -118,18 +121,22 @@ const passesCodeThatOnlyNamesPython = Effect.gen(function* passesCodeThatOnlyNam
     "src/cases.rs": `const CASES: &[(&str, bool)] = &[("${INTERPRETER} -m twine upload dist/*", true)];\n`,
     "src/hints.ts": `export const HINT = "run ${MANAGER} run --project app";\n`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("Python is not used", (it) => {
   it.effect("flags Python sources, manifests and lockfiles", () => flagsPythonFiles);
+
   it.effect(
     "flags Python commands and setup actions in workflows, hooks, scripts and tasks",
     () => flagsCommandsInWorkflowsAndScripts,
   );
+
   it.effect(
     "flags spawned Python commands, MCP commands and mise tools",
     () => flagsSpawnedCommandsAndTools,
   );
+
   it.effect("passes code and prose that only name Python", () => passesCodeThatOnlyNamesPython);
 });

@@ -28,6 +28,7 @@ const flagsLongAgentDocs = Effect.gen(function* flagsLongAgentDocs() {
     "docs/guide.md": linesOf(FAR_OVER),
   });
   const problems = yield* checkAgentDocsLength(root);
+
   expect(
     pipe(
       sortProblems(problems),

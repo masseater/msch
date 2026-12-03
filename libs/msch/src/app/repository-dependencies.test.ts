@@ -33,6 +33,7 @@ describe("dependencyRulesOf", () => {
       devDependencies: { "apps/web: tests": allowance },
       dependencies: { "apps/web: screen": allowance },
     });
+
     expect(allowing).toHaveProperty(["allowed"], {
       "apps/web: tests": { ...allowance, fields: ["devDependencies"] },
       "apps/web: screen": { ...allowance, fields: RUNTIME_FIELDS },
@@ -41,6 +42,7 @@ describe("dependencyRulesOf", () => {
 
   it("requires exact versions in the dependencies of Claude Code plugins and leaves them out of the version comparison", () => {
     const withPlugin = dependencyRulesOf({ ...WORKSPACE, plugins: ["plugins/sample"] });
+
     expect(withPlugin).toHaveProperty(["exactDependencies"], {
       [PLUGIN_DEPENDENCIES]: ["plugins/sample"],
     });

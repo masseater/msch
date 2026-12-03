@@ -29,6 +29,7 @@ const readsLiteralSetsFromSchemaLiteralsAndUni = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual([
       "src/a.ts:4 owner-value-set",
       "src/a.ts:5 duplicate-value-set",
@@ -54,6 +55,7 @@ const acceptsSchemasBuiltFromTheOwner = Effect.gen(function* acceptsSchemasBuilt
       Arr.join("\n"),
     ),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -62,5 +64,6 @@ layer(fixtureLayer)("Effect Schema", (it) => {
     "reads literal sets from Schema.Literals and unions of Schema.Literal",
     () => readsLiteralSetsFromSchemaLiteralsAndUni,
   );
+
   it.effect("accepts schemas built from the owner", () => acceptsSchemasBuiltFromTheOwner);
 });

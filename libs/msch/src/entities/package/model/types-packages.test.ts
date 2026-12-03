@@ -23,6 +23,7 @@ const namesTypesPackagesByThePackageTheyDescribe = Effect.gen(
       "node_modules/@types/babel__core/index.d.ts": EMPTY_DECLARATIONS,
     });
     const entries = yield* dependencyEntries(packageDirectory);
+
     expect(
       pipe(
         entries,

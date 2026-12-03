@@ -40,6 +40,7 @@ const flagsMaintainerContext = Effect.gen(function* flagsMaintainerContext() {
       'const out = path.resolve(import.meta.dirname, "assets");\nwriteFileSync(out, "");\n',
     "plugins/sample/skills/build/usecases/retake.md": "# スクリーンショットを撮り直す\n",
   });
+
   expect(found).toStrictEqual([
     "plugins/sample/skills/build/scripts/capture.ts",
     "plugins/sample/skills/build/scripts/main.tsx",
@@ -59,10 +60,12 @@ const passesConsumerFiles = Effect.gen(function* passesConsumerFiles() {
     "plugins/sample/skills/build/usecases/run.md": "# 実行する\n\n## ルール\n",
     "plugins/sample/README.md": "# sample\n\n## メンテナンス\n",
   });
+
   expect(found).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("skill directories hold only what the model needs", (it) => {
   it.effect("flags maintainer context inside a skill", () => flagsMaintainerContext);
+
   it.effect("passes files a skill's user needs", () => passesConsumerFiles);
 });

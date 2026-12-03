@@ -36,6 +36,7 @@ const flagsPublishedPackagesWithoutStrictPublint = Effect.gen(
       "apps/web/vite.config.ts": 'export default { pack: { entry: ["src/index.ts"] } };\n',
     });
     const problems = yield* checkPackSettings(root);
+
     expect(
       pipe(
         sortProblems(problems),

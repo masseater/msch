@@ -42,6 +42,7 @@ const acceptsShapesOtherPackagesAugmentInto = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );

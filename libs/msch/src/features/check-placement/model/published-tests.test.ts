@@ -33,6 +33,7 @@ const flagsUntestedPublishedPackages = Effect.gen(function* flagsUntestedPublish
     "libs/tested/src/app/index.test.tsx": "test\n",
     "libs/internal/package.json": '{ "name": "internal", "private": true }',
   });
+
   expect(findings).toStrictEqual(["libs/kit/package.json"]);
 });
 

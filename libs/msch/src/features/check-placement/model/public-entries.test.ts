@@ -30,6 +30,7 @@ const acceptsLayeredEntries = Effect.gen(function* acceptsLayeredEntries() {
     "libs/kit/src/app/index.ts": MODULE,
     "libs/kit/src/features/run-kit/index.ts": MODULE,
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -38,10 +39,12 @@ const reportsEntriesInsideSlices = Effect.gen(function* reportsEntriesInsideSlic
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/features/run-kit/model/run.ts" } }`,
     "libs/kit/src/features/run-kit/model/run.ts": MODULE,
   });
+
   expect(found).toStrictEqual(["public-entry libs/kit/src/features/run-kit/model/run.ts"]);
 });
 
 layer(fixtureLayer)("public entries", (it) => {
   it.effect("accepts entries at bin/, src/app/ and slice indexes", () => acceptsLayeredEntries);
+
   it.effect("reports a package entry that points inside a slice", () => reportsEntriesInsideSlices);
 });

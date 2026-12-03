@@ -59,6 +59,7 @@ const flagsFilesPnpmReplaces = Effect.gen(function* flagsFilesPnpmReplaces() {
     ".pnpm/crates/config.toml": "\n",
     ".pnpm/crates/crates-io/serde/Cargo.toml": "\n",
   });
+
   expect(findings).toStrictEqual([
     ".cargo/config:1 unneeded-file",
     ".cargo/config.toml:1 unneeded-file",
@@ -78,6 +79,7 @@ const keepsLockfilesOfPlugins = Effect.gen(function* keepsLockfilesOfPlugins() {
     "plugins/mod/package-lock.json": "{}\n",
     "plugins/other/bun.lock": "{}\n",
   });
+
   expect(findings).toStrictEqual([
     "plugins/mod/package-lock.json:1 unneeded-file",
     "plugins/other/bun.lock:1 unneeded-file",
@@ -106,6 +108,7 @@ const flagsToolchainSetup = Effect.gen(function* flagsToolchainSetup() {
     ".claude/hooks/session-start.sh": `${INSTALLER} toolchain install >&2\n`,
     "mise.toml": '[tools]\nnode = "26"\nrust = "1.100"\n"cargo:fallow-cli" = "1"\n',
   });
+
   expect(findings).toStrictEqual([
     ".claude/hooks/session-start.sh:1 unneeded-setup",
     ".github/workflows/verify.yml:4 unneeded-setup",
@@ -126,6 +129,7 @@ const flagsCratesOutsidePnpm = Effect.gen(function* flagsCratesOutsidePnpm() {
     "tools/mosaic/Cargo.lock": "version = 4\n",
     ".github/workflows/verify.yml": `      - run: ${INSTALLER} toolchain install\n`,
   });
+
   expect(findings).toStrictEqual(["Cargo.toml:1 cargo-outside-pnpm"]);
 });
 
@@ -139,6 +143,7 @@ const keepsLockfilesOfNestedWorkspaces = Effect.gen(function* keepsLockfilesOfNe
     "libs/env/daemon/.pnpm/rust/bin/cargo": "\n",
     "tools/notes/Cargo.lock": "version = 4\n",
   });
+
   expect(findings).toStrictEqual([
     "libs/env/daemon/.pnpm/crates/config.toml:1 unneeded-file",
     "tools/notes/Cargo.lock:1 unneeded-file",
@@ -156,6 +161,7 @@ const passesRepositoriesWithoutPnpmOrCargo = Effect.gen(
       "docs/setup.md": `${INSTALLER} toolchain install で入れる。\n`,
       "scripts/setup.sh": `${INSTALLER} toolchain install\n`,
     });
+
     expect([...withoutPnpm, ...withoutCargo]).toStrictEqual([]);
   },
 );
@@ -165,19 +171,24 @@ layer(fixtureLayer)("files pnpm makes unneeded", (it) => {
     "flags other lockfiles, member Cargo.lock files, .cargo/config, a pnpm-only .cargo/config.toml and .pnpm, and keeps the lockfile of a workspace inside the root workspace",
     () => flagsFilesPnpmReplaces,
   );
+
   it.effect(
     "keeps the bun.lock that Claude Code installs a plugin's dependencies from, and flags every other lockfile",
     () => keepsLockfilesOfPlugins,
   );
+
   it.effect(
     "flags toolchain installs, crate fetches, cargo installs and mise Rust tools once pnpm manages Cargo",
     () => flagsToolchainSetup,
   );
+
   it.effect(
     "keeps the Cargo.lock of a Cargo workspace below the root and flags its .pnpm once",
     () => keepsLockfilesOfNestedWorkspaces,
   );
+
   it.effect("flags crates in a pnpm workspace without cargo.enabled", () => flagsCratesOutsidePnpm);
+
   it.effect(
     "passes repositories without a pnpm workspace or without crates",
     () => passesRepositoriesWithoutPnpmOrCargo,

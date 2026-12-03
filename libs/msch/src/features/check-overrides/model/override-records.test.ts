@@ -48,11 +48,13 @@ const skipsTheCheckAfterAPass = Effect.gen(function* skipsTheCheckAfterAPass() {
     () => CLEAN,
     () => Effect.void,
   );
+
   expect(result).toStrictEqual({ first: CLEAN, second: CLEAN, runs: ONCE });
 });
 
 const runsAgainWhenAnInputChanges = Effect.gen(function* runsAgainWhenAnInputChanges() {
   const result = yield* runsAfter(() => CLEAN, rewriteLockfile);
+
   expect(result.runs).toBe(TWICE);
 });
 
@@ -61,12 +63,15 @@ const runsAgainAfterProblems = Effect.gen(function* runsAgainAfterProblems() {
     (root) => [problemIn(root)],
     () => Effect.void,
   );
+
   expect(result.runs).toBe(TWICE);
   expect(result.second).toStrictEqual(result.first);
 });
 
 layer(fixtureLayer)("override pass records", (it) => {
   it.effect("skips the check after it passed with the same inputs", () => skipsTheCheckAfterAPass);
+
   it.effect("runs the check again when an input changes", () => runsAgainWhenAnInputChanges);
+
   it.effect("runs the check again after it found problems", () => runsAgainAfterProblems);
 });

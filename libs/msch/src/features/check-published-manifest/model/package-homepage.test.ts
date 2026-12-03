@@ -40,6 +40,7 @@ const flagsPublishedPackagesThatPointAtTheRoot = Effect.gen(
       problems,
       Arr.filter((problem) => problem.rule === "package-homepage"),
     );
+
     expect(
       pipe(
         sortProblems(homepageProblems),

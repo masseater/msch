@@ -42,6 +42,7 @@ const flagsPluginsLeftOff = Effect.gen(function* flagsPluginsLeftOff() {
     { extraKnownMarketplaces: KNOWN, enabledPlugins: { "helper@example-tools": true } },
     OWN_MARKETPLACE,
   );
+
   expect(messages).toStrictEqual([expect.stringContaining('"guard@example-tools"')]);
 });
 
@@ -53,6 +54,7 @@ const passesEveryPluginEnabled = Effect.gen(function* passesEveryPluginEnabled()
     },
     OWN_MARKETPLACE,
   );
+
   expect(messages).toStrictEqual([]);
 });
 
@@ -66,12 +68,15 @@ const leavesOtherRepositoriesAlone = Effect.gen(function* leavesOtherRepositorie
     },
     OWN_MARKETPLACE,
   );
+
   expect([unknown, elsewhere]).toStrictEqual([[], []]);
 });
 
 layer(fixtureLayer)("the repository's own marketplace is enabled in full", (it) => {
   it.effect("flags a plugin of the own marketplace that is left off", () => flagsPluginsLeftOff);
+
   it.effect("passes settings that enable every plugin", () => passesEveryPluginEnabled);
+
   it.effect(
     "checks nothing when the settings do not know the marketplace from this repository",
     () => leavesOtherRepositoriesAlone,

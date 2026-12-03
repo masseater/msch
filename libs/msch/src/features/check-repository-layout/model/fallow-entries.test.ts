@@ -33,6 +33,7 @@ const reportsListedFiles = Effect.gen(function* reportsListedFiles() {
     ".fallowrc.jsonc": `{\n  // entries\n  "entry": ["*/*/bin/*.ts", "apps/web/src/main.ts"],\n}\n`,
     "fallow-plugin-tools.jsonc": `{ "name": "tools", "entryPoints": ["apps/*/run.ts", "tools/a/b.ts"] }\n`,
   });
+
   expect(found).toStrictEqual([
     "listed-entry .fallowrc.jsonc:3:29",
     "listed-entry fallow-plugin-tools.jsonc:1:53",
@@ -43,10 +44,12 @@ const acceptsConventions = Effect.gen(function* acceptsConventions() {
   const found = yield* locationsIn({
     ".fallowrc.jsonc": `{\n  "entry": ["*/*/bin/*.ts"],\n  "framework": [{ "name": "auth", "entryPoints": ["auth.config.ts", "src/app/server/index.{ts,tsx}"], "alwaysUsed": ["src/app/routeTree.gen.ts"] }],\n  "dynamicallyLoaded": ["apps/web/src/worker.ts"],\n}\n`,
   });
+
   expect(found).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("fallow entries", (it) => {
   it.effect("reports an entry pattern that names files one by one", () => reportsListedFiles);
+
   it.effect("accepts patterns that every workspace uses the same way", () => acceptsConventions);
 });

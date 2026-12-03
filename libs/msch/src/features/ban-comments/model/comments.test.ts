@@ -44,6 +44,7 @@ const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLa
     "container/Dockerfile": "# syntax=docker/dockerfile:1\n# base image\nFROM node:26\n",
     "vite.config.ts": 'export default { msch: { comments: { allow: ["note:"] } } };\n',
   });
+
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:5:7 comment",
     "build/Directory.Build.props:2:3 comment",
@@ -75,6 +76,7 @@ const passesDirectivesAndSkippedFiles = Effect.gen(function* passesDirectivesAnd
     "libs/kit/src/fixtures/input.ts": "// oxlint-disable-next-line -- a checker input\n",
     ".gitattributes": "*.g.cs linguist-generated\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -90,6 +92,7 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
     "vite.config.ts":
       'export default { msch: { comments: { allow: ["oxlint-disable", "textlint-disable"] } } };\n',
   });
+
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:4:19 suppression",
     "scripts/lint.sh:1:1 suppression",
@@ -109,6 +112,7 @@ const flagsDirectivesThatNothingUses = Effect.gen(function* flagsDirectivesThatN
     "src/fetch.ts": "/* v8 ignore start */\nrun();\n",
     "src/fetch.test.ts": "// @vitest-environment node\nconst D = 4;\n",
   });
+
   expect(findings).toStrictEqual(["src/fetch.test.ts:1:1 comment", "src/fetch.ts:1:1 suppression"]);
 });
 
@@ -117,6 +121,7 @@ const flagsAllowancesThatNothingMatches = Effect.gen(function* flagsAllowancesTh
     "src/main.ts": "// note: kept by the allow list\nconst A = 1;\n",
     "vite.config.ts": 'export default { msch: { comments: { allow: ["note:", "never:"] } } };\n',
   });
+
   expect(findings).toStrictEqual(["vite.config.ts:1:56 unused-comment-allowance"]);
 });
 
@@ -125,14 +130,18 @@ layer(fixtureLayer)("comments", (it) => {
     "flags comments in code, markup, configuration, and queries",
     () => flagsCommentsInEveryLanguage,
   );
+
   it.effect(
     "passes tool directives, generated files, and files the lint ignores",
     () => passesDirectivesAndSkippedFiles,
   );
+
   it.effect("flags directives that no repository uses", () => flagsDirectivesThatNothingUses);
+
   it.effect(
     "flags every comment that turns a check off, even one the allow list matches",
     () => flagsSuppressions,
   );
+
   it.effect("flags allowances that match no comment", () => flagsAllowancesThatNothingMatches);
 });

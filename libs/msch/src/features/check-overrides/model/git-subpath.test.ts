@@ -35,6 +35,7 @@ const flagsSubpathSpecifiers = Effect.gen(function* flagsSubpathSpecifiers() {
     ),
     "pnpm-workspace.yaml": "catalog:\n  ui: github:owner/repo#path:/libs/ui\n",
   });
+
   expect(findings).toStrictEqual([
     "apps/site/package.json:4 git-subpath-dependency",
     "package.json:4 git-subpath-dependency",
@@ -49,6 +50,7 @@ const allowsOtherSpecifiers = Effect.gen(function* allowsOtherSpecifiers() {
     "pnpm-workspace.yaml": "# path: comments stay allowed\ncatalog:\n  effect: 4.1.2\n",
     "docs/setup.ts": 'export const spec = "github:owner/repo#path:/libs/ui";\n',
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -57,5 +59,6 @@ layer(fixtureLayer)("checkGitSubpath", (it) => {
     "flags git subpath specifiers in manifests and the workspace file",
     () => flagsSubpathSpecifiers,
   );
+
   it.effect("allows registry, workspace and plain git specifiers", () => allowsOtherSpecifiers);
 });

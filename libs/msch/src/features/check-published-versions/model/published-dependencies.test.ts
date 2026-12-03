@@ -96,11 +96,13 @@ const missingAfter = (elapsed: number): ReturnType<typeof missingIn> => missingI
 
 const waitsForVersionsInFlight = Effect.gen(function* waitsForVersionsInFlight() {
   const found = yield* missingAfter(MINUTE_MS);
+
   expect(found).toStrictEqual(["libs/user/package.json @example-org/zed@9.0.0"]);
 });
 
 const reportsVersionsPublishNeverShipped = Effect.gen(function* reportsOverdue() {
   const found = yield* missingAfter(PUBLISH_WINDOW_MS + MINUTE_MS);
+
   expect(found).toStrictEqual([
     "libs/user/package.json @example-org/merged@0.2.0",
     "libs/user/package.json @example-org/sibling@^2.0.0",
@@ -113,6 +115,7 @@ layer(fixtureLayer)("published dependencies", (it) => {
     "reports only ranges nothing in the repository will publish while siblings are in flight",
     () => waitsForVersionsInFlight,
   );
+
   it.effect(
     "reports sibling versions still off npm once the publish window has passed",
     () => reportsVersionsPublishNeverShipped,

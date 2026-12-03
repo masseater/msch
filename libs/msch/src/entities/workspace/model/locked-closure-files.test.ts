@@ -133,6 +133,7 @@ const writesWhatEachWorkspaceCanLoad = Effect.gen(function* writesWhatEachWorksp
   const app = yield* closureIn(root, APP_CLOSURE);
   const other = yield* closureIn(root, OTHER_CLOSURE);
   const workspace = yield* closureIn(root, ROOT_CLOSURE);
+
   expect(app).toBe(closureOf(BASE.leaf));
   expect(other).toBe("right@1.0.0");
   expect(workspace).toBe("tool@1.0.0");
@@ -146,6 +147,7 @@ const keepsTheClosureWhenAnotherWorkspaceMoves = Effect.gen(
     yield* writeLockedClosures(root);
     const app = yield* closureIn(root, APP_CLOSURE);
     const other = yield* closureIn(root, OTHER_CLOSURE);
+
     expect(app).toBe(closureOf(BASE.leaf));
     expect(other).toBe("right@2.0.0");
   },
@@ -158,6 +160,7 @@ const changesTheClosureWhenAnIndirectDependencyMoves = Effect.gen(
     yield* relock(root, { ...BASE, leaf: "1.0.1" });
     yield* writeLockedClosures(root);
     const closure = yield* closureIn(root, APP_CLOSURE);
+
     expect(closure).toBe(closureOf("1.0.1"));
   },
 );
@@ -169,6 +172,7 @@ const writesAgainWhenAClosureIsGone = Effect.gen(function* writesAgainWhenAClosu
   yield* files.removeFile(files.join(root, APP_CLOSURE));
   yield* writeLockedClosures(root);
   const closure = yield* closureIn(root, APP_CLOSURE);
+
   expect(closure).toBe(closureOf(BASE.leaf));
 });
 
@@ -176,6 +180,7 @@ const writesNothingWithoutALockfile = Effect.gen(function* writesNothingWithoutA
   const root = yield* directoryWith({ "package.json": "{}" });
   yield* writeLockedClosures(root);
   const closure = yield* closureIn(root, ROOT_CLOSURE);
+
   expect(closure).toBe(MISSING);
 });
 
@@ -184,17 +189,21 @@ layer(fixtureLayer)("writeLockedClosures", (it) => {
     "writes what each workspace can load next to that workspace",
     () => writesWhatEachWorkspaceCanLoad,
   );
+
   it.effect(
     "keeps the closure when only another workspace's dependency moves",
     () => keepsTheClosureWhenAnotherWorkspaceMoves,
   );
+
   it.effect(
     "changes the closure when an indirect dependency moves",
     () => changesTheClosureWhenAnIndirectDependencyMoves,
   );
+
   it.effect(
     "writes a closure again when its file is gone and the lockfile is the same",
     () => writesAgainWhenAClosureIsGone,
   );
+
   it.effect("writes nothing when there is no lockfile", () => writesNothingWithoutALockfile);
 });

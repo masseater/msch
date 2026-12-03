@@ -73,6 +73,7 @@ describe("repositoryConfig task cache", () => {
       workspace: WORKSPACE,
       run: { remoteCache: "https://cache.example/projects/demo" },
     });
+
     expect(shared).toMatchObject({
       run: {
         cache: {
@@ -129,6 +130,7 @@ describe("repositoryConfig daily", () => {
         tasks: { verify: [], test: [], native: ["@r_masseater/y8#native"] },
       },
     });
+
     expect(native).toHaveProperty(
       ["run", "tasks", "daily", "dependsOn"],
       ["@r_masseater/y8#native"],
@@ -178,6 +180,7 @@ describe("repositoryConfig", () => {
       "tools/x/package.json",
       "tools/x/stray.ts",
     ]);
+
     expect(config).toHaveProperty(["wism", "rules", "structure/placement"], "error");
     expect(reported).toStrictEqual(["apps/web/stray.ts"]);
   });
@@ -230,6 +233,7 @@ describe("repositoryConfig default exports", () => {
       ),
       Arr.flatMap(({ files }) => files),
     );
+
     expect(allowed).toStrictEqual(
       expect.arrayContaining([
         "libs/kit/src/index.ts",
@@ -249,12 +253,15 @@ describe("repositoryConfig text sources", () => {
         sources: [{ files: ["**/*.ts"], plugins: { jsx: true } }],
       },
     });
+
     expect(withSources).toHaveProperty(["textlint", "rules", "prh"]);
+
     const rules = pipe(
       Option.fromNullishOr(withSources.textlint),
       Option.flatMap((textlint) => Option.fromNullishOr(textlint.rules)),
       Option.getOrElse(() => ({})),
     );
+
     expect(withSources).toMatchObject({
       textlint: {
         reportUnusedDirectives: true,
@@ -271,11 +278,13 @@ describe("repositoryConfig keeps what msch builds", () => {
       workspace: WORKSPACE,
       textlint: { rules: { "@r_masseater/preset-ja": { "no-taigendome": false } } },
     });
+
     expect(kept).toHaveProperty(["textlint", "rules", "@r_masseater/preset-ja"], true);
   });
 
   it("keeps msch's tasks when the options pass a task of the same name", () => {
     const kept = repositoryConfig({ workspace: WORKSPACE, run: { tasks: { check: "true" } } });
+
     expect(kept).not.toHaveProperty(["run", "tasks", "check", "command"], "true");
   });
 });

@@ -33,6 +33,7 @@ const flagsEveryDisableComment = Effect.gen(function* flagsEveryDisableComment()
     "f.md":
       "# F\n\nsentence <!-- textlint-disable no-taigendome -- why -->text<!-- textlint-enable no-taigendome -->\n",
   });
+
   expect(findings).toStrictEqual([
     "a.md:3:1 markdown-directive",
     "a.md:5:1 markdown-directive",
@@ -56,10 +57,12 @@ const passesQuotedComments = Effect.gen(function* passesQuotedComments() {
     "CHANGELOG.md": "<!-- y8-disable -->\n",
     "src/note.txt": "<!-- y8-disable -->\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("markdown directives", (it) => {
   it.effect("flags every comment that turns a check off", () => flagsEveryDisableComment);
+
   it.effect("passes quoted examples, fixtures and other file types", () => passesQuotedComments);
 });

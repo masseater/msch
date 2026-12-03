@@ -39,6 +39,7 @@ const flagsNestedDocs = Effect.gen(function* flagsNestedDocs() {
     "tools/script/readme.txt": "notes\n",
     "docs/guide/Readme.md": "# guide\n",
   });
+
   expect(findings).toStrictEqual([
     "apps/other/docs/README.md nested-docs",
     "apps/site/AGENTS.md nested-docs",
@@ -62,6 +63,7 @@ const passesRootDocsAndWorkspaceReadmes = Effect.gen(function* passesRootDocsAnd
     "apps/site/public/avatars/claude.svg": "<svg/>",
     "docs/agents.md.example": "example\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -76,6 +78,7 @@ const allowsWorkspaceAgentsMd = Effect.gen(function* allowsWorkspaceAgentsMd() {
     "apps/site/AGENTS.override.md": "# override\n",
     "docs/AGENTS.md": "# docs\n",
   });
+
   expect(findings).toStrictEqual([
     "apps/site/AGENTS.override.md nested-docs",
     "apps/site/CLAUDE.md nested-docs",
@@ -94,6 +97,7 @@ const flagsWorkspacesWithoutAgentsMd = Effect.gen(function* flagsWorkspacesWitho
     "libs/published/package.json": PUBLIC_PACKAGE,
     "libs/published/README.md": "# published\n",
   });
+
   expect(findings).toStrictEqual([
     "apps/other/package.json workspace-agents-md",
     "libs/published/package.json workspace-agents-md",
@@ -106,6 +110,7 @@ const leavesAgentsMdOptionalWithoutTheSetting = Effect.gen(
       "AGENTS.md": "# repo\n",
       "apps/other/package.json": PRIVATE_PACKAGE,
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -115,18 +120,22 @@ layer(fixtureLayer)("nested docs", (it) => {
     "flags AGENTS.md and CLAUDE.md below the root, and README files outside a workspace directory",
     () => flagsNestedDocs,
   );
+
   it.effect(
     "passes the root documents and a README next to a workspace's package.json",
     () => passesRootDocsAndWorkspaceReadmes,
   );
+
   it.effect(
     "passes AGENTS.md directly in a workspace when the root vite.config.ts sets msch.workspaceAgentsMd",
     () => allowsWorkspaceAgentsMd,
   );
+
   it.effect(
     "flags a workspace without its own AGENTS.md when the root vite.config.ts sets msch.workspaceAgentsMd",
     () => flagsWorkspacesWithoutAgentsMd,
   );
+
   it.effect(
     "does not require AGENTS.md in a workspace without the setting",
     () => leavesAgentsMdOptionalWithoutTheSetting,

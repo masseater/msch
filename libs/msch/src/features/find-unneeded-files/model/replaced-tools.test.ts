@@ -39,6 +39,7 @@ const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplace
     ".claude/rules/style.md": "# style\n",
     "skills-lock.json": "{}\n",
   });
+
   expect(findings).toStrictEqual([
     ".claude/rules/style.md:1 replaced-tool",
     ".eslintrc.cjs:1 replaced-tool",
@@ -65,10 +66,12 @@ const passesTheToolsInUse = Effect.gen(function* passesTheToolsInUse() {
     "apps/web/src/shared/lib/turbo.json.ts": "export const turbo = 1;\n",
     "docs/wrangler.md": "wrangler は使わない。\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("settings of replaced tools are not kept", (it) => {
   it.effect("flags the settings of tools the stack replaced", () => flagsSettingsOfReplacedTools);
+
   it.effect("passes the settings of the tools in use", () => passesTheToolsInUse);
 });

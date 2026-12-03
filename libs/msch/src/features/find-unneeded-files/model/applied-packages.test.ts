@@ -43,6 +43,7 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
     "libs/tool/src/main.ts": `import { runVpa } from "${ADOPT}";\nexport const run = runVpa;\n`,
     "libs/msch/package.json": `{ "name": "${MSCH}", "dependencies": { "${ADOPT}": "catalog:" } }`,
   });
+
   expect(findings).toStrictEqual([
     ".vite-hooks/pre-commit:1 applied-package",
     "package.json:5 applied-package",
@@ -56,6 +57,7 @@ const passesWithoutMsch = Effect.gen(function* passesWithoutMsch() {
     "package.json": `{ "name": "fixture", "devDependencies": { "${ADOPT}": "catalog:" } }`,
     "vite.config.ts": `import fsd from "${ADOPT}/fsd";\nexport default fsd;\n`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -64,6 +66,7 @@ layer(fixtureLayer)("applied packages", (it) => {
     "reports direct uses of a package msch applies in a workspace with msch",
     () => flagsDirectUseBesideMsch,
   );
+
   it.effect("leaves a workspace without msch alone", () => passesWithoutMsch);
 });
 

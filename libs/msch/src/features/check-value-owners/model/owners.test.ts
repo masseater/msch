@@ -32,6 +32,7 @@ const reportsSetsThatRestateExtendOrSpellOutAn = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual([
       "src/use.ts:2 owner-value-set",
       "src/use.ts:3 owner-extension",
@@ -54,6 +55,7 @@ const acceptsSetsDerivedFromTheOwner = Effect.gen(function* acceptsSetsDerivedFr
       Arr.join("\n"),
     ),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -79,6 +81,7 @@ const reportsAnnotationsThatCannotRegisterAnOw = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual([
       "src/owners.ts:2 owner-annotation",
       "src/owners.ts:2 duplicate-value-set",
@@ -97,6 +100,7 @@ const reportsTheSameUnregisteredSetDeclaredTwi = Effect.gen(
       "src/a.ts": 'export type Mode = "light" | "dark";\n',
       "src/b.ts": 'export const MODES = ["dark", "light"] as const;\n',
     });
+
     expect(findings).toStrictEqual([
       "src/a.ts:1 duplicate-value-set",
       "src/b.ts:1 duplicate-value-set",
@@ -124,6 +128,7 @@ const acceptsArraysBuiltFromNamedValues = Effect.gen(function* acceptsArraysBuil
       Arr.join("\n"),
     ),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -134,6 +139,7 @@ const ignoresFilesMarkedAsGenerated = Effect.gen(function* ignoresFilesMarkedAsG
     "src/a.ts": 'export type Mode = "light" | "dark";\n',
     "src/b.ts": 'export const MODES = ["dark", "light"] as const;\n',
   });
+
   expect(findings).toStrictEqual([
     "src/a.ts:1 duplicate-value-set",
     "src/b.ts:1 duplicate-value-set",
@@ -156,6 +162,7 @@ const reportsDuplicatesOnlyBetweenPackagesTha = Effect.gen(
       "two/tsconfig.json": PACKAGE_TSCONFIG,
       "two/src/c.ts": 'export type Theme = "dark" | "light";\n',
     });
+
     expect(findings).toStrictEqual([
       "one/src/a.ts:1 duplicate-value-set",
       "shared/src/b.ts:1 duplicate-value-set",
@@ -168,17 +175,23 @@ layer(fixtureLayer)("repository owners", (it) => {
     "reports sets that restate, extend or spell out an owner's values",
     () => reportsSetsThatRestateExtendOrSpellOutAn,
   );
+
   it.effect("accepts sets derived from the owner", () => acceptsSetsDerivedFromTheOwner);
+
   it.effect(
     "reports annotations that cannot register an owner",
     () => reportsAnnotationsThatCannotRegisterAnOw,
   );
+
   it.effect(
     "reports the same unregistered set declared twice",
     () => reportsTheSameUnregisteredSetDeclaredTwi,
   );
+
   it.effect("accepts arrays built from named values", () => acceptsArraysBuiltFromNamedValues);
+
   it.effect("ignores files marked as generated", () => ignoresFilesMarkedAsGenerated);
+
   it.effect(
     "reports duplicates only between packages that can derive from each other",
     () => reportsDuplicatesOnlyBetweenPackagesTha,

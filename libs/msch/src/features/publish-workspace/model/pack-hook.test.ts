@@ -26,6 +26,7 @@ const hooksOf = Effect.fn("hooksOf")(function* hooksOf(source: string) {
 
 const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact() {
   const hooks = yield* hooksOf(LOCKABLE_PLUGIN);
+
   expect(
     hooks.beforePacking({
       name: "x",
@@ -37,6 +38,7 @@ const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact()
 
 const widensExactVersions = Effect.gen(function* widensExactVersions() {
   const hooks = yield* hooksOf(WIDEN_RANGES);
+
   expect(
     hooks.beforePacking({
       name: "x",
@@ -67,6 +69,7 @@ layer(fixtureLayer)("widened ranges", (it) => {
     "widens exact dependencies and peers to caret ranges and leaves the rest",
     () => widensExactVersions,
   );
+
   it.effect(
     "keeps a plugin's dependencies exact and drops its devDependencies",
     () => keepsPluginVersionsExact,

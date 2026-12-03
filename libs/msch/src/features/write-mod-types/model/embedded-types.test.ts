@@ -9,6 +9,7 @@ describe("embeddedTypes", () => {
     Effect.gen(function* finds() {
       const binary = yield* binaryWith(["other file", TYPES, "a later file"]);
       const found = yield* embeddedTypes(binary);
+
       expect(found).toStrictEqual(Option.some(TYPES));
     }),
   );
@@ -17,6 +18,7 @@ describe("embeddedTypes", () => {
     Effect.gen(function* findsNothing() {
       const binary = yield* binaryWith(["other file"]);
       const found = yield* embeddedTypes(binary);
+
       expect(found).toStrictEqual(Option.none());
     }),
   );

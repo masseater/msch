@@ -17,6 +17,7 @@ const flagsIgnoredSources = Effect.gen(function* flagsIgnoredSources() {
     "apps/web/node_modules/pkg/src/debug.log": "",
   });
   const problems = yield* checkIgnoredSources(root);
+
   expect(
     pipe(
       problems,

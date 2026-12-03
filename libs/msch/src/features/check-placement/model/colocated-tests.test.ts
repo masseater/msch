@@ -32,6 +32,7 @@ const flagsDistantTests = Effect.gen(function* flagsDistantTests() {
     "libs/trace/src/spans.ts": "export const spans = 1;\n",
     "libs/trace/src/lib/format.test.ts": 'import { spans } from "trace/spans";\n',
   });
+
   expect(findings).toStrictEqual([
     "apps/site/src/app/__tests__/mount.tsx colocated-test",
     "apps/site/src/app/translate.test.ts colocated-test",
@@ -62,6 +63,7 @@ const passesColocatedTests = Effect.gen(function* passesColocatedTests() {
     "plugins/sdd/skills/spec/scripts/copy.ts": "export const copy = 1;\n",
     "plugins/sdd/skills/spec/scripts/copy.test.ts": 'import { copy } from "./copy.ts";\n',
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -70,6 +72,7 @@ layer(fixtureLayer)("colocated tests", (it) => {
     "flags tests that refer to nothing but other tests in their own directory, and files in separate test directories",
     () => flagsDistantTests,
   );
+
   it.effect(
     "passes tests that import, name or reach through their package's exports a file beside them, vendored files, Rust integration tests and modules in a directory named after specs",
     () => passesColocatedTests,

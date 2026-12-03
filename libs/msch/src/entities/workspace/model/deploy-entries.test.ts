@@ -40,6 +40,7 @@ const readsMainOfAlchemyResources = Effect.gen(function* readsMainOfAlchemyResou
     "infra/account/src/features/guard-edge/model/honeypot.ts": MODULE,
   });
   const found = yield* deployEntries(root);
+
   expect(Arr.sort(found, Str.Order)).toStrictEqual([
     "apps/site/src/app/site.ts",
     "infra/account/src/features/guard-edge/model/honeypot.ts",
@@ -53,11 +54,14 @@ const separatesFrameworkSites = Effect.gen(function* separatesFrameworkSites() {
     "apps/web/src/app/feed.ts": MODULE,
   });
   const deployed = yield* deployEntries(root);
+
   expect(Arr.sort(deployed, Str.Order)).toStrictEqual([
     "apps/web/src/app/feed.ts",
     "apps/web/src/app/server.ts",
   ]);
+
   const bundled = yield* bundledEntries(root);
+
   expect(bundled).toStrictEqual(["apps/web/src/app/feed.ts"]);
 });
 
@@ -66,6 +70,7 @@ layer(fixtureLayer)("deployEntries", (it) => {
     "finds the files that Alchemy resources name in main, wherever they live",
     () => readsMainOfAlchemyResources,
   );
+
   it.effect(
     "keeps the main of a site that its framework builds as a deploy entry, but not as one that Alchemy bundles",
     () => separatesFrameworkSites,

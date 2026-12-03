@@ -13,6 +13,7 @@ const keepsWorkspaces = Effect.gen(function* keepsWorkspaces() {
     "plugins/sample/.claude-plugin/plugin.json": `{ "name": "sample" }`,
   });
   const members = yield* structureMembers(root, [".", "apps/web", "plugins/sample"]);
+
   expect(members).toStrictEqual(["apps/web"]);
 });
 
@@ -23,6 +24,7 @@ const findsPlugins = Effect.gen(function* findsPlugins() {
     "plugins/sample/.claude-plugin/plugin.json": `{ "name": "sample" }`,
   });
   const plugins = yield* pluginWorkspaces(root, [".", "apps/web", "plugins/sample"]);
+
   expect(plugins).toStrictEqual(["plugins/sample"]);
 });
 
@@ -35,11 +37,13 @@ const findsSourcePlugins = Effect.gen(function* findsSourcePlugins() {
     "plugins/npm/.claude-plugin/plugin.json": `{ "name": "npm" }`,
   });
   const plugins = yield* sourcePlugins(root, ["plugins/npm", "plugins/source"]);
+
   expect(plugins).toStrictEqual(["plugins/source"]);
 });
 
 layer(fixtureLayer)("plugin workspaces", (it) => {
   it.effect("lists only the workspaces that are Claude Code plugins", () => findsPlugins);
+
   it.effect(
     "lists only the plugins that Claude Code installs from the repository, because a published plugin installs from npm",
     () => findsSourcePlugins,

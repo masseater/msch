@@ -36,6 +36,7 @@ const flagsLinksToUntrackedTargets = Effect.gen(function* flagsLinksToUntrackedT
     { ".gitignore": ".agents/skills/*\n", ".agents/skills/vite-plus/SKILL.md": "# vite-plus\n" },
     { ".claude/skills": "../.agents/skills", ".codex/skills": "../.missing/skills" },
   );
+
   expect(findings).toStrictEqual([
     ".claude/skills:1 dangling-link",
     ".codex/skills:1 dangling-link",
@@ -51,10 +52,12 @@ const passesLinksToTrackedTargets = Effect.gen(function* passesLinksToTrackedTar
     },
     { ".claude/skills": "../.agents/skills", "CLAUDE.md": "AGENTS.md" },
   );
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("links point at tracked files", (it) => {
   it.effect("flags links whose target holds no tracked file", () => flagsLinksToUntrackedTargets);
+
   it.effect("passes links to tracked files and directories", () => passesLinksToTrackedTargets);
 });

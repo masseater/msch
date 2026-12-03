@@ -33,6 +33,7 @@ const reportsOnlyWorkersThatFailToBundle = Effect.gen(
     });
     const files = yield* RepositoryFiles;
     const problems = yield* checkWorkerBundles(root);
+
     expect(
       pipe(
         problems,
@@ -57,6 +58,7 @@ const leavesFrameworkSitesToTheirBuild = Effect.gen(function* leavesFrameworkSit
     "apps/site/src/app/site.ts": FRAMEWORK_ENTRY,
   });
   const problems = yield* checkWorkerBundles(root);
+
   expect(problems).toStrictEqual([]);
 });
 
@@ -65,6 +67,7 @@ layer(fixtureLayer)("worker bundles", (it) => {
     "reports a Worker entry that does not bundle and passes one that does",
     () => reportsOnlyWorkersThatFailToBundle,
   );
+
   it.effect(
     "does not bundle the entry of a site that its framework builds with its own plugins",
     () => leavesFrameworkSitesToTheirBuild,

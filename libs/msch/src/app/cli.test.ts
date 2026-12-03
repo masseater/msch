@@ -115,24 +115,31 @@ const mschIn = (root: string, args: readonly string[]): ReturnType<typeof binIn>
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
   const run = yield* mschIn(root, []);
+
   expect(run).toStrictEqual({ stdout: "", stderr: "", status: PASSED });
 });
 
 const failsWithOneLinePerProblem = Effect.gen(function* failsWithOneLinePerProblem() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
   const run = yield* mschIn(root, []);
+
   expect(run.status).toBe(FAILED);
   expect(run.stderr).toBe("");
+
   const lines = pipe(Str.trimEnd(run.stdout), Str.split("\n"));
   const flagged = pipe(lines, Arr.map(Str.includes("duplicate-value-set")));
+
   expect(flagged).toStrictEqual([true, true]);
 });
 
 const printsProblemsAsJson = Effect.gen(function* printsProblemsAsJson() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
   const run = yield* mschIn(root, [JSON_FLAG]);
+
   expect(run.status).toBe(PASSED);
+
   const problems = yield* Schema.decodeEffect(ReportedProblems)(run.stdout);
+
   expect(
     pipe(
       problems,
@@ -160,6 +167,7 @@ const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
     MEASURED_ATTRIBUTES,
     Arr.map((name) => Number(load.attributes[name]) > NOTHING_MEASURED),
   );
+
   expect(measured).toStrictEqual([true, true, true]);
 });
 
@@ -171,8 +179,11 @@ layer(nodeServicesLayer)("msch CLI", (it) => {
     () => passesARepositoryWithoutProblems,
     CLI_TIMEOUT,
   );
+
   it.effect("fails with one line per problem", () => failsWithOneLinePerProblem, CLI_TIMEOUT);
+
   it.effect("prints the problems as JSON", () => printsProblemsAsJson, CLI_TIMEOUT);
+
   it.effect(
     "traces the memory of itself and the compiler per project",
     () => tracesMemoryPerProject,

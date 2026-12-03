@@ -37,6 +37,7 @@ const flagsPublishedPackagesOutsideTheScope = Effect.gen(
       "libs/other/package.json": '{ "name": "@other/tool", "publishConfig": {} }\n',
       "libs/kept/package.json": '{ "name": "kept", "private": true, "publishConfig": {} }\n',
     });
+
     expect(findings).toStrictEqual([
       "libs/bare/package.json:3 package-scope",
       "libs/other/package.json:1 package-scope",
@@ -49,6 +50,7 @@ const checksNothingWithoutAScope = Effect.gen(function* checksNothingWithoutASco
     "package.json": '{ "name": "root", "private": true }\n',
     "libs/bare/package.json": '{ "name": "bare", "publishConfig": {} }\n',
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -57,6 +59,7 @@ layer(fixtureLayer)("published packages share one scope", (it) => {
     "flags a published package outside the scope most of them use",
     () => flagsPublishedPackagesOutsideTheScope,
   );
+
   it.effect(
     "checks nothing when no published package has a scope",
     () => checksNothingWithoutAScope,

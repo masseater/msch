@@ -54,6 +54,7 @@ const flagsFrontmatterThatBreaksTheFormat = Effect.gen(
         ["# derived"],
       ),
     });
+
     expect(findings).toStrictEqual([
       "skills/derived/SKILL.md:7 skill-file",
       "skills/renamed/SKILL.md:2 skill-file",
@@ -81,6 +82,7 @@ const flagsLinksToMissingFiles = Effect.gen(function* flagsLinksToMissingFiles()
       "# fsd\n\nSee [`check`](../usecases/check.md#steps) and [`lost`](../usecases/lost.md).\n",
     "skills/linked/usecases/check.md": "# check\n",
   });
+
   expect(findings).toStrictEqual([
     "skills/linked/SKILL.md:9 skill-file",
     "skills/linked/references/fsd.md:3 skill-file",
@@ -109,6 +111,7 @@ const passesWellFormedAndInstalledSkills = Effect.gen(
         ["# Broken"],
       ),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -118,7 +121,9 @@ layer(fixtureLayer)("skill files follow skill-authoring", (it) => {
     "flags a name, heading, license or derived-from that breaks the format",
     () => flagsFrontmatterThatBreaksTheFormat,
   );
+
   it.effect("flags links to files that do not exist", () => flagsLinksToMissingFiles);
+
   it.effect(
     "passes well-formed skills, installed copies and test fixtures",
     () => passesWellFormedAndInstalledSkills,

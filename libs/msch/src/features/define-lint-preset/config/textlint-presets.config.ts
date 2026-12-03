@@ -41,28 +41,28 @@ const presetOf = (specifier: string, loaded: unknown): Preset =>
 type Context = Parameters<Reporter>[typeof CONTEXT];
 
 const reportingJapanese = (context: Context): Context => ({
-  get id() {
+  get id(): Context["id"] {
     return context.id;
   },
-  get Syntax() {
+  get Syntax(): Context["Syntax"] {
     return context.Syntax;
   },
-  get severity() {
+  get severity(): Context["severity"] {
     return context.severity;
   },
-  get RuleError() {
+  get RuleError(): Context["RuleError"] {
     return context.RuleError;
   },
-  get fixer() {
+  get fixer(): Context["fixer"] {
     return context.fixer;
   },
-  get locator() {
+  get locator(): Context["locator"] {
     return context.locator;
   },
   getFilePath: () => context.getFilePath(),
   getSource: (node, beforeCount, afterCount) => context.getSource(node, beforeCount, afterCount),
   getConfigBaseDir: () => context.getConfigBaseDir(),
-  report: (node, error) => {
+  report: (node, error): void => {
     if (JAPANESE.test(context.getSource(node))) {
       context.report(node, error);
     }

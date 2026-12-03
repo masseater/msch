@@ -32,6 +32,7 @@ const flagsPrivateWorkspaceDependencies = Effect.gen(function* flagsPrivateWorks
 `,
   });
   const problems = yield* checkPublishedManifests(root);
+
   expect(
     pipe(
       sortProblems(problems),

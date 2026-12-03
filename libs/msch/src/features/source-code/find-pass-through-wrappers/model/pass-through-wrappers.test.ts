@@ -86,6 +86,7 @@ const reportsFunctionsThatOnlyForwardTheirParameters = Effect.gen(
         Arr.join("\n"),
       ),
     );
+
     expect(findings).toStrictEqual([
       "src/wrappers.ts:2",
       "src/wrappers.ts:3",
@@ -129,6 +130,7 @@ const keepsFunctionsThatChangeTheCall = Effect.gen(function* keepsFunctionsThatC
       Arr.join("\n"),
     ),
   );
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -137,5 +139,6 @@ layer(fixtureLayer)("pass-through-wrapper", (it) => {
     "reports functions that only forward their parameters",
     () => reportsFunctionsThatOnlyForwardTheirParameters,
   );
+
   it.effect("keeps functions that change the call", () => keepsFunctionsThatChangeTheCall);
 });

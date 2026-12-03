@@ -21,6 +21,7 @@ const findsServerEntriesByTheirImport = Effect.gen(function* findsServerEntriesB
     "apps/blog/src/app/pages.test.ts": SERVER_ENTRY,
   });
   const found = yield* siteEntries(root);
+
   expect(Arr.sort(found, Str.Order)).toStrictEqual([
     "apps/blog/src/app/pages.ts",
     "apps/docs/src/app/entry.server.ts",

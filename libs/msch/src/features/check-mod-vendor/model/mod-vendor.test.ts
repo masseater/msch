@@ -42,12 +42,19 @@ const writesTheVendorOnceAndThenPasses = Effect.gen(function* writesTheVendorOnc
   const root = yield* repositoryWithMod;
   const files = yield* RepositoryFiles;
   const first = yield* checkModVendor(root);
+
   expect(rulesOf(first)).toStrictEqual(["mod-vendor"]);
+
   const entry = yield* files.readFile(files.join(root, "plugins/mod/hooks/vendor/effect.js"));
+
   expect(Option.isSome(entry)).toBe(true);
+
   const types = yield* files.readFile(files.join(root, "plugins/mod/hooks/vendor/effect.d.ts"));
+
   expect(types).toStrictEqual(Option.some('export * from "effect";\n'));
+
   const second = yield* checkModVendor(root);
+
   expect(second).toStrictEqual([]);
 });
 
@@ -61,7 +68,9 @@ const removesTheVendorTheModNoLongerImports = Effect.gen(
       "export const register = () => 1;\n",
     );
     const problems = yield* checkModVendor(root);
+
     expect(rulesOf(problems)).toStrictEqual(["mod-vendor"]);
+
     const left = yield* files.walkDirectory(files.join(root, "plugins/mod/hooks/vendor"));
     const remaining = yield* Effect.filter(
       left,
@@ -71,6 +80,7 @@ const removesTheVendorTheModNoLongerImports = Effect.gen(
           .pipe(Effect.map(Option.contains(false))),
       { concurrency: "unbounded" },
     );
+
     expect(remaining).toStrictEqual([]);
   },
 );
@@ -80,6 +90,7 @@ layer(Layer.merge(fixtureLayer, nodeServices))("mod vendor", (it) => {
     "bundles what the mod imports from vendor/effect.js, once",
     () => writesTheVendorOnceAndThenPasses,
   );
+
   it.effect(
     "removes the vendored files once no source imports them",
     () => removesTheVendorTheModNoLongerImports,

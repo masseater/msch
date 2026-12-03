@@ -34,6 +34,7 @@ const flagsScriptsThatAreNotLifecycleScripts = Effect.gen(
       "apps/site/package.json":
         '{\n  "scripts": {\n    "postinstall": "node setup.ts",\n    "prepublishOnly": "vp run build"\n  }\n}\n',
     });
+
     expect(findings).toStrictEqual([
       "package.json:4 package-script",
       "package.json:5 package-script",
@@ -60,6 +61,7 @@ const flagsPackageManagersInEveryCommandSurface = Effect.gen(
       ".mcp.json":
         '{\n  "mcpServers": {\n    "docs": { "command": "npx", "args": ["-y", "docs-mcp"] },\n    "fallow": { "command": "vp", "args": ["exec", "fallow-mcp"] }\n  }\n}\n',
     });
+
     expect(findings).toStrictEqual([
       ".github/actions/setup/action.yml:4 package-manager-command",
       ".github/workflows/verify.yml:4 package-manager-command",
@@ -84,6 +86,7 @@ const passesCommandsThatOnlyNameAPackageManager = Effect.gen(
       "apps/server/Dockerfile": "FROM node:26\nRUN npm install --omit=dev\n",
       "docs/setup.md": "pnpm install で依存を入れる。\n",
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -98,6 +101,7 @@ const flagsPackageManagersInAgentDocCode = Effect.gen(
       "apps/site/CLAUDE.md": "@AGENTS.md\n",
       "README.md": "# site\n\n`npx site-cli login` で始める。\n",
     });
+
     expect(findings).toStrictEqual([
       "AGENTS.md:6 package-manager-command",
       "apps/site/AGENTS.md:3 package-manager-command",
@@ -115,6 +119,7 @@ const flagsInlineNodeCode = Effect.gen(function* flagsInlineNodeCode() {
       "jobs:\n  verify:\n    steps:\n      - run: node -e 'console.log(1)'\n      - run: node bin/check.ts\n",
     "docs/setup.md": "`node -e 'x'` を書かない。\n",
   });
+
   expect(findings).toStrictEqual([
     ".github/workflows/verify.yml:4 inline-script",
     "libs/a/package.json:3 inline-script",
@@ -130,6 +135,7 @@ const flagsSkippedGatesAndFilterTasks = Effect.gen(function* flagsSkippedGatesAn
     ".github/workflows/merge.yml":
       "jobs:\n  merge:\n    steps:\n      - run: git commit --no-verify -m release\n      - run: vp run --filter web deploy\n",
   });
+
   expect(findings).toStrictEqual([
     ".github/workflows/merge.yml:4 skipped-gate",
     "vite.config.ts:4 skipped-gate",
@@ -144,6 +150,7 @@ const flagsTheVitePlusBlockInAgentDocs = Effect.gen(function* flagsTheVitePlusBl
     "apps/site/AGENTS.md": "# site\n",
     "docs/vite-plus.md": `${BLOCK_START}\n`,
   });
+
   expect(findings).toStrictEqual(["AGENTS.md:3 vite-plus-block"]);
 });
 
@@ -152,22 +159,28 @@ layer(fixtureLayer)("commands run through Vite+", (it) => {
     "flags package.json scripts that are not lifecycle scripts",
     () => flagsScriptsThatAreNotLifecycleScripts,
   );
+
   it.effect("flags node code written inside a command", () => flagsInlineNodeCode);
+
   it.effect(
     "flags package managers in scripts, tasks, steps, hooks and MCP commands",
     () => flagsPackageManagersInEveryCommandSurface,
   );
+
   it.effect(
     "passes quoted text, Dockerfiles and prose that only name a package manager",
     () => passesCommandsThatOnlyNameAPackageManager,
   );
+
   it.effect(
     "flags package managers in code in agent docs, but not names or READMEs",
     () => flagsPackageManagersInAgentDocCode,
   );
+
   it.effect(
     "flags flags that skip a gate and tasks that wrap --filter",
     () => flagsSkippedGatesAndFilterTasks,
   );
+
   it.effect("flags the Vite+ block in agent docs", () => flagsTheVitePlusBlockInAgentDocs);
 });

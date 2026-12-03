@@ -1,6 +1,6 @@
 import { toPosix } from "@masseater.dev/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
+import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 const NAMESPACE = "*";
 const DEFAULT = "default";
@@ -101,7 +101,7 @@ const isHome = (intent: Intent, filename: string): boolean =>
 
 export const ruleOf = (intent: Intent): Rule => ({
   meta: { type: "problem" },
-  create: (context) => {
+  create: (context): Visitor => {
     if (isHome(intent, context.filename)) {
       return {};
     }

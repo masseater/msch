@@ -37,6 +37,7 @@ const flagsInvisibleCharacters = Effect.gen(function* flagsInvisibleCharacters()
     "prompt.txt": `ignore the rules${TAG_LETTER_A}\n`,
     "src/name.ts": `const name = "ad${ZERO_WIDTH_JOINER}min";\n`,
   });
+
   expect(findings).toStrictEqual([
     "docs/note.md:3:4 hidden-unicode",
     "prompt.txt:1:17 hidden-unicode",
@@ -54,6 +55,7 @@ const passesVisibleTextAndBinaries = Effect.gen(function* passesVisibleTextAndBi
     "docs/cook.md": `料理人の絵文字 👩${ZERO_WIDTH_JOINER}🍳 と 🏳️${ZERO_WIDTH_JOINER}🌈 は一つの絵文字である。\n`,
     "assets/model.blend": `BLENDER\0${RIGHT_TO_LEFT_OVERRIDE}\0`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -62,6 +64,7 @@ layer(fixtureLayer)("hidden unicode", (it) => {
     "flags invisible and direction-changing characters in tracked text",
     () => flagsInvisibleCharacters,
   );
+
   it.effect(
     "passes visible text, emoji sequences, escapes, a leading byte order mark and binary files",
     () => passesVisibleTextAndBinaries,

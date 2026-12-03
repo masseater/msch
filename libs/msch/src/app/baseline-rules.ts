@@ -58,31 +58,31 @@ const isDetected = (detected: readonly string[], position: Option.Option<Positio
 const reportingUndetected = (context: Context): Context => {
   const detected = detectedIn(context.sourceCode.text);
   return {
-    get id() {
+    get id(): Context["id"] {
       return context.id;
     },
     get options(): unknown[] {
       return Arr.fromIterable<unknown>(context.options);
     },
-    get settings() {
+    get settings(): Context["settings"] {
       return context.settings;
     },
-    get languageOptions() {
+    get languageOptions(): Context["languageOptions"] {
       return context.languageOptions;
     },
-    get sourceCode() {
+    get sourceCode(): Context["sourceCode"] {
       return context.sourceCode;
     },
-    get cwd() {
+    get cwd(): Context["cwd"] {
       return context.cwd;
     },
-    get filename() {
+    get filename(): Context["filename"] {
       return context.filename;
     },
-    get physicalFilename() {
+    get physicalFilename(): Context["physicalFilename"] {
       return context.physicalFilename;
     },
-    report: (descriptor) => {
+    report: (descriptor): void => {
       if (!isDetected(detected, positionOf(context, descriptor))) {
         context.report(descriptor);
       }

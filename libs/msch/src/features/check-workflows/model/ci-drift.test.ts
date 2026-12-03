@@ -24,6 +24,7 @@ const flagsAJobThatRunsVpWithoutTheSharedSetup = Effect.gen(
     const repositoryFiles = yield* RepositoryFiles;
     const root = yield* gitRepositoryWith({ ".github/workflows/verify.yml": HAND_WRITTEN });
     const problems = yield* checkCiDrift(root);
+
     expect(
       pipe(
         sortProblems(problems),
@@ -56,6 +57,7 @@ const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
       ".github/workflows/update-branches.yml": STALE_QUEUE,
     });
     const problems = yield* checkCiDrift(root);
+
     expect(
       pipe(
         sortProblems(problems),
@@ -77,6 +79,7 @@ const ignoresARepositoryWhereNoJobRunsVp = Effect.gen(
       ]),
     });
     const problems = yield* checkCiDrift(root);
+
     expect(problems).toStrictEqual([]);
   },
 );
@@ -86,9 +89,11 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("ci drift", (it) => {
     "flags a job that runs vp without the shared setup",
     () => flagsAJobThatRunsVpWithoutTheSharedSetup,
   );
+
   it.effect(
     "flags a queue workflow that drifted from the template",
     () => flagsAQueueWorkflowThatDriftedFromTheTemplate,
   );
+
   it.effect("ignores a repository where no job runs vp", () => ignoresARepositoryWhereNoJobRunsVp);
 });

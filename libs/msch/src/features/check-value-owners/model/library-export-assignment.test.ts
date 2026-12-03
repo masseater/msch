@@ -27,6 +27,7 @@ const readsLibrariesThatExportAFunctionDeclaration = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual(["src/a.ts:2 library-value-set"]);
   },
 );

@@ -31,6 +31,7 @@ const flagsTypesExemptedByName = Effect.gen(function* flagsTypesExemptedByName()
     "apps/web/lint.config.ts": `export const allow = [\n  { ${FROM}: "file", name: ["Table"], path: "src/table.ts" },\n];\n`,
     ".oxlintrc.json": `{ "rules": { "typescript/only-throw-error": ["error", { "allow": [{ "${FROM}": "package", "name": "Failure", "package": "effect" }] }] } }\n`,
   });
+
   expect(findings).toStrictEqual([
     ".oxlintrc.json:1 named-type-exemption",
     "apps/web/lint.config.ts:2 named-type-exemption",
@@ -45,6 +46,7 @@ const allowsOtherUsesOfTheWord = Effect.gen(function* allowsOtherUsesOfTheWord()
     "src/move.ts": `export const move = { ${FROM}: "inbox", to: "archive" };\n`,
     "docs/lint.md": `Do not write { ${FROM}: "package" } in a rule option.\n`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -53,6 +55,7 @@ layer(fixtureLayer)("checkTypeExemptions", (it) => {
     "flags a type exempted from a lint rule by name in any config format",
     () => flagsTypesExemptedByName,
   );
+
   it.effect(
     "allows imports, Array.from and other objects with the key",
     () => allowsOtherUsesOfTheWord,

@@ -45,22 +45,27 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) 
 
 const allowsStylesheets = Effect.gen(function* allowsStylesheets() {
   const findings = yield* findingsIn('import "./theme.css";\n');
+
   expect(findings).toStrictEqual([]);
 });
 
 const allowsMetadataPolyfill = Effect.gen(function* allowsMetadataPolyfill() {
   const findings = yield* findingsIn('import "reflect-metadata";\n');
+
   expect(findings).toStrictEqual([]);
 });
 
 const flagsScriptSideEffects = Effect.gen(function* flagsScriptSideEffects() {
   const findings = yield* findingsIn('import "./polyfill.ts";\n');
+
   expect(findings).toStrictEqual([expect.stringContaining("no-unassigned-import")]);
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("lint preset imports", (it) => {
   it.effect("lets a module import a stylesheet for its side effect", () => allowsStylesheets);
+
   it.effect("lets a module load the reflect-metadata polyfill", () => allowsMetadataPolyfill);
+
   it.effect(
     "still reports a script imported only for its side effects",
     () => flagsScriptSideEffects,

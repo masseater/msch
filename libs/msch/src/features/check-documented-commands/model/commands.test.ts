@@ -40,6 +40,7 @@ const passesTasksThatExist = Effect.gen(function* passesTasksThatExist() {
     "libs/tool/AGENTS.md":
       "Build with `vp run native`.\nOr `vp run --filter @example/tool native` and `vp run -r verify`.\nRun `vp run <name>` for anything else.\n",
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -49,6 +50,7 @@ const flagsTasksThatDoNotExist = Effect.gen(function* flagsTasksThatDoNotExist()
     "libs/tool/AGENTS.md": "Run\n`vp run --filter @example/tool codegen`.\n",
     "libs/tool/SKILL.md": "Run `vp run codegen`.\n",
   });
+
   expect(found).toStrictEqual([
     expect.stringMatching(/^AGENTS\.md:1 `vp run native` runs task native, but the package/u),
     expect.stringMatching(/^libs\/tool\/AGENTS\.md:2 .*package @example\/tool has no such task/u),
@@ -57,5 +59,6 @@ const flagsTasksThatDoNotExist = Effect.gen(function* flagsTasksThatDoNotExist()
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("commands in AGENTS.md", (it) => {
   it.effect("passes commands that run existing tasks", () => passesTasksThatExist);
+
   it.effect("flags commands that run missing tasks", () => flagsTasksThatDoNotExist);
 });

@@ -27,6 +27,7 @@ const flagsStrayRootDocs = Effect.gen(function* flagsStrayRootDocs() {
     "package.json": '{ "name": "repo" }',
   });
   const problems = yield* checkRootDocs(root);
+
   expect(
     pipe(
       sortProblems(problems),

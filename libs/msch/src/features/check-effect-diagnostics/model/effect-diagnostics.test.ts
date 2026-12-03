@@ -30,6 +30,7 @@ const flagsPluginsThatStillReport = Effect.gen(function* flagsPluginsThatStillRe
     "apps/web/tsconfig.base.json":
       '{\n  "compilerOptions": {\n    "plugins": [{ "name": "@effect/language-service", "diagnostics": true }]\n  }\n}\n',
   });
+
   expect(findings).toStrictEqual([
     "apps/web/tsconfig.base.json:3 effect-diagnostics-once",
     "tsconfig.json:4 effect-diagnostics-once",
@@ -45,6 +46,7 @@ const passesPluginsThatLeaveDiagnosticsToLint = Effect.gen(
       "libs/other/tsconfig.json":
         '{\n  "compilerOptions": { "plugins": [{ "name": "other-plugin" }] }\n}\n',
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -54,6 +56,7 @@ layer(fixtureLayer)("Effect diagnostics are reported once", (it) => {
     "flags Effect language service plugins that still report diagnostics in the type check",
     () => flagsPluginsThatStillReport,
   );
+
   it.effect(
     "passes plugins with diagnostics turned off, configs without the plugin and other plugins",
     () => passesPluginsThatLeaveDiagnosticsToLint,

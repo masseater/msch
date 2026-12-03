@@ -24,6 +24,7 @@ const flagsPruneSettingsThatAreOff = Effect.gen(function* flagsPruneSettingsThat
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);
   const problems = yield* checkCatalogEntries(root);
+
   expect(
     pipe(
       sortProblems(problems),
@@ -43,6 +44,7 @@ const acceptsPruneSettingsThatAreOn = Effect.gen(function* acceptsPruneSettingsT
     "pnpm-workspace.yaml": lines(["catalogPrune: true", "minimumReleaseAgeExcludePrune: true"]),
   });
   const problems = yield* checkCatalogEntries(root);
+
   expect(problems).toStrictEqual([]);
 });
 
@@ -92,6 +94,7 @@ const flagsDependenciesWrittenOutsideTheCatalog = Effect.gen(
       ...PLUGINS,
     });
     const problems = yield* checkCatalogEntries(root);
+
     expect(
       pipe(
         sortProblems(problems),
@@ -111,7 +114,9 @@ const flagsDependenciesWrittenOutsideTheCatalog = Effect.gen(
 
 layer(fixtureLayer)("catalog entries", (it) => {
   it.effect("flags prune settings that are off", () => flagsPruneSettingsThatAreOff);
+
   it.effect("accepts prune settings that are on", () => acceptsPruneSettingsThatAreOn);
+
   it.effect(
     "flags dependencies whose version is written in package.json instead of the catalog",
     () => flagsDependenciesWrittenOutsideTheCatalog,

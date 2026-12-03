@@ -47,6 +47,7 @@ const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
   const problems = yield* checkDowngrades(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
   );
+
   expect(
     pipe(
       sortProblems(problems),
@@ -77,6 +78,7 @@ const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
     ]),
   });
   const problems = yield* checkRenovateSettings(root);
+
   expect(
     pipe(
       sortProblems(problems),
@@ -97,11 +99,14 @@ const acceptsPreset = Effect.gen(function* acceptsPreset() {
     "renovate.json": lines(["{", `  "extends": ["${RENOVATE_PRESET}"]`, "}"]),
   });
   const problems = yield* checkRenovateSettings(root);
+
   expect(problems).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("version downgrade", (it) => {
   it.effect("flags versions lower than the base commit's", () => flagsDowngrades);
+
   it.effect("flags Renovate caps and turned-off platform automerge", () => flagsRenovateSettings);
+
   it.effect("accepts a Renovate config that extends the msch preset", () => acceptsPreset);
 });

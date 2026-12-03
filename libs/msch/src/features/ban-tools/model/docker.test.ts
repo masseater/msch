@@ -38,6 +38,7 @@ const flagsDockerFiles = Effect.gen(function* flagsDockerFiles() {
     "apps/player/.containerignore": "node_modules\n",
     "compose.yaml": "services: {}\n",
   });
+
   expect(findings).toStrictEqual([
     `apps/server/.${CLI}ignore:1 docker-file`,
     `apps/server/${BUILD_FILE}:1 docker-file`,
@@ -64,6 +65,7 @@ const flagsDockerCommands = Effect.gen(function* flagsDockerCommands() {
     "src/main.rs": `let mut command = Command::new("${CLI}");\n`,
     "src/run.ts": `execSync("${CLI} run --rm app");\nawait $\`${CLI} build .\`;\n`,
   });
+
   expect(findings).toStrictEqual([
     ".github/workflows/deploy.yml:4 docker-command",
     ".github/workflows/deploy.yml:5 docker-command",
@@ -88,15 +90,18 @@ const passesPodmanAndNames = Effect.gen(function* passesPodmanAndNames() {
     "src/cases.ts": `export const CASES = ["${CLI} run --rm app", "uses: ${CLI}://alpine"];\n`,
     "src/spawn.ts": `execSync("${CLI}.io/probe");\n`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
+
   it.effect(
     "flags Docker commands and actions in workflows, tasks and spawned processes",
     () => flagsDockerCommands,
   );
+
   it.effect(
     "passes podman and source code that only names or quotes Docker",
     () => passesPodmanAndNames,

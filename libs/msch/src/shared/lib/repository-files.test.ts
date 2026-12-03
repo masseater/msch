@@ -16,6 +16,7 @@ const skipsUntrackedDependencies = Effect.gen(function* skipsUntrackedDependenci
   );
   yield* fixtures.writeFile(files.join(root, "src/main.ts"), "export {};\n");
   const listed = yield* files.listedFiles(root);
+
   expect(Arr.sort(listed, Order.String)).toStrictEqual(["package.json", "src/main.ts"]);
 });
 
@@ -25,6 +26,7 @@ const listsOnlyTheIndex = Effect.gen(function* listsOnlyTheIndex() {
   const root = yield* gitRepositoryWith({ ".gitignore": "out/\n", "apps/site/.gitignore": "" });
   yield* fixtures.writeFile(files.join(root, "apps/draft/.gitignore"), "tmp/\n");
   const tracked = yield* files.trackedFiles(root, [":(glob)**/.gitignore"]);
+
   expect(Arr.sort(tracked, Order.String)).toStrictEqual([".gitignore", "apps/site/.gitignore"]);
 });
 

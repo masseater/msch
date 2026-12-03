@@ -45,15 +45,18 @@ const GUARDED = `export const adapter = () => {
 
 const flagsUnguarded = Effect.gen(function* flagsUnguarded() {
   const findings = yield* findingsIn(UNGUARDED);
+
   expect(findings).toStrictEqual([expect.stringContaining("use-baseline")]);
 });
 
 const allowsGuarded = Effect.gen(function* allowsGuarded() {
   const findings = yield* findingsIn(GUARDED);
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("baseline rules", (it) => {
   it.effect("reports a Web API that is not widely available", () => flagsUnguarded);
+
   it.effect("skips a Web API that the module checks for first", () => allowsGuarded);
 });

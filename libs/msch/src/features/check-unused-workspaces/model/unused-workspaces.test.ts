@@ -77,6 +77,7 @@ const reportsLibrariesNothingDependsOn = Effect.gen(function* reportsLibrariesNo
     problems,
     Arr.map(({ file, rule }) => `${rule} ${files.relative(root, file)}`),
   );
+
   expect(Arr.sort(reported, Str.Order)).toStrictEqual([
     "unused-workspace libs/self/package.json",
     "unused-workspace libs/unused/package.json",

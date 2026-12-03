@@ -29,6 +29,7 @@ const flagsAHandKeptList = Effect.gen(function* flagsAHandKeptList() {
     "docs/ok.md": "Run `alpha-check` and `beta-check`.\n",
   });
   const problems = yield* checkSkillEnumerations(root);
+
   expect(
     pipe(
       problems,

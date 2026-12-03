@@ -54,6 +54,7 @@ const writesTheMarketplaceFromWorkspaces = Effect.gen(
     const first = yield* checkPluginMarketplace(root);
     const written = yield* files.readFile(files.join(root, ".claude-plugin/marketplace.json"));
     const second = yield* checkPluginMarketplace(root);
+
     expect(
       pipe(
         first,
@@ -72,6 +73,7 @@ const asksForTheOwner = Effect.gen(function* asksForTheOwner() {
     "package.json": '{ "name": "example.dev", "private": true }\n',
   });
   const problems = yield* checkPluginMarketplace(root);
+
   expect(
     pipe(
       problems,
@@ -82,5 +84,6 @@ const asksForTheOwner = Effect.gen(function* asksForTheOwner() {
 
 layer(fixtureLayer)("the plugin marketplace follows the workspaces", (it) => {
   it.effect("writes the marketplace from the workspaces", () => writesTheMarketplaceFromWorkspaces);
+
   it.effect("asks for the root author", () => asksForTheOwner);
 });

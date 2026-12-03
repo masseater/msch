@@ -64,11 +64,13 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(className: strin
 
 const countsDesignSystemTokens = Effect.gen(function* countsDesignSystemTokens() {
   const findings = yield* findingsIn("text-muted-foreground");
+
   expect(findings).toStrictEqual([]);
 });
 
 const stillRejectsPalette = Effect.gen(function* stillRejectsPalette() {
   const findings = yield* findingsIn("text-red-500");
+
   expect(findings).toStrictEqual([expect.stringContaining("no-raw-colors")]);
 });
 
@@ -77,5 +79,6 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("lint preset shadcn theme", 
     "counts the colors of a design system stylesheet that the app imports from a package",
     () => countsDesignSystemTokens,
   );
+
   it.effect("still rejects the Tailwind palette", () => stillRejectsPalette);
 });

@@ -28,6 +28,7 @@ const flagsAWorkspaceWithoutTheGuard = Effect.gen(function* flagsAWorkspaceWitho
     "package.json": '{ "private": true }\n',
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
   });
+
   expect(findings).toStrictEqual(["pnpm-workspace.yaml:1 package-registry"]);
 });
 
@@ -37,6 +38,7 @@ const flagsAnotherRegistry = Effect.gen(function* flagsAnotherRegistry() {
     "pnpm-workspace.yaml": "packages:\n  - libs/*\nregistry: https://registry.npmjs.org/\n",
     "libs/a/.npmrc": "@scope:registry=https://example.com/\nregistry=https://registry.npmjs.org/\n",
   });
+
   expect(findings).toStrictEqual([
     "libs/a/.npmrc:2 package-registry",
     "pnpm-workspace.yaml:3 package-registry",
@@ -49,19 +51,24 @@ const passesTheGuard = Effect.gen(function* passesTheGuard() {
     "pnpm-workspace.yaml": "packages:\n  - libs/*\nregistry: https://npm.flatt.tech\n",
     ".npmrc": "registry=https://npm.flatt.tech/\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
 const skipsRepositoriesWithoutAWorkspace = Effect.gen(
   function* skipsRepositoriesWithoutAWorkspace() {
     const findings = yield* findingsFor({ "README.md": "# none\n" });
+
     expect(findings).toStrictEqual([]);
   },
 );
 
 layer(fixtureLayer)("installs go through Takumi Guard", (it) => {
   it.effect("flags a workspace without the guard", () => flagsAWorkspaceWithoutTheGuard);
+
   it.effect("flags another registry", () => flagsAnotherRegistry);
+
   it.effect("passes the guard", () => passesTheGuard);
+
   it.effect("skips repositories without a workspace", () => skipsRepositoriesWithoutAWorkspace);
 });

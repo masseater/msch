@@ -38,31 +38,37 @@ const signals = (file: string, text: string): readonly unknown[] =>
 describe("enumerationSignals in prose", () => {
   it("flags a line that names many skills", () => {
     const text = "run `alpha-check`、`beta-check`、`gamma-check` and `delta-check` in this order";
+
     expect(signals("SKILL.md", text)).not.toStrictEqual([]);
   });
 
   it("passes a line that names a few skills", () => {
     const text = "`alpha-check` follows `beta-check` and `gamma-check`";
+
     expect(signals("SKILL.md", text)).toStrictEqual([]);
   });
 
   it("flags a table with a row for every skill", () => {
     const text = pipe(["| a | b |", ...rowsFor()], Arr.join(NEWLINE));
+
     expect(signals("README.md", text)).not.toStrictEqual([]);
   });
 
   it("flags a list with an item for every skill", () => {
     const text = Arr.join(itemsFor(FIVE), NEWLINE);
+
     expect(signals("README.md", text)).not.toStrictEqual([]);
   });
 
   it("passes a short list of skills", () => {
     const text = Arr.join(itemsFor(TWO), NEWLINE);
+
     expect(signals("README.md", text)).toStrictEqual([]);
   });
 
   it("ignores a generated block, which the README check keeps in step with the skills", () => {
     const text = pipe([SKILLS_START, ...rowsFor(), SKILLS_END], Arr.join(NEWLINE));
+
     expect(signals("README.md", text)).toStrictEqual([]);
   });
 
@@ -71,6 +77,7 @@ describe("enumerationSignals in prose", () => {
       ["```", "alpha-check beta-check gamma-check delta-check", "```"],
       Arr.join(NEWLINE),
     );
+
     expect(signals("SKILL.md", text)).toStrictEqual([]);
   });
 });
@@ -80,7 +87,9 @@ describe("enumerationSignals for flags", () => {
 
   it("flags a flag given a different value each time, in prose and in a code block", () => {
     expect(signals("usecase.md", `\`${command}\``)).not.toStrictEqual([]);
+
     const fenced = pipe(["```sh", command, "```"], Arr.join(NEWLINE));
+
     expect(signals("usecase.md", fenced)).not.toStrictEqual([]);
   });
 
@@ -95,6 +104,7 @@ describe("enumerationSignals in code", () => {
     const strings = 'const roots = ["alpha-check", "beta-check", "gamma-check", "delta-check"];';
     const paths =
       'const roots = [join(dir, "alpha-check"), join(dir, "beta-check"), join(dir, "gamma-check"), join(dir, "delta-check")];';
+
     expect(signals("list.test.ts", strings)).not.toStrictEqual([]);
     expect(signals("list.test.ts", paths)).not.toStrictEqual([]);
   });
@@ -103,8 +113,10 @@ describe("enumerationSignals in code", () => {
     expect(signals("few.test.ts", 'const roots = ["alpha-check", "beta-check"];')).toStrictEqual(
       [],
     );
+
     const table =
       "const rules = [{ skill: 'alpha-check' }, { skill: 'beta-check' }, { skill: 'gamma-check' }, { skill: 'delta-check' }];";
+
     expect(signals("table.ts", table)).toStrictEqual([]);
   });
 });

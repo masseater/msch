@@ -36,6 +36,7 @@ const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPubl
     "libs/internal/package.json": '{ "name": "internal", "private": true }',
     "libs/internal/README.md": "# internal\n\n内部用\n",
   });
+
   expect(findings).toStrictEqual(["libs/kit/README.md:3:11"]);
 });
 
@@ -44,6 +45,7 @@ const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage
     "package.json": '{ "name": "single" }',
     "README.md": "# single\n\n日本語\n",
   });
+
   expect(findings).toStrictEqual(["README.md:3:1"]);
 });
 
@@ -55,6 +57,7 @@ const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
     "libs/bare/package.json": '{ "name": "bare" }',
     "libs/internal/package.json": '{ "name": "internal", "private": true }',
   });
+
   expect(findings).toStrictEqual(["libs/bare/README.md:1:1"]);
 });
 
@@ -63,9 +66,11 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("checkPublishedReadme", (
     "flags Japanese in the README of a published workspace",
     () => flagsJapaneseInPublishedReadmes,
   );
+
   it.effect(
     "flags Japanese in the README of a published root package",
     () => flagsPublishedRootPackage,
   );
+
   it.effect("flags a published workspace without a README", () => flagsMissingReadme);
 });

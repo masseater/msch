@@ -33,6 +33,7 @@ const flagsDependenciesThatNeedANewerPeer = Effect.gen(
       "libs/cli/node_modules/plain/package.json": '{ "name": "plain", "version": "1.0.0" }\n',
     });
     const problems = yield* checkPublishedManifests(root);
+
     expect(
       pipe(
         sortProblems(problems),
@@ -63,6 +64,7 @@ const passesDependenciesWhosePeersMatch = Effect.gen(function* passesDependencie
       '{ "name": "@r_masseater/utils", "version": "0.1.9", "peerDependencies": { "effect": "^4.1.0" } }\n',
   });
   const problems = yield* checkPublishedManifests(root);
+
   expect(
     pipe(
       problems,
@@ -88,6 +90,7 @@ const flagsPeersOfPeersThatNeedANewerPeer = Effect.gen(
         '{ "name": "@effect/platform-node", "version": "4.1.7", "peerDependencies": { "effect": "^4.1.7" } }\n',
     });
     const problems = yield* checkPublishedManifests(root);
+
     expect(
       pipe(
         sortProblems(problems),
@@ -108,10 +111,12 @@ layer(fixtureLayer)("dependencies accept the peers this package accepts", (it) =
     "flags a dependency that needs a newer version of a shared peer",
     () => flagsDependenciesThatNeedANewerPeer,
   );
+
   it.effect(
     "flags a peer of a listed package that needs a newer version of a shared peer",
     () => flagsPeersOfPeersThatNeedANewerPeer,
   );
+
   it.effect(
     "passes dependencies whose peers accept the same floor",
     () => passesDependenciesWhosePeersMatch,

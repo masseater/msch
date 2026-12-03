@@ -30,6 +30,7 @@ const flagsMirroredLists = Effect.gen(function* flagsMirroredLists() {
     "libs/beta/AGENTS.md": lines(["Pairs with gammaray and libs/alphabet."]),
   });
   const problems = yield* checkDocsMirror(root);
+
   expect(
     pipe(
       sortProblems(problems),

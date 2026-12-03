@@ -32,11 +32,13 @@ const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems
   const judges = yield* judgesOf;
   const problems = yield* judgedWith({ root, cache, judges });
   const lines = yield* describeProblems({ root, problems });
+
   expect(lines).toStrictEqual([
     "AGENTS.md:3 agents-no-task-record Do not record finished work. It records work. Quoted: Done: moved the parser.",
     "skills/a/SKILL.md:1 judge-unknown Could not decide skill-restates-skill. no answer",
     "skills/b/SKILL.md:1 judge-unknown Could not decide skill-restates-skill. no answer",
   ]);
+
   const reads = yield* judges.read;
   expectBothReads(reads);
 });
@@ -49,6 +51,7 @@ const skipsWhatIsCached = Effect.gen(function* skipsWhatIsCached() {
   yield* judgedWith({ root, cache, judges });
   const decisions = yield* judges.decided;
   const reads = yield* judges.read;
+
   expect(decisions).toStrictEqual(["AGENTS.md"]);
   expect(reads).toHaveLength(AGENT_PAIRS + AGENT_PAIRS);
 });
@@ -64,6 +67,7 @@ const asksAgainWhenTheTextChanges = Effect.gen(function* asksAgainWhenTheTextCha
   });
   yield* judgedWith({ root: changed, cache, judges });
   const decisions = yield* judges.decided;
+
   expect(decisions).toStrictEqual(["AGENTS.md", "AGENTS.md"]);
 });
 
@@ -87,7 +91,10 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("judgeRepository", (it) => {
     "reports verdicts as problems and hands context files to the agent",
     () => reportsVerdictsAsProblems,
   );
+
   it.effect("does not judge again what a verdict is cached for", () => skipsWhatIsCached);
+
   it.effect("judges again when the target text changes", () => asksAgainWhenTheTextChanges);
+
   it.effect("judges again when a context file changes", () => asksAgainWhenAContextFileChanges);
 });

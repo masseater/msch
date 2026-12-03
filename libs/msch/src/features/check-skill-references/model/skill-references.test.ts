@@ -58,6 +58,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
 
 const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
   const found = yield* findingsFor({});
+
   expect(found).toStrictEqual([]);
 });
 
@@ -65,6 +66,7 @@ const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAno
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md": "Then run beta-check.\n",
   });
+
   expect(found).toStrictEqual(["plugins/sample/skills/alpha-check/usecases/run.md"]);
 });
 
@@ -72,6 +74,7 @@ const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMi
   const found = yield* findingsFor({
     "plugins/sample/skills/house-style/SKILL.md": hub("house-style", ["Load `gone-check`."]),
   });
+
   expect(found).toStrictEqual(["plugins/sample/skills/house-style/SKILL.md"]);
 });
 
@@ -80,6 +83,7 @@ const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
     "plugins/sample/skills/do-open/SKILL.md": skill("do-open", ["開く。"]),
     "plugins/sample/skills/quiet/SKILL.md": owner("quiet", ["開く（`sample:alpha-check`）。"]),
   });
+
   expect(found).toStrictEqual([
     "plugins/sample/skills/do-open/SKILL.md",
     "plugins/sample/skills/quiet/SKILL.md",
@@ -99,6 +103,7 @@ const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThat
       "入口を呼ぶ（`sample:do-check`）。",
     ]),
   });
+
   expect(found).toStrictEqual([
     "plugins/sample/skills/do-chain/SKILL.md",
     "plugins/sample/skills/do-list/SKILL.md",
@@ -108,11 +113,15 @@ const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThat
 
 layer(fixtureLayer)("skills name each other only through the hub", (it) => {
   it.effect("passes the base layout", () => passesTheBaseLayout);
+
   it.effect("flags a skill that names another skill", () => flagsASkillThatNamesAnother);
+
   it.effect("flags a hub that names a missing skill", () => flagsTheHubNamingAMissingSkill);
+
   it.effect(
     "flags a mismatch between the do- prefix and owner-only",
     () => flagsOwnerEntryMismatch,
   );
+
   it.effect("flags an owner entry that is a procedure", () => flagsOwnerEntryThatIsAProcedure);
 });

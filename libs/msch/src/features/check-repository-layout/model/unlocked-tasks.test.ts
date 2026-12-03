@@ -42,6 +42,7 @@ const reportsHandWrittenInputs = Effect.gen(function* reportsHandWrittenInputs()
       `test: { command: "vp test run", cache: { input: [{ auto: true }, "!dist/**"] } }`,
     ),
   });
+
   expect(found).toStrictEqual([
     "unlocked-task libs/chain/vite.config.ts:2:34",
     "unlocked-task libs/literal/vite.config.ts:2:34",
@@ -58,6 +59,7 @@ const acceptsLockedUncachedAndOtherTasks = Effect.gen(
       ...workspace("other", `native: "node bin/build-native.ts", verify: { command: [] }`),
       ...workspace("spread", `...tasks`),
     });
+
     expect(found).toStrictEqual([]);
   },
 );
@@ -67,6 +69,7 @@ layer(fixtureLayer)("unlocked tasks", (it) => {
     "reports a test or build task whose inputs are written by hand",
     () => reportsHandWrittenInputs,
   );
+
   it.effect(
     "accepts tasks with derived inputs, uncached tasks and tasks that load no dependencies",
     () => acceptsLockedUncachedAndOtherTasks,

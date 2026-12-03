@@ -68,6 +68,7 @@ const derive = Effect.fn("derive")(function* derive(directory: string, extras: r
 it.effect("keys a crate on its own path dependencies and the ids of its registry closure", () =>
   Effect.gen(function* keysOnClosure() {
     const derived = yield* derive("libs/notes", []);
+
     expect(patternsOf(derived.inputs)).toStrictEqual([
       "libs/notes/**",
       "libs/shell/**",
@@ -87,6 +88,7 @@ it.effect("keys a crate on its own path dependencies and the ids of its registry
 it.effect("leaves out crates that only other crates depend on", () =>
   Effect.gen(function* leavesOutDependents() {
     const derived = yield* derive("libs/shell", []);
+
     expect(patternsOf(derived.inputs)).not.toContain("libs/notes/**");
     expect(derived.closure).toBe(`${SERDE}\n${EMPTY_MANIFEST}`);
   }),
@@ -96,6 +98,7 @@ it.effect("covers the crates under an app directory and only the ignored directo
   Effect.gen(function* coversAppCrates() {
     const derived = yield* derive("apps/app", ["!src-tauri/permissions/**"]);
     const patterns = patternsOf(derived.inputs);
+
     expect(patterns).toContain("apps/app/src-tauri/**");
     expect(patterns).toContain("!apps/app/src-tauri/gen");
     expect(patterns).toContain("!apps/app/src-tauri/permissions/**");
@@ -109,6 +112,7 @@ it.effect("keeps an ignored directory that an extra input asks for", () =>
   Effect.gen(function* keepsExtras() {
     const derived = yield* derive("libs/notes", ["reference/**"]);
     const patterns = patternsOf(derived.inputs);
+
     expect(patterns).toContain("libs/notes/reference/**");
     expect(patterns).not.toContain("!libs/notes/reference");
   }),
@@ -124,6 +128,7 @@ it.effect(
         directory: `${ROOT}/libs/notes`,
         extras: [],
       });
+
       expect(patternsOf(derived.inputs)).not.toContain("Cargo.toml");
       expect(derived.closure).toBe(`${SERDE}\n${NOTES_MANIFEST}`);
     }),

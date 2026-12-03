@@ -55,6 +55,7 @@ const flagsTheOwnerOutsideAllowedScopes = Effect.gen(function* flagsTheOwnerOuts
     "libs/checker/src/index.ts": NAMED_SOURCE,
     "libs/checker/README.md": "# @r_example-org/checker\n\nThe checks of Example-Org.\n",
   });
+
   expect(findings).toStrictEqual([
     "libs/checker/README.md:3 owner-name",
     "libs/checker/src/index.ts:2 owner-name",
@@ -68,6 +69,7 @@ const flagsTheOwnerInTheDescription = Effect.gen(function* flagsTheOwnerInTheDes
       '{ "name": "@r_example-org/checker", "description": "example-org\'s check policy" }\n',
     "libs/checker/vite.config.ts": ANY_OWNER,
   });
+
   expect(findings).toStrictEqual(["libs/checker/package.json:1 owner-name"]);
 });
 
@@ -77,6 +79,7 @@ const leavesPackagesOfTheOwnerAlone = Effect.gen(function* leavesPackagesOfTheOw
     "libs/checker/vite.config.ts": OWNED,
     "libs/checker/src/index.ts": NAMED_SOURCE,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -85,7 +88,9 @@ layer(fixtureLayer)("a package for any owner does not name its repository's owne
     "flags the owner's name outside the scopes of the package and its dependencies",
     () => flagsTheOwnerOutsideAllowedScopes,
   );
+
   it.effect("flags the owner's name in the description", () => flagsTheOwnerInTheDescription);
+
   it.effect(
     "checks nothing in a package without msch.publish.anyOwner",
     () => leavesPackagesOfTheOwnerAlone,

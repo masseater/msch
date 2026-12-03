@@ -30,6 +30,7 @@ const reportsVerifyFromAHelper = Effect.gen(function* reportsVerifyFromAHelper()
     "apps/none/package.json": `{ "name": "none" }`,
     "apps/none/vite.config.ts": `export default { run: { tasks: { cargo: "cargo test" } } };\n`,
   });
+
   expect(found).toStrictEqual(["hidden-verify apps/helper/vite.config.ts"]);
 });
 

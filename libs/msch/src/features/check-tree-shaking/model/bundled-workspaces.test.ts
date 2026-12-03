@@ -45,6 +45,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(host: string)
 
 const flagsUndeclaredWorkspace = Effect.gen(function* flagsUndeclaredWorkspace() {
   const findings = yield* findingsFor(hostManifest(""));
+
   expect(findings).toStrictEqual([
     expect.stringMatching(
       /^libs\/pkg\/package\.json:2 bundles modules of `host`, whose package\.json does not declare "sideEffects"\..* Declare "sideEffects": false in libs\/host\/package\.json/u,
@@ -54,6 +55,7 @@ const flagsUndeclaredWorkspace = Effect.gen(function* flagsUndeclaredWorkspace()
 
 const passesDeclaredWorkspace = Effect.gen(function* passesDeclaredWorkspace() {
   const findings = yield* findingsFor(hostManifest(', "sideEffects": false'));
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -62,6 +64,7 @@ layer(fixtureLayer)("workspace packages that a published package bundles", (it) 
     "flags a bundled workspace package that does not declare sideEffects",
     () => flagsUndeclaredWorkspace,
   );
+
   it.effect(
     "passes a bundled workspace package that declares sideEffects false",
     () => passesDeclaredWorkspace,

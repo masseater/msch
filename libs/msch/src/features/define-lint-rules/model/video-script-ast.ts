@@ -43,9 +43,9 @@ export const propertiesOf = (object: ObjectExpression): readonly Property[] =>
 
 export const isStringLiteral = (node: unknown): node is StringLiteral =>
   Predicate.hasProperty(node, "type") &&
-  node["type"] === "Literal" &&
+  node.type === "Literal" &&
   Predicate.hasProperty(node, "value") &&
-  Predicate.isString(node["value"]);
+  Predicate.isString(node.value);
 
 const unwrapped = (node: ESTree.Node): ESTree.Node => {
   if (

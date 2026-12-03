@@ -18,6 +18,7 @@ const flagsWorkspacesWithoutDescriptions = Effect.gen(
       "libs/blank/package.json": '{ "name": "blank", "description": "" }\n',
     });
     const problems = yield* checkWorkspaceDescriptions(root);
+
     expect(
       pipe(
         problems,

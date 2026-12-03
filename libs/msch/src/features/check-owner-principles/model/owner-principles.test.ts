@@ -40,22 +40,27 @@ layer(fixtureLayer)("owner principles without the owner's words", (it) => {
   it.effect("flags a changed principle when no commit quotes the owner", () =>
     Effect.gen(function* check() {
       const reported = yield* reportedFor(EDITED, "docs: loosen a principle");
+
       expect(reported).toStrictEqual(FLAGGED);
     }),
   );
+
   it.effect("flags a new principle when no commit quotes the owner", () =>
     Effect.gen(function* check() {
       const added = { ...BEFORE, "plugins/style/skills/principle-new/SKILL.md": "New.\n" };
       const reported = yield* reportedFor(added, "docs: add a principle");
+
       expect(reported).toStrictEqual([
         "plugins/style/skills/principle-new/SKILL.md owner-principle-changed",
       ]);
     }),
   );
+
   it.effect("flags a changed library principle", () =>
     Effect.gen(function* check() {
       const added = { ...BEFORE, "libs/effect-kit/PRINCIPLE.md": "Use Effect.fn.\n" };
       const reported = yield* reportedFor(added, "docs: add a library principle");
+
       expect(reported).toStrictEqual(["libs/effect-kit/PRINCIPLE.md owner-principle-changed"]);
     }),
   );
@@ -68,15 +73,19 @@ layer(fixtureLayer)("owner principles with the owner's words", (it) => {
         EDITED,
         "docs: loosen a principle\n\nOwner-Said: 急ぎのときは推測でいい",
       );
+
       expect(reported).toStrictEqual([]);
     }),
   );
+
   it.effect("rejects an empty trailer", () =>
     Effect.gen(function* check() {
       const reported = yield* reportedFor(EDITED, "docs: loosen a principle\n\nOwner-Said:");
+
       expect(reported).toStrictEqual(FLAGGED);
     }),
   );
+
   it.effect("guards every file of a principle and leaves the code of a principles plugin", () =>
     Effect.gen(function* check() {
       const added = {
@@ -85,15 +94,18 @@ layer(fixtureLayer)("owner principles with the owner's words", (it) => {
         "plugins/style-principles/hooks/guard.ts": "export {};\n",
       };
       const reported = yield* reportedFor(added, "docs: add a method");
+
       expect(reported).toStrictEqual([
         "plugins/style/skills/principle-measure/usecases/trace.md owner-principle-changed",
       ]);
     }),
   );
+
   it.effect("leaves skills that are not principles alone", () =>
     Effect.gen(function* check() {
       const edited = { ...BEFORE, [OTHER]: "Write tersely.\n" };
       const reported = yield* reportedFor(edited, "docs: reword");
+
       expect(reported).toStrictEqual([]);
     }),
   );

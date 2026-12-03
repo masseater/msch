@@ -30,6 +30,7 @@ const reportsAProblemAddedAfterACleanRun = Effect.gen(
       { "src/status.ts": STATUS_OWNER, "src/use.ts": DERIVED },
       { "src/use.ts": RESTATED },
     );
+
     expect(findings).toStrictEqual([[], ["src/use.ts:1 owner-value-set"]]);
   },
 );
@@ -40,6 +41,7 @@ const dropsAProblemFixedAfterTheFirstRun = Effect.gen(
       { "src/status.ts": STATUS_OWNER, "src/use.ts": RESTATED },
       { "src/use.ts": DERIVED },
     );
+
     expect(findings).toStrictEqual([["src/use.ts:1 owner-value-set"], []]);
   },
 );
@@ -74,6 +76,7 @@ const keepsTheEntryWhenAnUnrelatedRootFileChanges = Effect.gen(
         yield* fixtures.writeFile(files.join(root, "README.md"), "changed");
       }),
     );
+
     expect(entries.after).toStrictEqual(entries.before);
   },
 );
@@ -83,6 +86,7 @@ const replacesTheEntryWhenTheInstalledDependenciesChange = Effect.gen(
     const entries = yield* cacheEntriesAfter(sources, (root) =>
       installed("1.0.0")(root).pipe(Effect.andThen(installed("2.0.0")(root))),
     );
+
     expect(entries.after).toHaveLength(entries.before.length);
     expect(entries.after).not.toStrictEqual(entries.before);
   },
@@ -92,6 +96,7 @@ const writesTheSameEntriesWhereverTheRepositoryIs = Effect.gen(
   function* writesTheSameEntriesWhereverTheRepositoryIs() {
     const first = yield* cacheContentsOf(sources);
     const second = yield* cacheContentsOf(sources);
+
     expect(first).not.toStrictEqual([]);
     expect(second).toStrictEqual(first);
   },
@@ -102,12 +107,16 @@ layer(fixtureLayer)("value-owners cache", (it) => {
     "writes the same entries wherever the repository is",
     () => writesTheSameEntriesWhereverTheRepositoryIs,
   );
+
   it.effect("reports a problem added after a clean run", () => reportsAProblemAddedAfterACleanRun);
+
   it.effect("drops a problem fixed after the first run", () => dropsAProblemFixedAfterTheFirstRun);
+
   it.effect(
     "keeps the entry when an unrelated root file changes",
     () => keepsTheEntryWhenAnUnrelatedRootFileChanges,
   );
+
   it.effect(
     "replaces the entry when the installed dependencies change",
     () => replacesTheEntryWhenTheInstalledDependenciesChange,

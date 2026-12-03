@@ -36,6 +36,7 @@ const reportsCommandsOutsideBin = Effect.gen(function* reportsCommandsOutsideBin
       `measure: { command: "node src/measure.ts", cache: false }, render: ["vp build", "node ./scripts/render.ts"]`,
     ),
   });
+
   expect(found).toStrictEqual([
     "command-outside-bin tools/measure/vite.config.ts:1:114",
     "command-outside-bin tools/measure/vite.config.ts:1:54",
@@ -56,6 +57,7 @@ const acceptsBinAndDeclaredEntries = Effect.gen(function* acceptsBinAndDeclaredE
     ),
     ".github/workflows/publish.yml": "run: node ../../tools/measure/bin/publish.ts\n",
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -65,6 +67,7 @@ const reportsUnrunCommands = Effect.gen(function* reportsUnrunCommands() {
     "tools/measure/bin/forgotten.ts": COMMAND,
     "tools/measure/vite.config.ts": configWith(`check: "vp check"`),
   });
+
   expect(found).toStrictEqual(["unrun-command tools/measure/bin/forgotten.ts:1:1"]);
 });
 
@@ -77,6 +80,7 @@ const reportsCodeInBin = Effect.gen(function* reportsCodeInBin() {
     "tools/measure/bin/lib/shared.test.ts": COMMAND,
     "tools/measure/vite.config.ts": configWith(`measure: "node bin/measure.ts"`),
   });
+
   expect(found).toStrictEqual([
     "code-in-bin tools/measure/bin/helper.sh:1:1",
     "code-in-bin tools/measure/bin/lib/shared.test.ts:1:1",
@@ -89,10 +93,13 @@ layer(fixtureLayer)("command entries", (it) => {
     "reports a task that runs a file outside bin/ and a scripts directory",
     () => reportsCommandsOutsideBin,
   );
+
   it.effect(
     "accepts commands in bin/, package.json entries and files that a workflow runs",
     () => acceptsBinAndDeclaredEntries,
   );
+
   it.effect("reports a command in bin/ that nothing runs", () => reportsUnrunCommands);
+
   it.effect("reports a file in bin/ that is not a command", () => reportsCodeInBin);
 });

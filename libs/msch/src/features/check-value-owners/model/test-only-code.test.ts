@@ -55,14 +55,17 @@ const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
 const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   const root = yield* directoryWith(FIXTURE);
   const production = yield* findingsOf(root, ["dead-code"]);
+
   expect(production).toStrictEqual(
     expect.arrayContaining([
       "unused-file:libs/fixture/src/helper.ts",
       "unused-export:libs/fixture/src/values.ts:2:onlyForTests",
     ]),
   );
+
   const everything = yield* findingsOf(root, ["dead-code", "--no-production"]);
   const isBoundaryViolation = Str.startsWith("boundary-violation:");
+
   expect(pipe(everything, Arr.filter(isBoundaryViolation))).toStrictEqual([
     "boundary-violation:libs/fixture/src/index.ts:2:libs/fixture/src/index.ts -> libs/fixture/src/values.test.support.ts (libs -> tests)",
   ]);

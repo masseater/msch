@@ -30,6 +30,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(overrides: re
 const flagsRemovingAPeerMschNeeds = Effect.gen(function* flagsRemovingAPeerMschNeeds() {
   const everywhere = yield* findingsFor(['  eslint: "-"']);
   const underTheDependent = yield* findingsFor(['  "eslint-plugin-baseline-js>eslint": "-"']);
+
   expect([everywhere, underTheDependent]).toStrictEqual([
     ["pnpm-workspace.yaml:4 removed-peer"],
     ["pnpm-workspace.yaml:4 removed-peer"],
@@ -42,11 +43,13 @@ const passesOtherOverrides = Effect.gen(function* passesOtherOverrides() {
     '  "example-plugin>eslint": "-"',
     "  eslint: ^9.29.0",
   ]);
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("overrides keep the peers msch needs", (it) => {
   it.effect("flags removing a peer of a package msch runs", () => flagsRemovingAPeerMschNeeds);
+
   it.effect(
     "passes removals under other packages and version overrides",
     () => passesOtherOverrides,

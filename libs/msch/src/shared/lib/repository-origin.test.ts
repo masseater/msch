@@ -6,6 +6,7 @@ import { originOf } from "./repository-origin.ts";
 describe("originOf", () => {
   it("reads the owner and the name from every form of a remote URL", () => {
     const expected = Option.some({ owner: "example-org", name: "tools" });
+
     expect([
       originOf("https://github.com/example-org/tools"),
       originOf("https://github.com/example-org/tools.git"),

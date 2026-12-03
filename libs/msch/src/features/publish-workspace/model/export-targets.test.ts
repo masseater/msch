@@ -15,6 +15,7 @@ describe("export targets", () => {
       "./cli": "./dist/cli.mjs",
       "./package.json": "./package.json",
     };
+
     expect(exportTargetsOf(exports)).toStrictEqual([
       "./dist/index.d.mts",
       "./dist/index.mjs",
@@ -50,6 +51,7 @@ const failsWhenTheBuildWroteOtherNames = Effect.gen(function* failsWhenTheBuildW
     "dist/index.mjs": "",
   });
   const exit = yield* Effect.exit(checkExportTargets(directory));
+
   expect(Exit.isFailure(exit)).toBe(true);
   expect(String(exit)).toContain("./dist/index.d.ts, ./dist/index.js");
 });
@@ -61,6 +63,7 @@ const passesWhenEveryTargetExists = Effect.gen(function* passesWhenEveryTargetEx
     "dist/index.js": "",
   });
   const exit = yield* Effect.exit(checkExportTargets(directory));
+
   expect(Exit.isSuccess(exit)).toBe(true);
 });
 
@@ -69,5 +72,6 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("published export files", (i
     "fails when publishConfig.exports names files the build did not write",
     () => failsWhenTheBuildWroteOtherNames,
   );
+
   it.effect("passes when every published export file exists", () => passesWhenEveryTargetExists);
 });

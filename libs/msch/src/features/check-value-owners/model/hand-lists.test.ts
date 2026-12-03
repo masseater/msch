@@ -15,6 +15,7 @@ const reportsNamesThatModulesDeclareOneByOne = Effect.gen(
       "src/checks/beta.ts": lines('export const RULE = "beta-check";'),
       "src/rule-name.ts": lines('export type RuleName = "alpha-check" | "beta-check";'),
     });
+
     expect(findings).toStrictEqual(["src/rule-name.ts:1 hand-written-names"]);
   },
 );
@@ -31,6 +32,7 @@ const acceptsNamesTypedWithTheList = Effect.gen(function* acceptsNamesTypedWithT
     ),
     "src/rule-name.ts": lines('export type RuleName = "alpha-check" | "beta-check";'),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -40,6 +42,7 @@ const ignoresNamesUsedInsideFunctions = Effect.gen(function* ignoresNamesUsedIns
     "src/beta.ts": lines('export const other = () => ({ level: "high" });'),
     "src/priority.ts": lines('export type Priority = "high" | "low";'),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -49,6 +52,7 @@ const ignoresNamesInsideDataRecords = Effect.gen(function* ignoresNamesInsideDat
     "src/beta.ts": lines('export const ROWS = [{ level: "high" }];'),
     "src/priority.ts": lines('export type Priority = "high" | "low";'),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -59,6 +63,7 @@ const reportsAPartOfAnotherList = Effect.gen(function* reportsAPartOfAnotherList
       'export type Sorted = "asc" | "desc";',
     ),
   });
+
   expect(findings).toStrictEqual(["src/sort.ts:2 hand-written-names"]);
 });
 
@@ -70,6 +75,7 @@ const acceptsASelectionFromAnotherList = Effect.gen(function* acceptsASelectionF
       'export type Early = Extract<Direction, "asc" | "desc">;',
     ),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -80,6 +86,7 @@ const reportsListsThatEnumerateADirectory = Effect.gen(
       "src/apps/two/index.ts": lines("export const two = 2;"),
       "src/apps.ts": lines('export const APPS = ["apps/one", "apps/two"] as const;'),
     });
+
     expect(findings).toStrictEqual(["src/apps.ts:1 hand-written-names"]);
   },
 );
@@ -93,6 +100,7 @@ const acceptsNamedFilesAmongOtherEntries = Effect.gen(
       "taplo.toml": lines("[formatting]"),
       "src/inputs.ts": lines('export const INPUTS = ["Cargo.toml", "mise.toml"] as const;'),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -103,6 +111,7 @@ const ignoresListsInModulesThatDoNotImportEachOther = Effect.gen(
       "src/query.ts": lines('export type QueryConfig = "recommended" | "strict" | "flat";'),
       "src/router.ts": lines('export type RouterConfig = "recommended" | "flat";'),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -113,6 +122,7 @@ const reportsTypesTheLanguageDeclares = Effect.gen(function* reportsTypesTheLang
       'export const HANDLES = ["HTMLElement", "Worker", "ReadableStream"] as const;',
     ),
   });
+
   expect(findings).toStrictEqual(["src/handles.ts:1 hand-written-names"]);
 });
 
@@ -131,6 +141,7 @@ const reportsTypesAPackageDeclares = Effect.gen(function* reportsTypesAPackageDe
       'export const SKIPPED = [{ reason: "markup", types: ["AnyNode", "Fragment"] }];',
     ),
   });
+
   expect(findings).toStrictEqual(["src/skipped.ts:1 hand-written-names"]);
 });
 
@@ -153,6 +164,7 @@ const acceptsTagsOfTheTypesAPackageDeclares = Effect.gen(
         'export const FLOWS: readonly string[] = ["Stream", "Batch"];',
       ),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -164,6 +176,7 @@ const reportsAListThatIsHalfOutsideTypes = Effect.gen(
         'export const HANDLES: readonly string[] = ["HTMLElement", "Worker", "Gadget", "Widget"];',
       ),
     });
+
     expect(findings).toStrictEqual(["src/handles.ts:1 hand-written-names"]);
   },
 );
@@ -175,6 +188,7 @@ const acceptsNamesThatNoTypeDeclares = Effect.gen(function* acceptsNamesThatNoTy
       'export const MIXED = ["HTMLElement", "gadget", "widget"] as const;',
     ),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -182,6 +196,7 @@ const acceptsAListThatNamesOneType = Effect.gen(function* acceptsAListThatNamesO
   const findings = yield* findingsIn({
     "src/mark.ts": lines('export type Mark = "Text" | "heading" | "quote";'),
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -190,27 +205,40 @@ layer(fixtureLayer)("hand-written names", (it) => {
     "reports names that modules declare one by one",
     () => reportsNamesThatModulesDeclareOneByOne,
   );
+
   it.effect("accepts names typed with the list", () => acceptsNamesTypedWithTheList);
+
   it.effect("ignores names used inside functions", () => ignoresNamesUsedInsideFunctions);
+
   it.effect("ignores names inside data records", () => ignoresNamesInsideDataRecords);
+
   it.effect("reports a part of another list", () => reportsAPartOfAnotherList);
+
   it.effect(
     "ignores lists in modules that do not import each other",
     () => ignoresListsInModulesThatDoNotImportEachOther,
   );
+
   it.effect("accepts a selection from another list", () => acceptsASelectionFromAnotherList);
+
   it.effect("reports lists that enumerate a directory", () => reportsListsThatEnumerateADirectory);
+
   it.effect("accepts named files among other entries", () => acceptsNamedFilesAmongOtherEntries);
 });
 
 layer(fixtureLayer)("hand-written names of outside types", (it) => {
   it.effect("reports types the language declares", () => reportsTypesTheLanguageDeclares);
+
   it.effect("reports types a package declares", () => reportsTypesAPackageDeclares);
+
   it.effect(
     "accepts tags of the types a package declares",
     () => acceptsTagsOfTheTypesAPackageDeclares,
   );
+
   it.effect("reports a list that is half outside types", () => reportsAListThatIsHalfOutsideTypes);
+
   it.effect("accepts names that no type declares", () => acceptsNamesThatNoTypeDeclares);
+
   it.effect("accepts a list that names one type", () => acceptsAListThatNamesOneType);
 });

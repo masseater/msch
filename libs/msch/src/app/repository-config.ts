@@ -16,13 +16,14 @@ import { fu4Of } from "#/features/guard-workflows/index.ts";
 import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
 import { dependencyRulesOf } from "./repository-dependencies.ts";
-import { tasksOf } from "./repository-tasks.ts";
-import type { CargoInputs, UsageOptions } from "./repository-tasks.ts";
+import { gitHooksOf, tasksOf } from "./repository-tasks.ts";
+import type { CargoInputs, GitHooksSection, UsageOptions } from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
 import type { TextOptions } from "./repository-text.ts";
 
 export { PLUGIN_DEPENDENCIES } from "./repository-dependencies.ts";
 export { secretsOf } from "./repository-text.ts";
+export { GIT_HOOKS } from "./repository-tasks.ts";
 
 export interface AddedOverride {
   readonly files: readonly string[];
@@ -41,6 +42,7 @@ export interface RepositoryOptions {
   };
   readonly usage?: UsageOptions;
   readonly cargo?: { readonly inputs: CargoInputs };
+  readonly gitHooks?: GitHooksSection;
 }
 
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
@@ -102,7 +104,7 @@ const lintOf = ({
 });
 
 export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
-  const { workspace, textlint = {}, markdown = {}, run = {}, usage, cargo } = options;
+  const { workspace, textlint = {}, markdown = {}, run = {}, usage, cargo, gitHooks } = options;
   return {
     commitlint: { extends: [COMMIT_CONVENTION] },
     dependencyRules: dependencyRulesOf(workspace),
@@ -116,6 +118,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     fu4: fu4Of(),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: { "*": "vp fmt --no-error-on-unmatched-pattern" },
+    gitHooks: gitHooksOf(gitHooks),
     fmt: {
       ignorePatterns: exempt,
       sortImports: true,

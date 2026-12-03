@@ -39,6 +39,7 @@ const fingerprintedFrom = Effect.fn("fingerprintedFrom")(function* fingerprinted
 const fingerprintsOnlyItsSliceAndLowerLayersFromSource = Effect.gen(
   function* fingerprintsOnlyItsSliceAndLowerLayersFromSource() {
     const names = yield* fingerprintedFrom(...SLICE);
+
     expect(names).toStrictEqual([
       "src/entities/project/index.ts",
       "src/features/owners/index.ts",
@@ -51,6 +52,7 @@ const fingerprintsOnlyItsSliceAndLowerLayersFromSource = Effect.gen(
 const fingerprintsTheBundleWhenPublished = Effect.gen(
   function* fingerprintsTheBundleWhenPublished() {
     const names = yield* fingerprintedFrom("dist");
+
     expect(names).toStrictEqual(["dist/cli.mjs", "package.json"]);
   },
 );
@@ -70,11 +72,13 @@ const fingerprintAfterEditing = Effect.fn("fingerprintAfterEditing")(
 
 const changesWhenTheSliceChanges = Effect.gen(function* changesWhenTheSliceChanges() {
   const { before, after } = yield* fingerprintAfterEditing(SLICE_FILE);
+
   expect(after).not.toBe(before);
 });
 
 const staysWhenAnotherSliceChanges = Effect.gen(function* staysWhenAnotherSliceChanges() {
   const { before, after } = yield* fingerprintAfterEditing(OTHER_SLICE_FILE);
+
   expect(after).toBe(before);
 });
 
@@ -83,10 +87,13 @@ layer(fixtureLayer)("implementation fingerprint", (it) => {
     "lists only its slice and the lower layers when it runs from source",
     () => fingerprintsOnlyItsSliceAndLowerLayersFromSource,
   );
+
   it.effect(
     "lists the bundle when it runs from a published package",
     () => fingerprintsTheBundleWhenPublished,
   );
+
   it.effect("changes when a file of the slice changes", () => changesWhenTheSliceChanges);
+
   it.effect("stays the same when another slice changes", () => staysWhenAnotherSliceChanges);
 });

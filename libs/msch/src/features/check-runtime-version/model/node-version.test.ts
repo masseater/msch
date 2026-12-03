@@ -33,6 +33,7 @@ const flagsManifestsThatAdmitAnOlderNode = Effect.gen(
         '{\n  "publishConfig": {},\n  "engines": { "node": "^24 || >=26" }\n}\n',
       "libs/open/package.json": '{\n  "publishConfig": {},\n  "engines": { "node": "*" }\n}\n',
     });
+
     expect(findings).toStrictEqual([
       "libs/either/package.json:3 node-version",
       "libs/open/package.json:3 node-version",
@@ -52,6 +53,7 @@ const flagsPinnedVersionsBelowTheMinimum = Effect.gen(
         "jobs:\n  publish:\n    steps:\n      - uses: actions/setup-node@v7\n        with:\n          node-version: 24\n",
       "mise.toml": '[tools]\nnode = "24.1.0"\ndotnet = "11.0.100"\n',
     });
+
     expect(findings).toStrictEqual([
       ".github/workflows/publish.yml:6 node-version",
       ".node-version:1 node-version",
@@ -74,6 +76,7 @@ const passesTheSupportedRuntime = Effect.gen(function* passesTheSupportedRuntime
       "jobs:\n  publish:\n    steps:\n      - uses: actions/setup-node@v7\n        with:\n          node-version: 26\n",
     "mise.toml": '[tools]\nnode = "26"\n',
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -82,10 +85,12 @@ layer(fixtureLayer)("Node.js is 26 or later", (it) => {
     "flags published packages without engines.node and ranges that admit an older Node.js",
     () => flagsManifestsThatAdmitAnOlderNode,
   );
+
   it.effect(
     "flags version files, base images, setup inputs and mise tools below the minimum",
     () => flagsPinnedVersionsBelowTheMinimum,
   );
+
   it.effect(
     "passes Node.js 26 and packages that are not published",
     () => passesTheSupportedRuntime,

@@ -32,15 +32,18 @@ const commitBuiltIn = (
 
 const readsOwnCommit = Effect.gen(function* readsOwnCommit() {
   const found = yield* commitBuiltIn(THIS_REPOSITORY);
+
   expect(found).toStrictEqual(Option.some(COMMIT));
 });
 
 const ignoresOtherRepository = Effect.gen(function* ignoresOtherRepository() {
   const found = yield* commitBuiltIn("example-org/site");
+
   expect(found).toStrictEqual(Option.none());
 });
 
 describe("provenance commit", () => {
   it.effect("reads the commit built from this repository", () => readsOwnCommit);
+
   it.effect("ignores a commit built from another repository", () => ignoresOtherRepository);
 });

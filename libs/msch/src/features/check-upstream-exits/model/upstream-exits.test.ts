@@ -60,6 +60,7 @@ const CARGO = Arr.join(
 
 const flagsMissingAndInvalidExits = Effect.gen(function* flagsMissingAndInvalidExits() {
   const findings = yield* findingsFor({ "pnpm-workspace.yaml": WORKSPACE, "Cargo.toml": CARGO });
+
   expect(findings).toStrictEqual([
     "Cargo.toml:5 upstream-exit",
     "pnpm-workspace.yaml:3 upstream-exit",
@@ -79,6 +80,7 @@ const flagsDeviationsOutsideTheRoot = Effect.gen(function* flagsDeviationsOutsid
       '[package]\nname = "core"\n\n[patch.crates-io]\nsyn = { path = "x" }\n',
     "libs/kit/package.json": '{ "name": "kit", "dependencies": { "zod": "4.6.6" } }\n',
   });
+
   expect(findings).toStrictEqual([
     "apps/web/package.json:3 upstream-deviation-place",
     "apps/web/pnpm-workspace.yaml:2 upstream-deviation-place",
@@ -92,5 +94,6 @@ layer(fixtureLayer)("checkUpstreamExits", (it) => {
     "flags deviations without a checkable exit condition",
     () => flagsMissingAndInvalidExits,
   );
+
   it.effect("flags deviations written outside the root files", () => flagsDeviationsOutsideTheRoot);
 });

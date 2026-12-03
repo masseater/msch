@@ -24,6 +24,7 @@ describe("compat cases", () => {
         peerDependencies: { effect: "^4.1.2", "vite-plus": "^1.5.0" },
       }),
     );
+
     expect(floor).toStrictEqual({
       label: "floor",
       node: "~26.0.0",
@@ -35,6 +36,7 @@ describe("compat cases", () => {
     const [, latest] = compatCasesOf(
       manifest({ engines: { node: ">=26.0.0" }, peerDependencies: { effect: "^4.1.2" } }),
     );
+
     expect(latest).toStrictEqual({
       label: "latest",
       node: "^26",
@@ -46,6 +48,7 @@ describe("compat cases", () => {
     const [floor] = compatCasesOf(
       manifest({ engines: { node: ">=26" }, peerDependencies: { odd: "workspace:^" } }),
     );
+
     expect(floor).toStrictEqual({
       label: "floor",
       node: "~26.0.0",
@@ -74,6 +77,7 @@ describe("compat cases with a vite peer", () => {
     const [, latest] = compatCasesOf(
       manifest({ engines: { node: ">=26.0.0" }, peerDependencies: { vite: "^8.0.0" } }),
     );
+
     expect(latest).toStrictEqual({
       label: "latest",
       node: "^26",
@@ -86,6 +90,7 @@ describe("the vite that vite-plus brings in", () => {
   test("is installed at the top of the consumer under the name vite, as vite-plus-adopt does", () => {
     const text =
       '{"dependencies":{"vite":"npm:@voidzero-dev/vite-plus-core@8.3.8001","oxlint":"=1.94.0"}}';
+
     expect(viteAliasOf(text)).toStrictEqual(
       Option.some("vite@npm:@voidzero-dev/vite-plus-core@8.3.8001"),
     );
@@ -116,6 +121,7 @@ describe("smoke targets", () => {
         },
       }),
     );
+
     expect(targets.imports).toStrictEqual(["@scope/pkg", "@scope/pkg/vite"]);
   });
 
@@ -126,11 +132,13 @@ describe("smoke targets", () => {
         publishConfig: { bin: { tool: "./dist/tool.mjs", other: "./dist/other.mjs" } },
       }),
     );
+
     expect(targets.bins).toStrictEqual(["./dist/tool.mjs", "./dist/other.mjs"]);
   });
 
   test("falls back to the source exports and bin when publishConfig has none", () => {
     const targets = smokeTargetsOf(manifest({ exports: { ".": "./index.js" }, bin: "./cli.js" }));
+
     expect(targets).toStrictEqual({ imports: ["@scope/pkg"], bins: ["./cli.js"] });
   });
 });
@@ -147,6 +155,7 @@ describe("types-only exports", () => {
         },
       }),
     );
+
     expect(targets.imports).toStrictEqual(["@scope/pkg"]);
   });
 });
@@ -163,6 +172,7 @@ describe("stylesheet exports", () => {
         },
       }),
     );
+
     expect(targets.imports).toStrictEqual(["@scope/pkg"]);
   });
 });

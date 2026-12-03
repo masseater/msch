@@ -37,6 +37,7 @@ const writesTheTypesBesideTheMod = Effect.gen(function* writesTheTypesBesideTheM
   const files = yield* RepositoryFiles;
   yield* writeModTypes(root);
   const written = yield* files.readFile(files.join(root, TYPES_FILE));
+
   expect(written).toStrictEqual(Option.some(WRITTEN));
 });
 

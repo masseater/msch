@@ -40,6 +40,7 @@ it("reads the repository out of a remote URL, with or without .git and behind a 
 
 it("finds a package name in the manifests, and nothing when none is named", () => {
   const manifests = '{"devDependencies":{"@scope/tool":"1.0.0"}}\ncatalog:\n  other: 1.0.0';
+
   expect(mentionsAny(["@scope/tool"])(manifests)).toBe(true);
   expect(mentionsAny(["@scope/missing"])(manifests)).toBe(false);
 });

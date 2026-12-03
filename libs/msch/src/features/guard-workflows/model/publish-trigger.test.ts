@@ -1,0 +1,57 @@
+import { layer } from "@effect/vitest";
+import { Effect } from "effect";
+import { expect } from "vite-plus/test";
+
+import { fixtureLayer } from "#/shared/lib/repository.test.support.ts";
+
+import { findingsFor } from "./findings.test.support.ts";
+
+const publishTriggerOf = (trigger: string): ReturnType<typeof findingsFor> =>
+  findingsFor(
+    {
+      ".github/workflows/publish.yml": `on:\n${trigger}jobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: msch publish npm\n`,
+    },
+    ["publish-trigger"],
+  );
+
+const reportsPublishOnPush = Effect.gen(function* reportsPublishOnPush() {
+  const onPush = yield* publishTriggerOf("  push:\n    branches: [main]\n");
+  const onDispatch = yield* publishTriggerOf("  workflow_dispatch:\n");
+
+  expect([onPush, onDispatch]).toStrictEqual([
+    [".github/workflows/publish.yml:1 publish-trigger"],
+    [],
+  ]);
+});
+
+const reportsReleasePlease = Effect.gen(function* reportsReleasePlease() {
+  const found = yield* findingsFor(
+    {
+      ".github/workflows/release.yml":
+        "on: push\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: googleapis/release-please-action@v4\n",
+    },
+    ["release-please"],
+  );
+
+  expect(found).toStrictEqual([".github/workflows/release.yml:6 release-please"]);
+});
+
+const reportsQueuedConcurrency = Effect.gen(function* reportsQueuedConcurrency() {
+  const found = yield* findingsFor(
+    {
+      ".github/workflows/ci.yml":
+        "on: push\nconcurrency:\n  group: ci\n  queue: max\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
+    },
+    ["workflow-queue"],
+  );
+
+  expect(found).toStrictEqual([".github/workflows/ci.yml:4 workflow-queue"]);
+});
+
+layer(fixtureLayer)("publish and queue policy", (it) => {
+  it.effect("reports a publish job that a push starts", () => reportsPublishOnPush);
+
+  it.effect("reports release-please", () => reportsReleasePlease);
+
+  it.effect("reports queue on a concurrency group", () => reportsQueuedConcurrency);
+});

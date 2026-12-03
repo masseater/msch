@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 
-import { MSCH_VERIFY_COMMANDS, tasksOf } from "./repository-tasks.ts";
+import { GIT_HOOKS, MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./repository-tasks.ts";
 
 const WORKSPACE: WorkspaceSettings = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
@@ -31,6 +31,7 @@ describe("compat", () => {
       usage: Option.none(),
       cargo: Option.none(),
     });
+
     expect(tasks).toHaveProperty("compat.dependsOn", ["msch", "fallow"]);
   });
 });
@@ -43,6 +44,7 @@ describe("cargo", () => {
       usage: Option.none(),
       cargo: Option.none(),
     });
+
     expect(tasks).not.toHaveProperty("cargo");
   });
 
@@ -54,6 +56,7 @@ describe("cargo", () => {
       usage: Option.none(),
       cargo: Option.some(inputs),
     });
+
     expect(tasks).toHaveProperty(
       "cargo.command",
       "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings",
@@ -71,6 +74,7 @@ describe("usage", () => {
       usage: Option.none(),
       cargo: Option.none(),
     });
+
     expect(tasks).not.toHaveProperty("usage");
     expect(tasks).toHaveProperty("msch.command", "msch");
   });
@@ -82,6 +86,7 @@ describe("usage", () => {
       usage: Option.some(USAGE),
       cargo: Option.none(),
     });
+
     expect(tasks).toHaveProperty(
       "msch.command",
       'USAGE_METER_SPOOL="$PWD/node_modules/.cache/usage-meter" msch',
@@ -101,6 +106,7 @@ describe("usage", () => {
       usage: Option.some({ endpoint: "https://usage.example" }),
       cargo: Option.none(),
     });
+
     expect(tasks).toHaveProperty("usage.command", "msch usage --endpoint https://usage.example");
   });
 });
@@ -160,12 +166,14 @@ const auditWith = Effect.fn("auditWith")(function* auditWith(added: string) {
 
 const passesWhenAuditAddsNothing = Effect.gen(function* passesWhenAuditAddsNothing() {
   const run = yield* auditWith("");
+
   expect(run).toStrictEqual({ stderr: "", status: PASSED, workspace: AUDIT_WORKSPACE });
 });
 
 const reportsOverridesWithExitConditions = Effect.gen(
   function* reportsOverridesWithExitConditions() {
     const run = yield* auditWith(ADDED_LINE);
+
     expect(run.status).toBe(FAILED);
     expect(run.stderr).toContain(`${ADDED} # exit: unused`);
     expect(run.workspace).toBe(AUDIT_WORKSPACE);
@@ -183,4 +191,28 @@ layer(nodeServicesLayer)("audit task", (audit) => {
     () => reportsOverridesWithExitConditions,
     AUDIT_TIMEOUT,
   );
+});
+
+const ONE = 1;
+const TWO = 2;
+
+describe(gitHooksOf, () => {
+  it("reinstalls dependencies whenever the branch moves", () => {
+    expect.assertions(ONE);
+
+    expect(gitHooksOf()).toMatchObject({
+      "post-checkout": ['[ "$3" = 0 ] || vp install'],
+      "post-merge": ["vp install"],
+      "post-rewrite": ["vp install"],
+    });
+  });
+
+  it("replaces only the hooks the repository names", () => {
+    expect.assertions(TWO);
+
+    const hooks = gitHooksOf({ "pre-push": ["vp exec msch --pre-push", "vp run ci"] });
+
+    expect(hooks["pre-push"]).toStrictEqual(["vp exec msch --pre-push", "vp run ci"]);
+    expect(hooks["pre-commit"]).toStrictEqual(GIT_HOOKS["pre-commit"]);
+  });
 });

@@ -31,6 +31,7 @@ const reportsNounSlices = Effect.gen(function* reportsNounSlices() {
     "apps/site/src/features/workspace-settings/index.ts": MODULE,
     "apps/site/src/features/banned-tools/index.ts": MODULE,
   });
+
   expect(found).toStrictEqual([
     "feature-slice-name apps/site/src/features/banned-tools",
     "feature-slice-name apps/site/src/features/search",
@@ -46,6 +47,7 @@ const acceptsVerbObjectSlices = Effect.gen(function* acceptsVerbObjectSlices() {
     "apps/site/src/entities/search/index.ts": MODULE,
     "apps/site/src/pages/library/index.ts": MODULE,
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -58,6 +60,7 @@ const reportsDeployNames = Effect.gen(function* reportsDeployNames() {
     "apps/site/src/pages/team/ui/house-worker.tsx": MODULE,
     "apps/site/src/app/tail.ts": MODULE,
   });
+
   expect(found).toStrictEqual([
     "deploy-entry-name apps/site/src/app/entrypoint",
     "deploy-entry-name apps/site/src/app/slides-entrypoint.ts",
@@ -84,6 +87,7 @@ const reportsSegmentFolders = Effect.gen(function* reportsSegmentFolders() {
     "apps/site/src/shared/rules/first.ts": MODULE,
     "apps/site/src/app/rules/first.ts": MODULE,
   });
+
   expect(found).toStrictEqual([
     "slice-segment-name apps/site/src/entities/manuscript/catalog",
     "slice-segment-name apps/site/src/features/check-code/check-first/finders",
@@ -93,7 +97,10 @@ const reportsSegmentFolders = Effect.gen(function* reportsSegmentFolders() {
 
 layer(fixtureLayer)("checkSourceNames", (it) => {
   it.effect("reports feature slices that do not start with a verb", () => reportsNounSlices);
+
   it.effect("accepts <verb>-<object> slices and other layers", () => acceptsVerbObjectSlices);
+
   it.effect("reports slice folders that are not segments", () => reportsSegmentFolders);
+
   it.effect("reports files and folders named after the deploy target", () => reportsDeployNames);
 });

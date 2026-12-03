@@ -14,6 +14,7 @@ const survivesMissingMember = Effect.gen(function* survivesMissingMember() {
     "pnpm-workspace.yaml": "packages:\n  - crates/*\n",
   });
   const problems = yield* checkCrates(root);
+
   expect(problems).toStrictEqual([]);
 });
 
@@ -34,6 +35,7 @@ const skipsInstalledCrate = Effect.gen(function* skipsInstalledCrate() {
     "node_modules/.pnpm-config/shell/src/lib.rs": "",
   });
   const problems = yield* checkCrates(root);
+
   expect(problems).toStrictEqual([]);
 });
 
@@ -42,6 +44,7 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("crates", (it) => {
     "reports nothing instead of failing when cargo cannot read the workspace",
     () => survivesMissingMember,
   );
+
   it.effect(
     "leaves a crate installed under node_modules to the package that publishes it",
     () => skipsInstalledCrate,

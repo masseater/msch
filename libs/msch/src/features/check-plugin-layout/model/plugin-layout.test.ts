@@ -36,6 +36,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
 
 const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
   const found = yield* findingsFor({});
+
   expect(found).toStrictEqual([]);
 });
 
@@ -52,6 +53,7 @@ const flagsTheManifest = Effect.gen(function* flagsTheManifest() {
   const nested = yield* findingsFor({
     "plugins/sample/skills/build/.claude-plugin/plugin.json": '{ "name": "inner" }\n',
   });
+
   expect(versioned).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
   expect(misnamed).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
   expect(wordy).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
@@ -71,6 +73,7 @@ const wantsAVersionOnlyInAPublishedPackage = Effect.gen(
       "plugins/sample/package.json": PUBLISHED,
       "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample", "version": "0.9.0" }\n',
     });
+
     expect(versioned).toStrictEqual([]);
     expect(stale).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
     expect(unversioned).toStrictEqual(["plugins/sample/.claude-plugin/plugin.json"]);
@@ -83,6 +86,7 @@ const flagsFilesTheSyncRejects = Effect.gen(function* flagsFilesTheSyncRejects()
     "plugins/sample/skills/build/はなし.md": "# はなし\n",
     "plugins/sample/skills/build/assets.zip": "zip\n",
   });
+
   expect(found).toStrictEqual([
     "plugins/sample/bin/tool.sh",
     "plugins/sample/skills/build/assets.zip",
@@ -98,6 +102,7 @@ const flagsSkillsTheSyncRejects = Effect.gen(function* flagsSkillsTheSyncRejects
   const duplicated = yield* findingsFor({
     "plugins/sample/skills/build/references/SKILL.md": SKILL,
   });
+
   expect(tagged).toStrictEqual(["plugins/sample/skills/build/SKILL.md"]);
   expect(duplicated).toStrictEqual([
     "plugins/sample/skills/build/SKILL.md",
@@ -111,18 +116,24 @@ const flagsAMarketplaceThatIsAlsoAPlugin = Effect.gen(
       ".claude-plugin/marketplace.json": "{}\n",
       ".claude-plugin/plugin.json": '{ "name": "root" }\n',
     });
+
     expect(found).toStrictEqual([".claude-plugin/plugin.json"]);
   },
 );
 
 layer(fixtureLayer)("a plugin follows the layout claude.ai syncs", (it) => {
   it.effect("passes the base layout", () => passesTheBaseLayout);
+
   it.effect("flags a manifest that breaks the format", () => flagsTheManifest);
+
   it.effect(
     "wants a version only in a package published to npm",
     () => wantsAVersionOnlyInAPublishedPackage,
   );
+
   it.effect("flags files the sync rejects", () => flagsFilesTheSyncRejects);
+
   it.effect("flags skills the sync rejects", () => flagsSkillsTheSyncRejects);
+
   it.effect("flags a marketplace that is also a plugin", () => flagsAMarketplaceThatIsAlsoAPlugin);
 });

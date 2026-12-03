@@ -15,6 +15,7 @@ describe("importedNames", () => {
       ],
       "\n",
     );
+
     expect(importedNames(source)).toStrictEqual([
       { specifier: "./vendor/effect.js", names: ["Effect", "Option"] },
       { specifier: "../vendor/effect.js", names: ["Array"] },

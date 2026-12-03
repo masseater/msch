@@ -40,11 +40,13 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) 
 const allowsListRoleOnLists = Effect.gen(function* allowsListRoleOnLists() {
   const unordered = yield* findingsIn('export const A = () => <ul role="list"><li>a</li></ul>;\n');
   const ordered = yield* findingsIn('export const A = () => <ol role="list"><li>a</li></ol>;\n');
+
   expect([...unordered, ...ordered]).toStrictEqual([]);
 });
 
 const flagsOtherRedundantRoles = Effect.gen(function* flagsOtherRedundantRoles() {
   const findings = yield* findingsIn('export const A = () => <button role="button">a</button>;\n');
+
   expect(findings).toStrictEqual([expect.stringContaining("no-redundant-roles")]);
 });
 
@@ -52,17 +54,22 @@ const allowsFocusableScrollRegion = Effect.gen(function* allowsFocusableScrollRe
   const findings = yield* findingsIn(
     'export const A = () => <section aria-label="runs" tabIndex={0}><table /></section>;\n',
   );
+
   expect(findings).toStrictEqual([]);
 });
 
 const flagsFocusOnStaticContent = Effect.gen(function* flagsFocusOnStaticContent() {
   const findings = yield* findingsIn("export const A = () => <article tabIndex={0}>a</article>;\n");
+
   expect(findings).toStrictEqual([expect.stringContaining("no-noninteractive-tabindex")]);
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("web guidance lint rules", (it) => {
   it.effect("let unstyled lists restate the list role Safari drops", () => allowsListRoleOnLists);
+
   it.effect("still report other redundant roles", () => flagsOtherRedundantRoles);
+
   it.effect("let a labelled table scroll region take focus", () => allowsFocusableScrollRegion);
+
   it.effect("still keep keyboard focus off static content", () => flagsFocusOnStaticContent);
 });

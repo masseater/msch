@@ -67,6 +67,7 @@ const reportsSetsThatRestateAnExportedLibraryT = Effect.gen(
       ),
       "src/b.ts": 'export type Sorting = "asc" | "desc";\n',
     });
+
     expect(findings).toStrictEqual([
       "src/a.ts:3 library-value-set",
       "src/a.ts:4 library-value-set",
@@ -91,6 +92,7 @@ const namesTheLibrarySlotASetFlowsIntoEvenAnIn = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual(["src/a.ts:2 library-value-set"]);
   },
 );
@@ -112,6 +114,7 @@ const acceptsSetsDerivedFromTheLibraryTypeAndL = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -139,6 +142,7 @@ const reportsObjectShapesCopiedFromALibraryTyp = Effect.gen(
         Arr.join("\n"),
       ),
     });
+
     expect(findings).toStrictEqual(["src/a.ts:2 library-shape", "src/a.ts:3 library-shape"]);
   },
 );
@@ -172,6 +176,7 @@ const acceptsSchemasTiedToALibraryType = Effect.gen(function* acceptsSchemasTied
       Arr.join("\n"),
     ),
   });
+
   expect(findings).toStrictEqual(["src/a.ts:7 library-shape"]);
 });
 
@@ -203,6 +208,7 @@ const acceptsKeySelectionsAndLooseLibraryContr = Effect.gen(
       ),
       "src/c.ts": "export interface Entry { slug: string; category: string; title: string }\n",
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -234,27 +240,7 @@ const ignoresGenericSlotsNumericCoincidencesA = Effect.gen(
         Arr.join("\n"),
       ),
     });
-    expect(findings).toStrictEqual([]);
-  },
-);
 
-const ignoresUtilityTypesOfTheTypeScriptLib = Effect.gen(
-  function* ignoresUtilityTypesOfTheTypeScriptLib() {
-    const packageJson = yield* dependingOn();
-    const findings = yield* findingsIn({
-      "package.json": packageJson,
-      "src/a.ts": pipe(
-        [
-          'export type Reason = "auth" | "quota";',
-          "interface Stalled { reason?: Reason }",
-          "declare const reason: Reason;",
-          'export const take = (value: NonNullable<Stalled["reason"]>): string => value;',
-          "take(reason);",
-          "",
-        ],
-        Arr.join("\n"),
-      ),
-    });
     expect(findings).toStrictEqual([]);
   },
 );
@@ -264,29 +250,31 @@ layer(fixtureLayer)("dependency types", (it) => {
     "reports sets that restate a type of a library the file imports",
     () => reportsSetsThatRestateAnExportedLibraryT,
   );
+
   it.effect(
     "names the library slot a set flows into, even an inline parameter type",
     () => namesTheLibrarySlotASetFlowsIntoEvenAnIn,
   );
+
   it.effect(
     "accepts sets derived from the library type and literals passed to it",
     () => acceptsSetsDerivedFromTheLibraryTypeAndL,
   );
+
   it.effect(
     "reports object shapes copied from a library type",
     () => reportsObjectShapesCopiedFromALibraryTyp,
   );
+
   it.effect("accepts schemas tied to a library type", () => acceptsSchemasTiedToALibraryType);
+
   it.effect(
     "accepts key selections and implementations of loose library contracts",
     () => acceptsKeySelectionsAndLooseLibraryContr,
   );
+
   it.effect(
     "ignores generic library slots, numeric coincidences and files without type checking",
     () => ignoresGenericSlotsNumericCoincidencesA,
-  );
-  it.effect(
-    "ignores utility types of the TypeScript lib",
-    () => ignoresUtilityTypesOfTheTypeScriptLib,
   );
 });

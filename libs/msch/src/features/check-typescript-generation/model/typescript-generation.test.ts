@@ -67,6 +67,7 @@ const flagsOldCompilers = Effect.gen(function* flagsOldCompilers() {
   const root = yield* gitRepositoryWith(FIXTURE);
   const found = yield* checkTypescriptGeneration(root);
   const problems = sortProblems(found);
+
   expect(
     pipe(
       problems,

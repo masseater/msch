@@ -35,6 +35,7 @@ const flagsRanges = Effect.gen(function* flagsRanges() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);
   const problems = yield* checkExactVersions(root);
+
   expect(
     pipe(
       sortProblems(problems),
@@ -64,6 +65,7 @@ describe("isRange", () => {
       expect(isRange(specifier)).toBe(true);
     },
   );
+
   it.each([
     "1.0.0",
     "1.0.0-rc.5-ab785fc",

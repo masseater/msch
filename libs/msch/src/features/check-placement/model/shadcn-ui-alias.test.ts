@@ -36,6 +36,7 @@ const reportsUnresolvedAliases = Effect.gen(function* reportsUnresolvedAliases()
     "libs/package-alias/src/shared/ui/button.tsx": "export const Button = 1;\n",
     "libs/plain/package.json": `{ "name": "plain" }`,
   });
+
   expect(found).toStrictEqual([
     "shadcn-ui-alias apps/missing/components.json",
     "shadcn-ui-alias libs/package-alias/components.json",

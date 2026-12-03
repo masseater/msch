@@ -44,6 +44,7 @@ const reportsPatternsThatSelectOnlyDeployEntries = Effect.gen(
       ".fallowrc.jsonc": `{\n  "framework": [{ "name": "workers", "entryPoints": ["src/**/*.worker.ts"] }],\n}\n`,
       "apps/site/vite.config.ts": `export default { lint: { overrides: [{ files: ["src/app/*.worker.{ts,tsx}"], use: ["traced"] }] } };\n`,
     });
+
     expect(found).toStrictEqual([
       "deploy-entry-pattern .fallowrc.jsonc:2:54",
       "deploy-entry-pattern apps/site/vite.config.ts:1:48",
@@ -57,6 +58,7 @@ const acceptsPatternsThatSelectOtherFiles = Effect.gen(
       ".fallowrc.jsonc": `{ "entry": ["*/*/bin/*.ts"] }\n`,
       "apps/site/vite.config.ts": `export default { lint: { overrides: [{ files: ["src/app/*.ts", "src/**/*.server.ts"] }] } };\n`,
     });
+
     expect(found).toStrictEqual([]);
   },
 );
@@ -66,6 +68,7 @@ layer(fixtureLayer)("checkDeployEntryPatterns", (it) => {
     "reports a config pattern whose every match is a file an Alchemy resource names in main",
     () => reportsPatternsThatSelectOnlyDeployEntries,
   );
+
   it.effect(
     "accepts patterns that also select other files or no deploy entry",
     () => acceptsPatternsThatSelectOtherFiles,

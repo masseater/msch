@@ -55,6 +55,7 @@ it("calls an override unused when nothing resolves differently without it", () =
   const lockfile = lockfileWith("0.35.5", "zod@4.6.7");
   const baseline = resolutionOf(NO_FINDINGS)(lockfile);
   const report = judge(baseline)("zod@<4.6.6", resolutionOf(NO_FINDINGS)(lockfile));
+
   expect(report.verdict).toBe("unused");
 });
 
@@ -64,6 +65,7 @@ it("keeps an override whose removal brings back an advisory", () => {
     lockfileWith("0.35.2", "zod@4.6.7"),
   );
   const report = judge(baseline)("sharp@<0.35.5", candidate);
+
   expect(report).toStrictEqual({
     key: "sharp@<0.35.5",
     verdict: "keep",
@@ -81,6 +83,7 @@ it("keeps an override whose removal installs more versions of a package", () => 
     "zod@3.25.0",
   ]);
   const report = judge(baseline)("zod@<4", candidate);
+
   expect([report.verdict, report.changes]).toStrictEqual([
     "keep",
     [{ name: "zod", before: ["4.6.7"], after: ["3.25.0", "4.6.7"] }],
@@ -93,6 +96,7 @@ it("leaves a change in peer contexts alone to verify", () => {
     lockfileWith("0.35.5", "zod@4.6.7(typescript@7.1.0)"),
   );
   const report = judge(baseline)("vite@*", candidate);
+
   expect([report.verdict, report.changes, report.peerContextsChanged]).toStrictEqual([
     "verify",
     [],
@@ -103,6 +107,7 @@ it("leaves a change in peer contexts alone to verify", () => {
 it("names a peer issue by the package that asks for the peer, not the path to it", () => {
   const viaApp = peerIssuesIn(`${peerLog(`${EDEN},${ELYSIA}`)}\nnot json\n`);
   const direct = peerIssuesIn(peerLog(ELYSIA));
+
   expect(viaApp).toStrictEqual(direct);
   expect(direct).toStrictEqual(["apps/web: unmet peer typescript@^5 of elysia@1.0.0, found 7.1.0"]);
 });

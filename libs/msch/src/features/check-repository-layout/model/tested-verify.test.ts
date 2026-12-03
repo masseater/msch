@@ -21,6 +21,7 @@ const reportsVerifyThatRunsTests = Effect.gen(function* reportsVerifyThatRunsTes
   });
   const files = yield* RepositoryFiles;
   const problems = yield* checkTestedVerify(root);
+
   expect(
     pipe(
       problems,

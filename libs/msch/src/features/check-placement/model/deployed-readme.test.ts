@@ -39,6 +39,7 @@ const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
     "apps/routed/README.md":
       "# routed\n\nServed at [example.com/routed](https://example.com/routed).\n",
   });
+
   expect(findings).toStrictEqual(["apps/site/README.md"]);
 });
 
@@ -50,6 +51,7 @@ const flagsReadmeWithoutUrl = Effect.gen(function* flagsReadmeWithoutUrl() {
       'import { Stack } from "alchemy";\nexport default Stack("site", {}, Effect.gen(function* () {\n  const { url } = yield* staticSite(BASE_PATH);\n  return { url };\n}));\n',
     "apps/site/README.md": "# site\n\nA site.\n",
   });
+
   expect(findings).toStrictEqual(["apps/site/README.md"]);
 });
 
@@ -65,6 +67,7 @@ const ignoresUnservedStacks = Effect.gen(function* ignoresUnservedStacks() {
     "apps/kit/alchemy.run.test.ts":
       'import { Worker } from "alchemy/cloudflare";\nawait Worker("t", { domain: "t.example.com" });\n',
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -74,6 +77,7 @@ const flagsRootPackage = Effect.gen(function* flagsRootPackage() {
     "alchemy.run.ts":
       'import { Worker } from "alchemy/cloudflare";\nawait Worker("single", { domain: "single.example.com" });\n',
   });
+
   expect(findings).toStrictEqual(["README.md"]);
 });
 
@@ -82,13 +86,16 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("checkDeployedReadme", (i
     "flags a workspace that deploys to an address without a README",
     () => flagsMissingReadme,
   );
+
   it.effect(
     "flags a README without a URL for a stack that returns its url",
     () => flagsReadmeWithoutUrl,
   );
+
   it.effect(
     "ignores stacks that serve no address and Alchemy code outside stack files",
     () => ignoresUnservedStacks,
   );
+
   it.effect("flags a root package that deploys to an address", () => flagsRootPackage);
 });

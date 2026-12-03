@@ -28,6 +28,7 @@ const asksForALockfileOnlyWhereDependenciesNeedInstalling = Effect.gen(
     });
     const files = yield* RepositoryFiles;
     const problems = yield* checkPluginDependencies(root);
+
     expect(
       pipe(
         problems,

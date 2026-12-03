@@ -43,6 +43,7 @@ const flagsPublishedPackagesWithoutSkills = Effect.gen(
       "libs/bare/package.json": '{ "name": "bare", "files": ["dist"] }',
       "libs/private/package.json": '{ "name": "private", "private": true }',
     });
+
     expect(findings).toStrictEqual([
       expect.stringMatching(/^libs\/bare\/package\.json is published without agent skills/u),
     ]);
@@ -54,6 +55,7 @@ const flagsUnshippedSkills = Effect.gen(function* flagsUnshippedSkills() {
     "libs/kit/package.json": '{ "name": "kit", "files": ["dist"] }',
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
   });
+
   expect(findings).toStrictEqual([
     expect.stringContaining("lacks the tanstack-intent keyword"),
     expect.stringContaining("leaves skills/run-checks out of files"),
@@ -66,6 +68,7 @@ const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
       '{ "name": "kit", "keywords": ["tanstack-intent"], "files": ["dist", "skills/run-checks"] }',
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -74,6 +77,7 @@ const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
     "libs/kit/package.json": '{ "name": "kit", "keywords": ["tanstack-intent"] }',
     "libs/kit/skills/run-checks/SKILL.md": "# run-checks\n",
   });
+
   expect(findings).toStrictEqual([
     expect.stringMatching(/^libs\/kit\/skills fails intent validate/u),
   ]);
@@ -86,8 +90,11 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))(
       "flags a published package without skills",
       () => flagsPublishedPackagesWithoutSkills,
     );
+
     it.effect("flags skills that the package does not publish", () => flagsUnshippedSkills);
+
     it.effect("passes skills that the package publishes", () => passesShippedSkills);
+
     it.effect("flags skills that intent validate rejects", () => flagsInvalidSkills);
   },
 );

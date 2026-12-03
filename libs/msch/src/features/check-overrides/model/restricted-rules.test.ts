@@ -37,6 +37,7 @@ const flagsUnnamedRestrictions = Effect.gen(function* flagsUnnamedRestrictions()
     ".oxlintrc.json": `{ "rules": { "${IMPORTS}": "error" } }\n`,
     "libs/preset/src/preset.ts": `export const rules = {\n  "eslint-js/${SYNTAX}": ["error", { selector: "X", message: "m" }],\n  "${GLOBALS}": ["error", "fetch"],\n  "eslint/${EXPORTS}": "error",\n};\n`,
   });
+
   expect(findings).toStrictEqual([
     ".oxlintrc.json:1 unnamed-restriction",
     "apps/web/lint.config.ts:2 unnamed-restriction",
@@ -53,6 +54,7 @@ const allowsNamedRules = Effect.gen(function* allowsNamedRules() {
     "vite.config.ts": `export default {\n  lint: { rules: { "msch-lint/traced-elysia": "error", "msch-lint/worker-logpush": "error" } },\n};\n`,
     "docs/lint.md": `The rules ${IMPORTS} and ${SYNTAX} are not used.\n`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -61,5 +63,6 @@ layer(fixtureLayer)("checkRestrictedRules", (it) => {
     "flags every unnamed restriction rule, syntax and globals included, under any plugin prefix",
     () => flagsUnnamedRestrictions,
   );
+
   it.effect("allows named rules and prose", () => allowsNamedRules);
 });

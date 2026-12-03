@@ -54,6 +54,7 @@ const judgeWith = (
 
 const locatesAViolationByItsQuote = Effect.gen(function* locatesAViolationByItsQuote() {
   const verdict = yield* judgeWith((reason) => ({ verdict: "violation", quote: QUOTE, reason }));
+
   expect(verdict).toStrictEqual({
     status: "violation",
     line: VIOLATION_LINE,
@@ -65,6 +66,7 @@ const locatesAViolationByItsQuote = Effect.gen(function* locatesAViolationByItsQ
 
 const passes = Effect.gen(function* passes() {
   const verdict = yield* judgeWith((reason) => ({ verdict: "pass", quote: "", reason }));
+
   expect(verdict.status).toBe("pass");
 });
 
@@ -74,6 +76,7 @@ const discardsAQuoteThatTheFileDoesNotHold = Effect.gen(function* discardsInvent
     quote: "Text that no file holds.",
     reason,
   }));
+
   expect(verdict).toStrictEqual({
     status: "unknown",
     reason: "the quoted text is not in the target file",
@@ -86,11 +89,13 @@ const keepsUnknownUnknown = Effect.gen(function* keepsUnknownUnknown() {
     quote: "",
     reason: "Not enough to decide.",
   }));
+
   expect(verdict).toStrictEqual({ status: "unknown", reason: "Not enough to decide." });
 });
 
 const reportsAMalformedAnswer = Effect.gen(function* reportsAMalformedAnswer() {
   const verdict = yield* judgeWith(() => ({ verdict: "maybe" }));
+
   expect(verdict.status).toBe("unknown");
 });
 
@@ -98,6 +103,7 @@ const reportsAFailedAgent = Effect.gen(function* reportsAFailedAgent() {
   const verdict = yield* agentJudge(() =>
     Effect.fail("the agent ended with error_max_turns"),
   ).judge(input);
+
   expect(verdict).toStrictEqual({
     status: "unknown",
     reason: "the agent ended with error_max_turns",
@@ -109,12 +115,17 @@ layer(nodeServicesLayer)("agentJudge", (it) => {
     "locates a violation by its quoted text in an isolated copy",
     () => locatesAViolationByItsQuote,
   );
+
   it.effect("reports a pass", () => passes);
+
   it.effect(
     "discards a quote the target file does not hold",
     () => discardsAQuoteThatTheFileDoesNotHold,
   );
+
   it.effect("keeps an unknown answer unknown", () => keepsUnknownUnknown);
+
   it.effect("reports a malformed answer as unknown", () => reportsAMalformedAnswer);
+
   it.effect("reports a failed agent as unknown", () => reportsAFailedAgent);
 });

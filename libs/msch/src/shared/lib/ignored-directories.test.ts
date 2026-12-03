@@ -13,6 +13,7 @@ const excludesIgnoredDirectories = Effect.gen(function* excludesIgnoredDirectori
     "apps/game/bin/run.ts": "",
   });
   const ignored = yield* Effect.promise(() => ignoredDirectories(root));
+
   expect(ignored).toStrictEqual([
     { pattern: "!target", base: "workspace" },
     { pattern: "!target/**", base: "workspace" },
@@ -34,6 +35,7 @@ const excludesEveryNamedDirectory = Effect.gen(function* excludesEveryNamedDirec
     "apps/game/src/run.ts": "",
   });
   const ignored = yield* Effect.promise(() => ignoredDirectories(root));
+
   expect(ignored).toStrictEqual([
     { pattern: "!target", base: "workspace" },
     { pattern: "!target/**", base: "workspace" },
@@ -53,6 +55,7 @@ const placesAnywhereRules = Effect.gen(function* placesAnywhereRules() {
     "libs/engine/src/lib.rs": "",
   });
   const ignored = yield* collectPlacedIgnoredDirectories(root);
+
   expect(ignored).toStrictEqual([
     { pattern: "!target", base: "workspace" },
     { pattern: "!target/**", base: "workspace" },
@@ -70,10 +73,12 @@ layer(fixtureLayer)("ignored directories", (it) => {
     "places a rule for any depth under each listed directory its parent names and drops the rules that name no parent",
     () => placesAnywhereRules,
   );
+
   it.effect(
     "excludes every named directory when none of them holds a listed file",
     () => excludesEveryNamedDirectory,
   );
+
   it.effect(
     "turns the directories each .gitignore names and the cache directories of Vite into exclusions of the directory and its contents and keeps any that hold listed files",
     () => excludesIgnoredDirectories,

@@ -1,3 +1,4 @@
+import type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
@@ -5,6 +6,8 @@ import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
+
+export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 
 type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
@@ -193,3 +196,19 @@ export const tasksOf = ({
     ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
   };
 };
+
+const REINSTALL = "vp install";
+
+export const GIT_HOOKS = {
+  "pre-commit": ["vp staged", "vp exec msch --staged"],
+  "commit-msg": ['vp exec msch --commit-msg "$1"'],
+  "pre-push": ["vp exec msch --pre-push", "vp run verify"],
+  "post-checkout": [`[ "$3" = 0 ] || ${REINSTALL}`],
+  "post-merge": [REINSTALL],
+  "post-rewrite": [REINSTALL],
+} as const satisfies GitHooksSection;
+
+export const gitHooksOf = (hooks: GitHooksSection = {}): GitHooksSection => ({
+  ...GIT_HOOKS,
+  ...hooks,
+});

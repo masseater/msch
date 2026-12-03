@@ -128,6 +128,7 @@ describe("weakeningsOf on the lint section", () => {
 
   it("finds files taken out of lint", () => {
     const ignorePatterns = [...present(lint.ignorePatterns), "apps/old/**"];
+
     expect(anchorsOf(withLint({ ignorePatterns }))).toStrictEqual(["ignorePatterns"]);
   });
 
@@ -165,6 +166,7 @@ describe("weakeningsOf on text checks", () => {
     const stores = repositoryConfig({
       workspace: { ...WORKSPACE, articles: ["apps/zenn/articles/**/*.md"] },
     });
+
     expect(anchorsOf({ ...built, textlint: stores.textlint })).toStrictEqual([]);
   });
 

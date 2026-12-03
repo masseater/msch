@@ -111,12 +111,14 @@ const resumesFromSavedSteps = Effect.gen(function* resumesFromSavedSteps() {
   const place = yield* repository;
   const first = yield* runIn({ quote: QUOTE, upheld: true }, place);
   const second = yield* runIn({ quote: QUOTE, upheld: true }, place);
+
   expect(second.problems).toStrictEqual(first.problems);
   expect(second.prompts).toStrictEqual([]);
 });
 
 const reportsAnUpheldFinding = Effect.gen(function* reportsAnUpheldFinding() {
   const { root, problems, prompts } = yield* runWith({ quote: QUOTE, upheld: true });
+
   expect(
     pipe(
       problems,
@@ -135,7 +137,9 @@ const reportsAnUpheldFinding = Effect.gen(function* reportsAnUpheldFinding() {
       message: "The release document asks for a manual deploy. Fix: Delete the manual step.",
     },
   ]);
+
   const [plan] = prompts;
+
   expect(plan).toContain("Deploys run from CI only.");
   expect(plan).toContain("Everything runs from code.");
   expect(plan).toContain("docs/release.md");
@@ -143,18 +147,22 @@ const reportsAnUpheldFinding = Effect.gen(function* reportsAnUpheldFinding() {
 
 const dropsARefutedFinding = Effect.gen(function* dropsARefutedFinding() {
   const { problems } = yield* runWith({ quote: QUOTE, upheld: false });
+
   expect(problems).toStrictEqual([]);
 });
 
 const stopsOnAnInventedQuote = Effect.gen(function* stopsOnAnInventedQuote() {
   const { problems, prompts } = yield* runWith({ quote: "Text that no file holds.", upheld: true });
+
   expect(
     pipe(
       problems,
       Arr.map(({ rule }) => rule),
     ),
   ).toStrictEqual(["agent-check-failed"]);
+
   const retried = pipe(prompts, Arr.filter(Str.includes("Your previous answer was rejected")));
+
   expect(retried).toHaveLength(REJECTED_ATTEMPTS);
 });
 
@@ -163,7 +171,10 @@ layer(fixtureLayer)("checkWithAgents", (it) => {
     "reports a finding that survives the rebuttal at its quoted line",
     () => reportsAnUpheldFinding,
   );
+
   it.effect("resumes from the steps a previous run saved", () => resumesFromSavedSteps);
+
   it.effect("drops a finding the rebuttal refutes", () => dropsARefutedFinding);
+
   it.effect("retries and then stops when a quote is not in the file", () => stopsOnAnInventedQuote);
 });

@@ -36,7 +36,7 @@ const DEFAULTS: LibraryPack = {
   platform: "node",
   fixedExtension: true,
   sourcemap: true,
-  dts: { generator: "tsgo" },
+  dts: { generator: "tsrs" },
   publint: { strict: true },
 };
 

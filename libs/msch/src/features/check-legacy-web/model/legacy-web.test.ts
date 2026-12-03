@@ -33,6 +33,7 @@ const flagsLegacyScript = Effect.gen(function* flagsLegacyScript() {
   const findings = yield* findingsFor({
     "src/order.ts": `${REVERSED}\n  items.slice().reverse();\n`,
   });
+
   expect(findings).toStrictEqual([
     expect.stringMatching(
       /^src\/order\.ts:2 legacy-web js\/copying-array-methods: Use items\.toReversed\(\) .*modern-web-guidance retrieve js/u,
@@ -45,6 +46,7 @@ const flagsLegacyInlineScript = Effect.gen(function* flagsLegacyInlineScript() {
     "public/page.html":
       "<!doctype html>\n<script>\n  const out = [1, 2].slice().reverse();\n</script>\n",
   });
+
   expect(findings).toStrictEqual([
     expect.stringMatching(/^public\/page\.html:3 legacy-web js\/copying-array-methods: /u),
   ]);
@@ -54,11 +56,14 @@ const passesModernCode = Effect.gen(function* passesModernCode() {
   const findings = yield* findingsFor({
     "src/order.ts": `${REVERSED}\n  items.toReversed();\n`,
   });
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("legacy web patterns", (it) => {
   it.effect("flags legacy patterns in scripts", () => flagsLegacyScript);
+
   it.effect("flags legacy patterns in inline HTML scripts", () => flagsLegacyInlineScript);
+
   it.effect("passes modern code", () => passesModernCode);
 });

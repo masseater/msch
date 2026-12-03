@@ -59,6 +59,7 @@ const countsDiagnostics = Effect.gen(function* countsDiagnostics() {
   const problems = yield* check(root);
   const headings = yield* counted("heading", "error");
   const spacings = yield* counted("spacing", "warning");
+
   expect(problems).toHaveLength(REPORTED);
   expect(headings).toStrictEqual(Option.some(HEADINGS));
   expect(spacings).toStrictEqual(Option.some(SPACINGS));

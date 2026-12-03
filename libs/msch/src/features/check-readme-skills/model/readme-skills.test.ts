@@ -60,6 +60,7 @@ const appendsTheSectionWhenTheReadmeHasNone = Effect.gen(
     const first = yield* checkReadmeSkills(root);
     const written = yield* readmeOf(root, "sample");
     const second = yield* checkReadmeSkills(root);
+
     expect(
       pipe(
         first,
@@ -78,6 +79,7 @@ const replacesOnlyTheGeneratedBlock = Effect.gen(function* replacesOnlyTheGenera
   });
   const found = yield* checkReadmeSkills(root);
   const written = yield* readmeOf(root, "sample");
+
   expect(found).toHaveLength(SINGLE);
   expect(written).toBe(
     `# sample\n\n## スキル\n\n${START}\n\n${TABLE}\n\n${END}\n\n## 使い方\n\n手順。\n`,
@@ -94,6 +96,7 @@ const escapesPipesInTheDescription = Effect.gen(function* escapesPipesInTheDescr
   });
   yield* checkReadmeSkills(root);
   const written = yield* readmeOf(root, "sample");
+
   expect(written).toContain("| `/sample:build` | a \\| b. |  |");
 });
 
@@ -106,6 +109,7 @@ const writesEnglishLabelsInAPublishedPackage = Effect.gen(
     });
     yield* checkReadmeSkills(root);
     const written = yield* readmeOf(root, "sample");
+
     expect(written).toContain(
       `## Skills\n\n${START}\n\n| Command | When to use | Skill it runs |\n| --- | --- | --- |\n`,
     );
@@ -128,6 +132,7 @@ const acceptsTheTableAsTheFormatterAlignsIt = Effect.gen(
     const root = yield* gitRepositoryWith({ ...REPOSITORY, "plugins/sample/README.md": readme });
     const found = yield* checkReadmeSkills(root);
     const written = yield* readmeOf(root, "sample");
+
     expect(found).toStrictEqual([]);
     expect(written).toBe(readme);
   },
@@ -138,6 +143,7 @@ const leavesWorkspacesWithoutAPluginAlone = Effect.gen(
     const root = yield* gitRepositoryWith(REPOSITORY);
     yield* checkReadmeSkills(root);
     const plain = yield* readmeOf(root, "plain");
+
     expect(plain).toBe("# plain\n");
   },
 );
@@ -147,15 +153,20 @@ layer(fixtureLayer)("a plugin README lists the skills of the plugin", (it) => {
     "appends the section when the README has none",
     () => appendsTheSectionWhenTheReadmeHasNone,
   );
+
   it.effect("replaces only the generated block", () => replacesOnlyTheGeneratedBlock);
+
   it.effect("escapes pipes in the description", () => escapesPipesInTheDescription);
+
   it.effect(
     "writes English labels in a package published to npm",
     () => writesEnglishLabelsInAPublishedPackage,
   );
+
   it.effect(
     "accepts the table as the formatter aligns it",
     () => acceptsTheTableAsTheFormatterAlignsIt,
   );
+
   it.effect("leaves workspaces without a plugin alone", () => leavesWorkspacesWithoutAPluginAlone);
 });

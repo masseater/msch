@@ -45,6 +45,7 @@ const acceptsLayeredCrates = Effect.gen(function* acceptsLayeredCrates() {
     "kit/tests/no_alloc.rs":
       "#[global_allocator]\nstatic A: std::alloc::System = std::alloc::System;\n",
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -58,6 +59,7 @@ const reportsUnlayeredCrates = Effect.gen(function* reportsUnlayeredCrates() {
     "kit/src/features/sync/model.rs": "pub fn a() {}\n",
     "kit/tests/parity.rs": "#[test]\nfn parity() {}\n",
   });
+
   expect(found).toStrictEqual([
     "colocated-test kit/tests/parity.rs:1",
     "feature-slice-name kit/src/features/sync:1",
@@ -71,6 +73,7 @@ const reportsUnlayeredCrates = Effect.gen(function* reportsUnlayeredCrates() {
 
 layer(fixtureLayer)("rust modules", (it) => {
   it.effect("accepts crates whose modules sit in FSD layers", () => acceptsLayeredCrates);
+
   it.effect(
     "reports code in crate and layer roots, public inner modules, misnamed feature slices and separate tests",
     () => reportsUnlayeredCrates,

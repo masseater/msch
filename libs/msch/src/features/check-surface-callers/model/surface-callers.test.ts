@@ -45,6 +45,7 @@ const reportsExportsNobodyImports = Effect.gen(function* reportsExportsNobodyImp
     "libs/kit/src/colors.test.ts": 'import { red } from "@fixture/kit/colors";\n',
     "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true, "dependencies": { "@fixture/kit": "workspace:*" } }`,
   });
+
   expect(found).toStrictEqual([
     "uncalled-export libs/kit/package.json:1 @fixture/kit",
     "uncalled-export libs/kit/package.json:1 @fixture/kit/colors",
@@ -58,6 +59,7 @@ const acceptsImportedExports = Effect.gen(function* acceptsImportedExports() {
     "tools/tool/src/main.ts": 'import { kit } from "@fixture/kit";\n',
     "tools/tool/src/theme.css": "@import '@fixture/kit/colors';\n",
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -65,6 +67,7 @@ const leavesPublishedExportsAlone = Effect.gen(function* leavesPublishedExportsA
   const found = yield* foundIn({
     "libs/kit/package.json": `{ "name": "@fixture/kit", "exports": { "./colors": "./src/colors.ts" } }`,
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -77,6 +80,7 @@ const reportsCommandsAndFlagsNobodyUses = Effect.gen(function* reportsCommandsAn
     "tools/tool/vite.config.ts":
       'export default { run: { tasks: { build: "tool build --out dist" } } };\n',
   });
+
   expect(found).toStrictEqual([
     "uncalled-command tools/tool/src/app/cli.ts:3 The command clean",
     "uncalled-flag tools/tool/src/app/cli.ts:2 The flag --watch",
@@ -93,6 +97,7 @@ const acceptsCommandsRunByTasksWorkflowsAndSkills = Effect.gen(
       ".github/workflows/clean.yml": "run: vp exec tool clean\n",
       "skills/build/SKILL.md": "Run `tool build --watch` while editing.\n",
     });
+
     expect(found).toStrictEqual([]);
   },
 );
@@ -106,6 +111,7 @@ const readsCommandFilesAsCommands = Effect.gen(function* readsCommandFilesAsComm
     "tools/tool/vite.config.ts":
       'export default { run: { tasks: { measure: "node bin/measure.ts --rounds 3" } } };\n',
   });
+
   expect(found).toStrictEqual(["uncalled-flag tools/tool/src/app/cli.ts:1 The flag --warm"]);
 });
 
@@ -134,6 +140,7 @@ const looksUpPublishedCallersElsewhere = Effect.gen(function* looksUpPublishedCa
     { file: "owner/site/src/theme.css", text: '@import "@fixture/tool/colors";\n' },
     { file: "owner/notes/skills/clean/SKILL.md", text: "Run `tool clean`.\n" },
   ]);
+
   expect(found).toStrictEqual([]);
 });
 
@@ -141,6 +148,7 @@ const reportsPublishedSurfaceNobodyUses = Effect.gen(function* reportsPublishedS
   const found = yield* publishedFoundWith([
     { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist"\n' },
   ]);
+
   expect(found).toStrictEqual([
     "uncalled-command tools/tool/src/app/cli.ts",
     "uncalled-export tools/tool/package.json",
@@ -168,6 +176,7 @@ const takesARunCommandAsTheProgramItself = Effect.gen(
       "tools/tool/vite.config.ts":
         'export default { run: { tasks: { archive: "node bin/archive.ts --platform linux" } } };\n',
     });
+
     expect(found).toStrictEqual([]);
   },
 );
@@ -179,6 +188,7 @@ const readsInstalledSkills = Effect.gen(function* readsInstalledSkills() {
     "tools/tool/package.json": TOOL,
     "tools/tool/src/app/cli.ts": COMMANDS,
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -187,6 +197,7 @@ const skipsPackagesWithoutACommand = Effect.gen(function* skipsPackagesWithoutAC
     "libs/kit/package.json": `{ "name": "@fixture/kit" }`,
     "libs/kit/src/cli.ts": COMMANDS,
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -195,7 +206,9 @@ layer(fixtureLayer)("checkSurfaceCallers", (it) => {
     "reports a private export that only a README, a test or a dependency entry names",
     () => reportsExportsNobodyImports,
   );
+
   it.effect("accepts exports that code or a stylesheet imports", () => acceptsImportedExports);
+
   it.effect(
     "leaves the exports of a published package alone, because its importers are elsewhere",
     () => leavesPublishedExportsAlone,
@@ -207,30 +220,37 @@ layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
     "reports a command and a flag that only a README or a test uses",
     () => reportsCommandsAndFlagsNobodyUses,
   );
+
   it.effect(
     "accepts commands and flags that a task, a workflow or a skill uses",
     () => acceptsCommandsRunByTasksWorkflowsAndSkills,
   );
+
   it.effect(
     "takes a file in bin as a command, so its own name needs no caller but its flags do",
     () => readsCommandFilesAsCommands,
   );
+
   it.effect(
     "counts the callers in the owner's other repositories for a published package",
     () => looksUpPublishedCallersElsewhere,
   );
+
   it.effect(
     "reports what a published package offers and no repository uses",
     () => reportsPublishedSurfaceNobodyUses,
   );
+
   it.effect(
     "takes the command a module runs as the program itself, which its file's callers already run",
     () => takesARunCommandAsTheProgramItself,
   );
+
   it.effect(
     "counts the skills that vp install puts in .agents/skills, though git ignores them",
     () => readsInstalledSkills,
   );
+
   it.effect(
     "skips declarations in a package that has no command of its own",
     () => skipsPackagesWithoutACommand,

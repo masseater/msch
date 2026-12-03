@@ -31,6 +31,7 @@ const namesThePackagesThatCannotBeResolved = Effect.gen(
       files.join(root, "hooks/start.ts"),
       files.join(root, "hooks/stop.ts"),
     ]);
+
     expect(missing).toStrictEqual(["@scope/absent", "missing-peer"]);
   },
 );
@@ -39,6 +40,7 @@ const passesWhenEveryImportResolves = Effect.gen(function* passesWhenEveryImport
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith(FILES);
   const missing = yield* unresolvedFrom([files.join(root, "hooks/whole.ts")]);
+
   expect(missing).toStrictEqual([]);
 });
 
@@ -47,6 +49,7 @@ const leavesOutImportsMadeOnlyWhenCalled = Effect.gen(
     const files = yield* RepositoryFiles;
     const root = yield* directoryWith(FILES);
     const missing = yield* unresolvedFrom([files.join(root, "hooks/lazy.ts")]);
+
     expect(missing).toStrictEqual([]);
   },
 );
@@ -56,7 +59,9 @@ layer(fixtureLayer)("unresolved imports", (it) => {
     "names the packages that an entry or an installed dependency imports but node_modules lacks",
     () => namesThePackagesThatCannotBeResolved,
   );
+
   it.effect("reports nothing when every import resolves", () => passesWhenEveryImportResolves);
+
   it.effect(
     "leaves out a package that a dependency imports with import() only when a function runs, since loading the hook does not need it",
     () => leavesOutImportsMadeOnlyWhenCalled,

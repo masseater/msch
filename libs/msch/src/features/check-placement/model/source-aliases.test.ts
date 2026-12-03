@@ -28,6 +28,7 @@ const reportsFolderAliases = Effect.gen(function* reportsFolderAliases() {
     "apps/site/package.json": `{ "name": "site", "imports": { "#/*": "./src/*", "#site/*": "./src/app/site/*", "#names": { "types": "./src/shared/config/names.ts", "default": "./src/shared/config/names.ts" } } }`,
     "apps/site/src/app/site.ts": MODULE,
   });
+
   expect(found).toStrictEqual([
     "source-alias apps/site/package.json",
     "source-alias apps/site/package.json",
@@ -40,6 +41,7 @@ const acceptsOutsideAliases = Effect.gen(function* acceptsOutsideAliases() {
     "apps/site/src/app/site.ts": MODULE,
     "apps/site/src/shared/config/security-headers.ts": MODULE,
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -48,6 +50,7 @@ layer(fixtureLayer)("checkSourceAliases", (it) => {
     "reports import aliases that point into src/ under their own name",
     () => reportsFolderAliases,
   );
+
   it.effect(
     "accepts the source alias and aliases that point outside src/",
     () => acceptsOutsideAliases,

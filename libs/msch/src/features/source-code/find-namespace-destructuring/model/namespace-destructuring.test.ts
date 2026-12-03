@@ -56,6 +56,7 @@ const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructur
       Arr.join("\n"),
     ),
   );
+
   expect(findings).toStrictEqual(["src/use.ts:3", "src/use.ts:4"]);
 });
 
@@ -77,10 +78,12 @@ const keepsMemberAccessAndLocalObjects = Effect.gen(function* keepsMemberAccessA
       Arr.join("\n"),
     ),
   );
+
   expect(findings).toStrictEqual([]);
 });
 
 layer(fixtureLayer)("namespace-destructuring", (it) => {
   it.effect("reports destructured package imports", () => reportsDestructuredPackageImports);
+
   it.effect("keeps member access and local objects", () => keepsMemberAccessAndLocalObjects);
 });

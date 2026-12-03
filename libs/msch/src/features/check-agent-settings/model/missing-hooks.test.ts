@@ -46,6 +46,7 @@ const flagsHooksThatRunMissingFiles = Effect.gen(function* flagsHooksThatRunMiss
     ]),
     "plugins/translate/hooks/session-start.ts": "export {};\n",
   });
+
   expect(findings).toStrictEqual([
     ".claude/settings.json:7 missing-hook",
     ".claude/settings.json:8 missing-hook",
@@ -64,6 +65,7 @@ const passesOptionalFilesAndOtherSettings = Effect.gen(
       ".gitignore": "dist\n",
       "plugins/built/hooks/hooks.json": hooksWith([nodeHook(`\${${PLUGIN}}/dist/main.mjs`)]),
     });
+
     expect(findings).toStrictEqual([]);
   },
 );
@@ -73,6 +75,7 @@ layer(fixtureLayer)("hooks run files that exist", (it) => {
     "flags project and plugin hooks that run a missing file",
     () => flagsHooksThatRunMissingFiles,
   );
+
   it.effect(
     "passes optional env files, ignored build outputs and files that are not hook settings",
     () => passesOptionalFilesAndOtherSettings,

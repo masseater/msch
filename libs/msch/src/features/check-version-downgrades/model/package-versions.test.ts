@@ -43,6 +43,7 @@ const flagsChangesThatKeepTheVersion = Effect.gen(function* flagsChanges() {
   const problems = yield* checkPackageVersions(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
   );
+
   expect(
     pipe(
       sortProblems(problems),

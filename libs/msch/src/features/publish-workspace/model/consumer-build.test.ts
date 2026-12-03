@@ -14,6 +14,7 @@ it("clones with the token as a header when there is one, and without when there 
     directory: "/work/app",
     token: Option.none(),
   });
+
   expect(plain).toStrictEqual([
     "clone",
     "--depth",
@@ -22,11 +23,13 @@ it("clones with the token as a header when there is one, and without when there 
     "https://github.com/owner/app.git",
     "/work/app",
   ]);
+
   const authorized = cloneArguments({
     fullName: "owner/app",
     directory: "/work/app",
     token: Option.some("secret"),
   });
+
   expect(authorized.slice(HEADER_START, HEADER_END)).toStrictEqual([
     "-c",
     "http.https://github.com/.extraheader=Authorization: basic eC1hY2Nlc3MtdG9rZW46c2VjcmV0",
@@ -69,6 +72,7 @@ it("points the dependencies a pnpmfile finds at the tarballs it is given", () =>
     dependencies: { "@scope/tool": "1.0.0", other: "2.0.0" },
     devDependencies: { "@scope/tool": "catalog:" },
   };
+
   expect(structuredClone(readPackage(manifest))).toStrictEqual({
     name: "app",
     dependencies: { "@scope/tool": "file:/work/tool.tgz", other: "2.0.0" },
@@ -78,6 +82,7 @@ it("points the dependencies a pnpmfile finds at the tarballs it is given", () =>
 
 it("gives a package the native tarballs the build holds for it as optional dependencies", () => {
   const manifest = { name: "@scope/tool", optionalDependencies: { kept: "1.0.0" } };
+
   expect(structuredClone(readPackage(manifest))).toStrictEqual({
     name: "@scope/tool",
     optionalDependencies: { kept: "1.0.0", "@scope/tool-linux": "file:/work/linux.tgz" },

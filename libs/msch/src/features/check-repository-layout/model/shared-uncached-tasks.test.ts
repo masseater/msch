@@ -37,6 +37,7 @@ const reportsCopies = Effect.gen(function* reportsCopies() {
     ...workspace("gateway", DEPLOY),
     ...workspace("web", `dev: { command: "alchemy dev", cache: false }, ${DEPLOY}`),
   });
+
   expect(found).toStrictEqual([
     "shared-uncached-task apps/gateway/vite.config.ts:1:34",
     "shared-uncached-task apps/web/vite.config.ts:1:81",
@@ -61,6 +62,7 @@ const ignoresSpreadAndOwnPrograms = Effect.gen(function* ignoresSpreadAndOwnProg
       `deploy: { command: "alchemy deploy", dependsOn: ["build"], cache: false }`,
     ),
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -69,6 +71,7 @@ layer(fixtureLayer)("shared uncached tasks", (it) => {
     "reports an uncached task written the same way in more than one workspace",
     () => reportsCopies,
   );
+
   it.effect(
     "ignores tasks spread from a helper, tasks that differ, and tasks that run the workspace's own program",
     () => ignoresSpreadAndOwnPrograms,

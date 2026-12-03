@@ -96,6 +96,7 @@ const resolved = (destinations: readonly string[]): Effect.Effect<readonly strin
 it.effect("finds a repository, a directory and a file", () =>
   Effect.gen(function* findsPresent() {
     const outcomes = yield* resolved(["github:o/r", "github:o/r/libs/msch", "github:o/r/src/a.ts"]);
+
     expect(outcomes).toStrictEqual([FOUND, FOUND, FOUND]);
   }),
 );
@@ -108,6 +109,7 @@ it.effect("reports a missing repository, path, rename and archive", () =>
       "github:o/renamed",
       "github:o/old",
     ]);
+
     expect(outcomes).toStrictEqual([
       expect.stringContaining("broken: o/missing does not exist"),
       expect.stringContaining("broken: libs/gone does not exist on main of o/r"),
@@ -127,6 +129,7 @@ it.effect("reads declared symbols from the file", () =>
       "github:o/r/src/a.rs#Config.validate",
       "github:o/r/data.json#key",
     ]);
+
     expect(outcomes).toStrictEqual([
       FOUND,
       FOUND,
@@ -141,6 +144,7 @@ it.effect("reads declared symbols from the file", () =>
 it.effect("checks npm packages", () =>
   Effect.gen(function* checksNpm() {
     const outcomes = yield* resolved(["npm:effect", "npm:old-package", "npm:nothing"]);
+
     expect(outcomes).toStrictEqual([
       FOUND,
       expect.stringContaining("deprecated: use new-package"),
@@ -159,6 +163,7 @@ it.effect("checks the version of an npm package", () =>
       "npm:effect@9.9.9",
       "npm:effect@unknown",
     ]);
+
     expect(outcomes).toStrictEqual([
       FOUND,
       FOUND,
@@ -173,6 +178,7 @@ it.effect("checks the version of an npm package", () =>
 it.effect("leaves a failed lookup unchecked", () =>
   Effect.gen(function* leavesUnchecked() {
     const outcomes = yield* resolved(["github:o/down"]);
+
     expect(outcomes).toStrictEqual([
       expect.stringContaining("unchecked: the lookup answered HTTP 503"),
     ]);
@@ -186,6 +192,7 @@ it.effect("checks a link that names a branch on that branch", () =>
       "https://github.com/o/r/blob/main/src/b.ts",
       "https://github.com/o/r/tree/main",
     ]);
+
     expect(outcomes).toStrictEqual([
       FOUND,
       expect.stringContaining("src/b.ts does not exist on main of o/r"),

@@ -43,6 +43,7 @@ const flagsWorkspaceNames = Effect.gen(function* flagsWorkspaceNames() {
       "Install @repo/site.",
     ]),
   });
+
   expect(findings).toStrictEqual([
     "README.md:3:3 root-readme",
     "README.md:3:30 root-readme",
@@ -60,6 +61,7 @@ const flagsWorkspaceNamesInRootAgentDocs = Effect.gen(
       "CLAUDE.md": "@AGENTS.md\n",
       "apps/site/AGENTS.md": "The site workspace keeps its own rules.\n",
     });
+
     expect(findings).toStrictEqual(["AGENTS.md:1:18 root-readme"]);
   },
 );
@@ -71,6 +73,7 @@ const passesRepositoryWideReadme = Effect.gen(function* passesRepositoryWideRead
       "# repo\n\nA website and the things it hosts. The list is on websites and kits pages.\n",
     "apps/site/README.md": "# site\n\nThe site workspace.\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -81,6 +84,7 @@ const passesTheCheckPolicy = Effect.gen(function* passesTheCheckPolicy() {
     "README.md": "# repo\n\nEvery check lives in [msch](libs/msch).\n",
     "AGENTS.md": "Put every check into msch.\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -101,6 +105,7 @@ const namesMarketplacePluginsButNotTheirPaths = Effect.gen(
         "The dashboard is @repo/harbor.",
       ]),
     });
+
     expect(findings).toStrictEqual(["README.md:4:19 root-readme", "README.md:5:18 root-readme"]);
   },
 );
@@ -110,17 +115,21 @@ layer(fixtureLayer)("root readme", (it) => {
     "lets the root README name a marketplace plugin, even one sharing an app's name, but not a path inside it",
     () => namesMarketplacePluginsButNotTheirPaths,
   );
+
   it.effect(
     "flags a workspace's directory, basename or package name in the root README",
     () => flagsWorkspaceNames,
   );
+
   it.effect(
     "flags a workspace named in the root AGENTS.md but not in a workspace AGENTS.md",
     () => flagsWorkspaceNamesInRootAgentDocs,
   );
+
   it.effect(
     "passes a root README about the whole repository and a workspace's own README",
     () => passesRepositoryWideReadme,
   );
+
   it.effect("passes the check policy msch named in the root docs", () => passesTheCheckPolicy);
 });

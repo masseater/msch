@@ -43,6 +43,7 @@ export const readsTheRootTypesConditionOfAnExportMap = Effect.gen(
       "node_modules/oxlint/dist/index.d.ts": EMPTY_DECLARATIONS,
     });
     const actual1 = yield* relativeEntries(packageDirectory);
+
     expect(actual1).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/dist/index.d.ts" },
     ]);
@@ -59,6 +60,7 @@ export const readsAnExportMapSpelledAsOnePathAsTheRoo = Effect.gen(
       "node_modules/oxlint/dist/index.d.ts": EMPTY_DECLARATIONS,
     });
     const actual2 = yield* relativeEntries(packageDirectory);
+
     expect(actual2).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/dist/index.d.ts" },
     ]);
@@ -77,6 +79,7 @@ export const readsConditionsWrittenWithoutASubpathAsT = Effect.gen(
       "node_modules/oxlint/dist/index.d.mts": EMPTY_DECLARATIONS,
     });
     const actual3 = yield* relativeEntries(packageDirectory);
+
     expect(actual3).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/dist/index.d.mts" },
     ]);
@@ -101,6 +104,7 @@ export const readsEveryPublishedSubpathAndLeavesWildc = Effect.gen(
       "node_modules/effect/dist/encoding.d.ts": EMPTY_DECLARATIONS,
     });
     const actual4 = yield* relativeEntries(packageDirectory);
+
     expect(actual4).toStrictEqual([
       { specifier: "effect", declarationsPath: "node_modules/effect/dist/index.d.ts" },
       {
@@ -125,6 +129,7 @@ export const letsTheTypesFieldNameTheRootWhenTheExpor = Effect.gen(
       "node_modules/oxlint/plugins.d.ts": EMPTY_DECLARATIONS,
     });
     const actual5 = yield* relativeEntries(packageDirectory);
+
     expect(actual5).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/index.d.ts" },
       { specifier: "oxlint/plugins", declarationsPath: "node_modules/oxlint/plugins.d.ts" },
@@ -147,6 +152,7 @@ export const letsTheTypesFieldDecideWhenTheExportMapN = Effect.gen(
       "node_modules/vite/types.d.ts": EMPTY_DECLARATIONS,
     });
     const actual6 = yield* relativeEntries(packageDirectory);
+
     expect(actual6).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/index.d.ts" },
       { specifier: "vite", declarationsPath: "node_modules/vite/types.d.ts" },
@@ -168,6 +174,7 @@ export const findsATypesConditionNestedUnderAnotherCo = Effect.gen(
       "node_modules/oxlint/dist/index.d.mts": EMPTY_DECLARATIONS,
     });
     const actual7 = yield* relativeEntries(packageDirectory);
+
     expect(actual7).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/dist/index.d.mts" },
     ]);
@@ -184,6 +191,7 @@ export const pointsARuntimeOnlyMainEntryAtTheDeclarat = Effect.gen(
       "node_modules/nested/lib/main.d.cts": EMPTY_DECLARATIONS,
     });
     const actual8 = yield* relativeEntries(packageDirectory);
+
     expect(actual8).toStrictEqual([
       { specifier: "nested", declarationsPath: "node_modules/nested/lib/main.d.cts" },
     ]);
@@ -206,6 +214,7 @@ export const readsDevelopmentAndPeerDependenciesTheSa = Effect.gen(
       "node_modules/vite/index.d.ts": EMPTY_DECLARATIONS,
     });
     const actual9 = yield* relativeEntries(packageDirectory);
+
     expect(actual9).toStrictEqual([
       { specifier: "oxlint", declarationsPath: "node_modules/oxlint/index.d.ts" },
       { specifier: "vite", declarationsPath: "node_modules/vite/index.d.ts" },
@@ -223,6 +232,7 @@ export const leavesWorkspaceDependenciesToTheReposito = Effect.gen(
       "node_modules/@repo/shared/index.d.ts": EMPTY_DECLARATIONS,
     });
     const actual10 = yield* relativeEntries(packageDirectory);
+
     expect(actual10).toStrictEqual([]);
   },
 );
@@ -241,6 +251,7 @@ export const skipsPackagesThatShipNoDeclarationsOrAre = Effect.gen(
       "node_modules/rootonly/index.d.ts": EMPTY_DECLARATIONS,
     });
     const actual11 = yield* relativeEntries(packageDirectory);
+
     expect(actual11).toStrictEqual([
       { specifier: "rootonly", declarationsPath: "node_modules/rootonly/index.d.ts" },
     ]);
@@ -264,6 +275,7 @@ export const sortsEntriesByPackageName = Effect.gen(function* sortsEntriesByPack
     "node_modules/mid/index.d.ts": EMPTY_DECLARATIONS,
   });
   const specifiers = yield* relativeEntries(packageDirectory);
+
   expect(
     pipe(
       specifiers,
@@ -278,8 +290,11 @@ export const hasNothingToOfferWithoutDependenciesOrWi = Effect.gen(
     const withoutDependencies = yield* directoryWith({ "package.json": manifestText29 });
     const withoutManifest = yield* directoryWith({ "README.md": "" });
     const actual12 = yield* dependencyEntries(withoutDependencies);
+
     expect(actual12).toStrictEqual([]);
+
     const actual13 = yield* dependencyEntries(withoutManifest);
+
     expect(actual13).toStrictEqual([]);
   },
 );

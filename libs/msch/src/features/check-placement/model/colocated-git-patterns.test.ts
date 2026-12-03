@@ -48,6 +48,7 @@ const flagsEntriesInsideAWorkspace = Effect.gen(function* flagsEntriesInsideAWor
       "",
     ]),
   });
+
   expect(findings).toStrictEqual([
     ".gitignore:4 matches only paths inside the workspace libs/kit. Move it to libs/kit/.gitignore and write it relative to that directory.",
     ".gitignore:5 matches only paths inside the workspace libs/kit. Move it to libs/kit/.gitignore and write it relative to that directory.",
@@ -63,6 +64,7 @@ const flagsRepeatedEntries = Effect.gen(function* flagsRepeatedEntries() {
     "apps/site/.gitignore": "node_modules/\n.idea\n.vscode/*\n/dist/\n!node_modules\n",
     "apps/desk/.gitignore": ".idea/\n/.vitest/\nlibs/.vitest\n",
   });
+
   expect(findings).toStrictEqual([
     "apps/desk/.gitignore:1 repeats .idea/ from the root .gitignore, which already applies here. Delete it.",
     "apps/desk/.gitignore:2 repeats .vitest from the root .gitignore, which already applies here. Delete it.",
@@ -77,6 +79,7 @@ const passesColocatedEntries = Effect.gen(function* passesColocatedEntries() {
     "libs/kit/.gitignore": "/cache/\n*.traineddata\n",
     "apps/site/.gitignore": "/gen/\n",
   });
+
   expect(findings).toStrictEqual([]);
 });
 
@@ -88,6 +91,7 @@ const flagsAttributes = Effect.gen(function* flagsAttributes() {
     "apps/site/.gitattributes":
       "**/generated/** linguist-generated\n**/generated/** -diff\n/data/** binary\n",
   });
+
   expect(findings).toStrictEqual([
     ".gitattributes:3 matches only paths inside the workspace libs/kit. Move it to libs/kit/.gitattributes and write it relative to that directory.",
     "apps/site/.gitattributes:1 repeats **/generated/** from the root .gitattributes, which already applies here. Delete it.",
@@ -99,14 +103,17 @@ layer(fixtureLayer)("colocated ignores", (it) => {
     "flags a .gitignore entry that matches only paths inside a workspace below it",
     () => flagsEntriesInsideAWorkspace,
   );
+
   it.effect(
     "flags a workspace entry that repeats one from an enclosing .gitignore",
     () => flagsRepeatedEntries,
   );
+
   it.effect(
     "flags a .gitattributes entry inside a workspace and one an enclosing .gitattributes already sets",
     () => flagsAttributes,
   );
+
   it.effect(
     "passes repository-wide entries at the root and workspace entries in the workspace",
     () => passesColocatedEntries,

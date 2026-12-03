@@ -55,6 +55,7 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
     "apps/base.json": "{}",
     "apps/app/tsconfig.json": "{}",
   });
+
   expect(found).toStrictEqual([
     "Cargo.toml:2 workspace.members names crates/gone",
     "Cargo.toml:3 workspace.exclude names patches/absent",
@@ -78,6 +79,7 @@ const acceptsExistingPaths = Effect.gen(function* acceptsExistingPaths() {
     "apps/base.json": "{}",
     "apps/web/src/index.ts": "",
   });
+
   expect(found).toStrictEqual([]);
 });
 
@@ -86,5 +88,6 @@ layer(fixtureLayer)("config paths", (it) => {
     "reports Cargo members, excludes and dependency paths, tsconfig references, extends and include, and pnpm patterns that name nothing",
     () => reportsMissingPaths,
   );
+
   it.effect("accepts configs whose paths all exist", () => acceptsExistingPaths);
 });

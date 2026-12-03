@@ -103,6 +103,7 @@ const edited =
 
 const skipsTheCommandWhenNothingChanged = Effect.gen(function* skipsTheCommandWhenNothingChanged() {
   const runs = yield* runsOf(RECORD, () => Effect.void);
+
   expect(runs).toStrictEqual({ codes: [PASSED, PASSED], recorded: EVERYTHING });
 });
 
@@ -112,6 +113,7 @@ const passesTheChangedWorkspaceAndItsDependents = Effect.gen(
       RECORD,
       edited({ "libs/shared/src/index.ts": "export const shared = 2;\n" }),
     );
+
     expect(runs.recorded).toBe(`${EVERYTHING}apps/a libs/shared\n`);
   },
 );
@@ -119,6 +121,7 @@ const passesTheChangedWorkspaceAndItsDependents = Effect.gen(
 const passesTheRootPathsWhenAFileOutsideWorkspacesChanges = Effect.gen(
   function* passesTheRootPathsWhenAFileOutsideWorkspacesChanges() {
     const runs = yield* runsOf(RECORD, edited({ "apps/README.md": "# changed\n" }));
+
     expect(runs.recorded).toBe(`${EVERYTHING}${ROOT_PATHS}\n`);
   },
 );
@@ -126,6 +129,7 @@ const passesTheRootPathsWhenAFileOutsideWorkspacesChanges = Effect.gen(
 const runsEverythingWhenSharedConfigurationChanges = Effect.gen(
   function* runsEverythingWhenSharedConfigurationChanges() {
     const runs = yield* runsOf(RECORD, edited({ "vite.config.ts": "export default { a: 1 };\n" }));
+
     expect(runs.recorded).toBe(`${EVERYTHING}${EVERYTHING}`);
   },
 );
@@ -136,6 +140,7 @@ const runsEverythingWhenAWorkspaceTheRootUsesChanges = Effect.gen(
       RECORD,
       edited({ "libs/lint/src/index.ts": "export const lint = 2;\n" }),
     );
+
     expect(runs.recorded).toBe(`${EVERYTHING}${EVERYTHING}`);
   },
 );
@@ -143,6 +148,7 @@ const runsEverythingWhenAWorkspaceTheRootUsesChanges = Effect.gen(
 const passesTheWorkspaceWhoseInstalledDependencyChanged = Effect.gen(
   function* passesTheWorkspaceWhoseInstalledDependencyChanged() {
     const runs = yield* runsOf(RECORD, (root) => installed(root, "2.0.0"));
+
     expect(runs.recorded).toBe(`${EVERYTHING}apps/b\n`);
   },
 );
@@ -167,6 +173,7 @@ const batchedRuns = Effect.fn("batchedRuns")(function* batchedRuns(script: strin
 const runsInBatchesWhenTheSourcesExceedTheLimit = Effect.gen(
   function* runsInBatchesWhenTheSourcesExceedTheLimit() {
     const runs = yield* batchedRuns(RECORD);
+
     expect(runs).toStrictEqual({
       codes: [PASSED, PASSED],
       recorded: `${ROOT_PATHS} apps/a\napps/b libs/lint\nlibs/shared\n`,
@@ -176,6 +183,7 @@ const runsInBatchesWhenTheSourcesExceedTheLimit = Effect.gen(
 
 const runsOnlyTheFailedBatchAgain = Effect.gen(function* runsOnlyTheFailedBatchAgain() {
   const runs = yield* batchedRuns(FAIL_IN_ONE_BATCH);
+
   expect(runs).toStrictEqual({
     codes: [FAILED, FAILED],
     recorded: `${ROOT_PATHS} apps/a\napps/b libs/lint\nlibs/shared\napps/b libs/lint\n`,
@@ -184,35 +192,44 @@ const runsOnlyTheFailedBatchAgain = Effect.gen(function* runsOnlyTheFailedBatchA
 
 const runsAgainAfterAFailure = Effect.gen(function* runsAgainAfterAFailure() {
   const runs = yield* runsOf(RECORD_AND_FAIL, () => Effect.void);
+
   expect(runs).toStrictEqual({ codes: [FAILED, FAILED], recorded: `${EVERYTHING}${EVERYTHING}` });
 });
 
 layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch changed", (it) => {
   it.effect("skips the command when nothing changed", () => skipsTheCommandWhenNothingChanged);
+
   it.effect(
     "passes the workspace that changed and the workspaces that depend on it",
     () => passesTheChangedWorkspaceAndItsDependents,
   );
+
   it.effect(
     "passes the paths outside workspaces when one of them changes",
     () => passesTheRootPathsWhenAFileOutsideWorkspacesChanges,
   );
+
   it.effect(
     "runs everything when a shared configuration file changes",
     () => runsEverythingWhenSharedConfigurationChanges,
   );
+
   it.effect(
     "runs everything when a workspace the root depends on changes",
     () => runsEverythingWhenAWorkspaceTheRootUsesChanges,
   );
+
   it.effect(
     "passes the workspace whose installed dependency changed",
     () => passesTheWorkspaceWhoseInstalledDependencyChanged,
   );
+
   it.effect("runs again after the command failed", () => runsAgainAfterAFailure);
+
   it.effect(
     "runs in batches when the sources exceed the limit",
     () => runsInBatchesWhenTheSourcesExceedTheLimit,
   );
+
   it.effect("runs only the failed batch again", () => runsOnlyTheFailedBatchAgain);
 });

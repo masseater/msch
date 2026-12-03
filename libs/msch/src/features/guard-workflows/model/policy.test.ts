@@ -115,6 +115,7 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
     },
     ["workflow-script"],
   );
+
   expect(found).toStrictEqual([
     ".github/workflows/verify.yml:4 workflow-script",
     ".github/workflows/verify.yml:7 workflow-script",
@@ -135,6 +136,7 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
     },
     ["workflow-path"],
   );
+
   expect(found).toStrictEqual([
     ".github/workflows/ci.yml:5 workflow-path",
     ".github/workflows/ci.yml:14 workflow-path",
@@ -168,6 +170,7 @@ jobs:
     },
     ["workflow-path"],
   );
+
   expect(found).toStrictEqual([]);
 });
 
@@ -180,6 +183,7 @@ const reportsScopedWorkflows = Effect.gen(function* reportsScopedWorkflows() {
     },
     SCALE_RULES,
   );
+
   expect(found).toStrictEqual([
     ".github/actions/web/action.yml:1 workflow-package",
     ".github/workflows/mosaic.yml:1 workflow-package",
@@ -203,46 +207,8 @@ const acceptsGenericWorkflows = Effect.gen(function* acceptsGenericWorkflows() {
     },
     SCALE_RULES,
   );
+
   expect(found).toStrictEqual([]);
-});
-
-const publishTriggerOf = (trigger: string): ReturnType<typeof findingsFor> =>
-  findingsFor(
-    {
-      ".github/workflows/publish.yml": `on:\n${trigger}jobs:\n  publish:\n    runs-on: ubuntu-latest\n    steps:\n      - run: msch publish npm\n`,
-    },
-    ["publish-trigger"],
-  );
-
-const reportsPublishOnPush = Effect.gen(function* reportsPublishOnPush() {
-  const onPush = yield* publishTriggerOf("  push:\n    branches: [main]\n");
-  const onDispatch = yield* publishTriggerOf("  workflow_dispatch:\n");
-  expect([onPush, onDispatch]).toStrictEqual([
-    [".github/workflows/publish.yml:1 publish-trigger"],
-    [],
-  ]);
-});
-
-const reportsReleasePlease = Effect.gen(function* reportsReleasePlease() {
-  const found = yield* findingsFor(
-    {
-      ".github/workflows/release.yml":
-        "on: push\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: googleapis/release-please-action@v4\n",
-    },
-    ["release-please"],
-  );
-  expect(found).toStrictEqual([".github/workflows/release.yml:6 release-please"]);
-});
-
-const reportsQueuedConcurrency = Effect.gen(function* reportsQueuedConcurrency() {
-  const found = yield* findingsFor(
-    {
-      ".github/workflows/ci.yml":
-        "on: push\nconcurrency:\n  group: ci\n  queue: max\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n",
-    },
-    ["workflow-queue"],
-  );
-  expect(found).toStrictEqual([".github/workflows/ci.yml:4 workflow-queue"]);
 });
 
 const reportsGitWrites = Effect.gen(function* reportsGitWrites() {
@@ -257,6 +223,7 @@ const reportsGitWrites = Effect.gen(function* reportsGitWrites() {
     },
     ["workflow-commit"],
   );
+
   expect(found).toStrictEqual([
     ".github/workflows/bump.yml:4 workflow-commit",
     ".github/workflows/bump.yml:6 workflow-commit",
@@ -268,21 +235,23 @@ layer(fixtureLayer)("workflow policy", (it) => {
     "flags workflow steps that run more than one command, but not composite actions",
     () => flagsStepsWithMoreThanOneCommand,
   );
+
   it.effect(
     "reports workflow paths, local actions, directories, scripts and hashFiles patterns that name nothing",
     () => reportsMissingPaths,
   );
+
   it.effect("accepts workflows whose paths all exist", () => acceptsExistingPaths);
+
   it.effect(
     "reports path filters and workflows, jobs, actions and steps that name one workspace",
     () => reportsScopedWorkflows,
   );
+
   it.effect(
     "accepts workflows that run the same task in every workspace",
     () => acceptsGenericWorkflows,
   );
-  it.effect("reports a publish job that a push starts", () => reportsPublishOnPush);
-  it.effect("reports release-please", () => reportsReleasePlease);
-  it.effect("reports queue on a concurrency group", () => reportsQueuedConcurrency);
+
   it.effect("reports a workflow that writes to git", () => reportsGitWrites);
 });

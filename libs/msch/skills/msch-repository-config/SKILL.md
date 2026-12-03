@@ -54,6 +54,10 @@ The root `vite.config.ts` builds the whole configuration with `repositoryConfig`
 
 It returns `lint`, `fmt`, `staged`, `test` and `run`.
 It also returns the vite-plus-adopt sections `commitlint`, `dependencyRules`, `h56m` and `textlint`.
+Its `gitHooks` section makes `vp install` write the git hooks to `.vite-hooks/`: `vp staged` and `msch --staged` before a commit, the commit message check, `msch --pre-push` and `verify` before a push, and `vp install` whenever the branch moves, so a checkout never runs on stale dependencies or skills.
+`msch --pre-push` merges new commits of the default branch and the pushed branch from `origin` and stops the push, so the next push checks the merged tree.
+The `gitHooks` option replaces the commands of the hooks it names, and `GIT_HOOKS` from `@r_masseater/msch/config` holds the defaults.
+The hooks are generated, so the repository does not commit them.
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.

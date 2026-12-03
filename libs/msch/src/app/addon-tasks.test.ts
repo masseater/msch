@@ -4,13 +4,12 @@ import { ADDON_TEST, addonTasksOf } from "./addon-tasks.ts";
 
 const INPUTS = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
 
+const ADDON = { crate: "lint", command: "node bin/build-native.ts", inputs: INPUTS } as const;
+
 describe("addon tasks", () => {
   it("tests and builds the core and node crates of the addon and leaves the lint to the root cargo task", () => {
-    const tasks = addonTasksOf({
-      crate: "lint",
-      command: "node bin/build-native.ts",
-      inputs: INPUTS,
-    });
+    const tasks = addonTasksOf(ADDON);
+
     expect(tasks).not.toHaveProperty("cargo");
     expect(tasks).toHaveProperty("cargo-test.command", "cargo test -p lint-core --locked");
     expect(tasks).toHaveProperty("native.cache.input", [...INPUTS, "package.json"]);
@@ -21,11 +20,8 @@ describe("addon tasks", () => {
   });
 
   it("builds the addon the checks load in dev and the published one in release", () => {
-    const tasks = addonTasksOf({
-      crate: "lint",
-      command: "node bin/build-native.ts",
-      inputs: INPUTS,
-    });
+    const tasks = addonTasksOf(ADDON);
+
     expect(tasks).toHaveProperty("native.command", "node bin/build-native.ts --profile dev");
     expect(tasks).toHaveProperty("native.cache.output", ["native/*.node"]);
     expect(tasks).toHaveProperty(
@@ -37,12 +33,11 @@ describe("addon tasks", () => {
 
   it("runs the crate tests in release when asked and passes the untracked env on", () => {
     const tasks = addonTasksOf({
-      crate: "lint",
-      command: "node bin/build-native.ts",
-      inputs: INPUTS,
+      ...ADDON,
       release: true,
       untrackedEnv: ["HTTPS_PROXY"],
     });
+
     expect(tasks).toHaveProperty(
       "cargo-test.command",
       "cargo test -p lint-core --release --locked",
