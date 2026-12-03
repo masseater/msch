@@ -12,5 +12,5 @@ msch is the one package that brings a whole philosophy into a repository, and it
 
 Keep the owner's own environment out of msch: broker defaults, the marketplace copy, the default skills repository and the wake script go into the owner's repositories, in their vite.config.ts, never into a default of msch. msch reads names, scopes, repositories and URLs from the repository it runs in and never writes them into its source.
 
-- A rule that needs other files to judge goes to the Claude Agent SDK, never `claude -p`, and a rule that one file decides goes to the decision model. Neither runs in CI, a hook or `verify`, because verdicts vary. (owner, 2026-11-29)
+- A rule that needs other files to judge goes to the Claude Agent SDK first, before `claude -p`, and a rule that one file decides goes to the decision model. Neither runs in CI, a hook or `verify`, because verdicts vary.
 - Every module-level constant carries `/** @msch <concept-id> */`, and declaring one concept ID twice is an error. Every definition carries a prose JSDoc that explains its concept, which `no-comments` allows. Judge duplicates by concept ID, never by value, and pick a concept by its meaning. (owner, 2026-12-01)
