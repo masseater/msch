@@ -35,7 +35,7 @@ export const TEXT_IGNORES = [
   ...exempt,
 ];
 const ZENN_MARKDOWN = "zenn-markdown";
-const QUOTATION = String.raw`/「[^」]*」/`;
+const QUOTATION = String.raw`/「[^」]*」|『[^』]*』/`;
 const ELLIPSIS = "…";
 const TEXT_FILTERS = { comments: true, "node-types": { nodeTypes: ["BlockQuote"] } };
 const SENTENCE_LENGTH = 120;
@@ -61,7 +61,7 @@ const builtRules = (
     "no-mix-dearu-desumasu": { preferInBody: style, preferInList: style },
     "max-kanji-continuous-len": { max: KANJI_RUN, allow: [...properNouns] },
     "no-exclamation-question-mark": { allow: [QUOTATION, ...properNouns] },
-    "ja-no-successive-word": { allow: [ELLIPSIS] },
+    "ja-no-successive-word": { allow: [ELLIPSIS, ...properNouns] },
   },
 });
 

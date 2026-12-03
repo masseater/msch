@@ -43,6 +43,20 @@ describe("prose rules", () => {
       "preset-ja-technical-writing": { "ja-no-successive-word": { allow: ["…"] } },
     });
   });
+
+  it("accepts ！ and ？ inside 「」 and inside the 『』 that marks a title", () => {
+    expect(textlintOf({ articles: [] }).rules).toMatchObject({
+      "preset-ja-technical-writing": {
+        "no-exclamation-question-mark": { allow: [String.raw`/「[^」]*」|『[^』]*』/`] },
+      },
+    });
+  });
+
+  it("accepts a proper noun that repeats a character, such as a name written 「□□□」", () => {
+    expect(textlintOf({ articles: [], properNouns: ["□□□"] }).rules).toMatchObject({
+      "preset-ja-technical-writing": { "ja-no-successive-word": { allow: ["…", "□□□"] } },
+    });
+  });
 });
 
 describe("quotations", () => {
