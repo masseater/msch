@@ -35,9 +35,13 @@ export const TEXT_IGNORES = [
   ...exempt,
 ];
 const ZENN_MARKDOWN = "zenn-markdown";
-const QUOTATION = String.raw`/「[^」]*」|『[^』]*』/`;
+const QUOTATION = String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`;
 const ELLIPSIS = "…";
-const TEXT_FILTERS = { comments: true, "node-types": { nodeTypes: ["BlockQuote"] } };
+const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, object | boolean>> => ({
+  comments: true,
+  "node-types": { nodeTypes: ["BlockQuote"] },
+  allowlist: { allow: [QUOTATION, ...properNouns] },
+});
 const SENTENCE_LENGTH = 120;
 const KANJI_RUN = 6;
 const PUBLIC_LINES = [
@@ -49,23 +53,19 @@ const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`];
 
 type Style = "である" | "ですます";
 
-const builtRules = (
-  properNouns: readonly string[],
-  style: Style,
-): Readonly<Record<string, boolean | object>> => ({
+const builtRules = (style: Style): Readonly<Record<string, boolean | object>> => ({
   "@textlint-ja/preset-ai-writing": true,
   "@r_masseater/preset-ja": true,
   "preset-ja-technical-writing": {
     "sentence-length": { max: SENTENCE_LENGTH },
     "ja-no-mixed-period": { allowPeriodMarks: [":"] },
     "no-mix-dearu-desumasu": { preferInBody: style, preferInList: style },
-    "max-kanji-continuous-len": { max: KANJI_RUN, allow: [...properNouns] },
-    "no-exclamation-question-mark": { allow: [QUOTATION, ...properNouns] },
-    "ja-no-successive-word": { allow: [ELLIPSIS, ...properNouns] },
+    "max-kanji-continuous-len": { max: KANJI_RUN },
+    "ja-no-successive-word": { allow: [ELLIPSIS] },
   },
 });
 
-export const builtTextRuleNames: readonly string[] = Rec.keys(builtRules([], "である"));
+export const builtTextRuleNames: readonly string[] = Rec.keys(builtRules("である"));
 
 export const textlintOf = ({
   properNouns = [],
@@ -73,14 +73,15 @@ export const textlintOf = ({
   sources = [],
   articles,
 }: BuiltTextOptions): NonNullable<ToolSections["textlint"]> => {
-  const textRules = { ...rules, ...builtRules(properNouns, "である") };
+  const textRules = { ...rules, ...builtRules("である") };
+  const filters = filtersOf(properNouns);
   const articleSources = Arr.filter(
     [
       {
         files: [...articles],
         plugins: { [ZENN_MARKDOWN]: true },
-        rules: { ...rules, ...builtRules(properNouns, "ですます") },
-        filters: TEXT_FILTERS,
+        rules: { ...rules, ...builtRules("ですます") },
+        filters,
       } satisfies Source,
     ],
     () => Arr.isReadonlyArrayNonEmpty(articles),
@@ -97,11 +98,11 @@ export const textlintOf = ({
         files: [...files],
         plugins: { ...plugins },
         rules: textRules,
-        filters: TEXT_FILTERS,
+        filters,
       })),
       Arr.appendAll(articleSources),
     ),
-    filters: TEXT_FILTERS,
+    filters,
     rules: textRules,
   };
 };

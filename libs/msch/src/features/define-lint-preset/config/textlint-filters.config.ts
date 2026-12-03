@@ -13,6 +13,13 @@ const filterIn = (specifier: string, loaded: unknown): Filter =>
     Option.getOrThrowWith(() => new TypeError(`${specifier} does not export a textlint filter`)),
   );
 
+const defaultOf = (loaded: unknown): unknown =>
+  pipe(
+    Option.liftPredicate(loaded, Predicate.hasProperty("default")),
+    Option.map((module) => module.default),
+    Option.getOrElse(() => loaded),
+  );
+
 export const textlintFilters: NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]> =
   {
     comments: filterIn(
@@ -22,5 +29,9 @@ export const textlintFilters: NonNullable<NonNullable<ToolSections["textlint"]>[
     "node-types": filterIn(
       "textlint-filter-rule-node-types",
       createRequire(import.meta.url)("textlint-filter-rule-node-types"),
+    ),
+    allowlist: filterIn(
+      "textlint-filter-rule-allowlist",
+      defaultOf(createRequire(import.meta.url)("textlint-filter-rule-allowlist")),
     ),
   };

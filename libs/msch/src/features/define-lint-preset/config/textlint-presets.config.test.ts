@@ -40,6 +40,24 @@ describe("Japanese text presets", () => {
       expect(messages).toStrictEqual([]);
     }));
 
+  it("do not report an English paragraph that names a few Japanese words", () =>
+    check(
+      messagesIn(
+        "日本語の段落を書く。\n\nTake from 優先 first, and touch 後回し only when it is empty?\n",
+      ),
+      (messages) => {
+        expect(messages).toStrictEqual([]);
+      },
+    ));
+
+  it("still report Japanese text that names English words", () =>
+    check(
+      messagesIn("日本語の段落を書く。\n\nClaude Code の plugin eval は何を測るのか?\n"),
+      (messages) => {
+        expect(messages).toStrictEqual([expect.stringContaining("?")]);
+      },
+    ));
+
   it("still report Japanese text", () =>
     check(messagesIn("日本語の段落を書く。\n\nこれは何?\n"), (messages) => {
       expect(messages).toStrictEqual([expect.stringContaining("?")]);

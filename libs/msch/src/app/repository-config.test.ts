@@ -185,16 +185,17 @@ describe("repositoryConfig", () => {
     expect(reported).toStrictEqual(["apps/web/stray.ts"]);
   });
 
-  it("adds the proper nouns of the repository to every rule that accepts names", () => {
+  it("lets the proper nouns of the repository through every prose rule", () => {
     expect(config).toMatchObject({
       textlint: {
         ignores: TEXT_IGNORES,
-        rules: {
-          "preset-ja-technical-writing": {
-            "max-kanji-continuous-len": { max: 6, allow: ["個人情報保護法", "超かぐや姫!"] },
-            "no-exclamation-question-mark": {
-              allow: [String.raw`/「[^」]*」/`, "個人情報保護法", "超かぐや姫!"],
-            },
+        filters: {
+          allowlist: {
+            allow: [
+              String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`,
+              "個人情報保護法",
+              "超かぐや姫!",
+            ],
           },
         },
       },

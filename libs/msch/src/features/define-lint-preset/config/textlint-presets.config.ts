@@ -1,8 +1,6 @@
 import presetJa from "@r_masseater/textlint-rule-preset-ja";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
-import { Option, Predicate, Record as Rec, pipe } from "effect";
-
-import { JAPANESE } from "#/shared/config/index.ts";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
 import { requireWithY8Kuromojin } from "./kuromojin.config.ts";
 
@@ -13,6 +11,17 @@ type Fixable = Exclude<Rule, Reporter>;
 
 const NO_HANDLERS = {};
 const CONTEXT = 0;
+const JAPANESE_LETTERS = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gv;
+const LATIN_WORDS = /\p{Script=Latin}+/gv;
+const NONE = 0;
+
+const countOf = (text: string, pattern: RegExp): number =>
+  Arr.length(Str.match(text, pattern).pipe(Option.getOrElse(() => [])));
+
+const writtenInJapanese = (text: string): boolean => {
+  const letters = countOf(text, JAPANESE_LETTERS);
+  return letters > NONE && letters >= countOf(text, LATIN_WORDS);
+};
 
 const isPreset = (value: unknown): value is Preset =>
   Predicate.hasProperty(value, "rules") &&
@@ -63,7 +72,7 @@ const reportingJapanese = (context: Context): Context => ({
   getSource: (node, beforeCount, afterCount) => context.getSource(node, beforeCount, afterCount),
   getConfigBaseDir: () => context.getConfigBaseDir(),
   report: (node, error): void => {
-    if (JAPANESE.test(context.getSource(node))) {
+    if (writtenInJapanese(context.getSource(node))) {
       context.report(node, error);
     }
   },
@@ -72,7 +81,7 @@ const reportingJapanese = (context: Context): Context => ({
 const japaneseOnly =
   (reporter: Reporter): Reporter =>
   (context, options) => {
-    if (JAPANESE.test(context.getSource())) {
+    if (writtenInJapanese(context.getSource())) {
       return reporter(reportingJapanese(context), options);
     }
     return NO_HANDLERS;
