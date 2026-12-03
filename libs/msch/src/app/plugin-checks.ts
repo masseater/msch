@@ -6,9 +6,11 @@ import { checkReadmeSkills } from "#/features/check-readme-skills/index.ts";
 import { checkSkillEnumerations } from "#/features/check-skill-enumerations/index.ts";
 import { checkSkillReferences } from "#/features/check-skill-references/index.ts";
 import { checkSkillStructure } from "#/features/check-skill-structure/index.ts";
+import { writePluginDefinitions } from "#/features/write-plugin-definition/index.ts";
 
 /** @internal */
 export const checkPlugins = Effect.fn("checkPlugins")(function* checkPlugins(root: string) {
+  const generated = yield* writePluginDefinitions(root);
   const found = yield* Effect.all(
     [
       checkPluginMarketplace(root),
@@ -20,5 +22,5 @@ export const checkPlugins = Effect.fn("checkPlugins")(function* checkPlugins(roo
     ],
     { concurrency: "unbounded" },
   );
-  return Arr.flatten(found);
+  return [...generated, ...Arr.flatten(found)];
 });
