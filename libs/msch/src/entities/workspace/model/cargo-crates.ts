@@ -24,6 +24,8 @@ export interface Crate {
   readonly pathDependencies: readonly string[];
 }
 
+const INSTALLED = /[\\/]node_modules[\\/]/u;
+
 const crateOf = (crate: typeof CrateEntry.Type): Crate => ({
   name: crate.name,
   version: crate.version,
@@ -52,7 +54,11 @@ export const cratesIn = Effect.fn("cratesIn")(function* cratesIn(root: string) {
     return [];
   }
   const list = yield* decodeCrateList(output);
-  return pipe(list.packages, Arr.map(crateOf));
+  return pipe(
+    list.packages,
+    Arr.filter(({ manifest_path }) => !INSTALLED.test(manifest_path)),
+    Arr.map(crateOf),
+  );
 }, Effect.scoped);
 
 /** @internal */

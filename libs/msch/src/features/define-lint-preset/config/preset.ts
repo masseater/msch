@@ -25,6 +25,8 @@ import { testHonestyRules, testRules } from "./test-rules.config.ts";
 
 type LintConfig = NonNullable<UserConfig["lint"]>;
 
+const PACKAGE_STYLESHEETS_BUT_TAILWIND = "^(?!tailwindcss(?:/|$))";
+
 const resolved = (specifier: string): string => fileURLToPath(import.meta.resolve(specifier));
 
 const typedRules = "@r_masseater/oxlint-typed-rules";
@@ -201,6 +203,7 @@ export const lint = {
   rules,
   overrides,
   settings: {
+    shadcn: { themeImports: [PACKAGE_STYLESHEETS_BUT_TAILWIND] },
     [decisionPluginName]: {
       model: DECISION_MODEL,
       timeoutMs: DECISION_TIMEOUT_MS,
