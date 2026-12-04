@@ -1,7 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "security:minimumReleaseAgeNpm", ":semanticCommits"],
   "timezone": "Asia/Tokyo",
   "schedule": ["* 4 * * *"],
+  "minimumReleaseAge": "3 days",
+  "configMigration": true,
+  "rollbackPrs": false,
   "separateMajorMinor": false,
   "rangeStrategy": "pin",
   "prHourlyLimit": 0,
@@ -43,6 +47,60 @@
     {
       "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
       "matchPackageNames": ["effect", "@effect/**", "alchemy", "@alchemy.run/**"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "TypeScript は 7 以降だけを使う。6 以前や dev 版に戻さない。",
+      "matchPackageNames": ["typescript"],
+      "matchDepNames": ["!typescript-wasm"],
+      "allowedVersions": "/^(?:[7-9]|[1-9][0-9]+)\\.[0-9]+\\.[0-9]+(?:-(?:beta|rc)[0-9.]*)?$/"
+    },
+    {
+      "description": "overrides の major は上流の範囲を越えて推移的な依存を動かす。上げない。",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "patches/ の crate はルートの Cargo.lock で解決される。Renovate は写しの Cargo.toml と写し自身の Cargo.lock だけを上げ、ルートの Cargo.lock と食い違って cargo の --locked が落ちる (#1283, #1284, #1289)。更新しない。",
+      "matchFileNames": ["patches/**"],
+      "enabled": false
+    },
+    {
+      "description": "テストの fixtures は外部ツールの出力と突き合わせる写しで、版を上げると記録した結果と食い違う (#1399, #1401, #1405, #1406)。更新しない。",
+      "matchFileNames": ["**/fixtures/**"],
+      "enabled": false
+    },
+    {
+      "description": "vite-plus は oxlint と tsrs の版を固定し（tsrs はルートの devDependencies にも入れてあり、oxlint と同時に上げる）、@effect/tsgo は対応している版の oxlint と oxlint-tsgolint にしかパッチを当てられない。合わないと prepare が落ちて vp install が失敗する。vite-plus は vitest の版も固定し、@vitest/* だけが上がると vitest が 2 つ入って @effect/vitest のテストが suite を見つけられずに落ちる (#1479)。組で上げ、up-to-date の install が通ったときだけマージする。@effect/tsgo は tsrs や oxlint より後に対応版を出すので、日次の全体の PR に入れると、合う版がそろうまで全体が止まる。全体の PR から分ける。",
+      "matchPackageNames": [
+        "vite-plus",
+        "oxlint",
+        "@oxlint/plugins",
+        "oxlint-tsgolint",
+        "oxlint-plugin-eslint",
+        "tsrs",
+        "@effect/tsgo",
+        "vitest",
+        "@vitest/**"
+      ],
+      "groupName": "oxlint and effect-tsgo"
+    },
+    {
+      "description": "公開日時の無い種類の更新は待機期間を判定できず、掛けると止まったままになるので外す。",
+      "matchUpdateTypes": [
+        "lockFileMaintenance",
+        "replacement",
+        "pin",
+        "bump",
+        "lockfileUpdate",
+        "rollback"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "公開日時を返さないデータソースは待機期間を判定できず、掛けると止まったままになるので外す。",
+      "matchDatasources": ["git-refs"],
       "minimumReleaseAge": null
     }
   ]
