@@ -87,10 +87,7 @@ const passesAPluginSessionStartHook = Effect.gen(function* passesAPluginSessionS
     "plugins/other/hooks/install-deps.sh": "#!/bin/sh\nnpm install\n",
   });
 
-  expect(findings).toStrictEqual([
-    "plugins/guard/hooks/install-deps.sh:1 shell-script",
-    "plugins/other/hooks/install-deps.sh:1 shell-script",
-  ]);
+  expect(findings).toStrictEqual(["plugins/other/hooks/install-deps.sh:1 shell-script"]);
 });
 
 layer(fixtureLayer)("shell scripts are not kept", (it) => {
@@ -104,7 +101,7 @@ layer(fixtureLayer)("shell scripts are not kept", (it) => {
   );
 
   it.effect(
-    "passes the SessionStart hook a plugin runs before its TypeScript hooks can load",
+    "passes the script a plugin hook runs before its TypeScript can load",
     () => passesAPluginSessionStartHook,
   );
 });

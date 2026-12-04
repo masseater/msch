@@ -1,5 +1,5 @@
 import { baseName } from "@masseater.dev/path-kit";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
@@ -14,7 +14,7 @@ const PLUGIN_ROOT = /\$\{CLAUDE_PLUGIN_ROOT\}/gu;
 const READ_CONCURRENCY = 64;
 const RULE: RuleName = "shell-script";
 const MESSAGE =
-  "is a shell script. Do the work in TypeScript as a Vite+ task in vite.config.ts, a test, or the tool's own hook, and delete this file. Only a SessionStart hook in .claude/settings.json or a plugin's hooks/hooks.json, which installs the toolchain or the plugin's dependencies before TypeScript can run, stays a shell script.";
+  "is a shell script. Do the work in TypeScript as a Vite+ task in vite.config.ts, a test, or the tool's own hook, and delete this file. Only a SessionStart hook in .claude/settings.json, which installs the toolchain, and a script that a plugin's hooks/hooks.json runs to provide the plugin's dependencies before its TypeScript can load stay shell scripts.";
 
 const HookSchema = Schema.Struct({
   command: Schema.optional(Schema.String),
@@ -26,6 +26,10 @@ const HooksSchema = Schema.Struct({
 });
 const SettingsSchema = Schema.Struct({ hooks: Schema.optional(HooksSchema) });
 const decodeSettings = Schema.decodeOption(Schema.fromJsonString(SettingsSchema));
+const PluginHooksSchema = Schema.Struct({
+  hooks: Schema.Record(Schema.String, Schema.Array(MatcherSchema)),
+});
+const decodePluginHooks = Schema.decodeOption(Schema.fromJsonString(PluginHooksSchema));
 
 type Hook = typeof HookSchema.Type;
 type Matcher = typeof MatcherSchema.Type;
@@ -61,10 +65,23 @@ const sessionStartCommands = (source: string): readonly string[] => {
 
 const pluginRootOf = (hooksFile: string): string => Str.replace(PLUGIN_HOOKS, "")(hooksFile);
 
+const everyHookCommand = (source: string): readonly string[] =>
+  pipe(
+    decodePluginHooks(source),
+    Option.map(({ hooks }) =>
+      pipe(
+        Rec.values(hooks),
+        Arr.flatten,
+        Arr.flatMap((matcher) => matcherText(matcher)),
+      ),
+    ),
+    Option.getOrElse(() => NO_TEXT),
+  );
+
 const pluginCommands = (hooksFile: string, source: string): readonly string[] => {
   const root = pluginRootOf(hooksFile);
   return pipe(
-    sessionStartCommands(source),
+    everyHookCommand(source),
     Arr.map((text) => Str.replaceAll(PLUGIN_ROOT, root)(text)),
     Arr.map((text) => Str.replace(/^\//u, "")(text)),
   );
