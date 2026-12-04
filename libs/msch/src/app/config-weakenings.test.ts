@@ -285,3 +285,14 @@ describe("weakeningsOf on the other sections repositoryConfig builds", () => {
     ).toStrictEqual([]);
   });
 });
+
+describe("weakeningsOf on the commit option", () => {
+  it("accepts the commit subject scripts the option adds", () => {
+    const scripted = repositoryConfig({
+      workspace: WORKSPACE,
+      commit: { subjectScripts: ["Han"] },
+    });
+
+    expect(anchorsOf(scripted)).toStrictEqual([]);
+  });
+});

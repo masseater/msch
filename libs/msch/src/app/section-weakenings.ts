@@ -1,12 +1,36 @@
-import { Array as Arr, Equal, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Equal,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  Struct,
+  pipe,
+} from "effect";
 
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig, Section, Weakening } from "./config-sections.ts";
+import { SUBJECT_SCRIPT } from "./repository-commit.ts";
+
+const withoutOptedRules = (section: string, value: unknown): unknown => {
+  if (section !== "commitlint") {
+    return value;
+  }
+  const commitlint = sectionOf(value);
+  const rules = Struct.omit(sectionOf(commitlint["rules"]), [SUBJECT_SCRIPT]);
+  if (Rec.isEmptyRecord(rules)) {
+    return Struct.omit(commitlint, ["rules"]);
+  }
+  return { ...commitlint, rules };
+};
 
 const fixedWeakenings = (config: FinalConfig, expected: Expectations): readonly Weakening[] =>
   pipe(
     Rec.toEntries(expected.fixed),
-    Arr.filter(([section, built]) => !Equal.equals(config[section], built)),
+    Arr.filter(
+      ([section, built]) => !Equal.equals(withoutOptedRules(section, config[section]), built),
+    ),
     Arr.map(([section]): Weakening => ({
       anchor: section,
       message: `${section} differs from what repositoryConfig builds, so msch's ${section} settings do not apply. Leave the ${section} section as repositoryConfig builds it.`,

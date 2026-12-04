@@ -88,6 +88,7 @@ When a check reports something that is right, fix the code or text. When the che
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspace` | The result of `workspaceSettings`                                                                                                                                         |
 | `overrides` | Extra oxlint overrides that only add rules: each rule is `"error"`, `"deny"` or `["error", options]`, and options only for a rule the preset does not enable              |
+| `commit`    | `subjectScripts`, the Unicode scripts a commit subject must contain a character of, such as `["Hiragana", "Katakana", "Han"]`. Off when left out                          |
 | `textlint`  | `properNouns`, names that may break the kanji run limit or end in `!` or `?`; `rules`, rules msch does not set; and `sources`, the files and plugins of non-Markdown text |
 | `markdown`  | `docs`, the y8 options that name the headings of AGENTS.md and skills                                                                                                     |
 | `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                           |

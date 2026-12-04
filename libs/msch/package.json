@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.128.1",
+  "version": "0.129.0",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -83,6 +83,7 @@
   },
   "dependencies": {
     "@commitlint/config-conventional": "catalog:",
+    "@commitlint/types": "catalog:",
     "@html-eslint/eslint-plugin-react": "catalog:",
     "@npmcli/package-json": "catalog:",
     "@pnpm/deps.path": "catalog:",

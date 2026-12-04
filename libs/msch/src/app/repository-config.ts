@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 import { Array as Arr, Option, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
@@ -15,12 +13,15 @@ import {
 import { fu4Of } from "#/features/guard-workflows/index.ts";
 import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
+import { commitlintOf } from "./repository-commit.ts";
+import type { CommitOptions } from "./repository-commit.ts";
 import { dependencyRulesOf } from "./repository-dependencies.ts";
 import { gitHooksOf, tasksOf } from "./repository-tasks.ts";
 import type { CargoInputs, GitHooksSection, UsageOptions } from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
 import type { TextOptions } from "./repository-text.ts";
 
+export { COMMIT_LINT } from "./repository-commit.ts";
 export { PLUGIN_DEPENDENCIES } from "./repository-dependencies.ts";
 export { secretsOf } from "./repository-text.ts";
 export { GIT_HOOKS } from "./repository-tasks.ts";
@@ -33,6 +34,7 @@ export interface AddedOverride {
 
 export interface RepositoryOptions {
   readonly workspace: WorkspaceSettings;
+  readonly commit?: CommitOptions;
   readonly overrides?: readonly AddedOverride[];
   readonly textlint?: TextOptions;
   readonly markdown?: Omit<MarkdownOptions, "indexSkill">;
@@ -61,10 +63,6 @@ const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
       onSome: (url) => ({ scripts: true, tasks: true, remote: { url } }),
     }),
   );
-
-const COMMIT_CONVENTION = fileURLToPath(import.meta.resolve("@commitlint/config-conventional"));
-
-export const COMMIT_LINT = { extends: [COMMIT_CONVENTION] };
 
 export const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
 
@@ -115,9 +113,18 @@ const lintOf = ({
 });
 
 export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
-  const { workspace, textlint = {}, markdown = {}, run = {}, usage, cargo, gitHooks } = options;
+  const {
+    workspace,
+    commit,
+    textlint = {},
+    markdown = {},
+    run = {},
+    usage,
+    cargo,
+    gitHooks,
+  } = options;
   return {
-    commitlint: COMMIT_LINT,
+    commitlint: commitlintOf(commit),
     dependencyRules: dependencyRulesOf(workspace),
     h56m: secretsOf(),
     wism: structureOf({
