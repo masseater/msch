@@ -7,7 +7,7 @@ import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.suppor
 
 import { writePluginDefinitions } from "./plugin-definition.ts";
 
-const DEFINITION = `export default {
+const DEFINITION = `export const plugin = {
   entry: import.meta.url,
   hooks: [{ entry: new URL("./hooks/stop.ts", import.meta.url).href, on: { Stop: {} }, run: () => 0 }],
   manifest: { license: "MIT" },
