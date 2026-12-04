@@ -119,6 +119,11 @@ describe("quotations", () => {
       },
     ));
 
+  it("leaves the words of a speaker in a ::: container alone, such as a person quoted in an article", () =>
+    check(messagesIn(":::speaker\nこれは何？\n:::\n\n本文は何？\n"), (messages) => {
+      expect(messages).toStrictEqual([expect.stringContaining("？")]);
+    }));
+
   it("lets a proper noun of the repository through, such as a name written 「□□□」", () =>
     check(messagesIn("担当は □□□ の人だ。\n", ["□□□"]), (messages) => {
       expect(messages).toStrictEqual([]);

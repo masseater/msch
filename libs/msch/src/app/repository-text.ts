@@ -36,11 +36,12 @@ export const TEXT_IGNORES = [
 ];
 const ZENN_MARKDOWN = "zenn-markdown";
 const QUOTATION = String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`;
+const SPEAKER = String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`;
 const ELLIPSIS = "…";
 const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, object | boolean>> => ({
   comments: true,
   "node-types": { nodeTypes: ["BlockQuote"] },
-  allowlist: { allow: [QUOTATION, ...properNouns] },
+  allowlist: { allow: [QUOTATION, SPEAKER, ...properNouns] },
 });
 const SENTENCE_LENGTH = 120;
 const KANJI_RUN = 6;
