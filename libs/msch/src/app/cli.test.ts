@@ -1,4 +1,3 @@
-import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { waitForSpans } from "@r_masseater/masseater-utils/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/masseater-utils/vitest-otlp";
@@ -6,6 +5,8 @@ import {
   Array as Arr,
   Effect,
   FileSystem,
+  Layer,
+  Option,
   Path,
   Record as Rec,
   Schema,
@@ -16,7 +17,11 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
+import { renovatePresetOf } from "#/entities/package/index.ts";
+import { RENOVATE_PRESET } from "#/shared/config/index.ts";
 import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
+import { nodeServicesLayer } from "#/shared/lib/repository-files.ts";
+import { fixtureLayer } from "#/shared/lib/repository.test.support.ts";
 
 const PASSED = 0;
 const FAILED = 1;
@@ -36,9 +41,14 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
     },
     include: ["src"],
   });
+  const adopter = yield* renovatePresetOf("@r_masseater/vite-plus-adopt", import.meta.url);
+  const renovate = yield* encodeJson({
+    extends: [RENOVATE_PRESET, ...Option.toArray(adopter)],
+  });
   return {
     "package.json": manifest,
     "tsconfig.json": tsconfig,
+    "renovate.json": renovate,
   };
 }).pipe(Effect.orDie);
 
@@ -173,7 +183,7 @@ const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
 
 const CLI_TIMEOUT = 120_000;
 
-layer(nodeServicesLayer)("msch CLI", (it) => {
+layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   it.effect(
     "passes a repository without problems",
     () => passesARepositoryWithoutProblems,

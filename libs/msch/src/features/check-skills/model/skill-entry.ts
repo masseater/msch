@@ -1,17 +1,14 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { resolveConfigFromFile } from "vite-plus";
 
-import { installedManifest } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { originOf, repositoryOrigin, slugOf } from "#/shared/lib/repository-origin.ts";
+import { repositoryOrigin } from "#/shared/lib/repository-origin.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
 const ENTRY_RULE: RuleName = "unlocked-skill";
 const VISIBLE_RULE: RuleName = "skill-source-visible";
 const CONFIG_FILE = "vite.config.ts";
-const RENOVATE_FILE = "renovate.json";
-const ADOPTER = "@r_masseater/vite-plus-adopt";
 const SOURCE_SEPARATOR = "/";
 const START = 0;
 const LOCAL_PREFIX = "./";
@@ -113,46 +110,6 @@ const visibleProblems = ({ file, text, sources }: Declared): readonly Problem[] 
     ),
   );
 
-const RepositoryField = Schema.Struct({ url: Schema.String, directory: Schema.String });
-const decodeRepository = Schema.decodeUnknownOption(RepositoryField);
-
-const adopterPreset = Effect.fn("adopterPreset")(function* adopterPreset() {
-  const manifest = yield* installedManifest(ADOPTER, import.meta.url);
-  return pipe(
-    manifest,
-    Option.flatMap(({ repository }) => decodeRepository(repository)),
-    Option.flatMap(({ url, directory }) =>
-      pipe(
-        originOf(url),
-        Option.map((origin) => `github>${slugOf(origin)}//${directory}/renovate`),
-      ),
-    ),
-  );
-});
-
-const presetProblems = Effect.fn("presetProblems")(function* presetProblems(
-  root: string,
-  preset: string,
-) {
-  const files = yield* RepositoryFiles;
-  const file = files.join(root, RENOVATE_FILE);
-  const text = yield* files.readFile(file);
-  const extended = pipe(text, Option.exists(Str.includes(`"${preset}"`)));
-  if (extended) {
-    return [];
-  }
-  return [
-    problemAt(
-      VISIBLE_RULE,
-      file,
-      Option.getOrElse(text, () => ""),
-    )(
-      "extends",
-      `does not extend ${preset}, so Renovate never updates the commits in the skills section of ${CONFIG_FILE}.`,
-    ),
-  ];
-});
-
 /** @internal */
 export const checkSkillEntry = Effect.fn("checkSkillEntry")(function* checkSkillEntry(
   root: string,
@@ -161,17 +118,11 @@ export const checkSkillEntry = Effect.fn("checkSkillEntry")(function* checkSkill
   if (Option.isNone(declared)) {
     return [];
   }
-  const preset = yield* adopterPreset();
-  const unextended = yield* Effect.forEach(
-    Option.toArray(preset),
-    (found) => presetProblems(root, found),
-    { concurrency: 1 },
-  );
   const origin = yield* repositoryOrigin(root);
   const entries = pipe(
     origin,
     Option.map(({ owner }) => entryProblems(owner, declared.value)),
     Option.getOrElse((): readonly Problem[] => []),
   );
-  return [...entries, ...visibleProblems(declared.value), ...Arr.flatten(unextended)];
+  return [...entries, ...visibleProblems(declared.value)];
 });

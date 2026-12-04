@@ -4,42 +4,18 @@ import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import { decisionTestRules, lint as preset } from "#/features/define-lint-preset/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
+import { listOf, sectionOf } from "./config-sections.ts";
+import type {
+  Expectations,
+  ExpectedMarkdown,
+  ExpectedText,
+  FinalConfig,
+  Section,
+  Weakening,
+} from "./config-sections.ts";
 import { meteredCommand } from "./repository-tasks.ts";
+import { sectionWeakenings } from "./section-weakenings.ts";
 
-export interface Weakening {
-  readonly anchor: string;
-  readonly message: string;
-}
-
-export interface FinalConfig {
-  readonly lint?: unknown;
-  readonly textlint?: unknown;
-  readonly y8?: unknown;
-  readonly run?: unknown;
-  readonly h56m?: unknown;
-}
-
-export interface ExpectedText {
-  readonly ignores: readonly string[];
-  readonly builtRuleNames: readonly string[];
-}
-
-export interface ExpectedMarkdown {
-  readonly ignores: readonly string[];
-  readonly rules: Readonly<Record<string, unknown>>;
-}
-
-export interface Expectations {
-  readonly enabledRules: ReadonlySet<string>;
-  readonly text: ExpectedText;
-  readonly markdown: ExpectedMarkdown;
-  readonly tasks: Readonly<Record<string, unknown>>;
-  readonly verifyTasks: readonly string[];
-  readonly ciTasks: readonly string[];
-  readonly secrets: unknown;
-}
-
-type Section = Readonly<Record<string, unknown>>;
 type Weakenings = (value: unknown) => readonly Weakening[];
 
 const PRESET_KEYS = ["categories", "plugins", "jsPlugins", "rules", "options", "settings"] as const;
@@ -50,25 +26,6 @@ const MSCH_RELAXATIONS: readonly Section[] = [
   { "import/no-default-export": "off" },
   decisionTestRules,
 ];
-
-const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
-
-const isSection = (value: unknown): value is Section =>
-  Predicate.isObject(value) && !Arr.isArray(value);
-
-const sectionOf = (value: unknown): Section =>
-  pipe(
-    Option.some(value),
-    Option.filter(isSection),
-    Option.getOrElse((): Section => ({})),
-  );
-
-const listOf = (value: unknown): readonly unknown[] =>
-  pipe(
-    Option.some(value),
-    Option.filter(isList),
-    Option.getOrElse((): readonly unknown[] => []),
-  );
 
 const severityOf = (value: unknown): unknown =>
   pipe(
@@ -279,4 +236,5 @@ export const weakeningsOf =
     ...markdownWeakenings(expected.markdown)(config.y8),
     ...taskWeakenings(config.run, expected),
     ...secretWeakenings(config.h56m, expected.secrets),
+    ...sectionWeakenings(config, expected),
   ];

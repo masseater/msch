@@ -8,6 +8,8 @@ msch depends on these packages and applies them itself. A repository with msch g
 
 In a repository with msch, do not use these packages directly anywhere else: do not list them in package.json, import them or configure them in vite.config.ts. msch checks this and reports every direct use. The packages msch applies are the packages of msch's own scope in msch's dependencies and peerDependencies. msch takes vite-plus-adopt and h56m, which other workspaces also import, as peers with an open range, so pnpm installs one copy of each that every workspace shares, even when a workspace pins another minor of a 0.x version.
 
+Every setting msch hands out, such as a section that `repositoryConfig` builds, a lint preset or the Renovate preset, comes with a check in msch that it is actually used. A repository can drop, override or never load a setting, and the setting then stops working without anyone noticing. When msch hands out a new setting, add the check in the same change. (owner)
+
 Decide where a check or setting goes by its reason, the sentence its message gives for why the code is wrong.
 
 - In an engine: the reason is a behaviour of a format, a tool or a runtime, so the check is right for anyone who uses that format whether or not they share the philosophy. It goes in the engine of that format, and msch only turns it on: fu4 for GitHub Actions, y8 for Markdown, wism for structure and imports, oxlint-typed-rules for code, vite-plus-adopt for Vite+, oxlint-plugin-decision for judging with a model. The engine layers only read and run; the rules live in the engine's presets.

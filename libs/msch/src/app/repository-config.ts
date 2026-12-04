@@ -64,6 +64,17 @@ const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
 
 const COMMIT_CONVENTION = fileURLToPath(import.meta.resolve("@commitlint/config-conventional"));
 
+export const COMMIT_LINT = { extends: [COMMIT_CONVENTION] };
+
+export const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
+
+export const FORMAT = {
+  ignorePatterns: exempt,
+  sortImports: true,
+  sortTailwindcss: true,
+  sortPackageJson: true,
+};
+
 const added = ({ files, excludeFiles, rules }: AddedOverride): OxlintOverride =>
   pipe(
     Option.fromUndefinedOr(excludeFiles),
@@ -106,7 +117,7 @@ const lintOf = ({
 export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
   const { workspace, textlint = {}, markdown = {}, run = {}, usage, cargo, gitHooks } = options;
   return {
-    commitlint: { extends: [COMMIT_CONVENTION] },
+    commitlint: COMMIT_LINT,
     dependencyRules: dependencyRulesOf(workspace),
     h56m: secretsOf(),
     wism: structureOf({
@@ -117,14 +128,9 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
-    staged: { "*": "vp fmt --no-error-on-unmatched-pattern" },
+    staged: STAGED,
     gitHooks: gitHooksOf(gitHooks),
-    fmt: {
-      ignorePatterns: exempt,
-      sortImports: true,
-      sortTailwindcss: true,
-      sortPackageJson: true,
-    },
+    fmt: FORMAT,
     lint: lintOf(options),
     run: {
       cache: cacheOf(run.remoteCache),

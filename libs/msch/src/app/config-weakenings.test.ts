@@ -3,11 +3,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import { MARKDOWN_IGNORES, MARKDOWN_RULES } from "#/features/define-lint-preset/index.ts";
+import { fu4Of } from "#/features/guard-workflows/index.ts";
 
+import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
-import type { Expectations, FinalConfig } from "./config-weakenings.ts";
-import { repositoryConfig } from "./repository-config.ts";
-import { CI_TASKS, MSCH_TASK_COMMANDS, MSCH_VERIFY_COMMANDS } from "./repository-tasks.ts";
+import { COMMIT_LINT, FORMAT, STAGED, repositoryConfig } from "./repository-config.ts";
+import {
+  CI_TASKS,
+  GIT_HOOKS,
+  MSCH_TASK_COMMANDS,
+  MSCH_VERIFY_COMMANDS,
+} from "./repository-tasks.ts";
 import { TEXT_IGNORES, builtTextRuleNames, secretsOf } from "./repository-text.ts";
 
 const WORKSPACE: WorkspaceSettings = {
@@ -37,6 +43,8 @@ const EXPECTED: Expectations = {
   verifyTasks: Rec.keys(MSCH_VERIFY_COMMANDS),
   ciTasks: CI_TASKS,
   secrets: secretsOf(),
+  fixed: { commitlint: COMMIT_LINT, fu4: fu4Of(), staged: STAGED, fmt: FORMAT },
+  gitHooks: GIT_HOOKS,
 };
 
 const built = repositoryConfig({
@@ -225,5 +233,55 @@ describe("weakeningsOf on tasks and secrets", () => {
     expect(
       anchorsOf({ ...built, h56m: { ...built.h56m, filter: "matchesAny(finding.line, [`x`])" } }),
     ).toStrictEqual(["h56m"]);
+  });
+});
+
+describe("weakeningsOf on the other sections repositoryConfig builds", () => {
+  it("finds the commit, workflow and format settings replaced", () => {
+    expect(
+      anchorsOf({
+        ...built,
+        commitlint: { extends: [] },
+        fu4: { extends: [] },
+        staged: { "*": "true" },
+        fmt: { ...FORMAT, ignorePatterns: [] },
+      }),
+    ).toStrictEqual(["commitlint", "fu4", "staged", "fmt"]);
+  });
+
+  it("finds the structure, dependency and test sections left out", () => {
+    expect(anchorsOf(Struct.omit(built, ["wism", "dependencyRules", "test"]))).toStrictEqual([
+      "defineConfig",
+      "defineConfig",
+      "defineConfig",
+    ]);
+  });
+
+  it("finds a hook that drops a command msch puts there", () => {
+    expect(
+      anchorsOf(
+        repositoryConfig({
+          workspace: WORKSPACE,
+          gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
+        }),
+      ),
+    ).toStrictEqual(["gitHooks", "gitHooks"]);
+  });
+
+  it("accepts hooks that wrap msch's commands or run a task that runs verify", () => {
+    expect(
+      anchorsOf(
+        repositoryConfig({
+          workspace: WORKSPACE,
+          gitHooks: {
+            "pre-commit": [
+              "vp exec lap staged -- env GOMEMLIMIT=4GiB vp staged",
+              "vp exec lap msch-staged -- vp exec msch --staged",
+            ],
+            "pre-push": ["vp exec msch --pre-push", "vp run ci"],
+          },
+        }),
+      ),
+    ).toStrictEqual([]);
   });
 });

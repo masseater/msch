@@ -1,7 +1,8 @@
 import { layer } from "@effect/vitest";
-import { Array as Arr, ConfigProvider, Effect, pipe } from "effect";
+import { Array as Arr, ConfigProvider, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
+import { renovatePresetOf } from "#/entities/package/index.ts";
 import { RENOVATE_PRESET } from "#/shared/config/index.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -89,18 +90,74 @@ const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
     ),
   ).toStrictEqual([
     "renovate.json:1 renovate-msch-preset",
+    "renovate.json:1 renovate-msch-preset",
     "renovate.json:2 renovate-platform-automerge",
     "renovate.json:4 renovate-version-cap",
   ]);
 });
 
-const acceptsPreset = Effect.gen(function* acceptsPreset() {
-  const root = yield* gitRepositoryWith({
-    "renovate.json": lines(["{", `  "extends": ["${RENOVATE_PRESET}"]`, "}"]),
-  });
-  const problems = yield* checkRenovateSettings(root);
+const adopterPreset = renovatePresetOf("@r_masseater/vite-plus-adopt", import.meta.url).pipe(
+  Effect.map(Option.getOrElse(() => "")),
+);
 
-  expect(problems).toStrictEqual([]);
+const presetFindings = Effect.fn("presetFindings")(function* presetFindings(
+  files: Readonly<Record<string, string>>,
+) {
+  const repositoryFiles = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith(files);
+  const problems = yield* checkRenovateSettings(root);
+  return pipe(
+    problems,
+    Arr.map(
+      (problem) =>
+        `${repositoryFiles.relative(root, problem.file)} ${problem.rule} ${problem.message}`,
+    ),
+  );
+});
+
+const extending = (presets: readonly string[]): string =>
+  lines([
+    "{",
+    `  "extends": [${pipe(
+      presets,
+      Arr.map((preset) => `"${preset}"`),
+      Arr.join(", "),
+    )}]`,
+    "}",
+  ]);
+
+const acceptsPreset = Effect.gen(function* acceptsPreset() {
+  const ADOPTER_PRESET = yield* adopterPreset;
+  const found = yield* presetFindings({
+    "renovate.json": extending(["config:recommended", RENOVATE_PRESET, ADOPTER_PRESET]),
+  });
+
+  expect(found).toStrictEqual([]);
+});
+
+const flagsUnusedPresets = Effect.gen(function* flagsUnusedPresets() {
+  const ADOPTER_PRESET = yield* adopterPreset;
+  const missing = yield* presetFindings({ "README.md": "x\n" });
+  const mentioned = yield* presetFindings({
+    "renovate.json": lines([
+      "{",
+      `  "description": "${RENOVATE_PRESET} ${ADOPTER_PRESET}",`,
+      '  "extends": ["config:recommended"]',
+      "}",
+    ]),
+  });
+  const reversed = yield* presetFindings({
+    "renovate.json": extending([ADOPTER_PRESET, RENOVATE_PRESET]),
+  });
+
+  expect([missing, mentioned, reversed]).toStrictEqual([
+    [expect.stringMatching(/^renovate\.json renovate-msch-preset is missing/u)],
+    [
+      expect.stringMatching(/^renovate\.json renovate-msch-preset does not extend `github>/u),
+      expect.stringMatching(/vite-plus-adopt\/renovate` after/u),
+    ],
+    [expect.stringMatching(/vite-plus-adopt\/renovate` after/u)],
+  ]);
 });
 
 layer(fixtureLayer)("version downgrade", (it) => {
@@ -108,5 +165,13 @@ layer(fixtureLayer)("version downgrade", (it) => {
 
   it.effect("flags Renovate caps and turned-off platform automerge", () => flagsRenovateSettings);
 
-  it.effect("accepts a Renovate config that extends the msch preset", () => acceptsPreset);
+  it.effect(
+    "accepts a Renovate config that extends both presets msch applies",
+    () => acceptsPreset,
+  );
+
+  it.effect(
+    "flags a Renovate config that is missing or does not extend the presets in order",
+    () => flagsUnusedPresets,
+  );
 });

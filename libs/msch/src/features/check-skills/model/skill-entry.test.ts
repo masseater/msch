@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { sortProblems } from "#/shared/lib/problem.ts";
@@ -13,10 +13,8 @@ import {
 import { checkSkillEntry } from "./skill-entry.ts";
 
 const CONFIG = "vite.config.ts";
-const RENOVATE = "renovate.json";
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const ORIGIN = "https://github.com/example-org/app.git";
-const PRESET = /github>[\w.-]+\/[\w.-]+\/\/[\w./-]+\/renovate/u;
 
 const configWith = (sources: readonly string[]): string =>
   pipe(["export default {", "  skills: {", ...sources, "  },", "};", ""], Arr.join("\n"));
@@ -44,20 +42,9 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-const extendsPreset = Effect.gen(function* extendsPreset() {
-  const [missing] = yield* findingsFor({ [CONFIG]: configWith([ALL]), [RENOVATE]: "{}\n" });
-  const preset = pipe(
-    Option.fromNullishOr(PRESET.exec(missing ?? "")),
-    Option.map(([found]) => found),
-    Option.getOrElse(() => ""),
-  );
-  return `{ "extends": ["${preset}"] }\n`;
-});
-
 const flagsOwnSkillsPickedByName = Effect.gen(function* flagsOwnSkillsPickedByName() {
-  const EXTENDS = yield* extendsPreset;
-  const named = yield* findingsFor({ [CONFIG]: configWith([NAMED]), [RENOVATE]: EXTENDS });
-  const others = yield* findingsFor({ [CONFIG]: configWith([OTHER]), [RENOVATE]: EXTENDS });
+  const named = yield* findingsFor({ [CONFIG]: configWith([NAMED]) });
+  const others = yield* findingsFor({ [CONFIG]: configWith([OTHER]) });
 
   expect([named, others]).toStrictEqual([
     [
@@ -70,23 +57,16 @@ const flagsOwnSkillsPickedByName = Effect.gen(function* flagsOwnSkillsPickedByNa
 });
 
 const flagsSourcesRenovateCannotRead = Effect.gen(function* flagsSourcesRenovateCannotRead() {
-  const EXTENDS = yield* extendsPreset;
-  const hidden = yield* findingsFor({ [CONFIG]: configWith([ALL, HIDDEN]), [RENOVATE]: EXTENDS });
-  const noPreset = yield* findingsFor({ [CONFIG]: configWith([ALL]), [RENOVATE]: "{}\n" });
+  const hidden = yield* findingsFor({ [CONFIG]: configWith([ALL, HIDDEN]) });
 
-  expect([hidden, noPreset]).toStrictEqual([
-    [expect.stringMatching(/^vite\.config\.ts:4 skill-source-visible declares example\/skills/u)],
-    [expect.stringMatching(/^renovate\.json:1 skill-source-visible does not extend/u)],
+  expect(hidden).toStrictEqual([
+    expect.stringMatching(/^vite\.config\.ts:4 skill-source-visible declares example\/skills/u),
   ]);
 });
 
 const passesACompleteSectionAndNoSection = Effect.gen(
   function* passesACompleteSectionAndNoSection() {
-    const EXTENDS = yield* extendsPreset;
-    const complete = yield* findingsFor({
-      [CONFIG]: configWith([ALL, OTHER, LOCAL]),
-      [RENOVATE]: EXTENDS,
-    });
+    const complete = yield* findingsFor({ [CONFIG]: configWith([ALL, OTHER, LOCAL]) });
     const noSection = yield* findingsFor({ [CONFIG]: "export default {};\n" });
     const noConfig = yield* findingsFor({ "README.md": "# x\n" });
 
@@ -100,10 +80,7 @@ layer(fixtureLayer)("the skills section in vite.config.ts", (it) => {
     () => flagsOwnSkillsPickedByName,
   );
 
-  it.effect(
-    "flags sources the Renovate preset cannot read and a missing preset",
-    () => flagsSourcesRenovateCannotRead,
-  );
+  it.effect("flags sources the Renovate preset cannot read", () => flagsSourcesRenovateCannotRead);
 
   it.effect(
     "passes a complete section and a repository without one",
