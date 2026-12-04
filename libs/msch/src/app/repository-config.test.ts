@@ -194,6 +194,7 @@ describe("repositoryConfig", () => {
           allowlist: {
             allow: [
               String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`,
+              String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`,
               "個人情報保護法",
               "超かぐや姫!",
             ],
