@@ -4,7 +4,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { namesSkill, pluginsIn } from "#/entities/workspace/index.ts";
 import type { PluginSkill } from "#/entities/workspace/index.ts";
 import { FRONTMATTER } from "#/shared/lib/frontmatter.ts";
-import { isIndexSkill } from "#/shared/lib/index-skill.ts";
+import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -191,7 +191,7 @@ export const checkSkillReferences = Effect.fn("checkSkillReferences")(
       skills,
       Arr.flatMap((skill) => ownerProblems(skill, qualified)),
     );
-    const hub = Arr.findFirst(skills, ({ frontmatter }) => isIndexSkill(frontmatter));
+    const hub = Arr.findFirst(skills, ({ file }) => INDEX_SKILL.test(file));
     const hubbed = yield* Option.match(hub, {
       onNone: () => Effect.succeed<readonly Problem[]>([]),
       onSome: (found) => referencesFrom(found, skills),

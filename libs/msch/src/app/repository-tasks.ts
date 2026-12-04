@@ -6,6 +6,7 @@ import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
+import { MDLCT_BIN } from "#/shared/lib/mdlct.ts";
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 
@@ -69,6 +70,8 @@ const CHECK = `TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources ${Stri
 
 const COMPAT = "msch changed -- msch publish compat-changed";
 
+const SKILLS = `node ${MDLCT_BIN} check`;
+
 const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
 
 const AUDIT = Arr.join(
@@ -113,6 +116,7 @@ export const MSCH_VERIFY_COMMANDS = {
   audit: AUDIT,
   published: "msch published",
   compat: COMPAT,
+  skills: SKILLS,
 } as const;
 
 export const MSCH_TASK_COMMANDS = { ...MSCH_VERIFY_COMMANDS, test: TEST } as const;
@@ -179,6 +183,7 @@ export const tasksOf = ({
       cache: false,
     },
     audit: { command: AUDIT, cache: false },
+    skills: { command: SKILLS, cache: { input: inputs, output: [] } },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
     compat: { command: COMPAT, dependsOn: ["msch", "fallow"], cache: false },
     ...cargoTasks(cargo),

@@ -4,18 +4,6 @@ description: >
   Use when creating or changing the root vite.config.ts of a repository that uses @r_masseater/msch:
   repositoryConfig, workspaceSettings, the lint preset and its rule sets, extra root tasks, h56m
   allowances and textlint words. Not for settings that apply to one workspace only.
-metadata:
-  type: core
-  library: "@r_masseater/msch"
-sources:
-  - src/app/repository-config.ts
-  - src/app/repository-tasks.ts
-  - src/app/repository-text.ts
-  - src/features/define-lint-preset/index.ts
-  - src/features/build-workspace-settings/index.ts
-  - src/shared/lib/repository-origin.ts
-  - src/shared/lib/index-skill.ts
-  - src/features/check-owner-names/**
 ---
 
 # msch-repository-config
@@ -113,14 +101,14 @@ With `usage`, the `check` and `msch` tasks run with `USAGE_METER_SPOOL` set. The
 
 msch names no owner and has no setting for one. It reads these from the repository it runs in.
 
-| Fact                                  | Read from                                                                                                                                                                               |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The owner                             | `git remote get-url origin`. A source of the `skills` section that the same owner holds must install with `skills: "all"`                                                               |
-| The scope of published packages       | The scope most published packages of the repository use. A published package outside it is reported                                                                                     |
-| The repository's own plugins          | `.claude-plugin/marketplace.json`. When `.claude/settings.json` knows that marketplace from this repository, it enables every plugin                                                    |
-| A plugin's plugin.json and hooks file | The `plugin` export of the plugin's `plugin.ts`, made with `definePlugin` of `@r_masseater/cc-effect-hooks`, and the name and description of its `package.json`. msch writes both files |
-| The index skill                       | The installed skill whose frontmatter has `metadata.role: index`. Only that skill may name other skills                                                                                 |
-| The Renovate presets                  | The `repository` field of the installed msch and vite-plus-adopt                                                                                                                        |
+| Fact                                  | Read from                                                                                                                                                                                          |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The owner                             | `git remote get-url origin`. A source of the `skills` section that the same owner holds must install with `skills: "all"`                                                                          |
+| The scope of published packages       | The scope most published packages of the repository use. A published package outside it is reported                                                                                                |
+| The repository's own plugins          | `.claude-plugin/marketplace.json`. When `.claude/settings.json` knows that marketplace from this repository, it enables every plugin                                                               |
+| A plugin's plugin.json and hooks file | The `plugin` export of the plugin's `plugin.ts`, made with `definePlugin` of `@r_masseater/cc-effect-hooks`, and the name and description of its `package.json`. msch writes both files            |
+| The index skill                       | The installed skill whose directory has its plugin's name, `plugins/<plugin>/skills/<plugin>/SKILL.md`. Only that skill may name other skills in prose; others link them as `<skill:package#name>` |
+| The Renovate presets                  | The `repository` field of the installed msch and vite-plus-adopt                                                                                                                                   |
 
 Packages publish to the public npm registry, and installs go through Takumi Guard (`https://npm.flatt.tech/`).
 `msch publish` talks to no credential service. It publishes with the `NODE_AUTH_TOKEN` of the job, and tags with `GITHUB_APP_TOKEN` when the job has one.
@@ -165,3 +153,5 @@ Run `vp lint --fix` to apply the fixes.
 | Writing a workspace path in the root config                                       | The `root-workspace-path` check rejects it. Use the workspace's `msch` block                                      |
 | Adding commitlint, textlint presets or `@ast-grep/cli` to the root `package.json` | msch already depends on them                                                                                      |
 | Running effecttsgo rules on a plain oxlint                                        | Run `effect-tsgo patch --typescript --oxlint --tsrs` in `prepare`, so `vp check` lints on the Effect-patched tsrs |
+
+This skill describes [`src/app/repository-config.ts`](../../src/app/repository-config.ts), [`src/app/repository-tasks.ts`](../../src/app/repository-tasks.ts), [`src/app/repository-text.ts`](../../src/app/repository-text.ts), [`src/features/define-lint-preset/index.ts`](../../src/features/define-lint-preset/index.ts), [`src/features/build-workspace-settings/index.ts`](../../src/features/build-workspace-settings/index.ts), [`src/shared/lib/repository-origin.ts`](../../src/shared/lib/repository-origin.ts), [`src/shared/lib/index-skill.ts`](../../src/shared/lib/index-skill.ts) and [`src/features/check-owner-names`](../../src/features/check-owner-names).

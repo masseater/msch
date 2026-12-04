@@ -5,15 +5,6 @@ description: >
   ignore pattern, test-only dependency, install size limit, extra verify step, or a test or build
   task: the msch block and run.tasks of that workspace's vite.config.ts. Also use when msch reports
   that such a setting is not literal, names an unknown set, or reports unlocked-task.
-metadata:
-  type: core
-  library: "@r_masseater/msch"
-sources:
-  - src/app/vite.d.ts
-  - src/features/build-workspace-settings/**
-  - src/shared/lib/locked-inputs.ts
-  - src/features/define-library/**
-  - src/entities/workspace/**
 ---
 
 # msch-workspace-settings
@@ -108,3 +99,5 @@ Put Rust tests in a `cargo-test` task written in the workspace's `vite.config.ts
 The root `ci` task runs the workspace's `test` and `cargo-test` in CI, while `verify` runs in the pre-push hook.
 
 Keep repository-wide settings such as `comments.allow` and `workspaceAgentsMd` in the root `msch` block.
+
+This skill describes [`src/app/vite.d.ts`](../../src/app/vite.d.ts), [`src/features/build-workspace-settings`](../../src/features/build-workspace-settings), [`src/shared/lib/locked-inputs.ts`](../../src/shared/lib/locked-inputs.ts), [`src/features/define-library`](../../src/features/define-library) and [`src/entities/workspace`](../../src/entities/workspace).

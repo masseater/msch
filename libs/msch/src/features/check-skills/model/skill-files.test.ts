@@ -8,9 +8,6 @@ import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.su
 
 import { checkSkillFiles } from "./skill-files.ts";
 
-const COMMIT = "5dbbf4abd9b3a5b1a74bc30c89ca7bd6712bd929";
-const ORIGIN = "https://github.com/example/skills";
-
 const skillWith = (frontmatter: readonly string[], body: readonly string[]): string =>
   pipe(["---", ...frontmatter, "---", "", ...body, ""], Arr.join("\n"));
 
@@ -41,22 +38,9 @@ const flagsFrontmatterThatBreaksTheFormat = Effect.gen(
         ["# Titled Skill"],
       ),
       "skills/titled/LICENSE": "MIT\n",
-      "skills/derived/SKILL.md": skillWith(
-        [
-          "name: derived",
-          "description: Use when deriving.",
-          "metadata:",
-          "  derived-from: >-",
-          `    ${ORIGIN}/blob/${COMMIT}/a/SKILL.md`,
-          `    ${ORIGIN}/tree/main/b`,
-          "    https://example.com/article",
-        ],
-        ["# derived"],
-      ),
     });
 
     expect(findings).toStrictEqual([
-      "skills/derived/SKILL.md:7 skill-file",
       "skills/renamed/SKILL.md:2 skill-file",
       "skills/titled/LICENSE:1 skill-file",
       "skills/titled/SKILL.md:4 skill-file",
@@ -93,12 +77,7 @@ const passesWellFormedAndInstalledSkills = Effect.gen(
   function* passesWellFormedAndInstalledSkills() {
     const findings = yield* findingsFor({
       "skills/plain/SKILL.md": skillWith(
-        [
-          "name: plain",
-          "description: Use when nothing is wrong.",
-          "metadata:",
-          `  derived-from: ${ORIGIN}/tree/${COMMIT}/plain`,
-        ],
+        ["name: plain", "description: Use when nothing is wrong."],
         ["# plain", "", "- [`steps`](usecases/steps.md)"],
       ),
       "skills/plain/usecases/steps.md": "# steps\n",
@@ -118,7 +97,7 @@ const passesWellFormedAndInstalledSkills = Effect.gen(
 
 layer(fixtureLayer)("skill files follow skill-authoring", (it) => {
   it.effect(
-    "flags a name, heading, license or derived-from that breaks the format",
+    "flags a name, heading or license that breaks the format",
     () => flagsFrontmatterThatBreaksTheFormat,
   );
 

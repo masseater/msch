@@ -6,8 +6,6 @@ import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.suppor
 
 import { indexSkillIn } from "./index-skill.ts";
 
-const INDEX = ["metadata:", "  role: index"];
-
 const skill = (name: string, extra: readonly string[]): string =>
   Arr.join(
     ["---", `name: ${name}`, "description: Use it.", ...extra, "---", "", `# ${name}`, ""],
@@ -16,21 +14,20 @@ const skill = (name: string, extra: readonly string[]): string =>
 
 const namesMarkedSkill = Effect.gen(function* namesMarkedSkill() {
   const root = yield* directoryWith({
-    ".agents/skills/alpha-check/SKILL.md": skill("alpha-check", []),
-    ".agents/skills/house-style/SKILL.md": skill("house-style", INDEX),
+    ".agents/skills/sample/SKILL.md": skill("sample", []),
   });
   const found = yield* indexSkillIn(root);
 
-  expect(found).toStrictEqual(Option.some("house-style"));
+  expect(found).toStrictEqual(Option.none());
 });
 
 const namesPluginSkill = Effect.gen(function* namesPluginSkill() {
   const root = yield* directoryWith({
-    "plugins/sample/skills/house-style/SKILL.md": skill("house-style", INDEX),
+    "plugins/sample/skills/sample/SKILL.md": skill("sample", []),
   });
   const found = yield* indexSkillIn(root);
 
-  expect(found).toStrictEqual(Option.some("house-style"));
+  expect(found).toStrictEqual(Option.some("sample"));
 });
 
 const namesNothing = Effect.gen(function* namesNothing() {
@@ -44,11 +41,11 @@ const namesNothing = Effect.gen(function* namesNothing() {
 
 layer(fixtureLayer)("indexSkillIn", (it) => {
   it.effect(
-    "names the skill whose frontmatter says metadata.role is index",
+    "names no installed skill, because only a plugin says which skill is its entry",
     () => namesMarkedSkill,
   );
 
-  it.effect("names a marked skill inside a plugin", () => namesPluginSkill);
+  it.effect("names the skill that has its plugin's name", () => namesPluginSkill);
 
-  it.effect("names nothing when no skill is marked", () => namesNothing);
+  it.effect("names nothing when no skill has its plugin's name", () => namesNothing);
 });

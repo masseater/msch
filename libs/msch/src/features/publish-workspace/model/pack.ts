@@ -1,10 +1,40 @@
 import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
 import { Effect, FileSystem, Path } from "effect";
 
+import { MDLCT_BIN } from "#/shared/lib/mdlct.ts";
+
 import { packHookEnv } from "./pack-hook.ts";
-import { isPlugin, lockPlugin } from "./plugin-lock.ts";
+import { isPlugin, lockPlugin, unpacked } from "./plugin-lock.ts";
 
 const TARBALL = "package.tgz";
+const PACKED_ROOT = "package";
+const SKILLS = "skills";
+
+const writeIntent = Effect.fn("publish.writeIntent")(function* writeIntent(
+  tarball: string,
+  temporary: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const unpackedTo = path.join(temporary, "intent");
+  const root = yield* unpacked(tarball, unpackedTo);
+  if (!(yield* fileSystem.exists(path.join(root, SKILLS)))) {
+    return;
+  }
+  yield* mustSucceed({ command: "node", args: [MDLCT_BIN, "intent", root] });
+  yield* mustSucceed({ command: "tar", args: ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT] });
+});
+
+const finishTarball = Effect.fn("publish.finishTarball")(function* finishTarball(
+  tarball: string,
+  temporary: string,
+  plugin: boolean,
+) {
+  if (plugin) {
+    yield* lockPlugin(tarball, temporary);
+  }
+  yield* writeIntent(tarball, temporary);
+});
 
 /** @internal */
 export const pack = Effect.fn("publish.pack")(function* pack(directory: string) {
@@ -20,8 +50,6 @@ export const pack = Effect.fn("publish.pack")(function* pack(directory: string) 
     env,
     cwd: directory,
   });
-  if (plugin) {
-    yield* lockPlugin(tarball, temporary);
-  }
+  yield* finishTarball(tarball, temporary, plugin);
   return tarball;
 });

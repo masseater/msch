@@ -4,16 +4,6 @@ description: >
   Use in a repository that depends on @r_masseater/msch: before changing code, config, workflows,
   skills or docs there, and whenever msch, its lint preset or a git hook reports a finding. msch holds
   the repository conventions as checks, so its findings stand in for a written rule list.
-metadata:
-  type: core
-  library: "@r_masseater/msch"
-sources:
-  - bin/msch.ts
-  - src/app/**
-  - src/app/exits-command.ts
-  - src/app/judge-command.ts
-  - src/app/unbumped-command.ts
-  - src/app/upstream-command.ts
 ---
 
 # msch-checks
@@ -102,3 +92,5 @@ A skill whose directory starts with `principle-` and the `PRINCIPLE.md` of a lib
 Each finding names the file, the rule and the fix. Apply the fix the message gives.
 
 Never silence a finding with an ignore list, a disable directive or an override. When a finding is wrong, fix the check in msch.
+
+This skill describes [`bin/msch.ts`](../../bin/msch.ts), [`src/app`](../../src/app), [`src/app/exits-command.ts`](../../src/app/exits-command.ts), [`src/app/judge-command.ts`](../../src/app/judge-command.ts), [`src/app/unbumped-command.ts`](../../src/app/unbumped-command.ts) and [`src/app/upstream-command.ts`](../../src/app/upstream-command.ts).

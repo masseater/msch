@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 
 import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
-import { isIndexSkill } from "#/shared/lib/index-skill.ts";
+import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const AGENT_DOC = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u;
@@ -68,7 +68,7 @@ const summaryOf = ({ name, text }: Document): SkillSummary =>
       onSome: (frontmatter) => ({
         name,
         description: descriptionOf(frontmatter.fields),
-        index: isIndexSkill(frontmatter),
+        index: INDEX_SKILL.test(name),
       }),
     }),
   );

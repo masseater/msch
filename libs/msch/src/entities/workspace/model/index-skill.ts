@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 
 import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import type { Frontmatter } from "#/shared/lib/frontmatter.ts";
-import { isIndexSkill } from "#/shared/lib/index-skill.ts";
+import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const SKILL_DIRECTORIES = [".agents/skills", ".claude/skills", "skills"];
@@ -45,8 +45,8 @@ const indexNameAt = Effect.fn("indexNameAt")(function* indexNameAt(root: string,
   const source = yield* files.readFile(files.join(root, file));
   return pipe(
     source,
+    Option.filter(() => INDEX_SKILL.test(file)),
     Option.flatMap(splitFrontmatter),
-    Option.filter(isIndexSkill),
     Option.flatMap(nameOf),
   );
 });

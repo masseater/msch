@@ -202,7 +202,7 @@ describe("weakeningsOf on tasks and secrets", () => {
           },
         },
       }),
-    ).toStrictEqual(["run", "verify", "verify", "verify", "verify", "verify", "verify"]);
+    ).toStrictEqual(["run", "verify", "verify", "verify", "verify", "verify", "verify", "verify"]);
   });
 
   it("finds a ci task that leaves out verify or the tests", () => {

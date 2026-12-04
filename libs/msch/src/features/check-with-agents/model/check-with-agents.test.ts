@@ -29,8 +29,8 @@ interface Run {
 
 const REPOSITORY = {
   "AGENTS.md": "# Repo\n\nDeploys run from CI only.\n",
-  "skills/style/SKILL.md":
-    "---\nname: style\ndescription: The ideal state.\nmetadata:\n  role: index\n---\n\n# style\n\nEverything runs from code.\n",
+  "plugins/style/skills/style/SKILL.md":
+    "---\nname: style\ndescription: The ideal state.\n---\n\n# style\n\nEverything runs from code.\n",
   "docs/release.md": `# Release\n\n${QUOTE}\n`,
 };
 

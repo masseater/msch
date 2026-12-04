@@ -19,19 +19,14 @@ const CODE = /```[\s\S]*?```|`[^`\n]*`/gu;
 const LINK = /\]\((?<target>[^)\s]+)\)/gu;
 const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|#|\/)|[<>{}]/iu;
 const FRAGMENT = /#.*$/u;
-const GITHUB = "https://github.com/";
-const COMMIT_LINK = /\/(?:blob|tree)\/[0-9a-f]{40}(?:\/|$)/u;
-const BLANK = /\s+/u;
 const SEPARATOR = "/";
 const START = 0;
 const FIRST = 1;
 const READ_CONCURRENCY = 16;
 
-const Metadata = Schema.Struct({ "derived-from": Schema.optional(Schema.String) });
 const Frontmatter = Schema.Struct({
   name: Schema.optional(Schema.String),
   license: Schema.optional(Schema.Unknown),
-  metadata: Schema.optional(Metadata),
 });
 const decodeFrontmatter = Schema.decodeUnknownOption(Frontmatter);
 
@@ -95,19 +90,6 @@ const nameProblems = (
   ];
 };
 
-const derivedProblems = (
-  source: string,
-  derived: string,
-): readonly { readonly index: number; readonly message: string }[] =>
-  pipe(
-    Str.split(Str.trim(derived), BLANK),
-    Arr.filter((url) => Str.startsWith(GITHUB)(url) && !COMMIT_LINK.test(url)),
-    Arr.map((url) => ({
-      index: offsetOf(source, url),
-      message: `metadata.derived-from holds ${url}, which does not name a commit, so what it shows changes. Write a permalink: ${GITHUB}<owner>/<repo>/blob/<commit>/<path>.`,
-    })),
-  );
-
 const frontmatterProblems = (skill: Skill, folder: string): readonly Problem[] =>
   pipe(
     frontmatterOf(skill.source),
@@ -125,12 +107,6 @@ const frontmatterProblems = (skill: Skill, folder: string): readonly Problem[] =
             "The frontmatter has license. Skills here carry neither a license field nor a LICENSE file. Remove it.",
         })),
         Option.toArray,
-      ),
-      ...pipe(
-        Option.fromUndefinedOr(frontmatter.metadata),
-        Option.flatMap((metadata) => Option.fromUndefinedOr(metadata["derived-from"])),
-        Option.map((derived) => derivedProblems(skill.source, derived)),
-        Option.getOrElse(() => []),
       ),
     ]),
     Option.getOrElse(() => []),

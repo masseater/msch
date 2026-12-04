@@ -154,6 +154,7 @@ const VERIFY_DEPENDENCIES = [
   "check",
   "msch",
   "audit",
+  "skills",
   "published",
   "compat",
 ];
