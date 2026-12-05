@@ -15,21 +15,26 @@ export const workflowCommit = workflowRule({
     step: (step): void => {
       const writes = pipe(
         runOf(step),
-        Option.flatMap((exec) =>
-          Option.zipRight(
-            Option.filter(Option.fromNullishOr(exec.run), ({ value }) => GIT_WRITE.test(value)),
-            Option.orElse(Option.fromNullishOr(exec.runPosition), () =>
-              Option.fromNullishOr(exec.run),
-            ),
-          ),
-        ),
+        Option.flatMap((exec) => {
+          const position = Option.orElse(Option.fromNullishOr(exec.runPosition), () =>
+            Option.fromNullishOr(exec.run),
+          );
+          return Option.fromNullishOr(exec.run).pipe(
+            Option.filter(({ value }) => GIT_WRITE.test(value)),
+            Option.zipRight(position),
+          );
+        }),
       );
       const commits = pipe(
         actionOf(step),
         Option.flatMap(({ uses }) => Option.fromNullishOr(uses)),
         Option.filter(({ value }) => COMMIT_ACTION.test(value)),
       );
-      for (const found of Option.toArray(Option.orElse(writes, () => commits))) {
+      const flagged = writes.pipe(
+        Option.orElse(() => commits),
+        Option.toArray,
+      );
+      for (const found of flagged) {
         fail(found, MESSAGE);
       }
     },

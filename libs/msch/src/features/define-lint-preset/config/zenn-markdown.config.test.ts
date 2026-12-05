@@ -32,7 +32,9 @@ const reportedIn = (text: string): Effect.Effect<readonly string[]> =>
 
 const expectReported = (text: string, expected: readonly string[]): Promise<void> =>
   Effect.runPromise(
-    Effect.map(reportedIn(text), (reported) => {
+    Effect.gen(function* expectReportedIn() {
+      const reported = yield* reportedIn(text);
+
       expect(reported).toStrictEqual(expected);
     }),
   );

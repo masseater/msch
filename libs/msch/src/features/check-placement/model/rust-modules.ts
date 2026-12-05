@@ -191,8 +191,9 @@ const rustSources = Effect.fn("rustSources")(function* rustSources(root: string)
     listed,
     Arr.filter((name) => RUST_FILE.test(name)),
     Arr.flatMap((name) =>
-      Option.toArray(
-        Option.map(owner(name), (owned) => ({ ...owned, file: files.join(root, name) })),
+      owner(name).pipe(
+        Option.map((owned) => ({ ...owned, file: files.join(root, name) })),
+        Option.toArray,
       ),
     ),
   );

@@ -124,7 +124,10 @@ const documentProblems = Effect.fn("documentProblems")(function* documentProblem
 ) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
-  const body = Str.replace(FRONTMATTER, "")(Option.getOrElse(text, () => ""));
+  const body = text.pipe(
+    Option.getOrElse(() => ""),
+    Str.replace(FRONTMATTER, ""),
+  );
   return pipe(
     others,
     Arr.filter((other) => other.name !== skill.name && namesSkill(other.name)(body)),

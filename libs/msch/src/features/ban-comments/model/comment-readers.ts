@@ -94,7 +94,10 @@ interface EmbeddingTag {
 }
 
 const scriptGrammar = (attribs: EmbeddingTag["attribs"]): Option.Option<Grammar> => {
-  const type = Str.trim(Option.getOrElse(Rec.get(attribs, "type"), () => ""));
+  const type = Rec.get(attribs, "type").pipe(
+    Option.getOrElse(() => ""),
+    Str.trim,
+  );
   if (Rec.get(attribs, "lang").pipe(Option.contains("ts"))) {
     return Option.some<Grammar>("typescript");
   }

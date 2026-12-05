@@ -137,6 +137,7 @@ const actionScriptsOverride = {
     "effecttsgo/global-json": "off",
     "effecttsgo/node-builtin-import": "off",
     "effecttsgo/prefer-effect-array": "off",
+    "effecttsgo/prefer-effect-number": "off",
     "effecttsgo/prefer-effect-record": "off",
     "effecttsgo/prefer-effect-string": "off",
     "effecttsgo/process-env": "off",

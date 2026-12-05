@@ -19,9 +19,9 @@ const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: stri
 const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const recorded = yield* files.readFile(files.join(root, FINGERPRINT_FILE));
-  const [hash, ...importers] = Str.split(
-    Option.getOrElse(recorded, () => ""),
-    LINE,
+  const [hash, ...importers] = recorded.pipe(
+    Option.getOrElse(() => ""),
+    Str.split(LINE),
   );
   if (hash !== fingerprint) {
     return false;
@@ -37,7 +37,10 @@ const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, finge
 const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const closures = yield* lockedClosures(root);
-  const entries = Rec.toEntries(Option.getOrElse(closures, () => ({})));
+  const entries = closures.pipe(
+    Option.getOrElse(() => ({})),
+    Rec.toEntries,
+  );
   yield* Effect.forEach(
     entries,
     ([importer, closure]) =>

@@ -42,7 +42,10 @@ export const allowancesOf = Effect.fn("allowancesOf")(function* allowancesOf(
     path,
     decode: Schema.decodeUnknownEffect(WorkspaceDependencyAllowances),
   });
-  const allowed = Rec.toEntries(Option.getOrElse(settings, () => ({})));
+  const allowed = settings.pipe(
+    Option.getOrElse(() => ({})),
+    Rec.toEntries,
+  );
   const entries = yield* Effect.forEach(
     allowed,
     (entry) => allowanceOf(source, dependencySets, entry),

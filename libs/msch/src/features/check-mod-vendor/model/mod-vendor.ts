@@ -71,7 +71,10 @@ const modsOf = Effect.fn("modsOf")(function* modsOf(root: string, plugin: Plugin
 const wantedIn = Effect.fn("wantedIn")(function* wantedIn(mod: Mod, file: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(file);
-  const declarations = importedNames(Option.getOrElse(source, () => EMPTY));
+  const declarations = source.pipe(
+    Option.getOrElse(() => EMPTY),
+    importedNames,
+  );
   const directory = files.dirname(file);
   const packagesOf = (specifier: string): readonly string[] =>
     vendorPackageOf(mod.vendor, files.join(directory, specifier));

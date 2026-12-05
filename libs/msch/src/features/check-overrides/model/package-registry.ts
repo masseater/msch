@@ -66,7 +66,10 @@ const checkWorkspace = Effect.fn("checkWorkspace")(function* checkWorkspace(root
   const files = yield* RepositoryFiles;
   const manifest = yield* workspaceManifest(root);
   const registry = pipe(manifest, Option.flatMap(registryOf));
-  const guarded = isRequired(Option.getOrElse(registry, () => PUBLIC_REGISTRY));
+  const guarded = registry.pipe(
+    Option.getOrElse(() => PUBLIC_REGISTRY),
+    isRequired,
+  );
   if (Option.isNone(manifest) || guarded) {
     return [];
   }

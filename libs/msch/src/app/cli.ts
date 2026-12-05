@@ -77,5 +77,5 @@ const msch = Command.make("msch", rootFlags, checks).pipe(
 
 /** @internal */
 export const runMsch = (): void => {
-  runCli("msch")(Command.run(msch, { version: manifest.version }));
+  msch.pipe(Command.run({ version: manifest.version }), runCli("msch"));
 };

@@ -77,7 +77,10 @@ export const shadcnUiIn = Effect.fn("shadcnUiIn")(function* shadcnUiIn(
     found,
     Option.map(
       ({ alias, target }) =>
-        `${prefixed(directory)(Option.getOrElse(target, () => alias))}${EVERYTHING}`,
+        `${target.pipe(
+          Option.getOrElse(() => alias),
+          prefixed(directory),
+        )}${EVERYTHING}`,
     ),
   );
 });

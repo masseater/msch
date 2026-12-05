@@ -24,13 +24,13 @@ const countDiagnostics = (check: string, found: readonly Linted[]): Effect.Effec
   Effect.forEach(
     found,
     (diagnostic) =>
-      Metric.update(
-        Metric.withAttributes(diagnostics, {
+      diagnostics.pipe(
+        Metric.withAttributes({
           "lint.check": check,
           "lint.rule": diagnostic.rule,
           "lint.severity": diagnostic.severity,
         }),
-        ONE,
+        Metric.update(ONE),
       ),
     { concurrency: 1, discard: true },
   );

@@ -125,8 +125,9 @@ const githubOutcome = Effect.fn("githubOutcome")(function* githubOutcome(
   const lookup = jsonLookup({ url: `${GITHUB}${reference.owner}/${reference.repo}`, token });
   const missing = `${reference.owner}/${reference.repo} does not exist, or the token in GH_TOKEN cannot read it.`;
   return yield* answered(lookup, missing, (response) =>
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(Repository)(response), (repository) =>
-      repositoryContentsOutcome(reference, repository, token),
+    response.pipe(
+      HttpClientResponse.schemaBodyJson(Repository),
+      Effect.flatMap((repository) => repositoryContentsOutcome(reference, repository, token)),
     ),
   );
 });
@@ -138,7 +139,10 @@ const versionOf = (
   Option.match(requested, {
     onNone: () => Option.fromNullishOr(tags[LATEST]),
     onSome: (asked) =>
-      Option.some(Option.getOrElse(Option.fromNullishOr(tags[asked]), () => asked)),
+      Option.fromNullishOr(tags[asked]).pipe(
+        Option.getOrElse(() => asked),
+        Option.some,
+      ),
   });
 
 const versionOutcome = (
@@ -163,8 +167,9 @@ const npmOutcome = (reference: NpmReference): Lookups =>
     abbreviatedLookup(reference.name),
     `${reference.name} is not published on npm.`,
     (response) =>
-      Effect.map(HttpClientResponse.schemaBodyJson(Packument)(response), (packument) =>
-        versionOutcome(reference, packument),
+      response.pipe(
+        HttpClientResponse.schemaBodyJson(Packument),
+        Effect.map((packument) => versionOutcome(reference, packument)),
       ),
   );
 

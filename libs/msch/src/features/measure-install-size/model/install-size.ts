@@ -122,7 +122,12 @@ const measure = Effect.fn("measure")(function* measure(
   const sizeOf = (packages: HashSet.HashSet<string>): number =>
     packages.pipe(
       Arr.fromIterable,
-      Arr.map((found) => Option.getOrElse(HashMap.get(sizes, found), () => START)),
+      Arr.map((found) =>
+        sizes.pipe(
+          HashMap.get(found),
+          Option.getOrElse(() => START),
+        ),
+      ),
       Num.sumAll,
     );
   return { closures, sizeOf, total: sizeOf(everything) } satisfies Measured;

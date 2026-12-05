@@ -114,8 +114,9 @@ const checkBanned = (
   }: Readonly<{ object: ObjectExpression; banned: Readonly<Record<string, string>> }>,
 ): void => {
   for (const property of propertiesOf(object)) {
-    for (const reason of Option.toArray(
-      Option.flatMap(keyOf(property), (key) => Rec.get(banned, key)),
+    for (const reason of keyOf(property).pipe(
+      Option.flatMap((key) => Rec.get(banned, key)),
+      Option.toArray,
     )) {
       context.report({
         node: property,

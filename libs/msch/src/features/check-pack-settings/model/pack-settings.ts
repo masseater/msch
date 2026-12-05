@@ -39,7 +39,10 @@ const runsStrictPublint = (config: unknown): boolean =>
 
 const problemFor = (file: string, source: string): Problem => ({
   file,
-  ...positionOf(source)(Option.getOrElse(Str.indexOf(PACK_KEY)(source), () => START)),
+  ...Str.indexOf(PACK_KEY)(source).pipe(
+    Option.getOrElse(() => START),
+    positionOf(source),
+  ),
   rule: RULE,
   message:
     "This package is published, so its pack must run publint with `publint: { strict: true }`. Without it, publishConfig can point at files vp pack never writes, and the published package fails to import.",

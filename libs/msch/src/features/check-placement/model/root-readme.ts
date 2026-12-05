@@ -80,14 +80,12 @@ const ownNames = (plugins: Plugins, names: readonly string[]): readonly string[]
 const patternFor =
   (plugins: Plugins) =>
   ({ directory, names }: NamedWorkspace): RegExp =>
-    patternOf(
-      Option.match(
-        Arr.findFirst(plugins.directories, (plugin) => plugin === directory),
-        {
-          onNone: () => ownNames(plugins, names),
-          onSome: () => [directory],
-        },
-      ),
+    Arr.findFirst(plugins.directories, (plugin) => plugin === directory).pipe(
+      Option.match({
+        onNone: () => ownNames(plugins, names),
+        onSome: () => [directory],
+      }),
+      patternOf,
     );
 
 const problemsIn =
