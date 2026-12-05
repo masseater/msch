@@ -21,7 +21,10 @@ const NAME_GROUP = "name";
 const SOURCE = /\.[cm]?tsx?$/u;
 const DECLARED_COMMAND = /\bCommand\.make\(\s*["'](?<name>[a-z][a-z0-9-]*)["']/gu;
 const DECLARED_FLAG = /\bFlag\.[A-Z]\w*\(\s*["'](?<name>[a-z][a-z0-9-]*)["']/gu;
-const RUN_COMMAND = /\bCommand\.run\(\s*(?<name>[A-Za-z_$][\w$]*)/gu;
+const RUN_COMMANDS = [
+  /\bCommand\.run\(\s*(?<name>[A-Za-z_$][\w$]*)/gu,
+  /\b(?<name>[A-Za-z_$][\w$]*)\.pipe\(\s*Command\.run\(/gu,
+];
 const INSTALLED_SKILLS = ".agents/skills";
 const COMMAND_FILE = /^bin\/(?<name>[^/.]+)\.[cm]?ts$/u;
 const SAFE_NAME = /^[a-z][a-z0-9-]*$/u;
@@ -81,7 +84,8 @@ const declaredIn =
 
 const runIn = (source: TextFile): readonly string[] =>
   pipe(
-    Arr.fromIterable(Str.matchAll(RUN_COMMAND)(source.text)),
+    RUN_COMMANDS,
+    Arr.flatMap((pattern) => Arr.fromIterable(Str.matchAll(pattern)(source.text))),
     Arr.flatMap((found) =>
       pipe(
         Option.fromUndefinedOr(found.groups),

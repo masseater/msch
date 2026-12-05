@@ -181,6 +181,26 @@ const takesARunCommandAsTheProgramItself = Effect.gen(
   },
 );
 
+const PIPED_ROOT_COMMAND = Str.replace(
+  "Command.run(command, { version: VERSION })",
+  "command.pipe(Command.run({ version: VERSION }))",
+)(ROOT_COMMAND);
+
+const takesAPipedRunCommandAsTheProgramItself = Effect.gen(
+  function* takesAPipedRunCommandAsTheProgramItself() {
+    const found = yield* foundIn({
+      "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true }`,
+      "tools/tool/bin/archive.ts":
+        'import { runArchive } from "#/app/archive.ts";\n\nrunArchive();\n',
+      "tools/tool/src/app/archive.ts": PIPED_ROOT_COMMAND,
+      "tools/tool/vite.config.ts":
+        'export default { run: { tasks: { archive: "node bin/archive.ts --platform linux" } } };\n',
+    });
+
+    expect(found).toStrictEqual([]);
+  },
+);
+
 const readsInstalledSkills = Effect.gen(function* readsInstalledSkills() {
   const found = yield* foundIn({
     ".gitignore": ".agents/skills/*\n",
@@ -244,6 +264,11 @@ layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
   it.effect(
     "takes the command a module runs as the program itself, which its file's callers already run",
     () => takesARunCommandAsTheProgramItself,
+  );
+
+  it.effect(
+    "takes a command piped into Command.run as the program itself",
+    () => takesAPipedRunCommandAsTheProgramItself,
   );
 
   it.effect(
