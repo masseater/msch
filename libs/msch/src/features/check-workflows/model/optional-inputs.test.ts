@@ -1,0 +1,79 @@
+import { layer } from "@effect/vitest";
+import { Array as Arr, Effect, Layer, pipe } from "effect";
+import { expect } from "vite-plus/test";
+
+import { sortProblems } from "#/shared/lib/problem.ts";
+import { RepositoryFiles, nodeServicesLayer } from "#/shared/lib/repository-files.ts";
+import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
+
+import { checkOptionalInputs } from "./optional-inputs.ts";
+
+const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
+
+const ACTION = lines([
+  "name: setup",
+  "inputs:",
+  "  cache:",
+  "    required: true",
+  "  save:",
+  '    default: "false"',
+  "runs:",
+  "  using: composite",
+  "  steps: []",
+]);
+
+const REUSABLE = lines([
+  "on:",
+  "  workflow_call:",
+  "    inputs:",
+  "      full-check:",
+  "        type: boolean",
+  "        required: true",
+  "      depth:",
+  "        type: number",
+  "        required: false",
+  "    secrets:",
+  "      TOKEN:",
+  "  pull_request:",
+  "jobs: {}",
+]);
+
+const DISPATCHED = lines([
+  "on:",
+  "  workflow_dispatch:",
+  "    inputs:",
+  "      ref:",
+  '        default: "main"',
+  "jobs: {}",
+]);
+
+const flagsEveryInputThatIsNotRequired = Effect.gen(function* flagsEveryOptionalInput() {
+  const repositoryFiles = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith({
+    ".github/actions/setup/action.yml": ACTION,
+    ".github/workflows/shared.yml": REUSABLE,
+    ".github/workflows/manual.yml": DISPATCHED,
+  });
+  const problems = yield* checkOptionalInputs(root);
+
+  expect(
+    pipe(
+      sortProblems(problems),
+      Arr.map(
+        (problem) =>
+          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
+      ),
+    ),
+  ).toStrictEqual([
+    ".github/actions/setup/action.yml:5 optional-input",
+    ".github/workflows/shared.yml:7 optional-input",
+    ".github/workflows/shared.yml:11 optional-input",
+  ]);
+});
+
+layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("optional inputs", (it) => {
+  it.effect(
+    "flags the inputs and secrets of actions and reusable workflows that are not required",
+    () => flagsEveryInputThatIsNotRequired,
+  );
+});

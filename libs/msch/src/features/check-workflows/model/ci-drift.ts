@@ -1,19 +1,20 @@
-import { findCiDrift } from "@r_masseater/vite-plus-adopt";
-import type { CiDrift } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Effect, Match, pipe } from "effect";
 
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 
+import type { CiDrift } from "./drift.ts";
+import { findCiDrift } from "./sync-ci.ts";
+
 const SETUP_RULE: RuleName = "ci-setup";
 const REF_RULE: RuleName = "ci-template-ref";
 const WORKFLOW_RULE: RuleName = "ci-template-workflow";
 const SETUP_MESSAGE =
-  "differs from what `vpa ci` writes. Run `vpa ci`: it puts the shared `setup` action where a job runs `vp`, removes the hand-written cache steps and keeps the cache workflow that cleans up old entries.";
+  "differs from what `msch ci` writes. Run `msch ci`: it puts the shared `setup` action where a job runs `vp`, removes the hand-written cache steps and keeps the cache workflow that cleans up old entries.";
 const REF_MESSAGE =
-  "pins a different commit of the template than the other workflows. Run `vpa ci` to pin them all to one.";
+  "pins a different commit of the template than the other workflows. Run `msch ci` to pin them all to one.";
 const WORKFLOW_MESSAGE =
-  "differs from the template's workflow, which Renovate does not update because it only moves the pinned commits. Run `vpa ci`: it writes the template's triggers and jobs, such as the `wake` job that starts the merge queue, and keeps the jobs the repository owns.";
+  "differs from the template's workflow, which Renovate does not update because it only moves the pinned commits. Run `msch ci`: it writes the template's triggers and jobs, which call the shared queue workflows, and keeps the inputs the repository gives them.";
 
 const setupProblem = problemInFile(SETUP_RULE);
 const refProblem = problemInFile(REF_RULE);

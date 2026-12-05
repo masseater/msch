@@ -1,0 +1,268 @@
+import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
+import { layer } from "@effect/vitest";
+import { assertFalse, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import { Effect, FileSystem, Path, String as Str, pipe } from "effect";
+import type { Stdio } from "effect";
+
+import { rewriteDocument } from "./rewrite-document.ts";
+import {
+  CACHE_WORKFLOW_SOURCE,
+  MAINTAIN_WORKFLOW,
+  SETUP_ACTION,
+  ACTIONS_REF,
+  actionPath,
+} from "./shared-actions.ts";
+import { syncCi } from "./sync-ci.ts";
+import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
+import type { FixtureServices } from "./workflow-fixture.test.support.ts";
+
+const SPLIT_AROUND_ONE_SETUP = 2;
+const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
+const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
+const NONE: ReadonlySet<string> = new Set();
+const LOCAL: ReadonlySet<string> = new Set(["setup"]);
+
+const HAND_WRITTEN = lines(
+  "jobs:",
+  "  verify:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+  "      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+  "        with:",
+  "          path: ~/.cache/pnpm/v12",
+  `          key: pnpm-metadata-\${{ github.run_id }}`,
+  "      # keep this comment",
+  "      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
+  "        with:",
+  "          cache: true",
+  "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+  "        with:",
+  "          path: ~/.cache/vpa/tools",
+  `          key: vpa-tools-\${{ hashFiles('vpa-lock.json') }}`,
+  "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+  "        with:",
+  "          path: node_modules/.vite/task-cache",
+  "          key: vite-task-1",
+  `      - uses: ${actionPath("verify")}@${OLD_REF}`,
+  "        with:",
+  `          github-token: \${{ github.token }}`,
+  "    if: >-",
+  "      a && b",
+);
+
+const replacesHandWrittenCaches = (): void => {
+  const { source, includesSetup } = rewriteDocument({ source: HAND_WRITTEN, localSetups: NONE });
+  assertTrue(includesSetup);
+  deepStrictEqual(
+    source,
+    lines(
+      "jobs:",
+      "  verify:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+      `      - uses: ${SETUP}`,
+      "        with:",
+      '          cache: "true"',
+      '          save: "false"',
+      '          session-path: "true"',
+      "      # keep this comment",
+      "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+      "        with:",
+      "          path: node_modules/.vite/task-cache",
+      "          key: vite-task-1",
+      `      - uses: ${actionPath("verify")}@${ACTIONS_REF}`,
+      "        with:",
+      `          github-token: \${{ github.token }}`,
+      "    if: >-",
+      "      a && b",
+    ),
+  );
+};
+
+const stableWhenRepeated = (): void => {
+  const once = rewriteDocument({ source: HAND_WRITTEN, localSetups: NONE }).source;
+  strictEqual(rewriteDocument({ source: once, localSetups: NONE }).source, once);
+};
+
+const WRAPPER = lines(
+  "inputs:",
+  "  cache:",
+  "    default: 'true'",
+  "  tools:",
+  "    default: ''",
+  "runs:",
+  "  using: composite",
+  "  steps:",
+  "    - shell: bash",
+  "      run: echo first",
+  "    - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0",
+  "    - shell: bash",
+  "      run: vp install --frozen-lockfile",
+  "    - shell: bash",
+  "      run: echo last",
+);
+
+const forwardsMatchingInputsOfAWrapper = (): void => {
+  const { source, includesSetup } = rewriteDocument({ source: WRAPPER, localSetups: NONE });
+  assertTrue(includesSetup);
+  deepStrictEqual(
+    source,
+    lines(
+      "inputs:",
+      "  cache:",
+      "    default: 'true'",
+      "  tools:",
+      "    default: ''",
+      "runs:",
+      "  using: composite",
+      "  steps:",
+      "    - shell: bash",
+      "      run: echo first",
+      `    - uses: ${SETUP}`,
+      "      with:",
+      `        cache: \${{ inputs.cache }}`,
+      '        save: "false"',
+      '        session-path: "true"',
+      "    - shell: bash",
+      "      run: echo last",
+    ),
+  );
+};
+
+const JOBS = lines(
+  "jobs:",
+  "  bare:",
+  "    steps:",
+  "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+  "      - run: vp run build",
+  "  wrapped:",
+  "    steps:",
+  "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+  "      - uses: $/.github/actions/setup",
+  "      - run: vp run build",
+  "  other:",
+  "    steps:",
+  "      - run: echo hello",
+);
+
+const addsSetupOnlyWhereVpRuns = (): void => {
+  const { source } = rewriteDocument({ source: JOBS, localSetups: LOCAL });
+  deepStrictEqual(
+    source,
+    lines(
+      "jobs:",
+      "  bare:",
+      "    steps:",
+      "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      `      - uses: ${SETUP}`,
+      "        with:",
+      '          cache: "true"',
+      '          save: "false"',
+      '          session-path: "true"',
+      "      - run: vp run build",
+      "  wrapped:",
+      "    steps:",
+      "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "      - uses: $/.github/actions/setup",
+      "      - run: vp run build",
+      "  other:",
+      "    steps:",
+      "      - run: echo hello",
+    ),
+  );
+};
+
+const CACHE_WORKFLOW = lines(
+  "name: cache",
+  "on:",
+  "  schedule:",
+  '    - cron: "47 * * * *"',
+  "jobs:",
+  "  cache:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  `      - uses: ${actionPath("setup")}@${OLD_REF}`,
+  "  ci-telemetry:",
+  "    needs: [cache]",
+  "    steps:",
+  `      - uses: ${actionPath("ci-telemetry")}@${OLD_REF}`,
+);
+
+interface Repository {
+  readonly root: string;
+  readonly read: (file: string) => Effect.Effect<string, never, FileSystem.FileSystem>;
+}
+
+const repositoryWith = (
+  files: Readonly<Record<string, string>>,
+): Effect.Effect<Repository, never, FixtureServices | Stdio.Stdio> =>
+  Effect.gen(function* inRepository() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const root = yield* directoryWith(files);
+    yield* syncCi(root).pipe(Effect.orDie);
+    const read = (file: string): Effect.Effect<string, never, FileSystem.FileSystem> =>
+      fs.readFileString(path.join(root, file)).pipe(Effect.orDie);
+    return { root, read };
+  });
+
+const createsTheCacheWorkflow = Effect.gen(function* createsTheCacheWorkflow() {
+  const { read } = yield* repositoryWith({
+    ".github/workflows/verify.yml": JOBS,
+  });
+  const cache = yield* read(".github/workflows/cache.yml");
+  const verify = yield* read(".github/workflows/verify.yml");
+  strictEqual(cache, CACHE_WORKFLOW_SOURCE);
+  assertTrue(Str.includes(SETUP)(verify));
+});
+
+const addsTheCallToTheCacheWorkflow = Effect.gen(function* addsTheCallToTheCacheWorkflow() {
+  const { read } = yield* repositoryWith({
+    ".github/workflows/cache.yml": CACHE_WORKFLOW,
+  });
+  const source = yield* read(".github/workflows/cache.yml");
+  assertTrue(Str.includes(`uses: ${MAINTAIN_WORKFLOW}@${ACTIONS_REF}`)(source));
+  assertTrue(Str.includes("needs: [cache]\n    if: always() &&")(source));
+  assertTrue(Str.includes("needs: [cache, caches]")(source));
+  assertFalse(Str.includes(OLD_REF)(source));
+});
+
+const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWrappers() {
+  const { read } = yield* repositoryWith({
+    ".github/actions/setup/action.yml": WRAPPER,
+    ".github/workflows/verify.yml": JOBS,
+  });
+  const verify = yield* read(".github/workflows/verify.yml");
+  strictEqual(
+    pipe(verify, Str.split(SETUP)).length,
+    SPLIT_AROUND_ONE_SETUP,
+    "the job with no setup gets one and the job with the wrapper does not",
+  );
+});
+
+layer(fixtureLayer)("msch ci", (it) => {
+  it.effect("puts the shared setup where the hand-written caches were", () =>
+    Effect.sync(replacesHandWrittenCaches),
+  );
+
+  it.effect("changes nothing the second time", () => Effect.sync(stableWhenRepeated));
+
+  it.effect("forwards the inputs of a wrapper action that the shared setup also has", () =>
+    Effect.sync(forwardsMatchingInputsOfAWrapper),
+  );
+
+  it.effect("adds the setup only to jobs that run vp and have none", () =>
+    Effect.sync(addsSetupOnlyWhereVpRuns),
+  );
+
+  it.effect("creates the cache workflow that calls the shared one", () => createsTheCacheWorkflow);
+
+  it.effect("adds the call to an existing cache workflow", () => addsTheCallToTheCacheWorkflow);
+
+  it.effect(
+    "counts a local action that holds the shared setup",
+    () => findsLocalWrappersAcrossTheRepository,
+  );
+});

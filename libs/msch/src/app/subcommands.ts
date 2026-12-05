@@ -1,5 +1,6 @@
 import { agentsCommand } from "./agents-command.ts";
 import { changedCommand } from "./changed-command.ts";
+import { ciCommand } from "./ci-command.ts";
 import { exitsCommand } from "./exits-command.ts";
 import { judgeCommand } from "./judge-command.ts";
 import { NETWORK_COMMANDS } from "./network-commands.ts";
@@ -11,6 +12,7 @@ import { unbumpedCommand } from "./unbumped-command.ts";
 export const SUBCOMMANDS = [
   agentsCommand,
   changedCommand,
+  ciCommand,
   exitsCommand,
   judgeCommand,
   publishCommand,

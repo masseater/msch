@@ -2,6 +2,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { problemsInFiles } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
 const HIDDEN =
@@ -11,7 +12,6 @@ const NUL = "\0";
 const START = 0;
 const HEX = 16;
 const CODE_POINT_WIDTH = 4;
-const READ_CONCURRENCY = 64;
 const RULE: RuleName = "hidden-unicode";
 
 const hexOf = (character: string): string =>
@@ -48,20 +48,5 @@ export const checkHiddenUnicode = Effect.fn("checkHiddenUnicode")(function* chec
 ) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
-  const found = yield* Effect.forEach(
-    names,
-    (name) => {
-      const file = files.join(root, name);
-      return files.readFile(file).pipe(
-        Effect.map(
-          Option.match({
-            onNone: (): readonly Problem[] => [],
-            onSome: (source) => problemsIn(file, source),
-          }),
-        ),
-      );
-    },
-    { concurrency: READ_CONCURRENCY },
-  );
-  return Arr.flatten(found);
+  return yield* problemsInFiles(root, names, ({ file, source }) => problemsIn(file, source));
 });

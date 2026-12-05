@@ -14,6 +14,7 @@ import { checkStructure } from "#/features/check-structure/index.ts";
 import { checkVitePlus } from "#/features/check-vite-plus/index.ts";
 import {
   checkCiDrift,
+  checkOptionalInputs,
   checkReleasePlease,
   checkWorkflowLint,
 } from "#/features/check-workflows/index.ts";
@@ -28,6 +29,7 @@ export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(roo
       checkProjectExtensions(root),
       checkShellScripts(root),
       checkCiDrift(root),
+      checkOptionalInputs(root),
       checkReleasePlease(root),
       checkRestrictedRules(root),
       checkTypeExemptions(root),

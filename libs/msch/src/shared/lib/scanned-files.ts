@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
+import type { Problem } from "./problem.ts";
 import { RepositoryFiles } from "./repository-files.ts";
 
 const SCANNED_FILE =
@@ -59,6 +60,35 @@ export const scanText = Effect.fn("scanText")(function* scanText<Found>(
           }),
         ),
       ),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});
+
+export interface ReadFile extends Listed {
+  readonly source: string;
+}
+
+/** @internal */
+export const problemsInFiles = Effect.fn("problemsInFiles")(function* problemsInFiles(
+  root: string,
+  names: readonly string[],
+  problemsIn: (read: ReadFile) => readonly Problem[],
+) {
+  const files = yield* RepositoryFiles;
+  const found = yield* Effect.forEach(
+    names,
+    (name) => {
+      const file = files.join(root, name);
+      return files.readFile(file).pipe(
+        Effect.map(
+          Option.match({
+            onNone: (): readonly Problem[] => [],
+            onSome: (source) => problemsIn({ file, name, source }),
+          }),
+        ),
+      );
+    },
     { concurrency: READ_CONCURRENCY },
   );
   return Arr.flatten(found);

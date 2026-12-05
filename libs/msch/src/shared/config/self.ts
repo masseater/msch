@@ -13,7 +13,7 @@ export const SELF_HOMEPAGE = manifest.homepage;
 
 const SELF_DIRECTORY = manifest.repository.directory;
 
-const SELF_REPOSITORY = pipe(
+export const SELF_REPOSITORY = pipe(
   manifest.repository.url,
   Str.replace(GIT_PREFIX, ""),
   Str.replace(GIT_SUFFIX, ""),

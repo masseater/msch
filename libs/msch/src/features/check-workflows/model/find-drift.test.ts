@@ -1,0 +1,122 @@
+import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
+import { layer } from "@effect/vitest";
+import { deepStrictEqual } from "@effect/vitest/utils";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
+
+import { CACHE_WORKFLOW_SOURCE, ACTIONS_REF, actionPath } from "./shared-actions.ts";
+import { findCiDrift, syncCi } from "./sync-ci.ts";
+import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
+
+const OTHER_REF = "1111111111111111111111111111111111111111";
+const VERIFY_USE = actionPath("verify");
+
+const HAND_WRITTEN = lines(
+  "jobs:",
+  "  verify:",
+  "    steps:",
+  "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+  "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+  "        with:",
+  "          path: ~/.cache/vpa/tools",
+  "      - run: vp run verify",
+);
+
+const TWO_REFS = lines(
+  "jobs:",
+  "  a:",
+  "    steps:",
+  `      - uses: ${VERIFY_USE}@${ACTIONS_REF}`,
+  "  b:",
+  "    steps:",
+  `      - uses: ${VERIFY_USE}@${OTHER_REF}`,
+);
+
+const relativeFiles = (
+  root: string,
+  drift: readonly { readonly file: string; readonly reason: string }[],
+  reason: string,
+): readonly string[] =>
+  Arr.sort(
+    pipe(
+      drift,
+      Arr.filter((found) => found.reason === reason),
+      Arr.map(({ file }) => pipe(file, Str.slice(root.length))),
+    ),
+    Str.Order,
+  );
+
+const reportsWhatVpaCiWouldChange = Effect.gen(function* reportsDrift() {
+  const root = yield* directoryWith({ ".github/workflows/verify.yml": HAND_WRITTEN });
+  const before = yield* findCiDrift(root);
+  deepStrictEqual(relativeFiles(root, before, "setup"), [
+    "/.github/workflows/cache.yml",
+    "/.github/workflows/verify.yml",
+  ]);
+  yield* syncCi(root).pipe(Effect.orDie);
+  const after = yield* findCiDrift(root);
+  deepStrictEqual(after, []);
+});
+
+const reportsFilesPinnedToDifferentRefs = Effect.gen(function* reportsRefs() {
+  const root = yield* directoryWith({
+    ".github/workflows/cache.yml": CACHE_WORKFLOW_SOURCE,
+    ".github/workflows/verify.yml": TWO_REFS,
+  });
+  const drift = yield* findCiDrift(root);
+  deepStrictEqual(relativeFiles(root, drift, "ref"), [
+    "/.github/workflows/cache.yml",
+    "/.github/workflows/verify.yml",
+  ]);
+});
+
+const reportsNothingWithoutCi = Effect.gen(function* reportsNothing() {
+  const root = yield* directoryWith({ "README.md": "# none\n" });
+  const drift = yield* findCiDrift(root);
+  deepStrictEqual(drift, []);
+});
+
+const reportsNothingWhenNoJobRunsVp = Effect.gen(function* reportsNoVp() {
+  const root = yield* directoryWith({
+    ".github/workflows/hello.yml": lines(
+      "jobs:",
+      "  hello:",
+      "    steps:",
+      "      - run: echo hello",
+    ),
+  });
+  const drift = yield* findCiDrift(root);
+  deepStrictEqual(drift, []);
+});
+
+const reportsNothingInTheHost = Effect.gen(function* reportsNothingInHost() {
+  const root = yield* directoryWith({
+    ".github/workflows/maintain-caches.yml": lines("on:", "  workflow_call:"),
+    ".github/workflows/verify.yml": HAND_WRITTEN,
+  });
+  const drift = yield* findCiDrift(root);
+  deepStrictEqual(drift, []);
+  yield* syncCi(root).pipe(Effect.orDie);
+  const after = yield* findCiDrift(root);
+  deepStrictEqual(after, []);
+});
+
+layer(fixtureLayer)("msch ci drift", (it) => {
+  it.effect("reports nothing in a repository without workflows", () => reportsNothingWithoutCi);
+
+  it.effect("reports nothing when no job runs vp", () => reportsNothingWhenNoJobRunsVp);
+
+  it.effect(
+    "reports what msch ci would change and nothing after it ran",
+    () => reportsWhatVpaCiWouldChange,
+  );
+
+  it.effect(
+    "leaves the repository that hosts the shared actions alone",
+    () => reportsNothingInTheHost,
+  );
+
+  it.effect(
+    "reports files pinned to different refs of the shared actions",
+    () => reportsFilesPinnedToDifferentRefs,
+  );
+});
