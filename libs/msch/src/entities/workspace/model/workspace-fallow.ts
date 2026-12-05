@@ -9,11 +9,14 @@ const FALLOW_PATHS = ["entry", "dynamicallyLoaded", "ignorePatterns"] as const;
 
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 
+const IgnoredExports = Schema.Struct({ file: Schema.String, exports: Schema.Array(Schema.String) });
+
 const WorkspaceFallowSettings = Schema.Struct({
   entry: Names,
   dynamicallyLoaded: Names,
   ignorePatterns: Names,
   ignoreDependencies: Names,
+  ignoreExports: IgnoredExports.pipe(Schema.Array, Schema.optional),
 });
 
 export type WorkspaceFallow = Readonly<Record<string, unknown>>;
@@ -32,6 +35,23 @@ const fallowPathsOf = (
       ),
     ),
     Rec.fromEntries,
+  );
+
+const fallowExportsOf = (
+  directory: string,
+  settings: typeof WorkspaceFallowSettings.Type,
+): WorkspaceFallow =>
+  pipe(
+    Option.fromUndefinedOr(settings.ignoreExports),
+    Option.match({
+      onNone: (): WorkspaceFallow => ({}),
+      onSome: (ignored): WorkspaceFallow => ({
+        ignoreExports: pipe(
+          ignored,
+          Arr.map(({ file, exports }) => ({ file: prefixed(directory)(file), exports })),
+        ),
+      }),
+    }),
   );
 
 const fallowDependenciesOf = (
@@ -58,6 +78,7 @@ export const fallowOf = Effect.fn("fallowOf")(function* fallowOf(source: Workspa
     settings,
     Option.map((found): WorkspaceFallow => ({
       ...fallowPathsOf(source.directory, found),
+      ...fallowExportsOf(source.directory, found),
       ...fallowDependenciesOf(source.directory, found),
     })),
     Option.toArray,

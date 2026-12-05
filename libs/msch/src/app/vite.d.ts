@@ -42,6 +42,10 @@ export interface WorkspaceFallowSettings {
   readonly dynamicallyLoaded?: readonly string[];
   readonly ignorePatterns?: readonly string[];
   readonly ignoreDependencies?: readonly string[];
+  readonly ignoreExports?: readonly {
+    readonly file: string;
+    readonly exports: readonly string[];
+  }[];
 }
 
 export interface MschConfig {
