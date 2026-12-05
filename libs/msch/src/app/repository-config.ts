@@ -21,8 +21,13 @@ import { recordBuilt } from "./built-config.ts";
 import { commitlintOf } from "./repository-commit.ts";
 import type { CommitOptions } from "./repository-commit.ts";
 import { dependencyRulesOf } from "./repository-dependencies.ts";
-import { gitHooksOf, tasksOf } from "./repository-tasks.ts";
-import type { CargoInputs, GitHooksSection, UsageOptions } from "./repository-tasks.ts";
+import { gitHooksOf, tasksOf, toolsOf } from "./repository-tasks.ts";
+import type {
+  CargoInputs,
+  GitHooksSection,
+  ToolsSection,
+  UsageOptions,
+} from "./repository-tasks.ts";
 import { secretsOf, textlintOf } from "./repository-text.ts";
 import type { TextOptions } from "./repository-text.ts";
 
@@ -33,7 +38,7 @@ export interface AddedOverride {
 }
 
 export interface RepositoryOptions {
-  readonly workspace: WorkspaceSettings;
+  readonly root: string;
   readonly commit?: CommitOptions;
   readonly overrides?: readonly AddedOverride[];
   readonly textlint?: TextOptions;
@@ -43,7 +48,7 @@ export interface RepositoryOptions {
     readonly remoteCache?: string;
   };
   readonly usage?: UsageOptions;
-  readonly cargo?: { readonly inputs: CargoInputs };
+  readonly tools?: ToolsSection;
   readonly gitHooks?: GitHooksSection;
   readonly fallow?: FallowConfig;
 }
@@ -90,7 +95,7 @@ const added = ({ files, excludeFiles, rules }: AddedOverride): OxlintOverride =>
 const lintOf = ({
   workspace,
   overrides = [],
-}: RepositoryOptions): NonNullable<UserConfig["lint"]> => ({
+}: DerivedOptions): NonNullable<UserConfig["lint"]> => ({
   ...preset,
   ignorePatterns: exempt,
   overrides: [
@@ -123,7 +128,14 @@ const lintOf = ({
   ],
 });
 
-export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
+/** @internal */
+export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
+  readonly workspace: WorkspaceSettings;
+  readonly cargo: Option.Option<CargoInputs>;
+}
+
+/** @internal */
+export const configOf = (options: DerivedOptions): UserConfig => {
   const {
     workspace,
     commit,
@@ -136,7 +148,6 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     fallow,
   } = options;
   const ownFallow = Option.toArray(Option.fromUndefinedOr(fallow));
-  const cargoInputs = Option.map(Option.fromUndefinedOr(cargo), ({ inputs }) => inputs);
   return recordBuilt({
     commitlint: commitlintOf(commit),
     dependencyRules: dependencyRulesOf(workspace),
@@ -149,6 +160,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
     fallow: fallowOf([...workspace.fallow, ...ownFallow]),
+    tools: toolsOf(options.tools),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: STAGED,
     gitHooks: gitHooksOf(gitHooks),
@@ -160,7 +172,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
         workspace,
         commands: run.tasks ?? {},
         usage: Option.fromUndefinedOr(usage),
-        cargo: cargoInputs,
+        cargo,
       }),
     },
   });

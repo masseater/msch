@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import { resolveConfigFromFile } from "vite-plus";
 
 import { publishedManifestOf } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
@@ -50,7 +50,7 @@ const problemFor = (file: string, source: string): Problem => ({
 
 const strictPublintIn = Effect.fn("strictPublintIn")(function* strictPublintIn(configFile: string) {
   const config = yield* Effect.tryPromise({
-    try: () => resolveConfigFromFile(configFile),
+    try: () => resolvedConfig(configFile),
     catch: () => PackConfigUnreadable.make({ file: configFile }),
   }).pipe(Effect.option);
   return Option.exists(config, runsStrictPublint);

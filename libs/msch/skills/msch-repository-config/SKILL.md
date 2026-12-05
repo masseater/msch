@@ -2,7 +2,7 @@
 name: msch-repository-config
 description: >
   Use when creating or changing the root vite.config.ts of a repository that uses @r_masseater/msch:
-  repositoryConfig, workspaceSettings, the lint preset and its rule sets, extra root tasks, h56m
+  repositoryConfig, the lint preset and its rule sets, extra root tasks, h56m
   allowances and textlint words. Not for settings that apply to one workspace only.
 ---
 
@@ -12,24 +12,23 @@ The root `vite.config.ts` builds the whole configuration with `repositoryConfig`
 
 ## Setup
 
-1. Read the workspace settings, then spread `repositoryConfig` into `defineConfig`. Write `msch` beside it as a literal.
+1. Spread what `repositoryConfig` builds from the repository root into `defineConfig`. Write `msch` beside it as a literal.
 
    ```ts
    import { repositoryConfig } from "@r_masseater/msch/config";
-   import { workspaceSettings } from "@r_masseater/msch/workspace-settings";
    import { defineConfig } from "vite-plus";
 
-   const workspace = await workspaceSettings({ root: import.meta.dirname });
-
    export default defineConfig({
-     ...repositoryConfig({
-       workspace,
+     ...(await repositoryConfig({
+       root: import.meta.dirname,
        textlint: { properNouns: ["個人情報保護法"] },
        run: { tasks: { "db-check-all": "vp run -r db:check" } },
-     }),
+     })),
      msch: { comments: { allow: [] } },
    });
    ```
+
+   It reads the workspaces from the root, and the Rust inputs of the cargo tasks when the root has a `Cargo.toml`.
 
 2. Add `@r_masseater/msch/vite` to `types` in `tsconfig.json`. `defineConfig` then types `msch` and the vite-plus-adopt sections.
 
@@ -86,7 +85,7 @@ When a check reports something that is right, fix the code or text. When the che
 
 | Option      | Holds                                                                                                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspace` | The result of `workspaceSettings`                                                                                                                                         |
+| `root`      | The repository root, `import.meta.dirname` of the root `vite.config.ts`                                                                                                   |
 | `overrides` | Extra oxlint overrides that only add rules: each rule is `"error"`, `"deny"` or `["error", options]`, and options only for a rule the preset does not enable              |
 | `commit`    | `subjectScripts`, the Unicode scripts a commit subject must contain a character of, `["Hiragana", "Katakana", "Han"]` when left out                                       |
 | `textlint`  | `properNouns`, names that may break the kanji run limit or end in `!` or `?`; `rules`, rules msch does not set; and `sources`, the files and plugins of non-Markdown text |
@@ -94,10 +93,11 @@ When a check reports something that is right, fix the code or text. When the che
 | `markdown`  | `docs`, the y8 options that name the headings of AGENTS.md and skills                                                                                                     |
 | `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                           |
 | `usage`     | `endpoint`. Turns on usage metering, described below                                                                                                                      |
+| `tools`     | Extra tools for vpa to install, added to `otelcol` and `weaver` that msch always installs                                                                                 |
 
 ### Usage metering
 
-With `usage`, the `check` and `msch` tasks run with `USAGE_METER_SPOOL` set. The libraries that wrap their rules or functions with `usageMeter` from `@r_masseater/masseater-utils/usage-meter`, and the plugins that wism, y8 and fu4 load, count each call in memory and write one file per process to `node_modules/.cache/usage-meter`. The `usage` task runs after them: `msch usage` merges the files and sends them once as an OTLP/HTTP JSON delta sum `code.usage.calls` to `<endpoint>/v1/metrics`, with the bearer token from the `apiKeyEnv` variable when both are set. Leave `apiKeyEnv` out for an endpoint that takes no key or when a proxy adds it. An unreachable endpoint or a 5xx keeps the files for the next run, a 401 or 403 drops them, and neither fails `verify`. Without `usage` nothing is wrapped and nothing is sent.
+With `usage`, the `check` and `msch` tasks run with `USAGE_METER_SPOOL` set. The libraries that wrap their rules or functions with `usageMeter` from `@r_masseater/masseater-utils/usage-meter`, and the plugins that wism, y8 and fu4 load, count each call in memory and write one file per process to `node_modules/.cache/usage-meter`. The `usage` task runs after them: `msch usage` merges the files and sends them once as an OTLP/HTTP JSON delta sum `code.usage.calls` to `<endpoint>/v1/metrics` without a key, so a proxy adds it. An unreachable endpoint or a 5xx keeps the files for the next run, a 401 or 403 drops them, and neither fails `verify`. Without `usage` nothing is wrapped and nothing is sent.
 
 ## What msch reads from the repository
 

@@ -9,8 +9,11 @@ import type {
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
-import { repositoryConfig } from "./repository-config.ts";
+import { configOf } from "./repository-config.ts";
+import type { CargoInputs } from "./repository-tasks.ts";
 import { GIT_HOOKS } from "./repository-tasks.ts";
+
+const NO_CARGO = Option.none<CargoInputs>();
 
 const WORKSPACE: WorkspaceSettings = {
   lint: {
@@ -32,7 +35,8 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-const built = repositoryConfig({
+const built = configOf({
+  cargo: NO_CARGO,
   workspace: WORKSPACE,
   overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
   textlint: { properNouns: ["超かぐや姫!"], rules: { prh: { rulePaths: ["./prh.yml"] } } },
@@ -85,7 +89,7 @@ const appended = (rules: object): FinalConfig =>
   withLint({ overrides: [...presetOverrides, { files: ["**/*.ts"], rules }] });
 
 const withOverride = (rules: AddedRulesValue): FinalConfig =>
-  repositoryConfig({ workspace: WORKSPACE, overrides: [{ files: ["**/*.ts"], rules }] });
+  configOf({ cargo: NO_CARGO, workspace: WORKSPACE, overrides: [{ files: ["**/*.ts"], rules }] });
 
 const notBuilt = weakeningsOf({ ...EXPECTED, built: Option.none() })(built);
 
@@ -227,14 +231,18 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
   it("accepts metered tasks, commit subject scripts and article stores", () => {
     expect([
       ownAnchorsOf(
-        repositoryConfig({
+        configOf({
+          cargo: NO_CARGO,
           workspace: WORKSPACE,
           usage: { endpoint: "https://usage.example" },
         }),
       ),
-      ownAnchorsOf(repositoryConfig({ workspace: WORKSPACE, commit: { subjectScripts: ["Han"] } })),
       ownAnchorsOf(
-        repositoryConfig({
+        configOf({ cargo: NO_CARGO, workspace: WORKSPACE, commit: { subjectScripts: ["Han"] } }),
+      ),
+      ownAnchorsOf(
+        configOf({
+          cargo: NO_CARGO,
           workspace: { ...WORKSPACE, articles: ["apps/zenn/articles/**/*.md"] },
         }),
       ),
@@ -246,7 +254,8 @@ describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
   it("finds a hook that drops a command msch puts there", () => {
     expect(
       ownAnchorsOf(
-        repositoryConfig({
+        configOf({
+          cargo: NO_CARGO,
           workspace: WORKSPACE,
           gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
         }),
@@ -257,7 +266,8 @@ describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
   it("accepts hooks that wrap msch's commands or run a task that runs verify", () => {
     expect(
       ownAnchorsOf(
-        repositoryConfig({
+        configOf({
+          cargo: NO_CARGO,
           workspace: WORKSPACE,
           gitHooks: {
             "pre-commit": [

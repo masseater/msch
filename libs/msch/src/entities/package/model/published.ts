@@ -1,5 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
 import {
   Array as Arr,
   Effect,
@@ -10,7 +11,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { resolveConfigFromFile } from "vite-plus";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
@@ -141,7 +141,7 @@ const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly (string | R
 
 const settingsIn = Effect.fn("settingsIn")(function* settingsIn(file: string) {
   const config = yield* Effect.tryPromise({
-    try: () => resolveConfigFromFile(file),
+    try: () => resolvedConfig(file),
     catch: () => WorkspaceConfigUnreadable.make({ file }),
   }).pipe(Effect.option);
   return config;

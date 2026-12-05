@@ -12,6 +12,11 @@
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
+      "description": "Renovate 自身では自動マージしない。PR はほかの PR と同じく merge queue が入れる。queue は main の verify が赤い間は bot の PR を止め、入れた PR を赤を起こす通知に載せる。Renovate が GitHub の自動マージで入れると、この 2 つを素通りして、赤い main に次の更新が重なる。",
+      "matchPackageNames": ["*"],
+      "automerge": false
+    },
+    {
       "description": "msch の commitlint は件名に日本語の文字を 1 文字以上求める（subject-script）。Renovate の既定の件名（update all dependencies など）は英語だけなので、PR の up-to-date が落ちてマージキューに入らなかった。件名を「<対象>（<版>）を上げる」の形にする。グループと digest の更新では Renovate が commitMessageExtra を消すので、日本語は消されない commitMessageSuffix に置く。",
       "matchPackageNames": ["*"],
       "commitMessageAction": "",

@@ -1,12 +1,17 @@
 import type { Rule } from "@r_masseater/wism";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
-import { repositoryConfig } from "./repository-config.ts";
+import { configOf } from "./repository-config.ts";
+import type { DerivedOptions } from "./repository-config.ts";
+import type { CargoInputs } from "./repository-tasks.ts";
 import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
+
+const NO_CARGO = Option.none<CargoInputs>();
 
 const WORKSPACE: WorkspaceSettings = {
   lint: {
@@ -28,8 +33,10 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-const config = repositoryConfig({
-  workspace: WORKSPACE,
+const builtWith = (options: Omit<DerivedOptions, "workspace" | "cargo">): UserConfig =>
+  configOf({ ...options, workspace: WORKSPACE, cargo: NO_CARGO });
+
+const config = builtWith({
   textlint: { properNouns: ["個人情報保護法", "超かぐや姫!"] },
   run: { tasks: { "db-check-all": "vp run -r db:check" } },
 });
@@ -70,10 +77,7 @@ describe("repositoryConfig task cache", () => {
   });
 
   it("reads the remote task cache the repository names", () => {
-    const shared = repositoryConfig({
-      workspace: WORKSPACE,
-      run: { remoteCache: "https://cache.example/projects/demo" },
-    });
+    const shared = builtWith({ run: { remoteCache: "https://cache.example/projects/demo" } });
 
     expect(shared).toMatchObject({
       run: {
@@ -125,7 +129,8 @@ describe("repositoryConfig daily", () => {
   });
 
   it("builds the native addons first, because msch refs reads Markdown through y8", () => {
-    const native = repositoryConfig({
+    const native = configOf({
+      cargo: NO_CARGO,
       workspace: {
         ...WORKSPACE,
         tasks: { verify: [], test: [], native: ["@r_masseater/y8#native"] },
@@ -252,8 +257,7 @@ describe("repositoryConfig default exports", () => {
 
 describe("repositoryConfig text sources", () => {
   it("runs the same rules and the comment filter on every source as on Markdown", () => {
-    const withSources = repositoryConfig({
-      workspace: WORKSPACE,
+    const withSources = builtWith({
       textlint: {
         rules: { prh: { rulePaths: ["./prh.yml"] } },
         sources: [{ files: ["**/*.ts"], plugins: { jsx: true } }],
@@ -280,8 +284,7 @@ describe("repositoryConfig text sources", () => {
 
 describe("repositoryConfig keeps what msch builds", () => {
   it("keeps msch's textlint rules when the options pass the same rule", () => {
-    const kept = repositoryConfig({
-      workspace: WORKSPACE,
+    const kept = builtWith({
       textlint: { rules: { "@r_masseater/preset-ja": { "no-taigendome": false } } },
     });
 
@@ -289,7 +292,7 @@ describe("repositoryConfig keeps what msch builds", () => {
   });
 
   it("keeps msch's tasks when the options pass a task of the same name", () => {
-    const kept = repositoryConfig({ workspace: WORKSPACE, run: { tasks: { check: "true" } } });
+    const kept = builtWith({ run: { tasks: { check: "true" } } });
 
     expect(kept).not.toHaveProperty(["run", "tasks", "check", "command"], "true");
   });

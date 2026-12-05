@@ -1,3 +1,4 @@
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
 import {
   Array as Arr,
   Effect,
@@ -9,7 +10,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { resolveConfigFromFile } from "vite-plus";
 
 import {
   COMMENT_DIRECTIVES,
@@ -119,7 +119,7 @@ const rootSettings = Effect.fn("rootSettings")(function* rootSettings(root: stri
     return NO_SETTINGS;
   }
   const config = yield* Effect.tryPromise({
-    try: () => resolveConfigFromFile(file),
+    try: () => resolvedConfig(file),
     catch: () => CommentConfigUnreadable.make({ file }),
   }).pipe(Effect.option);
   return pipe(

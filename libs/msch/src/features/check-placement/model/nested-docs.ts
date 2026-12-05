@@ -1,5 +1,5 @@
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
 import { Array as Arr, Effect, HashSet, Option, Schema, String as Str, pipe } from "effect";
-import { resolveConfigFromFile } from "vite-plus";
 
 import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
@@ -118,7 +118,7 @@ const allowsWorkspaceAgentDocs = Effect.fn("allowsWorkspaceAgentDocs")(
       return false;
     }
     const config = yield* Effect.tryPromise({
-      try: () => resolveConfigFromFile(file),
+      try: () => resolvedConfig(file),
       catch: () => RootConfigUnreadable.make({ file }),
     }).pipe(Effect.option);
     return pipe(config, Option.flatMap(Schema.decodeUnknownOption(RootConfig)), Option.isSome);

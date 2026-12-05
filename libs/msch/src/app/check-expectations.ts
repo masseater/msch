@@ -1,6 +1,6 @@
+import { resolvedViteConfig as sharedConfig } from "@r_masseater/masseater-utils/vite-config";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
-import { resolveConfigFromFile } from "vite-plus";
 
 import { forgetBuilt, lastBuilt } from "./built-config.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
@@ -24,7 +24,7 @@ export const resolvedConfig = (
   Effect.sync(forgetBuilt).pipe(
     Effect.andThen(
       Effect.tryPromise({
-        try: (): Promise<FinalConfig> => resolveConfigFromFile(file),
+        try: (): Promise<FinalConfig> => sharedConfig(file),
         catch: (error) => DisabledRulesConfigUnreadable.make({ file, reason: String(error) }),
       }),
     ),

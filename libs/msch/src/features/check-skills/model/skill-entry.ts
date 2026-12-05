@@ -1,5 +1,5 @@
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
-import { resolveConfigFromFile } from "vite-plus";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -60,7 +60,7 @@ const declaredSkills = Effect.fn("declaredSkills")(function* declaredSkills(root
     return Option.none<Declared>();
   }
   const config = yield* Effect.tryPromise({
-    try: () => resolveConfigFromFile(file),
+    try: () => resolvedConfig(file),
     catch: () => SkillsConfigUnreadable.make({ file }),
   }).pipe(Effect.option);
   return pipe(

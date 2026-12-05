@@ -1,6 +1,6 @@
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { resolvedViteConfig as sharedConfig } from "@r_masseater/masseater-utils/vite-config";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
-import { resolveConfigFromFile } from "vite-plus";
 
 import { nestedValues, propertyValue, stringsIn } from "./config-literal.ts";
 import type { FoundString } from "./config-literal.ts";
@@ -54,7 +54,7 @@ const checksCargo = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: CargoT
 
 const resolvedConfig = (file: string): Effect.Effect<Option.Option<unknown>> =>
   Effect.tryPromise({
-    try: () => resolveConfigFromFile(file),
+    try: () => sharedConfig(file),
     catch: () => settingsInvalid(file)("vite.config.ts does not load."),
   }).pipe(Effect.option);
 

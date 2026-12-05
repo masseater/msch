@@ -1,4 +1,4 @@
-import type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
+import type { ToolSections, GitHooksSection } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Option, Record as Rec } from "effect";
 import type { UserConfig } from "vite-plus";
 
@@ -200,4 +200,12 @@ export const GIT_HOOKS = {
 export const gitHooksOf = (hooks: GitHooksSection = {}): GitHooksSection => ({
   ...GIT_HOOKS,
   ...hooks,
+});
+
+export type ToolsSection = NonNullable<ToolSections["tools"]>;
+
+export const toolsOf = (tools: ToolsSection = {}): ToolsSection => ({
+  "open-telemetry/opentelemetry-collector-releases": { version: "0.166.0", bin: ["otelcol"] },
+  "open-telemetry/weaver": { version: "0.28.0" },
+  ...tools,
 });

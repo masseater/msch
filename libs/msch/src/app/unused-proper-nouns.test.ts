@@ -4,8 +4,11 @@ import { expect } from "vite-plus/test";
 
 import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
 
-import { repositoryConfig } from "./repository-config.ts";
+import { configOf } from "./repository-config.ts";
+import type { CargoInputs } from "./repository-tasks.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
+
+const NO_CARGO = Option.none<CargoInputs>();
 
 const WORKSPACE = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
@@ -31,7 +34,8 @@ const findsUnused = Effect.gen(function* findsUnused() {
     "AGENTS.md": "国立情報学研究所\n",
     "src/song.ts": 'export const title = "超かぐや姫!";\n',
   });
-  const config = repositoryConfig({
+  const config = configOf({
+    cargo: NO_CARGO,
     workspace: WORKSPACE,
     textlint: {
       properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"],
