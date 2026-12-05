@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.141.0",
+  "version": "0.141.1",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -153,7 +153,7 @@
     "@effect/platform-node-shared": "^4.1.0",
     "@effect/tsgo": ">=0.74.3",
     "@r_masseater/h56m": ">=0.3.0",
-    "@r_masseater/vite-plus-adopt": ">=0.29.0",
+    "@r_masseater/vite-plus-adopt": ">=0.37.1",
     "effect": "^4.1.0",
     "tsrs": ">=7.1.0-beta.tsrs7",
     "vite": "*",

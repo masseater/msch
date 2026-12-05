@@ -28,5 +28,4 @@ export const dependencyRulesOf = (workspace: WorkspaceSettings): DependencyRules
   },
   banned: requiredStack,
   exactDependencies: { [PLUGIN_DEPENDENCIES]: workspace.plugins },
-  peerRanges: "intersect",
 });
