@@ -159,7 +159,6 @@ const VERIFY_DEPENDENCIES = [
   "check",
   "msch",
   "audit",
-  "skills",
   "y8",
   "wism",
   "fu4",

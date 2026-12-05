@@ -26,51 +26,16 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-const flagsFrontmatterThatBreaksTheFormat = Effect.gen(
-  function* flagsFrontmatterThatBreaksTheFormat() {
-    const findings = yield* findingsFor({
-      "skills/renamed/SKILL.md": skillWith(
-        ["name: old-name", "description: Use when renaming."],
-        ["# old-name"],
-      ),
-      "skills/titled/SKILL.md": skillWith(
-        ["name: titled", "description: Use when titling.", "license: MIT"],
-        ["# Titled Skill"],
-      ),
-      "skills/titled/LICENSE": "MIT\n",
-    });
-
-    expect(findings).toStrictEqual([
-      "skills/renamed/SKILL.md:2 skill-file",
-      "skills/titled/LICENSE:1 skill-file",
-      "skills/titled/SKILL.md:4 skill-file",
-      "skills/titled/SKILL.md:7 skill-file",
-    ]);
-  },
-);
-
-const flagsLinksToMissingFiles = Effect.gen(function* flagsLinksToMissingFiles() {
+const flagsLicenseFiles = Effect.gen(function* flagsLicenseFiles() {
   const findings = yield* findingsFor({
-    "skills/linked/SKILL.md": skillWith(
-      ["name: linked", "description: Use when linking."],
-      [
-        "# linked",
-        "",
-        "- [`fsd`](references/fsd.md)",
-        "- [`gone`](references/gone.md)",
-        "- [docs](https://example.com/docs) and [top](#linked)",
-        "- `[sample](sample.md)` is how a link is written.",
-      ],
+    "skills/titled/SKILL.md": skillWith(
+      ["name: titled", "description: Use when titling."],
+      ["# titled"],
     ),
-    "skills/linked/references/fsd.md":
-      "# fsd\n\nSee [`check`](../usecases/check.md#steps) and [`lost`](../usecases/lost.md).\n",
-    "skills/linked/usecases/check.md": "# check\n",
+    "skills/titled/LICENSE": "MIT\n",
   });
 
-  expect(findings).toStrictEqual([
-    "skills/linked/SKILL.md:9 skill-file",
-    "skills/linked/references/fsd.md:3 skill-file",
-  ]);
+  expect(findings).toStrictEqual(["skills/titled/LICENSE:1 skill-file"]);
 });
 
 const passesWellFormedAndInstalledSkills = Effect.gen(
@@ -95,13 +60,8 @@ const passesWellFormedAndInstalledSkills = Effect.gen(
   },
 );
 
-layer(fixtureLayer)("skill files follow skill-authoring", (it) => {
-  it.effect(
-    "flags a name, heading or license that breaks the format",
-    () => flagsFrontmatterThatBreaksTheFormat,
-  );
-
-  it.effect("flags links to files that do not exist", () => flagsLinksToMissingFiles);
+layer(fixtureLayer)("skill files carry no license", (it) => {
+  it.effect("flags a license file inside a skill", () => flagsLicenseFiles);
 
   it.effect(
     "passes well-formed skills, installed copies and test fixtures",

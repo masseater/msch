@@ -6,7 +6,6 @@ import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
-import { MDLCT_BIN } from "#/shared/lib/mdlct.ts";
 import { TOOL_BINS } from "#/shared/lib/tool-bins.ts";
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
@@ -59,8 +58,6 @@ const CHECK = `TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources ${Stri
 
 const COMPAT = "msch changed -- msch publish compat-changed";
 
-const SKILLS = `node ${MDLCT_BIN} check`;
-
 const Y8 = `node ${TOOL_BINS.y8}`;
 const WISM = `node ${TOOL_BINS.wism}`;
 const FU4 = `node ${TOOL_BINS.fu4}`;
@@ -108,7 +105,6 @@ export const MSCH_VERIFY_COMMANDS = {
   audit: AUDIT,
   published: "msch published",
   compat: COMPAT,
-  skills: SKILLS,
   y8: Y8,
   wism: WISM,
   fu4: FU4,
@@ -164,7 +160,6 @@ export const tasksOf = ({
       cache: false,
     },
     audit: { command: AUDIT, cache: false },
-    skills: { command: SKILLS, cache: { input: inputs, output: [] } },
     y8: { command: run(Y8), dependsOn: [...workspace.tasks.native], cache: false },
     wism: { command: run(WISM), dependsOn: [...workspace.tasks.native], cache: false },
     fu4: { command: run(FU4), dependsOn: [...workspace.tasks.native], cache: false },

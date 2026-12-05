@@ -1,3 +1,5 @@
+import { mdlct } from "@r_masseater/mdlct/y8";
+import type { MdlctOptions } from "@r_masseater/mdlct/y8";
 import type { Y8Config } from "@r_masseater/y8";
 import { recommended } from "@r_masseater/y8/presets";
 import type { RecommendedOptions } from "@r_masseater/y8/presets";
@@ -5,7 +7,7 @@ import { Option } from "effect";
 
 import { exempt } from "#/shared/config/index.ts";
 
-type SkillNames = NonNullable<NonNullable<RecommendedOptions["skills"]>["skillNames"]>;
+type SkillNames = NonNullable<NonNullable<MdlctOptions["skills"]>["skillNames"]>;
 
 const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
   Option.match(indexSkill, {
@@ -13,7 +15,7 @@ const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
     onSome: (index): SkillNames => ({ index }),
   });
 
-const docsOf = (indexSkill: Option.Option<string>): RecommendedOptions => {
+const agentDocsOf = (indexSkill: Option.Option<string>): MdlctOptions => {
   const skillNames = skillNamesOf(indexSkill);
   return {
     agents: {
@@ -30,20 +32,22 @@ export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE
 
 export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
+export interface MarkdownDocs extends RecommendedOptions, MdlctOptions {}
+
 export interface MarkdownOptions {
   readonly indexSkill: Option.Option<string>;
-  readonly docs?: RecommendedOptions;
+  readonly docs?: MarkdownDocs;
 }
 
 export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Config => {
-  const base = docsOf(indexSkill);
+  const base = agentDocsOf(indexSkill);
+  const { agents, skills, ...documents } = docs;
   return {
     extends: [
-      recommended({
-        ...base,
-        ...docs,
-        agents: { ...base.agents, ...docs.agents },
-        skills: { ...base.skills, ...docs.skills },
+      recommended(documents),
+      mdlct({
+        agents: { ...base.agents, ...agents },
+        skills: { ...base.skills, ...skills },
       }),
     ],
     rules: MARKDOWN_RULES,

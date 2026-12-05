@@ -2,7 +2,7 @@ import presetJa from "@r_masseater/textlint-rule-preset-ja";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-import { requireWithY8Kuromojin } from "./kuromojin.config.ts";
+import { requireWithLinderaKuromojin } from "./kuromojin.config.ts";
 
 type Preset = NonNullable<NonNullable<ToolSections["textlint"]>["presets"]>[string];
 type Rule = Preset["rules"][string];
@@ -39,7 +39,7 @@ const presetIn = (value: unknown): Option.Option<Preset> => {
   return Option.none();
 };
 
-const required = requireWithY8Kuromojin(import.meta.url);
+const required = requireWithLinderaKuromojin(import.meta.url);
 
 const presetOf = (specifier: string, loaded: unknown): Preset =>
   Option.getOrThrowWith(

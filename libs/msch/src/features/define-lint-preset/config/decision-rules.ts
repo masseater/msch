@@ -20,7 +20,7 @@ export default createDecisionPlugin({
       id: "server-state-tanstack-query",
       target: "file",
       question:
-        "Does this code, running in the browser, fetch, cache or synchronize server data with something other than TanStack Query or the Query and Command of Effect UI, such as fetch inside useEffect, SWR or a hand-written cache? Answer no when server data in the browser goes only through TanStack Query or Effect UI, when the file runs only on a server, in a Worker or in a command-line tool, when the file is part of plover, the framework that carries Effect UI queries between the Worker and the browser, or when the file handles no server data. Creating an API client such as a better-auth or Eden client, which fetches nothing until a query calls it, is not a violation.",
+        "Does this code, running in the browser, fetch, cache or synchronize server data with something other than TanStack Query or the Query and Command of Effect UI, such as fetch inside useEffect, SWR or a hand-written cache? Answer no when server data in the browser goes only through TanStack Query or Effect UI, when the file runs only on a server, in a Worker or in a command-line tool, when the file is part of plover, the framework that carries Effect UI queries between the Worker and the browser, or when the file handles no server data. A file that a static site built with it, such as a search index that a plain script of that site loads, is part of the site and not server data. Creating an API client such as a better-auth or Eden client, which fetches nothing until a query calls it, is not a violation.",
       message: "ブラウザのサーバー状態はTanStack QueryかEffect UIのQuery・Commandだけで扱う。",
       cutoff: 0.8,
       location: {

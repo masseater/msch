@@ -11,6 +11,10 @@ description: >
 
 Vite+ ignores the `lint` section of a workspace's `vite.config.ts`. A setting that applies to one workspace goes in the `msch` block of that workspace's `vite.config.ts`. The root reads it with `workspaceSettings` without running the file, so every value in the block is a literal.
 
+## 前提
+
+- <skill:@r_masseater/msch#msch-repository-config>
+
 ## The msch block
 
 ```ts

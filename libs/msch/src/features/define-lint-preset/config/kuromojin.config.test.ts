@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test";
 
-import { KUROMOJIN, requireWithY8Kuromojin } from "./kuromojin.config.ts";
+import { KUROMOJIN, requireWithLinderaKuromojin } from "./kuromojin.config.ts";
 
-test("textlint rules that require kuromojin get the y8 tokenizer", () => {
-  const required = requireWithY8Kuromojin(import.meta.url);
+test("textlint rules that require kuromojin get the Lindera tokenizer of textlint-rule-preset-ja", () => {
+  const required = requireWithLinderaKuromojin(import.meta.url);
 
-  expect(required.resolve(KUROMOJIN)).toMatch(/y8/u);
+  expect(required.resolve(KUROMOJIN)).toMatch(/textlint-rule-preset-ja/u);
 });

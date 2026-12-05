@@ -1,13 +1,13 @@
 import { createRequire, registerHooks } from "node:module";
 
 export const KUROMOJIN = "kuromojin";
-const ON_Y8 = "@r_masseater/y8/kuromojin";
+const ON_LINDERA = "@r_masseater/textlint-rule-preset-ja/kuromojin";
 
-export const requireWithY8Kuromojin = (parentUrl: string): NodeJS.Require => {
+export const requireWithLinderaKuromojin = (parentUrl: string): NodeJS.Require => {
   registerHooks({
     resolve: (specifier, context, nextResolve) => {
       if (specifier === KUROMOJIN) {
-        return nextResolve(ON_Y8, { ...context, parentURL: import.meta.url });
+        return nextResolve(ON_LINDERA, { ...context, parentURL: import.meta.url });
       }
       return nextResolve(specifier, context);
     },

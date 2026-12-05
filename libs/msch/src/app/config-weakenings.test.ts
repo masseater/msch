@@ -73,7 +73,7 @@ const taskOf = (name: string): Readonly<Record<string, unknown>> => sectionOf(ta
 const verify = taskOf("verify");
 const testTask = taskOf("test");
 const presetOverrides = present(lint.overrides);
-const skills = taskOf("skills");
+const wism = taskOf("wism");
 const daily = taskOf("daily");
 const testCache = sectionOf(testTask["cache"]);
 const FIRST = 1;
@@ -181,11 +181,11 @@ describe("weakeningsOf on the tasks after repositoryConfig", () => {
   it("finds tasks whose command, cache or dependencies changed", () => {
     expect([
       anchorsOf({ ...built, run: { ...run, cache: false } }),
-      anchorsOf(withTasks({ skills: { ...skills, cache: { input: [], output: [] } } })),
+      anchorsOf(withTasks({ wism: { ...wism, cache: { input: [], output: [] } } })),
       anchorsOf(withTasks({ daily: { ...daily, command: "true" } })),
       anchorsOf(withTasks({ verify: { command: [], dependsOn: ["msch"] } })),
       anchorsOf(withTasks({ "db-check-all": { command: "true" } })),
-    ]).toStrictEqual([["run"], ["skills"], ["daily"], ["verify"], ["db-check-all"]]);
+    ]).toStrictEqual([["run"], ["wism"], ["daily"], ["verify"], ["db-check-all"]]);
   });
 
   it("finds a verify task that runs the tests", () => {
