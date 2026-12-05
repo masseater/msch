@@ -1,10 +1,22 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { Array as Arr, Effect, Layer, Path, Stream, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Schema,
+  Stream,
+  String as Str,
+  pipe,
+} from "effect";
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
 import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
+
+import { fallowOf } from "./fallow.config.ts";
 
 const workspacePackage = (name: string): string =>
   `{ "name": "${name}", "private": true, "type": "module", "exports": { ".": "./src/index.ts" } }`;
@@ -30,6 +42,28 @@ const FIXTURE: Readonly<Record<string, string>> = {
     'import { onlyForTests } from "./values.ts";\nimport { testHelper } from "./helper.ts";\nexport const sum = onlyForTests + testHelper;\n',
 };
 
+const REPOSITORY_FALLOW = {
+  production: true,
+  boundaries: {
+    zones: [
+      { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] },
+      { name: "libs", patterns: ["libs/**"] },
+    ],
+    rules: [{ from: "libs", allow: [] }],
+  },
+};
+
+const writeConfig = Effect.fn("writeConfig")(function* writeConfig(root: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const config = path.join(root, "fallow.config.json");
+  const text = yield* Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(
+    fallowOf([REPOSITORY_FALLOW]),
+  );
+  yield* fs.writeFileString(config, text);
+  return config;
+});
+
 const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
   root: string,
   args: readonly string[],
@@ -37,7 +71,7 @@ const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
   const path = yield* Path.Path;
   const repository = path.resolve(import.meta.dirname, "..", "..", "..", "..", "..", "..");
   const fallow = path.join(repository, "node_modules", ".bin", "fallow");
-  const config = path.join(repository, ".fallowrc.jsonc");
+  const config = yield* writeConfig(root);
   const handle = yield* ChildProcess.make(fallow, [
     ...args,
     "--root",
@@ -73,9 +107,9 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
 
 const FALLOW_TIMEOUT = 60_000;
 
-layer(Layer.merge(fixtureLayer, nodeServicesLayer))("test-only code", (it) => {
+layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
   it.effect(
-    "the repository's fallow config flags code that only tests use or that production takes from tests",
+    "the fallow preset, with production on and a tests zone, flags code that only tests use or that production takes from tests",
     () => flagsCodeOnlyTestsUse,
     FALLOW_TIMEOUT,
   );
