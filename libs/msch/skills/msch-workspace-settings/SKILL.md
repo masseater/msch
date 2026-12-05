@@ -21,7 +21,6 @@ export default defineConfig({
     publish: { installSize: "16.5 MB" },
     lint: {
       overrides: [
-        { files: ["src/**/*.server.ts"], excludeFiles: ["**/*.test.ts"], use: ["traced"] },
         { files: ["src/app/db/**"], rules: { "msch-lint/db-writes-in-writers": "error" } },
       ],
     },
@@ -35,13 +34,13 @@ export default defineConfig({
 });
 ```
 
-| Key                   | Holds                                                                                                                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lint.overrides`      | Oxlint overrides that only add rules. `use` names a rule set the root passes to `workspaceSettings`. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails `workspaceSettings`, so every `vp` command fails until it is removed |
-| `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use` names a dependency set from the root                                                                                                                                              |
-| `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                                                                                              |
-| `publish.installSize` | The largest install size a published package may reach                                                                                                                                                                                                                   |
-| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                                                                               |
+| Key                   | Holds                                                                                                                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint.overrides`      | Oxlint overrides that only add rules. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails `workspaceSettings`, so every `vp` command fails until it is removed |
+| `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use: ["instrumentation"]` adds the packages that record telemetry                                                       |
+| `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                               |
+| `publish.installSize` | The largest install size a published package may reach                                                                                                                                                    |
+| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                |
 
 ## Test and build tasks
 
@@ -90,7 +89,6 @@ A workspace whose tests load another workspace's addon depends on `{ task: "nati
 ## Rules
 
 Write values, not imports or function calls.
-When several workspaces need the same rules, the root defines a set and each workspace names it in `use`.
 
 Write `run.tasks.verify` in the workspace's own `vite.config.ts`.
 The root verify reads the file without running it, so a verify task built by code elsewhere never runs.

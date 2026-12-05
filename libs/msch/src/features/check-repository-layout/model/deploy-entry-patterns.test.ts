@@ -42,7 +42,7 @@ const reportsPatternsThatSelectOnlyDeployEntries = Effect.gen(
   function* reportsPatternsThatSelectOnlyDeployEntries() {
     const found = yield* locationsIn({
       ".fallowrc.jsonc": `{\n  "framework": [{ "name": "workers", "entryPoints": ["src/**/*.worker.ts"] }],\n}\n`,
-      "apps/site/vite.config.ts": `export default { lint: { overrides: [{ files: ["src/app/*.worker.{ts,tsx}"], use: ["traced"] }] } };\n`,
+      "apps/site/vite.config.ts": `export default { lint: { overrides: [{ files: ["src/app/*.worker.{ts,tsx}"], rules: {} }] } };\n`,
     });
 
     expect(found).toStrictEqual([

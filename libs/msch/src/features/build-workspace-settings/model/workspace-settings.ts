@@ -13,7 +13,6 @@ import {
   settingsInvalid,
   siteEntries,
   structureMembers,
-  usedFrom,
   workspaceDirectories,
   writeLockedClosures,
   prefixed,
@@ -29,13 +28,10 @@ import type { IgnoredDirectory } from "#/shared/lib/ignored-directories.ts";
 import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { MSCH_DEPENDENCIES, MSCH_DEV_DEPENDENCIES, allowancesOf } from "./dependency-allowances.ts";
-import type { DependencyAllowances, DependencySets } from "./dependency-allowances.ts";
+import type { DependencyAllowances } from "./dependency-allowances.ts";
 import { sharedTestProject, testProjectOf, vitestProjectOf } from "./test-project.ts";
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
-
-export type RuleSet = Readonly<Record<string, unknown>>;
-export type RuleSets = Readonly<Record<string, RuleSet>>;
 
 const CONFIG_FILE = "vite.config.ts";
 const READ_CONCURRENCY = 16;
@@ -48,8 +44,7 @@ const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 const WorkspaceOverride = Schema.Struct({
   files: Schema.Array(Schema.String),
   excludeFiles: Names,
-  rules: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
-  use: Names,
+  rules: Schema.Record(Schema.String, Schema.Unknown),
 });
 const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
@@ -80,8 +75,6 @@ export interface WorkspaceSettings {
 
 export interface SettingsOptions {
   readonly root: string;
-  readonly ruleSets: RuleSets;
-  readonly dependencySets: DependencySets;
 }
 
 interface Workspace {
@@ -98,12 +91,10 @@ interface Workspace {
 
 const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
   source: WorkspaceSource,
-  ruleSets: RuleSets,
   override: typeof WorkspaceOverride.Type,
 ) {
   const { file, directory } = source;
-  const fromSets = yield* usedFrom(file, ruleSets, override.use ?? []);
-  const rules = yield* decodeRules(merged([...fromSets, override.rules ?? {}])).pipe(
+  const rules = yield* decodeRules(override.rules).pipe(
     Effect.mapError((error) => settingsInvalid(file)(error.message)),
   );
   const files = pipe(override.files, Arr.map(prefixed(directory)));
@@ -120,7 +111,7 @@ const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
   );
 });
 
-const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource, ruleSets: RuleSets) {
+const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,
     path: MSCH_LINT,
@@ -129,7 +120,7 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource, rul
   const lint = Option.getOrElse(settings, (): typeof WorkspaceLintSettings.Type => ({}));
   const overrides = yield* Effect.forEach(
     lint.overrides ?? [],
-    (override) => overrideOf(source, ruleSets, override),
+    (override) => overrideOf(source, override),
     { concurrency: 1 },
   );
   return { overrides };
@@ -149,18 +140,11 @@ const articlesOf = Effect.fn("articlesOf")(function* articlesOf(source: Workspac
   );
 });
 
-const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
-  source: WorkspaceSource,
-  options: SettingsOptions,
-) {
-  const lint = yield* lintOf(source, options.ruleSets);
+const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: WorkspaceSource) {
+  const lint = yield* lintOf(source);
   const articles = yield* articlesOf(source);
-  const devDependencies = yield* allowancesOf(
-    source,
-    options.dependencySets,
-    MSCH_DEV_DEPENDENCIES,
-  );
-  const dependencies = yield* allowancesOf(source, options.dependencySets, MSCH_DEPENDENCIES);
+  const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
+  const dependencies = yield* allowancesOf(source, MSCH_DEPENDENCIES);
   const ownTests = testsItself(source.program);
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(files.dirname(source.file));
@@ -210,7 +194,7 @@ const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
     return yield* unconfiguredWorkspace(options.root, directory);
   }
   const program = yield* programOf(file, text.value);
-  const settings = yield* settingsOf({ file, directory, program }, options);
+  const settings = yield* settingsOf({ file, directory, program });
   const publicEntries = yield* publicEntryFiles(options.root, directory, Option.some(program));
   return { ...settings, publicEntries };
 });

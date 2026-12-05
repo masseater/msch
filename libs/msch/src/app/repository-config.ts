@@ -12,6 +12,7 @@ import {
   lint as preset,
   markdownOf,
   structureOf,
+  tracedRules,
 } from "#/features/define-lint-preset/index.ts";
 import { fu4Of } from "#/features/guard-workflows/index.ts";
 
@@ -108,6 +109,16 @@ const lintOf = ({
         ...workspace.lint.siteEntries,
       ],
       rules: { "import/no-default-export": "off" },
+    },
+    {
+      files: [
+        ...workspace.lint.deployEntries,
+        ...workspace.lint.siteEntries,
+        "**/*.server.ts",
+        "**/*.server.tsx",
+      ],
+      excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
+      rules: tracedRules,
     },
     ...pipe(overrides, Arr.map(added)),
     ...workspace.lint.overrides,

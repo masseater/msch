@@ -17,8 +17,7 @@ export type AddedRule = "error" | "deny" | readonly ["error" | "deny", ...unknow
 export interface WorkspaceLintOverride {
   readonly files: readonly string[];
   readonly excludeFiles?: readonly string[];
-  readonly rules?: Readonly<Record<string, AddedRule>>;
-  readonly use?: readonly string[];
+  readonly rules: Readonly<Record<string, AddedRule>>;
 }
 
 export interface WorkspaceLintSettings {

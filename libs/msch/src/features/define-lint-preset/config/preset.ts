@@ -17,6 +17,7 @@ import {
 import {
   allRulesOf,
   decisionPluginName,
+  decisionRules,
   pluginRules,
   shadcnRestyleContracts,
   webGuidanceRules,
@@ -150,7 +151,10 @@ const actionScriptsOverride = {
   },
 } satisfies NonNullable<LintConfig["overrides"]>[number];
 
+const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts"];
+
 const overrides = [
+  { files: ["**/*.{ts,tsx}"], excludeFiles: TESTS, rules: decisionRules },
   removalPolicyOverride,
   actionScriptsOverride,
   alchemyOverride,

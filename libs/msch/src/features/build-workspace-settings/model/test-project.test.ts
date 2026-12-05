@@ -16,9 +16,7 @@ const leavesModTestsToClaudeCode = Effect.gen(function* leavesModTestsToClaudeCo
     "plugins/hook/.claude-plugin/plugin.json": `{ "name": "hook" }`,
     "plugins/hook/hooks/hooks.json": `{ "hooks": {} }`,
   });
-  const settings = yield* Effect.promise(() =>
-    workspaceSettings({ root, ruleSets: {}, dependencySets: {} }),
-  );
+  const settings = yield* Effect.promise(() => workspaceSettings({ root }));
 
   expect(settings.testProjects).toStrictEqual([
     { extends: false, root: "plugins/hook", test: { name: "hook", isolate: false } },

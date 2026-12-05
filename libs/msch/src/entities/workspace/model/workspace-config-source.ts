@@ -29,7 +29,7 @@ export interface WorkspaceSource {
 export type SettingsPath = readonly [string, string];
 
 const notLiteral = ([outer, inner]: SettingsPath): string =>
-  `${outer}.${inner} must be written with literal values, because the root vite.config.ts reads it without running this file. Name a set the root config defines in use instead of importing values.`;
+  `${outer}.${inner} must be written with literal values, because the root vite.config.ts reads it without running this file. Write the values in place instead of importing them.`;
 
 export const merged = <Value>(
   records: readonly Readonly<Record<string, Value>>[],
@@ -46,7 +46,7 @@ export const usedFrom = Effect.fn("usedFrom")(function* usedFrom<Value>(
   );
   if (Arr.isReadonlyArrayNonEmpty(unknownSets)) {
     return yield* settingsInvalid(file)(
-      `msch uses sets the root does not define: ${Arr.join(unknownSets, ", ")}. Defined: ${Arr.join(Rec.keys(sets), ", ")}.`,
+      `msch has no set named ${Arr.join(unknownSets, ", ")}. Sets msch has: ${Arr.join(Rec.keys(sets), ", ")}.`,
     );
   }
   return pipe(

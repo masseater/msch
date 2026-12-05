@@ -21,7 +21,7 @@ export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } }
 const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
-    "libs/core/vite.config.ts": `export default { msch: { lint: { overrides: [{ files: ["src/**"], use: ["missing"] }] } } };
+    "libs/core/vite.config.ts": `export default { msch: { devDependencies: { "a reason": { use: ["missing"] } } } };
 `,
   }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
 
@@ -40,7 +40,7 @@ const rejectsWeakening = Effect.fn("rejectsWeakening")(function* rejectsWeakenin
 layer(fixtureLayer)("workspace settings refusals", (it) => {
   it.effect("rejects msch settings that need the file to run", () => rejectsRunningCode);
 
-  it.effect("rejects a set the root does not define", () => rejectsUnknownSets);
+  it.effect("rejects a dependency set msch does not have", () => rejectsUnknownSets);
 
   it.effect("rejects an override that turns a rule off", () =>
     rejectsWeakening(

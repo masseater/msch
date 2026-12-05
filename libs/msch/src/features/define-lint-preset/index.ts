@@ -6,7 +6,6 @@ export {
 } from "./config/lint-overrides.config.ts";
 export { allRulesOf, decisionRules, decisionTestRules } from "./config/lint.config.ts";
 export { exempt } from "#/shared/config/index.ts";
-export { INSTRUMENTATION, requiredStack } from "./config/required-stack.config.ts";
 export { tracedRules } from "./config/traced-rules.config.ts";
 export { remotionRules } from "./config/remotion-rules.config.ts";
 export { videoRules } from "./config/video-rules.config.ts";

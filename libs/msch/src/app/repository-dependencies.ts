@@ -4,7 +4,7 @@ import { Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
-import { requiredStack } from "#/features/define-lint-preset/index.ts";
+import { requiredStack } from "#/shared/config/index.ts";
 
 export type DependencyRules = NonNullable<UserConfig["dependencyRules"]>;
 type Allowed = NonNullable<DependencyRules["allowed"]>;

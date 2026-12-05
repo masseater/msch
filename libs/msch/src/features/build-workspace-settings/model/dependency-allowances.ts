@@ -2,8 +2,11 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema } from "effect";
 
 import { literalSettings, usedFrom } from "#/entities/workspace/index.ts";
 import type { WorkspaceSource } from "#/entities/workspace/index.ts";
+import { INSTRUMENTATION, requiredStack } from "#/shared/config/index.ts";
 
-export type DependencySets = Readonly<Record<string, readonly string[]>>;
+const DEPENDENCY_SETS: Readonly<Record<string, readonly string[]>> = {
+  instrumentation: requiredStack[INSTRUMENTATION] ?? [],
+};
 
 export interface DependencyAllowance {
   readonly workspaces: readonly string[];
@@ -21,10 +24,9 @@ const WorkspaceDependencyAllowances = Schema.Record(Schema.String, DependencySet
 
 const allowanceOf = Effect.fn("allowanceOf")(function* allowanceOf(
   source: WorkspaceSource,
-  dependencySets: DependencySets,
   [reason, allowance]: readonly [string, typeof DependencySettings.Type],
 ) {
-  const sets = yield* usedFrom(source.file, dependencySets, allowance.use ?? []);
+  const sets = yield* usedFrom(source.file, DEPENDENCY_SETS, allowance.use ?? []);
   const dependencies = [...Arr.flatten(sets), ...(allowance.dependencies ?? [])];
   return [
     `${source.directory}: ${reason}`,
@@ -34,7 +36,6 @@ const allowanceOf = Effect.fn("allowanceOf")(function* allowanceOf(
 
 export const allowancesOf = Effect.fn("allowancesOf")(function* allowancesOf(
   source: WorkspaceSource,
-  dependencySets: DependencySets,
   path: typeof MSCH_DEV_DEPENDENCIES | typeof MSCH_DEPENDENCIES,
 ) {
   const settings = yield* literalSettings({
@@ -46,10 +47,8 @@ export const allowancesOf = Effect.fn("allowancesOf")(function* allowancesOf(
     Option.getOrElse(() => ({})),
     Rec.toEntries,
   );
-  const entries = yield* Effect.forEach(
-    allowed,
-    (entry) => allowanceOf(source, dependencySets, entry),
-    { concurrency: 1 },
-  );
+  const entries = yield* Effect.forEach(allowed, (entry) => allowanceOf(source, entry), {
+    concurrency: 1,
+  });
   return Rec.fromEntries(entries);
 });

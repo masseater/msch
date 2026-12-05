@@ -16,15 +16,10 @@ The root `vite.config.ts` builds the whole configuration with `repositoryConfig`
 
    ```ts
    import { repositoryConfig } from "@r_masseater/msch/config";
-   import { decisionRules, tracedRules } from "@r_masseater/msch/lint";
    import { workspaceSettings } from "@r_masseater/msch/workspace-settings";
    import { defineConfig } from "vite-plus";
 
-   const workspace = await workspaceSettings({
-     root: import.meta.dirname,
-     ruleSets: { decision: decisionRules, traced: tracedRules },
-     dependencySets: {},
-   });
+   const workspace = await workspaceSettings({ root: import.meta.dirname });
 
    export default defineConfig({
      ...repositoryConfig({
@@ -122,14 +117,12 @@ A published package that must work for any owner sets `publish.anyOwner: true` i
 
 ## Rule sets
 
-`workspaceSettings` takes `ruleSets` and `dependencySets`. A workspace names them with `use`, so the values stay in the root.
+`repositoryConfig` turns on every rule set without being asked. `decisionRules` applies to every TypeScript file except tests, and `tracedRules` to deploy entries, site entries and `*.server.{ts,tsx}`.
 
-| Rule set        | Use                                                                                    |
-| --------------- | -------------------------------------------------------------------------------------- |
-| `decisionRules` | Each check costs a request, so the preset leaves them off. Name them only where needed |
-| `tracedRules`   | Worker code that records spans with @r_masseater/masseater-utils/workers-tracing       |
-| `remotionRules` | Workspaces that build videos with Remotion                                             |
-| `videoRules`    | Video scripts: the words of each line and the rules of each series, given as options   |
+| Rule set        | Use                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `remotionRules` | Workspaces that build videos with Remotion                                           |
+| `videoRules`    | Video scripts: the words of each line and the rules of each series, given as options |
 
 ## Video script rules
 

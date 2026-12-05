@@ -19,4 +19,6 @@ export {
 
 export { exempt, generated } from "./exempt.ts";
 
+export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
+
 export const USAGE_SPOOL = "node_modules/.cache/usage-meter";

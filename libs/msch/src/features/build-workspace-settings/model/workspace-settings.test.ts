@@ -12,12 +12,12 @@ export default defineConfig(({ mode }) => ({
   msch: {
     lint: {
       overrides: [
-        { files: ["worker/**/*.ts"], excludeFiles: ["**/*.test.ts"], use: ["traced"] },
+        { files: ["worker/**/*.ts"], excludeFiles: ["**/*.test.ts"], rules: { "eslint/no-console": ["error", { allow: ["warn"] }] } },
         { files: ["src/serve.ts"], rules: { "import/no-nodejs-modules": ["error", { allow: [\`node:http\`] }] } },
       ],
     },
-    devDependencies: { "spans are sent from the SDK in tests": { use: ["telemetry"], dependencies: ["miniflare"] } },
-    dependencies: { "the screen is traced by the browser SDK": { use: ["telemetry"] } },
+    devDependencies: { "spans are sent from the SDK in tests": { use: ["instrumentation"], dependencies: ["miniflare"] } },
+    dependencies: { "the screen is traced by the browser SDK": { use: ["instrumentation"] } },
   },
   mode,
 }));
@@ -55,13 +55,13 @@ const LITERAL_SETTINGS = {
   devDependencies: {
     "apps/web: spans are sent from the SDK in tests": {
       workspaces: ["apps/web"],
-      dependencies: ["@opentelemetry/sdk-trace-base", "miniflare"],
+      dependencies: ["@opentelemetry/*", "dd-trace", "newrelic", "miniflare"],
     },
   },
   dependencies: {
     "apps/web: the screen is traced by the browser SDK": {
       workspaces: ["apps/web"],
-      dependencies: ["@opentelemetry/sdk-trace-base"],
+      dependencies: ["@opentelemetry/*", "dd-trace", "newrelic"],
     },
   },
   indexSkill: Option.none(),
