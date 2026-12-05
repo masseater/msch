@@ -53,8 +53,14 @@
       "automerge": false
     },
     {
-      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
-      "matchPackageNames": ["effect", "@effect/**", "alchemy", "@alchemy.run/**"],
+      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。Alchemy は @distilled.cloud を固定の版で使い、利用側の版が遅れると Credentials などのタグが 2 つに分かれて型が合わなくなるので、@distilled.cloud も同じに扱う。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
+      "matchPackageNames": [
+        "effect",
+        "@effect/**",
+        "alchemy",
+        "@alchemy.run/**",
+        "@distilled.cloud/**"
+      ],
       "minimumReleaseAge": null
     },
     {
