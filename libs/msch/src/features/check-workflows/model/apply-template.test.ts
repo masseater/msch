@@ -212,8 +212,11 @@ const reportsTheDriftOfKonomi = Effect.gen(function* reportsKonomi() {
   const root = yield* directoryWith(KONOMI);
   const drift = yield* findCiDrift(root);
   deepStrictEqual(driftOf(root, drift), [
+    "/.github/workflows/up-to-date.yml setup",
     "/.github/workflows/up-to-date.yml workflow",
+    "/.github/workflows/update-branches.yml setup",
     "/.github/workflows/update-branches.yml workflow",
+    "/.github/workflows/verify.yml setup",
   ]);
 });
 
@@ -251,7 +254,7 @@ const leavesTheQueueAloneWithoutTheSharedSetup = Effect.gen(function* leavesTheQ
     ".github/workflows/update-branches.yml": KONOMI_UPDATE_BRANCHES,
   });
   const drift = yield* findCiDrift(root);
-  deepStrictEqual(drift, []);
+  deepStrictEqual(driftOf(root, drift), ["/.github/workflows/update-branches.yml setup"]);
 });
 
 layer(fixtureLayer)("msch ci template workflows", (it) => {

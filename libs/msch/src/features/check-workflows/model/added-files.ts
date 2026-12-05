@@ -1,0 +1,120 @@
+import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
+
+import { addMaintainJob } from "./cache-workflow.ts";
+import { withFinishJob } from "./finish-jobs.ts";
+import type { Rewritten } from "./rewrite-document.ts";
+import { CACHE_WORKFLOW, CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
+
+const PACKAGES_FILE = "linux-packages.txt";
+const WORKFLOWS = ".github/workflows";
+const ACTIONS = ".github/actions";
+
+/** @internal */
+export interface Planned {
+  readonly file: string;
+  readonly name: string;
+  readonly source: string;
+  readonly rewritten: Rewritten;
+}
+
+/** @internal */
+export interface Change {
+  readonly file: string;
+  readonly previous: string;
+  readonly setup: string;
+  readonly source: string;
+}
+
+/** @internal */
+export const packagesChange = (
+  actions: string,
+  localSetups: ReadonlySet<string>,
+): Effect.Effect<readonly Change[], never, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* planPackagesFile() {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const target = path.join(path.dirname(actions), PACKAGES_FILE);
+    const exists = (file: string): Effect.Effect<boolean> =>
+      fs.exists(file).pipe(Effect.orElseSucceed(() => false));
+    if (yield* exists(target)) {
+      return [];
+    }
+    const names = Arr.sort(Arr.fromIterable(localSetups), Str.Order);
+    const candidates = pipe(
+      names,
+      Arr.map((name) => path.join(actions, name, PACKAGES_FILE)),
+    );
+    const found = yield* Effect.findFirst(candidates, exists);
+    return yield* Option.match(found, {
+      onNone: () => Effect.succeed([]),
+      onSome: (file) =>
+        fs.readFileString(file).pipe(
+          Effect.orDie,
+          Effect.map((source): readonly Change[] => [
+            { file: target, previous: "", setup: source, source },
+          ]),
+        ),
+    });
+  });
+
+/** @internal */
+export interface Outline {
+  readonly root: string;
+  readonly workflows: readonly Planned[];
+  readonly usesSetup: boolean;
+}
+
+const cacheWorkflow = ({
+  root,
+  workflows,
+  usesSetup,
+}: Outline): Effect.Effect<readonly Change[], never, Path.Path> =>
+  Effect.gen(function* planCacheWorkflow() {
+    const path = yield* Path.Path;
+    if (
+      !usesSetup ||
+      pipe(
+        workflows,
+        Arr.some(({ rewritten }) => rewritten.callsMaintain),
+      )
+    ) {
+      return [];
+    }
+    const added = pipe(
+      workflows,
+      Arr.findFirst(({ name }) => name === CACHE_WORKFLOW),
+      Option.match({
+        onNone: (): Change => ({
+          file: path.join(root, WORKFLOWS, CACHE_WORKFLOW),
+          previous: "",
+          setup: CACHE_WORKFLOW_SOURCE,
+          source: CACHE_WORKFLOW_SOURCE,
+        }),
+        onSome: ({ file, rewritten, source }): Change => {
+          const maintained = withFinishJob(
+            addMaintainJob({
+              source: rewritten.source,
+              jobs: rewritten.jobs,
+            }),
+          );
+          return { file, previous: source, setup: maintained, source: maintained };
+        },
+      }),
+    );
+    return [added];
+  });
+
+/** @internal */
+export const addedFiles = (
+  outline: Outline,
+  localSetups: ReadonlySet<string>,
+): Effect.Effect<readonly Change[], never, FileSystem.FileSystem | Path.Path> =>
+  Effect.gen(function* planAddedFiles() {
+    const path = yield* Path.Path;
+    if (!outline.usesSetup) {
+      return [];
+    }
+    const cache = yield* cacheWorkflow(outline);
+    const packages = yield* packagesChange(path.join(outline.root, ACTIONS), localSetups);
+    return [...cache, ...packages];
+  });

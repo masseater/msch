@@ -1,5 +1,5 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
-import { isMap, isSeq } from "yaml";
+import { isMap, isNode, isSeq } from "yaml";
 
 import { SETUP_ACTION, VERIFY_ACTION, pinned } from "./shared-actions.ts";
 import { endOf, fieldOf, lineStart, scalarText, startOf, usesOf } from "./yaml-nodes.ts";
@@ -17,6 +17,11 @@ const SETUP_INPUTS: readonly (readonly [string, string])[] = [
   ["cache", '"true"'],
   ["save", '"false"'],
   ["session-path", '"true"'],
+  ["native", '"false"'],
+  ["tools", '""'],
+  ["rust-cache", '"false"'],
+  ["sccache", '"false"'],
+  ["telemetry", '"false"'],
 ];
 const INDENT = "  ";
 const FIRST = 0;
@@ -63,18 +68,26 @@ const isSetup =
 const runsVp = (step: unknown): boolean =>
   pipe(usesOf(step), Str.startsWith(`${VERIFY_ACTION}@`)) || VP_COMMAND.test(runOf(step));
 
-const valueOf = (inputs: readonly string[], name: string, fallback: string): string => {
+type Given = (name: string) => Option.Option<string>;
+
+const NOTHING_GIVEN: Given = () => Option.none();
+
+const valueOf = (
+  inputs: readonly string[],
+  given: Given,
+  [name, fallback]: readonly [string, string],
+): string => {
   if (pipe(inputs, Arr.contains(name))) {
     return `\${{ inputs.${name} }}`;
   }
-  return fallback;
+  return Option.getOrElse(given(name), () => fallback);
 };
 
-const inputLines = (inputs: readonly string[], pad: string): readonly string[] => [
+const inputLines = (inputs: readonly string[], given: Given, pad: string): readonly string[] => [
   `${pad}with:`,
   ...pipe(
     SETUP_INPUTS,
-    Arr.map(([name, fallback]) => `${pad}${INDENT}${name}: ${valueOf(inputs, name, fallback)}`),
+    Arr.map((input) => `${pad}${INDENT}${input[FIRST]}: ${valueOf(inputs, given, input)}`),
   ),
 ];
 
@@ -85,11 +98,15 @@ const prefixOf = (source: string, step: unknown): string =>
     Option.getOrElse(() => ""),
   );
 
-const setupText = ({ source, inputs }: Rewrite, sample: unknown): string => {
+const setupText = (
+  { source, inputs }: Rewrite,
+  sample: unknown,
+  given: Given = NOTHING_GIVEN,
+): string => {
   const prefix = prefixOf(source, sample);
   const pad = pipe(" ", Str.repeat(prefix.length));
   return pipe(
-    [`${prefix}uses: ${pinned(SETUP_ACTION)}`, ...inputLines(inputs, pad)],
+    [`${prefix}uses: ${pinned(SETUP_ACTION)}`, ...inputLines(inputs, given, pad)],
     Arr.map((line) => `${line}\n`),
     Arr.join(""),
   );
@@ -143,12 +160,41 @@ const managedEdits = (rewrite: Rewrite, items: readonly unknown[]): readonly Edi
   );
 };
 
-/** @internal */
-export const stepEdits = (rewrite: Rewrite): readonly Edit[] => {
-  if (!isSeq(rewrite.steps)) {
-    return [];
-  }
-  const items: readonly unknown[] = rewrite.steps.items;
+const quotedValue = (rewrite: Rewrite, node: unknown): Option.Option<string> =>
+  pipe(
+    Option.liftPredicate(node, isNode),
+    Option.flatMapNullishOr(({ range }) => range),
+    Option.map(([start, end]) => pipe(rewrite.source, Str.slice(start, end), Str.trim)),
+  );
+
+const givenBy =
+  (rewrite: Rewrite, step: unknown): Given =>
+  (name) =>
+    pipe(
+      Option.liftPredicate(step, isMap),
+      Option.flatMap((map) => Option.fromNullishOr(map.getIn(["with", name], true))),
+      Option.flatMap((node) => quotedValue(rewrite, node)),
+    );
+
+const wrapperEdits = (rewrite: Rewrite, items: readonly unknown[]): readonly Edit[] =>
+  pipe(
+    items,
+    Arr.filter((step) =>
+      pipe(
+        localAction(step),
+        Option.exists((name) => rewrite.localSetups.has(name)),
+      ),
+    ),
+    Arr.map((step) =>
+      Option.map(removal(rewrite.source, step), (edit) => ({
+        ...edit,
+        text: setupText(rewrite, step, givenBy(rewrite, step)),
+      })),
+    ),
+    Arr.getSomes,
+  );
+
+const setupEdits = (rewrite: Rewrite, items: readonly unknown[]): readonly Edit[] => {
   if (pipe(items, Arr.some(isManaged))) {
     return managedEdits(rewrite, items);
   }
@@ -158,4 +204,16 @@ export const stepEdits = (rewrite: Rewrite): readonly Edit[] => {
     return pipe(insertion(rewrite, items), Option.toArray);
   }
   return [];
+};
+
+/** @internal */
+export const stepEdits = (rewrite: Rewrite): readonly Edit[] => {
+  if (!isSeq(rewrite.steps)) {
+    return [];
+  }
+  const items: readonly unknown[] = rewrite.steps.items;
+  return Arr.match(wrapperEdits(rewrite, items), {
+    onEmpty: () => setupEdits(rewrite, items),
+    onNonEmpty: (wrappers) => wrappers,
+  });
 };

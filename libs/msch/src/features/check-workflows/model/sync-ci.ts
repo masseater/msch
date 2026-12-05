@@ -11,13 +11,15 @@ import {
 } from "effect";
 import type { PlatformError } from "effect";
 
+import { addedFiles } from "./added-files.ts";
+import type { Change } from "./added-files.ts";
 import { fromTemplate } from "./apply-template.ts";
-import { addMaintainJob } from "./cache-workflow.ts";
 import { changeDrift, refDrift } from "./drift.ts";
 import type { CiDrift } from "./drift.ts";
+import { withFinishJob } from "./finish-jobs.ts";
 import { rewriteDocument } from "./rewrite-document.ts";
 import type { Rewritten } from "./rewrite-document.ts";
-import { CACHE_WORKFLOW, CACHE_WORKFLOW_SOURCE, MAINTAIN_WORKFLOW_FILE } from "./shared-actions.ts";
+import { MAINTAIN_WORKFLOW_FILE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 
 const WORKFLOWS = ".github/workflows";
@@ -34,13 +36,6 @@ interface Source {
 
 interface Result extends Source {
   readonly rewritten: Rewritten;
-}
-
-interface Change {
-  readonly file: string;
-  readonly previous: string;
-  readonly setup: string;
-  readonly source: string;
 }
 
 /** @internal */
@@ -135,50 +130,14 @@ const rewriteAll = (
     })),
   );
 
-interface Outline {
-  readonly root: string;
-  readonly workflows: readonly Result[];
-  readonly usesSetup: boolean;
-}
-
-const cacheWorkflow = ({
-  root,
-  workflows,
-  usesSetup,
-}: Outline): Effect.Effect<readonly Change[], never, Path.Path> =>
-  Effect.gen(function* planCacheWorkflow() {
-    const path = yield* Path.Path;
-    if (
-      !usesSetup ||
-      pipe(
-        workflows,
-        Arr.some(({ rewritten }) => rewritten.callsMaintain),
-      )
-    ) {
-      return [];
-    }
-    const added = pipe(
-      workflows,
-      Arr.findFirst(({ name }) => name === CACHE_WORKFLOW),
-      Option.match({
-        onNone: (): Change => ({
-          file: path.join(root, WORKFLOWS, CACHE_WORKFLOW),
-          previous: "",
-          setup: CACHE_WORKFLOW_SOURCE,
-          source: CACHE_WORKFLOW_SOURCE,
-        }),
-        onSome: ({ file, rewritten, source }): Change => {
-          const maintained = addMaintainJob({
-            source: rewritten.source,
-            jobs: rewritten.jobs,
-            telemetryNeeds: rewritten.telemetryNeeds,
-          });
-          return { file, previous: source, setup: maintained, source: maintained };
-        },
-      }),
-    );
-    return [added];
-  });
+const finishedOnce = (results: readonly Result[]): readonly Result[] =>
+  pipe(
+    results,
+    Arr.map((result) => ({
+      ...result,
+      rewritten: { ...result.rewritten, source: withFinishJob(result.rewritten.source) },
+    })),
+  );
 
 const write = (
   root: string,
@@ -213,13 +172,17 @@ const planRewrites = (
 ): Effect.Effect<Planned, never, Services> =>
   Effect.gen(function* planChanges() {
     const localSetups = settle(actions, new Set());
-    const rewrittenWorkflows = rewriteAll(workflows, localSetups);
+    const pinnedWorkflows = rewriteAll(workflows, localSetups);
     const rewrittenActions = rewriteAll(actions, localSetups);
     const usesSetup = pipe(
-      [...rewrittenActions, ...rewrittenWorkflows],
+      [...rewrittenActions, ...pinnedWorkflows],
       Arr.some(({ rewritten }) => rewritten.includesSetup),
     );
-    const created = yield* cacheWorkflow({ root, workflows: rewrittenWorkflows, usesSetup });
+    const rewrittenWorkflows = finishedOnce(pinnedWorkflows);
+    const created = yield* addedFiles(
+      { root, workflows: rewrittenWorkflows, usesSetup },
+      localSetups,
+    );
     const templates = pipe(
       TEMPLATE_WORKFLOWS,
       Arr.filter(() => usesSetup),
@@ -230,7 +193,7 @@ const planRewrites = (
         file,
         previous: source,
         setup: rewritten.source,
-        source: fromTemplate({ templates, name, source: rewritten.source }),
+        source: withFinishJob(fromTemplate({ templates, name, source: rewritten.source })),
       })),
       Arr.filter(({ previous, source }) => previous !== source),
       Arr.filter(

@@ -17,6 +17,26 @@ const publishTriggerOf = (trigger: string): ReturnType<typeof findingsFor> =>
 const reportsPublishOnPush = Effect.gen(function* reportsPublishOnPush() {
   const onPush = yield* publishTriggerOf("  push:\n    branches: [main]\n");
   const onDispatch = yield* publishTriggerOf("  workflow_dispatch:\n");
+  const onCall = yield* publishTriggerOf("  workflow_dispatch:\n  workflow_call:\n");
+
+  expect([onPush, onDispatch, onCall]).toStrictEqual([
+    [".github/workflows/publish.yml:1 publish-trigger"],
+    [],
+    [],
+  ]);
+});
+
+const callerOf = (trigger: string): ReturnType<typeof findingsFor> =>
+  findingsFor(
+    {
+      ".github/workflows/publish.yml": `on:\n${trigger}jobs:\n  publish:\n    uses: example/tools/.github/workflows/publish.yml@0123456789abcdef0123456789abcdef01234567\n`,
+    },
+    ["publish-trigger"],
+  );
+
+const reportsTheSharedPublishOnPush = Effect.gen(function* reportsTheSharedPublishOnPush() {
+  const onPush = yield* callerOf("  push:\n    branches: [main]\n");
+  const onDispatch = yield* callerOf("  workflow_dispatch:\n");
 
   expect([onPush, onDispatch]).toStrictEqual([
     [".github/workflows/publish.yml:1 publish-trigger"],
@@ -50,6 +70,11 @@ const reportsQueuedConcurrency = Effect.gen(function* reportsQueuedConcurrency()
 
 layer(fixtureLayer)("publish and queue policy", (it) => {
   it.effect("reports a publish job that a push starts", () => reportsPublishOnPush);
+
+  it.effect(
+    "reports a call of the shared publish workflow that a push starts",
+    () => reportsTheSharedPublishOnPush,
+  );
 
   it.effect("reports release-please", () => reportsReleasePlease);
 

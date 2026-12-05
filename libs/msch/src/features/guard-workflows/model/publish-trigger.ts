@@ -7,9 +7,11 @@ import { childOf, keyNodeOf, rootOf } from "./yaml.ts";
 
 const PUBLISH = /\bmsch\s+publish\s+(?:plan|npm|release)\b/u;
 const MANUAL = "workflow_dispatch";
+const CALLED = "workflow_call";
+const PUBLISH_WORKFLOW = /\/\.github\/workflows\/publish\.ya?ml(?:@|$)/u;
 const TRIGGER_KEY = "on";
 const MESSAGE =
-  "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`.";
+  "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps, or the call of the shared publish workflow, in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`. A reusable workflow may also take `workflow_call`, because its callers meet the same rule.";
 
 const triggersOf = (node: YamlNode): readonly string[] => {
   if (node.kind === "scalar") {
@@ -27,11 +29,21 @@ const triggersOf = (node: YamlNode): readonly string[] => {
 /** @internal */
 export const publishTrigger = workflowRule({
   description:
-    "Reports msch publish steps in a workflow that something other than workflow_dispatch starts",
+    "Reports msch publish steps, or a call of the shared publish workflow, in a workflow that something other than workflow_dispatch starts",
   visitor: (fail, context): Visitor => {
     const publishing: string[] = [];
     return {
       ...NOOP,
+      jobPre: (job): void => {
+        const calls = pipe(
+          Option.fromNullishOr(job.workflowCall),
+          Option.flatMap(({ uses }) => Option.fromNullishOr(uses)),
+          Option.exists(({ value }) => PUBLISH_WORKFLOW.test(value)),
+        );
+        if (calls) {
+          publishing.push(MANUAL);
+        }
+      },
       step: (step): void => {
         const publishes = pipe(
           runOf(step),
@@ -51,7 +63,7 @@ export const publishTrigger = workflowRule({
         );
         const manualOnly = pipe(
           triggers,
-          Arr.every((trigger) => trigger === MANUAL),
+          Arr.every((trigger) => trigger === MANUAL || trigger === CALLED),
         );
         if (Arr.isReadonlyArrayNonEmpty(publishing) && !manualOnly) {
           for (const key of pipe(root, keyNodeOf(TRIGGER_KEY), Option.toArray)) {

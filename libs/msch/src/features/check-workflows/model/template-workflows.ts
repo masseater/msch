@@ -59,8 +59,40 @@ const UPDATE_BRANCHES_SOURCE = Arr.join(
   "\n",
 );
 
+const PUBLISH_SOURCE = Arr.join(
+  [
+    "name: publish",
+    "",
+    "on:",
+    "  workflow_dispatch:",
+    "    inputs:",
+    "      workspace:",
+    "        description: Workspace directory to publish",
+    "        required: true",
+    "        type: string",
+    "",
+    "permissions: {}",
+    "",
+    "jobs:",
+    "  publish:",
+    "    permissions:",
+    "      actions: read",
+    "      contents: write",
+    "      id-token: write",
+    `    uses: ${pinned(workflowPath("publish.yml"))}`,
+    "    with:",
+    `      workspace: \${{ inputs.workspace }}`,
+    "    secrets:",
+    `      TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`,
+    `      TAURI_SIGNING_PRIVATE_KEY: \${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}`,
+    "",
+  ],
+  "\n",
+);
+
 /** @internal */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
   { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE, ownInputs: ["up-to-date"] },
   { name: "update-branches.yml", source: UPDATE_BRANCHES_SOURCE, ownInputs: [] },
+  { name: "publish.yml", source: PUBLISH_SOURCE, ownInputs: [] },
 ];

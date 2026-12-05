@@ -26,6 +26,8 @@ export const pinned = (path: string): string => `${path}@${ACTIONS_REF}`;
 
 export const CACHE_WORKFLOW = "cache.yml";
 
+export const FINISHED_WORKFLOW = "finished.yml";
+
 export const DEFAULT_BRANCH_ONLY =
   "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)";
 

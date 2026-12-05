@@ -1,15 +1,15 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import { isMap, isPair, isScalar, isSeq, parseDocument, visit } from "yaml";
+import { isMap, isPair, isScalar, parseDocument, visit } from "yaml";
 import type { Document, YAMLMap } from "yaml";
 
+import { reportsFinish } from "./finish-jobs.ts";
 import { stepEdits } from "./rewrite-steps.ts";
 import { MAINTAIN_WORKFLOW, SETUP_ACTION, ACTIONS_REF, ACTIONS_USE } from "./shared-actions.ts";
+import { telemetryEdit, tokenEdit } from "./step-inputs.ts";
 import { applyEdits, itemsOf, scalarText, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
 const AFTER_REF = /@.*$/u;
-const CLOSING_BRACKET = 1;
-const TELEMETRY_USE = /\/ci-telemetry@/u;
 
 /** @internal */
 export interface Rewritten {
@@ -17,7 +17,6 @@ export interface Rewritten {
   readonly includesSetup: boolean;
   readonly callsMaintain: boolean;
   readonly jobs: readonly string[];
-  readonly telemetryNeeds: readonly number[];
 }
 
 /** @internal */
@@ -100,26 +99,11 @@ const callsMaintain = (document: Document): boolean =>
     Arr.some((job) => pipe(usesOf(job), Str.startsWith(`${MAINTAIN_WORKFLOW}@`))),
   );
 
-const reportsTelemetry = (job: unknown): boolean =>
-  pipe(
-    stepsOf(job),
-    Arr.some((step) => TELEMETRY_USE.test(usesOf(step))),
-  );
+const tokenEdits = (document: Document, source: string): readonly Edit[] =>
+  pipe(allSteps(document), Arr.map(tokenEdit(source)), Arr.getSomes);
 
-const telemetryNeedsAt = (document: Document): readonly number[] =>
-  pipe(
-    jobsOf(document),
-    Arr.filter(reportsTelemetry),
-    Arr.flatMap((job) =>
-      pipe(
-        Option.liftPredicate(job.getIn(["needs"], true), isSeq),
-        Option.filter(({ flow }) => flow === true),
-        Option.flatMap(({ range }) => Option.fromNullishOr(range)),
-        Option.map(([, valueEnd]) => valueEnd - CLOSING_BRACKET),
-        Option.toArray,
-      ),
-    ),
-  );
+const telemetryEdits = (document: Document, source: string): readonly Edit[] =>
+  pipe(allSteps(document), Arr.map(telemetryEdit(source)), Arr.getSomes);
 
 const inputNames = (document: Document): readonly string[] =>
   pipe(
@@ -141,6 +125,8 @@ export const rewriteDocument = ({ source, localSetups }: Original): Rewritten =>
     ],
     Arr.flatMap((steps) => stepEdits({ steps, source, localSetups, inputs })),
     Arr.appendAll(pinEdits(document, source)),
+    Arr.appendAll(tokenEdits(document, source)),
+    Arr.appendAll(telemetryEdits(document, source)),
   );
   const rewritten = applyEdits({ source, edits });
   const result = parseDocument(rewritten);
@@ -148,10 +134,9 @@ export const rewriteDocument = ({ source, localSetups }: Original): Rewritten =>
     source: rewritten,
     includesSetup: includesSetup(result),
     callsMaintain: callsMaintain(result),
-    telemetryNeeds: telemetryNeedsAt(result),
     jobs: pipe(
       tableAt(result, ["jobs"]),
-      Arr.filter(([, job]) => !reportsTelemetry(job)),
+      Arr.filter(([, job]) => !reportsFinish(job)),
       Arr.map(([name]) => name),
     ),
   };

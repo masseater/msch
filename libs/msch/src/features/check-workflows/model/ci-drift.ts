@@ -10,7 +10,7 @@ const SETUP_RULE: RuleName = "ci-setup";
 const REF_RULE: RuleName = "ci-template-ref";
 const WORKFLOW_RULE: RuleName = "ci-template-workflow";
 const SETUP_MESSAGE =
-  "differs from what `msch ci` writes. Run `msch ci`: it puts the shared `setup` action where a job runs `vp`, removes the hand-written cache steps and keeps the cache workflow that cleans up old entries.";
+  "differs from what `msch ci` writes. Run `msch ci`: it puts the shared `setup` action where a job runs `vp`, removes the hand-written cache steps, keeps the cache workflow that cleans up old entries, and replaces the ci-telemetry and wake jobs of a workflow with one job that calls the shared finished workflow after every other job, which records the run and reports a failure.";
 const REF_MESSAGE =
   "pins a different commit of the template than the other workflows. Run `msch ci` to pin them all to one.";
 const WORKFLOW_MESSAGE =

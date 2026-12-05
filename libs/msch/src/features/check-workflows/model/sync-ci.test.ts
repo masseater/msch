@@ -16,7 +16,7 @@ import { syncCi } from "./sync-ci.ts";
 import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
 import type { FixtureServices } from "./workflow-fixture.test.support.ts";
 
-const SPLIT_AROUND_ONE_SETUP = 2;
+const SPLIT_AROUND_TWO_SETUPS = 3;
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
 const NONE: ReadonlySet<string> = new Set();
@@ -44,7 +44,7 @@ const HAND_WRITTEN = lines(
   "        with:",
   "          path: node_modules/.vite/task-cache",
   "          key: vite-task-1",
-  `      - uses: ${actionPath("verify")}@${OLD_REF}`,
+  `      - uses: ${actionPath("autofix")}@${OLD_REF}`,
   "        with:",
   `          github-token: \${{ github.token }}`,
   "    if: >-",
@@ -67,14 +67,17 @@ const replacesHandWrittenCaches = (): void => {
       '          cache: "true"',
       '          save: "false"',
       '          session-path: "true"',
+      '          native: "false"',
+      '          tools: ""',
+      '          rust-cache: "false"',
+      '          sccache: "false"',
+      '          telemetry: "false"',
       "      # keep this comment",
       "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
       "        with:",
       "          path: node_modules/.vite/task-cache",
       "          key: vite-task-1",
-      `      - uses: ${actionPath("verify")}@${ACTIONS_REF}`,
-      "        with:",
-      `          github-token: \${{ github.token }}`,
+      `      - uses: ${actionPath("autofix")}@${ACTIONS_REF}`,
       "    if: >-",
       "      a && b",
     ),
@@ -125,6 +128,11 @@ const forwardsMatchingInputsOfAWrapper = (): void => {
       `        cache: \${{ inputs.cache }}`,
       '        save: "false"',
       '        session-path: "true"',
+      '        native: "false"',
+      `        tools: \${{ inputs.tools }}`,
+      '        rust-cache: "false"',
+      '        sccache: "false"',
+      '        telemetry: "false"',
       "    - shell: bash",
       "      run: echo last",
     ),
@@ -161,11 +169,25 @@ const addsSetupOnlyWhereVpRuns = (): void => {
       '          cache: "true"',
       '          save: "false"',
       '          session-path: "true"',
+      '          native: "false"',
+      '          tools: ""',
+      '          rust-cache: "false"',
+      '          sccache: "false"',
+      '          telemetry: "false"',
       "      - run: vp run build",
       "  wrapped:",
       "    steps:",
       "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-      "      - uses: $/.github/actions/setup",
+      `      - uses: ${SETUP}`,
+      "        with:",
+      '          cache: "true"',
+      '          save: "false"',
+      '          session-path: "true"',
+      '          native: "false"',
+      '          tools: ""',
+      '          rust-cache: "false"',
+      '          sccache: "false"',
+      '          telemetry: "false"',
       "      - run: vp run build",
       "  other:",
       "    steps:",
@@ -225,7 +247,7 @@ const addsTheCallToTheCacheWorkflow = Effect.gen(function* addsTheCallToTheCache
   const source = yield* read(".github/workflows/cache.yml");
   assertTrue(Str.includes(`uses: ${MAINTAIN_WORKFLOW}@${ACTIONS_REF}`)(source));
   assertTrue(Str.includes("needs: [cache]\n    if: always() &&")(source));
-  assertTrue(Str.includes("needs: [cache, caches]")(source));
+  assertFalse(Str.includes("ci-telemetry")(source));
   assertFalse(Str.includes(OLD_REF)(source));
 });
 
@@ -237,8 +259,8 @@ const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWra
   const verify = yield* read(".github/workflows/verify.yml");
   strictEqual(
     pipe(verify, Str.split(SETUP)).length,
-    SPLIT_AROUND_ONE_SETUP,
-    "the job with no setup gets one and the job with the wrapper does not",
+    SPLIT_AROUND_TWO_SETUPS,
+    "the job with no setup gets one and the call of the wrapper becomes the shared setup",
   );
 });
 

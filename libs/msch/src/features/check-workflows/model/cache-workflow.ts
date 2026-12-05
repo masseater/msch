@@ -16,7 +16,6 @@ const CALL = "caches";
 export interface Existing {
   readonly source: string;
   readonly jobs: readonly string[];
-  readonly telemetryNeeds: readonly number[];
 }
 
 const jobText = (jobs: readonly string[]): string =>
@@ -38,7 +37,7 @@ const jobText = (jobs: readonly string[]): string =>
   );
 
 /** @internal */
-export const addMaintainJob = ({ source, jobs, telemetryNeeds }: Existing): string =>
+export const addMaintainJob = ({ source, jobs }: Existing): string =>
   pipe(
     Option.liftPredicate(parseDocument(source).get("jobs", true), isMap),
     Option.flatMap(endOf),
@@ -47,13 +46,7 @@ export const addMaintainJob = ({ source, jobs, telemetryNeeds }: Existing): stri
       onSome: (at) =>
         applyEdits({
           source,
-          edits: [
-            { start: at, end: at, text: jobText(jobs) },
-            ...pipe(
-              telemetryNeeds,
-              Arr.map((start) => ({ start, end: start, text: `, ${CALL}` })),
-            ),
-          ],
+          edits: [{ start: at, end: at, text: jobText(jobs) }],
         }),
     }),
   );
