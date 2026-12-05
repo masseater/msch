@@ -37,6 +37,19 @@ describe("compat", () => {
   });
 });
 
+describe("daily", () => {
+  it("leaves msch callers to a run by hand, which can read the other repositories", () => {
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+    });
+
+    expect(tasks).toHaveProperty("daily.command", expect.not.stringContaining("msch callers"));
+  });
+});
+
 describe("cargo", () => {
   it("adds no cargo task to a repository without a cargo workspace", () => {
     const tasks = tasksOf({

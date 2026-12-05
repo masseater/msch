@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect, Option, Schema, String as Str } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { workspaceSettings } from "#/features/build-workspace-settings/index.ts";
@@ -23,13 +23,50 @@ const derivedCargo = Effect.fn("derivedCargo")(function* derivedCargo(root: stri
   return Option.some(inputs);
 });
 
+const Manifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }));
+
+const repositoryName = Effect.fn("repositoryName")(function* repositoryName(root: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.join(root, "package.json"));
+  const manifest = yield* text.pipe(
+    Option.getOrElse(() => "{}"),
+    Schema.decodeEffect(Manifest),
+    Effect.orDie,
+  );
+  return manifest.name;
+});
+
+const remoteCacheOf = Effect.fn("remoteCacheOf")(function* remoteCacheOf(
+  root: string,
+  base: string,
+) {
+  const name = yield* repositoryName(root);
+  return `${Str.replace(/\/+$/u, "")(base)}/${encodeURIComponent(name)}`;
+});
+
+type RunOptions = NonNullable<RepositoryOptions["run"]>;
+
+const derivedRun = (
+  root: string,
+  run: RunOptions,
+): Effect.Effect<RunOptions, never, RepositoryFiles> =>
+  Option.fromNullishOr(run.remoteCache).pipe(
+    Option.match({
+      onNone: () => Effect.succeed(run),
+      onSome: (base) =>
+        remoteCacheOf(root, base).pipe(Effect.map((remoteCache) => ({ ...run, remoteCache }))),
+    }),
+  );
+
 const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig({
   root,
+  run = {},
   ...options
 }: RepositoryOptions) {
   const workspace = yield* Effect.promise(() => workspaceSettings({ root }));
   const cargo = yield* derivedCargo(root);
-  return configOf({ ...options, workspace, cargo });
+  const derived = yield* derivedRun(root, run);
+  return configOf({ ...options, run: derived, workspace, cargo });
 });
 
 export const repositoryConfig = (options: RepositoryOptions): Promise<UserConfig> =>

@@ -91,7 +91,7 @@ When a check reports something that is right, fix the code or text. When the che
 | `textlint`  | `properNouns`, names that may break the kanji run limit or end in `!` or `?`; `rules`, rules msch does not set; and `sources`, the files and plugins of non-Markdown text |
 | `fallow`    | fallow settings of the whole repository, added to the msch preset: arrays are joined and objects merged. Settings of one workspace go in its `msch.fallow`                |
 | `markdown`  | `docs`, the y8 options that name the headings of AGENTS.md and skills                                                                                                     |
-| `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                           |
+| `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the base URL of the remote task cache; msch appends the `name` of the root package.json              |
 | `usage`     | `endpoint`. Turns on usage metering, described below                                                                                                                      |
 | `tools`     | Extra tools for vpa to install, added to `otelcol` and `weaver` that msch always installs                                                                                 |
 
