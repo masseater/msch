@@ -26,11 +26,6 @@ import type { CargoInputs, GitHooksSection, UsageOptions } from "./repository-ta
 import { secretsOf, textlintOf } from "./repository-text.ts";
 import type { TextOptions } from "./repository-text.ts";
 
-export { COMMIT_LINT } from "./repository-commit.ts";
-export { PLUGIN_DEPENDENCIES } from "./repository-dependencies.ts";
-export { secretsOf } from "./repository-text.ts";
-export { GIT_HOOKS } from "./repository-tasks.ts";
-
 export interface AddedOverride {
   readonly files: readonly string[];
   readonly excludeFiles?: readonly string[];
@@ -70,9 +65,9 @@ const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
     }),
   );
 
-export const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
+const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
 
-export const FORMAT = {
+const FORMAT = {
   ignorePatterns: exempt,
   sortImports: true,
   sortTailwindcss: true,

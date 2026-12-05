@@ -17,7 +17,6 @@ const judgeDecision = ({ rule, target: { text } }: DecisionInput): Effect.Effect
       text,
       model: DECISION_MODEL,
       timeoutMs: DECISION_TIMEOUT_MS,
-      env: {},
     });
     if (judged.status === "violation") {
       return {

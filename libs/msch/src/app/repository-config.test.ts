@@ -5,8 +5,8 @@ import { describe, expect, it } from "vite-plus/test";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
-import { repositoryConfig, secretsOf } from "./repository-config.ts";
-import { TEXT_IGNORES } from "./repository-text.ts";
+import { repositoryConfig } from "./repository-config.ts";
+import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
 
 const WORKSPACE: WorkspaceSettings = {
   lint: {

@@ -229,7 +229,7 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
       ownAnchorsOf(
         repositoryConfig({
           workspace: WORKSPACE,
-          usage: { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" },
+          usage: { endpoint: "https://usage.example" },
         }),
       ),
       ownAnchorsOf(repositoryConfig({ workspace: WORKSPACE, commit: { subjectScripts: ["Han"] } })),

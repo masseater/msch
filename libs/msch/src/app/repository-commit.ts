@@ -16,14 +16,18 @@ export const COMMIT_LINT = { extends: [COMMIT_CONVENTION] };
 
 export const SUBJECT_SCRIPT = "subject-script";
 
-export const commitlintOf = (commit: CommitOptions | undefined): CommitlintSection =>
-  pipe(
+const JAPANESE_SCRIPTS: readonly string[] = ["Hiragana", "Katakana", "Han"];
+
+export const commitlintOf = (commit: CommitOptions | undefined): CommitlintSection => {
+  const subjectScripts = pipe(
     Option.fromUndefinedOr(commit),
     Option.match({
-      onNone: (): CommitlintSection => COMMIT_LINT,
-      onSome: ({ subjectScripts }): CommitlintSection => ({
-        ...COMMIT_LINT,
-        rules: { [SUBJECT_SCRIPT]: [RuleConfigSeverity.Error, "always", [...subjectScripts]] },
-      }),
+      onNone: () => JAPANESE_SCRIPTS,
+      onSome: (options) => options.subjectScripts,
     }),
   );
+  return {
+    ...COMMIT_LINT,
+    rules: { [SUBJECT_SCRIPT]: [RuleConfigSeverity.Error, "always", [...subjectScripts]] },
+  };
+};

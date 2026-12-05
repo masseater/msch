@@ -39,7 +39,7 @@ It returns `lint`, `fmt`, `staged`, `test` and `run`.
 It also returns the vite-plus-adopt sections `commitlint`, `dependencyRules`, `fallow`, `h56m` and `textlint`.
 Its `gitHooks` section makes `vp install` write the git hooks to `.vite-hooks/`: `vp staged` and `msch --staged` before a commit, the commit message check, `msch --pre-push` and `verify` before a push, and `vp install` whenever the branch moves, so a checkout never runs on stale dependencies or skills.
 `msch --pre-push` merges new commits of the default branch and the pushed branch from `origin` and stops the push, so the next push checks the merged tree.
-The `gitHooks` option replaces the commands of the hooks it names, and `GIT_HOOKS` from `@r_masseater/msch/config` holds the defaults.
+The `gitHooks` option replaces the commands of the hooks it names.
 The hooks are generated, so the repository does not commit them.
 The `wism` section declares the layout of workspaces, crates and skills.
 
@@ -63,7 +63,7 @@ It records passes under `node_modules/.cache/msch/changed`; delete that director
 `msch` checks the pnpm overrides again only when a file that pnpm resolves from changed since they last passed.
 It records that pass under `node_modules/.cache/msch/overrides`; delete that directory to check them again.
 The lint overrides already relax the rules for shadcn/ui components, public entries and deploy entries.
-They also apply `decisionTestRules` to `*.test.ts`.
+They also apply the decision rules for tests to `*.test.ts`.
 
 ## Checks cannot be turned off
 
@@ -88,12 +88,12 @@ When a check reports something that is right, fix the code or text. When the che
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspace` | The result of `workspaceSettings`                                                                                                                                         |
 | `overrides` | Extra oxlint overrides that only add rules: each rule is `"error"`, `"deny"` or `["error", options]`, and options only for a rule the preset does not enable              |
-| `commit`    | `subjectScripts`, the Unicode scripts a commit subject must contain a character of, such as `["Hiragana", "Katakana", "Han"]`. Off when left out                          |
+| `commit`    | `subjectScripts`, the Unicode scripts a commit subject must contain a character of, `["Hiragana", "Katakana", "Han"]` when left out                                       |
 | `textlint`  | `properNouns`, names that may break the kanji run limit or end in `!` or `?`; `rules`, rules msch does not set; and `sources`, the files and plugins of non-Markdown text |
 | `fallow`    | fallow settings of the whole repository, added to the msch preset: arrays are joined and objects merged. Settings of one workspace go in its `msch.fallow`                |
 | `markdown`  | `docs`, the y8 options that name the headings of AGENTS.md and skills                                                                                                     |
 | `run`       | `tasks`, extra root tasks as `{ name: command }`; and `remoteCache`, the URL of the remote task cache that every `vp run` reads                                           |
-| `usage`     | `endpoint`, and optionally `apiKeyEnv`. Turns on usage metering, described below                                                                                          |
+| `usage`     | `endpoint`. Turns on usage metering, described below                                                                                                                      |
 
 ### Usage metering
 

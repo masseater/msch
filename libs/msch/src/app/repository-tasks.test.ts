@@ -22,7 +22,7 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-const USAGE = { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" };
+const USAGE = { endpoint: "https://usage.example" };
 
 describe("compat", () => {
   it("packs the workspaces only after msch, so the heaviest tasks never share memory", () => {
@@ -93,7 +93,7 @@ describe("usage", () => {
       'USAGE_METER_SPOOL="$PWD/node_modules/.cache/usage-meter" FALLOW_TYPE_AWARE_BACKEND=tsrs msch',
     );
     expect(tasks).toHaveProperty("usage", {
-      command: "msch usage --endpoint https://usage.example --api-key-env USAGE_KEY",
+      command: "msch usage --endpoint https://usage.example",
       dependsOn: ["check", "msch", "y8", "wism", "fu4"],
       cache: false,
     });

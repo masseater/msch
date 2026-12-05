@@ -1,5 +1,5 @@
 import type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { TASK_NAMES } from "#/entities/workspace/index.ts";
@@ -15,7 +15,6 @@ type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
 export interface UsageOptions {
   readonly endpoint: string;
-  readonly apiKeyEnv?: string;
 }
 
 export interface TaskOptions {
@@ -126,14 +125,7 @@ const METERED_TASKS = ["check", "msch", "y8", "wism", "fu4"] as const;
 export const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
 
-const usageCommandOf = ({ endpoint, apiKeyEnv }: UsageOptions): string =>
-  pipe(
-    Option.fromUndefinedOr(apiKeyEnv),
-    Option.match({
-      onNone: () => `msch usage --endpoint ${endpoint}`,
-      onSome: (name) => `msch usage --endpoint ${endpoint} --api-key-env ${name}`,
-    }),
-  );
+const usageCommandOf = ({ endpoint }: UsageOptions): string => `msch usage --endpoint ${endpoint}`;
 
 const commandOf =
   (usage: Option.Option<UsageOptions>) =>

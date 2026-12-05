@@ -26,8 +26,7 @@ const FIRST_CALLS = 2;
 const SECOND_CALLS = 3;
 const SPOOL_FILES = 2;
 
-const TARGET = { endpoint: "https://usage.example", apiKeyEnv: Option.some("USAGE_KEY") };
-const KEYED = { USAGE_KEY: "secret" };
+const TARGET = { endpoint: "https://usage.example" };
 
 interface Sent {
   readonly url: string;
@@ -61,10 +60,7 @@ const unavailable = (): Response => new Response("", { status: UNAVAILABLE });
 
 const refused = (): Response => new Response("", { status: UNAUTHORIZED });
 
-const sentFrom = Effect.fn("sentFrom")(function* sentFrom(
-  respond: () => Response,
-  env: Readonly<Record<string, string>>,
-) {
+const sentFrom = Effect.fn("sentFrom")(function* sentFrom(respond: () => Response) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* directoryWith({
@@ -86,7 +82,7 @@ const sentFrom = Effect.fn("sentFrom")(function* sentFrom(
     Effect.provideService(HttpClient.HttpClient, client),
     Effect.provideService(
       ConfigProvider.ConfigProvider,
-      ConfigProvider.fromUnknown({ ...env, GITHUB_REPOSITORY: "owner/repo" }),
+      ConfigProvider.fromUnknown({ GITHUB_REPOSITORY: "owner/repo" }),
     ),
   );
   const left = yield* fs.readDirectory(path.join(root, USAGE_SPOOL));
@@ -94,12 +90,12 @@ const sentFrom = Effect.fn("sentFrom")(function* sentFrom(
 });
 
 layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch usage", (it) => {
-  it.effect("sends the merged counters once with the key and empties the spool", () =>
+  it.effect("sends the merged counters once without a key and empties the spool", () =>
     Effect.gen(function* sends() {
-      const { sent, left } = yield* sentFrom(accepted, KEYED);
+      const { sent, left } = yield* sentFrom(accepted);
 
       expect(fieldsOf(sent, ({ url, authorization }) => `${url} ${authorization}`)).toStrictEqual([
-        "https://usage.example/v1/metrics Bearer secret",
+        "https://usage.example/v1/metrics ",
       ]);
       expect(
         Arr.join(
@@ -113,24 +109,15 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("msch usage", (it) => {
 
   it.effect("keeps the spool for the next run when the endpoint fails", () =>
     Effect.gen(function* keeps() {
-      const { left } = yield* sentFrom(unavailable, KEYED);
+      const { left } = yield* sentFrom(unavailable);
 
       expect(left).toHaveLength(SPOOL_FILES);
     }),
   );
 
-  it.effect("sends without a key so that a proxy can add it", () =>
-    Effect.gen(function* sendsBare() {
-      const { sent, left } = yield* sentFrom(accepted, {});
-
-      expect(fieldsOf(sent, ({ authorization }) => authorization)).toStrictEqual([""]);
-      expect(left).toStrictEqual([]);
-    }),
-  );
-
   it.effect("drops the counters when the endpoint refuses the key", () =>
     Effect.gen(function* drops() {
-      const { left } = yield* sentFrom(refused, {});
+      const { left } = yield* sentFrom(refused);
 
       expect(left).toStrictEqual([]);
     }),

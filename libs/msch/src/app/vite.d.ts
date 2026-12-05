@@ -1,7 +1,7 @@
-import type { Fu4Config } from "@r_masseater/fu4";
-import type { H56mConfig } from "@r_masseater/h56m";
-import type { WismConfig } from "@r_masseater/wism";
-import type { Y8Config } from "@r_masseater/y8";
+export type { Fu4Config } from "@r_masseater/fu4/vite";
+export type { H56mConfig } from "@r_masseater/h56m/vite";
+export type { WismConfig } from "@r_masseater/wism/vite";
+export type { Y8Config } from "@r_masseater/y8/vite";
 
 export type { ToolSections } from "@r_masseater/vite-plus-adopt";
 
@@ -63,9 +63,5 @@ export interface MschConfig {
 declare module "vite" {
   interface UserConfig {
     readonly msch?: MschConfig;
-    readonly fu4?: Fu4Config;
-    readonly h56m?: H56mConfig;
-    readonly wism?: WismConfig;
-    readonly y8?: Y8Config;
   }
 }
