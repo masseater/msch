@@ -1,7 +1,10 @@
 import { Array as Arr, Option, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
+import type {
+  AddedRulesValue,
+  WorkspaceSettings,
+} from "#/features/build-workspace-settings/index.ts";
 import type { MarkdownOptions } from "#/features/define-lint-preset/index.ts";
 import {
   decisionTestRules,
@@ -11,8 +14,8 @@ import {
   structureOf,
 } from "#/features/define-lint-preset/index.ts";
 import { fu4Of } from "#/features/guard-workflows/index.ts";
-import type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
 
+import { recordBuilt } from "./built-config.ts";
 import { commitlintOf } from "./repository-commit.ts";
 import type { CommitOptions } from "./repository-commit.ts";
 import { dependencyRulesOf } from "./repository-dependencies.ts";
@@ -123,7 +126,8 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     cargo,
     gitHooks,
   } = options;
-  return {
+  const cargoInputs = Option.map(Option.fromUndefinedOr(cargo), ({ inputs }) => inputs);
+  return recordBuilt({
     commitlint: commitlintOf(commit),
     dependencyRules: dependencyRulesOf(workspace),
     h56m: secretsOf(),
@@ -145,8 +149,8 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
         workspace,
         commands: run.tasks ?? {},
         usage: Option.fromUndefinedOr(usage),
-        cargo: Option.map(Option.fromUndefinedOr(cargo), ({ inputs }) => inputs),
+        cargo: cargoInputs,
       }),
     },
-  };
+  });
 };

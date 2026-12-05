@@ -74,11 +74,15 @@ They also apply `decisionTestRules` to `*.test.ts`.
 Every check skips generated files, `**/fixtures/**` and `**/upstream/**`, and nothing else.
 Fixtures are the inputs of a checker's tests, and upstream holds code copied from another project.
 No option turns a rule off, lowers it to a warning, changes its preset options or takes a file out.
-The `disabled-rule` check of `msch` resolves `vite.config.ts` and compares it with what `repositoryConfig` builds.
-It reports each difference in lint, textlint, y8, h56m, commitlint, fu4, fmt, staged and the msch tasks, each section of wism, dependencyRules and test that is left out, and each command of msch's git hooks that a hook no longer runs.
+The `disabled-rule` check of `msch` resolves `vite.config.ts` and compares every section with what `repositoryConfig` built in the same run.
+It reports a `vite.config.ts` that does not call `repositoryConfig`, each section that differs from what it built, each test project or task it built that is left out or changed, and each override, from `overrides` or a workspace, that turns a rule off, lowers it or changes a preset rule's options.
+A section may only grow where Vite+ expects it: more test projects, more tasks, and other environment variables kept out of a task's cache key.
+It also reports each command of msch's git hooks that a hook no longer runs.
 A hook may wrap a command, such as `vp exec lap staged -- vp staged`, or run a task whose dependencies include it, such as `vp run ci` for `vp run verify`.
+The `unused-proper-noun` check reports each word of `textlint.properNouns` that no text the Japanese checks read contains.
 The `renovate-msch-preset` check reports a repository without a Renovate config, and a config whose `extends` leaves out the msch preset or does not put the vite-plus-adopt preset after it.
-It also reports each config file that a tool would read from outside `vite.config.ts`.
+The `renovate-preset-override` check reports a Renovate config that sets a key the msch preset sets, turns Renovate off, ignores the preset, or sets `automerge: true` in a package rule.
+The `disabled-rule` check also reports each config file that a tool would read from outside `vite.config.ts`.
 The `suppression` check reports each comment that turns a check off, such as `oxlint-disable` or `@ts-expect-error`.
 When a check reports something that is right, fix the code or text. When the check is wrong, fix the check in msch.
 

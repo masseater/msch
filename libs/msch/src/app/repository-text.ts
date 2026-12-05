@@ -1,7 +1,7 @@
 import type { H56mConfig } from "@r_masseater/h56m";
 import { betterleaks } from "@r_masseater/h56m/presets";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Record as Rec, pipe } from "effect";
+import { Array as Arr, pipe } from "effect";
 
 import {
   textlintFilters,
@@ -38,10 +38,13 @@ const ZENN_MARKDOWN = "zenn-markdown";
 const QUOTATION = String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`;
 const SPEAKER = String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`;
 const ELLIPSIS = "…";
+
+/** @internal */
+export const BUILT_ALLOWANCES: readonly string[] = [QUOTATION, SPEAKER];
 const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, object | boolean>> => ({
   comments: true,
   "node-types": { nodeTypes: ["BlockQuote"] },
-  allowlist: { allow: [QUOTATION, SPEAKER, ...properNouns] },
+  allowlist: { allow: [...BUILT_ALLOWANCES, ...properNouns] },
 });
 const SENTENCE_LENGTH = 120;
 const KANJI_RUN = 6;
@@ -65,8 +68,6 @@ const builtRules = (style: Style): Readonly<Record<string, boolean | object>> =>
     "ja-no-successive-word": { allow: [ELLIPSIS] },
   },
 });
-
-export const builtTextRuleNames: readonly string[] = Rec.keys(builtRules("である"));
 
 export const textlintOf = ({
   properNouns = [],

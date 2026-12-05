@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.129.4",
+  "version": "0.130.0",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -36,7 +36,8 @@
   ],
   "imports": {
     "#/*": "./src/*",
-    "#package.json": "./package.json"
+    "#package.json": "./package.json",
+    "#renovate.json": "./renovate.json"
   },
   "exports": {
     "./cli": "./bin/msch.ts",
@@ -83,7 +84,6 @@
   },
   "dependencies": {
     "@commitlint/config-conventional": "catalog:",
-    "@commitlint/types": "catalog:",
     "@html-eslint/eslint-plugin-react": "catalog:",
     "@npmcli/package-json": "catalog:",
     "@pnpm/deps.path": "catalog:",
@@ -126,6 +126,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@commitlint/types": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@effect/tsgo": "catalog:stack",
@@ -147,6 +148,7 @@
   },
   "peerDependencies": {
     "@anthropic-ai/claude-agent-sdk": ">=0.3.332",
+    "@commitlint/types": ">=21.3.0",
     "@effect/platform-node": "^4.1.0",
     "@effect/platform-node-shared": "^4.1.0",
     "@effect/tsgo": ">=0.74.3",

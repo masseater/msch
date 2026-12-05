@@ -21,29 +21,11 @@ export interface FinalConfig {
   readonly test?: unknown;
 }
 
-export interface ExpectedText {
-  readonly ignores: readonly string[];
-  readonly builtRuleNames: readonly string[];
-}
-
-export interface ExpectedMarkdown {
-  readonly ignores: readonly string[];
-  readonly rules: Readonly<Record<string, unknown>>;
-}
-
 export interface Expectations {
   readonly enabledRules: ReadonlySet<string>;
-  readonly text: ExpectedText;
-  readonly markdown: ExpectedMarkdown;
-  readonly tasks: Readonly<Record<string, unknown>>;
-  readonly verifyTasks: readonly string[];
-  readonly ciTasks: readonly string[];
-  readonly secrets: unknown;
-  readonly fixed: Readonly<Record<FixedSection, unknown>>;
   readonly gitHooks: Readonly<Record<string, readonly string[]>>;
+  readonly built: Option.Option<FinalConfig>;
 }
-
-export type FixedSection = "commitlint" | "fu4" | "staged" | "fmt";
 
 export type Section = Readonly<Record<string, unknown>>;
 const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);

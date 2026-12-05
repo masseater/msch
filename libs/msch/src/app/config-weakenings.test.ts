@@ -1,20 +1,16 @@
-import { Array as Arr, Option, Record as Rec, Struct, pipe } from "effect";
+import { Array as Arr, Option, Struct, pipe } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
-import { MARKDOWN_IGNORES, MARKDOWN_RULES } from "#/features/define-lint-preset/index.ts";
-import { fu4Of } from "#/features/guard-workflows/index.ts";
+import type {
+  AddedRulesValue,
+  WorkspaceSettings,
+} from "#/features/build-workspace-settings/index.ts";
 
+import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
-import { COMMIT_LINT, FORMAT, STAGED, repositoryConfig } from "./repository-config.ts";
-import {
-  CI_TASKS,
-  GIT_HOOKS,
-  MSCH_TASK_COMMANDS,
-  MSCH_VERIFY_COMMANDS,
-} from "./repository-tasks.ts";
-import { TEXT_IGNORES, builtTextRuleNames, secretsOf } from "./repository-text.ts";
+import { repositoryConfig } from "./repository-config.ts";
+import { GIT_HOOKS } from "./repository-tasks.ts";
 
 const WORKSPACE: WorkspaceSettings = {
   lint: {
@@ -35,18 +31,6 @@ const WORKSPACE: WorkspaceSettings = {
   articles: [],
 };
 
-const EXPECTED: Expectations = {
-  enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
-  text: { ignores: TEXT_IGNORES, builtRuleNames: builtTextRuleNames },
-  markdown: { ignores: MARKDOWN_IGNORES, rules: MARKDOWN_RULES },
-  tasks: MSCH_TASK_COMMANDS,
-  verifyTasks: Rec.keys(MSCH_VERIFY_COMMANDS),
-  ciTasks: CI_TASKS,
-  secrets: secretsOf(),
-  fixed: { commitlint: COMMIT_LINT, fu4: fu4Of(), staged: STAGED, fmt: FORMAT },
-  gitHooks: GIT_HOOKS,
-};
-
 const built = repositoryConfig({
   workspace: WORKSPACE,
   overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
@@ -54,11 +38,19 @@ const built = repositoryConfig({
   run: { tasks: { "db-check-all": "vp run -r db:check" } },
 });
 
-const anchorsOf = (config: FinalConfig): readonly string[] =>
+const EXPECTED: Expectations = {
+  enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
+  gitHooks: GIT_HOOKS,
+  built: Option.some(built),
+};
+
+const anchorsOf = (config: FinalConfig, made: FinalConfig = built): readonly string[] =>
   pipe(
-    weakeningsOf(EXPECTED)(config),
+    weakeningsOf({ ...EXPECTED, built: Option.some(made) })(config),
     Arr.map(({ anchor }) => anchor),
   );
+
+const ownAnchorsOf = (config: FinalConfig): readonly string[] => anchorsOf(config, config);
 
 const present = <Value>(value: Value | undefined): Value =>
   Option.getOrThrowWith(
@@ -70,196 +62,189 @@ const lint = present(built.lint);
 const textlint = present(built.textlint);
 const y8 = present(built.y8);
 const run = present(built.run);
+const tasks = present(run.tasks);
+const test = present(built.test);
+const taskOf = (name: string): Readonly<Record<string, unknown>> => sectionOf(tasks[name]);
+const verify = taskOf("verify");
+const testTask = taskOf("test");
+const presetOverrides = present(lint.overrides);
+const fallow = taskOf("fallow");
+const daily = taskOf("daily");
+const testCache = sectionOf(testTask["cache"]);
+const FIRST = 1;
 
 const withLint = (changed: object): FinalConfig => ({ ...built, lint: { ...lint, ...changed } });
 
-const withOverride = (override: object): FinalConfig =>
-  withLint({ overrides: [...present(lint.overrides), override] });
-
-const withText = (changed: object): FinalConfig => ({
+const withTasks = (changed: object): FinalConfig => ({
   ...built,
-  textlint: { ...textlint, ...changed },
+  run: { ...run, tasks: { ...tasks, ...changed } },
 });
 
-describe("weakeningsOf on the built config", () => {
+const appended = (rules: object): FinalConfig =>
+  withLint({ overrides: [...presetOverrides, { files: ["**/*.ts"], rules }] });
+
+const withOverride = (rules: AddedRulesValue): FinalConfig =>
+  repositoryConfig({ workspace: WORKSPACE, overrides: [{ files: ["**/*.ts"], rules }] });
+
+const notBuilt = weakeningsOf({ ...EXPECTED, built: Option.none() })(built);
+
+describe("weakeningsOf on the lint section after repositoryConfig", () => {
   it("finds nothing in the config repositoryConfig builds", () => {
     expect(anchorsOf(built)).toStrictEqual([]);
   });
 
-  it("accepts a later override that only adds a rule the preset does not enable", () => {
+  it("finds a vite.config.ts that does not call repositoryConfig", () => {
     expect(
-      anchorsOf(
-        withOverride({
-          files: ["apps/**"],
-          rules: { "msch-lint/db-writes-in-writers": ["error", { writers: ["x"] }] },
-        }),
+      pipe(
+        notBuilt,
+        Arr.map(({ anchor }) => anchor),
       ),
-    ).toStrictEqual([]);
+    ).toStrictEqual(["defineConfig"]);
   });
 
-  it("finds a repository without the lint preset", () => {
-    expect(anchorsOf(Struct.omit(built, ["lint"]))).toStrictEqual(["defineConfig"]);
-  });
-});
+  it("finds a lint section with a lowered category, files taken out or a preset override dropped", () => {
+    const dropped = pipe(presetOverrides, Arr.drop(FIRST));
 
-describe("weakeningsOf on lint overrides", () => {
-  it("finds an override that turns a rule off", () => {
-    expect(
-      anchorsOf(withOverride({ files: ["**/*.ts"], rules: { "eslint/no-console": "off" } })),
-    ).toStrictEqual(["eslint/no-console"]);
-  });
-
-  it("finds an override that lowers a rule to a warning", () => {
-    expect(
-      anchorsOf(withOverride({ files: ["**/*.ts"], rules: { "eslint/no-console": "warn" } })),
-    ).toStrictEqual(["eslint/no-console"]);
-  });
-
-  it("finds an override that changes the options of a preset rule", () => {
-    expect(
-      anchorsOf(
-        withOverride({
-          files: ["src/gpu.ts"],
-          rules: { "baseline-js/use-baseline": ["error", { ignoreFeatures: ["webgpu"] }] },
-        }),
-      ),
-    ).toStrictEqual(["baseline-js/use-baseline"]);
-  });
-});
-
-describe("weakeningsOf on the lint section", () => {
-  it("finds a rule turned off in the top-level rules", () => {
-    expect(
-      anchorsOf(withLint({ rules: { ...lint.rules, "eslint/no-console": "off" } })),
-    ).toStrictEqual(["lint"]);
-  });
-
-  it("finds files taken out of lint", () => {
-    const ignorePatterns = [...present(lint.ignorePatterns), "apps/old/**"];
-
-    expect(anchorsOf(withLint({ ignorePatterns }))).toStrictEqual(["ignorePatterns"]);
-  });
-
-  it("finds a lowered category", () => {
-    expect(
+    expect([
       anchorsOf(withLint({ categories: { ...lint.categories, pedantic: "off" } })),
-    ).toStrictEqual(["lint"]);
+      anchorsOf(withLint({ ignorePatterns: [] })),
+      anchorsOf(withLint({ overrides: dropped })),
+      anchorsOf(Struct.omit(built, ["lint"])),
+    ]).toStrictEqual([["lint"], ["lint"], ["lint"], ["lint"]]);
+  });
+
+  it("finds an override added after repositoryConfig, and names the rule it turns off", () => {
+    expect([
+      anchorsOf(appended({ "eslint/no-console": "off" })),
+      anchorsOf(appended({ "msch-lint/db-writes-in-writers": "error" })),
+    ]).toStrictEqual([["eslint/no-console", "lint"], ["lint"]]);
   });
 });
 
-describe("weakeningsOf on text checks", () => {
-  it("finds a textlint rule turned off after repositoryConfig", () => {
-    expect(
-      anchorsOf(
-        withText({
-          rules: { ...textlint.rules, "@r_masseater/preset-ja": { "no-taigendome": false } },
-        }),
-      ),
-    ).toStrictEqual(["@r_masseater/preset-ja"]);
-  });
-
-  it("finds a textlint source that leaves out msch's rules", () => {
-    expect(
-      anchorsOf(withText({ sources: [{ files: ["**/*.ts"], rules: { prh: {} } }] })),
-    ).toStrictEqual(["textlint", "textlint", "textlint"]);
-  });
-
-  it("finds files taken out of the text checks", () => {
-    expect(anchorsOf(withText({ ignores: [...TEXT_IGNORES, "docs/**"] }))).toStrictEqual([
-      "ignores",
-    ]);
-  });
-
-  it("accepts files taken out of the Markdown pass that an article store checks with msch's rules", () => {
-    const stores = repositoryConfig({
-      workspace: { ...WORKSPACE, articles: ["apps/zenn/articles/**/*.md"] },
-    });
-
-    expect(anchorsOf({ ...built, textlint: stores.textlint })).toStrictEqual([]);
-  });
-
-  it("finds Markdown rules changed or files taken out after markdownOf", () => {
-    expect(
+describe("weakeningsOf on the other sections after repositoryConfig", () => {
+  it("finds text and Markdown settings changed after repositoryConfig", () => {
+    expect([
+      anchorsOf({ ...built, textlint: { ...textlint, reportUnusedDirectives: false } }),
       anchorsOf({
         ...built,
-        y8: { ...y8, ignores: [...MARKDOWN_IGNORES, "docs/**"], rules: { MD013: "off" } },
+        textlint: { ...textlint, filters: { allowlist: { allow: ["/.*/"] } } },
       }),
-    ).toStrictEqual(["ignores", "y8"]);
+      anchorsOf({ ...built, y8: { ...y8, extends: [] } }),
+      anchorsOf({ ...built, y8: { ...y8, rules: { MD013: "off" } } }),
+    ]).toStrictEqual([["textlint"], ["textlint"], ["y8"], ["y8"]]);
   });
-});
 
-describe("weakeningsOf on tasks and secrets", () => {
-  it("finds a verify task replaced or left out", () => {
-    expect(
+  it("finds the structure, dependency, secret, commit, workflow and format settings replaced or left out", () => {
+    expect([
+      anchorsOf(Struct.omit(built, ["wism", "dependencyRules"])),
       anchorsOf({
         ...built,
-        run: {
-          ...run,
-          tasks: {
-            ...run.tasks,
-            check: { command: "true" },
-            verify: { command: [], dependsOn: ["test", "msch"] },
-          },
-        },
+        dependencyRules: { ...built.dependencyRules, banned: {} },
+        h56m: { ...built.h56m, filter: "true" },
       }),
-    ).toStrictEqual(["run", "verify", "verify", "verify", "verify", "verify", "verify", "verify"]);
-  });
-
-  it("finds a ci task that leaves out verify or the tests", () => {
-    expect(
-      anchorsOf({
-        ...built,
-        run: { ...run, tasks: { ...run.tasks, ci: { command: [], dependsOn: ["verify"] } } },
-      }),
-    ).toStrictEqual(["ci"]);
-  });
-
-  it("accepts the tasks repositoryConfig builds", () => {
-    expect(anchorsOf(built)).toStrictEqual([]);
-  });
-
-  it("accepts the metered check tasks that usage in vite.config.ts builds", () => {
-    expect(
-      anchorsOf(
-        repositoryConfig({
-          workspace: WORKSPACE,
-          usage: { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" },
-        }),
-      ),
-    ).toStrictEqual([]);
-  });
-
-  it("finds findings or files taken out of the secret scan", () => {
-    expect(
-      anchorsOf({ ...built, h56m: { ...built.h56m, filter: "matchesAny(finding.line, [`x`])" } }),
-    ).toStrictEqual(["h56m"]);
-  });
-});
-
-describe("weakeningsOf on the other sections repositoryConfig builds", () => {
-  it("finds the commit, workflow and format settings replaced", () => {
-    expect(
       anchorsOf({
         ...built,
         commitlint: { extends: [] },
         fu4: { extends: [] },
         staged: { "*": "true" },
-        fmt: { ...FORMAT, ignorePatterns: [] },
+        fmt: {},
       }),
-    ).toStrictEqual(["commitlint", "fu4", "staged", "fmt"]);
-  });
-
-  it("finds the structure, dependency and test sections left out", () => {
-    expect(anchorsOf(Struct.omit(built, ["wism", "dependencyRules", "test"]))).toStrictEqual([
-      "defineConfig",
-      "defineConfig",
-      "defineConfig",
+    ]).toStrictEqual([
+      ["dependencyRules", "wism"],
+      ["dependencyRules", "h56m"],
+      ["commitlint", "fu4", "staged", "fmt"],
     ]);
   });
 
-  it("finds a hook that drops a command msch puts there", () => {
+  it("finds a test project dropped and accepts projects and settings added after it", () => {
+    expect([
+      anchorsOf({ ...built, test: { ...test, projects: [] } }),
+      anchorsOf({ ...built, test: { ...test, passWithNoTests: false } }),
+      anchorsOf({
+        ...built,
+        test: {
+          ...test,
+          projects: [...present(test.projects), { test: { name: "actions" } }],
+          experimental: { openTelemetry: { enabled: true } },
+        },
+      }),
+    ]).toStrictEqual([["test"], ["passWithNoTests"], []]);
+  });
+});
+
+describe("weakeningsOf on the tasks after repositoryConfig", () => {
+  it("finds tasks whose command, cache or dependencies changed", () => {
+    expect([
+      anchorsOf({ ...built, run: { ...run, cache: false } }),
+      anchorsOf(withTasks({ fallow: { ...fallow, cache: { input: [], output: [] } } })),
+      anchorsOf(withTasks({ daily: { ...daily, command: "true" } })),
+      anchorsOf(withTasks({ verify: { command: [], dependsOn: ["msch"] } })),
+      anchorsOf(withTasks({ "db-check-all": { command: "true" } })),
+    ]).toStrictEqual([["run"], ["fallow"], ["daily"], ["verify"], ["db-check-all"]]);
+  });
+
+  it("finds a verify task that runs the tests", () => {
+    const dependsOn = [...listOf(verify["dependsOn"]), "test"];
+
+    expect(anchorsOf(withTasks({ verify: { ...verify, dependsOn } }))).toStrictEqual(["verify"]);
+  });
+
+  it("accepts environment variables kept out of a task's cache key", () => {
     expect(
       anchorsOf(
+        withTasks({ test: { ...testTask, cache: { input: [], untrackedEnv: ["OTEL_*"] } } }),
+      ),
+    ).toStrictEqual(["test"]);
+    expect(
+      anchorsOf(
+        withTasks({
+          test: {
+            ...testTask,
+            cache: { ...testCache, untrackedEnv: ["OTEL_*"] },
+          },
+        }),
+      ),
+    ).toStrictEqual([]);
+  });
+});
+
+describe("weakeningsOf on the options of repositoryConfig", () => {
+  it("finds an override that changes a preset rule's options", () => {
+    expect(
+      ownAnchorsOf(withOverride({ "baseline-js/use-baseline": ["error", { available: "newly" }] })),
+    ).toStrictEqual(["baseline-js/use-baseline"]);
+  });
+
+  it("accepts an override that only adds a rule the preset does not enable", () => {
+    expect(
+      ownAnchorsOf(
+        withOverride({ "msch-lint/db-writes-in-writers": ["error", { writers: ["x"] }] }),
+      ),
+    ).toStrictEqual([]);
+  });
+
+  it("accepts metered tasks, commit subject scripts and article stores", () => {
+    expect([
+      ownAnchorsOf(
+        repositoryConfig({
+          workspace: WORKSPACE,
+          usage: { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" },
+        }),
+      ),
+      ownAnchorsOf(repositoryConfig({ workspace: WORKSPACE, commit: { subjectScripts: ["Han"] } })),
+      ownAnchorsOf(
+        repositoryConfig({
+          workspace: { ...WORKSPACE, articles: ["apps/zenn/articles/**/*.md"] },
+        }),
+      ),
+    ]).toStrictEqual([[], [], []]);
+  });
+});
+
+describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
+  it("finds a hook that drops a command msch puts there", () => {
+    expect(
+      ownAnchorsOf(
         repositoryConfig({
           workspace: WORKSPACE,
           gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
@@ -270,7 +255,7 @@ describe("weakeningsOf on the other sections repositoryConfig builds", () => {
 
   it("accepts hooks that wrap msch's commands or run a task that runs verify", () => {
     expect(
-      anchorsOf(
+      ownAnchorsOf(
         repositoryConfig({
           workspace: WORKSPACE,
           gitHooks: {
@@ -283,16 +268,5 @@ describe("weakeningsOf on the other sections repositoryConfig builds", () => {
         }),
       ),
     ).toStrictEqual([]);
-  });
-});
-
-describe("weakeningsOf on the commit option", () => {
-  it("accepts the commit subject scripts the option adds", () => {
-    const scripted = repositoryConfig({
-      workspace: WORKSPACE,
-      commit: { subjectScripts: ["Han"] },
-    });
-
-    expect(anchorsOf(scripted)).toStrictEqual([]);
   });
 });

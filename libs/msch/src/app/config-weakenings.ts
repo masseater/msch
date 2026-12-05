@@ -1,24 +1,13 @@
-import { Array as Arr, Equal, Option, Predicate, Record as Rec, pipe } from "effect";
+import { Array as Arr, Equal, Option, Record as Rec, pipe } from "effect";
 
 import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import { decisionTestRules, lint as preset } from "#/features/define-lint-preset/index.ts";
-import { exempt } from "#/shared/config/index.ts";
 
+import { builtWeakenings } from "./built-weakenings.ts";
 import { listOf, sectionOf } from "./config-sections.ts";
-import type {
-  Expectations,
-  ExpectedMarkdown,
-  ExpectedText,
-  FinalConfig,
-  Section,
-  Weakening,
-} from "./config-sections.ts";
-import { meteredCommand } from "./repository-tasks.ts";
+import type { Expectations, FinalConfig, Section, Weakening } from "./config-sections.ts";
 import { sectionWeakenings } from "./section-weakenings.ts";
 
-type Weakenings = (value: unknown) => readonly Weakening[];
-
-const PRESET_KEYS = ["categories", "plugins", "jsPlugins", "rules", "options", "settings"] as const;
 const ENABLED = ["error", "deny"];
 const SEVERITY_ONLY = 1;
 const MSCH_RELAXATIONS: readonly Section[] = [
@@ -38,29 +27,6 @@ const hasOptions = (value: unknown): boolean => Arr.length(listOf(value)) > SEVE
 
 const unless = (kept: boolean, weakening: Weakening): readonly Weakening[] =>
   Arr.filter([weakening], () => !kept);
-
-const whenPresent =
-  (what: string, weakeningsIn: (section: Section) => readonly Weakening[]): Weakenings =>
-  (value) =>
-    Option.match(Option.fromUndefinedOr(value), {
-      onNone: (): readonly Weakening[] => [
-        {
-          anchor: "defineConfig",
-          message: `vite.config.ts has no ${what}. Spread repositoryConfig from @r_masseater/msch/config into defineConfig.`,
-        },
-      ],
-      onSome: (present) => weakeningsIn(sectionOf(present)),
-    });
-
-const presetDifferences = (lint: Section): readonly Weakening[] =>
-  pipe(
-    PRESET_KEYS,
-    Arr.filter((key) => !Equal.equals(lint[key], preset[key])),
-    Arr.map((key): Weakening => ({
-      anchor: "lint",
-      message: `lint.${key} differs from the msch preset. Leave the lint section as repositoryConfig builds it; to add a rule, pass it in overrides or a workspace's msch.lint.overrides.`,
-    })),
-  );
 
 const isPresetOverride = (override: unknown): boolean =>
   pipe(
@@ -99,142 +65,25 @@ const overrideWeakenings =
     );
   };
 
-const lintWeakenings = (enabledRules: ReadonlySet<string>): Weakenings =>
-  whenPresent("lint section, so the msch preset does not run", (section) => [
-    ...presetDifferences(section),
-    ...unless(Equal.equals(section["ignorePatterns"], exempt), {
-      anchor: "ignorePatterns",
-      message:
-        "lint.ignorePatterns differs from the files msch exempts (generated files, fixtures and upstream code). Files are not taken out of lint in a repository that uses msch.",
-    }),
-    ...pipe(listOf(section["overrides"]), Arr.flatMap(overrideWeakenings(enabledRules))),
-  ]);
+const lintWeakenings = (enabledRules: ReadonlySet<string>, lint: unknown): readonly Weakening[] =>
+  pipe(listOf(sectionOf(lint)["overrides"]), Arr.flatMap(overrideWeakenings(enabledRules)));
 
-const isOff = (value: unknown): boolean =>
-  value === false || pipe(Rec.values(sectionOf(value)), Arr.some(isOff));
-
-const textRuleWeakenings =
-  (expected: ExpectedText) =>
-  (owner: string, rules: Section): readonly Weakening[] => [
-    ...pipe(
-      expected.builtRuleNames,
-      Arr.filter((name) => !Rec.has(rules, name)),
-      Arr.map((name): Weakening => ({
-        anchor: "textlint",
-        message: `${owner} does not run ${name}, which msch sets. Leave the textlint section as repositoryConfig builds it.`,
-      })),
-    ),
-    ...pipe(
-      Rec.toEntries(rules),
-      Arr.filter(([, value]) => isOff(value)),
-      Arr.map(([name]): Weakening => ({
-        anchor: name,
-        message: `${owner} turns off ${name} or one of its rules. Rules are not turned off in a repository that uses msch: rewrite the text, or fix the rule in msch.`,
-      })),
-    ),
-  ];
-
-const checkedBySources = (section: Section): readonly unknown[] =>
-  pipe(
-    listOf(section["sources"]),
-    Arr.flatMap((source) => listOf(sectionOf(source)["files"])),
-  );
-
-const ignoredOutsideSources = (section: Section): readonly unknown[] => {
-  const checked = checkedBySources(section);
-  return pipe(
-    listOf(section["ignores"]),
-    Arr.filter((ignored) => !Arr.contains(checked, ignored)),
-  );
-};
-
-const textWeakenings = (expected: ExpectedText): Weakenings =>
-  whenPresent("textlint section, so the Japanese text checks do not run", (section) => [
-    ...unless(Equal.equals(ignoredOutsideSources(section), expected.ignores), {
-      anchor: "ignores",
-      message:
-        "textlint.ignores differs from the files msch exempts. Files are not taken out of the text checks in a repository that uses msch.",
-    }),
-    ...textRuleWeakenings(expected)("textlint", sectionOf(section["rules"])),
-    ...pipe(
-      listOf(section["sources"]),
-      Arr.flatMap((source) =>
-        textRuleWeakenings(expected)("A textlint source", sectionOf(sectionOf(source)["rules"])),
-      ),
-    ),
-  ]);
-
-const markdownWeakenings = (expected: ExpectedMarkdown): Weakenings =>
-  whenPresent("y8 section, so the Markdown checks do not run", (section) => [
-    ...unless(Equal.equals(section["ignores"], expected.ignores), {
-      anchor: "ignores",
-      message:
-        "y8.ignores differs from the files msch exempts. Files are not taken out of the Markdown checks in a repository that uses msch.",
-    }),
-    ...unless(Equal.equals(section["rules"], expected.rules), {
-      anchor: "y8",
-      message:
-        "y8.rules differs from what markdownOf builds. Markdown rules are not turned off or changed in a repository that uses msch.",
-    }),
-  ]);
-
-const missingDependencies =
-  (tasks: Section, task: string) =>
-  (names: readonly string[]): readonly Weakening[] => {
-    const dependsOn = listOf(sectionOf(tasks[task])["dependsOn"]);
-    return pipe(
-      names,
-      Arr.filter((name) => !Arr.contains(dependsOn, name)),
-      Arr.map((name): Weakening => ({
-        anchor: task,
-        message: `${task} does not run the ${name} task. Leave ${task} as repositoryConfig builds it.`,
-      })),
-    );
-  };
-
-const taskWeakenings = (run: unknown, expected: Expectations): readonly Weakening[] => {
+const testInVerify = (run: unknown): readonly Weakening[] => {
   const tasks = sectionOf(sectionOf(run)["tasks"]);
   const dependsOn = listOf(sectionOf(tasks[TASK_NAMES.verify])["dependsOn"]);
-  return [
-    ...pipe(
-      Rec.toEntries(expected.tasks),
-      Arr.filter(([name, command]) => {
-        const actual = sectionOf(tasks[name])["command"];
-        return (
-          !Equal.equals(actual, command) &&
-          !(Predicate.isString(command) && Equal.equals(actual, meteredCommand(command)))
-        );
-      }),
-      Arr.map(([name]): Weakening => ({
-        anchor: "run",
-        message: `The ${name} task does not run what msch builds for it. Leave msch's tasks as repositoryConfig builds them; add other work under another task name.`,
-      })),
-    ),
-    ...missingDependencies(tasks, TASK_NAMES.verify)(expected.verifyTasks),
-    ...unless(!Arr.contains(dependsOn, TASK_NAMES.test), {
-      anchor: TASK_NAMES.verify,
-      message:
-        "verify runs the test task. Tests run in CI through the ci task, so verify, which the pre-push hook runs, leaves them out.",
-    }),
-    ...missingDependencies(tasks, "ci")(expected.ciTasks),
-  ];
-};
-
-const secretWeakenings = (h56m: unknown, expected: unknown): readonly Weakening[] =>
-  unless(Equal.equals(h56m, expected), {
-    anchor: "h56m",
+  return unless(!Arr.contains(dependsOn, TASK_NAMES.test), {
+    anchor: TASK_NAMES.verify,
     message:
-      "h56m differs from what secretsOf builds. Findings and files are not taken out of the secret scan in a repository that uses msch: remove the value, or fix the scan in msch when the value is public.",
+      "verify runs the test task. Tests run in CI through the ci task, so verify, which the pre-push hook runs, leaves them out.",
   });
+};
 
 /** @internal */
 export const weakeningsOf =
   (expected: Expectations) =>
   (config: FinalConfig): readonly Weakening[] => [
-    ...lintWeakenings(expected.enabledRules)(config.lint),
-    ...textWeakenings(expected.text)(config.textlint),
-    ...markdownWeakenings(expected.markdown)(config.y8),
-    ...taskWeakenings(config.run, expected),
-    ...secretWeakenings(config.h56m, expected.secrets),
+    ...lintWeakenings(expected.enabledRules, config.lint),
+    ...testInVerify(config.run),
     ...sectionWeakenings(config, expected),
+    ...builtWeakenings(expected.built)(config),
   ];

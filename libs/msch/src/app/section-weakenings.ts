@@ -1,53 +1,7 @@
-import {
-  Array as Arr,
-  Equal,
-  Option,
-  Predicate,
-  Record as Rec,
-  String as Str,
-  Struct,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig, Section, Weakening } from "./config-sections.ts";
-import { SUBJECT_SCRIPT } from "./repository-commit.ts";
-
-const withoutOptedRules = (section: string, value: unknown): unknown => {
-  if (section !== "commitlint") {
-    return value;
-  }
-  const commitlint = sectionOf(value);
-  const rules = Struct.omit(sectionOf(commitlint["rules"]), [SUBJECT_SCRIPT]);
-  if (Rec.isEmptyRecord(rules)) {
-    return Struct.omit(commitlint, ["rules"]);
-  }
-  return { ...commitlint, rules };
-};
-
-const fixedWeakenings = (config: FinalConfig, expected: Expectations): readonly Weakening[] =>
-  pipe(
-    Rec.toEntries(expected.fixed),
-    Arr.filter(
-      ([section, built]) => !Equal.equals(withoutOptedRules(section, config[section]), built),
-    ),
-    Arr.map(([section]): Weakening => ({
-      anchor: section,
-      message: `${section} differs from what repositoryConfig builds, so msch's ${section} settings do not apply. Leave the ${section} section as repositoryConfig builds it.`,
-    })),
-  );
-
-const builtSections = ["wism", "dependencyRules", "test"] as const;
-
-const missingSections = (config: FinalConfig): readonly Weakening[] =>
-  pipe(
-    builtSections,
-    Arr.filter((section) => Predicate.isUndefined(config[section])),
-    Arr.map((section): Weakening => ({
-      anchor: "defineConfig",
-      message: `vite.config.ts has no ${section} section, so the checks msch builds into it do not run. Spread repositoryConfig from @r_masseater/msch/config into defineConfig.`,
-    })),
-  );
 
 const RUN_PREFIX = "vp run ";
 
@@ -101,8 +55,4 @@ const hookWeakenings = (config: FinalConfig, expected: Expectations): readonly W
 export const sectionWeakenings = (
   config: FinalConfig,
   expected: Expectations,
-): readonly Weakening[] => [
-  ...fixedWeakenings(config, expected),
-  ...missingSections(config),
-  ...hookWeakenings(config, expected),
-];
+): readonly Weakening[] => [...hookWeakenings(config, expected)];

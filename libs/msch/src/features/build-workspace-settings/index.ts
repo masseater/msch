@@ -10,3 +10,4 @@ export type {
   WorkspaceTasks,
 } from "./model/workspace-settings.ts";
 export type { DependencyAllowance, DependencySets } from "./model/dependency-allowances.ts";
+export type { AddedRulesValue } from "#/shared/lib/added-rules.ts";
