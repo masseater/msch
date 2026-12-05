@@ -7,6 +7,7 @@ import type { WorkspaceSettings } from "#/features/build-workspace-settings/inde
 import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
 import { MDLCT_BIN } from "#/shared/lib/mdlct.ts";
+import { TOOL_BINS } from "#/shared/lib/tool-bins.ts";
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 
@@ -61,6 +62,10 @@ const COMPAT = "msch changed -- msch publish compat-changed";
 
 const SKILLS = `node ${MDLCT_BIN} check`;
 
+const Y8 = `node ${TOOL_BINS.y8}`;
+const WISM = `node ${TOOL_BINS.wism}`;
+const FU4 = `node ${TOOL_BINS.fu4}`;
+
 const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
 
 const AUDIT = Arr.join(
@@ -105,6 +110,9 @@ export const MSCH_VERIFY_COMMANDS = {
   published: "msch published",
   compat: COMPAT,
   skills: SKILLS,
+  y8: Y8,
+  wism: WISM,
+  fu4: FU4,
 } as const;
 
 export const MSCH_TASK_COMMANDS = { ...MSCH_VERIFY_COMMANDS, test: TEST } as const;
@@ -113,7 +121,7 @@ export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 
 const USAGE_TASK = "usage";
 
-const METERED_TASKS = ["check", "msch"] as const;
+const METERED_TASKS = ["check", "msch", "y8", "wism", "fu4"] as const;
 
 export const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
@@ -165,6 +173,9 @@ export const tasksOf = ({
     },
     audit: { command: AUDIT, cache: false },
     skills: { command: SKILLS, cache: { input: inputs, output: [] } },
+    y8: { command: run(Y8), dependsOn: [...workspace.tasks.native], cache: false },
+    wism: { command: run(WISM), dependsOn: [...workspace.tasks.native], cache: false },
+    fu4: { command: run(FU4), dependsOn: [...workspace.tasks.native], cache: false },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
     compat: { command: COMPAT, dependsOn: ["msch"], cache: false },
     ...cargoTasks(cargo),

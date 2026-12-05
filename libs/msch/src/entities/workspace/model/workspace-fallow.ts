@@ -17,6 +17,7 @@ const WorkspaceFallowSettings = Schema.Struct({
   ignorePatterns: Names,
   ignoreDependencies: Names,
   ignoreExports: IgnoredExports.pipe(Schema.Array, Schema.optional),
+  allowImports: Names,
 });
 
 export type WorkspaceFallow = Readonly<Record<string, unknown>>;
@@ -68,6 +69,20 @@ const fallowDependenciesOf = (
     }),
   );
 
+const fallowBoundariesOf = (
+  directory: string,
+  settings: typeof WorkspaceFallowSettings.Type,
+): WorkspaceFallow =>
+  pipe(
+    Option.fromUndefinedOr(settings.allowImports),
+    Option.match({
+      onNone: (): WorkspaceFallow => ({}),
+      onSome: (allow): WorkspaceFallow => ({
+        boundaries: { rules: [{ from: directory, allow }] },
+      }),
+    }),
+  );
+
 export const fallowOf = Effect.fn("fallowOf")(function* fallowOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,
@@ -80,6 +95,7 @@ export const fallowOf = Effect.fn("fallowOf")(function* fallowOf(source: Workspa
       ...fallowPathsOf(source.directory, found),
       ...fallowExportsOf(source.directory, found),
       ...fallowDependenciesOf(source.directory, found),
+      ...fallowBoundariesOf(source.directory, found),
     })),
     Option.toArray,
   );

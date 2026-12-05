@@ -44,6 +44,7 @@ The hooks are generated, so the repository does not commit them.
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.
+The root tasks `y8`, `wism` and `fu4` run those tools on the `y8`, `wism` and `fu4` sections, and `verify` depends on them.
 A Claude Code plugin, a workspace with `.claude-plugin/plugin.json`, is not held to the FSD layout, because Claude Code fixes where its hooks, skills and commands go.
 
 A mod, a hooks module that `hooks/hooks.json` lists under `modules`, imports only its own files by relative path and `claude-code`, so it imports a package such as Effect from `vendor/<package>.js` beside it, as `import { Effect } from "./vendor/effect.js"`. msch's `mod-vendor` check bundles the names the mod imports out of the installed package, unminified and one file per module of the package, writes them into `vendor/` with a `<package>.d.ts` that re-exports the package's types, and fails until the result is committed. Claude Code reads at most 1 MiB in one file and 8 MiB in one mod, so the check fails above those as well.

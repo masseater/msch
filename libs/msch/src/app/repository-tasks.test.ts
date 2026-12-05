@@ -94,7 +94,7 @@ describe("usage", () => {
     );
     expect(tasks).toHaveProperty("usage", {
       command: "msch usage --endpoint https://usage.example --api-key-env USAGE_KEY",
-      dependsOn: ["check", "msch"],
+      dependsOn: ["check", "msch", "y8", "wism", "fu4"],
       cache: false,
     });
     expect(tasks).toHaveProperty("verify.dependsOn", expect.arrayContaining(["usage"]));

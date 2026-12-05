@@ -7,16 +7,13 @@ import {
 } from "#/features/check-agent-settings/index.ts";
 import { checkDocumentedCommands } from "#/features/check-documented-commands/index.ts";
 import { checkLegacyWeb } from "#/features/check-legacy-web/index.ts";
-import { checkMarkdown } from "#/features/check-markdown/index.ts";
 import { checkRestrictedRules, checkTypeExemptions } from "#/features/check-overrides/index.ts";
 import { checkShellScripts } from "#/features/check-scripts/index.ts";
-import { checkStructure } from "#/features/check-structure/index.ts";
 import { checkVitePlus } from "#/features/check-vite-plus/index.ts";
 import {
   checkCiDrift,
   checkOptionalInputs,
   checkReleasePlease,
-  checkWorkflowLint,
 } from "#/features/check-workflows/index.ts";
 
 /** @internal */
@@ -33,11 +30,8 @@ export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(roo
       checkReleasePlease(root),
       checkRestrictedRules(root),
       checkTypeExemptions(root),
-      checkMarkdown(root),
       checkLegacyWeb(root),
       checkDocumentedCommands(root),
-      checkStructure(root),
-      checkWorkflowLint(root),
     ],
     { concurrency: "unbounded" },
   );

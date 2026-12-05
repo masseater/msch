@@ -46,6 +46,7 @@ export interface WorkspaceFallowSettings {
     readonly file: string;
     readonly exports: readonly string[];
   }[];
+  readonly allowImports?: readonly string[];
 }
 
 export interface MschConfig {

@@ -116,7 +116,7 @@ const readsArticleStores = Effect.gen(function* readsArticleStores() {
 const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
   const settings = yield* settingsOf({
     "libs/own/package.json": `{ "name": "own" }`,
-    "libs/own/vite.config.ts": `export default { msch: { fallow: { dynamicallyLoaded: ["src/worker.ts"], ignoreDependencies: ["langium-cli"], ignoreExports: [{ file: "src/catalog/*/work.ts", exports: ["work"] }] } } };\n`,
+    "libs/own/vite.config.ts": `export default { msch: { fallow: { dynamicallyLoaded: ["src/worker.ts"], ignoreDependencies: ["langium-cli"], ignoreExports: [{ file: "src/catalog/*/work.ts", exports: ["work"] }], allowImports: ["libs", "apps/slides"] } } };\n`,
   });
 
   expect(settings.fallow).toStrictEqual([
@@ -124,6 +124,7 @@ const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
       dynamicallyLoaded: ["libs/own/src/worker.ts"],
       ignoreExports: [{ file: "libs/own/src/catalog/*/work.ts", exports: ["work"] }],
       workspaces: { settings: { "libs/own": { ignoreDependencies: ["langium-cli"] } } },
+      boundaries: { rules: [{ from: "libs/own", allow: ["libs", "apps/slides"] }] },
     },
   ]);
 });
