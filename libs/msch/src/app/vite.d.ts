@@ -37,7 +37,15 @@ export interface TextSettings {
   readonly use: readonly "zenn"[];
 }
 
+export interface WorkspaceFallowSettings {
+  readonly entry?: readonly string[];
+  readonly dynamicallyLoaded?: readonly string[];
+  readonly ignorePatterns?: readonly string[];
+  readonly ignoreDependencies?: readonly string[];
+}
+
 export interface MschConfig {
+  readonly fallow?: WorkspaceFallowSettings;
   readonly text?: TextSettings;
   readonly comments?: CommentSettings;
   readonly publish?: PublishSettings;

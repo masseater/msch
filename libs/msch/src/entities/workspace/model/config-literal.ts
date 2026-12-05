@@ -129,6 +129,13 @@ export const childrenOf = (node: unknown): readonly unknown[] => {
   return [];
 };
 
+export const keyValues =
+  (name: string) =>
+  (node: unknown): readonly unknown[] => [
+    ...Option.toArray(propertyValue(name)(node)),
+    ...pipe(childrenOf(node), Arr.flatMap(keyValues(name))),
+  ];
+
 export const nestedValues =
   (path: readonly [string, string]) =>
   (node: unknown): readonly unknown[] => {

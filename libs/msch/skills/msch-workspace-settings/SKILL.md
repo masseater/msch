@@ -34,13 +34,14 @@ export default defineConfig({
 });
 ```
 
-| Key                   | Holds                                                                                                                                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lint.overrides`      | Oxlint overrides that only add rules. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails `workspaceSettings`, so every `vp` command fails until it is removed |
-| `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use: ["instrumentation"]` adds the packages that record telemetry                                                       |
-| `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                               |
-| `publish.installSize` | The largest install size a published package may reach                                                                                                                                                    |
-| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                |
+| Key                   | Holds                                                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint.overrides`      | Oxlint overrides that only add rules. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails `workspaceSettings`, so every `vp` command fails until it is removed        |
+| `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use: ["instrumentation"]` adds the packages that record telemetry                                                              |
+| `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                                      |
+| `fallow`              | fallow settings that only this workspace needs: `entry`, `dynamicallyLoaded` and `ignorePatterns` relative to the workspace, and `ignoreDependencies`. `repositoryConfig` adds them to the root `fallow` section |
+| `publish.installSize` | The largest install size a published package may reach                                                                                                                                                           |
+| `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                       |
 
 ## Test and build tasks
 

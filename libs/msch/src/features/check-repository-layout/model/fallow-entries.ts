@@ -4,6 +4,7 @@ import { parse } from "vite-plus";
 import {
   childrenOf,
   keyName,
+  keyValues,
   KeySchema,
   stringsIn,
   workspaceDirectories,
@@ -16,6 +17,9 @@ const RULE: RuleName = "listed-entry";
 const ENTRY_KEYS = ["entry", "entryPoints", "supportEntry"];
 const FALLOW_CONFIG =
   /(?:^|\/)(?:\.fallowrc\.jsonc?|fallow-plugin-[^/]+\.jsonc?|\.fallow\/plugins\/[^/]+\.jsonc?)$/u;
+const VITE_CONFIG = /(?:^|\/)vite\.config\.[cm]?ts$/u;
+const FALLOW_SECTION = "fallow";
+const NO_OFFSET = 0;
 const WILDCARD = /[*?{[]/u;
 const SEPARATOR = "/";
 const WRAP_OFFSET = 1;
@@ -53,6 +57,19 @@ const namesOneFile =
     ) ||
     (Str.includes(SEPARATOR)(text) && !WILDCARD.test(text));
 
+interface Source {
+  readonly code: string;
+  readonly offset: number;
+  readonly sections: (program: unknown) => readonly unknown[];
+}
+
+const sourceOf = (file: string, text: string): Source => {
+  if (VITE_CONFIG.test(file)) {
+    return { code: text, offset: NO_OFFSET, sections: keyValues(FALLOW_SECTION) };
+  }
+  return { code: `(${text})`, offset: WRAP_OFFSET, sections: (program) => [program] };
+};
+
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
   root: string,
   file: string,
@@ -64,15 +81,15 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
   if (Option.isNone(text)) {
     return [];
   }
-  const parsed = yield* Effect.promise(() =>
-    parse(`${file}.ts`, `(${text.value})`, { lang: "ts" }),
-  );
+  const source = sourceOf(file, text.value);
+  const parsed = yield* Effect.promise(() => parse(`${file}.ts`, source.code, { lang: "ts" }));
   return pipe(
-    entryPatternsIn(parsed.program),
+    source.sections(parsed.program),
+    Arr.flatMap(entryPatternsIn),
     Arr.filter(namesOneFile(directories)),
     Arr.map(({ text: pattern, start }): Problem => ({
       file: path,
-      ...positionOf(text.value)(start),
+      ...positionOf(text.value)(start + WRAP_OFFSET - source.offset),
       rule: RULE,
       message: `${pattern} names files one by one. Let fallow find the file through what declares it: package.json bin and exports, a tool's config file, or the main of the Alchemy resource that deploys it.`,
     })),
@@ -89,7 +106,7 @@ export const checkFallowEntries = Effect.fn("checkFallowEntries")(function* chec
   const found = yield* Effect.forEach(
     pipe(
       listed,
-      Arr.filter((file) => FALLOW_CONFIG.test(file)),
+      Arr.filter((file) => FALLOW_CONFIG.test(file) || VITE_CONFIG.test(file)),
     ),
     (file) => problemsIn(root, file, directories),
     { concurrency: READ_CONCURRENCY },

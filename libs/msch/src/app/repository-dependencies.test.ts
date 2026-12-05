@@ -22,6 +22,7 @@ const WORKSPACE: WorkspaceSettings = {
   dependencies: {},
   indexSkill: Option.none(),
   articles: [],
+  fallow: [],
 };
 
 describe("dependencyRulesOf", () => {

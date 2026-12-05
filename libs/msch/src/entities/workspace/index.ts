@@ -2,6 +2,7 @@ export {
   KeySchema,
   childrenOf,
   keyName,
+  keyValues,
   literalOf,
   nestedValues,
   propertyValue,
@@ -57,3 +58,4 @@ export { SKILLS_END, SKILLS_START, namesSkill, pluginsIn } from "./model/plugins
 export type { Plugin, PluginSkill } from "./model/plugins.ts";
 export { indexSkillIn } from "./model/index-skill.ts";
 export { modDirectories } from "./model/mod-directories.ts";
+export { fallowOf } from "./model/workspace-fallow.ts";

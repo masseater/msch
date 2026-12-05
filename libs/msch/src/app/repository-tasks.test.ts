@@ -19,12 +19,13 @@ const WORKSPACE: WorkspaceSettings = {
   dependencies: {},
   indexSkill: Option.none(),
   articles: [],
+  fallow: [],
 };
 
 const USAGE = { endpoint: "https://usage.example", apiKeyEnv: "USAGE_KEY" };
 
 describe("compat", () => {
-  it("packs the workspaces only after msch and fallow, so the heaviest tasks never share memory", () => {
+  it("packs the workspaces only after msch, so the heaviest tasks never share memory", () => {
     const tasks = tasksOf({
       workspace: WORKSPACE,
       commands: {},
@@ -32,7 +33,7 @@ describe("compat", () => {
       cargo: Option.none(),
     });
 
-    expect(tasks).toHaveProperty("compat.dependsOn", ["msch", "fallow"]);
+    expect(tasks).toHaveProperty("compat.dependsOn", ["msch"]);
   });
 });
 
@@ -76,7 +77,7 @@ describe("usage", () => {
     });
 
     expect(tasks).not.toHaveProperty("usage");
-    expect(tasks).toHaveProperty("msch.command", "msch");
+    expect(tasks).toHaveProperty("msch.command", "FALLOW_TYPE_AWARE_BACKEND=tsrs msch");
   });
 
   it("meters the checks and sends the counters after them when usage is set", () => {
@@ -89,7 +90,7 @@ describe("usage", () => {
 
     expect(tasks).toHaveProperty(
       "msch.command",
-      'USAGE_METER_SPOOL="$PWD/node_modules/.cache/usage-meter" msch',
+      'USAGE_METER_SPOOL="$PWD/node_modules/.cache/usage-meter" FALLOW_TYPE_AWARE_BACKEND=tsrs msch',
     );
     expect(tasks).toHaveProperty("usage", {
       command: "msch usage --endpoint https://usage.example --api-key-env USAGE_KEY",

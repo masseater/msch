@@ -25,6 +25,7 @@ const WORKSPACE: WorkspaceSettings = {
   dependencies: {},
   indexSkill: Option.none(),
   articles: [],
+  fallow: [],
 };
 
 const config = repositoryConfig({
@@ -150,7 +151,6 @@ describe("repositoryConfig compat task", () => {
 const VERIFY_DEPENDENCIES = [
   "web#verify",
   "db-check-all",
-  "fallow",
   "check",
   "msch",
   "audit",

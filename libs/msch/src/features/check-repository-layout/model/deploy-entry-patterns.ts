@@ -5,6 +5,7 @@ import {
   childrenOf,
   deployEntries,
   keyName,
+  keyValues,
   KeySchema,
   stringsIn,
   workspaceDirectories,
@@ -37,13 +38,17 @@ interface Pattern {
 
 interface ConfigKind {
   readonly keys: readonly string[];
+  readonly sections: (program: unknown) => readonly unknown[];
   readonly offset: number;
   readonly sourceOf: (text: string) => string;
   readonly bases: (directory: string, workspaces: readonly string[]) => readonly string[];
 }
 
+const whole = (program: unknown): readonly unknown[] => [program];
+
 const FALLOW: ConfigKind = {
   keys: FALLOW_KEYS,
+  sections: whole,
   offset: WRAP_OFFSET,
   sourceOf: (text) => `(${text})`,
   bases: (directory, workspaces) => [directory, ...workspaces],
@@ -51,9 +56,18 @@ const FALLOW: ConfigKind = {
 
 const VITE: ConfigKind = {
   keys: VITE_KEYS,
+  sections: whole,
   offset: NO_OFFSET,
   sourceOf: (text) => text,
   bases: (directory) => [directory],
+};
+
+const FALLOW_IN_VITE: ConfigKind = {
+  keys: FALLOW_KEYS,
+  sections: keyValues("fallow"),
+  offset: NO_OFFSET,
+  sourceOf: (text) => text,
+  bases: (directory, workspaces) => [directory, ...workspaces],
 };
 
 const isPatternProperty =
@@ -146,7 +160,8 @@ const patternsOf = Effect.fn("patternsOf")(function* patternsOf(
     parse(`${file}.ts`, kind.sourceOf(text), { lang: "ts" }),
   );
   return pipe(
-    patternsIn(kind.keys)(parsed.program),
+    kind.sections(parsed.program),
+    Arr.flatMap(patternsIn(kind.keys)),
     Arr.filter(({ text: pattern }) => !Str.startsWith(NEGATED)(pattern)),
   );
 });
@@ -200,7 +215,10 @@ export const checkDeployEntryPatterns = Effect.fn("checkDeployEntryPatterns")(
           return [{ file, kind: FALLOW }];
         }
         if (VITE_CONFIG.test(file)) {
-          return [{ file, kind: VITE }];
+          return [
+            { file, kind: VITE },
+            { file, kind: FALLOW_IN_VITE },
+          ];
         }
         return [];
       }),

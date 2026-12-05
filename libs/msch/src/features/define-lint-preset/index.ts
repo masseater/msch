@@ -21,3 +21,5 @@ export { zennMarkdown } from "./config/zenn-markdown.config.ts";
 export { default as decisionPlugin } from "./config/decision-rules.ts";
 export { MARKDOWN_IGNORES, MARKDOWN_RULES, markdownOf } from "./config/markdown.config.ts";
 export type { MarkdownOptions } from "./config/markdown.config.ts";
+export { fallowOf } from "./config/fallow.config.ts";
+export type { FallowConfig } from "./config/fallow.config.ts";

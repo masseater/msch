@@ -18,6 +18,7 @@ const WORKSPACE = {
   dependencies: {},
   indexSkill: Option.none(),
   articles: [],
+  fallow: [],
 };
 
 const QUOTED = 1;

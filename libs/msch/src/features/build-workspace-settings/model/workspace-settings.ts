@@ -4,6 +4,7 @@ import type { OxlintOverride } from "vite-plus/lint";
 import { readManifest } from "#/entities/package/index.ts";
 import {
   deployEntries,
+  fallowOf,
   indexSkillIn,
   literalSettings,
   modDirectories,
@@ -71,6 +72,7 @@ export interface WorkspaceSettings {
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
   readonly articles: readonly string[];
+  readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
 export interface SettingsOptions {
@@ -87,6 +89,7 @@ interface Workspace {
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
   readonly articles: readonly string[];
+  readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
 const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
@@ -174,6 +177,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
     directory,
     overrides: [],
     articles: [],
+    fallow: [],
     devDependencies: {},
     dependencies: {},
     ownTests: false,
@@ -196,7 +200,8 @@ const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
   const program = yield* programOf(file, text.value);
   const settings = yield* settingsOf({ file, directory, program });
   const publicEntries = yield* publicEntryFiles(options.root, directory, Option.some(program));
-  return { ...settings, publicEntries };
+  const fallow = yield* fallowOf({ file, directory, program });
+  return { ...settings, publicEntries, fallow };
 });
 
 const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): WorkspaceTasks => ({
@@ -273,6 +278,10 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       articles: pipe(
         found,
         Arr.flatMap(({ articles }) => articles),
+      ),
+      fallow: pipe(
+        found,
+        Arr.flatMap(({ fallow }) => fallow),
       ),
     };
   },

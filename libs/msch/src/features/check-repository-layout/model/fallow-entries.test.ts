@@ -48,7 +48,20 @@ const acceptsConventions = Effect.gen(function* acceptsConventions() {
   expect(found).toStrictEqual([]);
 });
 
+const reportsListedFilesInViteConfig = Effect.gen(function* reportsListedFilesInViteConfig() {
+  const found = yield* locationsIn({
+    "vite.config.ts": `export default {\n  pack: { entry: ["src/index.ts"] },\n  fallow: { entry: ["apps/web/src/main.ts"] },\n};\n`,
+  });
+
+  expect(found).toStrictEqual(["listed-entry vite.config.ts:3:21"]);
+});
+
 layer(fixtureLayer)("fallow entries", (it) => {
+  it.effect(
+    "reports an entry pattern that names files one by one in the fallow section of vite.config.ts",
+    () => reportsListedFilesInViteConfig,
+  );
+
   it.effect("reports an entry pattern that names files one by one", () => reportsListedFiles);
 
   it.effect("accepts patterns that every workspace uses the same way", () => acceptsConventions);

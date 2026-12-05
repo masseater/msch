@@ -51,18 +51,7 @@ const UNTRACKED_ENV = [
   "NODE_EXTRA_CA_CERTS",
 ];
 
-const FALLOW_ARGS = [
-  "--skip dupes --fail-on-issues --quiet --format compact",
-  "dead-code --no-production --fail-on-issues --quiet --format compact",
-  "dead-code --no-production --quiet --format json | jq -n 'input | {prop_drilling_chains, thin_wrappers, duplicate_prop_shapes} | with_entries(select(.value | length > 0)) | if length > 0 then halt_error else empty end'",
-  "dupes --fail-on-issues --quiet --format compact",
-  "security --fail-on-issues --quiet",
-];
-
-const FALLOW = pipe(
-  FALLOW_ARGS,
-  Arr.map((args) => `FALLOW_TYPE_AWARE_BACKEND=tsrs fallow ${args}`),
-);
+const MSCH = "FALLOW_TYPE_AWARE_BACKEND=tsrs msch";
 
 const CHECK_BATCH_SOURCES = 1000;
 
@@ -110,9 +99,8 @@ const cargoTasks = (cargo: Option.Option<CargoInputs>): Tasks =>
   });
 
 export const MSCH_VERIFY_COMMANDS = {
-  fallow: FALLOW,
   check: CHECK,
-  msch: "msch",
+  msch: MSCH,
   audit: AUDIT,
   published: "msch published",
   compat: COMPAT,
@@ -166,13 +154,6 @@ export const tasksOf = ({
   const run = commandOf(usage);
   const checks: Tasks = {
     ...commands,
-    fallow: {
-      command: FALLOW,
-      cache: {
-        input: [...inputs, "!.fallow/**", "!**/dist/**", "!**/.fallow-verified"],
-        output: [],
-      },
-    },
     check: {
       command: run(CHECK),
       cache: { input: inputs, untrackedEnv: UNTRACKED_ENV },
@@ -185,7 +166,7 @@ export const tasksOf = ({
     audit: { command: AUDIT, cache: false },
     skills: { command: SKILLS, cache: { input: inputs, output: [] } },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
-    compat: { command: COMPAT, dependsOn: ["msch", "fallow"], cache: false },
+    compat: { command: COMPAT, dependsOn: ["msch"], cache: false },
     ...cargoTasks(cargo),
     ...usageTasks(usage),
   };

@@ -5,10 +5,11 @@ import type {
   AddedRulesValue,
   WorkspaceSettings,
 } from "#/features/build-workspace-settings/index.ts";
-import type { MarkdownOptions } from "#/features/define-lint-preset/index.ts";
+import type { MarkdownOptions, FallowConfig } from "#/features/define-lint-preset/index.ts";
 import {
   decisionTestRules,
   exempt,
+  fallowOf,
   lint as preset,
   markdownOf,
   structureOf,
@@ -49,6 +50,7 @@ export interface RepositoryOptions {
   readonly usage?: UsageOptions;
   readonly cargo?: { readonly inputs: CargoInputs };
   readonly gitHooks?: GitHooksSection;
+  readonly fallow?: FallowConfig;
 }
 
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
@@ -136,7 +138,9 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     usage,
     cargo,
     gitHooks,
+    fallow,
   } = options;
+  const ownFallow = Option.toArray(Option.fromUndefinedOr(fallow));
   const cargoInputs = Option.map(Option.fromUndefinedOr(cargo), ({ inputs }) => inputs);
   return recordBuilt({
     commitlint: commitlintOf(commit),
@@ -149,6 +153,7 @@ export const repositoryConfig = (options: RepositoryOptions): UserConfig => {
     textlint: textlintOf({ ...textlint, articles: workspace.articles }),
     y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
+    fallow: fallowOf([...workspace.fallow, ...ownFallow]),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: STAGED,
     gitHooks: gitHooksOf(gitHooks),

@@ -66,6 +66,7 @@ const LITERAL_SETTINGS = {
   },
   indexSkill: Option.none(),
   articles: [],
+  fallow: [],
 };
 
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
@@ -109,6 +110,20 @@ const readsArticleStores = Effect.gen(function* readsArticleStores() {
   expect(settings.articles).toStrictEqual([
     "apps/zenn/articles/**/*.md",
     "apps/zenn/books/**/*.md",
+  ]);
+});
+
+const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
+  const settings = yield* settingsOf({
+    "libs/own/package.json": `{ "name": "own" }`,
+    "libs/own/vite.config.ts": `export default { msch: { fallow: { dynamicallyLoaded: ["src/worker.ts"], ignoreDependencies: ["langium-cli"] } } };\n`,
+  });
+
+  expect(settings.fallow).toStrictEqual([
+    {
+      dynamicallyLoaded: ["libs/own/src/worker.ts"],
+      workspaces: { settings: { "libs/own": { ignoreDependencies: ["langium-cli"] } } },
+    },
   ]);
 });
 
@@ -229,6 +244,11 @@ layer(fixtureLayer)("workspace settings", (it) => {
   it.effect(
     "reads the article stores that a workspace declares with msch.text.use",
     () => readsArticleStores,
+  );
+
+  it.effect(
+    "reads the fallow settings of a workspace from msch.fallow and roots its paths",
+    () => readsFallowSettings,
   );
 
   it.effect(
