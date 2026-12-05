@@ -12,6 +12,14 @@
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
+      "description": "msch の commitlint は件名に日本語の文字を 1 文字以上求める（subject-script）。Renovate の既定の件名（update all dependencies など）は英語だけなので、PR の up-to-date が落ちてマージキューに入らなかった。件名を「<対象>（<版>）を上げる」の形にする。グループと digest の更新では Renovate が commitMessageExtra を消すので、日本語は消されない commitMessageSuffix に置く。",
+      "matchPackageNames": ["*"],
+      "commitMessageAction": "",
+      "commitMessageTopic": "{{{depName}}}",
+      "commitMessageExtra": "（{{{newVersion}}}）",
+      "commitMessageSuffix": "を上げる"
+    },
+    {
       "description": "依存の更新は 1 日 1 回、朝 4 時台にまとめて 1 つの PR で出す。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
       "matchPackageNames": ["*"],
       "groupName": "all dependencies",
