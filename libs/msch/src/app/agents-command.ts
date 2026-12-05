@@ -6,12 +6,10 @@ import { checkWithAgents } from "#/features/check-with-agents/index.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { jsonFlag } from "./json-flag.ts";
 import { failWhenAny, reportProblems } from "./output.ts";
 
 const agents = Effect.fn("agents")(function* investigating(input: {
   readonly stateDirectory: string;
-  readonly json: boolean;
 }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
@@ -20,7 +18,7 @@ const agents = Effect.fn("agents")(function* investigating(input: {
     stateDirectory: input.stateDirectory,
   });
   const problems = sortProblems(found);
-  yield* reportProblems(root, { problems, json: input.json });
+  yield* reportProblems(root, { problems, json: false });
   return yield* failWhenAny(problems.length);
 });
 
@@ -33,7 +31,6 @@ export const agentsCommand = Command.make(
         "The directory that keeps each finished step, so a rerun resumes from it",
       ),
     ),
-    json: jsonFlag,
   },
   agents,
 ).pipe(

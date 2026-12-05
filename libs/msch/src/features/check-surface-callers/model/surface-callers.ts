@@ -197,7 +197,9 @@ const commandProblems =
     }
     const sources = pipe(
       corpus,
-      Arr.filter(({ file }) => Str.startsWith(prefix)(file) && SOURCE.test(file)),
+      Arr.filter(
+        (text) => Str.startsWith(prefix)(text.file) && SOURCE.test(text.file) && !isTest(text),
+      ),
     );
     const uncalled = uncalledIn(root, join, corpus);
     const commands = uncalled(sources, {

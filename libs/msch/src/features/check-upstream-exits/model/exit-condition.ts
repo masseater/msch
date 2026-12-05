@@ -1,4 +1,4 @@
-import { groupOf } from "@masseater.dev/lint-host/collections";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 

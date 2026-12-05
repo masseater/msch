@@ -1,4 +1,4 @@
-import { groupOf } from "@masseater.dev/lint-host/collections";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/shared/lib/text-position.ts";

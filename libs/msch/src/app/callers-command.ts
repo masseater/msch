@@ -7,7 +7,6 @@ import { consumersOf, listRepositories, remoteOf } from "#/features/publish-work
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { jsonFlag } from "./json-flag.ts";
 import { failWhenAny, reportProblems } from "./output.ts";
 
 const SUCCESS = 0;
@@ -66,18 +65,18 @@ const otherTexts = Effect.fn("otherTexts")(function* otherTexts() {
   return Arr.flatten(texts);
 });
 
-const callers = Effect.fn("callers")(function* callers(input: { readonly json: boolean }) {
+const callers = Effect.fn("callers")(function* callers() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const texts = yield* otherTexts();
   const found = yield* surfaceProblems(root, { reach: "published", callers: texts });
   const problems = sortProblems(found);
-  yield* reportProblems(root, { problems, json: input.json });
+  yield* reportProblems(root, { problems, json: false });
   return yield* failWhenAny(problems.length);
 });
 
 /** @internal */
-export const callersCommand = Command.make("callers", { json: jsonFlag }, callers).pipe(
+export const callersCommand = Command.make("callers", {}, callers).pipe(
   Command.withDescription(
     "Reports what a published package exports or declares as a command or flag that no repository of the owner uses",
   ),

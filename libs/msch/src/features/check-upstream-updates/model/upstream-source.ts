@@ -1,4 +1,4 @@
-import { groupOf } from "@masseater.dev/lint-host/collections";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Match, Option, pipe } from "effect";
 
 import type { Registry } from "#/shared/lib/registry-releases.ts";

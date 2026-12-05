@@ -87,6 +87,15 @@ const reportsCommandsAndFlagsNobodyUses = Effect.gen(function* reportsCommandsAn
   ]);
 });
 
+const ignoresCommandsDeclaredInTests = Effect.gen(function* ignoresCommandsDeclaredInTests() {
+  const found = yield* foundIn({
+    "tools/tool/package.json": TOOL,
+    "tools/tool/src/app/cli.test.ts": COMMANDS,
+  });
+
+  expect(found).toStrictEqual([]);
+});
+
 const acceptsCommandsRunByTasksWorkflowsAndSkills = Effect.gen(
   function* acceptsCommandsRunByTasksWorkflowsAndSkills() {
     const found = yield* foundIn({
@@ -279,5 +288,12 @@ layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
   it.effect(
     "skips declarations in a package that has no command of its own",
     () => skipsPackagesWithoutACommand,
+  );
+});
+
+layer(fixtureLayer)("checkSurfaceCallers on test files", (it) => {
+  it.effect(
+    "ignores commands and flags that a test declares",
+    () => ignoresCommandsDeclaredInTests,
   );
 });

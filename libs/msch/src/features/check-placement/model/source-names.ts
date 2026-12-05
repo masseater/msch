@@ -1,3 +1,4 @@
+import { workspace as workspaceKind } from "@r_masseater/wism/presets";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
@@ -48,7 +49,11 @@ const misnamedSlice = ({ workspace, inner }: Owned): Option.Option<string> =>
     Option.map((slice) => `${workspace}${SEPARATOR}${FEATURES}${slice}`),
   );
 
-const SLICE_LAYERS: readonly string[] = ["features", "entities", "widgets", "pages"];
+const SLICE_LAYERS: readonly string[] = pipe(
+  Option.fromUndefinedOr(workspaceKind().layers),
+  Option.flatMap(({ sliced }) => Option.fromUndefinedOr(sliced)),
+  Option.getOrElse((): readonly string[] => []),
+);
 const SLICE_DEPTH = 3;
 const GROUPED_SLICE_DEPTH = 4;
 const SLICE_DEPTHS: readonly number[] = [SLICE_DEPTH, GROUPED_SLICE_DEPTH];

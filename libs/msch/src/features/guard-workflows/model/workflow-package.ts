@@ -1,7 +1,7 @@
-import { groupOf } from "@masseater.dev/lint-host/collections";
 import { defineRule } from "@r_masseater/fu4";
 import type { Report, YamlNode } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4/rules";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { namedWorkspaces, patternOf } from "#/entities/workspace/index.ts";

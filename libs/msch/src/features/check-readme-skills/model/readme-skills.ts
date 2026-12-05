@@ -1,4 +1,4 @@
-import { groupOf } from "@masseater.dev/lint-host/collections";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/entities/workspace/index.ts";

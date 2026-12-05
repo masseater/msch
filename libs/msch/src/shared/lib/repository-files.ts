@@ -4,8 +4,8 @@ import {
   NodePath,
   NodeStdio,
 } from "@effect/platform-node-shared";
-import { groupOf } from "@masseater.dev/lint-host/collections";
 import { CACHE_DIRECTORY_NAME } from "@r_masseater/masseater-utils/plugin-kit";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import {
   Array as Arr,
   Context,

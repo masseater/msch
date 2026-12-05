@@ -1,13 +1,12 @@
+import { rustCrate } from "@r_masseater/wism/presets";
 import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
-export const LAYERS: readonly string[] = [
-  "app",
-  "pages",
-  "widgets",
-  "features",
-  "entities",
-  "shared",
-];
+const CRATE_LAYERS = Option.fromUndefinedOr(rustCrate().layers);
+
+export const LAYERS: readonly string[] = pipe(
+  CRATE_LAYERS,
+  Option.match({ onNone: () => [], onSome: ({ order }) => order }),
+);
 export const SEPARATOR = "/";
 export const SOURCE_DIRECTORY = "src";
 export const RUST_FILE = /\.rs$/u;
@@ -20,7 +19,13 @@ const MODULE_INDEX = "mod";
 const CRATE_ROOTS: readonly string[] = ["src/lib.rs", "src/main.rs"];
 const OUTSIDE_ALLOWED = /^(?:build\.rs|benches\/.+)$/u;
 const SEPARATE_TEST = /^tests\/.+$/u;
-const SLICED_LAYERS: readonly string[] = ["pages", "widgets", "features", "entities", "shared"];
+const SLICED_LAYERS: readonly string[] = pipe(
+  CRATE_LAYERS,
+  Option.match({
+    onNone: () => [],
+    onSome: ({ sliced = [], segmented = [] }) => [...sliced, ...segmented],
+  }),
+);
 const LAYER_DEPTH = 1;
 const SOURCE_PREFIX = `${SOURCE_DIRECTORY}${SEPARATOR}`;
 const ROOT_CRATE = "";

@@ -1,34 +1,22 @@
-import { Schema } from "effect";
 import { Command } from "effect/cli";
 
 import { unresolvedReferences } from "#/features/check-references/index.ts";
+import type { UnresolvedReference } from "#/features/check-references/index.ts";
 
-import { jsonFlag } from "./json-flag.ts";
 import { lookupReport } from "./lookup-report.ts";
 
-const Row = Schema.Struct({
-  file: Schema.String,
-  line: Schema.Finite,
-  reference: Schema.String,
-  outcome: Schema.Literals(["broken", "unchecked"]),
-  reason: Schema.String,
-});
-
-type RowType = typeof Row.Type;
-
-const VERDICTS: Readonly<Record<RowType["outcome"], string>> = {
+const VERDICTS: Readonly<Record<UnresolvedReference["outcome"], string>> = {
   broken: "is stale:",
   unchecked: "could not be checked:",
 };
 
-const describeRow = (row: RowType): string =>
+const describeRow = (row: UnresolvedReference): string =>
   `${row.file}:${String(row.line)} ${row.reference} ${VERDICTS[row.outcome]} ${row.reason}`;
 
 /** @internal */
-export const refsCommand = Command.make("refs", { json: jsonFlag }, ({ json }) =>
+export const refsCommand = Command.make("refs", {}, () =>
   lookupReport({
-    row: Row,
     rows: unresolvedReferences,
     describe: describeRow,
-  })(json),
+  }),
 ).pipe(Command.withDescription("Reports github: and npm: reference links whose target is gone"));

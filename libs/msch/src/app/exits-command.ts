@@ -1,23 +1,20 @@
-import { Array as Arr, Effect, Schema, pipe } from "effect";
+import { Array as Arr, Effect, pipe } from "effect";
 import { Command } from "effect/cli";
 
 import { upstreamExitsMet } from "#/features/check-upstream-exits/index.ts";
-import type { FileExit } from "#/features/check-upstream-exits/index.ts";
+import type { FileExit, MetExit } from "#/features/check-upstream-exits/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { jsonFlag } from "./json-flag.ts";
 import { lookupReport } from "./lookup-report.ts";
 
-const MetRow = Schema.Struct({
-  file: Schema.String,
-  line: Schema.Finite,
-  section: Schema.String,
-  key: Schema.String,
-  condition: Schema.String,
-  outcome: Schema.Literals(["met", "unchecked"]),
-});
-
-type MetRowType = typeof MetRow.Type;
+interface MetRowType {
+  readonly file: string;
+  readonly line: number;
+  readonly section: string;
+  readonly key: string;
+  readonly condition: string;
+  readonly outcome: MetExit["outcome"];
+}
 
 const VERDICTS: Readonly<Record<MetRowType["outcome"], string>> = {
   met: "is met. Remove the deviation and run verify.",
@@ -44,10 +41,9 @@ const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
 });
 
 /** @internal */
-export const exitsCommand = Command.make("exits", { json: jsonFlag }, ({ json }) =>
+export const exitsCommand = Command.make("exits", {}, () =>
   lookupReport({
-    row: MetRow,
     rows: rowsIn,
     describe: describeRow,
-  })(json),
+  }),
 ).pipe(Command.withDescription("Reports upstream deviations whose exit condition is met"));

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Order, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Order, pipe } from "effect";
 import type { Stdio } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -18,47 +18,34 @@ export interface Place {
 
 /** @internal */
 export interface LookupReport<Row extends Place, Failure, Requirements> {
-  readonly row: Schema.Codec<Row>;
   readonly rows: (root: string) => Effect.Effect<readonly Row[], Failure, Requirements>;
   readonly describe: (row: Row) => string;
 }
 
 const textOf =
-  <Row extends Place>(row: Schema.Codec<Row>, describe: (row: Row) => string) =>
-  (json: boolean, rows: readonly Row[]): Effect.Effect<string, Schema.SchemaError> => {
-    if (json) {
-      return Schema.encodeEffect(row.pipe(Schema.Array, Schema.fromJsonString))(rows);
-    }
-    return Effect.succeed(
-      pipe(
-        rows,
-        Arr.map((found) => `${describe(found)}${LINE_BREAK}`),
-        Arr.join(""),
-      ),
+  <Row extends Place>(describe: (row: Row) => string) =>
+  (rows: readonly Row[]): string =>
+    pipe(
+      rows,
+      Arr.map((found) => `${describe(found)}${LINE_BREAK}`),
+      Arr.join(""),
     );
-  };
 
 /** @internal */
-export const lookupReport =
-  <Row extends Place, Failure, Requirements>({
-    row,
-    rows,
-    describe,
-  }: LookupReport<Row, Failure, Requirements>) =>
-  (
-    json: boolean,
-  ): Effect.Effect<
-    number,
-    Failure | Schema.SchemaError | ProblemsFound,
-    Requirements | RepositoryFiles | Stdio.Stdio
-  > =>
-    Effect.gen(function* report() {
-      const files = yield* RepositoryFiles;
-      const found = yield* rows(files.resolve("."));
-      const text = yield* textOf(row, describe)(json, Arr.sort(found, byPlace));
-      yield* writeStdout(text);
-      if (found.length > NONE_FOUND) {
-        return yield* ProblemsFound.make({ count: found.length });
-      }
-      return NONE_FOUND;
-    });
+export const lookupReport = <Row extends Place, Failure, Requirements>({
+  rows,
+  describe,
+}: LookupReport<Row, Failure, Requirements>): Effect.Effect<
+  number,
+  Failure | ProblemsFound,
+  Requirements | RepositoryFiles | Stdio.Stdio
+> =>
+  Effect.gen(function* report() {
+    const files = yield* RepositoryFiles;
+    const found = yield* rows(files.resolve("."));
+    yield* writeStdout(textOf(describe)(Arr.sort(found, byPlace)));
+    if (found.length > NONE_FOUND) {
+      return yield* ProblemsFound.make({ count: found.length });
+    }
+    return NONE_FOUND;
+  });

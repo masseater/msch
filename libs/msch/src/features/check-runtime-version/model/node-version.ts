@@ -1,7 +1,7 @@
-import { groupOf } from "@masseater.dev/lint-host/collections";
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
