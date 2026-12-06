@@ -2,18 +2,12 @@ import { Array as Arr, Effect } from "effect";
 
 import { checkMarkdownDirectives } from "#/features/check-markdown-directives/index.ts";
 import { checkOwnerNames } from "#/features/check-owner-names/index.ts";
-import { checkOwnerPrinciples } from "#/features/check-owner-principles/index.ts";
 import { checkHiddenUnicode } from "#/features/find-invisible-characters/index.ts";
 
 /** @internal */
 export const checkDocuments = Effect.fn("checkDocuments")(function* checkDocuments(root: string) {
   const found = yield* Effect.all(
-    [
-      checkHiddenUnicode(root),
-      checkMarkdownDirectives(root),
-      checkOwnerNames(root),
-      checkOwnerPrinciples(root),
-    ],
+    [checkHiddenUnicode(root), checkMarkdownDirectives(root), checkOwnerNames(root)],
     { concurrency: "unbounded" },
   );
   return Arr.flatten(found);

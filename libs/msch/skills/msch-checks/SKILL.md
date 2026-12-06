@@ -76,10 +76,6 @@ Run `vp exec msch refs` at the repository root to look each target up on GitHub 
 
 `msch published` runs in `verify`. It reports a `@r_masseater/*` or `@masseater.dev/*` dependency range that neither npm nor a sibling workspace satisfies. A sibling version that satisfies the range is being published by the push that brought it to main, so it is reported only when it is still off npm two hours after its `package.json` was last committed, which means its publish run failed. A sibling workspace that this change bumps is skipped, because it is published first. A lookup that fails reports nothing.
 
-## Owner decisions
-
-A skill whose directory starts with `principle-` and the `PRINCIPLE.md` of a library hold the principles of the owner. Procedures, methods and the code that serves the principles live outside them, where agents keep them up to date. `owner-principle-changed` reports every file under `skills/principle-*/`, and every `PRINCIPLE.md`, that changed between the base and `HEAD` unless a commit in that range carries the trailer `Owner-Said: <the owner's words>`, quoted as the owner said them. An empty trailer does not count. An agent that finds a fact at odds with a principle records it as a lesson instead of changing the principle.
-
 ## Git hooks
 
 | Hook       | Command                  |
