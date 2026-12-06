@@ -8,7 +8,7 @@ import {
 import { checkDocumentedCommands } from "#/features/check-documented-commands/index.ts";
 import { checkLegacyWeb } from "#/features/check-legacy-web/index.ts";
 import { checkRestrictedRules, checkTypeExemptions } from "#/features/check-overrides/index.ts";
-import { checkShellScripts } from "#/features/check-scripts/index.ts";
+import { checkSessionStartPaths, checkShellScripts } from "#/features/check-scripts/index.ts";
 import { checkVitePlus } from "#/features/check-vite-plus/index.ts";
 import {
   checkCiDrift,
@@ -25,6 +25,7 @@ export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(roo
       checkKnownPlugins(root),
       checkProjectExtensions(root),
       checkShellScripts(root),
+      checkSessionStartPaths(root),
       checkCiDrift(root),
       checkOptionalInputs(root),
       checkReleasePlease(root),

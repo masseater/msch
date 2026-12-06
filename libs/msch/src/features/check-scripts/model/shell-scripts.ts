@@ -114,15 +114,14 @@ const pluginSessionStarts = Effect.fn("pluginSessionStarts")(function* pluginSes
   return Arr.flatten(commands);
 });
 
-/** @internal */
-export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkShellScripts(
+const hookCommands = Effect.fn("hookCommands")(function* hookCommands(
   root: string,
+  names: readonly string[],
 ) {
   const files = yield* RepositoryFiles;
-  const names = yield* files.ownedFiles(root);
   const settings = yield* files.readFile(files.join(root, SETTINGS_FILE));
   const pluginHooks = yield* pluginSessionStarts(root, names);
-  const commands = [
+  return [
     ...pipe(
       settings,
       Option.map(sessionStartCommands),
@@ -130,8 +129,31 @@ export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkS
     ),
     ...pluginHooks,
   ];
-  const isSessionStartHook = (name: string): boolean =>
+});
+
+const runsIn =
+  (commands: readonly string[]) =>
+  (name: string): boolean =>
     pipe(commands, Arr.some(Str.includes(name)));
+
+/** @internal */
+export const sessionStartScripts = Effect.fn("sessionStartScripts")(function* sessionStartScripts(
+  root: string,
+) {
+  const files = yield* RepositoryFiles;
+  const names = yield* files.ownedFiles(root);
+  const commands = yield* hookCommands(root, names);
+  return pipe(names, Arr.filter(runsIn(commands)));
+});
+
+/** @internal */
+export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkShellScripts(
+  root: string,
+) {
+  const files = yield* RepositoryFiles;
+  const names = yield* files.ownedFiles(root);
+  const commands = yield* hookCommands(root, names);
+  const isSessionStartHook = runsIn(commands);
   const isShell = (name: string): Effect.Effect<boolean> => {
     const file = files.join(root, name);
     if (SHELL_FILE.test(name)) {
