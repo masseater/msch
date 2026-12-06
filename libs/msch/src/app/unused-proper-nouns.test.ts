@@ -20,7 +20,6 @@ const WORKSPACE = {
   devDependencies: {},
   dependencies: {},
   indexSkill: Option.none(),
-  articles: [],
   fallow: [],
 };
 

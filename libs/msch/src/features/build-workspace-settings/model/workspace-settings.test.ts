@@ -65,7 +65,6 @@ const LITERAL_SETTINGS = {
     },
   },
   indexSkill: Option.none(),
-  articles: [],
   fallow: [],
 };
 
@@ -97,20 +96,6 @@ const readsTasks = Effect.gen(function* readsTasks() {
     test: ["rust#cargo-test"],
     native: [],
   });
-});
-
-const readsArticleStores = Effect.gen(function* readsArticleStores() {
-  const settings = yield* settingsOf({
-    "apps/zenn/package.json": `{ "name": "zenn" }`,
-    "apps/zenn/vite.config.ts": `export default { msch: { text: { use: ["zenn"] } } };\n`,
-    "apps/web/package.json": `{ "name": "web" }`,
-    "apps/web/vite.config.ts": `export default {};\n`,
-  });
-
-  expect(settings.articles).toStrictEqual([
-    "apps/zenn/articles/**/*.md",
-    "apps/zenn/books/**/*.md",
-  ]);
 });
 
 const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
@@ -241,11 +226,6 @@ layer(fixtureLayer)("workspace settings", (it) => {
   it.effect(
     "shares test workers between the files of a workspace unless its config sets test.isolate to true, and leaves out a workspace whose verify runs its own test task",
     () => sharesTestWorkers,
-  );
-
-  it.effect(
-    "reads the article stores that a workspace declares with msch.text.use",
-    () => readsArticleStores,
   );
 
   it.effect(

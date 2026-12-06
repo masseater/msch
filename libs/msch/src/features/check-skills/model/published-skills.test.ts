@@ -26,7 +26,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
 ) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
-    "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
+    "pnpm-workspace.yaml": "packages:\n  - libs/*\npermissions:\n  kit:\n    skills: true\n",
     "package.json": '{ "name": "repo", "private": true }',
     ...files,
   });
@@ -72,6 +72,18 @@ const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
   expect(findings).toStrictEqual([]);
 });
 
+const flagsUnapprovedSkills = Effect.gen(function* flagsUnapprovedSkills() {
+  const findings = yield* findingsFor({
+    "libs/tool/package.json":
+      '{ "name": "tool", "keywords": ["tanstack-intent"], "files": ["dist", "skills"] }',
+    "libs/tool/skills/run-checks/SKILL.md": SKILL,
+  });
+
+  expect(findings).toStrictEqual([
+    expect.stringContaining("is not in the permissions of pnpm-workspace.yaml"),
+  ]);
+});
+
 const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "keywords": ["tanstack-intent"] }',
@@ -94,6 +106,11 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))(
     it.effect("flags skills that the package does not publish", () => flagsUnshippedSkills);
 
     it.effect("passes skills that the package publishes", () => passesShippedSkills);
+
+    it.effect(
+      "flags skills that pnpm-workspace.yaml does not approve",
+      () => flagsUnapprovedSkills,
+    );
 
     it.effect("flags skills that intent validate rejects", () => flagsInvalidSkills);
   },

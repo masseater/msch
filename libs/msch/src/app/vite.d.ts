@@ -33,10 +33,6 @@ export interface CommentSettings {
   readonly allow: readonly string[];
 }
 
-export interface TextSettings {
-  readonly use: readonly "zenn"[];
-}
-
 export interface WorkspaceFallowSettings {
   readonly entry?: readonly string[];
   readonly dynamicallyLoaded?: readonly string[];
@@ -51,13 +47,11 @@ export interface WorkspaceFallowSettings {
 
 export interface MschConfig {
   readonly fallow?: WorkspaceFallowSettings;
-  readonly text?: TextSettings;
   readonly comments?: CommentSettings;
   readonly publish?: PublishSettings;
   readonly lint?: WorkspaceLintSettings;
   readonly devDependencies?: Readonly<Record<string, DependencyAllowance>>;
   readonly dependencies?: Readonly<Record<string, DependencyAllowance>>;
-  readonly workspaceAgentsMd?: true;
 }
 
 declare module "vite" {

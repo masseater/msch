@@ -1,8 +1,9 @@
 import { otlp } from "@r_masseater/masseater-utils/vitest-otlp";
 import { library } from "@r_masseater/msch/library";
 import { LOCKED } from "@r_masseater/msch/locked-inputs";
-import { ignoredDirectories } from "@r_masseater/msch/workspace-settings";
 import { defineConfig } from "vite-plus";
+
+import { ignoredDirectories } from "./src/shared/lib/ignored-directories.ts";
 
 const inputs = [...LOCKED.input, ...(await ignoredDirectories(`${import.meta.dirname}/../..`))];
 

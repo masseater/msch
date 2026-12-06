@@ -156,7 +156,7 @@ export const configOf = (options: DerivedOptions): UserConfig => {
       members: workspace.members,
       ignorePatterns: exempt,
     }),
-    textlint: textlintOf({ ...textlint, articles: workspace.articles }),
+    textlint: textlintOf(textlint),
     y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
     fallow: fallowOf([...workspace.fallow, ...ownFallow]),

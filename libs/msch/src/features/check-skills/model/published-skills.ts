@@ -2,10 +2,19 @@ import { fileURLToPath } from "node:url";
 
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { findSkillFiles } from "@tanstack/intent";
-import { Array as Arr, Effect, Option, Stream, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Record as Rec,
+  Schema,
+  Stream,
+  String as Str,
+  pipe,
+} from "effect";
 import { ChildProcess } from "effect/process";
 
-import { publishedProjects } from "#/entities/workspace/index.ts";
+import { publishedProjects, workspaceManifest } from "#/entities/workspace/index.ts";
 import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
@@ -35,9 +44,24 @@ const isShipped =
   (skill: string): boolean =>
     Arr.contains(listed, SKILLS) || Arr.contains(listed, skill);
 
+const Permissions = Schema.Struct({
+  permissions: Schema.Record(Schema.String, Schema.Unknown),
+});
+
+const approvedIn = Effect.fn("approvedIn")(function* approvedIn(root: string) {
+  const manifest = yield* workspaceManifest(root);
+  return pipe(
+    manifest,
+    Option.flatMap(Schema.decodeUnknownOption(Permissions)),
+    Option.map(({ permissions }) => new Set(Rec.keys(permissions))),
+    Option.getOrElse((): ReadonlySet<string> => new Set()),
+  );
+});
+
 const packagingMessages = (
-  { keywords, files }: WorkspaceProject,
+  { keywords, files, packageName }: WorkspaceProject,
   skills: readonly string[],
+  approved: ReadonlySet<string>,
 ): readonly string[] => {
   const keyword = pipe(
     Option.liftPredicate(keywords, (own) => !Arr.contains(own, KEYWORD)),
@@ -60,7 +84,15 @@ const packagingMessages = (
         `leaves ${Arr.join(left, ", ")} out of files, so the published package does not ship them. List them in files.`,
     ),
   );
-  return Arr.getSomes([keyword, unshipped]);
+  const unapproved = pipe(
+    packageName,
+    Option.filter((name) => !approved.has(name)),
+    Option.map(
+      (name) =>
+        `is published with skills but is not in the permissions of pnpm-workspace.yaml, so vp install leaves them awaiting approval. Add "${name}": { skills: true } there.`,
+    ),
+  );
+  return Arr.getSomes([keyword, unshipped, unapproved]);
 };
 
 const validationOf = Effect.fn("validationOf")(function* validationOf(directory: string) {
@@ -78,6 +110,7 @@ const validationOf = Effect.fn("validationOf")(function* validationOf(directory:
 
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
   root: string,
+  approved: ReadonlySet<string>,
   project: WorkspaceProject,
 ) {
   const files = yield* RepositoryFiles;
@@ -97,7 +130,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
   );
   return [
     ...pipe(
-      packagingMessages(project, skills),
+      packagingMessages(project, skills, approved),
       Arr.map((message) => problemAt(manifest, message)),
     ),
     ...pipe(
@@ -114,9 +147,14 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
 export const checkPublishedSkills = Effect.fn("checkPublishedSkills")(
   function* checkPublishedSkills(root: string) {
     const projects = yield* publishedProjects(root);
-    const problems = yield* Effect.forEach(projects, (project) => problemsIn(root, project), {
-      concurrency: 1,
-    });
+    const approved = yield* approvedIn(root);
+    const problems = yield* Effect.forEach(
+      projects,
+      (project) => problemsIn(root, approved, project),
+      {
+        concurrency: 1,
+      },
+    );
     return Arr.flatten(problems);
   },
 );

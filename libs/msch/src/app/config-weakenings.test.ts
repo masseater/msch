@@ -31,7 +31,6 @@ const WORKSPACE: WorkspaceSettings = {
   devDependencies: {},
   dependencies: {},
   indexSkill: Option.none(),
-  articles: [],
   fallow: [],
 };
 
@@ -243,7 +242,8 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
       ownAnchorsOf(
         configOf({
           cargo: NO_CARGO,
-          workspace: { ...WORKSPACE, articles: ["apps/zenn/articles/**/*.md"] },
+          workspace: WORKSPACE,
+          textlint: { sources: [{ files: ["apps/zenn/articles/**/*.md"], plugins: {} }] },
         }),
       ),
     ]).toStrictEqual([[], [], []]);

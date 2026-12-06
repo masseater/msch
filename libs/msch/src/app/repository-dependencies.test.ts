@@ -21,7 +21,6 @@ const WORKSPACE: WorkspaceSettings = {
   devDependencies: {},
   dependencies: {},
   indexSkill: Option.none(),
-  articles: [],
   fallow: [],
 };
 

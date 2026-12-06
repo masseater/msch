@@ -17,7 +17,7 @@ describe("compat cases", () => {
     expect(compatCasesOf(manifest({}))).toStrictEqual([]);
   });
 
-  test("the floor case runs the newest patch of the lowest Node.js and peer minors", () => {
+  test("the floor case runs the newest patch of the lowest Node.js minor and of each peer from its lowest version", () => {
     const [floor] = compatCasesOf(
       manifest({
         engines: { node: ">=26.0.0" },
@@ -28,7 +28,7 @@ describe("compat cases", () => {
     expect(floor).toStrictEqual({
       label: "floor",
       node: "~26.0.0",
-      peers: { effect: "~4.1.0", "vite-plus": "~1.5.0" },
+      peers: { effect: "~4.1.2", "vite-plus": "~1.5.0" },
     });
   });
 

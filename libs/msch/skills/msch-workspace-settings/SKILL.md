@@ -9,7 +9,7 @@ description: >
 
 # msch-workspace-settings
 
-Vite+ ignores the `lint` section of a workspace's `vite.config.ts`. A setting that applies to one workspace goes in the `msch` block of that workspace's `vite.config.ts`. The root reads it with `workspaceSettings` without running the file, so every value in the block is a literal.
+Vite+ ignores the `lint` section of a workspace's `vite.config.ts`. A setting that applies to one workspace goes in the `msch` block of that workspace's `vite.config.ts`. msch reads the block of each workspace without running the file, so every value in the block is a literal.
 
 ## 前提
 
@@ -40,7 +40,7 @@ export default defineConfig({
 
 | Key                   | Holds                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lint.overrides`      | Oxlint overrides that only add rules. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails `workspaceSettings`, so every `vp` command fails until it is removed                                                                                                                                                                            |
+| `lint.overrides`      | Oxlint overrides that only add rules. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails msch, so every `vp` command fails until it is removed                                                                                                                                                                                           |
 | `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use: ["instrumentation"]` adds the packages that record telemetry                                                                                                                                                                                                                                  |
 | `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                                                                                                                                                                                                          |
 | `fallow`              | fallow settings that only this workspace needs: `entry`, `dynamicallyLoaded`, `ignorePatterns` and the `file` of `ignoreExports` relative to the workspace, `ignoreDependencies`, and `allowImports`, the boundary zones this workspace may import from, which becomes a `boundaries` rule whose `from` is this workspace. `repositoryConfig` adds them to the root `fallow` section |
@@ -71,7 +71,7 @@ Vite Task does not hash the files in pnpm's virtual store.
 With the default inputs, such a task notices a moved dependency of a dependency only because it reads the lockfiles.
 It therefore reruns after every lockfile change, in every workspace.
 
-`workspaceSettings` in the root `vite.config.ts` reads the lockfile and lists every package each workspace can load.
+msch reads the lockfile and lists every package each workspace can load.
 The list covers the workspace's own dependencies, the dependencies of the workspaces it links, and everything they depend on.
 It writes the list to `node_modules/.cache/msch/locked-inputs.lock` in that workspace, and writes it again when the lockfile changes.
 `LOCKED` takes that file as an input and stops tracking the lockfiles, so the task reruns only when a package in the list changes.
@@ -103,6 +103,6 @@ A workspace's `verify` does not reach `test`, `cargo-test` or a command that run
 Put Rust tests in a `cargo-test` task written in the workspace's `vite.config.ts`.
 The root `ci` task runs the workspace's `test` and `cargo-test` in CI, while `verify` runs in the pre-push hook.
 
-Keep repository-wide settings such as `comments.allow` and `workspaceAgentsMd` in the root `msch` block.
+Keep repository-wide settings such as `comments.allow` in the root `msch` block.
 
 This skill describes [`src/app/vite.d.ts`](../../src/app/vite.d.ts), [`src/features/build-workspace-settings`](../../src/features/build-workspace-settings), [`src/shared/lib/locked-inputs.ts`](../../src/shared/lib/locked-inputs.ts), [`src/features/define-library`](../../src/features/define-library) and [`src/entities/workspace`](../../src/entities/workspace).

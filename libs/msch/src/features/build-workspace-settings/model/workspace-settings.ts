@@ -42,8 +42,6 @@ import { publicEntryFiles } from "./workspace-public-entries.ts";
 const CONFIG_FILE = "vite.config.ts";
 const READ_CONCURRENCY = 16;
 const MSCH_LINT = ["msch", "lint"] as const;
-const MSCH_TEXT = ["msch", "text"] as const;
-const ZENN_FILES = ["articles/**/*.md", "books/**/*.md"];
 
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
@@ -55,8 +53,6 @@ const WorkspaceOverride = Schema.Struct({
 const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
 });
-
-const WorkspaceTextSettings = Schema.Struct({ use: Schema.Array(Schema.Literal("zenn")) });
 
 export interface WorkspaceLint {
   readonly overrides: readonly OxlintOverride[];
@@ -76,7 +72,6 @@ export interface WorkspaceSettings {
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
-  readonly articles: readonly string[];
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
@@ -93,7 +88,6 @@ interface Workspace {
   readonly testProject: TestProject;
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
-  readonly articles: readonly string[];
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
@@ -134,23 +128,8 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
   return { overrides };
 });
 
-const articlesOf = Effect.fn("articlesOf")(function* articlesOf(source: WorkspaceSource) {
-  const settings = yield* literalSettings({
-    source,
-    path: MSCH_TEXT,
-    decode: Schema.decodeUnknownEffect(WorkspaceTextSettings, { onExcessProperty: "error" }),
-  });
-  return pipe(
-    settings,
-    Option.filter(({ use }) => Arr.contains(use, "zenn")),
-    Option.map(() => pipe(ZENN_FILES, Arr.map(prefixed(source.directory)))),
-    Option.getOrElse((): readonly string[] => []),
-  );
-});
-
 const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: WorkspaceSource) {
   const lint = yield* lintOf(source);
-  const articles = yield* articlesOf(source);
   const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
   const dependencies = yield* allowancesOf(source, MSCH_DEPENDENCIES);
   const ownTests = testsItself(source.program);
@@ -161,7 +140,6 @@ const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: Workspac
   return {
     directory: source.directory,
     ...lint,
-    articles,
     devDependencies,
     dependencies,
     ownTests,
@@ -181,7 +159,6 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   return {
     directory,
     overrides: [],
-    articles: [],
     fallow: [],
     devDependencies: {},
     dependencies: {},
@@ -280,10 +257,6 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       tasks: mergedTasks(found),
       ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
       indexSkill: yield* indexSkillIn(options.root),
-      articles: pipe(
-        found,
-        Arr.flatMap(({ articles }) => articles),
-      ),
       fallow: pipe(
         found,
         Arr.flatMap(({ fallow }) => fallow),

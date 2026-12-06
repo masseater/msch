@@ -20,7 +20,7 @@ Steiger, the dependency rules, fallow and the `legacy-scan` of modern-web-guidan
 They read `VPA_BASE` (default `origin/main`) and other environment variables.
 A task that runs msch therefore sets `cache: false`.
 
-The lint preset `@r_masseater/msch/lint` reports the rest through `vp lint`, including the `msch-lint/*` rules.
+`repositoryConfig` applies the lint preset, which reports the rest through `vp lint`, including the `msch-lint/*` rules.
 
 ## Upstream exits
 

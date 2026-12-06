@@ -62,6 +62,13 @@ const floorOf = (version: string): string => {
   return `~${String(semver.major(version))}.${String(semver.minor(version))}.0`;
 };
 
+const peerFloorOf = (version: string): string => {
+  if (semver.prerelease(version) !== null) {
+    return version;
+  }
+  return `~${version}`;
+};
+
 const pinnedPeer = ([name, range]: Pair): readonly Pair[] =>
   Option.match(lowestOf(range), {
     onNone: (): readonly Pair[] => [],
@@ -69,7 +76,7 @@ const pinnedPeer = ([name, range]: Pair): readonly Pair[] =>
       if (version === UNVERSIONED) {
         return [[name, range]];
       }
-      return [[name, floorOf(version)]];
+      return [[name, peerFloorOf(version)]];
     },
   });
 

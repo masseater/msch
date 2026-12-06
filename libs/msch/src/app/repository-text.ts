@@ -3,28 +3,25 @@ import { betterleaks } from "@r_masseater/h56m/presets";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, pipe } from "effect";
 
-import {
-  textlintFilters,
-  textlintPresets,
-  zennMarkdown,
-} from "#/features/define-lint-preset/index.ts";
+import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
-type Source = NonNullable<NonNullable<ToolSections["textlint"]>["sources"]>[number];
+export type TextlintSection = NonNullable<ToolSections["textlint"]>;
+type Source = NonNullable<TextlintSection["sources"]>[number];
+
+export type Style = "である" | "ですます";
 
 export interface TextSource {
   readonly files: readonly string[];
   readonly plugins: Readonly<Record<string, boolean | object>>;
+  readonly style?: Style;
 }
 
 export interface TextOptions {
   readonly properNouns?: readonly string[];
   readonly rules?: Readonly<Record<string, object>>;
+  readonly pluginModules?: TextlintSection["pluginModules"];
   readonly sources?: readonly TextSource[];
-}
-
-export interface BuiltTextOptions extends TextOptions {
-  readonly articles: readonly string[];
 }
 
 export const TEXT_IGNORES = [
@@ -34,7 +31,6 @@ export const TEXT_IGNORES = [
   "CHANGELOG.md",
   ...exempt,
 ];
-const ZENN_MARKDOWN = "zenn-markdown";
 const QUOTATION = String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`;
 const SPEAKER = String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`;
 const ELLIPSIS = "…";
@@ -55,8 +51,6 @@ const PUBLIC_LINES = [
 ];
 const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`];
 
-type Style = "である" | "ですます";
-
 const builtRules = (style: Style): Readonly<Record<string, boolean | object>> => ({
   "@textlint-ja/preset-ai-writing": true,
   "@r_masseater/preset-ja": true,
@@ -72,40 +66,33 @@ const builtRules = (style: Style): Readonly<Record<string, boolean | object>> =>
 export const textlintOf = ({
   properNouns = [],
   rules = {},
+  pluginModules = {},
   sources = [],
-  articles,
-}: BuiltTextOptions): NonNullable<ToolSections["textlint"]> => {
-  const textRules = { ...rules, ...builtRules("である") };
+}: TextOptions): TextlintSection => {
   const filters = filtersOf(properNouns);
-  const articleSources = Arr.filter(
-    [
-      {
-        files: [...articles],
-        plugins: { [ZENN_MARKDOWN]: true },
-        rules: { ...rules, ...builtRules("ですます") },
-        filters,
-      } satisfies Source,
-    ],
-    () => Arr.isReadonlyArrayNonEmpty(articles),
-  );
   return {
-    ignores: [...TEXT_IGNORES, ...articles],
+    ignores: [
+      ...TEXT_IGNORES,
+      ...pipe(
+        sources,
+        Arr.flatMap(({ files }) => files),
+      ),
+    ],
     presets: textlintPresets,
     filterModules: textlintFilters,
-    pluginModules: { [ZENN_MARKDOWN]: zennMarkdown },
+    pluginModules,
     reportUnusedDirectives: true,
     sources: pipe(
       sources,
-      Arr.map(({ files, plugins }): Source => ({
+      Arr.map(({ files, plugins, style = "である" }): Source => ({
         files: [...files],
         plugins: { ...plugins },
-        rules: textRules,
+        rules: { ...rules, ...builtRules(style) },
         filters,
       })),
-      Arr.appendAll(articleSources),
     ),
     filters,
-    rules: textRules,
+    rules: { ...rules, ...builtRules("である") },
   };
 };
 

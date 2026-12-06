@@ -6,11 +6,7 @@ import { createLinter } from "textlint";
 import { loadBuiltinPlugins } from "textlint/lib/src/loader/TextlintrcLoader.js";
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  textlintFilters,
-  textlintPresets,
-  zennMarkdown,
-} from "#/features/define-lint-preset/index.ts";
+import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/index.ts";
 
 import { secretsOf, textlintOf } from "./repository-text.ts";
 
@@ -40,7 +36,7 @@ const messagesIn = (
     const { rules } = yield* Rec.get(textlintPresets, PRESET).pipe(Effect.fromOption, Effect.orDie);
     const filter = yield* Rec.get(textlintFilters, ALLOWLIST).pipe(Effect.fromOption, Effect.orDie);
     const options = yield* pipe(
-      Option.fromNullishOr(textlintOf({ articles: [], properNouns }).filters),
+      Option.fromNullishOr(textlintOf({ properNouns }).filters),
       Option.flatMap((filters) => Rec.get(filters, ALLOWLIST)),
       Effect.fromOption,
       Effect.orDie,
@@ -61,13 +57,16 @@ const messagesIn = (
     );
   });
 
-const articleSources = (articles: readonly string[]): unknown => textlintOf({ articles }).sources;
+describe("text sources", () => {
+  it("checks a source apart from the other Markdown, in the style it names", () => {
+    const config = textlintOf({
+      sources: [{ files: [ARTICLES], plugins: { articles: true }, style: "ですます" }],
+    });
 
-describe("article stores", () => {
-  it("checks the articles of a store on their own, in the です・ます style that articles use", () => {
-    expect(articleSources([ARTICLES])).toMatchObject([
+    expect(config.sources).toMatchObject([
       {
         files: [ARTICLES],
+        plugins: { articles: true },
         rules: {
           "preset-ja-technical-writing": {
             "no-mix-dearu-desumasu": { preferInBody: "ですます", preferInList: "ですます" },
@@ -75,26 +74,25 @@ describe("article stores", () => {
         },
       },
     ]);
-    expect(textlintOf({ articles: [ARTICLES] }).ignores).toContain(ARTICLES);
+    expect(config.ignores).toContain(ARTICLES);
   });
 
-  it("reads Zenn articles with the Zenn Markdown plugin, so container fences are not prose", () => {
-    expect(articleSources([ARTICLES])).toMatchObject([{ plugins: { "zenn-markdown": true } }]);
-    expect(textlintOf({ articles: [ARTICLES] })).toHaveProperty(
-      ["pluginModules", "zenn-markdown"],
-      zennMarkdown,
-    );
-  });
-
-  it("adds no source and no ignore when the repository declares no store", () => {
-    expect(articleSources([])).toStrictEqual([]);
-    expect(textlintOf({ articles: [] }).ignores).not.toContain(ARTICLES);
+  it("checks a source in the である style unless it names another", () => {
+    expect(textlintOf({ sources: [{ files: ["**/*.ts"], plugins: {} }] }).sources).toMatchObject([
+      {
+        rules: {
+          "preset-ja-technical-writing": {
+            "no-mix-dearu-desumasu": { preferInBody: "である", preferInList: "である" },
+          },
+        },
+      },
+    ]);
   });
 });
 
 describe("prose rules", () => {
   it("accepts the two-character ellipsis 「……」 that Japanese typesetting uses", () => {
-    expect(textlintOf({ articles: [] }).rules).toMatchObject({
+    expect(textlintOf({}).rules).toMatchObject({
       "preset-ja-technical-writing": { "ja-no-successive-word": { allow: ["…"] } },
     });
   });
@@ -102,7 +100,7 @@ describe("prose rules", () => {
 
 describe("quotations", () => {
   it("leaves the text of a block quote alone, because it is someone else's words", () => {
-    const config = textlintOf({ articles: [], sources: [{ files: ["**/*.ts"], plugins: {} }] });
+    const config = textlintOf({ sources: [{ files: ["**/*.ts"], plugins: {} }] });
 
     expect(config.filters).toMatchObject({ "node-types": { nodeTypes: ["BlockQuote"] } });
     expect(config.sources).toMatchObject([
