@@ -1,8 +1,9 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema } from "effect";
 
-import { literalSettings, usedFrom } from "#/entities/workspace/index.ts";
+import { literalSettings, programOf, usedFrom } from "#/entities/workspace/index.ts";
 import type { WorkspaceSource } from "#/entities/workspace/index.ts";
 import { INSTRUMENTATION, requiredStack } from "#/shared/config/index.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const DEPENDENCY_SETS: Readonly<Record<string, readonly string[]>> = {
   instrumentation: requiredStack[INSTRUMENTATION] ?? [],
@@ -51,4 +52,22 @@ export const allowancesOf = Effect.fn("allowancesOf")(function* allowancesOf(
     concurrency: 1,
   });
   return Rec.fromEntries(entries);
+});
+
+const ROOT_DIRECTORY = ".";
+const CONFIG_FILE = "vite.config.ts";
+
+export const rootAllowances = Effect.fn("rootAllowances")(function* rootAllowances(root: string) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(root, CONFIG_FILE);
+  const text = yield* files.readFile(file);
+  if (Option.isNone(text)) {
+    return { devDependencies: {}, dependencies: {} };
+  }
+  const program = yield* programOf(file, text.value);
+  const source = { file, directory: ROOT_DIRECTORY, program };
+  return {
+    devDependencies: yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES),
+    dependencies: yield* allowancesOf(source, MSCH_DEPENDENCIES),
+  };
 });

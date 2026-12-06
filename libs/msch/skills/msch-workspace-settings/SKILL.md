@@ -47,6 +47,8 @@ export default defineConfig({
 | `publish.installSize` | The largest install size a published package may reach                                                                                                                                                                                                                                                                                                                               |
 | `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                                                                                                                                                                                           |
 
+The root `vite.config.ts` may hold `msch.devDependencies` and `msch.dependencies` too. They allow packages in the root `package.json`, as the workspace `.`.
+
 ## Test and build tasks
 
 Set `cache` to `LOCKED` on every task that runs `vp test`, `vp pack` or `vp build`.

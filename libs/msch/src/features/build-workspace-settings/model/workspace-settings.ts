@@ -28,7 +28,12 @@ import { collectIgnoredDirectories } from "#/shared/lib/ignored-directories.ts";
 import type { IgnoredDirectory } from "#/shared/lib/ignored-directories.ts";
 import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { MSCH_DEPENDENCIES, MSCH_DEV_DEPENDENCIES, allowancesOf } from "./dependency-allowances.ts";
+import {
+  MSCH_DEPENDENCIES,
+  MSCH_DEV_DEPENDENCIES,
+  allowancesOf,
+  rootAllowances,
+} from "./dependency-allowances.ts";
 import type { DependencyAllowances } from "./dependency-allowances.ts";
 import { sharedTestProject, testProjectOf, vitestProjectOf } from "./test-project.ts";
 import type { TestProject, VitestProject } from "./test-project.ts";
@@ -220,7 +225,7 @@ const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): Work
 });
 
 const mergedAllowances = (
-  found: readonly Workspace[],
+  found: readonly Pick<Workspace, "devDependencies" | "dependencies">[],
 ): Pick<Workspace, "devDependencies" | "dependencies"> => ({
   devDependencies: merged(
     pipe(
@@ -273,7 +278,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
         Arr.map(({ testProject }) => vitestProjectOf(testProject)),
       ),
       tasks: mergedTasks(found),
-      ...mergedAllowances(found),
+      ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
       indexSkill: yield* indexSkillIn(options.root),
       articles: pipe(
         found,
