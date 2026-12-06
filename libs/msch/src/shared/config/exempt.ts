@@ -4,8 +4,6 @@ export const generated = [
   "**/drizzle/**/snapshot.json",
   ".claude/skills/**",
   ".intent/**",
-  "AGENTS.md",
-  "CLAUDE.md",
   "**/CHANGELOG.md",
   ".github/release-please/*manifest.json",
   "**/.release-please-manifest.json",
