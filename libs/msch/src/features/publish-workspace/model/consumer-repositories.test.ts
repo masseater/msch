@@ -1,7 +1,13 @@
 import { Array as Arr, Option } from "effect";
 import { expect, it } from "vite-plus/test";
 
-import { consumersOf, mentionsAny, remoteOf, repositoriesOf } from "./consumer-repositories.ts";
+import {
+  consumersOf,
+  mentionsAny,
+  remoteOf,
+  repositoriesOf,
+  visibleConsumers,
+} from "./consumer-repositories.ts";
 
 const LINES = Arr.join(
   [
@@ -27,6 +33,14 @@ it("keeps the repositories of the same owner and drops the repository that publi
   expect(consumersOf(repositoriesOf(LINES))("owner/toolchain")).toStrictEqual([
     { fullName: "owner/app" },
   ]);
+});
+
+it("sees no consumers when the token reaches no other repository of the owner", () => {
+  expect(visibleConsumers(repositoriesOf(LINES))("owner/toolchain")).toStrictEqual(
+    Option.some([{ fullName: "owner/app" }]),
+  );
+  expect(visibleConsumers(repositoriesOf(LINES))("other/app")).toStrictEqual(Option.none());
+  expect(visibleConsumers(repositoriesOf(""))("owner/toolchain")).toStrictEqual(Option.none());
 });
 
 it("reads the repository out of a remote URL, with or without .git and behind a proxy", () => {

@@ -66,6 +66,12 @@ export const consumersOf =
   };
 
 /** @internal */
+export const visibleConsumers =
+  (repositories: readonly Consumer[]) =>
+  (self: string): Option.Option<readonly Consumer[]> =>
+    Option.liftPredicate(consumersOf(repositories)(self), Arr.isReadonlyArrayNonEmpty);
+
+/** @internal */
 export const mentionsAny =
   (names: readonly string[]) =>
   (text: string): boolean =>

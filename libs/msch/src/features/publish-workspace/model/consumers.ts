@@ -10,11 +10,11 @@ import type { LocalPackage } from "./compat-workspace.ts";
 import { checkConsumer } from "./consumer-build.ts";
 import type { Build } from "./consumer-build.ts";
 import {
-  consumersOf,
   listRepositories,
   manifestsOf,
   mentionsAny,
   remoteOf,
+  visibleConsumers,
 } from "./consumer-repositories.ts";
 import type { Consumer } from "./consumer-repositories.ts";
 
@@ -113,7 +113,8 @@ const unlisted = Effect.fn("consumers.unlisted")(function* unlisted() {
   const inCi = yield* Config.Boolean("GITHUB_ACTIONS").pipe(Config.withDefault(false));
   if (inCi) {
     return yield* IncompatiblePackage.make({
-      message: "The consumers of the new build could not be listed, so none of them was checked",
+      message:
+        "The consumers of the new build could not be listed, or the token sees no other repository of the owner, so none of them was checked",
     });
   }
   return yield* Console.log("consumers skipped: no GitHub access to list them");
@@ -132,8 +133,7 @@ const failing = Effect.fn("consumers.failing")(function* failing(
   return Arr.getSomes(reasons);
 });
 
-const consumersAffected = Effect.fn("consumers.found")(function* consumersAffected(
-  directories: readonly string[],
+const candidatesOf = Effect.fn("consumers.candidates")(function* candidatesOf(
   token: Option.Option<string>,
 ) {
   const listed = yield* listRepositories(token);
@@ -141,8 +141,19 @@ const consumersAffected = Effect.fn("consumers.found")(function* consumersAffect
     return Option.none<readonly Consumer[]>();
   }
   const self = yield* selfOf();
+  return visibleConsumers(listed.value)(self);
+});
+
+const consumersAffected = Effect.fn("consumers.found")(function* consumersAffected(
+  directories: readonly string[],
+  token: Option.Option<string>,
+) {
+  const candidates = yield* candidatesOf(token);
+  if (Option.isNone(candidates)) {
+    return Option.none<readonly Consumer[]>();
+  }
   const names = yield* namesAffected(directories);
-  const found = yield* mentioning(consumersOf(listed.value)(self), names, token);
+  const found = yield* mentioning(candidates.value, names, token);
   const listedNames = pipe(
     found,
     Arr.map(({ fullName }) => fullName),
