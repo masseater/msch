@@ -1,6 +1,6 @@
 import { outputOf } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { Array as Arr, Config, Effect, Schedule, Schema, pipe } from "effect";
+import { Array as Arr, Config, Effect, Ref, Schedule, Schema, pipe } from "effect";
 
 import { workspaceDependencies } from "./dependencies.ts";
 import type { Step } from "./order.ts";
@@ -11,14 +11,49 @@ const WATCH_INTERVAL = "30 seconds";
 const WATCH_RETRIES = 10;
 const COMPLETED = "completed";
 const SUCCESS = "success";
+const FAILURE = "failure";
+const CANCELLED = "cancelled";
+const NO_RUNNER = 0;
+const NO_ATTEMPT = 0;
 
 const Dispatched = Schema.fromJsonString(
   Schema.Struct({ workflow_run_id: Schema.Finite, html_url: Schema.String }),
 );
 
 const RunState = Schema.fromJsonString(
-  Schema.Struct({ status: Schema.String, conclusion: Schema.NullOr(Schema.String) }),
+  Schema.Struct({
+    status: Schema.String,
+    conclusion: Schema.NullOr(Schema.String),
+    run_attempt: Schema.Finite,
+  }),
 );
+
+const Job = Schema.Struct({
+  conclusion: Schema.NullOr(Schema.String),
+  runner_id: Schema.NullOr(Schema.Finite),
+});
+
+const Jobs = Schema.fromJsonString(Schema.Struct({ jobs: Schema.Array(Job) }));
+
+/** @internal */
+export interface FinishedRun {
+  readonly conclusion: string | null;
+  readonly jobs: readonly (typeof Job.Type)[];
+}
+
+const unacquired = ({ conclusion, runner_id: runner }: typeof Job.Type): boolean =>
+  conclusion === CANCELLED && (runner ?? NO_RUNNER) === NO_RUNNER;
+
+/** @internal */
+export const onlyUnacquired = ({ conclusion, jobs }: FinishedRun): boolean =>
+  conclusion === FAILURE &&
+  pipe(jobs, Arr.some(unacquired)) &&
+  !pipe(
+    jobs,
+    Arr.some(
+      (one) => one.conclusion === FAILURE || (one.conclusion === CANCELLED && !unacquired(one)),
+    ),
+  );
 
 /** @internal */
 export interface Due {
@@ -77,19 +112,78 @@ const dispatch = Effect.fn("publish.dispatch")(function* dispatch(
   return run.workflow_run_id;
 });
 
-const watch = Effect.fn("publish.watch")(function* watch(repository: string, id: number) {
-  const finished = yield* outputOf({
+const stateOf = Effect.fn("publish.state")(function* stateOf(repository: string, id: number) {
+  return yield* outputOf({
     command: "gh",
-    args: ["api", `repos/${repository}/actions/runs/${String(id)}`, "--jq", "{status, conclusion}"],
+    args: [
+      "api",
+      `repos/${repository}/actions/runs/${String(id)}`,
+      "--jq",
+      "{status, conclusion, run_attempt}",
+    ],
   }).pipe(
     Effect.flatMap(Schema.decodeEffect(RunState)),
     Effect.retry({ schedule: Schedule.spaced(WATCH_INTERVAL), times: WATCH_RETRIES }),
+  );
+});
+
+const completedAfter = Effect.fn("publish.completedAfter")(function* completedAfter(
+  repository: string,
+  id: number,
+  previous: number,
+) {
+  return yield* stateOf(repository, id).pipe(
     Effect.repeat({
       schedule: Schedule.spaced(WATCH_INTERVAL),
-      until: ({ status }) => status === COMPLETED,
+      until: ({ status, run_attempt: current }) => status === COMPLETED && current > previous,
     }),
   );
-  return finished.conclusion === SUCCESS;
+});
+
+const jobsOf = Effect.fn("publish.jobs")(function* jobsOf(repository: string, id: number) {
+  const output = yield* outputOf({
+    command: "gh",
+    args: ["api", `repos/${repository}/actions/runs/${String(id)}/jobs?per_page=100`],
+  });
+  const { jobs } = yield* Schema.decodeEffect(Jobs)(output);
+  return jobs;
+});
+
+const rerun = Effect.fn("publish.rerun")(function* rerun(repository: string, id: number) {
+  yield* Effect.logWarning(`no runner took a job of run ${String(id)}, re-running it`);
+  yield* outputOf({
+    command: "gh",
+    args: [
+      "api",
+      "--method",
+      "POST",
+      `repos/${repository}/actions/runs/${String(id)}/rerun-failed-jobs`,
+    ],
+  });
+});
+
+const attempt = Effect.fn("publish.attempt")(function* attempt(
+  repository: string,
+  id: number,
+  previous: number,
+) {
+  const finished = yield* completedAfter(repository, id, previous);
+  const jobs = yield* jobsOf(repository, id);
+  const retried = onlyUnacquired({ conclusion: finished.conclusion, jobs });
+  if (retried) {
+    yield* rerun(repository, id);
+  }
+  return { retried, attempt: finished.run_attempt, conclusion: finished.conclusion };
+});
+
+const watch = Effect.fn("publish.watch")(function* watch(repository: string, id: number) {
+  const previous = yield* Ref.make(NO_ATTEMPT);
+  const last = yield* Ref.get(previous).pipe(
+    Effect.flatMap((done) => attempt(repository, id, done)),
+    Effect.tap(({ attempt: done }) => Ref.set(previous, done)),
+    Effect.repeat({ until: ({ retried }) => !retried }),
+  );
+  return last.conclusion === SUCCESS;
 });
 
 /** @internal */

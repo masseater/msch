@@ -1,7 +1,8 @@
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { expect, it } from "vite-plus/test";
 
-import { stepsOf } from "./dispatch.ts";
+import type { FinishedRun } from "./dispatch.ts";
+import { onlyUnacquired, stepsOf } from "./dispatch.ts";
 
 const workspace = (
   name: string,
@@ -32,4 +33,35 @@ it("waits only for due dependencies whose new version goes to npm", () => {
     { directory: "libs/fu4", needs: [] },
     { directory: "libs/wism", needs: [] },
   ]);
+});
+
+const NO_RUNNER = 0;
+const RUNNER = 7;
+
+const job = (conclusion: string, runner: number): FinishedRun["jobs"][number] => ({
+  conclusion,
+  runner_id: runner,
+});
+
+it("re-runs a failed run whose only cancelled jobs never got a runner", () => {
+  expect(
+    onlyUnacquired({
+      conclusion: "failure",
+      jobs: [job("success", RUNNER), job("cancelled", NO_RUNNER), job("skipped", NO_RUNNER)],
+    }),
+  ).toBe(true);
+});
+
+it("leaves a run alone when a job failed, a started job was cancelled, or the whole run was cancelled", () => {
+  expect(
+    onlyUnacquired({
+      conclusion: "failure",
+      jobs: [job("failure", RUNNER), job("cancelled", NO_RUNNER)],
+    }),
+  ).toBe(false);
+  expect(onlyUnacquired({ conclusion: "failure", jobs: [job("cancelled", RUNNER)] })).toBe(false);
+  expect(onlyUnacquired({ conclusion: "cancelled", jobs: [job("cancelled", NO_RUNNER)] })).toBe(
+    false,
+  );
+  expect(onlyUnacquired({ conclusion: "failure", jobs: [job("success", RUNNER)] })).toBe(false);
 });
