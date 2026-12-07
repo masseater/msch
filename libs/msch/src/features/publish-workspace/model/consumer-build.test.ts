@@ -13,7 +13,7 @@ import {
 const HEADER_START = 0;
 const HEADER_END = 2;
 
-it("clones with the token as a header when there is one, and without when there is not", () => {
+it("clones without Git LFS objects, with the token as a header when there is one", () => {
   const plain = cloneArguments({
     fullName: "owner/app",
     directory: "/work/app",
@@ -22,6 +22,10 @@ it("clones with the token as a header when there is one, and without when there 
 
   expect(plain).toStrictEqual([
     "clone",
+    "-c",
+    "filter.lfs.smudge=git-lfs smudge --skip -- %f",
+    "-c",
+    "filter.lfs.process=git-lfs filter-process --skip",
     "--depth",
     "1",
     "--quiet",

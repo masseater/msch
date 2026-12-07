@@ -88,6 +88,13 @@ export interface Clone {
   readonly token: Option.Option<string>;
 }
 
+const WITHOUT_LFS_OBJECTS: readonly string[] = [
+  "-c",
+  "filter.lfs.smudge=git-lfs smudge --skip -- %f",
+  "-c",
+  "filter.lfs.process=git-lfs filter-process --skip",
+];
+
 const headerOf = (token: string): string =>
   `http.https://github.com/.extraheader=Authorization: basic ${Base64.encode(`x-access-token:${token}`)}`;
 
@@ -98,6 +105,7 @@ export const cloneArguments = ({ fullName, directory, token }: Clone): readonly 
     onSome: (value): readonly string[] => ["-c", headerOf(value)],
   }),
   "clone",
+  ...WITHOUT_LFS_OBJECTS,
   "--depth",
   "1",
   "--quiet",
