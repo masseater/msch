@@ -119,11 +119,11 @@ describe("repositoryConfig daily", () => {
     );
   });
 
-  it("fails only on msch refs and msch agents, since the daily audit reads the exits and upstream releases from the log", () => {
+  it("fails only on msch refs and msch agents, since the daily audit reads the exits, the versions still off npm and the upstream releases from the log", () => {
     expect(config).toHaveProperty(
       ["run", "tasks", "daily", "command"],
       expect.stringMatching(
-        /; GH_TOKEN="\$\{GITHUB_APP_TOKEN:-\$GH_TOKEN\}" msch refs; refs=\$\?; msch agents "\$\{RUNNER_TEMP:-\$\{TMPDIR:-\/tmp\}\}\/msch-agents" && exit "\$refs"$/u,
+        /^msch exits; msch published --landed; GH_TOKEN="\$\{GITHUB_APP_TOKEN:-\$GH_TOKEN\}" msch upstream; GH_TOKEN="\$\{GITHUB_APP_TOKEN:-\$GH_TOKEN\}" msch refs; refs=\$\?; msch agents "\$\{RUNNER_TEMP:-\$\{TMPDIR:-\/tmp\}\}\/msch-agents" && exit "\$refs"$/u,
       ),
     );
   });

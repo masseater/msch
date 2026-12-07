@@ -22,6 +22,7 @@ import type { Specified } from "#/shared/package/index.ts";
 import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { overdue } from "./overdue.ts";
+import type { Due } from "./overdue.ts";
 
 const WORKSPACE_PROTOCOL = "workspace:";
 const CATALOG_PROTOCOL = "catalog:";
@@ -255,12 +256,26 @@ const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
 });
 
 /** @internal */
+export type Reach = "change" | "landed";
+
+const dueIn = (reach: Reach, due: Due): ReturnType<typeof overdue> => {
+  if (Option.isNone(due.sibling)) {
+    return Effect.succeed(reach === "change");
+  }
+  if (reach === "change") {
+    return Effect.succeed(false);
+  }
+  return overdue(due);
+};
+
+/** @internal */
 export const missingVersions = Effect.fn("missingVersions")(function* missingVersions(
   root: string,
+  reach: Reach,
 ) {
   const tip = yield* baseName;
   const wanted = yield* wantedIn(root);
-  const due = yield* Effect.filter(wanted, ({ sibling }) => overdue({ root, tip, sibling }), {
+  const due = yield* Effect.filter(wanted, ({ sibling }) => dueIn(reach, { root, tip, sibling }), {
     concurrency: READ_CONCURRENCY,
   });
   const known = yield* lookupsOf(due);

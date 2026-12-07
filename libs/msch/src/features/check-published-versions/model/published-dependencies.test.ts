@@ -8,6 +8,7 @@ import { expect } from "vite-plus/test";
 import { changedRepositoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
 
 import { missingVersions } from "./published-dependencies.ts";
+import type { Reach } from "./published-dependencies.ts";
 
 const dependencyLines = (dependencies: Readonly<Record<string, string>>): string =>
   pipe(
@@ -78,11 +79,11 @@ const repository = changedRepositoryWith(
   { "libs/bumped/package.json": manifest("@example-org/bumped", "1.1.0", {}) },
 );
 
-const missingIn = Effect.fn("missingIn")(function* missingIn(elapsed: number) {
+const missingIn = Effect.fn("missingIn")(function* missingIn(reach: Reach, elapsed: number) {
   const root = yield* repository;
   const committed = yield* TestClock.withLive(Clock.currentTimeMillis);
   yield* TestClock.setTime(committed + elapsed);
-  const found = yield* missingVersions(root).pipe(
+  const found = yield* missingVersions(root, reach).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
     Effect.provideService(HttpClient.HttpClient, HttpClient.make(respond)),
   );
@@ -92,32 +93,39 @@ const missingIn = Effect.fn("missingIn")(function* missingIn(elapsed: number) {
   );
 });
 
-const missingAfter = (elapsed: number): ReturnType<typeof missingIn> => missingIn(elapsed);
+const OVERDUE_MS = PUBLISH_WINDOW_MS + MINUTE_MS;
 
-const waitsForVersionsInFlight = Effect.gen(function* waitsForVersionsInFlight() {
-  const found = yield* missingAfter(MINUTE_MS);
+const reportsWhatTheChangeCanFix = Effect.gen(function* reportsWhatTheChangeCanFix() {
+  const inFlight = yield* missingIn("change", MINUTE_MS);
+  const overdue = yield* missingIn("change", OVERDUE_MS);
 
-  expect(found).toStrictEqual(["libs/user/package.json @example-org/zed@9.0.0"]);
+  expect([inFlight, overdue]).toStrictEqual([
+    ["libs/user/package.json @example-org/zed@9.0.0"],
+    ["libs/user/package.json @example-org/zed@9.0.0"],
+  ]);
 });
 
-const reportsVersionsPublishNeverShipped = Effect.gen(function* reportsOverdue() {
-  const found = yield* missingAfter(PUBLISH_WINDOW_MS + MINUTE_MS);
+const reportsLandedVersionsPublishNeverShipped = Effect.gen(function* reportsOverdue() {
+  const inFlight = yield* missingIn("landed", MINUTE_MS);
+  const overdue = yield* missingIn("landed", OVERDUE_MS);
 
-  expect(found).toStrictEqual([
-    "libs/user/package.json @example-org/merged@0.2.0",
-    "libs/user/package.json @example-org/sibling@^2.0.0",
-    "libs/user/package.json @example-org/zed@9.0.0",
+  expect([inFlight, overdue]).toStrictEqual([
+    [],
+    [
+      "libs/user/package.json @example-org/merged@0.2.0",
+      "libs/user/package.json @example-org/sibling@^2.0.0",
+    ],
   ]);
 });
 
 layer(fixtureLayer)("published dependencies", (it) => {
   it.effect(
-    "reports only ranges nothing in the repository will publish while siblings are in flight",
-    () => waitsForVersionsInFlight,
+    "reports for a change only the ranges that nothing in the repository will publish",
+    () => reportsWhatTheChangeCanFix,
   );
 
   it.effect(
-    "reports sibling versions still off npm once the publish window has passed",
-    () => reportsVersionsPublishNeverShipped,
+    "reports landed sibling versions still off npm once the publish window has passed",
+    () => reportsLandedVersionsPublishNeverShipped,
   );
 });
