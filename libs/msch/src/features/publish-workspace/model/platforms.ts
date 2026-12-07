@@ -1,5 +1,5 @@
 import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, Record as Rec, String as Str, pipe } from "effect";
 
 const RUNNERS = {
   linux: "ubuntu-latest",
@@ -68,7 +68,10 @@ export interface NativePackage {
   readonly version: string;
   readonly binary: string;
   readonly target: string;
+  readonly executable?: boolean | undefined;
 }
+
+const WINDOWS_TARGET = "win32-";
 
 const libcOf = (parts: readonly string[]): Readonly<Record<string, readonly string[]>> =>
   pipe(
@@ -78,8 +81,22 @@ const libcOf = (parts: readonly string[]): Readonly<Record<string, readonly stri
   );
 
 /** @internal */
-export const nativeFileOf = ({ binary, target }: NativePackage): string =>
-  `${binary}.${target}.node`;
+export const nativeFileOf = ({ binary, target, executable }: NativePackage): string => {
+  if (executable !== true) {
+    return `${binary}.${target}.node`;
+  }
+  if (Str.startsWith(WINDOWS_TARGET)(target)) {
+    return `${binary}.${target}.exe`;
+  }
+  return `${binary}.${target}`;
+};
+
+const entryOf = (native: NativePackage, file: string): PackageJsonFields => {
+  if (native.executable === true) {
+    return {};
+  }
+  return { main: file };
+};
 
 /** @internal */
 export const nativeFields = (native: NativePackage): PackageJsonFields => {
@@ -91,11 +108,16 @@ export const nativeFields = (native: NativePackage): PackageJsonFields => {
     os: Option.toArray(Arr.head(parts)),
     cpu: Option.toArray(Arr.get(parts, CPU_INDEX)),
     ...libcOf(parts),
-    main: file,
+    ...entryOf(native, file),
     files: [file],
   };
 };
 
 /** @internal */
-export const nativeReadme = ({ name, target }: NativePackage): string =>
-  `# ${name}-${target}\n\nThe prebuilt ${target} native addon of [${name}](https://www.npmjs.com/package/${name}). Install ${name} instead; npm picks this package for your platform.\n`;
+export const nativeReadme = ({ name, target, executable }: NativePackage): string => {
+  const kind = Bool.match(executable === true, {
+    onTrue: () => "executable",
+    onFalse: () => "native addon",
+  });
+  return `# ${name}-${target}\n\nThe prebuilt ${target} ${kind} of [${name}](https://www.npmjs.com/package/${name}). Install ${name} instead; npm picks this package for your platform.\n`;
+};

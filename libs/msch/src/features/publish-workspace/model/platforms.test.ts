@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { environmentOf, goesToNpm, isVersioned, releaseName, tagOf } from "./manifest.ts";
-import { buildsOf, checksOf, nativeFields, nativeTargetsOf } from "./platforms.ts";
+import { buildsOf, checksOf, nativeFields, nativeFileOf, nativeTargetsOf } from "./platforms.ts";
 
 describe("publish names", () => {
   it("names the tag and environment after the unscoped package name", () => {
@@ -62,6 +62,22 @@ describe("publish platforms", () => {
       libc: ["glibc"],
       main: "y8.linux-x64-gnu.node",
       files: ["y8.linux-x64-gnu.node"],
+    });
+  });
+
+  it("ships an executable target as a file without an entry point", () => {
+    const veltrion = { name: "@r_masseater/veltrion", version: "0.1.0", binary: "veltrion" };
+
+    expect([
+      nativeFileOf({ ...veltrion, target: "linux-x64-gnu", executable: true }),
+      nativeFileOf({ ...veltrion, target: "win32-x64-msvc", executable: true }),
+    ]).toStrictEqual(["veltrion.linux-x64-gnu", "veltrion.win32-x64-msvc.exe"]);
+    expect(nativeFields({ ...veltrion, target: "darwin-arm64", executable: true })).toStrictEqual({
+      name: "@r_masseater/veltrion-darwin-arm64",
+      version: "0.1.0",
+      os: ["darwin"],
+      cpu: ["arm64"],
+      files: ["veltrion.darwin-arm64"],
     });
   });
 });

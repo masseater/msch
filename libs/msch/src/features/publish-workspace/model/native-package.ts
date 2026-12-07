@@ -9,6 +9,7 @@ const NPM_DIR = "npm";
 export const BUILT_DIR = "native";
 /** @internal */
 export const RELEASE_DIR = "native/release";
+const EXECUTABLE_MODE = 0o755;
 const KEPT_FIELDS: readonly string[] = ["license", "repository", "homepage", "bugs", "engines"];
 
 const keptFields = Effect.fn("keptFields")(function* keptFields(directory: string) {
@@ -17,6 +18,18 @@ const keptFields = Effect.fn("keptFields")(function* keptFields(directory: strin
     fields,
     Rec.filter((_value, key) => Arr.contains(KEPT_FIELDS, key)),
   );
+});
+
+const copyNative = Effect.fn("publish.copyNative")(function* copyNative(
+  from: string,
+  to: string,
+  native: NativePackage,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  yield* fileSystem.copyFile(from, to);
+  yield* fileSystem
+    .chmod(to, EXECUTABLE_MODE)
+    .pipe(Effect.when(Effect.sync(() => native.executable === true)));
 });
 
 /** @internal */
@@ -31,7 +44,7 @@ export const writeNative = Effect.fn("publish.writeNative")(function* writeNativ
   const target = path.resolve(directory, NPM_DIR, native.target);
   const file = nativeFileOf(native);
   yield* fileSystem.makeDirectory(target, { recursive: true });
-  yield* fileSystem.copyFile(path.join(directory, builtIn, file), path.join(target, file));
+  yield* copyNative(path.join(directory, builtIn, file), path.join(target, file), native);
   yield* Effect.all(
     [
       writePackageJson(target, { ...kept, ...nativeFields(native) }),

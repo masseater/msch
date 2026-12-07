@@ -63,13 +63,13 @@ const publishNatives = Effect.fn("publish.publishNatives")(function* publishNati
   if (Predicate.isUndefined(manifest.native)) {
     return;
   }
-  const { binary, targets } = manifest.native;
+  const { binary, targets, executable } = manifest.native;
   const written = yield* Effect.forEach(
     targets,
     (target) =>
       writeNative(
         directory,
-        { name: manifest.name, version: manifest.version, binary, target },
+        { name: manifest.name, version: manifest.version, binary, target, executable },
         RELEASE_DIR,
       ),
     { concurrency: 1 },
