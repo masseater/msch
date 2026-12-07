@@ -20,16 +20,20 @@ import type { Consumer } from "./consumer-repositories.ts";
 const PNPMFILE = ".pnpmfile.cjs";
 const TASK = "msch";
 const SUCCESS = 0;
-const TARBALLS_ENV = "MSCH_CONSUMER_TARBALLS";
+const OVERRIDES_ENV = "MSCH_CONSUMER_OVERRIDES";
+const PUBLISHED = "latest";
 
 const TaskGraph = Schema.Struct({ tasks: Schema.Record(Schema.String, Schema.Unknown) }).pipe(
   Schema.fromJsonString,
 );
 
-const Tarballed = Schema.Struct({
-  tarballs: Schema.Record(Schema.String, Schema.String),
+const Overridden = Schema.Struct({
+  overrides: Schema.Record(Schema.String, Schema.String),
   natives: Schema.Record(Schema.String, Schema.Array(Schema.String)),
 }).pipe(Schema.fromJsonString);
+
+/** @internal */
+export type Overrides = typeof Overridden.Type;
 
 /** @internal */
 export interface Build {
@@ -38,12 +42,27 @@ export interface Build {
 }
 
 /** @internal */
+export const newBuildOverrides = ({ tarballs, natives }: Build): Overrides => ({
+  overrides: pipe(
+    tarballs,
+    Rec.map((file) => `file:${file}`),
+  ),
+  natives,
+});
+
+/** @internal */
+export const publishedOverrides = ({ natives }: Build): Overrides => ({
+  overrides: pipe(
+    natives,
+    Rec.map(() => PUBLISHED),
+  ),
+  natives: {},
+});
+
+/** @internal */
 export const PNPMFILE_SOURCE = Arr.join(
   [
-    `const { tarballs, natives } = JSON.parse(process.env.${TARBALLS_ENV});`,
-    "const overrides = Object.fromEntries(",
-    '  Object.entries(tarballs).map(([name, file]) => [name, "file:" + file]),',
-    ");",
+    `const { overrides, natives } = JSON.parse(process.env.${OVERRIDES_ENV});`,
     "module.exports = {",
     "  hooks: {",
     "    updateConfig(config) {",
@@ -168,36 +187,30 @@ const thenTask = Effect.fn("consumers.thenTask")(function* thenTask(
   return yield* brokenReason(directory);
 });
 
-const installNewBuild = Effect.fn("consumers.installNewBuild")(function* installNewBuild(
+const installWith = Effect.fn("consumers.installWith")(function* installWith(
   directory: string,
-  build: Build,
+  overrides: Overrides,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const pnpmfile = path.join(directory, PNPMFILE);
-  const encoded = yield* Schema.encodeEffect(Tarballed)(build);
+  const encoded = yield* Schema.encodeEffect(Overridden)(overrides);
   yield* fileSystem.writeFileString(pnpmfile, PNPMFILE_SOURCE);
   const failed = yield* installFailure(directory, {
     flag: "--no-frozen-lockfile",
-    env: { [TARBALLS_ENV]: encoded },
+    env: { [OVERRIDES_ENV]: encoded },
   });
   yield* fileSystem.remove(pnpmfile);
   yield* mustSucceed({ command: "git", args: ["checkout", "--", "."], cwd: directory });
   return failed;
 });
 
-const withNewBuild = Effect.fn("consumers.withNewBuild")(function* withNewBuild(
+const withOverrides = Effect.fn("consumers.withOverrides")(function* withOverrides(
   directory: string,
-  build: Build,
+  overrides: Overrides,
 ) {
-  const failed = yield* installNewBuild(directory, build);
-  return yield* thenTask(directory, failed);
-});
-
-const onItsOwnMain = Effect.fn("consumers.onItsOwnMain")(function* onItsOwnMain(directory: string) {
-  yield* mustSucceed({ command: "git", args: ["checkout", "--", "."], cwd: directory });
   yield* mustSucceed({ command: "git", args: ["clean", "-fdq"], cwd: directory });
-  const failed = yield* installFailure(directory, { flag: "--frozen-lockfile", env: {} });
+  const failed = yield* installWith(directory, overrides);
   return yield* thenTask(directory, failed);
 });
 
@@ -224,14 +237,16 @@ const verdict = Effect.fn("consumers.verdict")(function* verdict(
   { consumer, build }: Checked,
   directory: string,
 ) {
-  const reason = yield* withNewBuild(directory, build);
+  const reason = yield* withOverrides(directory, newBuildOverrides(build));
   if (Option.isNone(reason)) {
     yield* Console.log(`${consumer.fullName}: installs and passes ${TASK} with the new build`);
     return reason;
   }
-  const baseline = yield* onItsOwnMain(directory);
+  const baseline = yield* withOverrides(directory, publishedOverrides(build));
   if (Option.isSome(baseline)) {
-    yield* Console.log(`${consumer.fullName}: already fails on its own main, skipped`);
+    yield* Console.log(
+      `${consumer.fullName}: already fails with the versions on npm, skipped:\n${baseline.value}`,
+    );
     return Option.none<string>();
   }
   return Option.some(`${consumer.fullName}: ${reason.value}`);

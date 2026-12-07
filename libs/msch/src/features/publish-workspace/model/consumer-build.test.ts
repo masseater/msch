@@ -1,9 +1,14 @@
 import { runInNewContext } from "node:vm";
 
-import { Option, pipe } from "effect";
+import { Option, Schema, pipe } from "effect";
 import { expect, it } from "vite-plus/test";
 
-import { PNPMFILE_SOURCE, cloneArguments } from "./consumer-build.ts";
+import {
+  PNPMFILE_SOURCE,
+  cloneArguments,
+  newBuildOverrides,
+  publishedOverrides,
+} from "./consumer-build.ts";
 
 const HEADER_START = 0;
 const HEADER_END = 2;
@@ -55,13 +60,19 @@ interface Sandbox {
   readonly process: { readonly env: Readonly<Record<string, string>> };
 }
 
-const BUILD =
-  '{"tarballs":{"@scope/tool":"/work/tool.tgz","@scope/tool-linux":"/work/linux.tgz"},"natives":{"@scope/tool":["@scope/tool-linux"]}}';
+const BUILD = {
+  tarballs: { "@scope/tool": "/work/tool.tgz", "@scope/tool-linux": "/work/linux.tgz" },
+  natives: { "@scope/tool": ["@scope/tool-linux"] },
+};
+
+const encodeJson = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
 const hooks = (): Hooks => {
   const sandbox: Sandbox = {
     module: { exports: {} },
-    process: { env: { MSCH_CONSUMER_TARBALLS: BUILD } },
+    process: {
+      env: { MSCH_CONSUMER_OVERRIDES: Option.getOrThrow(encodeJson(newBuildOverrides(BUILD))) },
+    },
   };
   runInNewContext(PNPMFILE_SOURCE, sandbox);
   return pipe(Option.fromNullishOr(sandbox.module.exports.hooks), Option.getOrThrow);
@@ -85,5 +96,12 @@ it("gives a package the native tarballs the build holds for it as optional depen
   expect(structuredClone(hooks().readPackage(manifest))).toStrictEqual({
     name: "@scope/tool",
     optionalDependencies: { kept: "1.0.0", "@scope/tool-linux": "file:/work/linux.tgz" },
+  });
+});
+
+it("checks the versions on npm as the baseline, leaving their native packages to them", () => {
+  expect(publishedOverrides(BUILD)).toStrictEqual({
+    overrides: { "@scope/tool": "latest" },
+    natives: {},
   });
 });
