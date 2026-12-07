@@ -36,6 +36,31 @@ const UP_TO_DATE_SOURCE = Arr.join(
   "\n",
 );
 
+export const VERIFY_RENOVATE_WORKFLOW = "verify-renovate.yml";
+
+export const VERIFY_RENOVATE_SOURCE = Arr.join(
+  [
+    "name: verify-renovate",
+    "",
+    "on:",
+    "  pull_request:",
+    "    types: [opened, synchronize, reopened]",
+    "",
+    "permissions: {}",
+    "",
+    "jobs:",
+    "  verify-renovate:",
+    "    permissions:",
+    "      contents: read",
+    "      pull-requests: read",
+    `    uses: ${pinned(workflowPath(VERIFY_RENOVATE_WORKFLOW))}`,
+    "    secrets:",
+    `      TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`,
+    "",
+  ],
+  "\n",
+);
+
 const UPDATE_BRANCHES_SOURCE = Arr.join(
   [
     "name: update-branches",
@@ -93,6 +118,7 @@ const PUBLISH_SOURCE = Arr.join(
 /** @internal */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
   { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE, ownInputs: ["up-to-date"] },
+  { name: VERIFY_RENOVATE_WORKFLOW, source: VERIFY_RENOVATE_SOURCE, ownInputs: [] },
   { name: "update-branches.yml", source: UPDATE_BRANCHES_SOURCE, ownInputs: [] },
   { name: "publish.yml", source: PUBLISH_SOURCE, ownInputs: [] },
 ];

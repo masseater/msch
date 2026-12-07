@@ -4,6 +4,7 @@ import { addMaintainJob } from "./cache-workflow.ts";
 import { withFinishJob } from "./finish-jobs.ts";
 import type { Rewritten } from "./rewrite-document.ts";
 import { CACHE_WORKFLOW, CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
+import { VERIFY_RENOVATE_SOURCE, VERIFY_RENOVATE_WORKFLOW } from "./template-workflows.ts";
 
 const PACKAGES_FILE = "linux-packages.txt";
 const WORKFLOWS = ".github/workflows";
@@ -104,6 +105,30 @@ const cacheWorkflow = ({
     return [added];
   });
 
+const verifyRenovateWorkflow = ({
+  root,
+  workflows,
+}: Outline): Effect.Effect<readonly Change[], never, Path.Path> =>
+  Effect.gen(function* planVerifyRenovateWorkflow() {
+    const path = yield* Path.Path;
+    if (
+      pipe(
+        workflows,
+        Arr.some(({ name }) => name === VERIFY_RENOVATE_WORKFLOW),
+      )
+    ) {
+      return [];
+    }
+    return [
+      {
+        file: path.join(root, WORKFLOWS, VERIFY_RENOVATE_WORKFLOW),
+        previous: "",
+        setup: VERIFY_RENOVATE_SOURCE,
+        source: VERIFY_RENOVATE_SOURCE,
+      },
+    ];
+  });
+
 /** @internal */
 export const addedFiles = (
   outline: Outline,
@@ -115,6 +140,7 @@ export const addedFiles = (
       return [];
     }
     const cache = yield* cacheWorkflow(outline);
+    const verifyRenovate = yield* verifyRenovateWorkflow(outline);
     const packages = yield* packagesChange(path.join(outline.root, ACTIONS), localSetups);
-    return [...cache, ...packages];
+    return [...cache, ...verifyRenovate, ...packages];
   });

@@ -216,6 +216,7 @@ const reportsTheDriftOfKonomi = Effect.gen(function* reportsKonomi() {
     "/.github/workflows/up-to-date.yml workflow",
     "/.github/workflows/update-branches.yml setup",
     "/.github/workflows/update-branches.yml workflow",
+    "/.github/workflows/verify-renovate.yml setup",
     "/.github/workflows/verify.yml setup",
   ]);
 });
