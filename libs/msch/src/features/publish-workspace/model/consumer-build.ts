@@ -7,6 +7,7 @@ import {
   Option,
   Path,
   Record as Rec,
+  Result,
   Schema,
   String as Str,
   pipe,
@@ -95,21 +96,25 @@ const stateOf = Effect.fn("consumers.state")(function* stateOf(directory: string
   return `${status}\n${diff}`;
 });
 
-const hasTask = Effect.fn("consumers.hasTask")(function* hasTask(directory: string) {
-  const listed = yield* outputOf({ command: "vp", args: ["run", "--json"], cwd: directory });
-  const { tasks } = yield* Schema.decodeEffect(TaskGraph)(listed);
-  return Rec.has(tasks, TASK);
-});
-
 const REPORTED_LINES = 40;
 
 const tailOf = (output: string): string =>
   pipe(Str.split("\n")(output), Arr.takeRight(REPORTED_LINES), Arr.join("\n"));
 
-const brokenReason = Effect.fn("consumers.reason")(function* brokenReason(directory: string) {
-  if (!(yield* hasTask(directory))) {
-    return Option.none<string>();
+const listingOf = Effect.fn("consumers.listing")(function* listingOf(directory: string) {
+  const { code, output } = yield* finished({
+    command: "vp",
+    args: ["run", "--json"],
+    cwd: directory,
+  });
+  if (code !== SUCCESS) {
+    return Result.fail(`vp run --json exited with ${String(code)}:\n${tailOf(output)}`);
   }
+  const { tasks } = yield* Schema.decodeEffect(TaskGraph)(output);
+  return Result.succeed(Rec.has(tasks, TASK));
+});
+
+const taskReason = Effect.fn("consumers.task")(function* taskReason(directory: string) {
   const before = yield* stateOf(directory);
   const { code, output } = yield* finished({
     command: "vp",
@@ -123,6 +128,17 @@ const brokenReason = Effect.fn("consumers.reason")(function* brokenReason(direct
   return Option.liftPredicate(after, (state) => state !== before).pipe(
     Option.map((state) => `vp run ${TASK} rewrote files:\n${state}`),
   );
+});
+
+const brokenReason = Effect.fn("consumers.reason")(function* brokenReason(directory: string) {
+  const listing = yield* listingOf(directory);
+  if (Result.isFailure(listing)) {
+    return Option.some(listing.failure);
+  }
+  if (!listing.success) {
+    return Option.none<string>();
+  }
+  return yield* taskReason(directory);
 });
 
 const installFailure = Effect.fn("consumers.install")(function* installFailure(
