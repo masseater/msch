@@ -1,6 +1,6 @@
 import { outputOf } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { Array as Arr, Config, Effect, Ref, Schedule, Schema, pipe } from "effect";
+import { Array as Arr, Config, Effect, Ref, Schedule, Schema, String as Str, pipe } from "effect";
 
 import { workspaceDependencies } from "./dependencies.ts";
 import type { Step } from "./order.ts";
@@ -186,6 +186,36 @@ const watch = Effect.fn("publish.watch")(function* watch(repository: string, id:
   return last.conclusion === SUCCESS;
 });
 
+const headOf = Effect.fn("publish.headOf")(function* headOf(repository: string, ref: string) {
+  const sha = yield* outputOf({
+    command: "gh",
+    args: ["api", `repos/${repository}/commits/${ref}`, "--jq", ".sha"],
+  });
+  return Str.trim(sha);
+});
+
+const movedOn = Effect.fn("publish.movedOn")(function* movedOn(repository: string, ref: string) {
+  const planned = yield* Config.String("GITHUB_SHA");
+  const head = yield* headOf(repository, ref);
+  return head !== planned;
+});
+
+const publishOne = Effect.fn("publish.one")(function* publishOne(
+  repository: string,
+  ref: string,
+  directory: string,
+) {
+  const superseded = yield* movedOn(repository, ref);
+  if (superseded) {
+    yield* Effect.logWarning(
+      `not dispatching ${directory}: ${ref} has moved on, and the release of its newer commit publishes it.`,
+    );
+    return false;
+  }
+  const id = yield* dispatch(repository, ref, directory);
+  return yield* watch(repository, id);
+});
+
 /** @internal */
 export const publishInOrder = Effect.fn("publish.publishInOrder")(function* publishInOrder(
   ref: string,
@@ -193,7 +223,7 @@ export const publishInOrder = Effect.fn("publish.publishInOrder")(function* publ
 ) {
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   const finished = yield* inDependencyOrder(stepsOf(due), (directory) =>
-    dispatch(repository, ref, directory).pipe(Effect.flatMap((id) => watch(repository, id))),
+    publishOne(repository, ref, directory),
   );
   const unfinished = pipe(
     finished,
@@ -207,5 +237,11 @@ export const publishInOrder = Effect.fn("publish.publishInOrder")(function* publ
     Arr.map(({ directory, outcome }) => `${directory} (${outcome})`),
     Arr.join(", "),
   );
+  const superseded = yield* movedOn(repository, ref);
+  if (superseded) {
+    return yield* Effect.logWarning(
+      `not published by this release: ${names}. ${ref} has moved on, and the release of its newer commit publishes them.`,
+    );
+  }
   return yield* PublishFailed.make({ message: `not published: ${names}` });
 });
