@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.145.0",
+  "version": "0.146.0",
   "description": "A check policy for repositories: points every finite value set and object shape at its one owner, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -91,7 +91,7 @@
     "@r_masseater/cc-effect-hooks": "workspace:>=0.1.0",
     "@r_masseater/fu4": "workspace:*",
     "@r_masseater/masseater-utils": "workspace:>=0.18.0",
-    "@r_masseater/mdlct": "workspace:>=0.7.0",
+    "@r_masseater/mdlct": "workspace:>=0.8.0",
     "@r_masseater/oxlint-plugin-decision": "workspace:*",
     "@r_masseater/oxlint-typed-rules": "catalog:",
     "@r_masseater/textlint-rule-preset-ja": "workspace:*",
