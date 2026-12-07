@@ -1,4 +1,4 @@
-import type { AgentQuery } from "@r_masseater/masseater-utils/agent-query";
+import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 import { lineOfQuote } from "#/shared/lib/quote-line.ts";

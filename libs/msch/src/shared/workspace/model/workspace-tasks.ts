@@ -1,5 +1,5 @@
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { resolvedViteConfig as sharedConfig } from "@r_masseater/masseater-utils/vite-config";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { resolvedViteConfig as sharedConfig } from "@r_masseater/node-repo/vite-config";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 
 import { nestedValues, propertyValue, stringsIn } from "./config-literal.ts";

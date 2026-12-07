@@ -1,7 +1,7 @@
 import { arch, platform } from "node:os";
 
-import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { BUILT_DIR, writeNative } from "./native-package.ts";

@@ -1,4 +1,4 @@
-import { toPosix } from "@masseater.dev/path-kit";
+import { toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { reachable } from "#/shared/lib/reachable.ts";

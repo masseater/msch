@@ -1,10 +1,7 @@
-import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
-import {
-  readVersionedPackageJson,
-  updatePackageJson,
-} from "@r_masseater/masseater-utils/kestrion/npm";
-import type { PackageJsonUnreadable } from "@r_masseater/masseater-utils/kestrion/npm";
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { readVersionedPackageJson, updatePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { PackageJsonUnreadable } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Console, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { checkCompat } from "./compat.ts";

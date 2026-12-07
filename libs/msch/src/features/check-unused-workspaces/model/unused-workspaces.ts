@@ -1,5 +1,5 @@
-import { isInside } from "@masseater.dev/path-kit";
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { isInside } from "@r_masseater/path-kit";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
@@ -8,9 +8,11 @@ import { readManifest } from "#/shared/package/index.ts";
 import {
   cratesIn,
   deployEntries,
+  keyName,
   nestedValues,
   owningWorkspace,
   RUN_TASKS,
+  runTasksIn,
   stringsIn,
   workspaceConfigOf,
   workspaceDirectories,
@@ -25,6 +27,7 @@ const TASK_SEPARATOR = "#";
 const START = 0;
 const FIRST = 1;
 const READ_CONCURRENCY = 8;
+const RELEASE_PREFIX = "release:";
 const LIBRARY_KINDS: readonly string[] = ["lib", "rlib", "proc-macro"];
 const PROGRAM_KINDS: readonly string[] = ["bin", "cdylib", "staticlib", "dylib"];
 
@@ -117,6 +120,19 @@ const taskTargets = Effect.fn("taskTargets")(function* taskTargets(
   );
 });
 
+const shipsRelease = Effect.fn("shipsRelease")(function* shipsRelease(
+  root: string,
+  directory: string,
+) {
+  const config = yield* workspaceConfigOf(root, directory);
+  return Option.exists(config, ({ program }) =>
+    pipe(
+      runTasksIn(program),
+      Arr.some(({ key }) => Str.startsWith(RELEASE_PREFIX)(keyName(key))),
+    ),
+  );
+});
+
 interface MemberRequest {
   readonly root: string;
   readonly directory: string;
@@ -128,6 +144,7 @@ const memberOf = Effect.fn("memberOf")(function* memberOf(request: MemberRequest
   const { root, directory, crateLibraries, deployed } = request;
   const files = yield* RepositoryFiles;
   const read = yield* readManifest(files.join(root, directory));
+  const released = yield* shipsRelease(root, directory);
   return pipe(
     read,
     Option.map((manifest): Member => ({
@@ -140,6 +157,7 @@ const memberOf = Effect.fn("memberOf")(function* memberOf(request: MemberRequest
       entry:
         manifest.private !== true ||
         Predicate.isNotUndefined(manifest.bin) ||
+        released ||
         pipe(deployed, Arr.some(isInside(directory))),
     })),
   );

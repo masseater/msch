@@ -1,4 +1,4 @@
-import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
 
 const NOT_LOADED = String.raw`ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError`;
 

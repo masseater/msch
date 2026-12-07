@@ -1,4 +1,4 @@
-import { finished } from "@r_masseater/masseater-utils/github-workflow";
+import { finished } from "@r_masseater/node-repo/github-workflow";
 import { Array as Arr, Config, Effect, FileSystem, Option, Schema, String as Str } from "effect";
 import { Command } from "effect/cli";
 

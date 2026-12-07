@@ -1,4 +1,4 @@
-import { matcher } from "@masseater.dev/path-kit";
+import { matcher } from "@r_masseater/path-kit";
 import { describe, expect, it } from "vite-plus/test";
 
 import { MARKDOWN_IGNORES } from "./markdown.config.ts";

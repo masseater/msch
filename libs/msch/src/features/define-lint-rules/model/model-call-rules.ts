@@ -37,7 +37,7 @@ export const MODEL_CALL_RULES: Readonly<Record<string, Restriction>> = {
   },
   "workers-ai-through-runner": {
     message:
-      "Workers AI は @r_masseater/masseater-utils/workers-tracing/workers-ai の runWorkersAi の中で呼ぶ。外で呼ぶと、容量不足のエラーが再試行されず、途中で切れた答えもログに残らない",
+      "Workers AI は @r_masseater/workers-otel/workers-tracing/workers-ai の runWorkersAi の中で呼ぶ。外で呼ぶと、容量不足のエラーが再試行されず、途中で切れた答えもログに残らない",
     selectors: [`${MODEL_RUN}:not(CallExpression[callee.name="runWorkersAi"] *)`],
   },
   "ai-gateway-logs": {

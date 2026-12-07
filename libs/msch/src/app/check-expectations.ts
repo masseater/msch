@@ -1,4 +1,4 @@
-import { resolvedViteConfig as sharedConfig } from "@r_masseater/masseater-utils/vite-config";
+import { resolvedViteConfig as sharedConfig } from "@r_masseater/node-repo/vite-config";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 

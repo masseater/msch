@@ -1,4 +1,4 @@
-import { groupOf } from "@r_masseater/masseater-utils/text";
+import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { FRONTMATTER } from "#/shared/lib/frontmatter.ts";

@@ -1,11 +1,8 @@
-import { mustSucceed, outputOf } from "@r_masseater/masseater-utils/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
-import {
-  readVersionedPackageJson,
-  writePackageJson,
-} from "@r_masseater/masseater-utils/kestrion/npm";
-import type { PackageJsonFields } from "@r_masseater/masseater-utils/kestrion/npm";
+import { mustSucceed, outputOf } from "@r_masseater/node-repo/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { readVersionedPackageJson, writePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
 import {
   Array as Arr,
   Console,

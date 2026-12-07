@@ -1,6 +1,6 @@
-import { mustSucceed, succeeds, writeOutputs } from "@r_masseater/masseater-utils/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { mustSucceed, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Config, Effect, FileSystem, Option, Order, Path, pipe } from "effect";
 
 import { goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";

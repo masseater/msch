@@ -3,35 +3,15 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
+import { WORKSPACE } from "./repository-config.test.support.ts";
 import { configOf } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
 import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
 
 const NO_CARGO = Option.none<CargoInputs>();
-
-const WORKSPACE: WorkspaceSettings = {
-  lint: {
-    overrides: [],
-    shadcnUi: [],
-    publicEntries: ["libs/kit/src/index.ts"],
-    deployEntries: ["apps/web/src/app/worker.ts"],
-    siteEntries: ["apps/docs/src/app/entry.server.ts"],
-  },
-  members: ["apps/web", "libs/kit"],
-  plugins: [],
-  kinds: {},
-  ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
-  testProjects: ["apps/web"],
-  tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
-  devDependencies: {},
-  dependencies: {},
-  indexSkill: Option.none(),
-  fallow: [],
-};
 
 const builtWith = (options: Omit<DerivedOptions, "workspace" | "cargo">): UserConfig =>
   configOf({ ...options, workspace: WORKSPACE, cargo: NO_CARGO });
@@ -219,6 +199,15 @@ describe("repositoryConfig exemptions", () => {
       fmt: { ignorePatterns: exempt },
       textlint: { ignores: TEXT_IGNORES },
     });
+  });
+});
+
+describe("repositoryConfig fallow", () => {
+  it("hands fallow the main of every Alchemy stack, since fallow reads main only from alchemy.run.ts", () => {
+    expect(config).toHaveProperty(
+      ["fallow", "entry"],
+      expect.arrayContaining(["apps/web/src/app/worker.ts"]),
+    );
   });
 });
 

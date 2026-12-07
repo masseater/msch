@@ -1,4 +1,4 @@
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { Option } from "effect";
 import { describe, expect, test } from "vite-plus/test";
 

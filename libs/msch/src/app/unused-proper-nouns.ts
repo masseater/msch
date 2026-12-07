@@ -1,4 +1,4 @@
-import { matcher } from "@masseater.dev/path-kit";
+import { matcher } from "@r_masseater/path-kit";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";

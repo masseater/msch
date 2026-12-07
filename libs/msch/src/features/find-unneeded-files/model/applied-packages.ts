@@ -1,5 +1,5 @@
-import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/masseater-utils/kestrion";
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/node-repo/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
 import { SELF_NAME } from "#/shared/config/index.ts";

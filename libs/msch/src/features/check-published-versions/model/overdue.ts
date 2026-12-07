@@ -1,4 +1,4 @@
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Clock, Effect, Option, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";

@@ -1,4 +1,4 @@
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 

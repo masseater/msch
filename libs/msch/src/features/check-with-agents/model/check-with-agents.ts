@@ -1,4 +1,4 @@
-import type { AgentQuery } from "@r_masseater/masseater-utils/agent-query";
+import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";

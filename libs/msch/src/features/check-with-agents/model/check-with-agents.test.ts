@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import type { AgentQuery, AgentRequest } from "@r_masseater/masseater-utils/agent-query";
+import type { AgentQuery, AgentRequest } from "@r_masseater/node-repo/agent-query";
 import { Array as Arr, Effect, Ref, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { expect } from "vite-plus/test";

@@ -1,5 +1,5 @@
-import { RUNTIME_SECTIONS } from "@r_masseater/masseater-utils/kestrion";
-import type { DependencySection } from "@r_masseater/masseater-utils/kestrion";
+import { RUNTIME_SECTIONS } from "@r_masseater/node-repo/kestrion";
+import type { DependencySection } from "@r_masseater/node-repo/kestrion";
 import { Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 

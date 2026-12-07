@@ -1,5 +1,5 @@
-import { readWantedLockfile } from "@r_masseater/masseater-utils/kestrion/pnpm";
-import type { ResolvedDependencies } from "@r_masseater/masseater-utils/kestrion/pnpm";
+import { readWantedLockfile } from "@r_masseater/node-repo/kestrion/pnpm";
+import type { ResolvedDependencies } from "@r_masseater/node-repo/kestrion/pnpm";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";

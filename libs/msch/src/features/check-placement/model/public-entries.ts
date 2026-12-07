@@ -1,5 +1,5 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { isPublicEntry, moduleTree, verticalSliceArchitecture } from "@r_masseater/wism/presets";
 import type { Kind } from "@r_masseater/wism/presets";
 import { Array as Arr, Effect, Option, pipe } from "effect";

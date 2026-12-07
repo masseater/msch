@@ -1,5 +1,5 @@
 import type { NodeServices } from "@effect/platform-node/NodeServices";
-import { runMainWith } from "@r_masseater/masseater-utils/node-main";
+import { runMainWith } from "@r_masseater/node-repo/node-main";
 import type { Effect } from "effect";
 import type { HttpClient } from "effect/http";
 

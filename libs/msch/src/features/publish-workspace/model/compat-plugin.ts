@@ -1,5 +1,5 @@
-import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import {
   Array as Arr,
   Console,

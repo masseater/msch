@@ -1,8 +1,5 @@
-import { writeOutputs } from "@r_masseater/masseater-utils/github-workflow";
-import {
-  readPackageJson,
-  readVersionedPackageJson,
-} from "@r_masseater/masseater-utils/kestrion/npm";
+import { writeOutputs } from "@r_masseater/node-repo/github-workflow";
+import { readPackageJson, readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Schema } from "effect";
 
 import { compatCasesOf } from "./compat-manifest.ts";

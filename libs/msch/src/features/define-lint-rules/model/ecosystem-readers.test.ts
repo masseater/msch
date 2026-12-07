@@ -25,7 +25,7 @@ const reported = (code: string): { readonly code: string; readonly errors: numbe
 
 tester.run("ecosystem-readers", ecosystemReaders, {
   valid: [
-    'import { readWorkspaceManifest } from "@r_masseater/masseater-utils/kestrion/pnpm";\nconst file = "pnpm-workspace.yaml";\n',
+    'import { readWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";\nconst file = "pnpm-workspace.yaml";\n',
     'import { parse } from "yaml";\nconst file = ".github/workflows/verify.yml";\n',
     'import { parse } from "smol-toml";\nconst file = "pnpm-workspace.yaml";\n',
     'import { parse } from "vite-plus";\nconst file = "vite.config.ts";\n',

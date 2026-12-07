@@ -1,4 +1,4 @@
-import { finished, mustSucceed, outputOf } from "@r_masseater/masseater-utils/github-workflow";
+import { finished, mustSucceed, outputOf } from "@r_masseater/node-repo/github-workflow";
 import {
   Array as Arr,
   Console,

@@ -1,6 +1,6 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
-import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
 import {
   Array as Arr,
   Effect,

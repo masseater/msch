@@ -28,7 +28,7 @@ const WRAP_OFFSET = 1;
 const NO_OFFSET = 0;
 const READ_CONCURRENCY = 8;
 const MESSAGE =
-  "selects deploy entries by their name or location. A deploy entry is the file that an Alchemy resource names in main, and its name and place change with the code. Use workspaceSettings().lint.deployEntries in lint settings; fallow reads main from the stack by itself.";
+  "selects deploy entries by their name or location. A deploy entry is the file that an Alchemy resource names in main, and its name and place change with the code. Use workspaceSettings().lint.deployEntries in lint settings; msch hands every main to fallow by itself.";
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
 interface Pattern {

@@ -1,6 +1,6 @@
-import { optionalPeerNames } from "@r_masseater/masseater-utils/kestrion";
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
+import { optionalPeerNames } from "@r_masseater/node-repo/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { SELF_NAME } from "#/shared/config/index.ts";

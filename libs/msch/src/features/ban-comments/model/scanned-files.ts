@@ -1,4 +1,4 @@
-import { matcher } from "@masseater.dev/path-kit";
+import { matcher } from "@r_masseater/path-kit";
 import { Array as Arr, Effect, HashSet, pipe } from "effect";
 
 import { exempt } from "#/shared/config/index.ts";

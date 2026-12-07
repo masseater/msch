@@ -1,5 +1,5 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";

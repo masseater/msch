@@ -1,4 +1,4 @@
-import { groupOf } from "@r_masseater/masseater-utils/text";
+import { groupOf } from "@r_masseater/node-repo/text";
 import { Option, Schema, String as Str, pipe } from "effect";
 import { parse } from "yaml";
 

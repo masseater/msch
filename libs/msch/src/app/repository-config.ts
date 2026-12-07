@@ -164,6 +164,7 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     fu4: fu4Of(),
     fallow: fallowOf([
       boundariesOf([...workspace.members, ...workspace.plugins]),
+      { entry: [...workspace.lint.deployEntries] },
       ...workspace.fallow,
       ...ownFallow,
     ]),

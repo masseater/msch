@@ -1,4 +1,4 @@
-import { hookFlags } from "@r_masseater/masseater-utils/hook-flags";
+import { hookFlags } from "@r_masseater/node-repo/hook-flags";
 import { Flag } from "effect/cli";
 
 /** @internal */

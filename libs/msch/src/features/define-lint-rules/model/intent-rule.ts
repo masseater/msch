@@ -1,4 +1,4 @@
-import { toPosix } from "@masseater.dev/path-kit";
+import { toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 

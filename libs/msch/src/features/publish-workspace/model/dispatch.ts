@@ -1,5 +1,5 @@
-import { outputOf } from "@r_masseater/masseater-utils/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { outputOf } from "@r_masseater/node-repo/github-workflow";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Config, Effect, Schedule, Schema, pipe } from "effect";
 
 import { workspaceDependencies } from "./dependencies.ts";

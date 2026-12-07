@@ -1,4 +1,4 @@
-import { segments, toPosix } from "@masseater.dev/path-kit";
+import { segments, toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Rule } from "vite-plus/lint/plugins";
 

@@ -96,7 +96,7 @@ When a check reports something that is right, fix the code or text. When the che
 
 ### Usage metering
 
-With `usage`, the `check` and `msch` tasks run with `USAGE_METER_SPOOL` set. The libraries that wrap their rules or functions with `usageMeter` from `@r_masseater/masseater-utils/usage-meter`, and the plugins that wism, y8 and fu4 load, count each call in memory and write one file per process to `node_modules/.cache/usage-meter`. The `usage` task runs after them: `msch usage` merges the files and sends them once as an OTLP/HTTP JSON delta sum `code.usage.calls` to `<endpoint>/v1/metrics` without a key, so a proxy adds it. An unreachable endpoint or a 5xx keeps the files for the next run, a 401 or 403 drops them, and neither fails `verify`. Without `usage` nothing is wrapped and nothing is sent.
+With `usage`, the `check` and `msch` tasks run with `USAGE_METER_SPOOL` set. The libraries that wrap their rules or functions with `usageMeter` from `@r_masseater/node-repo/usage-meter`, and the plugins that wism, y8 and fu4 load, count each call in memory and write one file per process to `node_modules/.cache/usage-meter`. The `usage` task runs after them: `msch usage` merges the files and sends them once as an OTLP/HTTP JSON delta sum `code.usage.calls` to `<endpoint>/v1/metrics` without a key, so a proxy adds it. An unreachable endpoint or a 5xx keeps the files for the next run, a 401 or 403 drops them, and neither fails `verify`. Without `usage` nothing is wrapped and nothing is sent.
 
 ## What msch reads from the repository
 

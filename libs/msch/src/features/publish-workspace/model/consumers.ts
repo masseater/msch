@@ -1,7 +1,7 @@
-import { outputOf } from "@r_masseater/masseater-utils/github-workflow";
-import { runtimeDependencyNames } from "@r_masseater/masseater-utils/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { outputOf } from "@r_masseater/node-repo/github-workflow";
+import { runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
+import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Config, Console, Effect, Option, Record as Rec, pipe } from "effect";
 
 import { IncompatiblePackage } from "./compat-manifest.ts";

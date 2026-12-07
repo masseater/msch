@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { findSkillFiles } from "@tanstack/intent";
 import {
   Array as Arr,

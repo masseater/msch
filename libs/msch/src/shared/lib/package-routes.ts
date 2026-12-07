@@ -1,4 +1,4 @@
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import type { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 

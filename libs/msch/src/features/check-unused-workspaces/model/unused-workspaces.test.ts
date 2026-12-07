@@ -42,6 +42,8 @@ importers:
   libs/command: {}
 
   libs/tasked: {}
+
+  libs/released: {}
 `;
 const STACK = `import { Stack } from "alchemy";
 
@@ -67,6 +69,8 @@ const REPOSITORY: Readonly<Record<string, string>> = {
     `"name": "command", "bin": "./bin/command.ts", "exports": "./src/index.ts"`,
   ),
   "libs/tasked/package.json": manifest(`"name": "tasked", "exports": "./src/index.ts"`),
+  "libs/released/package.json": manifest(`"name": "released", "main": "./src/index.ts"`),
+  "libs/released/vite.config.ts": `export default { run: { tasks: { "release:linux": { command: "node bin/bundle.ts" } } } };\n`,
 };
 
 const reportsLibrariesNothingDependsOn = Effect.gen(function* reportsLibrariesNothingDependsOn() {
@@ -86,7 +90,7 @@ const reportsLibrariesNothingDependsOn = Effect.gen(function* reportsLibrariesNo
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("workspaces that nothing uses", (it) => {
   it.effect(
-    "reports private libraries without dependents, bins, deploy entries or task references",
+    "reports private libraries without dependents, bins, deploy entries, release builds or task references",
     () => reportsLibrariesNothingDependsOn,
   );
 });

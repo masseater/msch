@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import { API, getLeadingCommentRanges } from "#/shared/lib/compiler.ts";

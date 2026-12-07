@@ -1,4 +1,4 @@
-import { RUNTIME_SECTIONS } from "@r_masseater/masseater-utils/kestrion";
+import { RUNTIME_SECTIONS } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";

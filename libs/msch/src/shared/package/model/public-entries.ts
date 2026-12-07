@@ -1,5 +1,5 @@
-import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/masseater-utils/kestrion";
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { PackEntrySource } from "./published.ts";

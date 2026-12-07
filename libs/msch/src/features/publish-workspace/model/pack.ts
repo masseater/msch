@@ -1,4 +1,4 @@
-import { mustSucceed } from "@r_masseater/masseater-utils/github-workflow";
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
 import { Effect, FileSystem, Path } from "effect";
 
 import { MDLCT_BIN } from "#/shared/lib/mdlct.ts";

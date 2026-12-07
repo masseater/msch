@@ -1,8 +1,5 @@
-import { DEPENDENCY_SECTIONS, namesIn } from "@r_masseater/masseater-utils/kestrion";
-import {
-  decodePackageJson,
-  decodeVersionedPackageJson,
-} from "@r_masseater/masseater-utils/kestrion/npm";
+import { DEPENDENCY_SECTIONS, namesIn } from "@r_masseater/node-repo/kestrion";
+import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 

@@ -1,4 +1,4 @@
-import { sdkAgentQuery } from "@r_masseater/masseater-utils/agent-query";
+import { sdkAgentQuery } from "@r_masseater/node-repo/agent-query";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 

@@ -1,4 +1,4 @@
-import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
+import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";

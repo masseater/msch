@@ -1,5 +1,5 @@
-import { finished } from "@r_masseater/masseater-utils/github-workflow";
-import type { CommandFailed } from "@r_masseater/masseater-utils/github-workflow";
+import { finished } from "@r_masseater/node-repo/github-workflow";
+import type { CommandFailed } from "@r_masseater/node-repo/github-workflow";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { PlatformError } from "effect";
 import type { ChildProcessSpawner } from "effect/process";

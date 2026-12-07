@@ -3,8 +3,8 @@ import {
   SUBPATH_PREFIX,
   binEntriesOf,
   exportEntriesOf,
-} from "@r_masseater/masseater-utils/kestrion";
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
+} from "@r_masseater/node-repo/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Match, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
 export interface LibraryEntry {

@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";

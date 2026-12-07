@@ -1,5 +1,5 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
-import { groupOf } from "@r_masseater/masseater-utils/text";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { groupOf } from "@r_masseater/node-repo/text";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import semver from "semver";
 

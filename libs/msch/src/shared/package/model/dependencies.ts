@@ -4,10 +4,10 @@ import {
   SUBPATH_PREFIX,
   exportEntriesOf,
   importSpecifierOf,
-} from "@r_masseater/masseater-utils/kestrion";
-import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
-import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
-import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
+} from "@r_masseater/node-repo/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
+import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import {
   Array as Arr,
   Effect,

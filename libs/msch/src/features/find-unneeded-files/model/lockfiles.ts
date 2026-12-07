@@ -1,4 +1,4 @@
-import { join, parent } from "@masseater.dev/path-kit";
+import { join, parent } from "@r_masseater/path-kit";
 import { Array as Arr, pipe } from "effect";
 
 import type { Listed } from "#/shared/lib/scanned-files.ts";
