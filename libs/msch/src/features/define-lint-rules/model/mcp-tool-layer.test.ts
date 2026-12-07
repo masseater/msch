@@ -26,6 +26,7 @@ tester.run("mcp-tool-layer", mcpToolLayer, {
     { code: REGISTER, filename: "/repo/apps/a/src/app/mcp/tools.search.test.ts" },
     { code: REGISTER, filename: "/repo/apps/a/bin/serve.ts" },
     { code: "registerTools(server);\n", filename: "/repo/apps/a/src/app/mcp/tools.ts" },
+    { code: REGISTER, filename: "/repo/libs/tool-kit/src/register-tool/registered-tool.ts" },
   ],
   invalid: [
     {
@@ -35,12 +36,7 @@ tester.run("mcp-tool-layer", mcpToolLayer, {
     },
     {
       code: REGISTER,
-      filename: "/repo/apps/a/src/entities/ledger/api/tool.server.ts",
-      errors: ONE_ERROR,
-    },
-    {
-      code: REGISTER,
-      filename: String.raw`C:\repo\apps\a\src\pages\home\tools.ts`,
+      filename: String.raw`C:\repo\apps\a\src\app\mcp\tools.ts`,
       errors: ONE_ERROR,
     },
   ],
