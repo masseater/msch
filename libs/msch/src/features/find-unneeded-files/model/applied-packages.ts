@@ -19,6 +19,7 @@ export interface AppliedPackage {
 
 const SCOPE = Option.getOrElse(scopeOfName(SELF_NAME), () => SELF_NAME);
 const PLUGIN_KEYWORDS = ["oxlint-plugin", "textlint-rule"] as const;
+const CONSUMER_LIBRARIES = ["@r_masseater/agent-effect-plugins"] as const;
 const RULE: RuleName = "applied-package";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 const NOT_FOUND = -1;
@@ -26,17 +27,20 @@ const SEPARATOR = "/";
 
 /** @internal */
 export const isApplied = ({
+  name,
   bins,
   keywords,
 }: {
+  readonly name: string;
   readonly bins: readonly string[];
   readonly keywords: readonly string[];
 }): boolean =>
-  Arr.isReadonlyArrayNonEmpty(bins) ||
-  pipe(
-    keywords,
-    Arr.some((keyword) => Arr.contains(PLUGIN_KEYWORDS, keyword)),
-  );
+  !Arr.contains(CONSUMER_LIBRARIES, name) &&
+  (Arr.isReadonlyArrayNonEmpty(bins) ||
+    pipe(
+      keywords,
+      Arr.some((keyword) => Arr.contains(PLUGIN_KEYWORDS, keyword)),
+    ));
 
 const BY_LENGTH = Order.mapInput(Order.Number, (text: string) => text.length);
 
