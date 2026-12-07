@@ -137,10 +137,7 @@ const replacesTheFinishJobsWithTheFinishedWorkflow = Effect.gen(function* replac
       "    permissions:",
       "      actions: read",
       "      contents: read",
-      "      id-token: write",
       `    uses: ${workflowPath("finished.yml")}@${ACTIONS_REF}`,
-      "    with:",
-      `      failed: \${{ contains(needs.*.result, 'failure') }}`,
     ),
   );
   const drift = yield* findCiDrift(root);
