@@ -1,9 +1,4 @@
-import {
-  mustSucceed,
-  outputOf,
-  succeeds,
-  writeOutputs,
-} from "@r_masseater/masseater-utils/github-workflow";
+import { outputOf, succeeds, writeOutputs } from "@r_masseater/masseater-utils/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import {
@@ -19,12 +14,12 @@ import {
 } from "effect";
 
 import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
+import { publishInOrder } from "./dispatch.ts";
 import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
 import { tagged, untaggedVersions } from "./tags.ts";
 
 const HOOK = "release:publish";
-const WORKFLOW = "publish.yml";
 const PLAN_CONCURRENCY = 4;
 const NONE = 0;
 const TRAILING_SLASH = /\/$/u;
@@ -209,13 +204,13 @@ const untaggedCurrent = Effect.fn("publish.untaggedCurrent")(function* untaggedC
   return !(yield* tagged(tagOf({ directory, ...manifest })));
 });
 
-const pending = Effect.fn("publish.pending")(function* pending(
+const dueOf = Effect.fn("publish.dueOf")(function* dueOf(
   graph: readonly (typeof Task.Type)[],
   directory: string,
 ) {
   const manifest = yield* readVersionedPackageJson(directory);
   const builds = buildsOf(tasksIn(graph, directory));
-  const needed = yield* Effect.all(
+  const [npm, release, untagged] = yield* Effect.all(
     [
       unpublished(directory, manifest),
       needsRelease(directory, manifest, builds),
@@ -223,43 +218,24 @@ const pending = Effect.fn("publish.pending")(function* pending(
     ],
     { concurrency: "unbounded" },
   );
-  return pipe(needed, Arr.contains(true));
+  return { directory, manifest, npm, pending: npm || release || untagged };
 });
 
 /** @internal */
 export const dispatchPending = Effect.fn("publish.dispatchPending")(function* dispatchPending(
   ref: string,
 ) {
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
   const graph = yield* graphTasks;
-  const directories = yield* Effect.filter(
+  const workspaces = yield* Effect.forEach(
     workspacesOf(graph),
-    (directory) => pending(graph, directory),
+    (directory) => dueOf(graph, directory),
     { concurrency: PLAN_CONCURRENCY },
   );
-  yield* Effect.forEach(
-    directories,
-    (directory) =>
-      Effect.logInfo(`publishing ${directory}`).pipe(
-        Effect.andThen(
-          mustSucceed({
-            command: "gh",
-            args: [
-              "workflow",
-              "run",
-              WORKFLOW,
-              "--repo",
-              repository,
-              "--ref",
-              ref,
-              "-f",
-              `workspace=${directory}`,
-            ],
-          }),
-        ),
-      ),
-    { concurrency: 1, discard: true },
+  const due = pipe(
+    workspaces,
+    Arr.filter(({ pending }) => pending),
   );
+  yield* publishInOrder(ref, due);
 });
 
 /** @internal */

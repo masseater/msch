@@ -1,16 +1,7 @@
 import { succeeds } from "@r_masseater/masseater-utils/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Record as Rec,
-  Schedule,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
 
@@ -18,8 +9,6 @@ import { goesToNpm } from "./manifest.ts";
 
 const WORKSPACE_PROTOCOL = "workspace:";
 const READ_CONCURRENCY = 8;
-const WAIT_INTERVAL = "30 seconds";
-const WAIT_ATTEMPTS = 120;
 
 /** @internal */
 export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
@@ -55,7 +44,8 @@ export class UnpublishedDependencies extends taggedError<
   { readonly brand: unique symbol }
 >()("UnpublishedDependencies", { message: Schema.String }) {}
 
-const workspaceDependencies = (manifest: VersionedPackageJson): readonly string[] =>
+/** @internal */
+export const workspaceDependencies = (manifest: VersionedPackageJson): readonly string[] =>
   pipe(
     Option.fromUndefinedOr(manifest.dependencies),
     Option.map((dependencies) =>
@@ -113,14 +103,4 @@ const missingDependencies = Effect.fn("publish.missingDependencies")(function* m
 });
 
 /** @internal */
-export const requirePublishedDependencies = (
-  dependent: Dependent,
-): ReturnType<typeof missingDependencies> =>
-  missingDependencies(dependent).pipe(
-    Effect.tapError((missing) => Effect.logInfo(`waiting: ${missing.message}`)),
-    Effect.retry({
-      schedule: Schedule.spaced(WAIT_INTERVAL),
-      times: WAIT_ATTEMPTS,
-      while: Schema.is(UnpublishedDependencies),
-    }),
-  );
+export const requirePublishedDependencies = missingDependencies;
