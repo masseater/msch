@@ -54,7 +54,6 @@ export class RepositoryFiles extends Context.Service<
   RepositoryFiles,
   {
     readonly readFile: (file: string) => Effect.Effect<Option.Option<string>>;
-    readonly readBytes: (file: string) => Effect.Effect<Option.Option<Uint8Array>>;
     readonly exists: (file: string) => Effect.Effect<boolean>;
     readonly realPath: (file: string) => Effect.Effect<string>;
     readonly readDirectory: (directory: string) => Effect.Effect<readonly string[]>;
@@ -267,7 +266,6 @@ export const nodeRepositoryFiles = Layer.effect(
       ...gitHistory(gitText),
       readLink: (file) => fs.readLink(file).pipe(Effect.option),
       readFile: (file) => fs.readFileString(file).pipe(Effect.option),
-      readBytes: (file) => fs.readFile(file).pipe(Effect.option),
       exists: (file) => fs.exists(file).pipe(Effect.orElseSucceed(() => false)),
       realPath: (file) => fs.realPath(file).pipe(Effect.orElseSucceed(() => file)),
       readDirectory: (directory) =>

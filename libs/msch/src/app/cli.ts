@@ -9,7 +9,7 @@ import { failWhenAny } from "./output.ts";
 import { reportProblemCount, writeJson } from "./repository-report.ts";
 import { runCli } from "./runtime.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
-import { toolChecks, writeModTypes } from "./tool-checks.ts";
+import { toolChecks } from "./tool-checks.ts";
 
 const PREPARE = "prepare";
 const STAGED = "staged";
@@ -59,9 +59,6 @@ const checks = Effect.fn("checks")(function* checks(input: HookInput) {
   const root = files.resolve(".");
   if (input.json) {
     return yield* writeJson(root);
-  }
-  if (input.prepare) {
-    yield* writeModTypes(root);
   }
   const args = hookArguments(input);
   if (Arr.isReadonlyArrayNonEmpty(args)) {

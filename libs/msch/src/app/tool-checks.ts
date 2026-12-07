@@ -39,5 +39,3 @@ export const toolChecks = (
       failuresOf(args, failure.kind, failure.message),
     ),
   );
-
-export { writeModTypes } from "#/features/write-mod-types/index.ts";

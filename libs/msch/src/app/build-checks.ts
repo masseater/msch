@@ -1,7 +1,6 @@
 import { Array as Arr, Effect } from "effect";
 
 import { checkMigrationOrder } from "#/features/check-migration-order/index.ts";
-import { checkModVendor } from "#/features/check-mod-vendor/index.ts";
 import { checkPluginDependencies } from "#/features/check-plugin-dependencies/index.ts";
 import { checkTreeShaking } from "#/features/check-tree-shaking/index.ts";
 import { checkTypescriptGeneration } from "#/features/check-typescript-generation/index.ts";
@@ -18,7 +17,6 @@ export const checkBuilds = Effect.fn("checkBuilds")(function* checkBuilds(root: 
       checkTreeShaking(root),
       checkMigrationOrder(root),
       checkPluginDependencies(root),
-      checkModVendor(root),
       checkDisabledRules(root),
     ],
     {
