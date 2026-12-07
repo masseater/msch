@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
-import { publishedProjects } from "#/entities/workspace/index.ts";
-import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { JAPANESE } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { publishedProjects } from "#/shared/workspace/index.ts";
+import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 import { readReadme } from "./readme-file.ts";
 

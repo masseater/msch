@@ -1,4 +1,10 @@
-export { installedManifest, readManifest } from "./model/dependencies.ts";
+export {
+  dependencyEntries,
+  installedManifest,
+  readManifest,
+  workspaceDependencies,
+} from "./model/dependencies.ts";
+export type { DependencyEntry } from "./model/dependencies.ts";
 export { renovatePresetOf } from "./model/renovate-preset.ts";
 export { STACK_CATALOG } from "./model/stack-catalog.ts";
 export { entryNameOf, isBinEntry, publicEntriesOf } from "./model/public-entries.ts";

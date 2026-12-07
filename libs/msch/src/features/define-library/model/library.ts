@@ -10,8 +10,8 @@ import {
 import type { PackUserConfig } from "vite-plus/pack";
 import type { ExportsOptions } from "vite/pack";
 
-import { readManifest } from "#/entities/package/index.ts";
 import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { readManifest } from "#/shared/package/index.ts";
 
 import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";

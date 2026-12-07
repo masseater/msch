@@ -1,9 +1,9 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { workspaceProjects } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { workspaceProjects } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "workspace-description";
 const FIRST = 1;

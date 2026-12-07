@@ -16,7 +16,7 @@ Run `vp exec msch` at the repository root. It takes no subcommand, checks the wh
 
 msch also runs every vite-plus-adopt check that the root `vite.config.ts` configures.
 Those include h56m, commitlint and textlint.
-Steiger, the dependency rules, fallow and the `legacy-scan` of modern-web-guidance run as well.
+The dependency rules, fallow and the `legacy-scan` of modern-web-guidance run as well.
 They read `VPA_BASE` (default `origin/main`) and other environment variables.
 A task that runs msch therefore sets `cache: false`.
 
@@ -89,4 +89,4 @@ Each finding names the file, the rule and the fix. Apply the fix the message giv
 
 Never silence a finding with an ignore list, a disable directive or an override. When a finding is wrong, fix the check in msch.
 
-This skill describes [`bin/msch.ts`](../../bin/msch.ts), [`src/app`](../../src/app), [`src/app/exits-command.ts`](../../src/app/exits-command.ts), [`src/app/judge-command.ts`](../../src/app/judge-command.ts), [`src/app/unbumped-command.ts`](../../src/app/unbumped-command.ts) and [`src/app/upstream-command.ts`](../../src/app/upstream-command.ts).
+This skill describes [`bin/msch.ts`](../../bin/msch.ts), [`src/app`](../../src/app), [`src/features/check-upstream-exits/exits-command.ts`](../../src/features/check-upstream-exits/exits-command.ts), [`src/features/judge-documents/judge-command.ts`](../../src/features/judge-documents/judge-command.ts), [`src/features/check-version-downgrades/unbumped-command.ts`](../../src/features/check-version-downgrades/unbumped-command.ts) and [`src/features/check-upstream-updates/upstream-command.ts`](../../src/features/check-upstream-updates/upstream-command.ts).

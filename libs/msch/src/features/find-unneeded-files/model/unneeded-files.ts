@@ -1,6 +1,5 @@
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
-import { workspaceManifest } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import {
@@ -12,6 +11,7 @@ import {
 } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { unneededLockfile } from "./lockfiles.ts";
 

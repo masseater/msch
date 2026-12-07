@@ -2,11 +2,11 @@ import type { ToolSections, GitHooksSection } from "@r_masseater/vite-plus-adopt
 import { Array as Arr, Option, Record as Rec } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
 import { TOOL_BINS } from "#/shared/lib/tool-bins.ts";
+import { TASK_NAMES } from "#/shared/workspace/index.ts";
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 

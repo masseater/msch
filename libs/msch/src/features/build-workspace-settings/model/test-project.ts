@@ -2,9 +2,9 @@ import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { literalSettings, modDirectories } from "#/entities/workspace/index.ts";
-import type { WorkspaceSource } from "#/entities/workspace/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { literalSettings, modDirectories } from "#/shared/workspace/index.ts";
+import type { WorkspaceSource } from "#/shared/workspace/index.ts";
 
 const TEST_ISOLATION = ["test", "isolate"] as const;
 

@@ -1,7 +1,5 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { describeLibraryType } from "#/entities/project/index.ts";
-import type { LibraryVocabulary } from "#/entities/project/index.ts";
 import {
   isBinaryExpression,
   isCallExpression,
@@ -33,6 +31,8 @@ import {
   uniqueByReference,
 } from "#/shared/lib/syntax.ts";
 import { formatValues, isSubsetOf, vocabularyOf } from "#/shared/lib/values.ts";
+import { describeLibraryType } from "#/shared/project/index.ts";
+import type { LibraryVocabulary } from "#/shared/project/index.ts";
 
 import type { Flow } from "./flows.ts";
 import { ownerKeyOf } from "./owners.ts";

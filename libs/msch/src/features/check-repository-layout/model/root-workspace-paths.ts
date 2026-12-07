@@ -1,11 +1,11 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
 
-import { stringsIn, workspaceDirectories } from "#/entities/workspace/index.ts";
-import type { FoundString } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { stringsIn, workspaceDirectories } from "#/shared/workspace/index.ts";
+import type { FoundString } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "root-workspace-path";
 const CONFIG_FILE = "vite.config.ts";

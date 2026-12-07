@@ -1,9 +1,9 @@
 import { Command } from "effect/cli";
 
-import { unresolvedReferences } from "#/features/check-references/index.ts";
-import type { UnresolvedReference } from "#/features/check-references/index.ts";
+import { lookupReport } from "#/shared/lib/lookup-report.ts";
 
-import { lookupReport } from "./lookup-report.ts";
+import { unresolvedReferences } from "./model/unresolved-references.ts";
+import type { UnresolvedReference } from "./model/unresolved-references.ts";
 
 const VERDICTS: Readonly<Record<UnresolvedReference["outcome"], string>> = {
   broken: "is stale:",

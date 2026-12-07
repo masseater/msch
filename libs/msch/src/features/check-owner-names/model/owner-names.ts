@@ -2,7 +2,6 @@ import { PACKAGE_JSON_FILE, namesIn } from "@r_masseater/masseater-utils/kestrio
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { readManifest, workspaceConfigs } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { scopeOfName } from "#/shared/lib/registries.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -10,6 +9,7 @@ import { repositoryOrigin } from "#/shared/lib/repository-origin.ts";
 import { scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { readManifest, workspaceConfigs } from "#/shared/package/index.ts";
 
 const RULE: RuleName = "owner-name";
 const TEXT_FILE = /\.(?:[cm]?[jt]sx?|jsonc?|md|ya?ml|toml)$/u;

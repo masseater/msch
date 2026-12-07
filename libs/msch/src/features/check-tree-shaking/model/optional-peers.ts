@@ -2,9 +2,9 @@ import { optionalPeerNames } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { isBinEntry } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { isBinEntry } from "#/shared/package/index.ts";
 
 import { stackPackagesOf } from "./manifest.ts";
 import type { Used } from "./usage.ts";

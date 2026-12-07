@@ -6,9 +6,8 @@ import { checkDocPlacement } from "./doc-placement.ts";
 import { checkDocsMirror } from "./docs-mirror.ts";
 import { checkIgnoredSources } from "./ignored-sources.ts";
 import { checkPublicEntries } from "./public-entries.ts";
-import { checkRustModules } from "./rust-modules.ts";
+import { checkRustTests } from "./rust-tests.ts";
 import { checkSourceAliases } from "./source-aliases.ts";
-import { checkSourceNames } from "./source-names.ts";
 
 /** @internal */
 export const checkPlacement = Effect.fn("checkPlacement")(function* checkPlacement(root: string) {
@@ -17,9 +16,8 @@ export const checkPlacement = Effect.fn("checkPlacement")(function* checkPlaceme
       checkDocPlacement(root),
       checkColocatedTests(root),
       checkPublicEntries(root),
-      checkRustModules(root),
+      checkRustTests(root),
       checkSourceAliases(root),
-      checkSourceNames(root),
       checkColocatedGitPatterns(root),
       checkIgnoredSources(root),
       checkDocsMirror(root),

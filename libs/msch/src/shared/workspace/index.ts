@@ -59,3 +59,5 @@ export type { Plugin, PluginSkill } from "./model/plugins.ts";
 export { indexSkillIn } from "./model/index-skill.ts";
 export { modDirectories } from "./model/mod-directories.ts";
 export { fallowOf } from "./model/workspace-fallow.ts";
+export { defaultKind, kindOf, workspaceKind } from "./model/workspace-kind.ts";
+export type { WorkspaceKind } from "./model/workspace-kind.ts";

@@ -2,10 +2,10 @@ import { SEPARATOR, isInside } from "@masseater.dev/path-kit";
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import { problemAtPosition } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "colocated-git-patterns";
 const PATTERN_FILES = [":(glob)**/.gitignore", ":(glob)**/.gitattributes"] as const;

@@ -1,15 +1,15 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { positionOf } from "#/shared/lib/text-position.ts";
 import {
   keyName,
   literalOf,
   propertyValue,
   runTasksOf,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { RunTask, RunTasks } from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
+} from "#/shared/workspace/index.ts";
+import type { RunTask, RunTasks } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "unlocked-task";
 const READ_CONCURRENCY = 8;

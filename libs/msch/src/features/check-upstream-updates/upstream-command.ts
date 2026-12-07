@@ -1,9 +1,9 @@
 import { Command } from "effect/cli";
 
-import { undecidedUpdates } from "#/features/check-upstream-updates/index.ts";
-import type { UndecidedUpdate } from "#/features/check-upstream-updates/index.ts";
+import { lookupReport } from "#/shared/lib/lookup-report.ts";
 
-import { lookupReport } from "./lookup-report.ts";
+import { undecidedUpdates } from "./model/undecided-updates.ts";
+import type { UndecidedUpdate } from "./model/undecided-updates.ts";
 
 const VERDICTS: Readonly<Record<UndecidedUpdate["outcome"], string>> = {
   undecided:

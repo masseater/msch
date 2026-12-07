@@ -2,7 +2,6 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, ConfigProvider, Effect, Option, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { renovatePresetOf } from "#/entities/package/index.ts";
 import { RENOVATE_PRESET } from "#/shared/config/index.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
@@ -11,6 +10,7 @@ import {
   fixtureLayer,
   gitRepositoryWith,
 } from "#/shared/lib/repository.test.support.ts";
+import { renovatePresetOf } from "#/shared/package/index.ts";
 
 import { checkRenovateSettings } from "./renovate-settings.ts";
 import { checkDowngrades } from "./version-downgrade.ts";

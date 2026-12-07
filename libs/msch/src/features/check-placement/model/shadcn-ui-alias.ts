@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, Option } from "effect";
 
-import { shadcnUiOf } from "#/entities/workspace/index.ts";
-import type { ShadcnUi } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { shadcnUiOf } from "#/shared/workspace/index.ts";
+import type { ShadcnUi } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "shadcn-ui-alias";
 const FIRST = 1;

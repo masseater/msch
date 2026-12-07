@@ -1,8 +1,8 @@
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import { installedPackages, workspaceClosure } from "#/entities/project/index.ts";
-import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { installedPackages, workspaceClosure } from "#/shared/project/index.ts";
+import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
 const SEPARATOR = "/";
 const FIELD_SEPARATOR = "\0";

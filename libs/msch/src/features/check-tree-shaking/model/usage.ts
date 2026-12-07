@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { isBinEntry } from "#/entities/package/index.ts";
-import type { PublicEntry } from "#/entities/package/index.ts";
+import { isBinEntry } from "#/shared/package/index.ts";
+import type { PublicEntry } from "#/shared/package/index.ts";
 
 import { always, keptIn } from "./consumer-bundle.ts";
 import type { BundleInput, BundleScope } from "./consumer-bundle.ts";

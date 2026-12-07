@@ -12,11 +12,11 @@ import {
   pipe,
 } from "effect";
 import { ChildProcess } from "effect/process";
-import { expect } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 
 import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
 
-import { fallowOf } from "./fallow.config.ts";
+import { boundariesOf, fallowOf } from "./fallow.config.ts";
 
 const workspacePackage = (name: string): string =>
   `{ "name": "${name}", "private": true, "type": "module", "exports": { ".": "./src/index.ts" } }`;
@@ -44,13 +44,7 @@ const FIXTURE: Readonly<Record<string, string>> = {
 
 const REPOSITORY_FALLOW = {
   production: true,
-  boundaries: {
-    zones: [
-      { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] },
-      { name: "libs", patterns: ["libs/**"] },
-    ],
-    rules: [{ from: "libs", allow: [] }],
-  },
+  ...boundariesOf(["apps/sample", "tools/sample", "infra/sample", "libs/fixture"]),
 };
 
 const writeConfig = Effect.fn("writeConfig")(function* writeConfig(root: string) {
@@ -113,4 +107,24 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
     () => flagsCodeOnlyTestsUse,
     FALLOW_TIMEOUT,
   );
+});
+
+test("derives boundaries only for the workspace groups the repository has", () => {
+  expect(boundariesOf(["libs/a", "tools/b", "libs/c", "docs/d"])).toStrictEqual({
+    boundaries: {
+      zones: [
+        { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] },
+        { name: "libs", patterns: ["libs/**"] },
+        { name: "tools", patterns: ["tools/**"], autoDiscover: ["tools"] },
+      ],
+      rules: [
+        { from: "libs", allow: [] },
+        { from: "tools", allow: ["libs"] },
+      ],
+    },
+  });
+});
+
+test("leaves boundaries out when the repository has no workspace group", () => {
+  expect(boundariesOf(["docs/d"])).toStrictEqual({});
 });

@@ -1,11 +1,11 @@
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 
-import { checkPackageVersions } from "#/features/check-version-downgrades/index.ts";
+import { failWhenAny, reportProblems } from "#/shared/lib/output.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { failWhenAny, reportProblems } from "./output.ts";
+import { checkPackageVersions } from "./model/package-versions.ts";
 
 const unbumped = Effect.fn("unbumped")(function* unbumped() {
   const files = yield* RepositoryFiles;

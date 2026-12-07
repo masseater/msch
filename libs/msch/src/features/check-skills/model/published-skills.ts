@@ -14,11 +14,11 @@ import {
 } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { publishedProjects, workspaceManifest } from "#/entities/workspace/index.ts";
-import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { publishedProjects, workspaceManifest } from "#/shared/workspace/index.ts";
+import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "published-skills";
 const KEYWORD = "tanstack-intent";

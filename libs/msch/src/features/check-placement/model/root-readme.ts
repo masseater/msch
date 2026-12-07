@@ -1,13 +1,13 @@
 import { baseName } from "@masseater.dev/path-kit";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
-import { namedWorkspaces, patternOf } from "#/entities/workspace/index.ts";
-import type { NamedWorkspace } from "#/entities/workspace/index.ts";
 import { SELF_NAME } from "#/shared/config/index.ts";
 import { problemAtPosition } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { namedWorkspaces, patternOf } from "#/shared/workspace/index.ts";
+import type { NamedWorkspace } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "root-readme";
 const ROOT_DOC = /^(?:README(?:\.[^/]+)?|AGENTS\.md|CLAUDE\.md)$/iu;

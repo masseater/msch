@@ -1,14 +1,14 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
-import { manifestSpecifiers, manifestPattern, offsetIn } from "#/entities/package/index.ts";
-import type { Specified } from "#/entities/package/index.ts";
-import { workspaceProjects } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { manifestSpecifiers, manifestPattern, offsetIn } from "#/shared/package/index.ts";
+import type { Specified } from "#/shared/package/index.ts";
+import { workspaceProjects } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "uncataloged-dependency";
 const OWNED_ELSEWHERE: readonly string[] = ["catalog:", "workspace:", "link:", "file:"];

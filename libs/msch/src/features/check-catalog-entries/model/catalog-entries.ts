@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-import { fieldsOf } from "#/entities/package/index.ts";
-import type { Fields } from "#/entities/package/index.ts";
-import { workspaceManifest } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { fieldsOf } from "#/shared/package/index.ts";
+import type { Fields } from "#/shared/package/index.ts";
+import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 

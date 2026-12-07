@@ -1,12 +1,13 @@
-import { agentsCommand } from "./agents-command.ts";
-import { changedCommand } from "./changed-command.ts";
-import { ciCommand } from "./ci-command.ts";
-import { exitsCommand } from "./exits-command.ts";
-import { judgeCommand } from "./judge-command.ts";
+import { publishedCommand } from "#/features/check-published-versions/index.ts";
+import { exitsCommand } from "#/features/check-upstream-exits/index.ts";
+import { unbumpedCommand } from "#/features/check-version-downgrades/index.ts";
+import { agentsCommand } from "#/features/check-with-agents/index.ts";
+import { ciCommand } from "#/features/check-workflows/index.ts";
+import { judgeCommand } from "#/features/judge-documents/index.ts";
+import { publishCommand } from "#/features/publish-workspace/index.ts";
+import { changedCommand } from "#/features/run-changed/index.ts";
+
 import { NETWORK_COMMANDS } from "./network-commands.ts";
-import { publishCommand } from "./publish-command.ts";
-import { publishedCommand } from "./published-command.ts";
-import { unbumpedCommand } from "./unbumped-command.ts";
 
 /** @internal */
 export const SUBCOMMANDS = [

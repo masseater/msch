@@ -12,11 +12,11 @@ import {
 } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { modDirectories, workspaceProjects } from "#/entities/workspace/index.ts";
-import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { modDirectories, workspaceProjects } from "#/shared/workspace/index.ts";
+import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 import { unresolvedFrom } from "./unresolved-imports.ts";
 

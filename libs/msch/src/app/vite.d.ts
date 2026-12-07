@@ -46,6 +46,7 @@ export interface WorkspaceFallowSettings {
 }
 
 export interface MschConfig {
+  readonly kind?: "vertical-slice-architecture";
   readonly fallow?: WorkspaceFallowSettings;
   readonly comments?: CommentSettings;
   readonly publish?: PublishSettings;

@@ -1,11 +1,11 @@
 import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-import { SKILLS_END, SKILLS_START, pluginsIn } from "#/entities/workspace/index.ts";
-import type { Plugin, PluginSkill } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { SKILLS_END, SKILLS_START, pluginsIn } from "#/shared/workspace/index.ts";
+import type { Plugin, PluginSkill } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "readme-skills";
 const README_FILE = "README.md";

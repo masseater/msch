@@ -1,13 +1,13 @@
 import { Array as Arr, Effect, Option } from "effect";
 
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import {
   workspaceConfigOf,
   workspaceDirectories,
   VERIFY_TASK,
   definesTask,
   hasVerifyTask,
-} from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+} from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "hidden-verify";
 const CONFIG_FILE = "vite.config.ts";

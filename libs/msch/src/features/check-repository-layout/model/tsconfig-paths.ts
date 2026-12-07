@@ -1,8 +1,8 @@
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
 
-import { childrenOf, propertyValue, stringsIn } from "#/entities/workspace/index.ts";
-import type { FoundString } from "#/entities/workspace/index.ts";
+import { childrenOf, propertyValue, stringsIn } from "#/shared/workspace/index.ts";
+import type { FoundString } from "#/shared/workspace/index.ts";
 
 import type { PathMention } from "./path-mention.ts";
 

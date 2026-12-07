@@ -13,13 +13,13 @@ import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";
 import semver from "semver";
 
-import { fieldsOf, namedCatalogsOf, specifiedIn } from "#/entities/package/index.ts";
-import type { Specified } from "#/entities/package/index.ts";
-import { workspaceManifest } from "#/entities/workspace/index.ts";
 import { baseName } from "#/shared/lib/base-revision.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
 import { abbreviatedPackument, isOwnPackage, packageRoutes } from "#/shared/lib/package-routes.ts";
 import type { PackageRoutes } from "#/shared/lib/package-routes.ts";
+import { fieldsOf, namedCatalogsOf, specifiedIn } from "#/shared/package/index.ts";
+import type { Specified } from "#/shared/package/index.ts";
+import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { overdue } from "./overdue.ts";
 

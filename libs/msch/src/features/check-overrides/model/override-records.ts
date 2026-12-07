@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, pipe } from "effect";
 
-import { implementationFingerprint } from "#/entities/project/index.ts";
 import { contentKey, keepOnly, recordsIn } from "#/shared/lib/pass-records.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import { MSCH_CACHE, RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { implementationFingerprint } from "#/shared/project/index.ts";
 
 const RECORDS = [...MSCH_CACHE, "overrides"] as const;
 const NO_PROBLEMS: readonly Problem[] = [];

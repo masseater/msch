@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema } from "effect";
 
-import { literalSettings, programOf, usedFrom } from "#/entities/workspace/index.ts";
-import type { WorkspaceSource } from "#/entities/workspace/index.ts";
 import { INSTRUMENTATION, requiredStack } from "#/shared/config/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { literalSettings, programOf, usedFrom } from "#/shared/workspace/index.ts";
+import type { WorkspaceSource } from "#/shared/workspace/index.ts";
 
 const DEPENDENCY_SETS: Readonly<Record<string, readonly string[]>> = {
   instrumentation: requiredStack[INSTRUMENTATION] ?? [],

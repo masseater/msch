@@ -2,10 +2,10 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import { publicEntriesOf } from "#/entities/package/index.ts";
-import type { EntryManifest } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { publicEntriesOf } from "#/shared/package/index.ts";
+import type { EntryManifest } from "#/shared/package/index.ts";
 
 const RULE: RuleName = "colocated-test";
 const FIRST = 1;

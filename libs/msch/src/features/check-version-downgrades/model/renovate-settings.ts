@@ -9,11 +9,11 @@ import {
   pipe,
 } from "effect";
 
-import { renovatePresetOf } from "#/entities/package/index.ts";
 import { RENOVATE_PRESET, RENOVATE_PRESET_SETTINGS } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { renovatePresetOf } from "#/shared/package/index.ts";
 
 const RENOVATE_FILE = /^(?:\.github\/|\.gitlab\/)?(?:renovate\.json5?|\.renovaterc(?:\.json5?)?)$/u;
 const AUTOMERGE_OFF = /["']?platformAutomerge["']?\s*:\s*false/gu;

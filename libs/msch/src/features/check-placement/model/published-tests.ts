@@ -1,10 +1,10 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { publishedProjects } from "#/entities/workspace/index.ts";
-import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { publishedProjects } from "#/shared/workspace/index.ts";
+import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "published-tests";
 const FILE_START = 1;

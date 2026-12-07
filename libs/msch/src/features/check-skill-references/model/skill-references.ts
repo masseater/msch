@@ -1,13 +1,13 @@
 import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { namesSkill, pluginsIn } from "#/entities/workspace/index.ts";
-import type { PluginSkill } from "#/entities/workspace/index.ts";
 import { FRONTMATTER } from "#/shared/lib/frontmatter.ts";
 import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { namesSkill, pluginsIn } from "#/shared/workspace/index.ts";
+import type { PluginSkill } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "skill-reference";
 const OWNER_PREFIX = "do-";

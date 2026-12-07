@@ -1,11 +1,11 @@
 import { Array as Arr, Effect, Option } from "effect";
 import { rolldown } from "rolldown";
 
-import { bundledEntries } from "#/entities/workspace/index.ts";
 import { bundleErrorDetail } from "#/shared/lib/bundle-error.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { bundledEntries } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "worker-bundle";
 const BUNDLE_CONCURRENCY = 4;

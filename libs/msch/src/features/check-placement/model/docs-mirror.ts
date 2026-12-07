@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/entities/package/index.ts";
-import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { readManifest } from "#/shared/package/index.ts";
+import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "docs-mirror";
 const DOC = /(?:^|\/)(?:README|AGENTS|ARCHITECTURE|CLAUDE|SKILL)\.md$/u;

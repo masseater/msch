@@ -1,8 +1,8 @@
 import { Command } from "effect/cli";
 
-import { missingVersions } from "#/features/check-published-versions/index.ts";
+import { lookupReport } from "#/shared/lib/lookup-report.ts";
 
-import { lookupReport } from "./lookup-report.ts";
+import { missingVersions } from "./model/published-dependencies.ts";
 
 interface RowType {
   readonly file: string;

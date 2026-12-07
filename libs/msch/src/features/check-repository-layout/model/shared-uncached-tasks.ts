@@ -1,14 +1,9 @@
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-import {
-  keyName,
-  literalOf,
-  runTasksOf,
-  workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { RunTask } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { keyName, literalOf, runTasksOf, workspaceDirectories } from "#/shared/workspace/index.ts";
+import type { RunTask } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "shared-uncached-task";
 const READ_CONCURRENCY = 8;

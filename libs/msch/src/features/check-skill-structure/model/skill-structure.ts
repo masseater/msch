@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { pluginsIn } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { pluginsIn } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "skill-maintainer-context";
 const CONCURRENCY = 16;

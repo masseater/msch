@@ -66,7 +66,14 @@ const textOf = <Failure>(
 const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, override: string) {
   const handle = yield* ChildProcess.make(
     "vp",
-    ["install", "--lockfile-only", "--ignore-scripts", "--", "--reporter=ndjson"],
+    [
+      "install",
+      "--lockfile-only",
+      "--ignore-scripts",
+      "--",
+      "--link-workspace-packages",
+      "--reporter=ndjson",
+    ],
     { cwd: directory, env: { CI: "true" }, extendEnv: true, stdin: "ignore" },
   );
   const [output, status] = yield* Effect.all([textOf(handle.all), handle.exitCode], {

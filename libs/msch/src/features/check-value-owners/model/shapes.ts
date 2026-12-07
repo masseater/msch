@@ -1,7 +1,5 @@
 import { Array as Arr, Option, Order, pipe } from "effect";
 
-import { declarationKey, describeLibraryType, isObjectType } from "#/entities/project/index.ts";
-import type { DeclarationLocation, LibraryShape } from "#/entities/project/index.ts";
 import {
   isCallExpression,
   isInterfaceDeclaration,
@@ -34,6 +32,8 @@ import {
   symbolAtLocation,
 } from "#/shared/lib/syntax.ts";
 import { schemaTypeOf } from "#/shared/lib/values.ts";
+import { declarationKey, describeLibraryType, isObjectType } from "#/shared/project/index.ts";
+import type { DeclarationLocation, LibraryShape } from "#/shared/project/index.ts";
 
 import { derivedDeclarationsOf } from "./derivation.ts";
 import { declaredBy, openTypeIdsOf, sameProperty } from "./property-match.ts";

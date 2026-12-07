@@ -1,6 +1,5 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { Project } from "#/entities/project/index.ts";
 import {
   isArrayLiteralExpression,
   isCallExpression,
@@ -35,6 +34,7 @@ import {
 } from "#/shared/lib/syntax.ts";
 import { finiteValuesOf, isSubsetOf, literalUnionOf, schemaTypeOf } from "#/shared/lib/values.ts";
 import type { Value } from "#/shared/lib/values.ts";
+import type { Project } from "#/shared/project/index.ts";
 
 export interface ValueSite {
   readonly node: Node;

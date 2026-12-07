@@ -1,9 +1,9 @@
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
-import type { PublishedFile } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
+import type { PublishedFile } from "#/shared/package/index.ts";
 
 const RULE: RuleName = "package-homepage";
 const BRANCH = "main";

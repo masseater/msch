@@ -2,11 +2,11 @@ import { binEntriesOf } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/entities/package/index.ts";
-import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
+import { readManifest } from "#/shared/package/index.ts";
+import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
 import { isTest, ownTexts, textsUnder } from "./caller-texts.ts";
 import type { TextFile } from "./caller-texts.ts";

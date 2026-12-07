@@ -1,15 +1,15 @@
 import { Array as Arr, Effect, Option, Predicate, Result, Schema, pipe } from "effect";
 import { parse } from "vite-plus";
 
+import type { RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import {
   KeySchema,
   childrenOf,
   keyName,
   owningWorkspace,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+} from "#/shared/workspace/index.ts";
 
 import { fileProblem } from "./member-sources.ts";
 import { readReadme } from "./readme-file.ts";

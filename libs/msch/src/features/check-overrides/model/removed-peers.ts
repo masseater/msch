@@ -3,10 +3,10 @@ import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { findPackageJson } from "@r_masseater/masseater-utils/kestrion/node";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { installedManifest, readManifest } from "#/entities/package/index.ts";
 import { SELF_NAME } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { installedManifest, readManifest } from "#/shared/package/index.ts";
 
 import { overrideKeysOf, workspaceOverrides } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";

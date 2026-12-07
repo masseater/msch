@@ -2,10 +2,10 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import { entriesOf, PackEntry, publicEntriesOf } from "#/entities/package/index.ts";
-import type { EntryManifest, PackEntrySource } from "#/entities/package/index.ts";
-import { literalOf, nestedValues } from "#/entities/workspace/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { entriesOf, PackEntry, publicEntriesOf } from "#/shared/package/index.ts";
+import type { EntryManifest, PackEntrySource } from "#/shared/package/index.ts";
+import { literalOf, nestedValues } from "#/shared/workspace/index.ts";
 
 const PACK_ENTRY = ["pack", "entry"] as const;
 

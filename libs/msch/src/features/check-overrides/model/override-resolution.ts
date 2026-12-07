@@ -9,8 +9,8 @@ import {
   pipe,
 } from "effect";
 
-import { workspaceManifest } from "#/entities/workspace/index.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 const VerdictSchema = Schema.Literals(["unused", "keep", "verify"]);
 

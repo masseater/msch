@@ -3,9 +3,9 @@ import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
-import { STACK_CATALOG, entryNameOf } from "#/entities/package/index.ts";
-import type { PackedWorkspace } from "#/entities/package/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { STACK_CATALOG, entryNameOf } from "#/shared/package/index.ts";
+import type { PackedWorkspace } from "#/shared/package/index.ts";
 
 import { always, never } from "./consumer-bundle.ts";
 import type { BundleScope, Effectful } from "./consumer-bundle.ts";

@@ -1,17 +1,13 @@
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 
-import {
-  checkChangedCompat,
-  checkCompat,
-  checkConsumers,
-  dispatchPending,
-  planOf,
-  publishRelease,
-  publishToNpm,
-  writeCompatPlan,
-  writePlan,
-} from "#/features/publish-workspace/index.ts";
+import { checkChangedCompat } from "./model/compat-changed.ts";
+import { writeCompatPlan } from "./model/compat-plan.ts";
+import { checkCompat } from "./model/compat.ts";
+import { checkConsumers } from "./model/consumers.ts";
+import { publishToNpm } from "./model/npm.ts";
+import { dispatchPending, planOf, writePlan } from "./model/plan.ts";
+import { publishRelease } from "./model/release.ts";
 
 const directory = Argument.String("directory").pipe(
   Argument.withDescription("The workspace directory"),

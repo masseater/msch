@@ -1,8 +1,17 @@
-import { Array as Arr, Predicate, Record as Rec } from "effect";
+import {
+  Array as Arr,
+  Boolean as Bool,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 
 export type FallowConfig = Readonly<Record<string, unknown>>;
 
 const PRESET: FallowConfig = {
+  entry: ["*/*/bin/*.ts"],
+  dynamicallyLoaded: ["**/*.d.*.ts"],
   typeAware: { enabled: true, require: "complete" },
   ignoreExportsUsedInFile: true,
   failOnParseError: true,
@@ -74,6 +83,18 @@ const PRESET: FallowConfig = {
     ],
   },
   framework: [
+    {
+      name: "vite-plus",
+      enablers: ["vite-plus"],
+      entryPoints: ["vite.config.ts"],
+      toolingDependencies: ["oxlint-tsgolint"],
+    },
+    {
+      name: "alchemy",
+      enablers: ["alchemy"],
+      entryPoints: ["alchemy.*.ts"],
+      toolingDependencies: ["alchemy"],
+    },
     {
       name: "vite-plus-adopt",
       enablers: ["@r_masseater/msch"],
@@ -173,6 +194,54 @@ const mergeValue = (base: unknown, own: unknown): unknown => {
     return Rec.union(base, own, mergeValue);
   }
   return own;
+};
+
+const TESTS = { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] };
+
+const ALLOWED: Readonly<Record<string, readonly string[]>> = {
+  apps: ["libs", "infra"],
+  libs: [],
+  tools: ["libs"],
+  infra: ["libs"],
+  plugins: [],
+};
+
+const SEPARATE: readonly string[] = ["apps", "tools", "infra", "plugins"];
+
+const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({
+  name: group,
+  patterns: [`${group}/**`],
+  ...Bool.match(Arr.contains(SEPARATE, group), {
+    onTrue: () => ({ autoDiscover: [group] }),
+    onFalse: () => ({}),
+  }),
+});
+
+const groupOf = (directory: string): string => Arr.headNonEmpty(Str.split(directory, "/"));
+
+export const boundariesOf = (directories: readonly string[]): FallowConfig => {
+  const groups = pipe(
+    directories,
+    Arr.map(groupOf),
+    Arr.filter((group) => Rec.has(ALLOWED, group)),
+    Arr.dedupe,
+  );
+  const rule = (group: string): Readonly<Record<string, unknown>> => ({
+    from: group,
+    allow: pipe(
+      ALLOWED[group] ?? [],
+      Arr.filter((allowed) => Arr.contains(groups, allowed)),
+    ),
+  });
+  if (!Arr.isReadonlyArrayNonEmpty(groups)) {
+    return {};
+  }
+  return {
+    boundaries: {
+      zones: [TESTS, ...pipe(groups, Arr.map(zoneOf))],
+      rules: pipe(groups, Arr.map(rule)),
+    },
+  };
 };
 
 export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>

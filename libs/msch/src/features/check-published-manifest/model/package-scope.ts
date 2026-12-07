@@ -1,9 +1,9 @@
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import type { PublishedFile } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { scopeOfName } from "#/shared/lib/registries.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
+import type { PublishedFile } from "#/shared/package/index.ts";
 
 const RULE: RuleName = "package-scope";
 const NAME_KEY = '"name"';

@@ -4,10 +4,9 @@ import { Command } from "effect/cli";
 
 import { surfaceProblems, textsUnder } from "#/features/check-surface-callers/index.ts";
 import { consumersOf, listRepositories, remoteOf } from "#/features/publish-workspace/index.ts";
+import { failWhenAny, reportProblems } from "#/shared/lib/output.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-
-import { failWhenAny, reportProblems } from "./output.ts";
 
 const SUCCESS = 0;
 const REMOTE = "git";

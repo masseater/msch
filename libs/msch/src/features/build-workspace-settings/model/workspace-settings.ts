@@ -1,11 +1,17 @@
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import type { OxlintOverride } from "vite-plus/lint";
 
-import { readManifest } from "#/entities/package/index.ts";
+import { AddedRules } from "#/shared/lib/added-rules.ts";
+import { collectIgnoredDirectories } from "#/shared/lib/ignored-directories.ts";
+import type { IgnoredDirectory } from "#/shared/lib/ignored-directories.ts";
+import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { readManifest } from "#/shared/package/index.ts";
 import {
   deployEntries,
   fallowOf,
+  defaultKind,
   indexSkillIn,
+  kindOf,
   literalSettings,
   modDirectories,
   merged,
@@ -21,12 +27,8 @@ import {
   NO_TASKS,
   tasksOf,
   testsItself,
-} from "#/entities/workspace/index.ts";
-import type { WorkspaceSource, WorkspaceTasks } from "#/entities/workspace/index.ts";
-import { AddedRules } from "#/shared/lib/added-rules.ts";
-import { collectIgnoredDirectories } from "#/shared/lib/ignored-directories.ts";
-import type { IgnoredDirectory } from "#/shared/lib/ignored-directories.ts";
-import { RepositoryFiles, nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
+} from "#/shared/workspace/index.ts";
+import type { WorkspaceKind, WorkspaceSource, WorkspaceTasks } from "#/shared/workspace/index.ts";
 
 import {
   MSCH_DEPENDENCIES,
@@ -73,6 +75,7 @@ export interface WorkspaceSettings {
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
+  readonly kinds: Readonly<Record<string, WorkspaceKind>>;
 }
 
 export interface SettingsOptions {
@@ -89,6 +92,7 @@ interface Workspace {
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
+  readonly kind: WorkspaceKind;
 }
 
 const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
@@ -166,6 +170,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
     testProject: sharedTestProject(manifest)({ directory, config: false, mods }),
     tasks: NO_TASKS,
     publicEntries,
+    kind: defaultKind(directory),
   };
 });
 
@@ -180,10 +185,13 @@ const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
     return yield* unconfiguredWorkspace(options.root, directory);
   }
   const program = yield* programOf(file, text.value);
-  const settings = yield* settingsOf({ file, directory, program });
-  const publicEntries = yield* publicEntryFiles(options.root, directory, Option.some(program));
-  const fallow = yield* fallowOf({ file, directory, program });
-  return { ...settings, publicEntries, fallow };
+  const source = { file, directory, program };
+  return {
+    ...(yield* settingsOf(source)),
+    publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
+    fallow: yield* fallowOf(source),
+    kind: yield* kindOf(source),
+  };
 });
 
 const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): WorkspaceTasks => ({
@@ -261,6 +269,12 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
         found,
         Arr.flatMap(({ fallow }) => fallow),
       ),
+      kinds: Rec.fromEntries(
+        pipe(
+          found,
+          Arr.map(({ directory, kind }) => [directory, kind] as const),
+        ),
+      ),
     };
   },
 );
@@ -268,4 +282,4 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
 export const workspaceSettings = (options: SettingsOptions): Promise<WorkspaceSettings> =>
   Effect.runPromise(collectWorkspaceSettings(options).pipe(Effect.provide(nodeRepositoryFiles)));
 
-export type { WorkspaceTasks } from "#/entities/workspace/index.ts";
+export type { WorkspaceTasks } from "#/shared/workspace/index.ts";

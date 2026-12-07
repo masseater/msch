@@ -1,10 +1,10 @@
 import { Effect, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import { runChanged } from "#/features/run-changed/index.ts";
+import { ProblemsFound } from "#/shared/lib/output.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { ProblemsFound } from "./output.ts";
+import { runChanged } from "./model/run.ts";
 
 const SUCCESS = 0;
 const ONE_FAILURE = 1;

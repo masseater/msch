@@ -2,7 +2,9 @@ import { isInside } from "@masseater.dev/path-kit";
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/entities/package/index.ts";
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { readManifest } from "#/shared/package/index.ts";
 import {
   cratesIn,
   deployEntries,
@@ -13,10 +15,8 @@ import {
   workspaceConfigOf,
   workspaceDirectories,
   workspaceLinks,
-} from "#/entities/workspace/index.ts";
-import type { WorkspaceLink } from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+} from "#/shared/workspace/index.ts";
+import type { WorkspaceLink } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "unused-workspace";
 const CARGO_FILE = "Cargo.toml";

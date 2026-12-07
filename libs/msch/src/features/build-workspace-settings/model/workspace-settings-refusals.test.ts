@@ -37,7 +37,28 @@ const rejectsWeakening = Effect.fn("rejectsWeakening")(function* rejectsWeakenin
   expect(String(failure)).toContain("libs/core/vite.config.ts");
 });
 
+const rejectsKind = Effect.fn("rejectsKind")(function* rejectsKind(
+  directory: string,
+  kind: string,
+) {
+  const failure = yield* settingsOf({
+    [`${directory}/package.json`]: `{ "name": "core" }`,
+    [`${directory}/vite.config.ts`]: `export default { msch: { kind: "${kind}" } };\n`,
+  }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
+
+  expect(String(failure)).toContain(`${directory}/vite.config.ts`);
+  expect(String(failure)).toContain("msch.kind");
+});
+
 layer(fixtureLayer)("workspace settings refusals", (it) => {
+  it.effect("rejects a kind on an app, because every app uses vertical slices", () =>
+    rejectsKind("apps/web", "vertical-slice-architecture"),
+  );
+
+  it.effect("rejects module-tree written out, because it is the default", () =>
+    rejectsKind("libs/core", "module-tree"),
+  );
+
   it.effect("rejects msch settings that need the file to run", () => rejectsRunningCode);
 
   it.effect("rejects a dependency set msch does not have", () => rejectsUnknownSets);

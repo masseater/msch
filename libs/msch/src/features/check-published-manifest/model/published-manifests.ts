@@ -1,11 +1,11 @@
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { scanPublishedManifests } from "#/entities/package/index.ts";
-import type { PublishedFile } from "#/entities/package/index.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { scanPublishedManifests } from "#/shared/package/index.ts";
+import type { PublishedFile } from "#/shared/package/index.ts";
 
 import { dependencyPeerFloorProblems, installedPeersOf } from "./dependency-peer-floor.ts";
 import { homepageProblems } from "./package-homepage.ts";

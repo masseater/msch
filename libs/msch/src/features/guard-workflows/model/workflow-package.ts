@@ -4,8 +4,8 @@ import { pairsOf } from "@r_masseater/fu4/rules";
 import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { namedWorkspaces, patternOf } from "#/entities/workspace/index.ts";
-import type { NamedWorkspace } from "#/entities/workspace/index.ts";
+import { namedWorkspaces, patternOf } from "#/shared/workspace/index.ts";
+import type { NamedWorkspace } from "#/shared/workspace/index.ts";
 
 import { inRepository } from "./repository-services.ts";
 import { workflowReferences } from "./workflow-references.ts";

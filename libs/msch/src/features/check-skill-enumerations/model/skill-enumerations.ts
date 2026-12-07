@@ -1,9 +1,9 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { pluginsIn } from "#/entities/workspace/index.ts";
 import { problemAtPosition } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { pluginsIn } from "#/shared/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
 import type { Signal } from "./enumeration-signals.ts";

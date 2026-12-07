@@ -1,5 +1,7 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { positionOf } from "#/shared/lib/text-position.ts";
 import {
   keyName,
   propertyValue,
@@ -9,10 +11,8 @@ import {
   TEST_TASK_NAMES,
   workspaceConfigOf,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { FoundString, RunTask } from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
+} from "#/shared/workspace/index.ts";
+import type { FoundString, RunTask } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "tested-verify";
 const READ_CONCURRENCY = 8;

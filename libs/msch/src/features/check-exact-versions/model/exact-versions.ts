@@ -3,6 +3,11 @@ import { groupOf } from "@r_masseater/masseater-utils/text";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import semver from "semver";
 
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { scanText } from "#/shared/lib/scanned-files.ts";
+import type { Listed } from "#/shared/lib/scanned-files.ts";
+import { positionOf } from "#/shared/lib/text-position.ts";
 import {
   manifestSpecifiers,
   fieldsOf,
@@ -10,14 +15,9 @@ import {
   offsetIn,
   quoted,
   specifiedIn,
-} from "#/entities/package/index.ts";
-import type { Fields, Specified } from "#/entities/package/index.ts";
-import { workspaceManifest } from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { scanText } from "#/shared/lib/scanned-files.ts";
-import type { Listed } from "#/shared/lib/scanned-files.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
+} from "#/shared/package/index.ts";
+import type { Fields, Specified } from "#/shared/package/index.ts";
+import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "version-range";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";

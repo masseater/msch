@@ -1,16 +1,16 @@
 import { Effect, Option, Schema, Array as Arr, pipe } from "effect";
 
+import { sortProblems } from "#/shared/lib/problem.ts";
+import type { Problem } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import {
   listConfigFiles,
   mentions,
   projectInputs,
   typeScriptCompiler,
   withProject,
-} from "#/entities/project/index.ts";
-import type { Project, SourceCheck, Workspace } from "#/entities/project/index.ts";
-import { sortProblems } from "#/shared/lib/problem.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+} from "#/shared/project/index.ts";
+import type { Project, SourceCheck, Workspace } from "#/shared/project/index.ts";
 
 import { analyzeProject } from "./analysis.ts";
 import type { ProjectChecks } from "./analysis.ts";

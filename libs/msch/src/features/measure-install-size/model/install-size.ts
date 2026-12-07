@@ -13,12 +13,12 @@ import {
   pipe,
 } from "effect";
 
-import { STACK_CATALOG, publicEntriesOf, publishedWorkspaces } from "#/entities/package/index.ts";
-import type { PublicEntry, PublishedWorkspace } from "#/entities/package/index.ts";
-import { typeScriptCompiler } from "#/entities/project/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { STACK_CATALOG, publicEntriesOf, publishedWorkspaces } from "#/shared/package/index.ts";
+import type { PublicEntry, PublishedWorkspace } from "#/shared/package/index.ts";
+import { typeScriptCompiler } from "#/shared/project/index.ts";
 
 import { packagesByEntry } from "./import-graph.ts";
 import { installedClosure, installedSize } from "./installed-closure.ts";

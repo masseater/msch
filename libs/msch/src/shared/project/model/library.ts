@@ -1,6 +1,5 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { DependencyEntry } from "#/entities/package/@x/project.ts";
 import {
   InternalSymbolName,
   isModuleDeclaration,
@@ -25,6 +24,7 @@ import {
 } from "#/shared/lib/syntax.ts";
 import { schemaTypeOf, vocabularyOf } from "#/shared/lib/values.ts";
 import type { Vocabulary } from "#/shared/lib/values.ts";
+import type { DependencyEntry } from "#/shared/package/index.ts";
 
 export interface LibraryType {
   readonly specifier: string;

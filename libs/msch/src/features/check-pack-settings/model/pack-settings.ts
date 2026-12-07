@@ -2,10 +2,10 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { resolvedViteConfig as resolvedConfig } from "@r_masseater/masseater-utils/vite-config";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-import { publishedManifestOf } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { publishedManifestOf } from "#/shared/package/index.ts";
 
 const RULE: RuleName = "pack-publint";
 const CONFIG_FILE = "vite.config.ts";

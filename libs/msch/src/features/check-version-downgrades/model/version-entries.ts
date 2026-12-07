@@ -2,8 +2,8 @@ import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from
 import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 import { parse } from "yaml";
 
-import { fieldsOf, namedCatalogsOf } from "#/entities/package/index.ts";
-import type { Fields } from "#/entities/package/index.ts";
+import { fieldsOf, namedCatalogsOf } from "#/shared/package/index.ts";
+import type { Fields } from "#/shared/package/index.ts";
 
 export interface VersionEntry {
   readonly key: string;

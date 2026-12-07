@@ -2,7 +2,6 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
 
-import { typeScriptCompiler } from "#/entities/project/index.ts";
 import {
   isExpressionStatement,
   isImportDeclaration,
@@ -13,6 +12,7 @@ import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { problemAt } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
+import { typeScriptCompiler } from "#/shared/project/index.ts";
 
 import type { Located } from "./optional-peers.ts";
 import type { Used } from "./usage.ts";

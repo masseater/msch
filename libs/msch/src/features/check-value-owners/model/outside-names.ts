@@ -1,6 +1,5 @@
 import { Array as Arr, HashSet, Option, pipe } from "effect";
 
-import type { Project } from "#/entities/project/index.ts";
 import { SymbolFlags, isArrayLiteralExpression, isStringLiteral } from "#/shared/lib/compiler.ts";
 import type { ArrayLiteralExpression, SourceFile } from "#/shared/lib/compiler.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
@@ -14,6 +13,7 @@ import {
   lineOf,
 } from "#/shared/lib/syntax.ts";
 import { formatValues } from "#/shared/lib/values.ts";
+import type { Project } from "#/shared/project/index.ts";
 
 import { MINIMUM_NAMES, TEST_FILE, listedProblem } from "./name-lists.ts";
 

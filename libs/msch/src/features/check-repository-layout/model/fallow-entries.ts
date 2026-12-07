@@ -1,6 +1,9 @@
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
 
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { positionOf } from "#/shared/lib/text-position.ts";
 import {
   childrenOf,
   keyName,
@@ -8,10 +11,7 @@ import {
   KeySchema,
   stringsIn,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
+} from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "listed-entry";
 const ENTRY_KEYS = ["entry", "entryPoints", "supportEntry"];

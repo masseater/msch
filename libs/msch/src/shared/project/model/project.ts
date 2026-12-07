@@ -1,15 +1,11 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import {
-  dependencyEntries,
-  readManifest,
-  workspaceDependencies,
-} from "#/entities/package/@x/project.ts";
 import { API, getLeadingCommentRanges } from "#/shared/lib/compiler.ts";
 import type { Checker, ParsedCommandLine, Program, SourceFile } from "#/shared/lib/compiler.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
 import { NODE_MODULES, RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { dependencyEntries, readManifest, workspaceDependencies } from "#/shared/package/index.ts";
 
 import { libraryCache, libraryIndex } from "./library.ts";
 import type { LibraryCache, LibraryIndex } from "./library.ts";

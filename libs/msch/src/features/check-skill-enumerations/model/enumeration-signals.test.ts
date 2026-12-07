@@ -1,7 +1,7 @@
 import { Array as Arr, pipe } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { SKILLS_END, SKILLS_START } from "#/entities/workspace/index.ts";
+import { SKILLS_END, SKILLS_START } from "#/shared/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
 

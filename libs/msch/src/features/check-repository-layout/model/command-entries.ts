@@ -2,18 +2,18 @@ import { targetsIn } from "@r_masseater/masseater-utils/kestrion";
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/entities/package/index.ts";
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { positionOf } from "#/shared/lib/text-position.ts";
+import { readManifest } from "#/shared/package/index.ts";
 import {
   nestedValues,
   RUN_TASKS,
   stringsIn,
   workspaceConfigOf,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { FoundString } from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
+} from "#/shared/workspace/index.ts";
+import type { FoundString } from "#/shared/workspace/index.ts";
 
 const OUTSIDE_BIN: RuleName = "command-outside-bin";
 const UNRUN: RuleName = "unrun-command";

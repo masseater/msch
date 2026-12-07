@@ -1,8 +1,8 @@
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import type { PublicEntry } from "#/entities/package/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import type { PublicEntry } from "#/shared/package/index.ts";
 
 import { exportNamesOf, keptIn, never } from "./consumer-bundle.ts";
 import type { BundleScope, Effectful, Kept } from "./consumer-bundle.ts";

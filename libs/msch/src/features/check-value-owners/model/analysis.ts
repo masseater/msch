@@ -1,7 +1,7 @@
 import { Option, Array as Arr, pipe } from "effect";
 
-import type { Project, SourceCheck } from "#/entities/project/index.ts";
 import type { Problem } from "#/shared/lib/problem.ts";
+import type { Project, SourceCheck } from "#/shared/project/index.ts";
 
 import { flowsIn } from "./flows.ts";
 import { fileFactsIn } from "./free-literals.ts";

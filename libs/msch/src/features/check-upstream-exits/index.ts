@@ -1,4 +1,3 @@
-export { checkUpstreamExits, upstreamExitsMet } from "./model/upstream-exits.ts";
-export type { FileExit } from "./model/upstream-exits.ts";
-export type { MetExit } from "./model/met-exits.ts";
+export { checkUpstreamExits } from "./model/upstream-exits.ts";
 export { checkScatteredDeviations } from "./model/scattered-deviations.ts";
+export { exitsCommand } from "./exits-command.ts";

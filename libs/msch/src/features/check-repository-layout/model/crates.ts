@@ -2,16 +2,16 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/masseater-utils/kestrion";
 import { decodePackageJson } from "@r_masseater/masseater-utils/kestrion/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
+import type { Problem, RuleName } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import {
   cratesIn,
   hasCargoTask,
   hasVerifyTask,
   owningWorkspace,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { Crate } from "#/entities/workspace/index.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+} from "#/shared/workspace/index.ts";
+import type { Crate } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "unverified-crate";
 const VERSION_RULE: RuleName = "release-version";

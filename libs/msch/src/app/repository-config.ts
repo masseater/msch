@@ -7,6 +7,7 @@ import type {
 } from "#/features/build-workspace-settings/index.ts";
 import type { MarkdownOptions, FallowConfig } from "#/features/define-lint-preset/index.ts";
 import {
+  boundariesOf,
   decisionTestRules,
   exempt,
   fallowOf,
@@ -154,12 +155,18 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     h56m: secretsOf(),
     wism: structureOf({
       members: workspace.members,
+      plugins: workspace.plugins,
+      kinds: workspace.kinds,
       ignorePatterns: exempt,
     }),
     textlint: textlintOf(textlint),
     y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
-    fallow: fallowOf([...workspace.fallow, ...ownFallow]),
+    fallow: fallowOf([
+      boundariesOf([...workspace.members, ...workspace.plugins]),
+      ...workspace.fallow,
+      ...ownFallow,
+    ]),
     tools: toolsOf(options.tools),
     test: { projects: [...workspace.testProjects], passWithNoTests: true },
     staged: STAGED,

@@ -1,11 +1,12 @@
 import { Array as Arr, Effect, pipe } from "effect";
 import { Command } from "effect/cli";
 
-import { upstreamExitsMet } from "#/features/check-upstream-exits/index.ts";
-import type { FileExit, MetExit } from "#/features/check-upstream-exits/index.ts";
+import { lookupReport } from "#/shared/lib/lookup-report.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { lookupReport } from "./lookup-report.ts";
+import type { MetExit } from "./model/met-exits.ts";
+import { upstreamExitsMet } from "./model/upstream-exits.ts";
+import type { FileExit } from "./model/upstream-exits.ts";
 
 interface MetRowType {
   readonly file: string;

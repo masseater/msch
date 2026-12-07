@@ -1,13 +1,13 @@
 import { Array as Arr, Effect, Option } from "effect";
 import { Command } from "effect/cli";
 
+import { rootFlags } from "#/shared/lib/json-flag.ts";
+import { failWhenAny } from "#/shared/lib/output.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { runCli } from "#/shared/lib/runtime.ts";
 import manifest from "#package.json" with { type: "json" };
 
-import { rootFlags } from "./json-flag.ts";
-import { failWhenAny } from "./output.ts";
 import { reportProblemCount, writeJson } from "./repository-report.ts";
-import { runCli } from "./runtime.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
 import { toolChecks } from "./tool-checks.ts";
 

@@ -4,11 +4,11 @@ import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
 import type { PluginFile } from "@r_masseater/agent-effect-plugins";
 import { Array as Arr, Effect, Option, Result } from "effect";
 
-import { workspaceProjects } from "#/entities/workspace/index.ts";
-import type { WorkspaceProject } from "#/entities/workspace/index.ts";
 import { problemInFile } from "#/shared/lib/problem.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { workspaceProjects } from "#/shared/workspace/index.ts";
+import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 const RULE: RuleName = "plugin-definition";
 const DEFINITION = "plugin.ts";

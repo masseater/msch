@@ -11,6 +11,10 @@ import {
   pipe,
 } from "effect";
 
+import type { Problem } from "#/shared/lib/problem.ts";
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { positionOf } from "#/shared/lib/text-position.ts";
+import { runScriptsOf } from "#/shared/lib/workflow-run.ts";
 import {
   childrenOf,
   keyName,
@@ -18,12 +22,8 @@ import {
   propertyValue,
   runTasksOf,
   workspaceDirectories,
-} from "#/entities/workspace/index.ts";
-import type { RunTask } from "#/entities/workspace/index.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { positionOf } from "#/shared/lib/text-position.ts";
-import { runScriptsOf } from "#/shared/lib/workflow-run.ts";
+} from "#/shared/workspace/index.ts";
+import type { RunTask } from "#/shared/workspace/index.ts";
 
 import { docSources } from "./doc-sources.ts";
 

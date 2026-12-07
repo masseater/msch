@@ -2,9 +2,9 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { typeScriptCompiler, withProject } from "#/entities/project/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
+import { typeScriptCompiler, withProject } from "#/shared/project/index.ts";
 
 import { passThroughWrappersIn } from "./pass-through-wrappers.ts";
 

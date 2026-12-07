@@ -1,6 +1,5 @@
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import type { Project } from "#/entities/project/index.ts";
 import {
   getJSDocTags,
   getTextOfJSDocComment,
@@ -26,6 +25,7 @@ import { columnOf, descendantsOf, lineOf } from "#/shared/lib/syntax.ts";
 import { TOOL_NAME } from "#/shared/lib/tool-name.ts";
 import { finiteValuesOf, formatValues, literalValuesOf, sameValues } from "#/shared/lib/values.ts";
 import type { Value } from "#/shared/lib/values.ts";
+import type { Project } from "#/shared/project/index.ts";
 
 export interface Owner {
   readonly conceptId: string;

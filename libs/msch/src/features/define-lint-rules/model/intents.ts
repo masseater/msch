@@ -75,7 +75,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
   "main-through-node-main": {
     message:
       'Start a Node.js program with runMain from "@r_masseater/masseater-utils/node-main", so that it is traced and a failure prints one line instead of a stack trace.',
-    home: Option.some("/src/features/run-main/model/run-main.ts"),
+    home: Option.some("/src/run-main/run-main.ts"),
     imports: [
       {
         module: "@effect/platform-node/NodeRuntime",

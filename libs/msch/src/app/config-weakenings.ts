@@ -1,7 +1,7 @@
 import { Array as Arr, Equal, Option, Record as Rec, pipe } from "effect";
 
-import { TASK_NAMES } from "#/entities/workspace/index.ts";
 import { decisionTestRules, lint as preset } from "#/features/define-lint-preset/index.ts";
+import { TASK_NAMES } from "#/shared/workspace/index.ts";
 
 import { builtWeakenings } from "./built-weakenings.ts";
 import { listOf, sectionOf } from "./config-sections.ts";

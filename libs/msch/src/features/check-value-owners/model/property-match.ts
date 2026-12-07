@@ -1,8 +1,8 @@
 import { Array as Arr, pipe } from "effect";
 
-import type { LibraryShape } from "#/entities/project/index.ts";
 import type { Checker, Type, TypeSymbol } from "#/shared/lib/compiler.ts";
 import { declarationsOf, packageOf } from "#/shared/lib/syntax.ts";
+import type { LibraryShape } from "#/shared/project/index.ts";
 
 export interface OpenTypeIds {
   readonly any: number;

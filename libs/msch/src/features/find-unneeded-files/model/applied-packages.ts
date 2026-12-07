@@ -2,8 +2,6 @@ import { PACKAGE_JSON_FILE, binEntriesOf, namesIn } from "@r_masseater/masseater
 import type { PackageJson } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import { installedManifest, readManifest } from "#/entities/package/index.ts";
-import { workspaceDirectories } from "#/entities/workspace/index.ts";
 import { SELF_NAME } from "#/shared/config/index.ts";
 import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { scopeOfName } from "#/shared/lib/registries.ts";
@@ -11,6 +9,8 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { isScannedText, listedFiles, scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
+import { installedManifest, readManifest } from "#/shared/package/index.ts";
+import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
 export interface AppliedPackage {
   readonly name: string;

@@ -1,9 +1,9 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import { declarationKey, locationOf } from "#/entities/project/index.ts";
 import { isSatisfiesExpression, isVariableDeclaration } from "#/shared/lib/compiler.ts";
 import type { Checker, Node } from "#/shared/lib/compiler.ts";
 import { declarationsOf, referencedSymbols } from "#/shared/lib/syntax.ts";
+import { declarationKey, locationOf } from "#/shared/project/index.ts";
 
 const contractOf = (node: Node): readonly Node[] => {
   const { parent } = node;

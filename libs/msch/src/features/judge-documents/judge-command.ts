@@ -2,16 +2,14 @@ import { sdkAgentQuery } from "@r_masseater/masseater-utils/agent-query";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 
-import {
-  DECISION_JUDGE,
-  JUDGE_RULES,
-  agentJudge,
-  judgeRepository,
-} from "#/features/judge-documents/index.ts";
+import { failWhenAny, reportProblems } from "#/shared/lib/output.ts";
 import { sortProblems } from "#/shared/lib/problem.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
-import { failWhenAny, reportProblems } from "./output.ts";
+import { agentJudge } from "./model/agent-judge.ts";
+import { DECISION_JUDGE } from "./model/decision-judge.ts";
+import { judgeRepository } from "./model/judge-repository.ts";
+import { JUDGE_RULES } from "./model/judge-rules.ts";
 
 const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;

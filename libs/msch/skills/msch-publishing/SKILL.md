@@ -61,4 +61,4 @@ The consumers of a package are checked against its new build before it publishes
 
 The `publish` workflow runs `msch publish plan`, the builds and checks the plan lists, `msch publish npm` in the `npm` environment, and `msch publish release`, which tags the commit and uploads `release-assets/`. Runs for the same workspace are serialized and never cancelled; different workspaces publish independently.
 
-This skill describes [`src/app/publish-command.ts`](../../src/app/publish-command.ts) and [`src/features/publish-workspace`](../../src/features/publish-workspace).
+This skill describes [`src/features/publish-workspace/publish-command.ts`](../../src/features/publish-workspace/publish-command.ts) and [`src/features/publish-workspace`](../../src/features/publish-workspace).

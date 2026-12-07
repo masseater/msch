@@ -8,10 +8,10 @@ import {
   pipe,
 } from "effect";
 
-import { implementationFingerprint } from "#/entities/project/index.ts";
-import type { ProjectInputs } from "#/entities/project/index.ts";
 import { ProblemList } from "#/shared/lib/problem.ts";
 import { MSCH_CACHE, RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { implementationFingerprint } from "#/shared/project/index.ts";
+import type { ProjectInputs } from "#/shared/project/index.ts";
 
 const CACHE_DIRECTORY = [...MSCH_CACHE, "value-owners"] as const;
 const CACHE_SUFFIX = ".json";

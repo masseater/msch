@@ -1,8 +1,10 @@
 import { Effect, Option, Schema } from "effect";
 import { Command } from "effect/cli";
 
-import { installedVersionProblem, syncCi } from "#/features/check-workflows/index.ts";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+
+import { installedVersionProblem } from "./model/installed-version.ts";
+import { syncCi } from "./model/sync-ci.ts";
 
 const taggedError = Schema.TaggedError;
 

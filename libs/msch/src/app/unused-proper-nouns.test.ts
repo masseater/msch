@@ -14,6 +14,7 @@ const WORKSPACE = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
   members: [],
   plugins: [],
+  kinds: {},
   ignoredDirectories: [],
   testProjects: [],
   tasks: { verify: [], test: [], native: [] },
