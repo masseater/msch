@@ -4,6 +4,7 @@ import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 const ATTEMPTS = 3;
+const NEXT = 1;
 
 const taggedError = Schema.TaggedError;
 
@@ -45,11 +46,19 @@ const attempt = <Answer>(
   { step, failures }: { readonly step: Step<Answer>; readonly failures: readonly string[] },
 ): Effect.Effect<Answer, string, RepositoryFiles> =>
   Effect.gen(function* attempting() {
-    const output = yield* setup.query({
-      ...step.request,
-      prompt: `${step.request.prompt}${retryNote(failures)}`,
-      schema: Schema.toJsonSchemaDocument(step.answer).schema,
-    });
+    const attributes = {
+      "msch.agents.stage": step.stage,
+      "msch.agents.attempt": failures.length + NEXT,
+      "msch.agents.model": step.request.model,
+    };
+    yield* Effect.logInfo("agent step started").pipe(Effect.annotateLogs(attributes));
+    const output = yield* setup
+      .query({
+        ...step.request,
+        prompt: `${step.request.prompt}${retryNote(failures)}`,
+        schema: Schema.toJsonSchemaDocument(step.answer).schema,
+      })
+      .pipe(Effect.withSpan("agentQuery", { attributes }));
     const answer = yield* Schema.decodeUnknownEffect(step.answer)(output).pipe(
       Effect.mapError((issue) => `the answer does not match the schema: ${issue.message}`),
     );
@@ -107,6 +116,7 @@ const stateFileOf = <Answer>(
     const files = yield* RepositoryFiles;
     const hash = yield* files.hash(step.request.prompt);
     const key = `${step.stage}-${hash}`;
+    yield* Effect.annotateCurrentSpan({ "msch.agents.step": key });
     return { key, file: files.join(setup.stateDirectory, `${key}.json`) };
   });
 
