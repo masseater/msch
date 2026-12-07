@@ -1,8 +1,8 @@
 import { pathToFileURL } from "node:url";
 
-import { moduleFiles } from "@r_masseater/cc-effect-hooks";
-import type { PluginFile } from "@r_masseater/cc-effect-hooks";
-import { Array as Arr, Effect, Option, Result, String as Str, pipe } from "effect";
+import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
+import type { PluginFile } from "@r_masseater/agent-effect-plugins";
+import { Array as Arr, Effect, Option, Result } from "effect";
 
 import { workspaceProjects } from "#/entities/workspace/index.ts";
 import type { WorkspaceProject } from "#/entities/workspace/index.ts";
@@ -45,9 +45,6 @@ const rewrite = Effect.fn("rewrite")(function* rewrite(
   );
 });
 
-const pluginName = (packageName: string): string =>
-  pipe(packageName, Str.replace(/^@[^/]+\//u, ""));
-
 const filesOf = (
   project: WorkspaceProject,
   definition: string,
@@ -58,7 +55,7 @@ const filesOf = (
     );
     const loaded = yield* load(definition);
     return yield* moduleFiles(loaded, {
-      name: pluginName(name),
+      name: pluginNameOf(name),
       ...Option.match(project.description, {
         onNone: () => ({}),
         onSome: (description) => ({ description }),

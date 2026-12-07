@@ -38,6 +38,18 @@ const HOOKS_JSON = `{
 }
 `;
 
+const ANTIGRAVITY_HOOKS_JSON = `{
+  "hooks/stop": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/stop.ts"
+      }
+    ]
+  }
+}
+`;
+
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -51,10 +63,15 @@ const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEach
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith(REPOSITORY);
   const first = yield* writePluginDefinitions(root);
-  const manifest = yield* files.readFile(
-    files.join(root, "plugins/guard/.claude-plugin/plugin.json"),
+  const written = yield* Effect.forEach(
+    [
+      "plugins/guard/.claude-plugin/plugin.json",
+      "plugins/guard/hooks/hooks.json",
+      "plugins/guard/hooks.json",
+    ],
+    (path) => files.readFile(files.join(root, path)),
+    { concurrency: "unbounded" },
   );
-  const hooks = yield* files.readFile(files.join(root, "plugins/guard/hooks/hooks.json"));
   const second = yield* writePluginDefinitions(root);
 
   expect(
@@ -62,9 +79,17 @@ const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEach
       first,
       Arr.map(({ file }) => files.relative(root, file)),
     ),
-  ).toStrictEqual(["plugins/guard/.claude-plugin/plugin.json", "plugins/guard/hooks/hooks.json"]);
-  expect(Option.getOrNull(manifest)).toBe(PLUGIN_JSON);
-  expect(Option.getOrNull(hooks)).toBe(HOOKS_JSON);
+  ).toStrictEqual([
+    "plugins/guard/.claude-plugin/plugin.json",
+    "plugins/guard/hooks/hooks.json",
+    "plugins/guard/.antigravity-plugin/plugin.json",
+    "plugins/guard/hooks.json",
+  ]);
+  expect(pipe(written, Arr.map(Option.getOrNull))).toStrictEqual([
+    PLUGIN_JSON,
+    HOOKS_JSON,
+    ANTIGRAVITY_HOOKS_JSON,
+  ]);
   expect(second).toStrictEqual([]);
 });
 
