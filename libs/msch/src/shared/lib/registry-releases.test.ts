@@ -54,3 +54,26 @@ layer(Layer.empty)("registry release of an npm package", (it) => {
     }),
   );
 });
+
+layer(Layer.empty)("prereleases of an npm package", (it) => {
+  it.effect("leaves out prereleases that no dist-tag points at, such as test builds", () =>
+    Effect.gen(function* prereleases() {
+      const release = yield* releaseFrom(() =>
+        Response.json({
+          "dist-tags": { latest: "2.0.0-beta.88", next: "2.0.0-beta.72" },
+          versions: {
+            "1.9.0": {},
+            "2.0.0-beta.72": {},
+            "2.0.0-beta.87": {},
+            "2.0.0-beta.88": {},
+            "2.0.0-beta.test-export-fix-3": {},
+            "2.0.0-cli-shim.1": {},
+            "2.0.0-fix-redacted": {},
+          },
+        }),
+      );
+
+      expect(release.versions).toStrictEqual(["1.9.0", "2.0.0-beta.72", "2.0.0-beta.88"]);
+    }),
+  );
+});

@@ -2,6 +2,7 @@ import { RUNTIME_SECTIONS } from "@r_masseater/masseater-utils/kestrion";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
+import semver from "semver";
 
 import { fetched, publicLookup, sent } from "./lookup.ts";
 import { packageLookup } from "./package-routes.ts";
@@ -15,7 +16,9 @@ const decodeDependencies = Schema.decodeUnknownOption(Dependencies);
 const NOT_FOUND = 404;
 const NOT_PUBLISHED: Release = { versions: [], latestDependencies: {} };
 const NpmPackument = Schema.Struct({
-  "dist-tags": Schema.Struct({ latest: Schema.String }),
+  "dist-tags": Schema.StructWithRest(Schema.Struct({ latest: Schema.String }), [
+    Schema.Record(Schema.String, Schema.String),
+  ]),
   versions: Schema.Record(Schema.String, NpmVersion),
 });
 const Crate = Schema.Struct({
@@ -56,11 +59,16 @@ const declaredBy = (version: NpmVersionType): Readonly<Record<string, string>> =
     Rec.fromEntries,
   );
 
+const releasedBy =
+  (tags: Readonly<Record<string, string>>) =>
+  (version: string): boolean =>
+    semver.prerelease(version) === null || Arr.contains(Rec.values(tags), version);
+
 const releaseOfPackument = ({
   "dist-tags": tags,
   versions,
 }: typeof NpmPackument.Type): Release => ({
-  versions: Rec.keys(versions),
+  versions: pipe(Rec.keys(versions), Arr.filter(releasedBy(tags))),
   latestDependencies: pipe(
     Rec.get(versions, tags.latest),
     Option.map(declaredBy),
