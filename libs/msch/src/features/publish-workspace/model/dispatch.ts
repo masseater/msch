@@ -8,6 +8,7 @@ import { inDependencyOrder } from "./order.ts";
 
 const WORKFLOW = "publish.yml";
 const WATCH_INTERVAL = "30 seconds";
+const WATCH_RETRIES = 10;
 const COMPLETED = "completed";
 const SUCCESS = "success";
 
@@ -82,6 +83,7 @@ const watch = Effect.fn("publish.watch")(function* watch(repository: string, id:
     args: ["api", `repos/${repository}/actions/runs/${String(id)}`, "--jq", "{status, conclusion}"],
   }).pipe(
     Effect.flatMap(Schema.decodeEffect(RunState)),
+    Effect.retry({ schedule: Schedule.spaced(WATCH_INTERVAL), times: WATCH_RETRIES }),
     Effect.repeat({
       schedule: Schedule.spaced(WATCH_INTERVAL),
       until: ({ status }) => status === COMPLETED,

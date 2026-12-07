@@ -107,6 +107,9 @@ const tailOf = (output: string): string =>
   pipe(Str.split("\n")(output), Arr.takeRight(REPORTED_LINES), Arr.join("\n"));
 
 const brokenReason = Effect.fn("consumers.reason")(function* brokenReason(directory: string) {
+  if (!(yield* hasTask(directory))) {
+    return Option.none<string>();
+  }
   const before = yield* stateOf(directory);
   const { code, output } = yield* finished({
     command: "vp",
@@ -122,13 +125,34 @@ const brokenReason = Effect.fn("consumers.reason")(function* brokenReason(direct
   );
 });
 
-const install = (
+const installFailure = Effect.fn("consumers.install")(function* installFailure(
   directory: string,
   options: Readonly<{ flag: string; env: Readonly<Record<string, string>> }>,
-): ReturnType<typeof mustSucceed> =>
-  mustSucceed({ command: "vp", args: ["install", options.flag], cwd: directory, env: options.env });
+) {
+  const { code, output } = yield* finished({
+    command: "vp",
+    args: ["install", options.flag],
+    cwd: directory,
+    env: options.env,
+  });
+  return Option.liftPredicate(code, (exit) => exit !== SUCCESS).pipe(
+    Option.map(
+      (exit) => `vp install ${options.flag} exited with ${String(exit)}:\n${tailOf(output)}`,
+    ),
+  );
+});
 
-const withNewBuild = Effect.fn("consumers.withNewBuild")(function* withNewBuild(
+const thenTask = Effect.fn("consumers.thenTask")(function* thenTask(
+  directory: string,
+  failed: Option.Option<string>,
+) {
+  if (Option.isSome(failed)) {
+    return failed;
+  }
+  return yield* brokenReason(directory);
+});
+
+const installNewBuild = Effect.fn("consumers.installNewBuild")(function* installNewBuild(
   directory: string,
   build: Build,
 ) {
@@ -137,17 +161,28 @@ const withNewBuild = Effect.fn("consumers.withNewBuild")(function* withNewBuild(
   const pnpmfile = path.join(directory, PNPMFILE);
   const encoded = yield* Schema.encodeEffect(Tarballed)(build);
   yield* fileSystem.writeFileString(pnpmfile, PNPMFILE_SOURCE);
-  yield* install(directory, { flag: "--no-frozen-lockfile", env: { [TARBALLS_ENV]: encoded } });
+  const failed = yield* installFailure(directory, {
+    flag: "--no-frozen-lockfile",
+    env: { [TARBALLS_ENV]: encoded },
+  });
   yield* fileSystem.remove(pnpmfile);
   yield* mustSucceed({ command: "git", args: ["checkout", "--", "."], cwd: directory });
-  return yield* brokenReason(directory);
+  return failed;
+});
+
+const withNewBuild = Effect.fn("consumers.withNewBuild")(function* withNewBuild(
+  directory: string,
+  build: Build,
+) {
+  const failed = yield* installNewBuild(directory, build);
+  return yield* thenTask(directory, failed);
 });
 
 const onItsOwnMain = Effect.fn("consumers.onItsOwnMain")(function* onItsOwnMain(directory: string) {
   yield* mustSucceed({ command: "git", args: ["checkout", "--", "."], cwd: directory });
   yield* mustSucceed({ command: "git", args: ["clean", "-fdq"], cwd: directory });
-  yield* install(directory, { flag: "--frozen-lockfile", env: {} });
-  return yield* brokenReason(directory);
+  const failed = yield* installFailure(directory, { flag: "--frozen-lockfile", env: {} });
+  return yield* thenTask(directory, failed);
 });
 
 /** @internal */
@@ -175,7 +210,7 @@ const verdict = Effect.fn("consumers.verdict")(function* verdict(
 ) {
   const reason = yield* withNewBuild(directory, build);
   if (Option.isNone(reason)) {
-    yield* Console.log(`${consumer.fullName}: ${TASK} passes with the new build`);
+    yield* Console.log(`${consumer.fullName}: installs and passes ${TASK} with the new build`);
     return reason;
   }
   const baseline = yield* onItsOwnMain(directory);
@@ -191,9 +226,5 @@ export const checkConsumer = Effect.fn("consumers.check")(function* checkConsume
   checked: Checked,
 ) {
   const directory = yield* cloned(checked);
-  if (!(yield* hasTask(directory))) {
-    yield* Console.log(`${checked.consumer.fullName}: has no ${TASK} task, skipped`);
-    return Option.none<string>();
-  }
   return yield* verdict(checked, directory);
 }, Effect.scoped);
