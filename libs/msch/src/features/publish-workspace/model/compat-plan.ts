@@ -1,6 +1,10 @@
-import { writeOutputs } from "@r_masseater/node-repo/github-workflow";
+import { outputOf, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
 import { readPackageJson, readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Effect, Schema } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
+
+import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
+import { workspaceClosure } from "#/shared/project/index.ts";
 
 import { compatCasesOf } from "./compat-manifest.ts";
 import { goesToNpm } from "./manifest.ts";
@@ -18,10 +22,101 @@ export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(direc
   return !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });
 
+const ROOT_INPUT =
+  /^(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|\.npmrc|[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json)$/u;
+
+const SEPARATOR = "/";
+
 /** @internal */
-export const writeCompatPlan = Effect.fn("publish.compatPlan")(function* writeCompatPlan() {
+export interface Reach {
+  readonly workspace: string;
+  readonly closure: readonly string[];
+}
+
+const holdsAny =
+  (paths: readonly string[]) =>
+  (directory: string): boolean =>
+    pipe(paths, Arr.some(Str.startsWith(`${directory}${SEPARATOR}`)));
+
+const workspaceOf = ({ workspace }: Reach): string => workspace;
+
+/** @internal */
+export const touchedBy = (
+  reaches: readonly Reach[],
+  paths: readonly string[],
+): readonly string[] => {
+  if (
+    pipe(
+      paths,
+      Arr.some((path) => ROOT_INPUT.test(path)),
+    )
+  ) {
+    return pipe(reaches, Arr.map(workspaceOf));
+  }
+  return pipe(
+    reaches,
+    Arr.filter(({ closure }) => pipe(closure, Arr.some(holdsAny(paths)))),
+    Arr.map(workspaceOf),
+  );
+};
+
+const fetchCommit = Effect.fn("compat.fetchCommit")(function* fetchCommit(commit: string) {
+  const present = yield* succeeds({
+    command: "git",
+    args: ["cat-file", "-e", `${commit}^{commit}`],
+  });
+  if (!present) {
+    yield* succeeds({ command: "git", args: ["fetch", "--depth=1", "origin", commit] });
+  }
+});
+
+const changedPaths = Effect.fn("compat.changedPaths")(function* changedPaths(since: string) {
+  yield* fetchCommit(since);
+  const output = yield* outputOf({ command: "git", args: ["diff", "--name-only", since, "HEAD"] });
+  return pipe(Str.split(output, "\n"), Arr.filter(Str.isNonEmpty));
+});
+
+const changedSince = (
+  since: string,
+): Effect.Effect<
+  Option.Option<readonly string[]>,
+  never,
+  ChildProcessSpawner.ChildProcessSpawner
+> => changedPaths(since).pipe(Effect.option);
+
+const reachOf = Effect.fn("compat.reachOf")(function* reachOf(workspace: string) {
+  const files = yield* RepositoryFiles;
+  const root = files.resolve(".");
+  const directories = yield* workspaceClosure(files.join(root, workspace));
+  const closure = pipe(
+    directories,
+    Arr.map((directory) => files.relative(root, directory)),
+  );
+  return { workspace, closure } satisfies Reach;
+});
+
+const touchedSince = Effect.fn("compat.touchedSince")(function* touchedSince(
+  workspaces: readonly string[],
+  since: string,
+) {
+  const paths = yield* changedSince(since);
+  if (Option.isNone(paths)) {
+    return workspaces;
+  }
+  const reaches = yield* Effect.forEach(workspaces, reachOf, { concurrency: 1 });
+  return touchedBy(reaches, paths.value);
+});
+
+/** @internal */
+export const writeCompatPlan = Effect.fn("publish.compatPlan")(function* writeCompatPlan(
+  since: Option.Option<string>,
+) {
   const graph = yield* graphTasks;
-  const checked = yield* Effect.filter(workspacesOf(graph), isChecked, { concurrency: 1 });
+  const listed = yield* Effect.filter(workspacesOf(graph), isChecked, { concurrency: 1 });
+  const checked = yield* Option.match(since, {
+    onNone: () => Effect.succeed(listed),
+    onSome: (commit) => touchedSince(listed, commit),
+  });
   const encoded = yield* Schema.encodeEffect(Directories)(checked);
   yield* Effect.logInfo(encoded);
   yield* writeOutputs({ directories: encoded });

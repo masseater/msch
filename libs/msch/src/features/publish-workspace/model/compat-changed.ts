@@ -5,7 +5,7 @@ import { isChecked } from "./compat-plan.ts";
 import { checkCompatPacking } from "./compat.ts";
 import { graphTasks, workspacesOf } from "./plan.ts";
 
-const LOCAL_ONLY = "the compat jobs of the verify workflow run it for every package in CI";
+const LOCAL_ONLY = "the compat jobs of the verify workflow run it for the packages a push changed";
 
 const ARITY = 2;
 const SINGLE = 1;

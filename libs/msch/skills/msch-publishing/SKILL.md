@@ -49,9 +49,9 @@ A published package supports the latest major and minor of what it runs on, not 
 
 For a plugin, the check also unpacks the tarball, installs its dependencies with `npm ci --ignore-scripts` from the `npm-shrinkwrap.json` inside it, as Claude Code does when it caches a plugin, and starts every published bin from there. A plugin with dependencies and no lockfile in its tarball fails.
 
-The `verify` workflow runs the check for every package `msch publish compat-plan` lists, on every push to main and on the daily schedule, so a new upstream release that breaks a package shows up the same day. `msch publish npm` runs it again before it publishes.
+The `verify` workflow runs the check for the packages `msch publish compat-plan` lists. On a push to main it passes `--since` with the commit before the push, so the list holds only the packages whose own files or workspace dependencies changed, or every package when a root dependency or config file changed. The daily schedule passes nothing and checks every package, so a new upstream release that breaks a package shows up the same day. `msch publish npm` runs it again before it publishes.
 
-The `compat` task of `vp run verify`, which the pre-push hook and the stop hook run, catches a missing dependency before the push instead of after it lands on main. It runs `msch publish compat-changed` through `msch changed`, so it checks only the packages whose own files or workspace dependencies changed since the check last passed. A dependency that breaks several consumers, such as moving code into a shared package, therefore rechecks every package that depends on it. The `verify` job in CI skips it, because the compat jobs above already check every package there.
+The `compat` task of `vp run verify`, which the pre-push hook and the stop hook run, catches a missing dependency before the push instead of after it lands on main. It runs `msch publish compat-changed` through `msch changed`, so it checks only the packages whose own files or workspace dependencies changed since the check last passed. A dependency that breaks several consumers, such as moving code into a shared package, therefore rechecks every package that depends on it. The `verify` job in CI skips it, because the compat jobs above check the changed packages there.
 
 ## The workflow
 
