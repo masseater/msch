@@ -113,7 +113,7 @@ tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
     'import { layer } from "@effect/platform-node/NodeServices";\n',
     {
       code: 'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
-      filename: "/repo/libs/utils/src/features/run-main/model/run-main.ts",
+      filename: "/repo/libs/utils/src/run-main/run-main.ts",
     },
   ],
   invalid: [
@@ -126,7 +126,7 @@ tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
         "main-through-node-main",
         'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
       ),
-      filename: "/repo/libs/utils/src/features/run-main/model/run-main.test.ts",
+      filename: "/repo/libs/utils/src/run-main/run-main.test.ts",
     },
     failing(
       "main-through-node-main",
