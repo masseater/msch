@@ -9,8 +9,8 @@ import { raisesAt } from "./release-changes.ts";
 /** @hime5 msch.propose.release-branch Branch that carries the release pull request, reused and force-moved on every run. */
 const RELEASE_BRANCH = "msch/release";
 
-/** @hime5 msch.propose.title Title of the release pull request and first line of its commit message. */
-const TITLE = "chore(release): raise the versions to publish";
+/** @hime5 msch.propose.title Title of the release pull request and first line of its commit message, with Japanese in the subject because commitlint requires it. */
+const TITLE = "chore(release): 公開する版を上げる";
 
 /** @hime5 msch.propose.file-mode Git file mode of a regular, non-executable file for the entries of the release tree. */
 const FILE_MODE = "100644";
