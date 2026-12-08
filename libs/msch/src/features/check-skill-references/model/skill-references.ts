@@ -9,6 +9,8 @@ import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { namesSkill, pluginsIn } from "#/shared/workspace/index.ts";
 import type { PluginSkill } from "#/shared/workspace/index.ts";
 
+import { skillLinkProblems } from "./skill-links.ts";
+
 const RULE: RuleName = "skill-reference";
 const OWNER_PREFIX = "do-";
 const MARKDOWN = ".md";
@@ -199,6 +201,7 @@ export const checkSkillReferences = Effect.fn("checkSkillReferences")(
       onNone: () => Effect.succeed<readonly Problem[]>([]),
       onSome: (found) => referencesFrom(found, skills),
     });
-    return [...owners, ...hubbed];
+    const linked = yield* skillLinkProblems(skills);
+    return [...owners, ...hubbed, ...linked];
   },
 );
