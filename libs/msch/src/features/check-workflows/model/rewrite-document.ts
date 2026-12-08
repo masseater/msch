@@ -4,9 +4,10 @@ import type { Document, YAMLMap } from "yaml";
 
 import { reportsFinish } from "./finish-jobs.ts";
 import { stepEdits } from "./rewrite-steps.ts";
+import type { SetupDefaults } from "./rewrite-steps.ts";
 import { MAINTAIN_WORKFLOW, SETUP_ACTION, ACTIONS_REF, ACTIONS_USE } from "./shared-actions.ts";
 import { telemetryEdit, tokenEdit } from "./step-inputs.ts";
-import { applyEdits, itemsOf, scalarText, usesOf } from "./yaml-nodes.ts";
+import { applyEdits, itemsOf, scalarText, stepsOf, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
 /** @hime5 msch.rewrite-document.after-ref Matches the ref after the at sign of a uses value, so a shared action reference can be repinned to the current sha. */
@@ -24,6 +25,7 @@ export interface Rewritten {
 export interface Original {
   readonly source: string;
   readonly localSetups: ReadonlySet<string>;
+  readonly setupDefaults?: SetupDefaults;
 }
 
 const pinEdits = (document: Document, source: string): readonly Edit[] => {
@@ -73,13 +75,6 @@ const jobsOf = (document: Document): readonly YAMLMap[] =>
     Arr.filter(isMap),
   );
 
-const stepsOf = (job: unknown): readonly unknown[] =>
-  pipe(
-    Option.liftPredicate(job, isMap),
-    Option.map((map) => itemsOf(map.get("steps", true))),
-    Option.getOrElse((): readonly unknown[] => []),
-  );
-
 const actionSteps = (document: Document): readonly unknown[] => {
   const steps: unknown = document.getIn(["runs", "steps"], true);
   return itemsOf(steps);
@@ -103,8 +98,8 @@ const callsMaintain = (document: Document): boolean =>
 const tokenEdits = (document: Document, source: string): readonly Edit[] =>
   pipe(allSteps(document), Arr.map(tokenEdit(source)), Arr.getSomes);
 
-const telemetryEdits = (document: Document, source: string): readonly Edit[] =>
-  pipe(allSteps(document), Arr.map(telemetryEdit(source)), Arr.getSomes);
+const telemetryEdits = (document: Document): readonly Edit[] =>
+  pipe(allSteps(document), Arr.map(telemetryEdit), Arr.getSomes);
 
 const inputNames = (document: Document): readonly string[] =>
   pipe(
@@ -113,7 +108,11 @@ const inputNames = (document: Document): readonly string[] =>
   );
 
 /** @internal */
-export const rewriteDocument = ({ source, localSetups }: Original): Rewritten => {
+export const rewriteDocument = ({
+  source,
+  localSetups,
+  setupDefaults = new Map(),
+}: Original): Rewritten => {
   const document = parseDocument(source);
   const inputs = inputNames(document);
   const edits = pipe(
@@ -124,10 +123,10 @@ export const rewriteDocument = ({ source, localSetups }: Original): Rewritten =>
       ),
       document.getIn(["runs", "steps"], true),
     ],
-    Arr.flatMap((steps) => stepEdits({ steps, source, localSetups, inputs })),
+    Arr.flatMap((steps) => stepEdits({ steps, source, localSetups, setupDefaults, inputs })),
     Arr.appendAll(pinEdits(document, source)),
     Arr.appendAll(tokenEdits(document, source)),
-    Arr.appendAll(telemetryEdits(document, source)),
+    Arr.appendAll(telemetryEdits(document)),
   );
   const rewritten = applyEdits({ source, edits });
   const result = parseDocument(rewritten);
@@ -142,3 +141,44 @@ export const rewriteDocument = ({ source, localSetups }: Original): Rewritten =>
     ),
   };
 };
+
+const defaultOf = (input: unknown): Option.Option<string> =>
+  pipe(
+    Option.liftPredicate(input, isMap),
+    Option.map((declared) => declared.get("default", true)),
+    Option.filter(isScalar),
+    Option.map(({ value }) => `"${String(value)}"`),
+  );
+
+const declaredInputs = (source: string): YAMLMap["items"] =>
+  pipe(
+    Option.liftPredicate(parseDocument(source).get("inputs", true), isMap),
+    Option.map(({ items }) => items),
+    Option.getOrElse((): YAMLMap["items"] => []),
+  );
+
+const defaultEntry = ({
+  key,
+  value,
+}: YAMLMap["items"][number]): readonly (readonly [string, string])[] =>
+  pipe(
+    Option.liftPredicate(key, isScalar),
+    Option.zipWith(defaultOf(value), (name, fallback) => [String(name.value), fallback] as const),
+    Option.toArray,
+  );
+
+const declaredDefaults = (source: string): ReadonlyMap<string, string> =>
+  new Map(pipe(declaredInputs(source), Arr.flatMap(defaultEntry)));
+
+/** @internal */
+export const setupDefaultsOf = (
+  actions: readonly { readonly name: string; readonly source: string }[],
+  localSetups: ReadonlySet<string>,
+): SetupDefaults =>
+  new Map(
+    pipe(
+      actions,
+      Arr.filter(({ name }) => localSetups.has(name)),
+      Arr.map(({ name, source }) => [name, declaredDefaults(source)] as const),
+    ),
+  );

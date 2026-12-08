@@ -16,8 +16,11 @@ import type { Change } from "./added-files.ts";
 import { fromTemplate } from "./apply-template.ts";
 import { changeDrift, refDrift } from "./drift.ts";
 import type { CiDrift } from "./drift.ts";
+import { filledWith, knownOf, writesOf } from "./fill-plan.ts";
+import type { Written } from "./fill-plan.ts";
 import { withFinishJob } from "./finish-jobs.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import type { PinnedServices } from "./pinned-catalog.ts";
+import { rewriteDocument, setupDefaultsOf } from "./rewrite-document.ts";
 import type { Rewritten } from "./rewrite-document.ts";
 import { MAINTAIN_WORKFLOW_FILE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
@@ -48,7 +51,7 @@ interface Result extends Source {
 }
 
 /** @internal */
-export type Services = FileSystem.FileSystem | Path.Path;
+export type Services = PinnedServices;
 
 const entriesOf = (
   directory: string,
@@ -130,12 +133,13 @@ const settle = (actions: readonly Source[], known: ReadonlySet<string>): Readonl
 const rewriteAll = (
   sources: readonly Source[],
   localSetups: ReadonlySet<string>,
+  setupDefaults: ReturnType<typeof setupDefaultsOf>,
 ): readonly Result[] =>
   pipe(
     sources,
     Arr.map((found) => ({
       ...found,
-      rewritten: rewriteDocument({ source: found.source, localSetups }),
+      rewritten: rewriteDocument({ source: found.source, localSetups, setupDefaults }),
     })),
   );
 
@@ -150,7 +154,7 @@ const finishedOnce = (results: readonly Result[]): readonly Result[] =>
 
 const write = (
   root: string,
-  { file, source }: Change,
+  { file, source }: Written,
 ): Effect.Effect<void, PlatformError.PlatformError, Services | Stdio.Stdio> =>
   Effect.gen(function* writeChanged() {
     const fs = yield* FileSystem.FileSystem;
@@ -164,7 +168,7 @@ const write = (
   });
 
 /** @hime5 msch.sync-ci.own-ci Empty plan for the ecosystems repository, whose CI defines the shared actions itself. */
-const OWN_CI: Planned = { changes: [], sources: [] };
+const OWN_CI: Planned = { changes: [], sources: [], writes: [] };
 
 const isHost = (root: string): Effect.Effect<boolean, never, Services> =>
   Effect.gen(function* findMaintainWorkflow() {
@@ -179,11 +183,12 @@ const planRewrites = (
   root: string,
   workflows: readonly Source[],
   actions: readonly Source[],
-): Effect.Effect<Planned, never, Services> =>
+): Effect.Effect<Pick<Planned, "changes">, never, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* planChanges() {
     const localSetups = settle(actions, new Set());
-    const pinnedWorkflows = rewriteAll(workflows, localSetups);
-    const rewrittenActions = rewriteAll(actions, localSetups);
+    const setupDefaults = setupDefaultsOf(actions, localSetups);
+    const pinnedWorkflows = rewriteAll(workflows, localSetups, setupDefaults);
+    const rewrittenActions = rewriteAll(actions, localSetups, setupDefaults);
     const usesSetup = pipe(
       [...rewrittenActions, ...pinnedWorkflows],
       Arr.some(({ rewritten }) => rewritten.includesSetup),
@@ -215,7 +220,7 @@ const planRewrites = (
       ),
       Arr.appendAll(created),
     );
-    return { changes, sources: [...actions, ...workflows] };
+    return { changes };
   });
 
 const planned = (root: string): Effect.Effect<Planned, never, Services> =>
@@ -225,12 +230,17 @@ const planned = (root: string): Effect.Effect<Planned, never, Services> =>
     }
     const workflows = yield* workflowSources(root);
     const actions = yield* actionSources(root);
-    return yield* planRewrites(root, workflows, actions);
+    const known = yield* knownOf(root, [...actions, ...workflows]);
+    const fill = Arr.map(filledWith(known));
+    const { changes } = yield* planRewrites(root, fill(workflows), fill(actions));
+    const originals = [...actions, ...workflows];
+    return { changes, sources: originals, writes: writesOf(originals, changes, known) };
   });
 
 interface Planned {
   readonly changes: readonly Change[];
   readonly sources: readonly Source[];
+  readonly writes: readonly Written[];
 }
 
 /** @internal */
@@ -244,7 +254,7 @@ export const syncCi = (
   root: string,
 ): Effect.Effect<void, PlatformError.PlatformError, Services | Stdio.Stdio> =>
   planned(root).pipe(
-    Effect.flatMap(({ changes }) =>
-      Effect.forEach(changes, (change) => write(root, change), { ...SEQUENTIAL, discard: true }),
+    Effect.flatMap(({ writes }) =>
+      Effect.forEach(writes, (written) => write(root, written), { ...SEQUENTIAL, discard: true }),
     ),
   );

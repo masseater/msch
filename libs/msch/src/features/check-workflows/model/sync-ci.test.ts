@@ -1,6 +1,6 @@
-import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { assertFalse, assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, FileSystem, Path, String as Str, pipe } from "effect";
 import type { Stdio } from "effect";
 
@@ -13,11 +13,14 @@ import {
   actionPath,
 } from "./shared-actions.ts";
 import { syncCi } from "./sync-ci.ts";
-import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
+import { directoryWith, fixtureLayer, lines } from "./workflow-fixture.test.support.ts";
 import type { FixtureServices } from "./workflow-fixture.test.support.ts";
 
 /** @hime5 msch.test.sync-ci.split-around-two-setups Pieces a workflow splits into when it holds the shared setup exactly twice. */
 const SPLIT_AROUND_TWO_SETUPS = 3;
+
+/** @hime5 msch.test.sync-ci.split-around-one-native Pieces a workflow splits into when it turns native packages on exactly once. */
+const SPLIT_AROUND_ONE_NATIVE = 2;
 
 /** @hime5 msch.test.sync-ci.setup Reference to the shared setup action at the current commit that rewrites must produce. */
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
@@ -232,7 +235,7 @@ interface Repository {
 
 const repositoryWith = (
   files: Readonly<Record<string, string>>,
-): Effect.Effect<Repository, never, FixtureServices | Stdio.Stdio> =>
+): Effect.Effect<Repository, never, FixtureServices | RepositoryFiles | Stdio.Stdio> =>
   Effect.gen(function* inRepository() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -280,6 +283,28 @@ const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWra
   );
 });
 
+/** @hime5 msch.test.sync-ci.native-wrapper Composite action that wraps setup-vp and installs native packages unless told otherwise. */
+const NATIVE_WRAPPER = Str.replace("  tools:", "  native:\n    default: 'true'\n  tools:")(WRAPPER);
+
+const takesTheDefaultsOfTheWrapper = (): void => {
+  const { source } = rewriteDocument({
+    source: JOBS,
+    localSetups: LOCAL,
+    setupDefaults: new Map([["setup", new Map([["native", '"true"']])]]),
+  });
+  strictEqual(pipe(source, Str.split('native: "true"')).length, SPLIT_AROUND_ONE_NATIVE);
+};
+
+/** @hime5 msch.test.sync-ci.reads-the-defaults-of-a-wrapper Checks that the defaults of a local wrapper are read from its action file. */
+const readsTheDefaultsOfAWrapper = Effect.gen(function* readsTheDefaultsOfAWrapper() {
+  const { read } = yield* repositoryWith({
+    ".github/actions/setup/action.yml": NATIVE_WRAPPER,
+    ".github/workflows/verify.yml": JOBS,
+  });
+  const verify = yield* read(".github/workflows/verify.yml");
+  strictEqual(pipe(verify, Str.split('native: "true"')).length, SPLIT_AROUND_ONE_NATIVE);
+});
+
 layer(fixtureLayer)("msch ci", (it) => {
   it.effect("puts the shared setup where the hand-written caches were", () =>
     Effect.sync(replacesHandWrittenCaches),
@@ -289,6 +314,15 @@ layer(fixtureLayer)("msch ci", (it) => {
 
   it.effect("forwards the inputs of a wrapper action that the shared setup also has", () =>
     Effect.sync(forwardsMatchingInputsOfAWrapper),
+  );
+
+  it.effect("keeps the input defaults of the local wrapper it replaces", () =>
+    Effect.sync(takesTheDefaultsOfTheWrapper),
+  );
+
+  it.effect(
+    "reads the input defaults from the local wrapper's action file",
+    () => readsTheDefaultsOfAWrapper,
   );
 
   it.effect("adds the setup only to jobs that run vp and have none", () =>

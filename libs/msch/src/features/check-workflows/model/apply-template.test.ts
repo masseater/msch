@@ -1,4 +1,3 @@
-import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
 import { Array as Arr, Effect, FileSystem, Path, String as Str, pipe } from "effect";
@@ -11,7 +10,7 @@ import {
   workflowPath,
 } from "./shared-actions.ts";
 import { findCiDrift, syncCi } from "./sync-ci.ts";
-import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
+import { directoryWith, fixtureLayer, lines } from "./workflow-fixture.test.support.ts";
 
 /** @hime5 msch.test.apply-template.setup Reference to the shared setup action at the current pinned sha. */
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;

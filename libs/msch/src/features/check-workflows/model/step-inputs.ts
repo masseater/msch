@@ -1,4 +1,4 @@
-import { Array as Arr, Boolean as Bool, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 import { isMap, isScalar } from "yaml";
 import type { Pair, YAMLMap } from "yaml";
 
@@ -17,9 +17,6 @@ const LOCAL_TELEMETRY = /^(?:\$|\.)\/\.github\/actions\/telemetry-files$/u;
 
 /** @hime5 msch.step-inputs.telemetry-files Shared action that replaces the local telemetry action when a workflow is fixed. */
 const TELEMETRY_FILES = "telemetry-files";
-
-/** @hime5 msch.step-inputs.uses-key-width Columns taken by the key before an action reference, subtracted to find the indentation of the step's keys. */
-const USES_KEY_WIDTH = "uses: ".length;
 
 interface Target {
   readonly pair: Pair;
@@ -80,33 +77,21 @@ export const tokenEdit =
       Option.flatMap(removalOf(source)),
     );
 
-const suffixInput = (source: string, start: number, step: YAMLMap): string =>
-  Option.match(pairNamed(step, "with"), {
-    onSome: () => "",
-    onNone: () => {
-      const width = start - lineStart({ source, offset: start }) - USES_KEY_WIDTH;
-      const pad = pipe(" ", Str.repeat(width));
-      return `\n${pad}with:\n${pad}  suffix: ""`;
-    },
-  });
-
 /** @internal */
-export const telemetryEdit =
-  (source: string) =>
-  (step: unknown): Option.Option<Edit> =>
-    pipe(
-      Option.liftPredicate(step, isMap),
-      Option.filter((map) => LOCAL_TELEMETRY.test(usesOf(map))),
-      Option.flatMap((map) =>
-        pipe(
-          pairNamed(map, "uses"),
-          Option.flatMap(({ value }) => Option.liftPredicate(value, isScalar)),
-          Option.flatMapNullishOr(({ range }) => range),
-          Option.map(([start, end]) => ({
-            start,
-            end,
-            text: `${pinned(actionPath(TELEMETRY_FILES))}${suffixInput(source, start, map)}`,
-          })),
-        ),
+export const telemetryEdit = (step: unknown): Option.Option<Edit> =>
+  pipe(
+    Option.liftPredicate(step, isMap),
+    Option.filter((map) => LOCAL_TELEMETRY.test(usesOf(map))),
+    Option.flatMap((map) =>
+      pipe(
+        pairNamed(map, "uses"),
+        Option.flatMap(({ value }) => Option.liftPredicate(value, isScalar)),
+        Option.flatMapNullishOr(({ range }) => range),
+        Option.map(([start, end]) => ({
+          start,
+          end,
+          text: pinned(actionPath(TELEMETRY_FILES)),
+        })),
       ),
-    );
+    ),
+  );

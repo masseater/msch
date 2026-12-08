@@ -50,8 +50,11 @@ export interface Rewrite {
   readonly steps: unknown;
   readonly source: string;
   readonly localSetups: ReadonlySet<string>;
+  readonly setupDefaults: SetupDefaults;
   readonly inputs: readonly string[];
 }
+
+export type SetupDefaults = ReadonlyMap<string, ReadonlyMap<string, string>>;
 
 const runOf = fieldOf("run");
 
@@ -186,6 +189,13 @@ const quotedValue = (rewrite: Rewrite, node: unknown): Option.Option<string> =>
     Option.map(([start, end]) => pipe(rewrite.source, Str.slice(start, end), Str.trim)),
   );
 
+const wrapperDefault = (rewrite: Rewrite, step: unknown, name: string): Option.Option<string> =>
+  pipe(
+    localAction(step),
+    Option.flatMapNullishOr((action) => rewrite.setupDefaults.get(action)),
+    Option.flatMapNullishOr((defaults) => defaults.get(name)),
+  );
+
 const givenBy =
   (rewrite: Rewrite, step: unknown): Given =>
   (name) =>
@@ -193,6 +203,7 @@ const givenBy =
       Option.liftPredicate(step, isMap),
       Option.flatMap((map) => Option.fromNullishOr(map.getIn(["with", name], true))),
       Option.flatMap((node) => quotedValue(rewrite, node)),
+      Option.orElse(() => wrapperDefault(rewrite, step, name)),
     );
 
 const wrapperEdits = (rewrite: Rewrite, items: readonly unknown[]): readonly Edit[] =>

@@ -1,13 +1,13 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
-import { isMap, isScalar, parseDocument } from "yaml";
+import { isScalar, parseDocument } from "yaml";
 import type { Document, Pair } from "yaml";
 
 import { problemsInFiles } from "#/shared/lib/scanned-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
-import { scalarText } from "./yaml-nodes.ts";
+import { isRequiredValue, pairsAt, scalarText } from "./yaml-nodes.ts";
 
 /** @hime5 msch.optional-inputs.rule Name under which action and reusable workflow inputs that callers may leave out are reported. */
 const RULE: RuleName = "optional-input";
@@ -25,13 +25,6 @@ interface Declared {
   readonly kind: string;
   readonly pair: Pair;
 }
-
-const pairsAt = (document: Document, path: readonly string[]): readonly Pair[] =>
-  pipe(
-    Option.liftPredicate(document.getIn(path, true), isMap),
-    Option.map(({ items }): readonly Pair[] => items),
-    Option.getOrElse((): readonly Pair[] => []),
-  );
 
 const declaredIn = (name: string, document: Document): readonly Declared[] => {
   if (ACTION_FILE.test(name)) {
@@ -52,12 +45,7 @@ const declaredIn = (name: string, document: Document): readonly Declared[] => {
   ];
 };
 
-const isRequired = ({ pair }: Declared): boolean =>
-  pipe(
-    Option.liftPredicate(pair.value, isMap),
-    Option.map((map) => map.get("required", true)),
-    Option.exists((required) => isScalar(required) && required.value === true),
-  );
+const isRequired = ({ pair }: Declared): boolean => isRequiredValue(pair.value);
 
 const startOf = ({ pair }: Declared): number =>
   pipe(

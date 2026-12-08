@@ -1,11 +1,10 @@
-import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
 import { CACHE_WORKFLOW_SOURCE, ACTIONS_REF, actionPath } from "./shared-actions.ts";
 import { findCiDrift, syncCi } from "./sync-ci.ts";
-import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
+import { directoryWith, fixtureLayer, lines } from "./workflow-fixture.test.support.ts";
 
 /** @hime5 msch.test.find-drift.other-ref Commit that differs from the current shared actions ref, used to pin a second job elsewhere. */
 const OTHER_REF = "1111111111111111111111111111111111111111";

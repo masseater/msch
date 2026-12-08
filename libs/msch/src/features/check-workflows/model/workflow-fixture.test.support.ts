@@ -1,4 +1,5 @@
-import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "effect";
+import { nodeRepositoryFiles, nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { Array as Arr, Effect, FileSystem, Layer, Path, Record as Rec, pipe } from "effect";
 import type { Scope } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -8,6 +9,9 @@ export type FixtureServices =
   | FileSystem.FileSystem
   | Path.Path
   | Scope.Scope;
+
+/** @hime5 msch.test.workflow-fixture.layer The repository files and platform services the msch ci tests run with. @internal */
+export const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 const writeFiles = (
   root: string,

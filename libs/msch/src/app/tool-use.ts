@@ -14,6 +14,7 @@ import {
   checkCiDrift,
   checkOptionalInputs,
   checkReleasePlease,
+  checkSharedInputs,
 } from "#/features/check-workflows/index.ts";
 
 /** @internal */
@@ -28,6 +29,7 @@ export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(roo
       checkSessionStartPaths(root),
       checkCiDrift(root),
       checkOptionalInputs(root),
+      checkSharedInputs(root),
       checkReleasePlease(root),
       checkRestrictedRules(root),
       checkTypeExemptions(root),

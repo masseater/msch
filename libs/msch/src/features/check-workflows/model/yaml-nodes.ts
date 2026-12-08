@@ -1,5 +1,6 @@
 import { Array as Arr, Number as Num, Option, Order, Predicate, String as Str, pipe } from "effect";
 import { isMap, isScalar, isSeq } from "yaml";
+import type { Document, Pair } from "yaml";
 
 /** @hime5 msch.yaml-nodes.empty Text a YAML node yields when it is not a string scalar or a map lacks the requested field. */
 const EMPTY = "";
@@ -109,5 +110,29 @@ export const itemsOf = (node: unknown): readonly unknown[] =>
   pipe(
     Option.liftPredicate(node, isSeq),
     Option.map(({ items }): readonly unknown[] => items),
+    Option.getOrElse((): readonly unknown[] => []),
+  );
+
+/** @internal */
+export const pairsAt = (document: Document, path: readonly string[]): readonly Pair[] =>
+  pipe(
+    Option.liftPredicate(document.getIn(path, true), isMap),
+    Option.map(({ items }): readonly Pair[] => items),
+    Option.getOrElse((): readonly Pair[] => []),
+  );
+
+/** @internal */
+export const isRequiredValue = (value: unknown): boolean =>
+  pipe(
+    Option.liftPredicate(value, isMap),
+    Option.map((map) => map.get("required", true)),
+    Option.exists((required) => isScalar(required) && required.value === true),
+  );
+
+/** @internal */
+export const stepsOf = (job: unknown): readonly unknown[] =>
+  pipe(
+    Option.liftPredicate(job, isMap),
+    Option.map((map) => itemsOf(map.get("steps", true))),
     Option.getOrElse((): readonly unknown[] => []),
   );

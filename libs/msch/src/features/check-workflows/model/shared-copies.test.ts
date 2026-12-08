@@ -1,6 +1,6 @@
-import { layer as fixtureLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { assertTrue, deepStrictEqual, strictEqual } from "@effect/vitest/utils";
+import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, FileSystem, Path, String as Str } from "effect";
 import type { Stdio } from "effect";
 
@@ -13,7 +13,7 @@ import {
   workflowPath,
 } from "./shared-actions.ts";
 import { findCiDrift, syncCi } from "./sync-ci.ts";
-import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
+import { directoryWith, fixtureLayer, lines } from "./workflow-fixture.test.support.ts";
 import type { FixtureServices } from "./workflow-fixture.test.support.ts";
 
 /** @hime5 msch.test.shared-copies.setup-reference Reference to the shared setup action at the commit msch pins. */
@@ -63,7 +63,7 @@ interface Repository {
 
 const repositoryWith = (
   files: Readonly<Record<string, string>>,
-): Effect.Effect<Repository, never, FixtureServices | Stdio.Stdio> =>
+): Effect.Effect<Repository, never, FixtureServices | RepositoryFiles | Stdio.Stdio> =>
   Effect.gen(function* inRepository() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
