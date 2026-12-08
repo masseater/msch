@@ -22,6 +22,7 @@ const OWNER_END = "/";
 const INTRODUCTION =
   "Merging this publishes each workspace whose shipped files changed since its last release, raised by the largest Conventional Commit change among those commits:";
 
+/** @hime5 msch.propose.target */
 interface Target {
   readonly repository: string;
   readonly base: string;

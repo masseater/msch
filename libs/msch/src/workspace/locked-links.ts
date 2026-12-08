@@ -6,6 +6,7 @@ import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from
 /** @hime5 msch.locked-links.link */
 const LINK = "link:";
 
+/** @hime5 msch.locked-links.workspace-link */
 export interface WorkspaceLink {
   readonly from: string;
   readonly to: string;

@@ -56,6 +56,7 @@ const violation: Verdict = {
 /** @hime5 msch.test.judge-repository.undecided */
 const undecided: Verdict = { status: "unknown", reason: "no answer" };
 
+/** @hime5 msch.test.judge-repository.judges */
 export interface Judges {
   readonly decision: Judge<DecisionInput, never>;
   readonly agent: Judge<AgentInput, never>;

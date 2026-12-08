@@ -67,6 +67,7 @@ const DIRECTORY_MESSAGE =
 const SIBLING_MESSAGE =
   "refers to nothing in its own directory. Move the test next to the module it tests and import that module, or a helper beside it, with ./<name>.";
 
+/** @hime5 msch.colocated-tests.test-file-type */
 interface TestFile {
   readonly name: string;
   readonly base: string;
@@ -74,11 +75,13 @@ interface TestFile {
   readonly directory: string;
 }
 
+/** @hime5 msch.colocated-tests.context */
 interface Context {
   readonly root: string;
   readonly packages: readonly string[];
 }
 
+/** @hime5 msch.colocated-tests.beside */
 interface Beside {
   readonly join: (target: string) => string;
   readonly dirname: (file: string) => string;

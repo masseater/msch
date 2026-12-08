@@ -15,6 +15,7 @@ const TOOL_VERSIONS = /(?:^|\/)(?:\.?mise(?:\.[^/]+)?\.toml|\.tool-versions)$/u;
 /** @hime5 msch.scanned-files.read-concurrency */
 const READ_CONCURRENCY = 64;
 
+/** @hime5 msch.scanned-files.listed-type */
 export interface Listed {
   readonly name: string;
   readonly file: string;
@@ -68,6 +69,7 @@ export const scanText = Effect.fn("scanText")(function* scanText<Found>(
   return Arr.flatten(found);
 });
 
+/** @hime5 msch.scanned-files.read-file */
 export interface ReadFile extends Listed {
   readonly source: string;
 }

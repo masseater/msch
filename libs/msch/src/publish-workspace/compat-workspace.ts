@@ -17,15 +17,16 @@ import semver from "semver";
 import { nativeTarballs } from "./compat-native.ts";
 import { pack } from "./pack.ts";
 
+/** @hime5 msch.compat-workspace.workspace */
 interface Workspace {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
 }
 
-/** @internal */
+/** @hime5 msch.compat-workspace.tarballs @internal */
 export type Tarballs = Readonly<Record<string, string>>;
 
-/** @internal */
+/** @hime5 msch.compat-workspace.local-package @internal */
 export interface LocalPackage {
   readonly name: string;
   readonly version: string;
@@ -82,6 +83,7 @@ export const workspacesBeside = Effect.fn("compat.workspaces")(function* workspa
   );
 });
 
+/** @hime5 msch.compat-workspace.entry */
 type Entry = readonly [string, string];
 
 /** @hime5 msch.compat-workspace.build-args */

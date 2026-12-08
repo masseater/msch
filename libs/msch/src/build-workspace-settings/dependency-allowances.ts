@@ -10,11 +10,13 @@ const DEPENDENCY_SETS: Readonly<Record<string, readonly string[]>> = {
   instrumentation: requiredStack[INSTRUMENTATION] ?? [],
 };
 
+/** @hime5 msch.dependency-allowances.dependency-allowance */
 export interface DependencyAllowance {
   readonly workspaces: readonly string[];
   readonly dependencies: readonly string[];
 }
 
+/** @hime5 msch.dependency-allowances.dependency-allowances */
 export type DependencyAllowances = Readonly<Record<string, DependencyAllowance>>;
 
 /** @hime5 msch.dependency-allowances.dev-path */

@@ -18,7 +18,7 @@ export const BIN_ARGUMENTS: readonly (readonly string[])[] = [
 const spawnChecked = (failure: string): string =>
   `import { spawnSync } from "node:child_process"; const { stderr } = spawnSync(process.execPath, process.argv.slice(1), { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"], timeout: 60000 }); if (${failure}.test(stderr)) { process.stderr.write(stderr); process.exit(1); }`;
 
-/** @internal */
+/** @hime5 msch.compat-start.started @internal */
 export interface Started {
   readonly runtime: string;
   readonly consumer: string;

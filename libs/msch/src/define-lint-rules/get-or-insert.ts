@@ -138,6 +138,7 @@ const fallbackIndices = (scope: Scope, body: readonly unknown[]): readonly numbe
     Arr.getSomes,
   );
 
+/** @hime5 msch.get-or-insert.cached-check */
 interface CachedCheck {
   readonly test: (name: string) => string;
   readonly value: (name: string) => string;

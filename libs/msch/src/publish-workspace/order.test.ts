@@ -3,6 +3,7 @@ import { Array as Arr, Effect, Exit, Ref } from "effect";
 
 import { inDependencyOrder } from "./order.ts";
 
+/** @hime5 msch.test.order.recorder */
 interface Recorder {
   readonly started: Ref.Ref<readonly string[]>;
   readonly run: (directory: string) => Effect.Effect<boolean>;

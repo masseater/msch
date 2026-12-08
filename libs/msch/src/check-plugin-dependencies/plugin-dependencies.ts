@@ -49,6 +49,7 @@ const PLUGIN_CONCURRENCY = 2;
 
 const problemFor = problemInFile(RULE);
 
+/** @hime5 msch.plugin-dependencies.installed */
 interface Installed {
   readonly code: number;
   readonly detail: string;

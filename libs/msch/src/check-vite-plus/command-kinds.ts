@@ -12,6 +12,7 @@ export const COMMAND_KIND = {
 
 export type CommandKind = (typeof COMMAND_KIND)[keyof typeof COMMAND_KIND];
 
+/** @hime5 msch.command-kinds.command-source */
 export interface CommandSource {
   readonly kind: CommandKind;
   readonly file: string;

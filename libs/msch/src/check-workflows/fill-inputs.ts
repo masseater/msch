@@ -16,17 +16,19 @@ const PREVIOUS = 1;
 /** @hime5 msch.fill-inputs.value-end */
 const VALUE_END = 1;
 
-/** @internal */
+/** @hime5 msch.fill-inputs.known @internal */
 export interface Known {
   readonly catalog: Catalog;
   readonly own: Agreed;
 }
 
+/** @hime5 msch.fill-inputs.insertion */
 interface Insertion {
   readonly at: number;
   readonly lines: readonly string[];
 }
 
+/** @hime5 msch.fill-inputs.section */
 interface Section {
   readonly key: string;
   readonly entries: readonly (readonly [string, string])[];

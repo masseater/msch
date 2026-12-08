@@ -8,17 +8,20 @@ const NAMESPACE = "*";
 /** @hime5 msch.intent-rule.default-import */
 const DEFAULT = "default";
 
+/** @hime5 msch.intent-rule.import-ban */
 export interface ImportBan {
   readonly module: string;
   readonly names: Option.Option<readonly string[]>;
   readonly typesAllowed: boolean;
 }
 
+/** @hime5 msch.intent-rule.member-ban */
 export interface MemberBan {
   readonly object: string;
   readonly properties: readonly string[];
 }
 
+/** @hime5 msch.intent-rule.intent */
 export interface Intent {
   readonly message: string;
   readonly home: Option.Option<string>;

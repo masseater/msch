@@ -18,6 +18,7 @@ export const yamlComments = commentsFrom("yaml")(unplaced(yamlSourceComments));
 
 export const tomlComments = commentsFrom("toml")(unplaced(tomlSourceComments));
 
+/** @hime5 msch.config-comments.sql-comment */
 interface SqlComment {
   readonly text: string;
   readonly range: readonly [number, number];

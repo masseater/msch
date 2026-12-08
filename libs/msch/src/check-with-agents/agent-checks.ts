@@ -8,7 +8,7 @@ import { investigateViewpoint } from "./swarm.ts";
 import type { AgentCheckSetup } from "./swarm.ts";
 import { VIEWPOINTS } from "./viewpoints.ts";
 
-/** @internal */
+/** @hime5 msch.agent-checks.agent-check @internal */
 export interface AgentCheck {
   readonly id: RuleName;
   readonly run: (

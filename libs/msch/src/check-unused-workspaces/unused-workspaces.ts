@@ -50,6 +50,7 @@ const LIBRARY_KINDS: readonly string[] = ["lib", "rlib", "proc-macro"];
 /** @hime5 msch.unused-workspaces.program-kinds */
 const PROGRAM_KINDS: readonly string[] = ["bin", "cdylib", "staticlib", "dylib"];
 
+/** @hime5 msch.unused-workspaces.member */
 interface Member {
   readonly directory: string;
   readonly name: Option.Option<string>;
@@ -73,6 +74,7 @@ const isKind =
 const isLibraryCrate = ({ kinds }: { readonly kinds: readonly string[] }): boolean =>
   pipe(kinds, Arr.some(isKind(LIBRARY_KINDS))) && !pipe(kinds, Arr.some(isKind(PROGRAM_KINDS)));
 
+/** @hime5 msch.unused-workspaces.cargo-facts */
 interface CargoFacts {
   readonly libraries: readonly string[];
   readonly links: readonly WorkspaceLink[];
@@ -153,6 +155,7 @@ const shipsRelease = Effect.fn("shipsRelease")(function* shipsRelease(
   );
 });
 
+/** @hime5 msch.unused-workspaces.member-request */
 interface MemberRequest {
   readonly root: string;
   readonly directory: string;

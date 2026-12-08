@@ -2,6 +2,7 @@ import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import { parseTOML } from "toml-eslint-parser";
 import { Parser as YamlParser } from "yaml";
 
+/** @hime5 msch.config-comments.source-comment */
 export interface SourceComment {
   readonly index: number;
   readonly text: string;
@@ -29,6 +30,7 @@ export const collectNodes =
     return pipe(childrenOf(value), Arr.flatMap(collectNodes(isItem)));
   };
 
+/** @hime5 msch.config-comments.yaml-source-token */
 interface YamlSourceToken {
   readonly offset: number;
   readonly source: string;

@@ -20,6 +20,7 @@ const EXPECTED: Readonly<Record<ReferenceKind, string>> = {
   script: "a file",
 };
 
+/** @hime5 msch.workflow-path.resolver */
 type Resolver = (root: string, path: string) => Effect.Effect<boolean, never, RepositoryFiles>;
 
 const matchesAny = Effect.fn("matchesAny")(function* matchesAny(

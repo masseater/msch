@@ -20,6 +20,7 @@ const FIRST_COLUMN = 1;
 /** @hime5 msch.package-versions.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.package-versions.package */
 interface Package {
   readonly file: string;
   readonly name: string;

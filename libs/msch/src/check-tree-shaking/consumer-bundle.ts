@@ -52,28 +52,33 @@ const quote = (text: string): string =>
 /** @hime5 msch.consumer-bundle.builtins */
 const builtins: ReadonlySet<string> = new Set(builtinModules);
 
+/** @hime5 msch.consumer-bundle.effectful */
 export type Effectful = (id: string) => boolean;
 
 export const always: Effectful = () => true;
 
 export const never: Effectful = () => false;
 
+/** @hime5 msch.consumer-bundle.bundle-scope */
 export interface BundleScope {
   readonly declared: readonly string[];
   readonly bundled: readonly (string | RegExp)[];
 }
 
+/** @hime5 msch.consumer-bundle.kept */
 export interface Kept {
   readonly modules: readonly string[];
   readonly packages: readonly string[];
   readonly startup: readonly string[];
 }
 
+/** @hime5 msch.consumer-bundle.consumer */
 export interface Consumer {
   readonly entry: string;
   readonly member: Option.Option<string>;
 }
 
+/** @hime5 msch.consumer-bundle.bundle-input */
 export type BundleInput =
   | { readonly kind: "consumer"; readonly consumer: Consumer }
   | { readonly kind: "program"; readonly file: string };

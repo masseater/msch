@@ -107,6 +107,7 @@ const START = 0;
 /** @hime5 msch.top-level-effects.name-key */
 const NAME_KEY = '"name"';
 
+/** @hime5 msch.top-level-effects.bundled */
 export interface Bundled {
   readonly root: string;
   readonly directory: string;
@@ -114,6 +115,7 @@ export interface Bundled {
   readonly used: readonly Used[];
 }
 
+/** @hime5 msch.top-level-effects.undeclared */
 interface Undeclared {
   readonly directory: string;
   readonly name: string;

@@ -4,12 +4,16 @@ import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } f
 
 import { requireWithLinderaKuromojin } from "./kuromojin.config.ts";
 
+/** @hime5 msch.textlint-presets.preset */
 type Preset = NonNullable<NonNullable<ToolSections["textlint"]>["presets"]>[string];
 
+/** @hime5 msch.textlint-presets.rule */
 type Rule = Preset["rules"][string];
 
+/** @hime5 msch.textlint-presets.reporter */
 type Reporter = Extract<Rule, (...args: never) => unknown>;
 
+/** @hime5 msch.textlint-presets.fixable */
 type Fixable = Exclude<Rule, Reporter>;
 
 /** @hime5 msch.textlint-presets.no-handlers */

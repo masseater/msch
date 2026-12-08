@@ -12,6 +12,7 @@ import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
 import { workspaceDirectories } from "#/workspace/index.ts";
 
+/** @hime5 msch.applied-packages.applied-package */
 export interface AppliedPackage {
   readonly name: string;
   readonly bins: readonly string[];
@@ -189,6 +190,7 @@ const manifestUses = Effect.fn("manifestUses")(function* manifestUses(
   );
 });
 
+/** @hime5 msch.applied-packages.scope-type */
 interface Scope {
   readonly root: string;
   readonly applied: readonly AppliedPackage[];

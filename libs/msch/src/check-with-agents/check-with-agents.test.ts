@@ -24,11 +24,13 @@ const VIOLATION_LINE = 3;
 /** @hime5 msch.test.check-with-agents.rejected-attempts */
 const REJECTED_ATTEMPTS = 2;
 
+/** @hime5 msch.test.check-with-agents.place */
 interface Place {
   readonly root: string;
   readonly state: string;
 }
 
+/** @hime5 msch.test.check-with-agents.run */
 interface Run {
   readonly root: string;
   readonly problems: readonly Problem[];
@@ -49,6 +51,7 @@ const CHECK: AgentCheck = {
   run: investigateViewpoint({ id: "unchecked-convention", focus: "Rules that no check catches." }),
 };
 
+/** @hime5 msch.test.check-with-agents.script */
 interface Script {
   readonly quote: string;
   readonly upheld: boolean;

@@ -25,8 +25,10 @@ const SEPARATOR = ".";
 /** @hime5 msch.readonly-parameters.taggable-primitives */
 const TAGGABLE: readonly string[] = ["string", "number", "bigint"];
 
+/** @hime5 msch.readonly-parameters.annotated */
 type Annotated = ESTree.FormalParameter | ESTree.FormalParameterRest;
 
+/** @hime5 msch.readonly-parameters.function-like */
 type FunctionLike =
   | ESTree.ArrowFunctionExpression
   | ESTree.Function

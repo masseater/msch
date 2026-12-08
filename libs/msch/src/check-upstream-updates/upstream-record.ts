@@ -56,7 +56,7 @@ const VERDICT_CHOICES = pipe(
 /** @hime5 msch.upstream-record.shape */
 const SHAPE = `Write \`"<source>": { "reviewed": "<version>", "verdict": ${VERDICT_CHOICES}, "reason": "<why>" }\``;
 
-/** @internal */
+/** @hime5 msch.upstream-record.upstream-record @internal */
 export interface UpstreamRecord {
   readonly file: string;
   readonly line: number;
@@ -65,17 +65,19 @@ export interface UpstreamRecord {
   readonly reviewed: string;
 }
 
-/** @internal */
+/** @hime5 msch.upstream-record.upstream-records @internal */
 export interface UpstreamRecords {
   readonly records: readonly UpstreamRecord[];
   readonly problems: readonly Problem[];
 }
 
+/** @hime5 msch.upstream-record.found */
 interface Found {
   readonly record: Option.Option<UpstreamRecord>;
   readonly problem: Option.Option<Problem>;
 }
 
+/** @hime5 msch.upstream-record.place */
 interface Place {
   readonly file: string;
   readonly source: string;

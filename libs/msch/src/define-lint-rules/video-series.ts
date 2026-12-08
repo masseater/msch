@@ -59,6 +59,7 @@ type Options = typeof OptionsSchema.Type;
 
 const optionsOf = optionsWith({ schema: OptionsSchema, fallback: { series: {} } });
 
+/** @hime5 msch.video-series.check */
 interface Check {
   readonly context: Context;
   readonly script: ObjectExpression;

@@ -10,7 +10,7 @@ const USER_AGENT = `msch (${SELF_HOMEPAGE})`;
 /** @hime5 msch.lookup.json-accept @internal */
 export const JSON_ACCEPT = "application/json";
 
-/** @internal */
+/** @hime5 msch.lookup.lookup @internal */
 export interface Lookup {
   readonly url: string;
   readonly token: Option.Option<string>;

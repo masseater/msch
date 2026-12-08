@@ -22,6 +22,7 @@ const BUNDLE: RuleName = "tree-shake-bundle";
 /** @hime5 msch.tree-shaking.bundle-concurrency */
 const BUNDLE_CONCURRENCY = 4;
 
+/** @hime5 msch.tree-shaking.package */
 interface Package {
   readonly root: string;
   readonly workspace: PackedWorkspace;
@@ -29,6 +30,7 @@ interface Package {
   readonly manifest: LocatedManifest["manifest"];
 }
 
+/** @hime5 msch.tree-shaking.shape */
 interface Shape {
   readonly scope: BundleScope;
   readonly declared: Declared;

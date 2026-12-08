@@ -1,12 +1,15 @@
 import { Array as Arr, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
+/** @hime5 msch.get-or-insert-ast.keys */
 export type Keys = Readonly<Record<string, readonly string[] | undefined>>;
 
+/** @hime5 msch.get-or-insert-ast.scope */
 export interface Scope {
   readonly text: string;
   readonly keys: Keys;
 }
 
+/** @hime5 msch.get-or-insert-ast.access */
 export interface Access {
   readonly map: string;
   readonly key: string;

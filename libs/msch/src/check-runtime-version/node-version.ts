@@ -76,6 +76,7 @@ const floorIsOld = (alternative: string): boolean =>
 const admitsOld = (range: string): boolean =>
   pipe(Str.split(range, ALTERNATIVE), Arr.some(floorIsOld));
 
+/** @hime5 msch.node-version.found */
 interface Found {
   readonly entry: Listed;
   readonly source: string;

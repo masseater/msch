@@ -4,7 +4,7 @@ import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from
 /** @hime5 msch.specifiers.start */
 const START = 0;
 
-/** @internal */
+/** @hime5 msch.specifiers.fields @internal */
 export type Fields = Readonly<Record<string, unknown>>;
 
 const FieldsSchema = Schema.Record(Schema.String, Schema.Unknown);
@@ -21,7 +21,7 @@ export const fieldsOf = (value: unknown): Fields =>
 export const namedCatalogsOf = (settings: Fields): readonly (readonly [string, unknown])[] =>
   Rec.toEntries(fieldsOf(settings["catalogs"]));
 
-/** @internal */
+/** @hime5 msch.specifiers.specified @internal */
 export interface Specified {
   readonly name: string;
   readonly specifier: string;

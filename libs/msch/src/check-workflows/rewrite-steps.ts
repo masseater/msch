@@ -45,7 +45,7 @@ const INDENT = "  ";
 /** @hime5 msch.rewrite-steps.first */
 const FIRST = 0;
 
-/** @internal */
+/** @hime5 msch.rewrite-steps.rewrite @internal */
 export interface Rewrite {
   readonly steps: unknown;
   readonly source: string;
@@ -54,6 +54,7 @@ export interface Rewrite {
   readonly inputs: readonly string[];
 }
 
+/** @hime5 msch.rewrite-steps.setup-defaults */
 export type SetupDefaults = ReadonlyMap<string, ReadonlyMap<string, string>>;
 
 const runOf = fieldOf("run");
@@ -90,6 +91,7 @@ const isSetup =
 const runsVp = (step: unknown): boolean =>
   pipe(usesOf(step), Str.startsWith(`${VERIFY_ACTION}@`)) || VP_COMMAND.test(runOf(step));
 
+/** @hime5 msch.rewrite-steps.given */
 type Given = (name: string) => Option.Option<string>;
 
 const NOTHING_GIVEN: Given = () => Option.none();

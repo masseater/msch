@@ -56,6 +56,7 @@ const JOBS = lines(
   "      - run: vp run build",
 );
 
+/** @hime5 msch.test.shared-copies.repository */
 interface Repository {
   readonly root: string;
   readonly read: (file: string) => Effect.Effect<string, never, FileSystem.FileSystem>;

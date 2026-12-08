@@ -38,12 +38,14 @@ const SPOOL_FILES = 2;
 /** @hime5 msch.test.usage-command.target */
 const TARGET = { endpoint: "https://usage.example" };
 
+/** @hime5 msch.test.usage-command.sent */
 interface Sent {
   readonly url: string;
   readonly authorization: string;
   readonly text: string;
 }
 
+/** @hime5 msch.test.usage-command.outcome */
 interface Outcome {
   readonly sent: readonly Sent[];
   readonly left: readonly string[];

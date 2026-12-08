@@ -6,6 +6,7 @@ import type { ExportsOptions, RolldownChunk } from "vite/pack";
 
 import { isSource, relativeOf, sourceBinsOf } from "./entries.ts";
 
+/** @hime5 msch.published-exports.publishing */
 export interface Publishing {
   readonly built: (target: string) => string;
   readonly shipped: (target: string) => boolean;
@@ -106,12 +107,14 @@ const binOf = (manifest: PackageJson): Exclude<ExportsOptions["bin"], undefined>
   return Rec.fromEntries(bins);
 };
 
+/** @hime5 msch.published-exports.exports-source */
 export interface ExportsSource {
   readonly root: string;
   readonly manifest: PackageJson;
   readonly files: RepositoryFiles["Service"];
 }
 
+/** @hime5 msch.published-exports.exports-input */
 export interface ExportsInput {
   readonly generated: Readonly<Record<string, unknown>>;
   readonly written: unknown;

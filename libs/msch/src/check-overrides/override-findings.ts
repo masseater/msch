@@ -21,6 +21,7 @@ const describeChanges = (report: OverrideReport): string => {
   return Arr.join([...versions, ...contexts], "; ");
 };
 
+/** @hime5 msch.override-findings.located-override */
 export interface LocatedOverride extends OverrideKey {
   readonly file: string;
 }

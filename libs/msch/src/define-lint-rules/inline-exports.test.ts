@@ -14,6 +14,7 @@ const rule = pipe(
   Option.getOrThrowWith(() => new Error("rule inline-exports is missing")),
 );
 
+/** @hime5 msch.test.inline-exports.expected */
 interface Expected {
   readonly code: string;
   readonly errors: [{ readonly message: string }];

@@ -61,11 +61,13 @@ const COMMAND_FILE = /^bin\/[^/]+$/u;
 /** @hime5 msch.command-entries.not-command */
 const NOT_COMMAND = /\.(?:test|d|test\.support)\.[cm]?ts$/u;
 
+/** @hime5 msch.command-entries.command-run */
 interface CommandRun {
   readonly path: string;
   readonly start: number;
 }
 
+/** @hime5 msch.command-entries.entries */
 interface Entries {
   readonly all: readonly string[];
   readonly bins: readonly string[];
@@ -139,6 +141,7 @@ const workflowText = Effect.fn("workflowText")(function* workflowText(root: stri
 const workspacePath = (directory: string, path: string): string =>
   pipe([directory, path], Arr.filter(Str.isNonEmpty), Arr.join(SEPARATOR));
 
+/** @hime5 msch.command-entries.outside-input */
 interface OutsideInput {
   readonly file: string;
   readonly source: string;

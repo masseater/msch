@@ -1,5 +1,6 @@
 import type { UserConfig } from "vite-plus";
 
+/** @hime5 msch.web-guidance.lint-rules */
 type LintRules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 
 /** @hime5 msch.web-guidance.rules */

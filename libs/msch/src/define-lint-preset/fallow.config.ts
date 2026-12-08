@@ -7,6 +7,7 @@ import {
   pipe,
 } from "effect";
 
+/** @hime5 msch.fallow-config.fallow-config */
 export type FallowConfig = Readonly<Record<string, unknown>>;
 
 /** @hime5 msch.fallow-config.preset */

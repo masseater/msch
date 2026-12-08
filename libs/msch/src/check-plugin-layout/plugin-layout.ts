@@ -67,6 +67,7 @@ const decodeSkillFields = Schema.decodeUnknownOption(SkillFields);
 
 const problem = problemInFile(RULE);
 
+/** @hime5 msch.plugin-layout.violation */
 interface Violation {
   readonly path: string;
   readonly message: string;
@@ -189,6 +190,7 @@ const linkViolations = (
     Arr.map((file) => violation(file, "is a symbolic link, which claude.ai sync rejects.")),
   );
 
+/** @hime5 msch.plugin-layout.skill-text */
 interface SkillText {
   readonly file: string;
   readonly name: string;

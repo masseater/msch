@@ -12,6 +12,7 @@ const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeFields = Schema.decodeUnknownOption(Fields);
 
+/** @hime5 msch.frontmatter.frontmatter-type */
 export interface Frontmatter {
   readonly fields: typeof Fields.Type;
   readonly body: string;

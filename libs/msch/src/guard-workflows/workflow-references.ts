@@ -49,14 +49,17 @@ const TOKEN_SEPARATOR = /[\s;&|()<>"'`=]+/u;
 /** @hime5 msch.workflow-references.action-definitions */
 export const ACTION_DEFINITIONS: readonly string[] = ["action.yml", "action.yaml"];
 
+/** @hime5 msch.workflow-references.reference-kind */
 export type ReferenceKind = "glob" | "file" | "script" | "directory" | "action";
 
+/** @hime5 msch.workflow-references.workflow-reference */
 export interface WorkflowReference extends Located {
   readonly kind: ReferenceKind;
   readonly field: string;
   readonly path: string;
 }
 
+/** @hime5 msch.workflow-references.entry */
 type Entry = readonly [string, YamlNode];
 
 const containsAny =

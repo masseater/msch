@@ -27,6 +27,7 @@ const DEPENDENCIES_KEY = '"dependencies"';
 /** @hime5 msch.optional-peers.peer-meta-key */
 const PEER_META_KEY = '"peerDependenciesMeta"';
 
+/** @hime5 msch.optional-peers.located */
 export interface Located {
   readonly file: string;
   readonly source: string;
@@ -82,6 +83,7 @@ const librariesIn = (used: readonly Used[]): readonly Used[] =>
     Arr.filter(({ entry }) => !isBinEntry(entry)),
   );
 
+/** @hime5 msch.optional-peers.peering */
 export interface Peering {
   readonly located: Located;
   readonly manifest: PackageJson;

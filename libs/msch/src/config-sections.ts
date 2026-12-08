@@ -1,10 +1,12 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
+/** @hime5 msch.config-sections.weakening */
 export interface Weakening {
   readonly anchor: string;
   readonly message: string;
 }
 
+/** @hime5 msch.config-sections.final-config */
 export interface FinalConfig {
   readonly lint?: unknown;
   readonly textlint?: unknown;
@@ -21,12 +23,14 @@ export interface FinalConfig {
   readonly test?: unknown;
 }
 
+/** @hime5 msch.config-sections.expectations */
 export interface Expectations {
   readonly enabledRules: ReadonlySet<string>;
   readonly gitHooks: Readonly<Record<string, readonly string[]>>;
   readonly built: Option.Option<FinalConfig>;
 }
 
+/** @hime5 msch.config-sections.section */
 export type Section = Readonly<Record<string, unknown>>;
 
 const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);

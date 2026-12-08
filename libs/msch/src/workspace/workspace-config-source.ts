@@ -22,12 +22,14 @@ export const settingsInvalid =
   (reason: string): WorkspaceSettingsInvalid =>
     WorkspaceSettingsInvalid.make({ file, message: `${file}: ${reason}` });
 
+/** @hime5 msch.workspace-config-source.workspace-source */
 export interface WorkspaceSource {
   readonly file: string;
   readonly directory: string;
   readonly program: unknown;
 }
 
+/** @hime5 msch.workspace-config-source.settings-path */
 export type SettingsPath = readonly [string, string];
 
 const notLiteral = ([outer, inner]: SettingsPath): string =>
@@ -106,7 +108,7 @@ export const programOf = Effect.fn("programOf")(function* programOf(file: string
   return program;
 });
 
-/** @internal */
+/** @hime5 msch.workspace-config-source.workspace-config @internal */
 export interface WorkspaceConfig {
   readonly file: string;
   readonly source: string;

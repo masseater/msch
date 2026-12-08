@@ -33,6 +33,7 @@ const DEFAULT_QUOTE = '"';
 /** @hime5 msch.explicit-import-path.first-character */
 const FIRST = 0;
 
+/** @hime5 msch.explicit-import-path.parts */
 interface Parts {
   readonly path: string;
   readonly query: string;

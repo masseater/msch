@@ -9,7 +9,7 @@ import type { UpstreamRecord } from "./upstream-record.ts";
 /** @hime5 msch.undecided-updates.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @internal */
+/** @hime5 msch.undecided-updates.undecided-update @internal */
 export interface UndecidedUpdate {
   readonly file: string;
   readonly line: number;

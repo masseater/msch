@@ -22,6 +22,7 @@ const FIRST = 1;
 /** @hime5 msch.migration-order.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.migration-order.migration-type */
 interface Migration {
   readonly file: string;
   readonly directory: string;

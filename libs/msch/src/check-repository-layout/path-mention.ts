@@ -1,5 +1,6 @@
 import { Array as Arr, Option, Order, String as Str, pipe } from "effect";
 
+/** @hime5 msch.path-mention.path-mention */
 export interface PathMention {
   readonly field: string;
   readonly text: string;

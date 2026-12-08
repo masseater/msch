@@ -36,18 +36,21 @@ const SOURCE_SUFFIXES = ["", ".ts", ".tsx", "/index.ts"] as const;
 
 const isImportMap = Schema.is(Schema.Record(Schema.String, Schema.String));
 
+/** @hime5 msch.import-graph.graph */
 interface Graph {
   readonly api: API;
   readonly directory: string;
   readonly imports: Readonly<Record<string, string>>;
 }
 
+/** @hime5 msch.import-graph.walk */
 interface Walk {
   readonly pending: readonly string[];
   readonly visited: HashSet.HashSet<string>;
   readonly packages: HashSet.HashSet<string>;
 }
 
+/** @hime5 msch.import-graph.reference */
 type Reference = Result.Result<string, string>;
 
 const isTypeOnly = (statement: Node): boolean => {

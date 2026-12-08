@@ -7,6 +7,7 @@ const NEGATION = "!";
 
 const isIgnore = Predicate.not(Str.startsWith(NEGATION));
 
+/** @hime5 msch.structure-config.structure-options */
 export interface StructureOptions {
   readonly members: readonly string[];
   readonly plugins: readonly string[];

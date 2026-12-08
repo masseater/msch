@@ -27,6 +27,7 @@ const NATIVE_TASK = ["tasks", "native"] as const;
 /** @hime5 msch.workspace-tasks.run-tasks */
 export const RUN_TASKS = ["run", "tasks"] as const;
 
+/** @hime5 msch.workspace-tasks.workspace-tasks */
 export interface WorkspaceTasks {
   readonly verify: readonly string[];
   readonly test: readonly string[];

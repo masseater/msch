@@ -14,6 +14,7 @@ const START = 0;
 
 type Section = (typeof RUNTIME_SECTIONS)[number];
 
+/** @hime5 msch.private-dependency.listed */
 interface Listed {
   readonly section: Section;
   readonly name: string;

@@ -14,10 +14,12 @@ import type { CompatUnits, PackageUnit, TaskInputs, Tasks } from "./unit-tasks.t
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 
+/** @hime5 msch.repository-tasks.usage-options */
 export interface UsageOptions {
   readonly endpoint: string;
 }
 
+/** @hime5 msch.repository-tasks.task-options */
 export interface TaskOptions {
   readonly workspace: WorkspaceSettings;
   readonly commands: Readonly<Record<string, string>>;
@@ -28,6 +30,7 @@ export interface TaskOptions {
   readonly treeShaking: readonly PackageUnit[];
 }
 
+/** @hime5 msch.repository-tasks.cargo-inputs */
 export type CargoInputs = readonly CargoInput[];
 
 /** @hime5 msch.repository-tasks.not-inputs */
@@ -206,6 +209,7 @@ export const gitHooksOf = (hooks: GitHooksSection = {}): GitHooksSection => ({
   ...hooks,
 });
 
+/** @hime5 msch.repository-tasks.tools-section */
 export type ToolsSection = NonNullable<ToolSections["tools"]>;
 
 export const toolsOf = (tools: ToolsSection = {}): ToolsSection => ({

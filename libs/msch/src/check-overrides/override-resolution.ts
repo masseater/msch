@@ -58,11 +58,13 @@ const PeerIssuesLog = Schema.fromJsonString(
   }),
 );
 
+/** @hime5 msch.override-resolution.findings */
 export interface Findings {
   readonly peerIssues: readonly string[];
   readonly advisories: readonly string[];
 }
 
+/** @hime5 msch.override-resolution.resolution */
 export interface Resolution extends Findings {
   readonly versions: Readonly<Record<string, readonly string[]>>;
   readonly snapshots: readonly string[];
@@ -240,6 +242,7 @@ const QUOTES = ['"', "'"];
 /** @hime5 msch.override-resolution.previous */
 const PREVIOUS = 1;
 
+/** @hime5 msch.override-resolution.overrides */
 export type Overrides = Readonly<Record<string, string>>;
 
 export const workspaceOverrides = Effect.fn("workspaceOverrides")(function* workspaceOverrides(
@@ -253,6 +256,7 @@ export const workspaceOverrides = Effect.fn("workspaceOverrides")(function* work
   );
 });
 
+/** @hime5 msch.override-resolution.override-key */
 export interface OverrideKey {
   readonly key: string;
   readonly line: number;

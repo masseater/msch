@@ -5,7 +5,7 @@ import { Clock, Effect, Option, pipe } from "effect";
 /** @hime5 msch.overdue.publish-window */
 const PUBLISH_WINDOW_MS = 7_200_000;
 
-/** @internal */
+/** @hime5 msch.overdue.landed @internal */
 export interface Landed {
   readonly file: string;
   readonly version: string;
@@ -38,7 +38,7 @@ const publishWindowPassed = (
     return Option.exists(committed, (at) => now - at >= PUBLISH_WINDOW_MS);
   });
 
-/** @internal */
+/** @hime5 msch.overdue.due @internal */
 export interface Due {
   readonly root: string;
   readonly tip: string;

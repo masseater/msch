@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Option, Predicate, pipe } from "effect";
 
+/** @hime5 msch.textlint-filters.filter */
 type Filter = NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]>[string];
 
 const isFilter = (value: unknown): value is Filter => Predicate.isFunction(value);

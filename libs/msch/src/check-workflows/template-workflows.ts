@@ -2,7 +2,7 @@ import { Array as Arr } from "effect";
 
 import { REGISTRY_ACCESS, pinned, workflowPath } from "./shared-actions.ts";
 
-/** @internal */
+/** @hime5 msch.template-workflows.template-workflow @internal */
 export interface TemplateWorkflow {
   readonly name: string;
   readonly source: string;

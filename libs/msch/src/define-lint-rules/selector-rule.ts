@@ -1,6 +1,7 @@
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
+/** @hime5 msch.selector-rule.restriction */
 export interface Restriction {
   readonly message: string;
   readonly selectors: readonly string[];

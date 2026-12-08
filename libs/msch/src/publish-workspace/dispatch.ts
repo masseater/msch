@@ -52,7 +52,7 @@ const Job = Schema.Struct({
 
 const Jobs = Schema.fromJsonString(Schema.Struct({ jobs: Schema.Array(Job) }));
 
-/** @internal */
+/** @hime5 msch.dispatch.finished-run @internal */
 export interface FinishedRun {
   readonly conclusion: string | null;
   readonly jobs: readonly (typeof Job.Type)[];
@@ -72,7 +72,7 @@ export const onlyUnacquired = ({ conclusion, jobs }: FinishedRun): boolean =>
     ),
   );
 
-/** @internal */
+/** @hime5 msch.dispatch.due @internal */
 export interface Due {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;

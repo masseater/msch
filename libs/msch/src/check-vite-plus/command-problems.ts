@@ -47,6 +47,7 @@ const NODE = "node";
 /** @hime5 msch.command-problems.inline-code */
 const INLINE_CODE = /^(?:--eval(?:=.*)?|--print(?:=.*)?|-[a-z]*[ep][a-z]*)$/u;
 
+/** @hime5 msch.command-problems.command-rule */
 interface CommandRule {
   readonly rule: RuleName;
   readonly applies: (source: CommandSource, words: CommandWords) => boolean;

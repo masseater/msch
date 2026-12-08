@@ -3,6 +3,7 @@ import type { ParserServices, TypedContext } from "@r_masseater/oxlint-typed-rul
 import { Option, pipe } from "effect";
 import type { Rule, RuleMeta, Visitor } from "vite-plus/lint/plugins";
 
+/** @hime5 msch.typed-rule.typed-rule-parts */
 export interface TypedRuleParts {
   readonly meta: RuleMeta;
   readonly visitorOf: (context: TypedContext, services: ParserServices) => Visitor;

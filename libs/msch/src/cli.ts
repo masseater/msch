@@ -35,6 +35,7 @@ const checkEverything = Effect.fn("checkEverything")(function* checkEverything(r
   return yield* failWhenAny(problemCount + toolFailures);
 });
 
+/** @hime5 msch.cli.hook-input */
 interface HookInput {
   readonly json: boolean;
   readonly prepare: boolean;

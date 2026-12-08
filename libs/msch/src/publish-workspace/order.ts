@@ -1,20 +1,21 @@
 import { Array as Arr, Deferred, Effect, Schema, pipe } from "effect";
 
-/** @internal */
+/** @hime5 msch.order.step @internal */
 export interface Step {
   readonly directory: string;
   readonly needs: readonly string[];
 }
 
-/** @internal */
+/** @hime5 msch.order.outcome @internal */
 export type Outcome = "succeeded" | "failed" | "skipped";
 
-/** @internal */
+/** @hime5 msch.order.finished @internal */
 export interface Finished {
   readonly directory: string;
   readonly outcome: Outcome;
 }
 
+/** @hime5 msch.order.slot */
 interface Slot extends Step {
   readonly done: Deferred.Deferred<boolean>;
 }

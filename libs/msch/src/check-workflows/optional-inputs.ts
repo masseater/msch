@@ -21,6 +21,7 @@ const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/u;
 /** @hime5 msch.optional-inputs.start */
 const START = 0;
 
+/** @hime5 msch.optional-inputs.declared */
 interface Declared {
   readonly kind: string;
   readonly pair: Pair;

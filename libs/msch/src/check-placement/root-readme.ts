@@ -36,6 +36,7 @@ const Marketplace = Schema.fromJsonString(
   Schema.Struct({ plugins: Schema.Array(MarketplacePlugin) }),
 );
 
+/** @hime5 msch.root-readme.plugins */
 interface Plugins {
   readonly directories: readonly string[];
   readonly names: readonly string[];

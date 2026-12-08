@@ -27,6 +27,7 @@ const SECTIONS = [...WORKSPACE_SECTIONS, CARGO_PATCH] as const;
 
 export type Section = (typeof SECTIONS)[number];
 
+/** @hime5 msch.deviation-entries.deviation-entry */
 export interface DeviationEntry {
   readonly section: Section;
   readonly key: string;
@@ -34,10 +35,12 @@ export interface DeviationEntry {
   readonly line: number;
 }
 
+/** @hime5 msch.deviation-entries.line-comment */
 export interface LineComment extends SourceComment {
   readonly line: number;
 }
 
+/** @hime5 msch.deviation-entries.deviations */
 export interface Deviations {
   readonly entries: readonly DeviationEntry[];
   readonly comments: readonly LineComment[];

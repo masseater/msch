@@ -2,6 +2,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import { SymbolFlags } from "tsrs/sync";
 import type { NodeHandle, Project, Symbol as TypeSymbol } from "tsrs/sync";
 
+/** @hime5 msch.declared-outside.origin */
 export type Origin = "own" | "package" | "builtin";
 
 /** @hime5 msch.declared-outside.origins-cache */

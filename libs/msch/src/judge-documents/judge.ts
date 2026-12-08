@@ -2,7 +2,7 @@ import type { Effect } from "effect";
 
 import type { Verdict } from "./verdict.ts";
 
-/** @internal */
+/** @hime5 msch.judge.judge-identity @internal */
 export interface JudgeIdentity {
   readonly model: string;
   readonly promptVersion: number;

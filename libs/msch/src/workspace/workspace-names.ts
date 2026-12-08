@@ -13,6 +13,7 @@ const SCOPE = /^@[^/]+\//u;
 /** @hime5 msch.workspace-names.special */
 const SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
 
+/** @hime5 msch.workspace-names.named-workspace */
 export interface NamedWorkspace {
   readonly directory: string;
   readonly names: readonly string[];

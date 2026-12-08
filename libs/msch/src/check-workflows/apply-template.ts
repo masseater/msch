@@ -12,12 +12,13 @@ const LAST_NEWLINE = /\n?$/u;
 /** @hime5 msch.apply-template.newline */
 const NEWLINE = "\n";
 
+/** @hime5 msch.apply-template.span */
 interface Span {
   readonly start: number;
   readonly end: number;
 }
 
-/** @internal */
+/** @hime5 msch.apply-template.workflow @internal */
 export interface Workflow {
   readonly templates: readonly TemplateWorkflow[];
   readonly name: string;

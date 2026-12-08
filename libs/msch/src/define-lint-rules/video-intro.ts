@@ -15,8 +15,10 @@ import {
 } from "./video-script-ast.ts";
 import { checkValues } from "./video-values.ts";
 
+/** @hime5 msch.video-intro.intro-rule */
 export type IntroRule = VideoIntro;
 
+/** @hime5 msch.video-intro.intro-check */
 export interface IntroCheck {
   readonly context: Context;
   readonly script: ObjectExpression;
@@ -94,6 +96,7 @@ export const checkIntro = (check: IntroCheck): void => {
   checkPlain(check, intro.value);
 };
 
+/** @hime5 msch.video-intro.after-intro-check */
 export interface AfterIntroCheck {
   readonly context: Context;
   readonly script: ObjectExpression;

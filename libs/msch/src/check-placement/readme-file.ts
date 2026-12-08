@@ -7,6 +7,7 @@ import { fileProblem } from "./member-sources.ts";
 /** @hime5 msch.readme-file.name */
 const README_FILE = "README.md";
 
+/** @hime5 msch.readme-file.readme */
 interface Readme {
   readonly file: string;
   readonly source: string;

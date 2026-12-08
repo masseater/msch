@@ -40,17 +40,19 @@ const ACTION_FILES: readonly string[] = ["action.yml", "action.yaml"];
 /** @hime5 msch.sync-ci.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
 
+/** @hime5 msch.sync-ci.source */
 interface Source {
   readonly file: string;
   readonly name: string;
   readonly source: string;
 }
 
+/** @hime5 msch.sync-ci.result */
 interface Result extends Source {
   readonly rewritten: Rewritten;
 }
 
-/** @internal */
+/** @hime5 msch.sync-ci.services @internal */
 export type Services = PinnedServices;
 
 const entriesOf = (
@@ -237,6 +239,7 @@ const planned = (root: string): Effect.Effect<Planned, never, Services> =>
     return { changes, sources: originals, writes: writesOf(originals, changes, known) };
   });
 
+/** @hime5 msch.sync-ci.planned */
 interface Planned {
   readonly changes: readonly Change[];
   readonly sources: readonly Source[];

@@ -4,6 +4,7 @@ import type { Checker, Project, Symbol as TypeSymbol, Type } from "tsrs/sync";
 import { originOf, readonlyFormOf } from "./declared-outside.ts";
 import type { Origin } from "./declared-outside.ts";
 
+/** @hime5 msch.writable-part.mutability */
 export type Mutability =
   | { readonly kind: "array" }
   | { readonly kind: "tuple" }
@@ -11,13 +12,16 @@ export type Mutability =
   | { readonly kind: "index" }
   | { readonly kind: "form"; readonly name: string; readonly readonlyName: string };
 
+/** @hime5 msch.writable-part.writable-part */
 export interface WritablePart {
   readonly path: readonly string[];
   readonly mutability: Mutability;
 }
 
+/** @hime5 msch.writable-part.found */
 type Found = Option.Option<WritablePart>;
 
+/** @hime5 msch.writable-part.search */
 interface Search {
   readonly project: Project;
   readonly partOf: (type: Type) => Found;

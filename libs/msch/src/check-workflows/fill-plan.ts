@@ -8,7 +8,7 @@ import type { PinnedServices } from "./pinned-catalog.ts";
 import { agreedValues, callsIn } from "./served-inputs.ts";
 import type { Catalog } from "./served-inputs.ts";
 
-/** @internal */
+/** @hime5 msch.fill-plan.written @internal */
 export type Written = Pick<Change, "file" | "source">;
 
 /** @internal */

@@ -18,6 +18,7 @@ const LOCAL_TELEMETRY = /^(?:\$|\.)\/\.github\/actions\/telemetry-files$/u;
 /** @hime5 msch.step-inputs.telemetry-files */
 const TELEMETRY_FILES = "telemetry-files";
 
+/** @hime5 msch.step-inputs.target */
 interface Target {
   readonly pair: Pair;
   readonly owner: YAMLMap;

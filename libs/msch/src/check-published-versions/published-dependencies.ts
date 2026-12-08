@@ -45,7 +45,7 @@ const LOOKUP_CONCURRENCY = 4;
 /** @hime5 msch.published-dependencies.sections */
 const SECTIONS = ["dependencies", "optionalDependencies"] as const;
 
-/** @internal */
+/** @hime5 msch.published-dependencies.missing-version @internal */
 export interface MissingVersion {
   readonly file: string;
   readonly line: number;
@@ -55,6 +55,7 @@ export interface MissingVersion {
 
 const Packument = Schema.Struct({ versions: Schema.Record(Schema.String, Schema.Unknown) });
 
+/** @hime5 msch.published-dependencies.package */
 interface Package {
   readonly file: string;
   readonly name: string;
@@ -93,6 +94,7 @@ const OK = 200;
 /** @hime5 msch.published-dependencies.status-not-found */
 const NOT_FOUND = 404;
 
+/** @hime5 msch.published-dependencies.versions */
 type Versions = Effect.Effect<Option.Option<readonly string[]>, unknown>;
 
 const versionsIn = (response: HttpClientResponse.HttpClientResponse): Versions => {
@@ -142,6 +144,7 @@ const lineOf = (text: string, dependency: string): number =>
     Option.match({ onNone: () => FIRST_LINE, onSome: (index) => index + FIRST_LINE }),
   );
 
+/** @hime5 msch.published-dependencies.wanted */
 interface Wanted {
   readonly owner: Package;
   readonly name: string;
@@ -173,6 +176,7 @@ const siblingWanted =
       Option.toArray,
     );
 
+/** @hime5 msch.published-dependencies.sources */
 interface Sources {
   readonly siblings: HashMap.HashMap<string, Package>;
   readonly catalog: HashMap.HashMap<string, string>;
@@ -271,7 +275,7 @@ const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
   return pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog, routes })));
 });
 
-/** @internal */
+/** @hime5 msch.published-dependencies.reach @internal */
 export type Reach = "change" | "landed";
 
 const dueIn = (reach: Reach, due: Due): ReturnType<typeof overdue> => {

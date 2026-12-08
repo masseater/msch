@@ -8,6 +8,7 @@ import type { Edges } from "#/reachable.ts";
 
 import { linkedPaths } from "./locked-links.ts";
 
+/** @hime5 msch.locked-closures.locked-closures */
 type LockedClosures = Readonly<Record<string, readonly string[]>>;
 
 /** @hime5 msch.locked-closures.importer */
@@ -16,15 +17,19 @@ const IMPORTER = "importer:";
 /** @hime5 msch.locked-closures.root-importer */
 const ROOT_IMPORTER = ".";
 
+/** @hime5 msch.locked-closures.sections */
 type Sections = readonly (ResolvedDependencies | undefined)[];
 
+/** @hime5 msch.locked-closures.edge */
 type Edge = readonly [string, readonly string[]];
 
+/** @hime5 msch.locked-closures.used */
 interface Used {
   readonly dependencies?: ResolvedDependencies | undefined;
   readonly optionalDependencies?: ResolvedDependencies | undefined;
 }
 
+/** @hime5 msch.locked-closures.importer-type */
 interface Importer {
   readonly id: string;
   readonly own: readonly string[];

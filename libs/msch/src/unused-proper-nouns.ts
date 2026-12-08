@@ -21,6 +21,7 @@ const START = 0;
 /** @hime5 msch.unused-proper-nouns.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.unused-proper-nouns.config-file */
 export interface ConfigFile {
   readonly root: string;
   readonly file: string;

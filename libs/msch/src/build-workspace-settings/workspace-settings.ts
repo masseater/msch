@@ -61,6 +61,7 @@ const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
 });
 
+/** @hime5 msch.workspace-settings.workspace-lint */
 export interface WorkspaceLint {
   readonly overrides: readonly OxlintOverride[];
   readonly shadcnUi: readonly string[];
@@ -69,6 +70,7 @@ export interface WorkspaceLint {
   readonly siteEntries: readonly string[];
 }
 
+/** @hime5 msch.workspace-settings.workspace-settings */
 export interface WorkspaceSettings {
   readonly lint: WorkspaceLint;
   readonly members: readonly string[];
@@ -82,10 +84,12 @@ export interface WorkspaceSettings {
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
+/** @hime5 msch.workspace-settings.settings-options */
 export interface SettingsOptions {
   readonly root: string;
 }
 
+/** @hime5 msch.workspace-settings.workspace */
 interface Workspace {
   readonly directory: string;
   readonly overrides: readonly OxlintOverride[];

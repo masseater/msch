@@ -36,6 +36,7 @@ const FILES_PART = 1;
 /** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
+/** @hime5 msch.release-changes.package */
 interface Package {
   readonly file: string;
   readonly directory: string;
@@ -45,19 +46,22 @@ interface Package {
   readonly depends: readonly string[];
 }
 
+/** @hime5 msch.release-changes.released */
 interface Released {
   readonly pack: Package;
   readonly since: string;
 }
 
+/** @hime5 msch.release-changes.hidden */
 interface Hidden {
   readonly directory: string;
   readonly depends: readonly string[];
 }
 
+/** @hime5 msch.release-changes.hidden-packages */
 type HiddenPackages = ReadonlyMap<string, Hidden>;
 
-/** @internal */
+/** @hime5 msch.release-changes.raise @internal */
 export interface Raise extends Moved {
   readonly name: string;
   readonly manifest: Edit;

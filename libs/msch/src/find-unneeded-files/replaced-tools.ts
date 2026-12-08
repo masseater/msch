@@ -19,6 +19,7 @@ const HOOKS = "the hooks in .vite-hooks/ that `vp config` installs";
 /** @hime5 msch.replaced-tools.alchemy */
 const ALCHEMY = "the Alchemy stack in alchemy.run.ts";
 
+/** @hime5 msch.replaced-tools.replaced-tool */
 interface ReplacedTool {
   readonly pattern: RegExp;
   readonly tool: string;

@@ -34,19 +34,20 @@ export class IncompatiblePackage extends taggedError<
   { readonly brand: unique symbol }
 >()("IncompatiblePackage", { message: Schema.String }) {}
 
-/** @internal */
+/** @hime5 msch.compat-manifest.compat-case @internal */
 export interface CompatCase {
   readonly label: "floor" | "latest" | "npx";
   readonly node: string;
   readonly peers: Readonly<Record<string, string>>;
 }
 
-/** @internal */
+/** @hime5 msch.compat-manifest.smoke-targets @internal */
 export interface SmokeTargets {
   readonly imports: readonly string[];
   readonly bins: readonly string[];
 }
 
+/** @hime5 msch.compat-manifest.pair */
 type Pair = readonly [string, string];
 
 const lowestOf = (range: string): Option.Option<string> =>

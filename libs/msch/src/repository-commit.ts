@@ -4,10 +4,12 @@ import { RuleConfigSeverity } from "@commitlint/types";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Option, pipe } from "effect";
 
+/** @hime5 msch.repository-commit.commit-options */
 export interface CommitOptions {
   readonly subjectScripts: readonly string[];
 }
 
+/** @hime5 msch.repository-commit.commitlint-section */
 export type CommitlintSection = NonNullable<ToolSections["commitlint"]>;
 
 /** @hime5 msch.repository-commit.commit-convention */

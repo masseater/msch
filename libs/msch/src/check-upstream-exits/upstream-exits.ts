@@ -27,6 +27,7 @@ const REASON =
 const STRAY =
   "An exit condition belongs at the end of the line of an overrides, patchedDependencies, packageExtensions or [patch] entry. Move it there or delete it.";
 
+/** @hime5 msch.upstream-exits.read-file */
 interface ReadFile {
   readonly file: string;
   readonly source: string;
@@ -118,7 +119,7 @@ export const checkUpstreamExits = Effect.fn("checkUpstreamExits")(function* chec
   );
 });
 
-/** @internal */
+/** @hime5 msch.upstream-exits.file-exit @internal */
 export interface FileExit {
   readonly file: string;
   readonly met: MetExit;

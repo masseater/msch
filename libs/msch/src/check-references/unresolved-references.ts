@@ -10,7 +10,7 @@ import type { Outcome } from "./resolve-reference.ts";
 /** @hime5 msch.unresolved-references.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @internal */
+/** @hime5 msch.unresolved-references.unresolved-reference @internal */
 export interface UnresolvedReference {
   readonly file: string;
   readonly line: number;
@@ -19,6 +19,7 @@ export interface UnresolvedReference {
   readonly reason: string;
 }
 
+/** @hime5 msch.unresolved-references.occurrence */
 interface Occurrence {
   readonly file: string;
   readonly line: number;
@@ -37,6 +38,7 @@ const occurrencesIn = (links: readonly LinkAt[]): readonly Occurrence[] =>
     ),
   );
 
+/** @hime5 msch.unresolved-references.place */
 interface Place {
   readonly file: string;
   readonly line: number;

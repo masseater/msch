@@ -17,9 +17,10 @@ const RULE: RuleName = "dependency-peer-floor";
 /** @hime5 msch.dependency-peer-floor.node-modules */
 const NODE_MODULES = "node_modules";
 
+/** @hime5 msch.dependency-peer-floor.peers */
 type Peers = Readonly<Record<string, string>>;
 
-/** @internal */
+/** @hime5 msch.dependency-peer-floor.requirement @internal */
 export interface Requirement {
   readonly listed: string;
   readonly via: Option.Option<string>;
@@ -27,6 +28,7 @@ export interface Requirement {
   readonly needs: string;
 }
 
+/** @hime5 msch.dependency-peer-floor.mismatch */
 interface Mismatch extends Requirement {
   readonly accepts: string;
 }

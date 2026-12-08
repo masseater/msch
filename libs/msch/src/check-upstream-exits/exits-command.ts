@@ -8,6 +8,7 @@ import type { MetExit } from "./met-exits.ts";
 import { upstreamExitsMet } from "./upstream-exits.ts";
 import type { FileExit } from "./upstream-exits.ts";
 
+/** @hime5 msch.exits-command.met-row-type */
 interface MetRowType {
   readonly file: string;
   readonly line: number;

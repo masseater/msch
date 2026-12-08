@@ -30,12 +30,14 @@ import type {
 import { commentsOf, secretsOf, textlintOf } from "./repository-text.ts";
 import type { CommentOptions, TextOptions } from "./repository-text.ts";
 
+/** @hime5 msch.repository-config.added-override */
 export interface AddedOverride {
   readonly files: readonly string[];
   readonly excludeFiles?: readonly string[];
   readonly rules: AddedRulesValue;
 }
 
+/** @hime5 msch.repository-config.repository-options */
 export interface RepositoryOptions {
   readonly root: string;
   readonly commit?: CommitOptions;
@@ -53,8 +55,10 @@ export interface RepositoryOptions {
   readonly comments?: CommentOptions;
 }
 
+/** @hime5 msch.repository-config.oxlint-override */
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
 
+/** @hime5 msch.repository-config.shared-cache */
 interface SharedCache {
   readonly scripts: true;
   readonly tasks: true;
@@ -130,7 +134,7 @@ const lintOf = ({
   ],
 });
 
-/** @internal */
+/** @hime5 msch.repository-config.derived-options @internal */
 export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
   readonly workspace: WorkspaceSettings;
   readonly cargo: Option.Option<CargoInputs>;

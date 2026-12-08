@@ -2,15 +2,18 @@ import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 
 import type { Place } from "./declaration-places.ts";
 
+/** @hime5 msch.found-comment.read-comment */
 export interface ReadComment {
   readonly index: number;
   readonly text: string;
 }
 
+/** @hime5 msch.found-comment.found-comment */
 export interface FoundComment extends ReadComment {
   readonly places: readonly Place[];
 }
 
+/** @hime5 msch.found-comment.found */
 export type Found = Effect.Effect<readonly FoundComment[], CommentsUnreadable>;
 
 const taggedError = Schema.TaggedError;

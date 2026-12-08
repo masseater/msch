@@ -53,24 +53,28 @@ const START = 0;
 /** @hime5 msch.install-size.single-entry */
 const SINGLE_ENTRY = 1;
 
+/** @hime5 msch.install-size.dependency-size */
 interface DependencySize {
   readonly name: string;
   readonly size: number;
   readonly entries: readonly string[];
 }
 
+/** @hime5 msch.install-size.published */
 interface Published {
   readonly workspace: PublishedWorkspace;
   readonly entries: readonly PublicEntry[];
   readonly provided: HashSet.HashSet<string>;
 }
 
+/** @hime5 msch.install-size.measured */
 interface Measured {
   readonly closures: readonly (readonly [string, HashSet.HashSet<string>])[];
   readonly sizeOf: (packages: HashSet.HashSet<string>) => number;
   readonly total: number;
 }
 
+/** @hime5 msch.install-size.overrun */
 interface Overrun {
   readonly workspace: PublishedWorkspace;
   readonly total: number;

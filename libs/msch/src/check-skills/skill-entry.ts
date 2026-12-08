@@ -47,6 +47,7 @@ class SkillsConfigUnreadable extends taggedError<
 
 type Sources = Readonly<Record<string, typeof Source.Type>>;
 
+/** @hime5 msch.skill-entry.declared */
 interface Declared {
   readonly file: string;
   readonly text: string;

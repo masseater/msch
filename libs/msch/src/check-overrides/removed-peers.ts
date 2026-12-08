@@ -29,7 +29,7 @@ const VERSION_SEPARATOR = "@";
 /** @hime5 msch.removed-peers.scoped-start */
 const SCOPED_START = 1;
 
-/** @internal */
+/** @hime5 msch.removed-peers.required-peer @internal */
 export interface RequiredPeer {
   readonly peer: string;
   readonly dependent: string;
@@ -44,6 +44,7 @@ const packageNameOf = (selector: string): string =>
     }),
   );
 
+/** @hime5 msch.removed-peers.removal */
 interface Removal {
   readonly key: string;
   readonly target: string;
@@ -67,6 +68,7 @@ const removesPeer =
     peer === target &&
     Option.match(parent, { onNone: () => true, onSome: (name) => name === dependent });
 
+/** @hime5 msch.removed-peers.removals */
 interface Removals {
   readonly file: string;
   readonly source: string;

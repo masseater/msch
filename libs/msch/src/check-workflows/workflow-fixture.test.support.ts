@@ -3,7 +3,7 @@ import { Array as Arr, Effect, FileSystem, Layer, Path, Record as Rec, pipe } fr
 import type { Scope } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/** @internal */
+/** @hime5 msch.test.workflow-fixture.fixture-services @internal */
 export type FixtureServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem

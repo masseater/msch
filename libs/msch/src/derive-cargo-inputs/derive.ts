@@ -69,6 +69,7 @@ const AUTO: readonly CargoInput[] = [{ auto: true }];
 /** @hime5 msch.derive.node-layer */
 const nodeLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
+/** @hime5 msch.derive.cargo-input-options */
 export interface CargoInputOptions {
   readonly directory: string;
   readonly extras?: readonly string[];

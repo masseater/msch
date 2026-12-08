@@ -2,6 +2,7 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import type { SyntaxNode } from "#/tree-sitter.ts";
 
+/** @hime5 msch.rust-syntax.rust-item */
 export interface RustItem {
   readonly kind: string;
   readonly name: Option.Option<string>;
@@ -11,6 +12,7 @@ export interface RustItem {
   readonly column: number;
 }
 
+/** @hime5 msch.rust-syntax.rust-file */
 export interface RustFile {
   readonly items: readonly RustItem[];
   readonly replacesAllocator: boolean;

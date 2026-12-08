@@ -22,6 +22,7 @@ export const CommentAllowance = Schema.Union([Above, OnLine, After, Within]);
 
 export type Allowance = typeof CommentAllowance.Type;
 
+/** @hime5 msch.comment-allowances.located */
 export interface Located {
   readonly name: string;
   readonly source: string;

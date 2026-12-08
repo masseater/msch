@@ -19,7 +19,7 @@ export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 /** @hime5 msch.dependencies.publish-flags @internal */
 export const PUBLISH_FLAGS = ["--provenance", "--access", "public", ...REGISTRY_FLAGS] as const;
 
-/** @internal */
+/** @hime5 msch.dependencies.published @internal */
 export interface Published {
   readonly directory: string;
   readonly name: string;
@@ -76,7 +76,7 @@ const failWhenMissing = (
   );
 };
 
-/** @internal */
+/** @hime5 msch.dependencies.dependent @internal */
 export interface Dependent {
   readonly manifest: VersionedPackageJson;
   readonly workspaces: readonly string[];

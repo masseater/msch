@@ -28,12 +28,14 @@ const SIDE_EFFECTS_KEY = '"sideEffects"';
 /** @hime5 msch.side-effects.exports-key */
 const EXPORTS_KEY = '"exports"';
 
+/** @hime5 msch.side-effects.subject */
 export interface Subject {
   readonly scope: BundleScope;
   readonly effectful: Effectful;
   readonly entry: PublicEntry;
 }
 
+/** @hime5 msch.side-effects.excess */
 export interface Excess {
   readonly label: string;
   readonly member: string;
@@ -102,6 +104,7 @@ const keyIndex = (source: string): number =>
     Option.getOrElse(() => START),
   );
 
+/** @hime5 msch.side-effects.excess-report */
 export interface ExcessReport {
   readonly file: string;
   readonly source: string;

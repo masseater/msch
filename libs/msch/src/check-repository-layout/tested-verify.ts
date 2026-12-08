@@ -26,6 +26,7 @@ const TESTS: ReadonlySet<string> = new Set(TEST_TASK_NAMES);
 /** @hime5 msch.tested-verify.runs-tests */
 const RUNS_TESTS = /\b(?:vp|cargo) test\b/u;
 
+/** @hime5 msch.tested-verify.edge */
 interface Edge {
   readonly to: string;
   readonly at: FoundString;

@@ -228,6 +228,7 @@ const CACHE_WORKFLOW = lines(
   `      - uses: ${actionPath("ci-telemetry")}@${OLD_REF}`,
 );
 
+/** @hime5 msch.test.sync-ci.repository */
 interface Repository {
   readonly root: string;
   readonly read: (file: string) => Effect.Effect<string, never, FileSystem.FileSystem>;

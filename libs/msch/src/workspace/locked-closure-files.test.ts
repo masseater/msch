@@ -22,6 +22,7 @@ const OTHER_CLOSURE = "libs/other/node_modules/.cache/msch/locked-inputs.lock";
 /** @hime5 msch.test.locked-closure-files.root-closure */
 const ROOT_CLOSURE = "node_modules/.cache/msch/locked-inputs.lock";
 
+/** @hime5 msch.test.locked-closure-files.versions */
 interface Versions {
   readonly leaf: string;
   readonly right: string;

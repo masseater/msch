@@ -26,6 +26,7 @@ const decodeUncachedTask = Schema.decodeUnknownOption(UncachedTask);
 
 const encodeDefinition = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
+/** @hime5 msch.shared-uncached-tasks.uncached-definition */
 interface UncachedDefinition {
   readonly directory: string;
   readonly file: string;
@@ -46,6 +47,7 @@ const runsOwnProgram = (command: string): boolean =>
     Option.exists((program) => OWN_PROGRAM.test(program)),
   );
 
+/** @hime5 msch.shared-uncached-tasks.config-file */
 interface ConfigFile {
   readonly directory: string;
   readonly file: string;

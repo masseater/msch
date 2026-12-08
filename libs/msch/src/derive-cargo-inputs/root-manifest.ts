@@ -25,6 +25,7 @@ const VERSION_MARK = "@";
 /** @hime5 msch.root-manifest.url-mark */
 const URL_MARK = "/";
 
+/** @hime5 msch.root-manifest.table */
 type Table = Readonly<Record<string, unknown>>;
 
 const taggedError = Schema.TaggedError;

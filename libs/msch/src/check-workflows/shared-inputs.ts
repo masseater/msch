@@ -18,6 +18,7 @@ const READ_CONCURRENCY = 8;
 /** @hime5 msch.shared-inputs.first */
 const FIRST = 0;
 
+/** @hime5 msch.shared-inputs.located */
 interface Located extends Named {
   readonly file: string;
   readonly calls: readonly Call[];

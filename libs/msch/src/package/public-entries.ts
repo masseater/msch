@@ -19,13 +19,16 @@ const DECLARATION = ".d.";
 /** @hime5 msch.public-entries.bin-label */
 const BIN_LABEL = "bin";
 
+/** @hime5 msch.public-entries.public-entry */
 export interface PublicEntry {
   readonly label: string;
   readonly source: string;
 }
 
+/** @hime5 msch.public-entries.entry-manifest */
 export type EntryManifest = Pick<PackageJson, "name" | "exports" | "bin">;
 
+/** @hime5 msch.public-entries.entry-lookup */
 export interface EntryLookup {
   readonly manifest: EntryManifest;
   readonly join: (target: string) => string;

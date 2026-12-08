@@ -10,6 +10,7 @@ import { workspaceManifest } from "./workspace-manifest.ts";
 /** @hime5 msch.workspace-projects.root-directory */
 const ROOT_DIRECTORY = "";
 
+/** @hime5 msch.workspace-projects.workspace-project */
 export interface WorkspaceProject {
   readonly directory: string;
   readonly packageName: Option.Option<string>;

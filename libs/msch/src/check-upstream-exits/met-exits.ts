@@ -23,7 +23,7 @@ const RANGE_OPTIONS = { includePrerelease: true } as const;
 
 const Issue = Schema.Struct({ state: Schema.String });
 
-/** @internal */
+/** @hime5 msch.met-exits.exit-entry @internal */
 export interface ExitEntry {
   readonly line: number;
   readonly section: Section;
@@ -31,7 +31,7 @@ export interface ExitEntry {
   readonly conditions: readonly ExitCondition[];
 }
 
-/** @internal */
+/** @hime5 msch.met-exits.met-exit @internal */
 export interface MetExit {
   readonly entry: ExitEntry;
   readonly condition: string;

@@ -16,12 +16,15 @@ import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";
 import { packExportsOf } from "./published-exports.ts";
 
+/** @hime5 msch.library.library-pack */
 export type LibraryPack = Omit<PackUserConfig, "entry" | "exports">;
 
+/** @hime5 msch.library.library-group */
 export interface LibraryGroup extends LibraryPack {
   readonly subpaths: readonly string[];
 }
 
+/** @hime5 msch.library.library-options */
 export interface LibraryOptions extends LibraryPack {
   readonly directory: string;
   readonly groups?: readonly LibraryGroup[];

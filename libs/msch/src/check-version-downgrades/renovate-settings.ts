@@ -106,6 +106,7 @@ const PRESET_KEYS: ReadonlySet<string> = new Set(
   pipe([RENOVATE_PRESET_SETTINGS, ...PRESET_RULES], Arr.flatMap(Rec.keys), Arr.filter(isSetting)),
 );
 
+/** @hime5 msch.renovate-settings.override */
 interface Override {
   readonly key: string;
   readonly message: string;

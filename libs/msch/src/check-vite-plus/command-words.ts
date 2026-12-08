@@ -18,6 +18,7 @@ const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/u;
 /** @hime5 msch.command-words.quote */
 const QUOTE = '""';
 
+/** @hime5 msch.command-words.command-words */
 export type CommandWords = Arr.NonEmptyReadonlyArray<string>;
 
 const wordsOf = (segment: string): readonly string[] =>

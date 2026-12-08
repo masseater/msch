@@ -28,7 +28,7 @@ const SEPARATOR = "/";
 /** @hime5 msch.resolve-reference.latest */
 const LATEST = "latest";
 
-/** @internal */
+/** @hime5 msch.resolve-reference.outcome @internal */
 export type Outcome =
   | { readonly kind: "found" }
   | { readonly kind: "broken"; readonly reason: string }
@@ -54,8 +54,10 @@ const Packument = Schema.Struct({
   versions: Schema.Record(Schema.String, Version),
 });
 
+/** @hime5 msch.resolve-reference.failure */
 type Failure = HttpClientError.HttpClientError | Schema.SchemaError;
 
+/** @hime5 msch.resolve-reference.lookups */
 type Lookups = Effect.Effect<Outcome, Failure, HttpClient.HttpClient>;
 
 const answered = (

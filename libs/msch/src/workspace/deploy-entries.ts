@@ -51,6 +51,7 @@ const isMainProperty = (node: Readonly<Record<string, unknown>>): boolean =>
     Option.exists((key) => keyName(key) === MAIN_KEY),
   );
 
+/** @hime5 msch.deploy-entries.skip */
 type Skip = (node: unknown) => boolean;
 
 const skipNothing: Skip = () => false;
@@ -75,6 +76,7 @@ const mainTargetsIn = (skip: Skip): ((node: unknown) => readonly string[]) => {
   return visit;
 };
 
+/** @hime5 msch.deploy-entries.declaring */
 interface Declaring {
   readonly root: string;
   readonly file: string;

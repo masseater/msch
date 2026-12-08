@@ -19,7 +19,7 @@ const NEXT = 1;
 /** @hime5 msch.yaml-nodes.range-end */
 const RANGE_END = 2;
 
-/** @internal */
+/** @hime5 msch.yaml-nodes.edit @internal */
 export interface Edit {
   readonly start: number;
   readonly end: number;
@@ -48,7 +48,7 @@ export const fieldOf =
 /** @internal */
 export const usesOf = fieldOf("uses");
 
-/** @internal */
+/** @hime5 msch.yaml-nodes.source-offset @internal */
 export interface SourceOffset {
   readonly source: string;
   readonly offset: number;
@@ -84,7 +84,7 @@ export const endOf = (node: unknown): Option.Option<number> =>
     Option.map((range) => range[RANGE_END]),
   );
 
-/** @internal */
+/** @hime5 msch.yaml-nodes.edits @internal */
 export interface Edits {
   readonly source: string;
   readonly edits: readonly Edit[];

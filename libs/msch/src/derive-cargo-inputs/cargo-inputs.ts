@@ -48,16 +48,19 @@ const SCRIPT_SOURCES = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"] as
 /** @hime5 msch.cargo-inputs.workspace-documents */
 const WORKSPACE_DOCUMENTS = ["AGENTS.md", "tsconfig*.json"] as const;
 
+/** @hime5 msch.cargo-inputs.cargo-input */
 export type CargoInput =
   | { readonly pattern: string; readonly base: "workspace" }
   | { readonly auto: true };
 
+/** @hime5 msch.cargo-inputs.derived-inputs */
 export interface DerivedInputs {
   readonly inputs: readonly CargoInput[];
   readonly closureFile: string;
   readonly closure: string;
 }
 
+/** @hime5 msch.cargo-inputs.cargo-input-request */
 export interface CargoInputRequest {
   readonly workspace: CargoWorkspace;
   readonly directory: string;

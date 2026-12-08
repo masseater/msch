@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { fieldsOf, namedCatalogsOf } from "#/package/index.ts";
 import type { Fields } from "#/package/index.ts";
 
+/** @hime5 msch.version-entries.version-entry */
 export interface VersionEntry {
   readonly key: string;
   readonly name: string;

@@ -67,17 +67,20 @@ const ONE = 1;
 /** @hime5 msch.commands.start */
 const START = 0;
 
+/** @hime5 msch.commands.scope */
 type Scope =
   | { readonly kind: "here" }
   | { readonly kind: "root" }
   | { readonly kind: "anywhere" }
   | { readonly kind: "package"; readonly name: string };
 
+/** @hime5 msch.commands.invocation */
 interface Invocation {
   readonly task: string;
   readonly scope: Scope;
 }
 
+/** @hime5 msch.commands.document */
 interface Document {
   readonly file: string;
   readonly text: string;

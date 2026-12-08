@@ -56,6 +56,7 @@ const lineOf = (text: string, { name, spec }: VersionEntry): number =>
 const message = (before: VersionEntry, after: VersionEntry): string =>
   `lowers ${after.key} from ${before.spec} to ${after.spec}. Never downgrade a dependency, toolchain or engine: fix what broke on the new version instead, or ask the owner.`;
 
+/** @hime5 msch.version-downgrade.compared */
 interface Compared {
   readonly file: string;
   readonly text: string;

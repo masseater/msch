@@ -37,6 +37,7 @@ const DIVIDER_CELL = /^:?-+:?$/u;
 /** @hime5 msch.readme-skills.table-row */
 const TABLE_ROW = /^\|.*\|$/u;
 
+/** @hime5 msch.readme-skills.labels */
 type Labels = Readonly<{ heading: string; header: string }>;
 
 /** @hime5 msch.readme-skills.japanese-labels */
@@ -133,6 +134,7 @@ const canonical = (readme: string): string =>
     Arr.join("\n"),
   );
 
+/** @hime5 msch.readme-skills.section */
 type Section = Readonly<{ readme: string; table: string; heading: string }>;
 
 const withSkillsTable = ({ readme, table, heading }: Section): string => {

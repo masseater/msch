@@ -31,8 +31,10 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { descendantsOf, symbolAtLocation } from "@r_masseater/repo-kit/syntax";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
+/** @hime5 msch.pass-through-wrappers.wrapper */
 type Wrapper = FunctionDeclaration | ArrowFunction | FunctionExpression;
 
+/** @hime5 msch.pass-through-wrappers.forward */
 interface Forward {
   readonly node: Expression;
   readonly callee: Expression;
@@ -42,6 +44,7 @@ interface Forward {
   readonly optional: boolean;
 }
 
+/** @hime5 msch.pass-through-wrappers.candidate */
 interface Candidate {
   readonly name: Identifier;
   readonly wrapper: Wrapper;

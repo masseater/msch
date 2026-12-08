@@ -40,6 +40,7 @@ const PackageVersion = Schema.fromJsonString(
 
 const decodePackageVersion = Schema.decodeUnknownOption(PackageVersion);
 
+/** @hime5 msch.plugins.plugin-skill */
 export interface PluginSkill {
   readonly plugin: string;
   readonly name: string;
@@ -50,6 +51,7 @@ export interface PluginSkill {
   readonly files: readonly string[];
 }
 
+/** @hime5 msch.plugins.plugin */
 export interface Plugin {
   readonly name: string;
   readonly directory: string;
@@ -61,6 +63,7 @@ export interface Plugin {
   readonly skills: readonly PluginSkill[];
 }
 
+/** @hime5 msch.plugins.scan */
 interface Scan {
   readonly root: string;
   readonly listed: readonly string[];
@@ -134,6 +137,7 @@ const packageVersionAt = Effect.fn("packageVersionAt")(function* packageVersionA
   );
 });
 
+/** @hime5 msch.plugins.workspace */
 interface Workspace {
   readonly directory: string;
   readonly published: boolean;

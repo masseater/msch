@@ -7,8 +7,10 @@ import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pi
 /** @hime5 msch.installed-closure.empty */
 const EMPTY = 0;
 
+/** @hime5 msch.installed-closure.pending */
 type Pending = readonly (readonly [string, string])[];
 
+/** @hime5 msch.installed-closure.collect */
 interface Collect {
   readonly pending: Pending;
   readonly seen: HashSet.HashSet<string>;
@@ -115,6 +117,7 @@ const directorySize = (directory: string): Effect.Effect<number, never, Reposito
     return Num.sumAll(sizes);
   });
 
+/** @hime5 msch.installed-closure.closure-root */
 export interface ClosureRoot {
   readonly provided: HashSet.HashSet<string>;
   readonly from: string;

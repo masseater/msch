@@ -6,13 +6,16 @@ export const PLACES = ["value-const", "underived-type", "export"] as const;
 
 export type Place = (typeof PLACES)[number];
 
+/** @hime5 msch.declaration-places.placed-statement */
 export interface PlacedStatement {
   readonly start: number;
   readonly places: readonly Place[];
 }
 
+/** @hime5 msch.declaration-places.statement */
 type Statement = ESTree.Program["body"][number];
 
+/** @hime5 msch.declaration-places.declaration */
 type Declaration = NonNullable<ESTree.ExportNamedDeclaration["declaration"]>;
 
 /** @hime5 msch.declaration-places.callable-values */
@@ -86,6 +89,7 @@ const statementPlaces = (node: Statement): readonly Place[] => {
   return NONE;
 };
 
+/** @hime5 msch.declaration-places.declared-module */
 type DeclaredModule = ESTree.TSModuleDeclaration | ESTree.TSGlobalDeclaration;
 
 const declaredModule = (node: Statement): Option.Option<DeclaredModule> => {

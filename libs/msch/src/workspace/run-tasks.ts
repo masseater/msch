@@ -23,6 +23,7 @@ const decodeTaskObject = Schema.decodeUnknownOption(TaskObject);
 
 export type RunTask = typeof TaskProperty.Type;
 
+/** @hime5 msch.run-tasks.run-tasks */
 export interface RunTasks {
   readonly file: string;
   readonly source: string;

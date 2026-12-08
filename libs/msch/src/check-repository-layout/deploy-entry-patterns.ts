@@ -59,11 +59,13 @@ const MESSAGE =
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
+/** @hime5 msch.deploy-entry-patterns.pattern */
 interface Pattern {
   readonly text: string;
   readonly start: number;
 }
 
+/** @hime5 msch.deploy-entry-patterns.config-kind */
 interface ConfigKind {
   readonly keys: readonly string[];
   readonly sections: (program: unknown) => readonly unknown[];
@@ -145,6 +147,7 @@ const combined = (chunks: readonly (readonly string[])[]): readonly string[] =>
 const expanded = (pattern: string): readonly string[] =>
   combined(Arr.chunksOf(Str.split(pattern, BRACE_GROUP), PAIR));
 
+/** @hime5 msch.deploy-entry-patterns.selection */
 interface Selection {
   readonly root: string;
   readonly bases: readonly string[];
@@ -174,6 +177,7 @@ const selectsOnlyDeployEntries = Effect.fn("selectsOnlyDeployEntries")(
   },
 );
 
+/** @hime5 msch.deploy-entry-patterns.config-request */
 interface ConfigRequest {
   readonly root: string;
   readonly file: string;

@@ -19,6 +19,7 @@ RuleTester.it = (text, run): void => {
 /** @hime5 msch.test.selector-rule.tester */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
+/** @hime5 msch.test.selector-rule.restriction-cases */
 export interface RestrictionCases {
   readonly name: string;
   readonly restriction: Restriction;
@@ -33,6 +34,7 @@ const ONCE = 1;
 /** @hime5 msch.test.selector-rule.twice */
 const TWICE = 2;
 
+/** @hime5 msch.test.selector-rule.flagged */
 interface Flagged {
   readonly code: string;
   readonly errors: { readonly message: string }[];
@@ -55,6 +57,7 @@ export const testRestriction = (cases: RestrictionCases): void => {
   });
 };
 
+/** @hime5 msch.test.selector-rule.named-rule-cases */
 export interface NamedRuleCases {
   readonly rules: Readonly<Record<string, Restriction>>;
   readonly name: string;

@@ -64,7 +64,7 @@ export const installsDependencies = Effect.fn("publish.installsDependencies")(
   },
 );
 
-/** @internal */
+/** @hime5 msch.plugin-lock.locked @internal */
 export interface Locked {
   readonly name: string;
   readonly direct: readonly string[];

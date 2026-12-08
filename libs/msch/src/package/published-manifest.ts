@@ -14,6 +14,7 @@ const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-generated)",
 ];
 
+/** @hime5 msch.published-manifest.published-file */
 export interface PublishedFile {
   readonly entry: Listed;
   readonly source: string;

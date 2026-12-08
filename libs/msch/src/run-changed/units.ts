@@ -28,11 +28,13 @@ const SHARED_CONFIG = /^(?:[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json|
 /** @hime5 msch.units.root-unit */
 export const ROOT_UNIT = ".";
 
+/** @hime5 msch.units.unit-paths */
 export interface UnitPaths {
   readonly name: string;
   readonly paths: readonly string[];
 }
 
+/** @hime5 msch.units.unit */
 export interface Unit {
   readonly name: string;
   readonly paths: readonly string[];
@@ -40,6 +42,7 @@ export interface Unit {
   readonly sources: number;
 }
 
+/** @hime5 msch.units.member */
 interface Member {
   readonly name: string;
   readonly sources: number;
@@ -48,8 +51,10 @@ interface Member {
   readonly closure: readonly string[];
 }
 
+/** @hime5 msch.units.entry */
 type Entry = readonly [file: string, digest: string];
 
+/** @hime5 msch.units.listing */
 interface Listing {
   readonly root: string;
   readonly names: readonly string[];

@@ -6,7 +6,7 @@ import manifest from "#package.json" with { type: "json" };
 /** @hime5 msch.installed-version.range-prefix */
 const RANGE_PREFIX = /^[\^~]/u;
 
-/** @internal */
+/** @hime5 msch.installed-version.versions @internal */
 export interface Versions {
   readonly installed: string;
   readonly declared: Option.Option<string>;

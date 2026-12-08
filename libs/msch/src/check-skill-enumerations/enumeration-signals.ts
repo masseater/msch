@@ -36,6 +36,7 @@ const ELEMENT_SEPARATOR = /,(?![^()]*\))/u;
 /** @hime5 msch.enumeration-signals.markdown */
 const MARKDOWN = ".md";
 
+/** @hime5 msch.enumeration-signals.signal */
 export interface Signal {
   readonly line: number;
   readonly reason: string;

@@ -17,6 +17,7 @@ const READ_CONCURRENCY = 16;
 /** @hime5 msch.session-start-paths.first */
 const FIRST = 1;
 
+/** @hime5 msch.session-start-paths.mention */
 interface Mention {
   readonly path: string;
   readonly at: Position;

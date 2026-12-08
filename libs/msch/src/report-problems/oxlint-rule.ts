@@ -4,6 +4,7 @@ import { POSITION_BASE } from "@r_masseater/repo-kit/syntax";
 import { Array as Arr, pipe } from "effect";
 import type { Diagnostic, Plugin, Rule } from "vite-plus/lint/plugins";
 
+/** @hime5 msch.oxlint-rule.problem-loader */
 export type ProblemLoader = (cwd: string) => readonly Problem[];
 
 const diagnosticOf = (problem: Problem): Diagnostic => ({

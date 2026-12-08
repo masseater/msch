@@ -9,6 +9,7 @@ import type { WorkspaceSource } from "#/workspace/index.ts";
 /** @hime5 msch.test-project.test-isolation */
 const TEST_ISOLATION = ["test", "isolate"] as const;
 
+/** @hime5 msch.test-project.shared-test-project */
 export interface SharedTestProject {
   readonly extends: string | false;
   readonly root: string;
@@ -19,8 +20,10 @@ export interface SharedTestProject {
   };
 }
 
+/** @hime5 msch.test-project.test-project */
 export type TestProject = string | SharedTestProject;
 
+/** @hime5 msch.test-project.project-place */
 export interface ProjectPlace {
   readonly directory: string;
   readonly config: string | false;
@@ -82,6 +85,7 @@ export const testProjectOf = Effect.fn("testProjectOf")(function* testProjectOf(
   return sharedTestProject(manifest)({ directory: source.directory, config, mods });
 });
 
+/** @hime5 msch.test-project.vitest-project */
 export type VitestProject = NonNullable<NonNullable<UserConfig["test"]>["projects"]>[number];
 
 const excludeCopy = (exclude: readonly string[] | undefined): { exclude?: string[] } =>

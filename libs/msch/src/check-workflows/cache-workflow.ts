@@ -15,7 +15,7 @@ const INDENT = "  ";
 /** @hime5 msch.cache-workflow.job-id */
 const CALL = "caches";
 
-/** @internal */
+/** @hime5 msch.cache-workflow.existing @internal */
 export interface Existing {
   readonly source: string;
   readonly jobs: readonly string[];

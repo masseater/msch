@@ -10,6 +10,7 @@ const START = 0;
 /** @hime5 msch.video-values.next */
 const NEXT = 1;
 
+/** @hime5 msch.video-values.values-check */
 export interface ValuesCheck {
   readonly context: Context;
   readonly object: ObjectExpression;

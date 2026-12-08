@@ -39,6 +39,7 @@ const insideSkill =
 const message = (target: string, skill: PluginSkill): string =>
   `links ${target}, a file of the skill ${skill.name}. Point to another skill as <skill:${skill.plugin}#${skill.name}> and let that skill's own document route the reader.`;
 
+/** @hime5 msch.skill-links.source */
 interface Source {
   readonly files: typeof RepositoryFiles.Service;
   readonly file: string;

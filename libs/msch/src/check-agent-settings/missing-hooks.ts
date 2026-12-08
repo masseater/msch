@@ -28,6 +28,7 @@ const PLUGIN_ROOT = "..";
 /** @hime5 msch.missing-hooks.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.missing-hooks.hook-file */
 interface HookFile {
   readonly root: string;
   readonly file: string;
@@ -35,6 +36,7 @@ interface HookFile {
   readonly pattern: RegExp;
 }
 
+/** @hime5 msch.missing-hooks.reference */
 interface Reference {
   readonly path: string;
   readonly index: number;

@@ -12,21 +12,21 @@ const SOURCE = new RegExp(
   "u",
 );
 
-/** @internal */
+/** @hime5 msch.upstream-source.registry-source @internal */
 export interface RegistrySource {
   readonly kind: "registry";
   readonly registry: Registry;
   readonly name: string;
 }
 
-/** @internal */
+/** @hime5 msch.upstream-source.github-source @internal */
 export interface GithubSource {
   readonly kind: "github";
   readonly owner: string;
   readonly repo: string;
 }
 
-/** @internal */
+/** @hime5 msch.upstream-source.upstream-source @internal */
 export type UpstreamSource = RegistrySource | GithubSource;
 
 /** @hime5 msch.upstream-source.grammar @internal */

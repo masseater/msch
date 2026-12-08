@@ -81,11 +81,13 @@ class WorkspaceConfigUnreadable extends taggedError<
   { readonly brand: unique symbol }
 >()("WorkspaceConfigUnreadable", { file: Schema.String }) {}
 
+/** @hime5 msch.published.pack-entry-source */
 export interface PackEntrySource {
   readonly name: string;
   readonly source: string;
 }
 
+/** @hime5 msch.published.packed-workspace */
 export interface PackedWorkspace {
   readonly directory: string;
   readonly configFile: string;
@@ -93,6 +95,7 @@ export interface PackedWorkspace {
   readonly alwaysBundle: readonly (string | RegExp)[];
 }
 
+/** @hime5 msch.published.published-workspace */
 export interface PublishedWorkspace extends PackedWorkspace {
   readonly installSize: string;
   readonly installBudget: number;

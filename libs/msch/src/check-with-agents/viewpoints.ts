@@ -1,6 +1,6 @@
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 
-/** @internal */
+/** @hime5 msch.viewpoints.viewpoint @internal */
 export interface Viewpoint {
   readonly id: RuleName;
   readonly focus: string;

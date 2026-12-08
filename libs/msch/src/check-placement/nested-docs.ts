@@ -45,10 +45,12 @@ const MISSING_MESSAGE =
 const README_MESSAGE =
   "is allowed below the root only in a workspace, the directory that holds its package.json. Move it into the workspace it describes.";
 
+/** @hime5 msch.nested-docs.allowed */
 interface Allowed {
   readonly workspaces: HashSet.HashSet<string>;
 }
 
+/** @hime5 msch.nested-docs.nested-doc */
 interface NestedDoc {
   readonly file: string;
   readonly base: string;
@@ -75,6 +77,7 @@ const readmeProblem = (
   return Option.some(problemFor(file, `${base} ${README_MESSAGE}`));
 };
 
+/** @hime5 msch.nested-docs.workspaces */
 interface Workspaces {
   readonly directories: readonly string[];
   readonly present: HashSet.HashSet<string>;

@@ -41,6 +41,7 @@ const resolvedAlias = (
 ): Option.Option<string> =>
   pipe(Rec.toEntries(imports), Arr.findFirst(importTarget(alias)), Option.map(withoutRelative));
 
+/** @hime5 msch.shadcn-ui.shadcn-ui */
 export type ShadcnUi = Readonly<{
   file: string;
   alias: string;

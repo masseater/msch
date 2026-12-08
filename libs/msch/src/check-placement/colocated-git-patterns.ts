@@ -43,6 +43,7 @@ const FIRST = 1;
 /** @hime5 msch.colocated-git-patterns.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.colocated-git-patterns.pattern-entry */
 interface PatternEntry {
   readonly file: string;
   readonly kind: string;

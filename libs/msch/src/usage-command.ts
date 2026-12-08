@@ -68,7 +68,7 @@ const posted = Effect.fn("posted")(function* posted(input: {
   return yield* client.execute(request);
 });
 
-/** @internal */
+/** @hime5 msch.usage-command.target @internal */
 export interface Target {
   readonly endpoint: string;
 }

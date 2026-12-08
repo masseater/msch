@@ -26,7 +26,7 @@ const Attestation = Schema.Struct({ predicateType: Schema.String, bundle: Bundle
 
 const Attestations = Schema.Struct({ attestations: Schema.Array(Attestation) });
 
-/** @internal */
+/** @hime5 msch.provenance.version @internal */
 export interface Version {
   readonly name: string;
   readonly version: string;

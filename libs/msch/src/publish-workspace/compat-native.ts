@@ -7,8 +7,10 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { BUILT_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
+/** @hime5 msch.compat-native.entry */
 type Entry = readonly [string, string];
 
+/** @hime5 msch.compat-native.built */
 interface Built {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;

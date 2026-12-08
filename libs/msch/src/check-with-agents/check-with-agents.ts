@@ -9,7 +9,7 @@ import { repositoryContext } from "./context.ts";
 /** @hime5 msch.check-with-agents.sequential */
 const SEQUENTIAL = 1;
 
-/** @internal */
+/** @hime5 msch.check-with-agents.check-with-agents-setup @internal */
 export interface CheckWithAgentsSetup {
   readonly query: AgentQuery;
   readonly stateDirectory: string;

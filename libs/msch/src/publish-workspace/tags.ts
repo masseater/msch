@@ -15,13 +15,13 @@ const LOOKUP_CONCURRENCY = 4;
 
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-/** @internal */
+/** @hime5 msch.tags.workspace @internal */
 export interface Workspace {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
 }
 
-/** @internal */
+/** @hime5 msch.tags.revision @internal */
 export interface Revision {
   readonly tag: string;
   readonly sha: string;

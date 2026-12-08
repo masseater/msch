@@ -23,6 +23,7 @@ const CrateList = Schema.fromJsonString(Schema.Struct({ packages: Schema.Array(C
 
 const decodeCrateList = Schema.decodeUnknownEffect(CrateList);
 
+/** @hime5 msch.cargo-crates.crate */
 export interface Crate {
   readonly name: string;
   readonly version: string;

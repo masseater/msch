@@ -31,6 +31,7 @@ const TOOL_DIRECTORIES = ["**/node_modules/.vite*"];
 /** @hime5 msch.ignored-directories.wildcard */
 const WILDCARD = /[*?[]/u;
 
+/** @hime5 msch.ignored-directories.ignored-directory */
 export interface IgnoredDirectory {
   readonly pattern: string;
   readonly base: "workspace";
@@ -120,6 +121,7 @@ const exclusionsOf = (globs: readonly string[]): readonly IgnoredDirectory[] =>
     ]),
   );
 
+/** @hime5 msch.ignored-directories.placement */
 interface Placement {
   readonly parent: readonly string[];
   readonly name: string;

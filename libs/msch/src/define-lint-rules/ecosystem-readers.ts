@@ -2,8 +2,10 @@ import { baseName } from "@r_masseater/path-kit";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
+/** @hime5 msch.ecosystem-readers.format */
 type Format = "json" | "toml" | "typescript" | "yaml";
 
+/** @hime5 msch.ecosystem-readers.ecosystem-file */
 interface EcosystemFile {
   readonly name: RegExp;
   readonly format: Format;

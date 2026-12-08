@@ -18,11 +18,13 @@ const MIRROR_LIMIT = 3;
 /** @hime5 msch.docs-mirror.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.docs-mirror.workspace */
 interface Workspace {
   readonly directory: string;
   readonly names: readonly string[];
 }
 
+/** @hime5 msch.docs-mirror.mention */
 interface Mention {
   readonly directory: string;
   readonly offset: number;

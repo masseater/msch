@@ -8,18 +8,23 @@ import type { Allowance } from "#/ban-comments/index.ts";
 import { exempt } from "#/config/index.ts";
 import { textlintFilters, textlintPresets } from "#/define-lint-preset/index.ts";
 
+/** @hime5 msch.repository-text.textlint-section */
 export type TextlintSection = NonNullable<ToolSections["textlint"]>;
 
+/** @hime5 msch.repository-text.source */
 type Source = NonNullable<TextlintSection["sources"]>[number];
 
+/** @hime5 msch.repository-text.style */
 export type Style = "である" | "ですます";
 
+/** @hime5 msch.repository-text.text-source */
 export interface TextSource {
   readonly files: readonly string[];
   readonly plugins: Readonly<Record<string, boolean | object>>;
   readonly style?: Style;
 }
 
+/** @hime5 msch.repository-text.text-options */
 export interface TextOptions {
   readonly properNouns?: readonly string[];
   readonly rules?: Readonly<Record<string, object>>;
@@ -168,6 +173,7 @@ const ALLOW: readonly Allowance[] = [
   { files: ["Cargo.toml"], within: ["patch"], text: EXIT_COMMENT },
 ];
 
+/** @hime5 msch.repository-text.comment-options */
 export interface CommentOptions {
   readonly allow?: readonly Allowance[];
 }

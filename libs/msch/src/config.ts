@@ -47,6 +47,7 @@ const remoteCacheOf = Effect.fn("remoteCacheOf")(function* remoteCacheOf(
   return `${Str.replace(/\/+$/u, "")(base)}/${encodeURIComponent(name)}`;
 });
 
+/** @hime5 msch.config.run-options */
 type RunOptions = NonNullable<RepositoryOptions["run"]>;
 
 const derivedRun = (

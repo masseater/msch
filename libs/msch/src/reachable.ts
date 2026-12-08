@@ -1,5 +1,6 @@
 import { Array as Arr, Function as Fn, HashSet, pipe } from "effect";
 
+/** @hime5 msch.reachable.edges */
 export type Edges = Readonly<Record<string, readonly string[]>>;
 
 /** @hime5 msch.reachable.data-first-arity */

@@ -43,6 +43,7 @@ const detectedIn = (text: string): readonly string[] =>
     ),
   );
 
+/** @hime5 msch.baseline-rules.position */
 type Position = Readonly<{ line: string; column: number }>;
 
 const positionOf = (context: Context, descriptor: Descriptor): Option.Option<Position> =>

@@ -32,6 +32,7 @@ const START = 0;
 const PLACE =
   "Upstream deviations live only in the root pnpm-workspace.yaml (overrides, patchedDependencies, packageExtensions) and the root Cargo.toml ([patch]), each with an exit condition.";
 
+/** @hime5 msch.scattered-deviations.field */
 interface Field {
   readonly name: string;
   readonly key: string;

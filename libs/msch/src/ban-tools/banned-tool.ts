@@ -20,6 +20,7 @@ const CONFIG_SOURCE = /(?:^|\/)[^/]*\.config\.[cm]?[jt]s$/u;
 export const isProgramSource = ({ name }: Listed): boolean =>
   PROGRAM_SOURCE.test(name) && !CONFIG_SOURCE.test(name);
 
+/** @hime5 msch.banned-tool.pattern-sets */
 export interface PatternSets {
   readonly spawn: readonly RegExp[];
   readonly command: readonly RegExp[];
@@ -53,6 +54,7 @@ const FIRST_COLUMN = 1;
 /** @hime5 msch.banned-tool.whole-match */
 const WHOLE_MATCH = 0;
 
+/** @hime5 msch.banned-tool.banned-tool */
 export interface BannedTool {
   readonly fileRule: RuleName;
   readonly commandRule: RuleName;

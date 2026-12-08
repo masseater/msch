@@ -22,6 +22,7 @@ const rule = pipe(
   Option.getOrThrowWith(() => new Error("rule explicit-import-path is missing")),
 );
 
+/** @hime5 msch.test.explicit-import-path.reported */
 type Reported = Readonly<Record<"specifier" | "fixed", string>>;
 
 const acceptedIn =

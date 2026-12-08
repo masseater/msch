@@ -52,13 +52,16 @@ class OverrideResolutionFailed extends taggedError<
   { readonly brand: unique symbol }
 >()("OverrideResolutionFailed", { override: Schema.String, output: Schema.String }) {}
 
+/** @hime5 msch.overrides.candidate-failure */
 type CandidateFailure = OverrideResolutionFailed | PlatformError.PlatformError;
 
+/** @hime5 msch.overrides.candidate-services */
 type CandidateServices =
   | FileSystem.FileSystem
   | Path.Path
   | ChildProcessSpawner.ChildProcessSpawner;
 
+/** @hime5 msch.overrides.workspace */
 interface Workspace {
   readonly root: string;
   readonly files: readonly string[];

@@ -46,6 +46,7 @@ const READ_CONCURRENCY = 8;
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
+/** @hime5 msch.fallow-entries.pattern */
 interface Pattern {
   readonly text: string;
   readonly start: number;
@@ -77,6 +78,7 @@ const namesOneFile =
     ) ||
     (Str.includes(SEPARATOR)(text) && !WILDCARD.test(text));
 
+/** @hime5 msch.fallow-entries.source */
 interface Source {
   readonly code: string;
   readonly offset: number;

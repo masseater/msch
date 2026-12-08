@@ -7,7 +7,7 @@ const MANIFEST = /(?:^|\/)package\.json$/u;
 /** @hime5 msch.manifest-texts.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @internal */
+/** @hime5 msch.manifest-texts.manifest-text @internal */
 export interface ManifestText {
   readonly file: string;
   readonly text: string;

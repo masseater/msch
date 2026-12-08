@@ -12,6 +12,7 @@ const FENCE = /^(?<open>```(?:sh|bash|shell|console|zsh)?[ \t]*\n)(?<body>[\s\S]
 /** @hime5 msch.doc-sources.inline-code */
 const INLINE_CODE = /(?<open>(?<!`)`)(?<body>[^`\n]+)`(?!`)/gu;
 
+/** @hime5 msch.doc-sources.code-span */
 interface CodeSpan {
   readonly text: string;
   readonly start: number;

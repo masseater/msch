@@ -7,12 +7,16 @@ export const SAY = "say";
 /** @hime5 msch.video-script-ast.cuts-key */
 export const CUTS = "cuts";
 
+/** @hime5 msch.video-script-ast.property */
 export type Property = ESTree.ObjectProperty;
 
+/** @hime5 msch.video-script-ast.string-literal */
 export type StringLiteral = ESTree.StringLiteral;
 
+/** @hime5 msch.video-script-ast.object-expression */
 export type ObjectExpression = ESTree.ObjectExpression;
 
+/** @hime5 msch.video-script-ast.range */
 export type Range = [number, number];
 
 /** @hime5 msch.video-script-ast.range-start */
@@ -120,6 +124,7 @@ export const removedRange = ({
   );
 };
 
+/** @hime5 msch.video-script-ast.top-level */
 type TopLevel = ESTree.Program["body"][number];
 
 const declaratorsOf = (statement: TopLevel): readonly ESTree.VariableDeclarator[] => {

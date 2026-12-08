@@ -23,6 +23,7 @@ const LEGACY_COMPILER_PACKAGE = /^@typescript\/typescript\d+$/u;
 /** @hime5 msch.typescript-generation.first-line */
 const FIRST = 1;
 
+/** @hime5 msch.typescript-generation.legacy */
 interface Legacy {
   readonly id: string;
   readonly name: string;

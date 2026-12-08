@@ -68,6 +68,7 @@ const READERS = [
 
 export type Reader = (typeof READERS)[number];
 
+/** @hime5 msch.comment-readers.grammars-type */
 export type Grammars = (grammar: Grammar) => Option.Option<Language>;
 
 /** @hime5 msch.comment-readers.comment-nodes */
@@ -136,6 +137,7 @@ const SCRIPT_TYPE = /^(?:|module|text\/javascript|application\/javascript)$/iu;
 /** @hime5 msch.comment-readers.shader-type */
 const SHADER_TYPE = /shader|glsl/iu;
 
+/** @hime5 msch.comment-readers.embedding-tag */
 interface EmbeddingTag {
   readonly name: string;
   readonly attribs: Readonly<Record<string, string>>;

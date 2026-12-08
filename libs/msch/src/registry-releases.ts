@@ -46,13 +46,13 @@ const CrateDependencies = Schema.Struct({
 
 type NpmVersionType = typeof NpmVersion.Type;
 
-/** @internal */
+/** @hime5 msch.registry-releases.lookup-error @internal */
 export type LookupError = HttpClientError.HttpClientError | Schema.SchemaError;
 
-/** @internal */
+/** @hime5 msch.registry-releases.registry @internal */
 export type Registry = "npm" | "crate";
 
-/** @internal */
+/** @hime5 msch.registry-releases.release @internal */
 export interface Release {
   readonly versions: readonly string[];
   readonly latestDependencies: Readonly<Record<string, string>>;

@@ -67,6 +67,7 @@ const exitCodeOf = Effect.fn("exitCodeOf")(function* exitCodeOf(
   return Number(code);
 });
 
+/** @hime5 msch.run-changed.plan */
 interface Plan {
   readonly root: string;
   readonly command: readonly [string, ...string[]];

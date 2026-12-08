@@ -15,6 +15,7 @@ import type { Listed } from "./scanned-files.ts";
 /** @hime5 msch.comments.read-concurrency */
 const READ_CONCURRENCY = 64;
 
+/** @hime5 msch.comments.scanned */
 interface Scanned {
   readonly problems: readonly Problem[];
   readonly used: readonly number[];
@@ -23,6 +24,7 @@ interface Scanned {
 /** @hime5 msch.comments.nothing */
 const NOTHING: Scanned = { problems: [], used: [] };
 
+/** @hime5 msch.comments.scanning */
 interface Scanning {
   readonly allowances: RootSettings["allow"];
   readonly comments: ReturnType<typeof commentsWith>;

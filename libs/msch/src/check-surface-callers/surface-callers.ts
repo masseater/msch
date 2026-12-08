@@ -62,18 +62,20 @@ const COMMAND_MESSAGE =
 const FLAG_MESSAGE =
   "is declared, and no task, workflow, hook or skill passes it. Every name that a caller outside a package can use exists only while something uses it. Delete the flag, or pass it from what needs it.";
 
+/** @hime5 msch.surface-callers.declared */
 interface Declared {
   readonly name: string;
   readonly index: number;
   readonly source: TextFile;
 }
 
+/** @hime5 msch.surface-callers.workspace */
 interface Workspace {
   readonly directory: string;
   readonly manifest: PackageJson;
 }
 
-/** @internal */
+/** @hime5 msch.surface-callers.reach @internal */
 export type Reach = "repository" | "published";
 
 const reachOf = ({ manifest }: Workspace): Reach => {
@@ -179,6 +181,7 @@ const commandFilesIn = (prefix: string, corpus: readonly TextFile[]): readonly s
     ),
   );
 
+/** @hime5 msch.surface-callers.uncalled */
 interface Uncalled {
   readonly rule: RuleName;
   readonly pattern: RegExp;

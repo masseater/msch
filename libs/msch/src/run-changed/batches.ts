@@ -3,6 +3,7 @@ import { dual } from "effect/Function";
 
 import type { Unit } from "./units.ts";
 
+/** @hime5 msch.batches.batch */
 interface Batch {
   readonly units: readonly Unit[];
   readonly sources: number;

@@ -10,6 +10,7 @@ import type { PackedWorkspace } from "#/package/index.ts";
 import { always, never } from "./consumer-bundle.ts";
 import type { BundleScope, Effectful } from "./consumer-bundle.ts";
 
+/** @hime5 msch.manifest.declared */
 export interface Declared {
   readonly effectful: Effectful;
   readonly entries: ReadonlySet<string>;
@@ -17,6 +18,7 @@ export interface Declared {
   readonly claimed: boolean;
 }
 
+/** @hime5 msch.manifest.locator */
 export interface Locator {
   readonly workspace: PackedWorkspace;
   readonly join: (target: string) => string;
@@ -39,6 +41,7 @@ const listedSources = (declared: readonly string[], { workspace, join }: Locator
     ),
   );
 
+/** @hime5 msch.manifest.declaration */
 export interface Declaration {
   readonly declared: unknown;
   readonly locator: Locator;
@@ -60,6 +63,7 @@ export const declaredBy = ({ declared, locator }: Declaration): Declared => {
   };
 };
 
+/** @hime5 msch.manifest.located-manifest */
 export interface LocatedManifest {
   readonly file: string;
   readonly source: string;
@@ -83,6 +87,7 @@ export const locatedManifest = Effect.fn("locatedManifest")(function* locatedMan
   );
 });
 
+/** @hime5 msch.manifest.scoped */
 export interface Scoped {
   readonly manifest: PackageJson;
   readonly workspace: PackedWorkspace;

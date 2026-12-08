@@ -7,6 +7,7 @@ import { exempt } from "#/config/index.ts";
 /** @hime5 msch.scanned-files.vendored-pathspec */
 const VENDORED_PATHSPEC = ":(attr:linguist-vendored)";
 
+/** @hime5 msch.scanned-files.listed */
 export interface Listed {
   readonly name: string;
   readonly file: string;

@@ -69,6 +69,7 @@ const installedNode = Effect.fn("compat.node")(function* installedNode(
   return { version, binary: path.join(directory, "node_modules", "node", "bin", "node") };
 });
 
+/** @hime5 msch.compat.consumer */
 interface Consumer {
   readonly peers: Readonly<Record<string, string>>;
   readonly tarballs: Tarballs;
@@ -126,6 +127,7 @@ const installedConsumer = Effect.fn("compat.consumer")(function* installedConsum
   return directory;
 });
 
+/** @hime5 msch.compat.smoke */
 interface Smoke {
   readonly manifest: VersionedPackageJson;
   readonly compat: CompatCase;
@@ -169,6 +171,7 @@ const smoke = Effect.fn("compat.smoke")(function* smoke({
   });
 });
 
+/** @hime5 msch.compat.run */
 interface Run {
   readonly manifest: VersionedPackageJson;
   readonly local: readonly LocalPackage[];

@@ -8,6 +8,7 @@ const RUN_KEY = "run";
 /** @hime5 msch.workflow-run.start */
 const START = 0;
 
+/** @hime5 msch.workflow-run.run-script */
 export interface RunScript {
   readonly text: string;
   readonly start: number;

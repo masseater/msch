@@ -44,7 +44,7 @@ const ALLOWED = [
   "Bash(git blame:*)",
 ];
 
-/** @internal */
+/** @hime5 msch.swarm.agent-check-setup @internal */
 export interface AgentCheckSetup {
   readonly root: string;
   readonly context: RepositoryContext;
@@ -53,6 +53,7 @@ export interface AgentCheckSetup {
 
 type Found<Value> = Effect.Effect<Value, StepFailed, RepositoryFiles>;
 
+/** @hime5 msch.swarm.round */
 interface Round {
   readonly asked: readonly Hypothesis[];
   readonly found: readonly AgentFinding[];

@@ -6,6 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { LOCKABLE_PLUGIN, WIDEN_RANGES } from "./pack-hook.ts";
 
+/** @hime5 msch.test.pack-hook.before-packing */
 type BeforePacking = (manifest: Readonly<Record<string, unknown>>) => unknown;
 
 const isBeforePacking = (value: unknown): value is BeforePacking => typeof value === "function";

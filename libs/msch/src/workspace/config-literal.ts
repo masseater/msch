@@ -1,8 +1,10 @@
 import { Array as Arr, Match, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
+/** @hime5 msch.config-literal.literal */
 export type Literal = string | number | boolean | null | readonly Literal[] | LiteralObject;
 
+/** @hime5 msch.config-literal.literal-object */
 export interface LiteralObject {
   readonly [key: string]: Literal;
 }
@@ -172,6 +174,7 @@ const StringNode = Schema.Union([
 
 const decodeStringNode = Schema.decodeUnknownOption(StringNode);
 
+/** @hime5 msch.config-literal.found-string */
 export interface FoundString {
   readonly text: string;
   readonly start: number;

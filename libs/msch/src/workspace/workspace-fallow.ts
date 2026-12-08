@@ -23,6 +23,7 @@ const WorkspaceFallowSettings = Schema.Struct({
   allowImports: Names,
 });
 
+/** @hime5 msch.workspace-fallow.workspace-fallow */
 export type WorkspaceFallow = Readonly<Record<string, unknown>>;
 
 const fallowPathsOf = (

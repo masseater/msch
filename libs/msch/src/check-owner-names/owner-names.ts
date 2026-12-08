@@ -40,6 +40,7 @@ const escaped = (text: string): string => Str.replaceAll(REGEX_SPECIAL, String.r
 const messageFor = (owner: string): string =>
   `names ${owner}, the owner of this repository, but msch.publish.anyOwner says this package works for any owner. Derive the value from the repository it runs in: its package.json, its git remote or its files. A package of an allowed scope is named in full, as @scope/name.`;
 
+/** @hime5 msch.owner-names.span */
 interface Span {
   readonly start: number;
   readonly end: number;

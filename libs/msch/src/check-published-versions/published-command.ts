@@ -5,6 +5,7 @@ import { lookupReport } from "#/lookup-report.ts";
 import { missingVersions } from "./published-dependencies.ts";
 import type { Reach } from "./published-dependencies.ts";
 
+/** @hime5 msch.published-command.row-type */
 interface RowType {
   readonly file: string;
   readonly line: number;

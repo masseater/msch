@@ -37,6 +37,7 @@ const decodeStrings = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
 const decodePath = Schema.decodeUnknownOption(Schema.Struct({ path: Schema.String }));
 
+/** @hime5 msch.cargo-paths.named-path */
 interface NamedPath {
   readonly field: string;
   readonly target: string;

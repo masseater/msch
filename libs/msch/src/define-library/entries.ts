@@ -7,12 +7,14 @@ import {
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Match, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
+/** @hime5 msch.entries.library-entry */
 export interface LibraryEntry {
   readonly key: string;
   readonly name: string;
   readonly source: string;
 }
 
+/** @hime5 msch.entries.conditioned */
 type Conditioned = readonly [condition: string, target: string];
 
 /** @hime5 msch.entries.source */

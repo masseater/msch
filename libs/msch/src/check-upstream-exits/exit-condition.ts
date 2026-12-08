@@ -4,12 +4,15 @@ import semver from "semver";
 
 import type { Registry } from "#/registry-releases.ts";
 
+/** @hime5 msch.exit-condition.relation */
 export type Relation = "drops" | "allows" | "requires";
 
+/** @hime5 msch.exit-condition.unused-type */
 export interface Unused {
   readonly kind: "unused";
 }
 
+/** @hime5 msch.exit-condition.published */
 export interface Published {
   readonly kind: "published";
   readonly registry: Registry;
@@ -17,6 +20,7 @@ export interface Published {
   readonly range: string;
 }
 
+/** @hime5 msch.exit-condition.declares */
 export interface Declares {
   readonly kind: "declares";
   readonly registry: Registry;
@@ -26,6 +30,7 @@ export interface Declares {
   readonly range: string;
 }
 
+/** @hime5 msch.exit-condition.closed */
 export interface Closed {
   readonly kind: "closed";
   readonly owner: string;
@@ -33,6 +38,7 @@ export interface Closed {
   readonly number: number;
 }
 
+/** @hime5 msch.exit-condition.exit-condition */
 export type ExitCondition = Unused | Published | Declares | Closed;
 
 /** @hime5 msch.exit-condition.alternative */
@@ -71,6 +77,7 @@ const isRelation = (value: string): value is Relation =>
 const validRange = (range: string): Option.Option<string> =>
   Option.liftPredicate(range, (candidate) => semver.validRange(candidate) !== null);
 
+/** @hime5 msch.exit-condition.subject */
 interface Subject {
   readonly registry: Registry;
   readonly name: string;

@@ -25,6 +25,7 @@ const packEntriesIn = (program: unknown): readonly PackEntrySource[] =>
     ),
   );
 
+/** @hime5 msch.workspace-public-entries.entry-files-request */
 interface EntryFilesRequest {
   readonly join: (target: string) => string;
   readonly packEntries: readonly PackEntrySource[];

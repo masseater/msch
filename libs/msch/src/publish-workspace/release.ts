@@ -68,6 +68,7 @@ const notesOf = (directory: string): readonly string[] => {
   return LIBRARY_NOTES;
 };
 
+/** @hime5 msch.release.release */
 interface Release {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;

@@ -7,6 +7,7 @@ import { always, keptIn } from "./consumer-bundle.ts";
 import type { BundleInput, BundleScope } from "./consumer-bundle.ts";
 import type { Declared } from "./manifest.ts";
 
+/** @hime5 msch.usage.used */
 export interface Used {
   readonly entry: PublicEntry;
   readonly packages: readonly string[];
@@ -34,6 +35,7 @@ export const usedBy = Effect.fn("usedBy")(function* usedBy(scope: BundleScope, e
   } satisfies Used;
 });
 
+/** @hime5 msch.usage.scan */
 export interface Scan {
   readonly used: readonly Used[];
   readonly declared: Declared;

@@ -46,12 +46,13 @@ const DOCUMENT = /\.mdx?$/u;
 /** @hime5 msch.export-callers.export-message */
 const EXPORT_MESSAGE =
   "is exported, and nothing imports it. Every name that code outside a package can use exists only while something uses it, and fallow never reports what an entry exports as unused. Delete the subpath, or import it from the code that needs it.";
-/** @internal */
+/** @hime5 msch.export-callers.owner @internal */
 export interface Owner {
   readonly directory: string;
   readonly manifest: PackageJson;
 }
 
+/** @hime5 msch.export-callers.entry */
 interface Entry {
   readonly specifier: string;
   readonly targets: readonly string[];

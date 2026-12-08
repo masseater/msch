@@ -5,8 +5,10 @@ import { Effect, Option, Schema } from "effect";
 
 import { startedOnce } from "./started-once.ts";
 
+/** @hime5 msch.tree-sitter.language */
 export type Language = treeSitter.Language;
 
+/** @hime5 msch.tree-sitter.syntax-node */
 export type SyntaxNode = treeSitter.Node;
 
 export interface TreeReading<Result> {
