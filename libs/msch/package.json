@@ -109,6 +109,7 @@
     "htmlparser2": "catalog:",
     "modern-web-guidance": "catalog:",
     "oxlint-plugin-eslint": "catalog:",
+    "pathe": "catalog:",
     "rolldown": "catalog:",
     "semver": "catalog:",
     "sentence-splitter": "catalog:",
