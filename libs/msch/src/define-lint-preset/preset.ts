@@ -215,7 +215,6 @@ export const lint = {
     [decisionPluginName]: {
       model: DECISION_MODEL,
       timeoutMs: DECISION_TIMEOUT_MS,
-      ci: "skip",
     },
   },
   options: {
