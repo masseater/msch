@@ -21,9 +21,16 @@ const UNITS = [{ name: ".", paths: ["README.md"] }];
 const NO_COMPAT = { workspaces: [], inCi: false };
 
 const builtWith = (
-  options: Omit<DerivedOptions, "workspace" | "cargo" | "units" | "compat">,
+  options: Omit<DerivedOptions, "workspace" | "cargo" | "units" | "compat" | "treeShaking">,
 ): UserConfig =>
-  configOf({ ...options, workspace: WORKSPACE, cargo: NO_CARGO, units: UNITS, compat: NO_COMPAT });
+  configOf({
+    ...options,
+    workspace: WORKSPACE,
+    cargo: NO_CARGO,
+    units: UNITS,
+    compat: NO_COMPAT,
+    treeShaking: [],
+  });
 
 /** @hime5 msch.test.repository-config.config */
 const config = builtWith({
@@ -123,6 +130,7 @@ describe("repositoryConfig daily", () => {
       cargo: NO_CARGO,
       units: UNITS,
       compat: NO_COMPAT,
+      treeShaking: [],
       workspace: {
         ...WORKSPACE,
         tasks: { verify: [], test: [], native: ["@r_masseater/y8#native"] },
@@ -154,6 +162,7 @@ const VERIFY_DEPENDENCIES = [
   "fu4",
   "published",
   "compat",
+  "tree-shaking",
 ];
 
 describe("repositoryConfig", () => {

@@ -1,1 +1,1 @@
-export { checkTreeShaking } from "./model/tree-shaking.ts";
+export { treeShakingCommand } from "./tree-shaking-command.ts";

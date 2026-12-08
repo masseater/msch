@@ -1,4 +1,5 @@
 import { publishedCommand } from "#/features/check-published-versions/index.ts";
+import { treeShakingCommand } from "#/features/check-tree-shaking/index.ts";
 import { exitsCommand } from "#/features/check-upstream-exits/index.ts";
 import { agentsCommand } from "#/features/check-with-agents/index.ts";
 import { ciCommand } from "#/features/check-workflows/index.ts";
@@ -19,5 +20,6 @@ export const SUBCOMMANDS = [
   judgeCommand,
   publishCommand,
   publishedCommand,
+  treeShakingCommand,
   ...NETWORK_COMMANDS,
 ] as const;

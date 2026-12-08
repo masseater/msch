@@ -45,6 +45,7 @@ const findsUnused = Effect.gen(function* findsUnused() {
     cargo: NO_CARGO,
     units: [],
     compat: NO_COMPAT,
+    treeShaking: [],
     workspace: WORKSPACE,
     textlint: {
       properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"],

@@ -32,15 +32,6 @@ const UNITS = [
 /** @hime5 msch.test.repository-tasks.no-compat */
 const NO_COMPAT = { workspaces: [], inCi: false };
 
-/** @hime5 msch.test.repository-tasks.compat */
-const COMPAT = {
-  workspaces: [
-    { directory: "libs/app", unrelated: [] },
-    { directory: "libs/kit", unrelated: ["libs/app"] },
-  ],
-  inCi: false,
-};
-
 /** @hime5 msch.test.repository-tasks.usage */
 const USAGE = { endpoint: "https://usage.example" };
 
@@ -53,6 +44,7 @@ describe("check", () => {
       cargo: Option.none(),
       units: UNITS,
       compat: NO_COMPAT,
+      treeShaking: [],
     });
 
     expect(tasks).toHaveProperty("check.dependsOn", ["check:.", "check:libs/app"]);
@@ -76,45 +68,10 @@ describe("check", () => {
       cargo: Option.none(),
       units: [{ name: ".", paths: [] }],
       compat: NO_COMPAT,
+      treeShaking: [],
     });
 
     expect(tasks).toHaveProperty("check.dependsOn", []);
-  });
-});
-
-describe("compat", () => {
-  it("checks each workspace in a task of its own, one after another and only after msch, so the heaviest tasks never share memory, keyed on no workspace outside what it packs", () => {
-    const tasks = tasksOf({
-      workspace: WORKSPACE,
-      commands: {},
-      usage: Option.none(),
-      cargo: Option.none(),
-      units: UNITS,
-      compat: COMPAT,
-    });
-
-    expect(tasks).toHaveProperty("compat.dependsOn", ["compat:libs/app", "compat:libs/kit"]);
-    expect(tasks).toHaveProperty(["compat:libs/app", "dependsOn"], ["msch"]);
-    expect(tasks).toHaveProperty(["compat:libs/kit", "dependsOn"], ["compat:libs/app"]);
-    expect(tasks).toHaveProperty(["compat:libs/kit", "command"], "msch publish compat 'libs/kit'");
-    expect(tasks).toHaveProperty(
-      ["compat:libs/kit", "cache", "input"],
-      expect.arrayContaining(["!libs/app/**", "pnpm-lock.yaml"]),
-    );
-  });
-
-  it("leaves the workspace tasks out of compat in CI, where the compat jobs run them", () => {
-    const tasks = tasksOf({
-      workspace: WORKSPACE,
-      commands: {},
-      usage: Option.none(),
-      cargo: Option.none(),
-      units: UNITS,
-      compat: { ...COMPAT, inCi: true },
-    });
-
-    expect(tasks).toHaveProperty("compat.dependsOn", []);
-    expect(tasks).toHaveProperty(["compat:libs/kit", "command"], "msch publish compat 'libs/kit'");
   });
 });
 
@@ -127,6 +84,7 @@ describe("daily", () => {
       cargo: Option.none(),
       units: UNITS,
       compat: NO_COMPAT,
+      treeShaking: [],
     });
 
     expect(tasks).toHaveProperty("daily.command", expect.not.stringContaining("msch callers"));
@@ -142,6 +100,7 @@ describe("cargo", () => {
       cargo: Option.none(),
       units: UNITS,
       compat: NO_COMPAT,
+      treeShaking: [],
     });
 
     expect(tasks).not.toHaveProperty("cargo");
@@ -156,6 +115,7 @@ describe("cargo", () => {
       cargo: Option.some(inputs),
       units: UNITS,
       compat: NO_COMPAT,
+      treeShaking: [],
     });
 
     expect(tasks).toHaveProperty(
@@ -167,30 +127,29 @@ describe("cargo", () => {
   });
 });
 
+const tasksWithUsage = (
+  usage: Option.Option<{ readonly endpoint: string }>,
+): ReturnType<typeof tasksOf> =>
+  tasksOf({
+    workspace: WORKSPACE,
+    commands: {},
+    usage,
+    cargo: Option.none(),
+    units: UNITS,
+    compat: NO_COMPAT,
+    treeShaking: [],
+  });
+
 describe("usage", () => {
   it("leaves the checks unmetered and adds no usage task without usage", () => {
-    const tasks = tasksOf({
-      workspace: WORKSPACE,
-      commands: {},
-      usage: Option.none(),
-      cargo: Option.none(),
-      units: UNITS,
-      compat: NO_COMPAT,
-    });
+    const tasks = tasksWithUsage(Option.none());
 
     expect(tasks).not.toHaveProperty("usage");
     expect(tasks).toHaveProperty("msch.command", "FALLOW_TYPE_AWARE_BACKEND=tsrs msch");
   });
 
   it("meters the checks and sends the counters after them when usage is set", () => {
-    const tasks = tasksOf({
-      workspace: WORKSPACE,
-      commands: {},
-      usage: Option.some(USAGE),
-      cargo: Option.none(),
-      units: UNITS,
-      compat: NO_COMPAT,
-    });
+    const tasks = tasksWithUsage(Option.some(USAGE));
 
     expect(tasks).toHaveProperty(
       "msch.command",
@@ -198,21 +157,14 @@ describe("usage", () => {
     );
     expect(tasks).toHaveProperty("usage", {
       command: "msch usage --endpoint https://usage.example",
-      dependsOn: ["check", "msch", "y8", "wism", "fu4"],
+      dependsOn: ["check", "msch", "tree-shaking", "y8", "wism", "fu4"],
       cache: false,
     });
     expect(tasks).toHaveProperty("verify.dependsOn", expect.arrayContaining(["usage"]));
   });
 
   it("sends without a key flag when the endpoint takes no key", () => {
-    const tasks = tasksOf({
-      workspace: WORKSPACE,
-      commands: {},
-      usage: Option.some({ endpoint: "https://usage.example" }),
-      cargo: Option.none(),
-      units: UNITS,
-      compat: NO_COMPAT,
-    });
+    const tasks = tasksWithUsage(Option.some({ endpoint: "https://usage.example" }));
 
     expect(tasks).toHaveProperty("usage.command", "msch usage --endpoint https://usage.example");
   });

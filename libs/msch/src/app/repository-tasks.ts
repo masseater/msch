@@ -1,5 +1,5 @@
 import type { ToolSections, GitHooksSection } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
@@ -9,13 +9,10 @@ import { USAGE_SPOOL } from "#/shared/config/index.ts";
 import { TOOL_BINS } from "#/shared/lib/tool-bins.ts";
 import { ENTRIES_FILE, TASK_NAMES } from "#/shared/workspace/index.ts";
 
+import { CHECK, ENTRIES_TASK, UNTRACKED_ENV, unitTasksOf } from "./unit-tasks.ts";
+import type { CompatUnits, PackageUnit, TaskInputs, Tasks } from "./unit-tasks.ts";
+
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
-
-type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
-
-type Task = Extract<Tasks[string], { readonly command: unknown }>;
-
-type TaskInputs = NonNullable<Extract<NonNullable<Task["cache"]>, object>["input"]>;
 
 export interface UsageOptions {
   readonly endpoint: string;
@@ -28,16 +25,7 @@ export interface TaskOptions {
   readonly cargo: Option.Option<CargoInputs>;
   readonly units: readonly UnitPaths[];
   readonly compat: CompatUnits;
-}
-
-export interface CompatWorkspace {
-  readonly directory: string;
-  readonly unrelated: readonly string[];
-}
-
-export interface CompatUnits {
-  readonly workspaces: readonly CompatWorkspace[];
-  readonly inCi: boolean;
+  readonly treeShaking: readonly PackageUnit[];
 }
 
 export type CargoInputs = readonly CargoInput[];
@@ -53,43 +41,8 @@ const NOT_INPUTS = [
   "!node_modules/.cache/**",
 ];
 
-/** @hime5 msch.repository-tasks.untracked-env */
-const UNTRACKED_ENV = [
-  "CLOUDFLARE_ACCOUNT_ID",
-  "CLOUDFLARE_AI_GATEWAY_ID",
-  "CLOUDFLARE_API_TOKEN",
-  "CLAUDECODE",
-  "CLAUDE_CODE_REMOTE",
-  "GITHUB_ACTIONS",
-  "HTTPS_PROXY",
-  "https_proxy",
-  "NO_PROXY",
-  "no_proxy",
-  "SSL_CERT_FILE",
-  "NODE_EXTRA_CA_CERTS",
-];
-
 /** @hime5 msch.repository-tasks.msch-command */
 const MSCH = "FALLOW_TYPE_AWARE_BACKEND=tsrs msch";
-
-/** @hime5 msch.repository-tasks.check-command */
-const CHECK =
-  "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern";
-
-/** @hime5 msch.repository-tasks.entries-task */
-const ENTRIES_TASK = "entries";
-
-/** @hime5 msch.repository-tasks.check-unit-prefix */
-const CHECK_UNIT = "check:";
-
-/** @hime5 msch.repository-tasks.compat-command */
-const COMPAT = "msch publish compat";
-
-/** @hime5 msch.repository-tasks.compat-unit-prefix */
-const COMPAT_UNIT = "compat:";
-
-/** @hime5 msch.repository-tasks.compat-root-inputs */
-const COMPAT_ROOT_INPUTS = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
 
 /** @hime5 msch.repository-tasks.y8-command */
 const Y8 = `node ${TOOL_BINS.y8}`;
@@ -163,7 +116,7 @@ export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 const USAGE_TASK = "usage";
 
 /** @hime5 msch.repository-tasks.metered-tasks */
-const METERED_TASKS = ["check", "msch", "y8", "wism", "fu4"] as const;
+const METERED_TASKS = ["check", "msch", "tree-shaking", "y8", "wism", "fu4"] as const;
 
 export const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
@@ -187,71 +140,6 @@ const usageTasks = (usage: Option.Option<UsageOptions>): Tasks =>
     }),
   });
 
-/** @hime5 msch.repository-tasks.quote */
-const QUOTE = "'";
-
-const quoted = (path: string): string =>
-  `${QUOTE}${Str.replaceAll(QUOTE, `${QUOTE}\\${QUOTE}${QUOTE}`)(path)}${QUOTE}`;
-
-const checkUnitsOf = (
-  units: readonly UnitPaths[],
-  run: (command: string) => string,
-  inputs: Readonly<TaskInputs>,
-): Tasks =>
-  pipe(
-    units,
-    Arr.filter(({ paths }) => Arr.isReadonlyArrayNonEmpty(paths)),
-    Arr.map(({ name, paths }): readonly [string, Task] => {
-      const command = Arr.join([CHECK, ...pipe(paths, Arr.map(quoted))], " ");
-      return [
-        `${CHECK_UNIT}${name}`,
-        {
-          command: run(command),
-          dependsOn: [ENTRIES_TASK],
-          cache: { input: [...inputs], untrackedEnv: UNTRACKED_ENV },
-        },
-      ];
-    }),
-    Rec.fromEntries,
-  );
-
-const compatUnitOf = (workspace: string): string => `${COMPAT_UNIT}${workspace}`;
-
-const notUnder = (directory: string): string => `!${directory}/**`;
-
-const compatUnitsOf = (
-  workspaces: readonly CompatWorkspace[],
-  inputs: Readonly<TaskInputs>,
-): Tasks => {
-  const names = pipe(
-    workspaces,
-    Arr.map(({ directory }) => compatUnitOf(directory)),
-  );
-  return pipe(
-    Arr.zip(names, ["msch", ...names]),
-    Arr.zip(workspaces),
-    Arr.map(([[name, before], { directory, unrelated }]): readonly [string, Task] => [
-      name,
-      {
-        command: `${COMPAT} ${quoted(directory)}`,
-        dependsOn: [before],
-        cache: {
-          input: [...inputs, ...pipe(unrelated, Arr.map(notUnder)), ...COMPAT_ROOT_INPUTS],
-          untrackedEnv: UNTRACKED_ENV,
-        },
-      },
-    ]),
-    Rec.fromEntries,
-  );
-};
-
-const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
-  if (inCi) {
-    return { command: [], dependsOn: [] };
-  }
-  return { command: [], dependsOn: Rec.keys(units) };
-};
-
 export const tasksOf = ({
   workspace,
   commands,
@@ -259,14 +147,14 @@ export const tasksOf = ({
   cargo,
   units,
   compat,
+  treeShaking,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
   const run = commandOf(usage);
-  const checkUnits = checkUnitsOf(units, run, inputs);
-  const compatUnits = compatUnitsOf(compat.workspaces, inputs);
+  const unitTasks = unitTasksOf({ units, compat, treeShaking, run, inputs });
   const checks: Tasks = {
     ...commands,
-    check: { command: [], dependsOn: Rec.keys(checkUnits) },
+    check: unitTasks.check,
     msch: {
       command: run(MSCH_VERIFY_COMMANDS.msch),
       dependsOn: ["check", ...workspace.tasks.native],
@@ -277,7 +165,8 @@ export const tasksOf = ({
     wism: { command: run(WISM), dependsOn: [...workspace.tasks.native], cache: false },
     fu4: { command: run(FU4), dependsOn: [...workspace.tasks.native], cache: false },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
-    compat: compatOf(compat, compatUnits),
+    compat: unitTasks.compat,
+    "tree-shaking": unitTasks.treeShaking,
     ...cargoTasks(cargo),
     ...usageTasks(usage),
   };
@@ -286,8 +175,7 @@ export const tasksOf = ({
       command: "msch entries",
       cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
     },
-    ...checkUnits,
-    ...compatUnits,
+    ...unitTasks.units,
     ...checks,
     test: {
       command: TEST,
