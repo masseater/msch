@@ -1,6 +1,5 @@
 import { publishedCommand } from "#/features/check-published-versions/index.ts";
 import { exitsCommand } from "#/features/check-upstream-exits/index.ts";
-import { unbumpedCommand } from "#/features/check-version-downgrades/index.ts";
 import { agentsCommand } from "#/features/check-with-agents/index.ts";
 import { ciCommand } from "#/features/check-workflows/index.ts";
 import { judgeCommand } from "#/features/judge-documents/index.ts";
@@ -18,6 +17,5 @@ export const SUBCOMMANDS = [
   judgeCommand,
   publishCommand,
   publishedCommand,
-  unbumpedCommand,
   ...NETWORK_COMMANDS,
 ] as const;

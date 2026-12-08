@@ -2,22 +2,25 @@
 name: msch-publishing
 description: >
   Use in a repository that depends on @r_masseater/msch when releasing a workspace: publishing an
-  npm package, shipping an app's installers as a GitHub Release, bumping a version, or adding a
+  npm package, shipping an app's installers as a GitHub Release, raising a version, or adding a
   release build to a workspace. msch publish is the one release path for both.
 ---
 
 # msch-publishing
 
-A version bump on main is the only release request. A push to main runs `msch publish dispatch main`, which starts the `publish` workflow for every workspace whose version is not on npm, not released or not tagged yet. The publish steps themselves run only from `workflow_dispatch`, and msch reports release-please and any workflow that runs `msch publish plan`, `npm` or `release` from another trigger.
+A version raised on main is the only release request, and only the release pull request raises one. A push to main runs `msch publish dispatch main`, which starts the `publish` workflow for every workspace whose version is not on npm, not released or not tagged yet, and then `msch publish propose main`, which opens or updates the release pull request on the `msch/release` branch. The publish steps themselves run only from `workflow_dispatch`, and msch reports release-please, a workflow that runs `msch publish plan`, `npm` or `release` from another trigger, and one that runs `msch publish dispatch` without `msch publish propose`.
 
 ## Release a workspace
 
-1. Bump `version` in the workspace's `package.json` in a PR. When the workspace has a `Cargo.toml` or `src-tauri/Cargo.toml`, bump its version too; msch reports a mismatch.
-2. Merge the PR. The `release` workflow starts `publish` for the workspace.
+1. Merge the change without touching `version`; `hand-set-version` reports a version changed by hand. A new workspace, or one still at `0.0.0`, sets its first version in its own PR.
+2. `msch publish propose` raises the version of every workspace whose shipped files, or those of a private workspace it bundles, changed since the tag of its current version. The largest change among those commits decides the step: a breaking change (`!` or a `BREAKING CHANGE:` footer) is major, which stays minor before 1.0.0, `feat` is minor, and anything else is a patch. It raises the `Cargo.toml` and `src-tauri/Cargo.toml` of the workspace and their `Cargo.lock` entries with it. It writes the commit through the GitHub API with `GH_TOKEN`, which must be a token whose pull requests start the checks, such as the `GITHUB_APP_TOKEN` of the credentials action, and closes the release pull request when nothing waits.
+3. Merge the release pull request. The `release` workflow starts `publish` for each raised workspace.
+
+`msch publish propose` reads the commits since each tag. It finds each tag through the GitHub API and deepens a shallow checkout until it reaches them, so the job keeps the default checkout depth and gives it a token in `GH_TOKEN` that can read the repository and open pull requests.
 
 To publish one workspace by hand, dispatch the `publish` workflow on main with its directory, such as `libs/y8` or `apps/yakusu`.
 
-An AI agent merges a version bump without asking the owner first. The owner's repositories are set up so that a release an agent starts on its own does no harm.
+An AI agent merges the release pull request without asking the owner first. The owner's repositories are set up so that a release an agent starts on its own does no harm.
 
 A version that is already on npm or already has a GitHub Release with assets is skipped, so dispatching twice is safe. A version that is published but has no tag, including an older version, gets its tag on the next dispatch, on the commit its npm provenance names. The tag is created with the `GITHUB_APP_TOKEN` of the job when it has one, because the workflow token cannot tag a commit that changes `.github/workflows`. `msch publish dispatch` starts the publish of a workspace only after the runs of its `workspace:` dependencies that put a new version on npm have succeeded, starts independent workspaces at the same time, and skips the workspaces that depend on a failed one. A publish started by hand while a `workspace:` dependency is not on npm at its current version is refused.
 

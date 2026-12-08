@@ -3,7 +3,7 @@ import type { Fu4Config } from "@r_masseater/fu4";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { publishTrigger } from "./publish-trigger.ts";
-import { releasePlease } from "./release-please.ts";
+import { releasePlease, releaseProposal } from "./release-please.ts";
 import { workflowCommit } from "./workflow-commit.ts";
 import { workflowPackage } from "./workflow-package.ts";
 import { workflowPathFilter } from "./workflow-path-filter.ts";
@@ -17,6 +17,7 @@ const plugin = definePlugin({
   rules: {
     "publish-trigger": publishTrigger,
     "release-please": releasePlease,
+    "release-proposal": releaseProposal,
     "workflow-commit": workflowCommit,
     "workflow-package": workflowPackage,
     "workflow-path": workflowPath,

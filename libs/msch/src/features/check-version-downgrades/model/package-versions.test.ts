@@ -13,31 +13,22 @@ const manifest = (name: string, version: string, extra = ""): string =>
 
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-const flagsChangesThatKeepTheVersion = Effect.gen(function* flagsChanges() {
+const flagsVersionsSetByHand = Effect.gen(function* flagsVersionsSetByHand() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(
     {
       "libs/kept/package.json": manifest("kept", "1.0.0"),
       "libs/kept/src/a.ts": "export const a = 1;\n",
       "libs/bumped/package.json": manifest("bumped", "1.0.0"),
-      "libs/bumped/src/a.ts": "export const a = 1;\n",
-      "libs/tested/package.json": manifest("tested", "1.0.0"),
-      "libs/tested/src/a.test.ts": "export const a = 1;\n",
       "libs/hidden/package.json": manifest("hidden", "1.0.0", ',\n  "private": true'),
-      "libs/hidden/src/a.ts": "export const a = 1;\n",
-      "libs/unchanged/package.json": manifest("unchanged", "1.0.0"),
-      "libs/bundler/package.json": manifest(
-        "bundler",
-        "1.0.0",
-        ',\n  "devDependencies": { "hidden": "workspace:*" }',
-      ),
+      "libs/fresh/package.json": manifest("fresh", "0.0.0"),
     },
     {
       "libs/kept/src/a.ts": "export const a = 2;\n",
       "libs/bumped/package.json": manifest("bumped", "1.1.0"),
-      "libs/bumped/src/a.ts": "export const a = 2;\n",
-      "libs/tested/src/a.test.ts": "export const a = 2;\n",
-      "libs/hidden/src/a.ts": "export const a = 2;\n",
+      "libs/hidden/package.json": manifest("hidden", "1.1.0", ',\n  "private": true'),
+      "libs/fresh/package.json": manifest("fresh", "0.1.0"),
+      "libs/new/package.json": manifest("new", "0.1.0"),
     },
   );
   const problems = yield* checkPackageVersions(root).pipe(
@@ -49,18 +40,15 @@ const flagsChangesThatKeepTheVersion = Effect.gen(function* flagsChanges() {
       sortProblems(problems),
       Arr.map(
         (problem) =>
-          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule} ${problem.message}`,
+          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
       ),
     ),
-  ).toStrictEqual([
-    "libs/bundler/package.json:3 unbumped-package hidden, which bundler bundles, changed, but the version of bundler, 1.0.0, is not above 1.0.0, the version of the base or of main. Another change may already publish 1.0.0. Bump the version above 1.0.0.",
-    "libs/kept/package.json:3 unbumped-package kept changed, but the version of kept, 1.0.0, is not above 1.0.0, the version of the base or of main. Another change may already publish 1.0.0. Bump the version above 1.0.0.",
-  ]);
+  ).toStrictEqual(["libs/bumped/package.json:3 hand-set-version"]);
 });
 
 layer(fixtureLayer)("package versions", (it) => {
   it.effect(
-    "flags a changed package, or one whose bundled private package changed, that keeps the version main holds",
-    () => flagsChangesThatKeepTheVersion,
+    "flags a published version changed by hand, but not a first version or a private package",
+    () => flagsVersionsSetByHand,
   );
 });

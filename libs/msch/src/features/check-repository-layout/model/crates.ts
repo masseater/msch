@@ -87,7 +87,7 @@ const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemI
     line: FIRST,
     column: FIRST,
     rule: VERSION_RULE,
-    message: `crate ${crate.name} is version ${crate.version} but ${workspace.value}/${PACKAGE_JSON_FILE} is ${version.value}. msch publish releases the version in package.json, so bump both in the same PR.`,
+    message: `crate ${crate.name} is version ${crate.version} but ${workspace.value}/${PACKAGE_JSON_FILE} is ${version.value}. msch publish releases the version in package.json, and \`msch publish propose\` raises both together.`,
   });
 });
 

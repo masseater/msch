@@ -56,6 +56,23 @@ const reportsReleasePlease = Effect.gen(function* reportsReleasePlease() {
   expect(found).toStrictEqual([".github/workflows/release.yml:6 release-please"]);
 });
 
+const releaseSteps = (proposal: string): Readonly<Record<string, string>> => ({
+  ".github/workflows/release.yml": `on: push\njobs:\n  release:\n    runs-on: ubuntu-latest\n    steps:\n      - run: vp exec msch publish dispatch main\n${proposal}`,
+});
+
+const reportsDispatchWithoutProposal = Effect.gen(function* reportsDispatchWithoutProposal() {
+  const alone = yield* findingsFor(releaseSteps(""), ["release-proposal"]);
+  const proposed = yield* findingsFor(
+    releaseSteps("      - run: vp exec msch publish propose main\n"),
+    ["release-proposal"],
+  );
+
+  expect([alone, proposed]).toStrictEqual([
+    [".github/workflows/release.yml:6 release-proposal"],
+    [],
+  ]);
+});
+
 const reportsQueuedConcurrency = Effect.gen(function* reportsQueuedConcurrency() {
   const found = yield* findingsFor(
     {
@@ -77,6 +94,11 @@ layer(fixtureLayer)("publish and queue policy", (it) => {
   );
 
   it.effect("reports release-please", () => reportsReleasePlease);
+
+  it.effect(
+    "reports a dispatch of the release without the proposal that raises the versions",
+    () => reportsDispatchWithoutProposal,
+  );
 
   it.effect("reports queue on a concurrency group", () => reportsQueuedConcurrency);
 });

@@ -6,6 +6,7 @@ import { writeCompatPlan } from "./model/compat-plan.ts";
 import { checkCompat } from "./model/compat.ts";
 import { publishToNpm } from "./model/npm.ts";
 import { dispatchPending, planOf, writePlan } from "./model/plan.ts";
+import { proposeRelease } from "./model/propose.ts";
 import { publishRelease } from "./model/release.ts";
 
 const directory = Argument.String("directory").pipe(
@@ -60,8 +61,27 @@ const dispatch = Command.make(
   Command.withDescription("Starts the publish workflow for every version that is not out yet"),
 );
 
+const propose = Command.make(
+  "propose",
+  { ref: Argument.String("ref").pipe(Argument.withDescription("The branch to raise versions on")) },
+  (input) => proposeRelease(input.ref),
+).pipe(
+  Command.withDescription(
+    "Opens the pull request that raises the version of every workspace changed since its release",
+  ),
+);
+
 /** @internal */
 export const publishCommand = Command.make("publish").pipe(
   Command.withDescription("Plans and publishes a workspace to npm and GitHub Releases"),
-  Command.withSubcommands([plan, npm, release, compat, compatPlan, compatChanged, dispatch]),
+  Command.withSubcommands([
+    plan,
+    npm,
+    release,
+    compat,
+    compatPlan,
+    compatChanged,
+    dispatch,
+    propose,
+  ]),
 );
