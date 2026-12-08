@@ -224,6 +224,6 @@ export type ToolsSection = NonNullable<ToolSections["tools"]>;
 
 export const toolsOf = (tools: ToolsSection = {}): ToolsSection => ({
   "open-telemetry/opentelemetry-collector-releases": { version: "0.166.0", bin: ["otelcol"] },
-  "open-telemetry/weaver": { version: "0.28.0" },
+  "open-telemetry/weaver": { version: "0.29.0" },
   ...tools,
 });
