@@ -23,7 +23,7 @@ const hooksOf = Effect.fn("hooksOf")(function* hooksOf(source: string) {
   return hooks;
 });
 
-/** @hime5 msch.test.pack-hook.keeps-plugin-versions-exact The lockable plugin hook keeps exact dependency versions and drops dev dependencies. */
+/** @hime5 msch.test.pack-hook.keeps-plugin-versions-exact */
 const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact() {
   const hooks = yield* hooksOf(LOCKABLE_PLUGIN);
 
@@ -36,7 +36,7 @@ const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact()
   ).toStrictEqual({ name: "x", dependencies: { exact: "1.2.3" } });
 });
 
-/** @hime5 msch.test.pack-hook.widens-exact-versions The widening hook turns exact dependency and peer versions into caret ranges and leaves the rest. */
+/** @hime5 msch.test.pack-hook.widens-exact-versions */
 const widensExactVersions = Effect.gen(function* widensExactVersions() {
   const hooks = yield* hooksOf(WIDEN_RANGES);
 

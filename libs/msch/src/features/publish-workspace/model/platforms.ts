@@ -1,7 +1,7 @@
 import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Boolean as Bool, Option, Record as Rec, String as Str, pipe } from "effect";
 
-/** @hime5 msch.platforms.runners GitHub-hosted runner image used for each operating system a release builds or checks on. */
+/** @hime5 msch.platforms.runners */
 const RUNNERS = {
   linux: "ubuntu-latest",
   windows: "windows-latest",
@@ -10,26 +10,26 @@ const RUNNERS = {
 
 type Os = keyof typeof RUNNERS;
 
-/** @hime5 msch.platforms.node-platforms Maps Node.js process.platform names to the operating system families of the runners. */
+/** @hime5 msch.platforms.node-platforms */
 const NODE_PLATFORMS: Readonly<Record<string, Os>> = {
   linux: "linux",
   win32: "windows",
   darwin: "macos",
 };
 
-/** @hime5 msch.platforms.build-prefix Task name prefix whose suffix names an operating system a release builds on. */
+/** @hime5 msch.platforms.build-prefix */
 const BUILD = "release:";
 
-/** @hime5 msch.platforms.check-prefix Task name prefix whose suffix names an operating system a release is checked on. */
+/** @hime5 msch.platforms.check-prefix */
 const CHECK = "release:check:";
 
-/** @hime5 msch.platforms.libc Maps the ABI part of a Rust target triple to the libc name npm matches against. */
+/** @hime5 msch.platforms.libc */
 const LIBC: Readonly<Record<string, string>> = { gnu: "glibc", musl: "musl" };
 
-/** @hime5 msch.platforms.cpu-index Position of the CPU architecture in a dash-separated native target. */
+/** @hime5 msch.platforms.cpu-index */
 const CPU_INDEX = 1;
 
-/** @hime5 msch.platforms.abi-index Position of the C library ABI in a dash-separated native target. */
+/** @hime5 msch.platforms.abi-index */
 const ABI_INDEX = 2;
 
 /** @internal */
@@ -44,7 +44,7 @@ export interface NativeTarget {
   readonly runner: string;
 }
 
-/** @hime5 msch.platforms.systems Operating systems that have a runner, in a fixed order. */
+/** @hime5 msch.platforms.systems */
 const systems = Rec.keys(RUNNERS);
 
 const runnersFor = (tasks: readonly string[], prefix: string): readonly Runner[] =>
@@ -83,7 +83,7 @@ export interface NativePackage {
   readonly executable?: boolean | undefined;
 }
 
-/** @hime5 msch.platforms.windows-target Start of the targets built for Windows, whose executables need an .exe ending. */
+/** @hime5 msch.platforms.windows-target */
 const WINDOWS_TARGET = "win32-";
 
 const libcOf = (parts: readonly string[]): Readonly<Record<string, readonly string[]>> =>

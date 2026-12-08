@@ -6,16 +6,16 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { publishedProjects } from "#/shared/workspace/index.ts";
 import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.published-tests.rule Name under which npm packages without any tests are reported. */
+/** @hime5 msch.published-tests.rule */
 const RULE: RuleName = "published-tests";
 
-/** @hime5 msch.published-tests.file-start Line and column findings point at in the package manifest. */
+/** @hime5 msch.published-tests.file-start */
 const FILE_START = 1;
 
-/** @hime5 msch.published-tests.test-file Suffix of a Vitest test file, whose presence shows a package is tested. */
+/** @hime5 msch.published-tests.test-file */
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.published-tests.message Advice given for a package published to npm that has no tests. */
+/** @hime5 msch.published-tests.message */
 const MESSAGE =
   "belongs to a package published to npm that has no tests. Write tests for what the package offers before publishing it.";
 

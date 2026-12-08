@@ -24,25 +24,25 @@ import { workspaceManifest } from "#/shared/workspace/index.ts";
 import { overdue } from "./overdue.ts";
 import type { Due } from "./overdue.ts";
 
-/** @hime5 msch.published-dependencies.workspace-protocol Prefix of a dependency on a workspace of the same repository. */
+/** @hime5 msch.published-dependencies.workspace-protocol */
 const WORKSPACE_PROTOCOL = "workspace:";
 
-/** @hime5 msch.published-dependencies.catalog-protocol Prefix of a dependency whose range the pnpm catalog holds. */
+/** @hime5 msch.published-dependencies.catalog-protocol */
 const CATALOG_PROTOCOL = "catalog:";
 
-/** @hime5 msch.published-dependencies.unversioned Version of a package that is never published. */
+/** @hime5 msch.published-dependencies.unversioned */
 const UNVERSIONED = "0.0.0";
 
-/** @hime5 msch.published-dependencies.first-line Line a finding points at when the dependency is not found in the manifest text. */
+/** @hime5 msch.published-dependencies.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 msch.published-dependencies.read-concurrency How many manifests and git histories are read at once. */
+/** @hime5 msch.published-dependencies.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published-dependencies.lookup-concurrency How many registry lookups run at once. */
+/** @hime5 msch.published-dependencies.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @hime5 msch.published-dependencies.sections Manifest sections whose packages an installer fetches from npm. */
+/** @hime5 msch.published-dependencies.sections */
 const SECTIONS = ["dependencies", "optionalDependencies"] as const;
 
 /** @internal */
@@ -87,10 +87,10 @@ const packageAt = (file: string, text: string): Option.Option<Package> =>
     ),
   );
 
-/** @hime5 msch.published-dependencies.status-ok Registry status of a package that exists. */
+/** @hime5 msch.published-dependencies.status-ok */
 const OK = 200;
 
-/** @hime5 msch.published-dependencies.status-not-found Registry status of a package that was never published. */
+/** @hime5 msch.published-dependencies.status-not-found */
 const NOT_FOUND = 404;
 
 type Versions = Effect.Effect<Option.Option<readonly string[]>, unknown>;

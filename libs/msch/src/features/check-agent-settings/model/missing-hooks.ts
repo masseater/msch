@@ -5,27 +5,27 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.missing-hooks.rule Rule reported when a hook command points at a file that does not exist. */
+/** @hime5 msch.missing-hooks.rule */
 const RULE: RuleName = "missing-hook";
 
-/** @hime5 msch.missing-hooks.settings-file Matches the project Claude Code settings, whose hook paths are relative to the project directory. */
+/** @hime5 msch.missing-hooks.settings-file */
 const SETTINGS_FILE = /^\.claude\/settings\.json$/u;
 
-/** @hime5 msch.missing-hooks.plugin-hooks-file Matches a plugin's hook settings, whose paths are relative to the plugin root. */
+/** @hime5 msch.missing-hooks.plugin-hooks-file */
 const PLUGIN_HOOKS_FILE = /(?:^|\/)hooks\/hooks\.json$/u;
 
-/** @hime5 msch.missing-hooks.project-path Finds paths under the project directory variable in hook commands, marking those passed as optional env files. */
+/** @hime5 msch.missing-hooks.project-path */
 const PROJECT_PATH =
   /(?<optional>--env-file-if-exists=)?\$\{?CLAUDE_PROJECT_DIR\}?(?:\\")?\/(?<path>[\w.@/-]+)/gu;
 
-/** @hime5 msch.missing-hooks.plugin-path Finds paths under the plugin root variable in hook commands, marking those passed as optional env files. */
+/** @hime5 msch.missing-hooks.plugin-path */
 const PLUGIN_PATH =
   /(?<optional>--env-file-if-exists=)?\$\{?CLAUDE_PLUGIN_ROOT\}?(?:\\")?\/(?<path>[\w.@/-]+)/gu;
 
-/** @hime5 msch.missing-hooks.plugin-root Relative step from a plugin's hooks directory up to the plugin root. */
+/** @hime5 msch.missing-hooks.plugin-root */
 const PLUGIN_ROOT = "..";
 
-/** @hime5 msch.missing-hooks.read-concurrency How many hook settings files are read at once. */
+/** @hime5 msch.missing-hooks.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 interface HookFile {
@@ -40,7 +40,7 @@ interface Reference {
   readonly index: number;
 }
 
-/** @hime5 msch.missing-hooks.start Offset used when a match carries no position. */
+/** @hime5 msch.missing-hooks.start */
 const START = 0;
 
 const referenceOf = (found: RegExpMatchArray): readonly Reference[] =>

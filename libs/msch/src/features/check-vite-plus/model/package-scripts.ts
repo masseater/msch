@@ -3,10 +3,10 @@ import { Array as Arr, pipe } from "effect";
 
 import type { CommandSource } from "./command-sources.ts";
 
-/** @hime5 msch.package-scripts.rule Rule reported for a package.json script that the package manager does not run by itself. */
+/** @hime5 msch.package-scripts.rule */
 const RULE: RuleName = "package-script";
 
-/** @hime5 msch.package-scripts.lifecycle Script names the package manager runs on its own during install, pack, publish and version, the only ones allowed in package.json. */
+/** @hime5 msch.package-scripts.lifecycle */
 const LIFECYCLE: readonly string[] = [
   "preinstall",
   "install",

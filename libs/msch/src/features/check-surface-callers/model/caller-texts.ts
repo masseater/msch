@@ -1,22 +1,22 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-/** @hime5 msch.caller-texts.read-concurrency How many files are read at once when gathering texts that may call an export. */
+/** @hime5 msch.caller-texts.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.caller-texts.separator Path separator joining a label to the files found under a directory. */
+/** @hime5 msch.caller-texts.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.caller-texts.untracked Matches installed dependencies and git internals, which are skipped when walking a directory. */
+/** @hime5 msch.caller-texts.untracked */
 const UNTRACKED = /(?:^|\/)(?:node_modules|\.git)\//u;
 
-/** @hime5 msch.caller-texts.not-a-caller Matches readmes, changelogs and the lockfile, whose mentions of a specifier are not uses. */
+/** @hime5 msch.caller-texts.not-a-caller */
 const NOT_A_CALLER = /(?:^|\/)(?:README\.md|CHANGELOG\.md|pnpm-lock\.yaml)$/u;
 
-/** @hime5 msch.caller-texts.test Matches test and test support files. */
+/** @hime5 msch.caller-texts.test */
 const TEST = /\.test(?:\.support)?\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.caller-texts.text-file Matches source, config, document and git hook files that can refer to a package export. */
+/** @hime5 msch.caller-texts.text-file */
 const TEXT_FILE =
   /(?:\.(?:[cm]?[jt]sx?|jsonc?|ya?ml|toml|sh|mdx?|css|html|rs)|(?:^|\/)\.vite-hooks\/[^/.]+)$/u;
 /** @internal */

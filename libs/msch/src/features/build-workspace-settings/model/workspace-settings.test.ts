@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { MANIFEST, SHADCN, VITE_CACHES, settingsOf } from "./workspace-settings.test.support.ts";
 
-/** @hime5 msch.workspace-settings.test.web-config Web app config with lint overrides and options that depend on the mode. */
+/** @hime5 msch.workspace-settings.test.web-config */
 const WEB_CONFIG = `import { defineConfig } from "vite-plus";
 
 export default defineConfig(({ mode }) => ({
@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => ({
 }));
 `;
 
-/** @hime5 msch.workspace-settings.test.literal-settings Settings expected from the literal parts of the fixture configs. */
+/** @hime5 msch.workspace-settings.test.literal-settings */
 const LITERAL_SETTINGS = {
   members: ["apps/web", "libs/own"],
   plugins: [],
@@ -70,7 +70,7 @@ const LITERAL_SETTINGS = {
   kinds: { "apps/web": "vertical-slice-architecture", "libs/own": "module-tree" },
 };
 
-/** @hime5 msch.workspace-settings.test.reads-literal Case where the literal settings of the workspaces are read and nested fixtures are left out. */
+/** @hime5 msch.workspace-settings.test.reads-literal */
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
   const settings = yield* settingsOf({
     "apps/web/vite.config.ts": WEB_CONFIG,
@@ -84,7 +84,7 @@ const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
   expect(settings).toStrictEqual(LITERAL_SETTINGS);
 });
 
-/** @hime5 msch.workspace-settings.test.reads-tasks Case where the run tasks of each workspace are read. */
+/** @hime5 msch.workspace-settings.test.reads-tasks */
 const readsTasks = Effect.gen(function* readsTasks() {
   const settings = yield* settingsOf({
     "libs/own/package.json": `{ "name": "own" }`,
@@ -102,7 +102,7 @@ const readsTasks = Effect.gen(function* readsTasks() {
   });
 });
 
-/** @hime5 msch.workspace-settings.test.reads-fallow Case where fallow settings are read with paths made relative to the repository. */
+/** @hime5 msch.workspace-settings.test.reads-fallow */
 const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
   const settings = yield* settingsOf({
     "libs/own/package.json": `{ "name": "own" }`,
@@ -119,13 +119,13 @@ const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
   ]);
 });
 
-/** @hime5 msch.workspace-settings.test.addon-manifest Manifest of a native addon workspace with its binary and targets. */
+/** @hime5 msch.workspace-settings.test.addon-manifest */
 const ADDON_MANIFEST = `{ "name": "addon", "native": { "binary": "addon", "targets": ["linux-x64-gnu"] } }`;
 
-/** @hime5 msch.workspace-settings.test.addon-config Config that spreads the addon tasks into a workspace. */
+/** @hime5 msch.workspace-settings.test.addon-config */
 const ADDON_CONFIG = `import { addonTasks } from "./tasks.ts";\nexport default { run: { tasks: { ...addonTasks() } } };\n`;
 
-/** @hime5 msch.workspace-settings.test.reads-native Case where only workspaces with a native section count as addons. */
+/** @hime5 msch.workspace-settings.test.reads-native */
 const readsNativeOfAddons = Effect.gen(function* readsNativeOfAddons() {
   const settings = yield* settingsOf({
     "libs/addon/package.json": ADDON_MANIFEST,
@@ -139,7 +139,7 @@ const readsNativeOfAddons = Effect.gen(function* readsNativeOfAddons() {
   expect(settings.tasks.native).toStrictEqual(["addon#native", "presets#native"]);
 });
 
-/** @hime5 msch.workspace-settings.test.shares-workers Case where workspaces are sorted into those that share test workers and those that isolate them. */
+/** @hime5 msch.workspace-settings.test.shares-workers */
 const sharesTestWorkers = Effect.gen(function* sharesTestWorkers() {
   const settings = yield* settingsOf({
     "apps/shared/package.json": `{ "name": "shared" }`,
@@ -162,7 +162,7 @@ const sharesTestWorkers = Effect.gen(function* sharesTestWorkers() {
   ]);
 });
 
-/** @hime5 msch.workspace-settings.test.lists-public-entries Case where the public entries come from source exports and from the pack entries of built packages. */
+/** @hime5 msch.workspace-settings.test.lists-public-entries */
 const listsPublicEntries = Effect.gen(function* listsPublicEntries() {
   const settings = yield* settingsOf({
     "libs/rule/package.json": `{ "name": "rule", "exports": { ".": "./src/index.ts", "./package.json": "./package.json" } }`,
@@ -178,7 +178,7 @@ const listsPublicEntries = Effect.gen(function* listsPublicEntries() {
   ]);
 });
 
-/** @hime5 msch.workspace-settings.test.lists-members Case where members and the directories to ignore, such as git-ignored and Rust ones, are listed. */
+/** @hime5 msch.workspace-settings.test.lists-members */
 const listsMembersAndIgnoredDirectories = Effect.gen(function* listsMembersAndIgnoredDirectories() {
   const settings = yield* settingsOf({
     ".gitignore": "dist/\n",
@@ -198,7 +198,7 @@ const listsMembersAndIgnoredDirectories = Effect.gen(function* listsMembersAndIg
   ]);
 });
 
-/** @hime5 msch.workspace-settings.test.leaves-out-plugins Case where a Claude Code plugin is not counted as a workspace member. */
+/** @hime5 msch.workspace-settings.test.leaves-out-plugins */
 const leavesOutClaudeCodePlugins = Effect.gen(function* leavesOutClaudeCodePlugins() {
   const settings = yield* settingsOf({
     "apps/web/package.json": `{ "name": "web" }`,
@@ -210,7 +210,7 @@ const leavesOutClaudeCodePlugins = Effect.gen(function* leavesOutClaudeCodePlugi
   expect(settings.members).toStrictEqual(["apps/web"]);
 });
 
-/** @hime5 msch.workspace-settings.test.derives-kinds Case where each workspace's architecture kind is declared or derived. */
+/** @hime5 msch.workspace-settings.test.derives-kinds */
 const derivesKinds = Effect.gen(function* derivesKinds() {
   const settings = yield* settingsOf({
     "apps/web/package.json": MANIFEST,

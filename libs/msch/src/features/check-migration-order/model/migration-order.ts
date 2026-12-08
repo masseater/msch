@@ -4,22 +4,22 @@ import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe
 
 import { baseName } from "#/shared/lib/base-revision.ts";
 
-/** @hime5 msch.migration-order.rule Rule name under which a new migration that sorts before an applied one is reported. */
+/** @hime5 msch.migration-order.rule */
 const RULE: RuleName = "migration-order";
 
-/** @hime5 msch.migration-order.snapshot File each Drizzle migration folder holds with the schema after it. */
+/** @hime5 msch.migration-order.snapshot */
 const SNAPSHOT = "snapshot.json";
 
-/** @hime5 msch.migration-order.migration SQL file each Drizzle migration folder holds. */
+/** @hime5 msch.migration-order.migration */
 const MIGRATION = "migration.sql";
 
-/** @hime5 msch.migration-order.snapshots Glob that finds the snapshot of every migration folder. */
+/** @hime5 msch.migration-order.snapshots */
 const SNAPSHOTS: readonly string[] = [`*/${SNAPSHOT}`];
 
-/** @hime5 msch.migration-order.first Line and column at which an out-of-order migration is reported. */
+/** @hime5 msch.migration-order.first */
 const FIRST = 1;
 
-/** @hime5 msch.migration-order.read-concurrency How many migrations are read from the tree and the base at once. */
+/** @hime5 msch.migration-order.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 interface Migration {

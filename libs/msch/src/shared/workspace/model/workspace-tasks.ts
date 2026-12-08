@@ -6,25 +6,25 @@ import { nestedValues, propertyValue, stringsIn } from "./config-literal.ts";
 import type { FoundString } from "./config-literal.ts";
 import { settingsInvalid } from "./workspace-config-source.ts";
 
-/** @hime5 msch.workspace-tasks.task-names Names of the tasks msch expects a workspace to run. */
+/** @hime5 msch.workspace-tasks.task-names */
 export const TASK_NAMES = { verify: "verify", test: "test", cargoTest: "cargo-test" } as const;
 
-/** @hime5 msch.workspace-tasks.test-task-names Tasks that run tests, which stay out of verify. */
+/** @hime5 msch.workspace-tasks.test-task-names */
 export const TEST_TASK_NAMES: readonly string[] = [TASK_NAMES.test, TASK_NAMES.cargoTest];
 
-/** @hime5 msch.workspace-tasks.verify-task Path of a workspace's verify task in its run settings. */
+/** @hime5 msch.workspace-tasks.verify-task */
 export const VERIFY_TASK = ["tasks", TASK_NAMES.verify] as const;
 
-/** @hime5 msch.workspace-tasks.test-task Path of a workspace's test task in its run settings. */
+/** @hime5 msch.workspace-tasks.test-task */
 export const TEST_TASK = ["tasks", TASK_NAMES.test] as const;
 
-/** @hime5 msch.workspace-tasks.cargo-test-task Path of a workspace's Rust test task in its run settings. */
+/** @hime5 msch.workspace-tasks.cargo-test-task */
 const CARGO_TEST_TASK = ["tasks", TASK_NAMES.cargoTest] as const;
 
-/** @hime5 msch.workspace-tasks.native-task Path of a workspace's native addon build task in its run settings. */
+/** @hime5 msch.workspace-tasks.native-task */
 const NATIVE_TASK = ["tasks", "native"] as const;
 
-/** @hime5 msch.workspace-tasks.run-tasks Path of the tasks in a Vite+ config. */
+/** @hime5 msch.workspace-tasks.run-tasks */
 export const RUN_TASKS = ["run", "tasks"] as const;
 
 export interface WorkspaceTasks {
@@ -33,7 +33,7 @@ export interface WorkspaceTasks {
   readonly native: readonly string[];
 }
 
-/** @hime5 msch.workspace-tasks.no-tasks Tasks of a workspace that runs none. */
+/** @hime5 msch.workspace-tasks.no-tasks */
 export const NO_TASKS: WorkspaceTasks = { verify: [], test: [], native: [] };
 
 const Tasks = Schema.Struct({ verify: Schema.Unknown });
@@ -45,7 +45,7 @@ export const definesTask =
   (program: unknown): boolean =>
     Arr.isReadonlyArrayNonEmpty(nestedValues(path)(program));
 
-/** @hime5 msch.workspace-tasks.depends-on Task setting that lists the tasks run before it. */
+/** @hime5 msch.workspace-tasks.depends-on */
 const DEPENDS_ON = "dependsOn";
 
 const testsInVerify = (program: unknown): readonly FoundString[] =>

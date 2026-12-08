@@ -5,10 +5,10 @@ import { CLOSURE_FILE, FINGERPRINT_FILE, LOCK_FILE } from "#/shared/lib/locked-c
 
 import { lockedClosures } from "./locked-closures.ts";
 
-/** @hime5 msch.locked-closure-files.line Separates entries in the closure and fingerprint files. */
+/** @hime5 msch.locked-closure-files.line */
 const LINE = "\n";
 
-/** @hime5 msch.locked-closure-files.file-concurrency How many closure files are written at once. */
+/** @hime5 msch.locked-closure-files.file-concurrency */
 const FILE_CONCURRENCY = 16;
 
 const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: string, text: string) {

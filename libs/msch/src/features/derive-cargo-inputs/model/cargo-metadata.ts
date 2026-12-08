@@ -3,16 +3,16 @@ import { Array as Arr, Record as Rec, Schema, String as Str, pipe } from "effect
 
 import { reachable } from "#/shared/lib/reachable.ts";
 
-/** @hime5 msch.cargo-metadata.lock-file Cargo lock file whose changes affect a crate's build. */
+/** @hime5 msch.cargo-metadata.lock-file */
 export const LOCK_FILE = "Cargo.lock";
 
-/** @hime5 msch.cargo-metadata.manifest-file Cargo manifest name. */
+/** @hime5 msch.cargo-metadata.manifest-file */
 export const MANIFEST_FILE = "Cargo.toml";
 
-/** @hime5 msch.cargo-metadata.workspace-cache Where the described Cargo workspace is cached between runs. */
+/** @hime5 msch.cargo-metadata.workspace-cache */
 export const WORKSPACE_CACHE = "node_modules/.cache/msch/cargo-workspace.json";
 
-/** @hime5 msch.cargo-metadata.last-segment Matches the final path segment so it can be cut off to get a directory. */
+/** @hime5 msch.cargo-metadata.last-segment */
 const LAST_SEGMENT = /\/[^/]*$/u;
 
 const IgnoredDirectory = Schema.Struct({

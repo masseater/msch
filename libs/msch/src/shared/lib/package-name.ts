@@ -1,15 +1,15 @@
 import { Array as Arr, String as Str, pipe } from "effect";
 
-/** @hime5 msch.package-name.scope Starts the name of a scoped package. */
+/** @hime5 msch.package-name.scope */
 const SCOPE = "@";
 
-/** @hime5 msch.package-name.separator Separates the scope, name and subpath of an import. */
+/** @hime5 msch.package-name.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.package-name.scoped-segments A scoped package name spans the scope and the name. */
+/** @hime5 msch.package-name.scoped-segments */
 const SCOPED_SEGMENTS = 2;
 
-/** @hime5 msch.package-name.plain-segments An unscoped package name is one segment. */
+/** @hime5 msch.package-name.plain-segments */
 const PLAIN_SEGMENTS = 1;
 
 const segmentCount = (specifier: string): number => {

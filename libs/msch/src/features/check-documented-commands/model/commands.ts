@@ -7,64 +7,64 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { GivenTaskGraph, listedTasks } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
 
-/** @hime5 msch.commands.rule Rule reported when a documented vp run command names a task that does not exist where it runs. */
+/** @hime5 msch.commands.rule */
 const RULE: RuleName = "documented-commands";
 
-/** @hime5 msch.commands.documents Patterns of the agent instruction files whose commands are checked. */
+/** @hime5 msch.commands.documents */
 const DOCUMENTS = ["*AGENTS.md", "*CLAUDE.md"];
 
-/** @hime5 msch.commands.document-names Exact file names of agent instruction files, to drop other files the patterns match. */
+/** @hime5 msch.commands.document-names */
 const DOCUMENT_NAMES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
 
-/** @hime5 msch.commands.command Finds vp run commands written as inline code and captures their arguments. */
+/** @hime5 msch.commands.command */
 const COMMAND = /`vp run (?<args>[^`]+)`/gu;
 
-/** @hime5 msch.commands.command-start Opening of an inline vp run command, used to skip documents that have none. */
+/** @hime5 msch.commands.command-start */
 const COMMAND_START = "`vp run ";
 
-/** @hime5 msch.commands.args Capture group holding the arguments of a documented command. */
+/** @hime5 msch.commands.args */
 const ARGS = "args";
 
-/** @hime5 msch.commands.placeholder Characters that mark a command as a template rather than a real invocation. */
+/** @hime5 msch.commands.placeholder */
 const PLACEHOLDER = /[<>*{}$]/u;
 
-/** @hime5 msch.commands.whitespace Splits command arguments into tokens. */
+/** @hime5 msch.commands.whitespace */
 const WHITESPACE = /\s+/u;
 
-/** @hime5 msch.commands.root Directory of the workspace root in the task graph. */
+/** @hime5 msch.commands.root */
 const ROOT = ".";
 
-/** @hime5 msch.commands.separator Path separator used to walk up from a document to its package. */
+/** @hime5 msch.commands.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.commands.end-of-options Token after which arguments go to the task instead of vp. */
+/** @hime5 msch.commands.end-of-options */
 const END_OF_OPTIONS = "--";
 
-/** @hime5 msch.commands.flag Prefix of an option token. */
+/** @hime5 msch.commands.flag */
 const FLAG = "-";
 
-/** @hime5 msch.commands.task-separator Separates a package from its task in a qualified task name. */
+/** @hime5 msch.commands.task-separator */
 const TASK_SEPARATOR = "#";
 
-/** @hime5 msch.commands.local-prefix Prefix of a filter written as a relative directory. */
+/** @hime5 msch.commands.local-prefix */
 const LOCAL_PREFIX = "./";
 
-/** @hime5 msch.commands.filter-flags Options whose next token selects the package a task runs in. */
+/** @hime5 msch.commands.filter-flags */
 const FILTER_FLAGS: ReadonlySet<string> = new Set(["--filter", "-F"]);
 
-/** @hime5 msch.commands.filter-assignment Option form that selects the package in the same token. */
+/** @hime5 msch.commands.filter-assignment */
 const FILTER_ASSIGNMENT = "--filter=";
 
-/** @hime5 msch.commands.recursive-flags Options that run a task in every package that has it. */
+/** @hime5 msch.commands.recursive-flags */
 const RECURSIVE_FLAGS: ReadonlySet<string> = new Set(["-r", "--recursive"]);
 
-/** @hime5 msch.commands.root-flags Options that run a task at the workspace root. */
+/** @hime5 msch.commands.root-flags */
 const ROOT_FLAGS: ReadonlySet<string> = new Set(["-w", "--workspace-root"]);
 
-/** @hime5 msch.commands.one Step to the token after a filter option, and the first line and column of a fallback finding. */
+/** @hime5 msch.commands.one */
 const ONE = 1;
 
-/** @hime5 msch.commands.start Index of the whole match, and the offset used when a match carries no position. */
+/** @hime5 msch.commands.start */
 const START = 0;
 
 type Scope =

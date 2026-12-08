@@ -4,19 +4,19 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/** @hime5 msch.test.explicit-import-path.fixtures Directory of on-disk files the rule resolves import specifiers against. */
+/** @hime5 msch.test.explicit-import-path.fixtures */
 const FIXTURES = new URL("./fixtures/explicit-import-path/", import.meta.url).pathname;
 
-/** @hime5 msch.test.explicit-import-path.top-level-file Fixture file name at the top of the fixture directory, used as the linted file of most cases. */
+/** @hime5 msch.test.explicit-import-path.top-level-file */
 const TYPESCRIPT = `${FIXTURES}test.ts`;
 
-/** @hime5 msch.test.explicit-import-path.nested-file Fixture file deep inside a feature slice, used for parent-directory imports. */
+/** @hime5 msch.test.explicit-import-path.nested-file */
 const NESTED = `${FIXTURES}src/features/build-site/model.ts`;
 
-/** @hime5 msch.test.explicit-import-path.message-id Message the rule reports when an import omits its extension or index file. */
+/** @hime5 msch.test.explicit-import-path.message-id */
 const MESSAGE_ID = "spellOut";
 
-/** @hime5 msch.test.explicit-import-path.rule Lint rule under test, taken from the msch lint plugin. */
+/** @hime5 msch.test.explicit-import-path.rule */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "explicit-import-path"),
   Option.getOrThrowWith(() => new Error("rule explicit-import-path is missing")),
@@ -56,7 +56,7 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/** @hime5 msch.test.explicit-import-path.tester Rule tester parsing TypeScript modules, shared by every case group of the file. */
+/** @hime5 msch.test.explicit-import-path.tester */
 const tester = new RuleTester({
   languageOptions: { sourceType: "module", parserOptions: { lang: "ts" } },
 });

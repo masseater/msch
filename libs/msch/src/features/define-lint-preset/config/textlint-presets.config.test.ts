@@ -6,7 +6,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { textlintPresets } from "./textlint-presets.config.ts";
 
-/** @hime5 msch.textlint-presets.test.rule textlint rule that the case runs. */
+/** @hime5 msch.textlint-presets.test.rule */
 const RULE = "no-exclamation-question-mark";
 
 const messagesIn = (text: string): Effect.Effect<readonly string[]> =>

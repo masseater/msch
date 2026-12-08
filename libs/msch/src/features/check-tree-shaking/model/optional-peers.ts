@@ -9,22 +9,22 @@ import { isBinEntry } from "#/shared/package/index.ts";
 import { stackPackagesOf } from "./manifest.ts";
 import type { Used } from "./usage.ts";
 
-/** @hime5 msch.optional-peers.rule Rule reported for a dependency imported only by some library entries, which should be an optional peer. */
+/** @hime5 msch.optional-peers.rule */
 const RULE: RuleName = "optional-peer";
 
-/** @hime5 msch.optional-peers.required-rule Rule reported for an optional peer that some entry loads at startup, so it must be required. */
+/** @hime5 msch.optional-peers.required-rule */
 const REQUIRED_RULE: RuleName = "required-peer";
 
-/** @hime5 msch.optional-peers.start Offset used when a key is absent, and the lower bound of importer counts. */
+/** @hime5 msch.optional-peers.start */
 const START = 0;
 
-/** @hime5 msch.optional-peers.single Number of library entries at or below which no dependency can be partial, so the check is skipped. */
+/** @hime5 msch.optional-peers.single */
 const SINGLE = 1;
 
-/** @hime5 msch.optional-peers.dependencies-key Quoted manifest section where an optional-peer finding is located. */
+/** @hime5 msch.optional-peers.dependencies-key */
 const DEPENDENCIES_KEY = '"dependencies"';
 
-/** @hime5 msch.optional-peers.peer-meta-key Quoted manifest section where a required-peer finding is located. */
+/** @hime5 msch.optional-peers.peer-meta-key */
 const PEER_META_KEY = '"peerDependenciesMeta"';
 
 export interface Located {

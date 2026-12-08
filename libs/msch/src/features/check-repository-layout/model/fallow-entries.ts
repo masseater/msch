@@ -13,35 +13,35 @@ import {
   workspaceDirectories,
 } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.fallow-entries.rule Rule name under which a fallow entry that lists files one by one is reported. */
+/** @hime5 msch.fallow-entries.rule */
 const RULE: RuleName = "listed-entry";
 
-/** @hime5 msch.fallow-entries.entry-keys Config properties through which fallow is told where a project starts, which are the places searched for hand-listed files. */
+/** @hime5 msch.fallow-entries.entry-keys */
 const ENTRY_KEYS = ["entry", "entryPoints", "supportEntry"];
 
-/** @hime5 msch.fallow-entries.fallow-config Matches the paths of fallow's own config and plugin files, whose entries are checked. */
+/** @hime5 msch.fallow-entries.fallow-config */
 const FALLOW_CONFIG =
   /(?:^|\/)(?:\.fallowrc\.jsonc?|fallow-plugin-[^/]+\.jsonc?|\.fallow\/plugins\/[^/]+\.jsonc?)$/u;
 
-/** @hime5 msch.fallow-entries.vite-config Matches the paths of vite.config files, whose fallow section may also declare entries. */
+/** @hime5 msch.fallow-entries.vite-config */
 const VITE_CONFIG = /(?:^|\/)vite\.config\.[cm]?ts$/u;
 
-/** @hime5 msch.fallow-entries.fallow-section Key of the vite.config section that holds fallow settings. */
+/** @hime5 msch.fallow-entries.fallow-section */
 const FALLOW_SECTION = "fallow";
 
-/** @hime5 msch.fallow-entries.no-offset Shift applied to positions of a vite.config, which is parsed as written. */
+/** @hime5 msch.fallow-entries.no-offset */
 const NO_OFFSET = 0;
 
-/** @hime5 msch.fallow-entries.wildcard Glob characters that mark an entry as a pattern rather than one named file. */
+/** @hime5 msch.fallow-entries.wildcard */
 const WILDCARD = /[*?{[]/u;
 
-/** @hime5 msch.fallow-entries.separator Path separator used to tell whether an entry points into a directory. */
+/** @hime5 msch.fallow-entries.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.fallow-entries.wrap-offset Shift caused by the parenthesis a JSON config is wrapped in so it parses as an expression. */
+/** @hime5 msch.fallow-entries.wrap-offset */
 const WRAP_OFFSET = 1;
 
-/** @hime5 msch.fallow-entries.read-concurrency How many config files are read and parsed at once. */
+/** @hime5 msch.fallow-entries.read-concurrency */
 const READ_CONCURRENCY = 8;
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);

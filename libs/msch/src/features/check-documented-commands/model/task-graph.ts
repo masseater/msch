@@ -1,7 +1,7 @@
 import { Context, Effect, Option, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-/** @hime5 msch.task-graph.success Exit code of a `vp run --json` that listed its tasks, so its output can be trusted. */
+/** @hime5 msch.task-graph.success */
 const SUCCESS = 0;
 
 const PackageSchema = Schema.Struct({ name: Schema.optional(Schema.String) });

@@ -4,22 +4,22 @@ import type { Rule } from "vite-plus/lint/plugins";
 import type { ObjectExpression, StringLiteral } from "./video-script-ast.ts";
 import { asObject, keyOf, propertiesOf, saidOf } from "./video-script-ast.ts";
 
-/** @hime5 msch.video-readings.unread-message-id Message id for a Latin word with no reading given. */
+/** @hime5 msch.video-readings.unread-message-id */
 const UNREAD = "unread";
 
-/** @hime5 msch.video-readings.messages Japanese report text warning that the speech engine may spell out a Latin word letter by letter. */
+/** @hime5 msch.video-readings.messages */
 const MESSAGES = {
   [UNREAD]:
     "英字の語「{{word}}」の読みが readings にない。VOICEVOX は英字を1文字ずつ読むことがある",
 } as const;
 
-/** @hime5 msch.video-readings.readings-key Script property that lists the pronunciations of Latin words. */
+/** @hime5 msch.video-readings.readings-key */
 const READINGS = "readings";
 
-/** @hime5 msch.video-readings.ruby Finds ruby readings in braces, which already give a pronunciation and are skipped. */
+/** @hime5 msch.video-readings.ruby */
 const RUBY = /\{[^}]*\}/gu;
 
-/** @hime5 msch.video-readings.latin-word Finds a Latin word, including digits and symbols such as plus, hash, dot and hyphen inside it. */
+/** @hime5 msch.video-readings.latin-word */
 const WORD = /[A-Za-z][A-Za-z0-9+#.-]*/gu;
 
 const isRead =
@@ -45,7 +45,7 @@ const keysOf = ({ properties }: ObjectExpression): readonly string[] =>
     Arr.flatMap((property) => Option.toArray(keyOf(property))),
   );
 
-/** @hime5 msch.video-readings.rule Lint rule that reports Latin words in spoken lines that have no registered pronunciation, so VOICEVOX does not read them letter by letter. */
+/** @hime5 msch.video-readings.rule */
 export const videoReadings: Rule = {
   meta: { type: "problem", messages: MESSAGES },
   create: (context) => {

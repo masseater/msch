@@ -5,32 +5,32 @@ import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { typedRuleOf } from "./typed-rule.ts";
 
-/** @hime5 msch.explicit-import-path.message-id Message id for a relative import that omits its file extension or index file. */
+/** @hime5 msch.explicit-import-path.message-id */
 const MESSAGE_ID = "spellOut";
 
-/** @hime5 msch.explicit-import-path.message Report text explaining that Node ESM and nodenext resolution need the full file path. */
+/** @hime5 msch.explicit-import-path.message */
 const MESSAGE =
   "`{{specifier}}` does not name a file. Write `{{fixed}}`: Node ESM and TypeScript nodenext resolve neither a missing extension nor a directory index, so spelling out the file works under every resolver.";
 
-/** @hime5 msch.explicit-import-path.relative-specifier Recognizes a relative specifier starting with one or two dots. */
+/** @hime5 msch.explicit-import-path.relative-specifier */
 const RELATIVE = /^\.{1,2}(?:\/|$)/u;
 
-/** @hime5 msch.explicit-import-path.specifier-parts Splits a specifier into its path and any query suffix. */
+/** @hime5 msch.explicit-import-path.specifier-parts */
 const PARTS = /^(?<path>[^?]*)(?<query>.*)$/su;
 
-/** @hime5 msch.explicit-import-path.trailing-separators Finds trailing slashes to drop before completing a path. */
+/** @hime5 msch.explicit-import-path.trailing-separators */
 const TRAILING_SEPARATORS = /\/+$/u;
 
-/** @hime5 msch.explicit-import-path.directory-names Specifier endings that name the current or parent directory. */
+/** @hime5 msch.explicit-import-path.directory-names */
 const DIRECTORY_NAMES: readonly string[] = [".", ".."];
 
-/** @hime5 msch.explicit-import-path.index-prefix File name prefix of a directory's index module. */
+/** @hime5 msch.explicit-import-path.index-prefix */
 const INDEX = "index.";
 
-/** @hime5 msch.explicit-import-path.default-quote Quote used in the fix when the original quote cannot be read. */
+/** @hime5 msch.explicit-import-path.default-quote */
 const DEFAULT_QUOTE = '"';
 
-/** @hime5 msch.explicit-import-path.first-character Position of the opening quote in a raw string literal. */
+/** @hime5 msch.explicit-import-path.first-character */
 const FIRST = 0;
 
 interface Parts {
@@ -127,7 +127,7 @@ const visitorOf = (context: TypedContext, services: ParserServices): Visitor => 
   };
 };
 
-/** @hime5 msch.explicit-import-path.rule Lint rule that rewrites relative imports to name the file they resolve to, with extension and index. */
+/** @hime5 msch.explicit-import-path.rule */
 export const explicitImportPath: Rule = typedRuleOf({
   meta: { type: "suggestion", fixable: "code", messages: { [MESSAGE_ID]: MESSAGE } },
   visitorOf,

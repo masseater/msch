@@ -7,7 +7,7 @@ import { entriesOf, PackEntry, publicEntriesOf } from "#/shared/package/index.ts
 import type { EntryManifest, PackEntrySource } from "#/shared/package/index.ts";
 import { literalOf, nestedValues } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.workspace-public-entries.pack-entry Path of the pack entry setting inside a workspace's vite config. */
+/** @hime5 msch.workspace-public-entries.pack-entry */
 const PACK_ENTRY = ["pack", "entry"] as const;
 
 const decodePackEntry = Schema.decodeUnknownOption(PackEntry);

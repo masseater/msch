@@ -1,13 +1,13 @@
 import { VpToolsError, runVpa } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Effect, Schema, Stdio, Stream } from "effect";
 
-/** @hime5 msch.tool-checks.no-problems Failure count reported when the pinned tools are in place or none are configured. */
+/** @hime5 msch.tool-checks.no-problems */
 const NO_PROBLEMS = 0;
 
-/** @hime5 msch.tool-checks.one-failure Failure count added when the pinned tools could not be prepared. */
+/** @hime5 msch.tool-checks.one-failure */
 const ONE_FAILURE = 1;
 
-/** @hime5 msch.tool-checks.no-config Kind of vpa failure meaning the repository configures no tools, which is fine when nothing was asked for. */
+/** @hime5 msch.tool-checks.no-config */
 const NO_CONFIG = "config-missing";
 
 const writeStderr = Effect.fn("writeStderr")(function* writeStderr(text: string) {

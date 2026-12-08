@@ -30,19 +30,19 @@ import {
 } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
-/** @hime5 msch.overrides.workspace-file pnpm workspace manifest, where overrides are declared and findings point. */
+/** @hime5 msch.overrides.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.overrides.lockfile pnpm lockfile that dependency resolution rewrites. */
+/** @hime5 msch.overrides.lockfile */
 const LOCKFILE = "pnpm-lock.yaml";
 
-/** @hime5 msch.overrides.resolution-files Tracked files that affect dependency resolution, copied into a scratch directory to resolve without each override. */
+/** @hime5 msch.overrides.resolution-files */
 const RESOLUTION_FILES = ["*package.json", WORKSPACE_FILE, LOCKFILE, ".npmrc", "patches/*"];
 
-/** @hime5 msch.overrides.resolution-concurrency How many trial resolutions run at once, kept low because each runs a full lockfile install. */
+/** @hime5 msch.overrides.resolution-concurrency */
 const RESOLUTION_CONCURRENCY = 2;
 
-/** @hime5 msch.overrides.succeeded Exit code of an install that resolved. */
+/** @hime5 msch.overrides.succeeded */
 const SUCCEEDED = 0;
 
 const taggedError = Schema.TaggedError;

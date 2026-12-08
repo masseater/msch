@@ -23,16 +23,16 @@ interface Search {
   readonly partOf: (type: Type) => Found;
 }
 
-/** @hime5 msch.writable-part.element Path segment that stands for the elements of an array, tuple or index signature. */
+/** @hime5 msch.writable-part.element */
 export const ELEMENT = "[]";
 
-/** @hime5 msch.writable-part.mutable-array Symbol name of the mutable array type, as opposed to ReadonlyArray. */
+/** @hime5 msch.writable-part.mutable-array */
 const MUTABLE_ARRAY = "Array";
 
-/** @hime5 msch.writable-part.private-name Escaped-name prefix of private class fields, which are never reported as writable. */
+/** @hime5 msch.writable-part.private-name */
 const PRIVATE_NAME = "__#";
 
-/** @hime5 msch.writable-part.symbol-name Escaped-name prefix of symbol-keyed properties, which have no string path. */
+/** @hime5 msch.writable-part.symbol-name */
 const SYMBOL_NAME = "__@";
 
 const here = (mutability: Mutability): Found => Option.some({ path: [], mutability });

@@ -5,20 +5,20 @@ import { Array as Arr, Effect, pipe } from "effect";
 
 import { checkTreeShaking } from "./tree-shaking.ts";
 
-/** @hime5 msch.test.tree-shaking.pack-entries Pack entry points of the fixture package, a main module and a second subpath, written as vite.config.ts source. */
+/** @hime5 msch.test.tree-shaking.pack-entries */
 export const PACK_ENTRIES = '{ index: "src/index.ts", extra: "src/extra.ts" }';
 
-/** @hime5 msch.test.tree-shaking.exports package.json field that maps the fixture's root and second subpath to their source modules. */
+/** @hime5 msch.test.tree-shaking.exports */
 export const EXPORTS = '"exports": { ".": "./src/index.ts", "./extra": "./src/extra.ts" }';
 
-/** @hime5 msch.test.tree-shaking.dependencies package.json field listing the two runtime packages the fixture's modules import. */
+/** @hime5 msch.test.tree-shaking.dependencies */
 export const DEPENDENCIES = '"dependencies": { "dep-one": "1.0.0", "dep-two": "1.0.0" }';
 
-/** @hime5 msch.test.tree-shaking.extra-peer package.json fields declaring the package only the second subpath imports as an optional peer. */
+/** @hime5 msch.test.tree-shaking.extra-peer */
 export const EXTRA_PEER =
   '"peerDependencies": { "dep-extra": "1.0.0" },\n  "peerDependenciesMeta": { "dep-extra": { "optional": true } }';
 
-/** @hime5 msch.test.tree-shaking.expected-findings Count of problems the check reports for a fixture whose package cannot be shaken. */
+/** @hime5 msch.test.tree-shaking.expected-findings */
 export const EXPECTED_FINDINGS = 2;
 
 export const config = (entry: string, extra = ""): string =>
@@ -29,7 +29,7 @@ export const manifest = (fields: readonly string[]): string => {
   return `{\n  ${Arr.join(lines, ",\n  ")}\n}\n`;
 };
 
-/** @hime5 msch.test.tree-shaking.sources Modules of the fixture package: an index and a subpath re-exporting modules that import separate dependencies, plus a CLI script. */
+/** @hime5 msch.test.tree-shaking.sources */
 const sources = {
   "libs/pkg/src/index.ts":
     'export { first } from "./first.ts";\nexport { second } from "./second.ts";\n',

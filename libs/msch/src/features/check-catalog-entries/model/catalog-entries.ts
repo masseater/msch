@@ -8,19 +8,19 @@ import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 
-/** @hime5 msch.catalog-entries.workspace-file pnpm settings file where the prune settings belong. */
+/** @hime5 msch.catalog-entries.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.catalog-entries.first-line Line reported when a missing setting has no line of its own. */
+/** @hime5 msch.catalog-entries.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 msch.catalog-entries.first-column Column at which a prune setting finding is reported. */
+/** @hime5 msch.catalog-entries.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.catalog-entries.rule Rule name under which a pnpm prune setting left off is reported. */
+/** @hime5 msch.catalog-entries.rule */
 const RULE: RuleName = "prune-setting-off";
 
-/** @hime5 msch.catalog-entries.prune-settings pnpm settings that must be on, each with what it removes so the message can explain it. */
+/** @hime5 msch.catalog-entries.prune-settings */
 const PRUNE_SETTINGS: readonly [string, string][] = [
   [
     "catalogPrune",

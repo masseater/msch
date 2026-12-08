@@ -16,7 +16,7 @@ import { BIN_ARGUMENTS, CRASH, loadsCleanly } from "./compat-start.ts";
 import type { Tarballs } from "./compat-workspace.ts";
 import { NPM_QUIET, PLUGIN_LOCK, installsDependencies, isPlugin, unpacked } from "./plugin-lock.ts";
 
-/** @hime5 msch.compat-plugin.npm-lock File name npm ci requires, under which the plugin's own lock is copied before installing. */
+/** @hime5 msch.compat-plugin.npm-lock */
 const NPM_LOCK = "package-lock.json";
 
 const installed = Effect.fn("compat.pluginInstalled")(function* installed(

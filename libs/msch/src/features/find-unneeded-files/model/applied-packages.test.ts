@@ -7,16 +7,16 @@ import { expect } from "vite-plus/test";
 
 import { appliedPackageProblems, isApplied } from "./applied-packages.ts";
 
-/** @hime5 msch.test.applied-packages.adopt Package msch applies that ships a command, used directly in the fixture. */
+/** @hime5 msch.test.applied-packages.adopt */
 const ADOPT = "@r_masseater/vite-plus-adopt";
 
-/** @hime5 msch.test.applied-packages.rules Package msch hands to the linter, without a command. */
+/** @hime5 msch.test.applied-packages.rules */
 const RULES = "@r_masseater/oxlint-typed-rules";
 
-/** @hime5 msch.test.applied-packages.msch Package whose presence makes a direct use of an applied package redundant. */
+/** @hime5 msch.test.applied-packages.msch */
 const MSCH = "@r_masseater/msch";
 
-/** @hime5 msch.test.applied-packages.applied Packages the fixture treats as applied by msch, with the commands they install. */
+/** @hime5 msch.test.applied-packages.applied */
 const APPLIED = [
   { name: ADOPT, bins: ["vpa"] },
   { name: RULES, bins: [] },
@@ -37,7 +37,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.applied-packages.flags-direct-use Checks that hooks, root manifests and config files using an applied package beside msch are reported, while docs and other workspaces are not. */
+/** @hime5 msch.test.applied-packages.flags-direct-use */
 const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch() {
   const findings = yield* findingsFor({
     "package.json": `{\n  "name": "fixture",\n  "devDependencies": {\n    "${MSCH}": "catalog:",\n    "${ADOPT}": "catalog:"\n  }\n}\n`,
@@ -58,7 +58,7 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
   ]);
 });
 
-/** @hime5 msch.test.applied-packages.passes-without-msch Checks that a repository without msch may use the applied packages directly. */
+/** @hime5 msch.test.applied-packages.passes-without-msch */
 const passesWithoutMsch = Effect.gen(function* passesWithoutMsch() {
   const findings = yield* findingsFor({
     "package.json": `{ "name": "fixture", "devDependencies": { "${ADOPT}": "catalog:" } }`,

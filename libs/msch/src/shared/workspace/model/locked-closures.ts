@@ -10,10 +10,10 @@ import { linkedPaths } from "./locked-links.ts";
 
 type LockedClosures = Readonly<Record<string, readonly string[]>>;
 
-/** @hime5 msch.locked-closures.importer Prefix that marks a workspace node in the dependency graph. */
+/** @hime5 msch.locked-closures.importer */
 const IMPORTER = "importer:";
 
-/** @hime5 msch.locked-closures.root-importer Lockfile id of the root workspace. */
+/** @hime5 msch.locked-closures.root-importer */
 const ROOT_IMPORTER = ".";
 
 type Sections = readonly (ResolvedDependencies | undefined)[];

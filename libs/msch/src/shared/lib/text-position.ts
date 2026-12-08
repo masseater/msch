@@ -2,10 +2,10 @@ import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.text-position.start Offset where a source begins. */
+/** @hime5 msch.text-position.start */
 const START = 0;
 
-/** @hime5 msch.text-position.first-column Columns are counted from one in findings. */
+/** @hime5 msch.text-position.first-column */
 const FIRST_COLUMN = 1;
 
 export const positionOf =

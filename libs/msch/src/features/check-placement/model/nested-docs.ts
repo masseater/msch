@@ -5,43 +5,43 @@ import { Array as Arr, Effect, HashSet, Option, String as Str, pipe } from "effe
 
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.nested-docs.rule Finding name for agent docs or READMEs placed below the root outside a workspace directory. */
+/** @hime5 msch.nested-docs.rule */
 const RULE: RuleName = "nested-docs";
 
-/** @hime5 msch.nested-docs.separator Path delimiter whose presence in a repository-relative path marks a file as living below the root. */
+/** @hime5 msch.nested-docs.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.nested-docs.read-concurrency How many nested files are inspected at once, so large repositories are checked quickly without unbounded parallelism. */
+/** @hime5 msch.nested-docs.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.nested-docs.agent-docs Matches AGENTS and CLAUDE markdown file names, including suffixed variants, case-insensitively. */
+/** @hime5 msch.nested-docs.agent-docs */
 const AGENT_DOCS = /^(?:AGENTS|CLAUDE)(?:\.[^/]+)?\.md$/iu;
 
-/** @hime5 msch.nested-docs.workspace-agent-doc The only agent instructions file a workspace may hold beside its package.json. */
+/** @hime5 msch.nested-docs.workspace-agent-doc */
 const WORKSPACE_AGENT_DOC = "AGENTS.md";
 
-/** @hime5 msch.nested-docs.readme Matches readme file names with any extension, case-insensitively, so they can be limited to workspaces. */
+/** @hime5 msch.nested-docs.readme */
 const README = /^README(?:\.[^/]+)?$/iu;
 
-/** @hime5 msch.nested-docs.manifest File a missing-AGENTS.md finding points at, since it marks the directory as a workspace. */
+/** @hime5 msch.nested-docs.manifest */
 const MANIFEST = "package.json";
 
-/** @hime5 msch.nested-docs.missing-rule Finding name for a workspace that lacks its own AGENTS.md. */
+/** @hime5 msch.nested-docs.missing-rule */
 const MISSING_RULE: RuleName = "workspace-agents-md";
 
 const isNested = (name: string): boolean => Str.includes(SEPARATOR)(name);
 
 const problemFor = problemInFile(RULE);
 
-/** @hime5 msch.nested-docs.workspace-agent-docs-message Explanation appended to the file name when agent instructions sit somewhere other than the root or a workspace's AGENTS.md. */
+/** @hime5 msch.nested-docs.workspace-agent-docs-message */
 const WORKSPACE_AGENT_DOCS_MESSAGE =
   "belongs only at the repository root or as AGENTS.md directly in a workspace, the directory that holds its package.json. Move what agents need there and delete this file.";
 
-/** @hime5 msch.nested-docs.missing-message Explanation reported on a workspace manifest whose directory has no AGENTS.md. */
+/** @hime5 msch.nested-docs.missing-message */
 const MISSING_MESSAGE =
   "has no AGENTS.md next to it. Every workspace describes what it is for and the rules that apply only there in its own AGENTS.md.";
 
-/** @hime5 msch.nested-docs.readme-message Explanation appended to a readme found below the root outside any workspace. */
+/** @hime5 msch.nested-docs.readme-message */
 const README_MESSAGE =
   "is allowed below the root only in a workspace, the directory that holds its package.json. Move it into the workspace it describes.";
 

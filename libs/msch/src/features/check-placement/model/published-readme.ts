@@ -8,17 +8,17 @@ import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 import { readReadme } from "./readme-file.ts";
 
-/** @hime5 msch.published-readme.rule Name reported for README problems of npm packages. */
+/** @hime5 msch.published-readme.rule */
 const RULE: RuleName = "published-readme";
 
-/** @hime5 msch.published-readme.read-concurrency How many package READMEs are read at once. */
+/** @hime5 msch.published-readme.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published-readme.message Report text for a README of an npm package that contains Japanese. */
+/** @hime5 msch.published-readme.message */
 const MESSAGE =
   "contains Japanese. This package is published to npm, so write its README in English.";
 
-/** @hime5 msch.published-readme.missing-message Report text for an npm package that has no README. */
+/** @hime5 msch.published-readme.missing-message */
 const MISSING_MESSAGE =
   "is missing. This package is published to npm, so give it an English README.md.";
 

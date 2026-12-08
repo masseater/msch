@@ -6,10 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkSourceAliases } from "./source-aliases.ts";
 
-/** @hime5 msch.test.source-aliases.workspace pnpm workspace manifest of the fixture repository, covering apps only. */
+/** @hime5 msch.test.source-aliases.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n";
 
-/** @hime5 msch.test.source-aliases.module Minimal module text for the source files of the fixtures. */
+/** @hime5 msch.test.source-aliases.module */
 const MODULE = "export const value = 1;\n";
 
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
@@ -25,7 +25,7 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/** @hime5 msch.test.source-aliases.reports-folder-aliases Checks that import aliases pointing into src/ under their own name are reported. */
+/** @hime5 msch.test.source-aliases.reports-folder-aliases */
 const reportsFolderAliases = Effect.gen(function* reportsFolderAliases() {
   const found = yield* locationsIn({
     "apps/site/package.json": `{ "name": "site", "imports": { "#/*": "./src/*", "#site/*": "./src/app/site/*", "#names": { "types": "./src/shared/config/names.ts", "default": "./src/shared/config/names.ts" } } }`,
@@ -38,7 +38,7 @@ const reportsFolderAliases = Effect.gen(function* reportsFolderAliases() {
   ]);
 });
 
-/** @hime5 msch.test.source-aliases.accepts-outside-aliases Checks that the src/ alias and aliases pointing outside src/ are accepted. */
+/** @hime5 msch.test.source-aliases.accepts-outside-aliases */
 const acceptsOutsideAliases = Effect.gen(function* acceptsOutsideAliases() {
   const found = yield* locationsIn({
     "apps/site/package.json": `{ "name": "site", "imports": { "#/*": "./src/*", "#package.json": "./package.json", "#upstream/*": "./upstream/*" } }`,

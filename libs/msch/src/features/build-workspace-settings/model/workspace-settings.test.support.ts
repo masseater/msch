@@ -3,19 +3,19 @@ import { Effect } from "effect";
 
 import { workspaceSettings } from "./workspace-settings.ts";
 
-/** @hime5 msch.workspace-settings.fixture.workspace pnpm workspace layout with apps and libs that the settings fixtures share. */
+/** @hime5 msch.workspace-settings.fixture.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
-/** @hime5 msch.workspace-settings.fixture.manifest Manifest of the web app fixture, with the subpath import that maps the source directory. */
+/** @hime5 msch.workspace-settings.fixture.manifest */
 export const MANIFEST = `{ "name": "web", "imports": { "#/*": "./src/*" } }`;
 
-/** @hime5 msch.workspace-settings.fixture.vite-caches Ignore patterns that every workspace gets for the caches Vite writes under node_modules. */
+/** @hime5 msch.workspace-settings.fixture.vite-caches */
 export const VITE_CACHES = [
   { pattern: "!**/node_modules/.vite*", base: "workspace" },
   { pattern: "!**/node_modules/.vite*/**", base: "workspace" },
 ];
 
-/** @hime5 msch.workspace-settings.fixture.shadcn shadcn components.json of the fixture app, pointing its ui alias at the shared ui layer. */
+/** @hime5 msch.workspace-settings.fixture.shadcn */
 export const SHADCN = `{ "aliases": { "ui": "#/shared/ui" } }`;
 
 export const settingsOf = Effect.fn("settingsOf")(function* settingsOf(

@@ -10,7 +10,7 @@ import { expect } from "vite-plus/test";
 
 import { runChanged } from "./run.ts";
 
-/** @hime5 msch.test.run.files Fixture repository with root files, two apps and two libraries linked as workspaces. */
+/** @hime5 msch.test.run.files */
 const FILES = {
   ".gitignore": "node_modules\n",
   ".github/workflows/ci.yml": "name: ci\n",
@@ -29,23 +29,23 @@ const FILES = {
   "libs/shared/src/index.ts": "export const shared = 1;\n",
 };
 
-/** @hime5 msch.test.run.root-paths Paths outside workspaces that the command receives when one of them changes. */
+/** @hime5 msch.test.run.root-paths */
 const ROOT_PATHS =
   ".github .gitignore README.md apps/README.md package.json pnpm-workspace.yaml vite.config.ts";
 
-/** @hime5 msch.test.run.record Script that appends the arguments it was given to a log file. */
+/** @hime5 msch.test.run.record */
 const RECORD = String.raw`require("node:fs").appendFileSync(process.argv[1], process.argv.slice(2).join(" ") + "\n")`;
 
-/** @hime5 msch.test.run.record-and-fail Script that logs its arguments and then exits with failure. */
+/** @hime5 msch.test.run.record-and-fail */
 const RECORD_AND_FAIL = `${RECORD}; process.exit(1)`;
 
-/** @hime5 msch.test.run.everything Logged line of a run given no paths, meaning the whole repository. */
+/** @hime5 msch.test.run.everything */
 const EVERYTHING = "\n";
 
-/** @hime5 msch.test.run.passed Exit code of a successful run. */
+/** @hime5 msch.test.run.passed */
 const PASSED = 0;
 
-/** @hime5 msch.test.run.failed Exit code of a failed run. */
+/** @hime5 msch.test.run.failed */
 const FAILED = 1;
 
 const installed = Effect.fn("installed")(function* installed(root: string, version: string) {
@@ -58,7 +58,7 @@ const installed = Effect.fn("installed")(function* installed(root: string, versi
   yield* fixtures.symlink(store, link);
 });
 
-/** @hime5 msch.test.run.repository Creates the fixture git repository with its workspace links and an installed dependency. */
+/** @hime5 msch.test.run.repository */
 const repository = Effect.gen(function* repository() {
   const fixtures = yield* FixtureFiles;
   const files = yield* RepositoryFiles;
@@ -113,14 +113,14 @@ const edited =
       );
     });
 
-/** @hime5 msch.test.run.skips-when-nothing-changed A second run with no change skips the command after the first run covers everything. */
+/** @hime5 msch.test.run.skips-when-nothing-changed */
 const skipsTheCommandWhenNothingChanged = Effect.gen(function* skipsTheCommandWhenNothingChanged() {
   const runs = yield* runsOf(RECORD, () => Effect.void);
 
   expect(runs).toStrictEqual({ codes: [PASSED, PASSED], recorded: EVERYTHING });
 });
 
-/** @hime5 msch.test.run.passes-changed-workspace-and-dependents Editing a library passes that library and the app depending on it. */
+/** @hime5 msch.test.run.passes-changed-workspace-and-dependents */
 const passesTheChangedWorkspaceAndItsDependents = Effect.gen(
   function* passesTheChangedWorkspaceAndItsDependents() {
     const runs = yield* runsOf(
@@ -132,7 +132,7 @@ const passesTheChangedWorkspaceAndItsDependents = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.run.passes-root-paths Editing a file outside workspaces passes the root paths. */
+/** @hime5 msch.test.run.passes-root-paths */
 const passesTheRootPathsWhenAFileOutsideWorkspacesChanges = Effect.gen(
   function* passesTheRootPathsWhenAFileOutsideWorkspacesChanges() {
     const runs = yield* runsOf(RECORD, edited({ "apps/README.md": "# changed\n" }));
@@ -141,7 +141,7 @@ const passesTheRootPathsWhenAFileOutsideWorkspacesChanges = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.run.runs-everything-on-shared-config Editing the root Vite config runs the command on the whole repository. */
+/** @hime5 msch.test.run.runs-everything-on-shared-config */
 const runsEverythingWhenSharedConfigurationChanges = Effect.gen(
   function* runsEverythingWhenSharedConfigurationChanges() {
     const runs = yield* runsOf(RECORD, edited({ "vite.config.ts": "export default { a: 1 };\n" }));
@@ -150,7 +150,7 @@ const runsEverythingWhenSharedConfigurationChanges = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.run.runs-everything-on-root-dependency Editing a workspace the root depends on runs the command on the whole repository. */
+/** @hime5 msch.test.run.runs-everything-on-root-dependency */
 const runsEverythingWhenAWorkspaceTheRootUsesChanges = Effect.gen(
   function* runsEverythingWhenAWorkspaceTheRootUsesChanges() {
     const runs = yield* runsOf(
@@ -162,7 +162,7 @@ const runsEverythingWhenAWorkspaceTheRootUsesChanges = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.run.passes-workspace-with-changed-dependency Installing another version of a dependency passes the app that uses it. */
+/** @hime5 msch.test.run.passes-workspace-with-changed-dependency */
 const passesTheWorkspaceWhoseInstalledDependencyChanged = Effect.gen(
   function* passesTheWorkspaceWhoseInstalledDependencyChanged() {
     const runs = yield* runsOf(RECORD, (root) => installed(root, "2.0.0"));
@@ -171,10 +171,10 @@ const passesTheWorkspaceWhoseInstalledDependencyChanged = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.run.batched Source limit small enough to split the fixture into several batches. */
+/** @hime5 msch.test.run.batched */
 const BATCHED = 2;
 
-/** @hime5 msch.test.run.fail-in-one-batch Script that logs its arguments and fails only for the batch holding one app. */
+/** @hime5 msch.test.run.fail-in-one-batch */
 const FAIL_IN_ONE_BATCH = String.raw`${RECORD}; if (process.argv.includes("apps/b")) process.exit(1)`;
 
 const batchedRuns = Effect.fn("batchedRuns")(function* batchedRuns(script: string) {
@@ -191,7 +191,7 @@ const batchedRuns = Effect.fn("batchedRuns")(function* batchedRuns(script: strin
   return { codes: [first, second], recorded: Option.getOrElse(recorded, () => "") };
 });
 
-/** @hime5 msch.test.run.runs-in-batches Splits the paths into batches when they exceed the source limit. */
+/** @hime5 msch.test.run.runs-in-batches */
 const runsInBatchesWhenTheSourcesExceedTheLimit = Effect.gen(
   function* runsInBatchesWhenTheSourcesExceedTheLimit() {
     const runs = yield* batchedRuns(RECORD);
@@ -203,7 +203,7 @@ const runsInBatchesWhenTheSourcesExceedTheLimit = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.run.reruns-failed-batch After a batch fails, the next run repeats only that batch. */
+/** @hime5 msch.test.run.reruns-failed-batch */
 const runsOnlyTheFailedBatchAgain = Effect.gen(function* runsOnlyTheFailedBatchAgain() {
   const runs = yield* batchedRuns(FAIL_IN_ONE_BATCH);
 
@@ -213,7 +213,7 @@ const runsOnlyTheFailedBatchAgain = Effect.gen(function* runsOnlyTheFailedBatchA
   });
 });
 
-/** @hime5 msch.test.run.runs-again-after-failure A failed run is not recorded as done, so the next run covers everything again. */
+/** @hime5 msch.test.run.runs-again-after-failure */
 const runsAgainAfterAFailure = Effect.gen(function* runsAgainAfterAFailure() {
   const runs = yield* runsOf(RECORD_AND_FAIL, () => Effect.void);
 

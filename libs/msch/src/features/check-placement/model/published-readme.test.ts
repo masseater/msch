@@ -23,7 +23,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.published-readme.flags-japanese-in-published Checks that Japanese in a published workspace README is flagged, while private workspaces and the private root are not. */
+/** @hime5 msch.test.published-readme.flags-japanese-in-published */
 const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPublishedReadmes() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
@@ -40,7 +40,7 @@ const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPubl
   expect(findings).toStrictEqual(["libs/kit/README.md:3:11"]);
 });
 
-/** @hime5 msch.test.published-readme.flags-published-root Checks that a published root package's README must be in English too. */
+/** @hime5 msch.test.published-readme.flags-published-root */
 const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage() {
   const findings = yield* findingsFor({
     "package.json": '{ "name": "single" }',
@@ -50,7 +50,7 @@ const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage
   expect(findings).toStrictEqual(["README.md:3:1"]);
 });
 
-/** @hime5 msch.test.published-readme.flags-missing-readme Checks that a published workspace without a README is flagged. */
+/** @hime5 msch.test.published-readme.flags-missing-readme */
 const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",

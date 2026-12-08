@@ -10,22 +10,22 @@ import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { SOURCE_GRAMMAR, describeSource, parseSource } from "./upstream-source.ts";
 import type { UpstreamSource } from "./upstream-source.ts";
 
-/** @hime5 msch.upstream-record.rule Rule name that problems with upstream records are reported under. */
+/** @hime5 msch.upstream-record.rule */
 const RULE: RuleName = "upstream-record";
 
-/** @hime5 msch.upstream-record.excluded Git pathspecs that leave vendored and generated files out of the package.json search. */
+/** @hime5 msch.upstream-record.excluded */
 const EXCLUDED = [":(exclude,attr:linguist-vendored)", ":(exclude,attr:linguist-generated)"];
 
-/** @hime5 msch.upstream-record.first-index Index used when the upstream section or key cannot be found, pointing at the top of the file. */
+/** @hime5 msch.upstream-record.first-index */
 const FIRST_INDEX = 0;
 
-/** @hime5 msch.upstream-record.line-offset Difference between a zero-based line index and the one-based line number of a report. */
+/** @hime5 msch.upstream-record.line-offset */
 const LINE_OFFSET = 1;
 
-/** @hime5 msch.upstream-record.first-column Column that upstream record problems point at, since they concern a whole line. */
+/** @hime5 msch.upstream-record.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.upstream-record.verdicts Decisions that can be recorded about the last reviewed upstream version: taken in, deliberately not taken, or done differently. @internal */
+/** @hime5 msch.upstream-record.verdicts @internal */
 export const VERDICTS = ["adopted", "skipped", "changed"] as const;
 
 const Entry = Schema.Struct({
@@ -42,18 +42,18 @@ const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest
 
 const decodeEntry = Schema.decodeUnknownOption(Entry);
 
-/** @hime5 msch.upstream-record.reason Explanation added to problem messages of why a workspace records its upstream. */
+/** @hime5 msch.upstream-record.reason */
 const REASON =
   "A workspace that reimplements something records its upstream so that msch upstream can tell when the upstream moves on without a decision.";
 
-/** @hime5 msch.upstream-record.verdict-choices Allowed verdicts written as quoted alternatives for the message that shows the expected record. */
+/** @hime5 msch.upstream-record.verdict-choices */
 const VERDICT_CHOICES = pipe(
   VERDICTS,
   Arr.map((verdict) => `"${verdict}"`),
   Arr.join(" | "),
 );
 
-/** @hime5 msch.upstream-record.shape Instruction showing how a complete upstream record is written. */
+/** @hime5 msch.upstream-record.shape */
 const SHAPE = `Write \`"<source>": { "reviewed": "<version>", "verdict": ${VERDICT_CHOICES}, "reason": "<why>" }\``;
 
 /** @internal */

@@ -1,14 +1,14 @@
 import { Array as Arr, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.inline-exports.message Tells the author to put export on each declaration instead of gathering names in an export list at the end of the file. */
+/** @hime5 msch.inline-exports.message */
 const MESSAGE =
   "export は宣言に付ける（export const・export function など）。ファイルの末尾で export { … } にまとめない。";
 
-/** @hime5 msch.inline-exports.type-kind Export kind that marks a type-only export. */
+/** @hime5 msch.inline-exports.type-kind */
 const TYPE = "type";
 
-/** @hime5 msch.inline-exports.class-name-kind Definition kind the scope manager gives a class declaration. */
+/** @hime5 msch.inline-exports.class-name-kind */
 const CLASS_NAME = "ClassName";
 
 const isList = (node: ESTree.ExportNamedDeclaration): boolean =>
@@ -41,7 +41,7 @@ const isTypeOnlyClass =
     (node.exportKind === TYPE || specifier.exportKind === TYPE) &&
     isClass(context, localName(specifier));
 
-/** @hime5 msch.inline-exports.rule Lint rule that reports export lists so that each export sits on its own declaration. */
+/** @hime5 msch.inline-exports.rule */
 export const inlineExports: Rule = {
   meta: { type: "suggestion" },
   create: (context) => ({

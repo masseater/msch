@@ -2,10 +2,10 @@ import { Option, pipe } from "effect";
 import type { Range } from "yaml";
 import { isPair, isScalar, parseDocument, visit } from "yaml";
 
-/** @hime5 msch.workflow-run.run-key Key of a workflow step that holds its shell script. */
+/** @hime5 msch.workflow-run.run-key */
 const RUN_KEY = "run";
 
-/** @hime5 msch.workflow-run.start Offset used when the parser recorded no range for a script. */
+/** @hime5 msch.workflow-run.start */
 const START = 0;
 
 export interface RunScript {

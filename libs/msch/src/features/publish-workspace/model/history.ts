@@ -1,19 +1,19 @@
 import { outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
 import { Array as Arr, Config, Effect, Option, String as Str } from "effect";
 
-/** @hime5 msch.history.first-depth Commits fetched in the first deepening of a shallow clone when a release tag's commit is missing. */
+/** @hime5 msch.history.first-depth */
 const FIRST_DEPTH = 64;
 
-/** @hime5 msch.history.growth Factor by which each further deepening of a shallow clone fetches more commits than the last. */
+/** @hime5 msch.history.growth */
 const GROWTH = 2;
 
-/** @hime5 msch.history.lookup-concurrency How many commits are checked at once for presence in the local clone. */
+/** @hime5 msch.history.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @hime5 msch.history.shallow Answer git gives when the clone is shallow and can still be deepened. */
+/** @hime5 msch.history.shallow */
 const SHALLOW = "true";
 
-/** @hime5 msch.history.auth-header Git config key for the extra HTTP header sent to GitHub, through which the token authenticates the fetch. */
+/** @hime5 msch.history.auth-header */
 const AUTH_HEADER = "http.https://github.com/.extraheader";
 
 const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
@@ -56,7 +56,7 @@ const deepen = Effect.fn("publish.deepen")(function* deepen(head: string, depth:
   });
 });
 
-/** @hime5 msch.history.is-shallow Asks git whether the clone is shallow, which decides whether missing commits can still be fetched. */
+/** @hime5 msch.history.is-shallow */
 const isShallow = git(["rev-parse", "--is-shallow-repository"]).pipe(
   Effect.map((answer) => Str.trim(answer) === SHALLOW),
 );

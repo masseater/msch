@@ -8,7 +8,7 @@ import { checkDocumentedCommands } from "./commands.ts";
 import { GivenTaskGraph } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
 
-/** @hime5 msch.test.commands.graph Task graph of a fixture with a root verify task and a native task in one library. */
+/** @hime5 msch.test.commands.graph */
 const GRAPH: TaskGraph = {
   packages: { ".": { name: "root" }, "libs/tool": { name: "@example/tool" } },
   tasks: {
@@ -34,7 +34,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.commands.passes-tasks-that-exist Case where AGENTS.md runs only tasks the graph has, including filtered and recursive runs, so nothing is reported. */
+/** @hime5 msch.test.commands.passes-tasks-that-exist */
 const passesTasksThatExist = Effect.gen(function* passesTasksThatExist() {
   const found = yield* findingsFor({
     "AGENTS.md": "Run `vp run verify`.\n",
@@ -45,7 +45,7 @@ const passesTasksThatExist = Effect.gen(function* passesTasksThatExist() {
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.commands.flags-tasks-that-do-not-exist Case where AGENTS.md runs tasks the named or enclosing package lacks, which the check reports. */
+/** @hime5 msch.test.commands.flags-tasks-that-do-not-exist */
 const flagsTasksThatDoNotExist = Effect.gen(function* flagsTasksThatDoNotExist() {
   const found = yield* findingsFor({
     "AGENTS.md": "Run `vp run native`.\n",

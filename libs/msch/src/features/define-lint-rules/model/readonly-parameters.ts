@@ -9,20 +9,20 @@ import { typedRuleOf } from "./typed-rule.ts";
 import { ELEMENT, writablePartOf } from "./writable-part.ts";
 import type { Mutability, WritablePart } from "./writable-part.ts";
 
-/** @hime5 msch.readonly-parameters.message Report text telling the author that a parameter lets the function mutate its arguments, with the writable part filled in. */
+/** @hime5 msch.readonly-parameters.message */
 const MESSAGE =
   "A function must not be able to change its arguments, but {{part}}. Declare the parameter with a read-only type. Types declared by a package or by the language are exempt unless the language has a read-only form of them.";
 
-/** @hime5 msch.readonly-parameters.message-id Key that ties each report of the rule to its message text. */
+/** @hime5 msch.readonly-parameters.message-id */
 const MESSAGE_ID = "shouldBeReadonly";
 
-/** @hime5 msch.readonly-parameters.whole-subject Phrase used in the report when the parameter's own type, not a nested part of it, is mutable. */
+/** @hime5 msch.readonly-parameters.whole-subject */
 const WHOLE = "the type";
 
-/** @hime5 msch.readonly-parameters.path-separator Character joining the property names on the path to a writable part in the report. */
+/** @hime5 msch.readonly-parameters.path-separator */
 const SEPARATOR = ".";
 
-/** @hime5 msch.readonly-parameters.taggable-primitives Intrinsic primitive kinds that may carry a brand, so a branded string, number or bigint parameter is not reported as mutable. */
+/** @hime5 msch.readonly-parameters.taggable-primitives */
 const TAGGABLE: readonly string[] = ["string", "number", "bigint"];
 
 type Annotated = ESTree.FormalParameter | ESTree.FormalParameterRest;
@@ -149,7 +149,7 @@ const visitorOf = (context: TypedContext, services: ParserServices): Visitor => 
   };
 };
 
-/** @hime5 msch.readonly-parameters.rule Typed lint rule requiring function parameters to have read-only types so a function cannot change what callers pass in. */
+/** @hime5 msch.readonly-parameters.rule */
 export const readonlyParameters: Rule = typedRuleOf({
   meta: { type: "suggestion", messages: { [MESSAGE_ID]: MESSAGE } },
   visitorOf,

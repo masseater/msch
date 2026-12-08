@@ -7,10 +7,10 @@ import { expect } from "vite-plus/test";
 
 import { checkSessionStartPaths } from "./session-start-paths.ts";
 
-/** @hime5 msch.test.session-start-paths.session-start-hook Path of the script that the fixture's SessionStart hook runs. */
+/** @hime5 msch.test.session-start-paths.session-start-hook */
 const SESSION_START_HOOK = ".claude/hooks/session-start.sh";
 
-/** @hime5 msch.test.session-start-paths.settings Claude Code settings that register the script as a SessionStart hook. */
+/** @hime5 msch.test.session-start-paths.settings */
 const SETTINGS = String.raw`{ "hooks": { "SessionStart": [{ "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh" }] }] } }`;
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
@@ -28,7 +28,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.session-start-paths.flags-moved-paths Checks that a hook script reading a repository file that no longer exists is reported at that path, while existing and home paths pass. */
+/** @hime5 msch.test.session-start-paths.flags-moved-paths */
 const flagsMovedPaths = Effect.gen(function* flagsMovedPaths() {
   const findings = yield* findingsFor({
     ".claude/settings.json": SETTINGS,
@@ -48,7 +48,7 @@ const flagsMovedPaths = Effect.gen(function* flagsMovedPaths() {
   expect(findings).toStrictEqual([`${SESSION_START_HOOK}:2:22 session-start-path`]);
 });
 
-/** @hime5 msch.test.session-start-paths.passes-scripts-no-hook-runs Checks that a missing path in a script that no SessionStart hook runs is not reported. */
+/** @hime5 msch.test.session-start-paths.passes-scripts-no-hook-runs */
 const passesScriptsNoHookRuns = Effect.gen(function* passesScriptsNoHookRuns() {
   const findings = yield* findingsFor({
     "tools/setup.sh": "cat .github/gone.txt\n",

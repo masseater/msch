@@ -9,7 +9,7 @@ import { checkCatalogEntries } from "./catalog-entries.ts";
 
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
-/** @hime5 msch.test.catalog-entries.prune-off-fixture Workspace manifest that sets minimumReleaseAgeExcludePrune off and leaves catalogPrune unset. */
+/** @hime5 msch.test.catalog-entries.prune-off-fixture */
 const FIXTURE = {
   "pnpm-workspace.yaml": lines([
     "packages:",
@@ -20,7 +20,7 @@ const FIXTURE = {
   ]),
 };
 
-/** @hime5 msch.test.catalog-entries.flags-prune-settings-that-are-off Checks that both catalog prune settings are reported when one is off and the other missing. */
+/** @hime5 msch.test.catalog-entries.flags-prune-settings-that-are-off */
 const flagsPruneSettingsThatAreOff = Effect.gen(function* flagsPruneSettingsThatAreOff() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);
@@ -40,7 +40,7 @@ const flagsPruneSettingsThatAreOff = Effect.gen(function* flagsPruneSettingsThat
   ]);
 });
 
-/** @hime5 msch.test.catalog-entries.accepts-prune-settings-that-are-on Checks that a manifest with both prune settings on raises nothing. */
+/** @hime5 msch.test.catalog-entries.accepts-prune-settings-that-are-on */
 const acceptsPruneSettingsThatAreOn = Effect.gen(function* acceptsPruneSettingsThatAreOn() {
   const root = yield* gitRepositoryWith({
     "pnpm-workspace.yaml": lines(["catalogPrune: true", "minimumReleaseAgeExcludePrune: true"]),
@@ -50,7 +50,7 @@ const acceptsPruneSettingsThatAreOn = Effect.gen(function* acceptsPruneSettingsT
   expect(problems).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.catalog-entries.plugins Claude Code plugin workspaces, one private and one published to npm, used to show that only the published one must use the catalog. */
+/** @hime5 msch.test.catalog-entries.plugins */
 const PLUGINS: Readonly<Record<string, string>> = {
   "libs/plugin/package.json": lines([
     "{",
@@ -68,7 +68,7 @@ const PLUGINS: Readonly<Record<string, string>> = {
   "libs/npm-plugin/.claude-plugin/plugin.json": "{}\n",
 };
 
-/** @hime5 msch.test.catalog-entries.flags-dependencies-written-outside-the-catalog Checks that dependency versions written in package.json instead of the catalog are reported, while workspace, link, npm alias, peer and private plugin entries are not. */
+/** @hime5 msch.test.catalog-entries.flags-dependencies-written-outside-the-catalog */
 const flagsDependenciesWrittenOutsideTheCatalog = Effect.gen(
   function* flagsDependenciesWrittenOutsideTheCatalog() {
     const repositoryFiles = yield* RepositoryFiles;

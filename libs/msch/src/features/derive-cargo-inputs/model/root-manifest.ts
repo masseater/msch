@@ -4,25 +4,25 @@ import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 
 import { MANIFEST_FILE } from "./cargo-metadata.ts";
 
-/** @hime5 msch.root-manifest.workspace Cargo manifest table that holds the workspace members. */
+/** @hime5 msch.root-manifest.workspace */
 const WORKSPACE = "workspace";
 
-/** @hime5 msch.root-manifest.profile Cargo manifest table of build profiles, whose per-package overrides are trimmed to the closure. */
+/** @hime5 msch.root-manifest.profile */
 const PROFILE = "profile";
 
-/** @hime5 msch.root-manifest.package Key inside a profile that holds per-package overrides. */
+/** @hime5 msch.root-manifest.package */
 const PACKAGE = "package";
 
-/** @hime5 msch.root-manifest.member-lists Workspace keys that list member crates, removed so the derived manifest does not depend on which crates exist. */
+/** @hime5 msch.root-manifest.member-lists */
 const MEMBER_LISTS = new Set(["members", "exclude", "default-members"]);
 
-/** @hime5 msch.root-manifest.every-package Profile override spec that applies to all packages and is always kept. */
+/** @hime5 msch.root-manifest.every-package */
 const EVERY_PACKAGE = "*";
 
-/** @hime5 msch.root-manifest.version-mark Separates a crate name from its version in a profile override spec. */
+/** @hime5 msch.root-manifest.version-mark */
 const VERSION_MARK = "@";
 
-/** @hime5 msch.root-manifest.url-mark Character that marks a profile override spec naming a source URL, kept since it cannot be matched by name. */
+/** @hime5 msch.root-manifest.url-mark */
 const URL_MARK = "/";
 
 type Table = Readonly<Record<string, unknown>>;

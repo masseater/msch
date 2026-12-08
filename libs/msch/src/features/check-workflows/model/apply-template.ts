@@ -6,10 +6,10 @@ import type { TemplateWorkflow } from "./template-workflows.ts";
 import { applyEdits, lineStart, scalarText } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.apply-template.last-newline End of copied text, optionally after a newline, so it can be made to end with exactly one. */
+/** @hime5 msch.apply-template.last-newline */
 const LAST_NEWLINE = /\n?$/u;
 
-/** @hime5 msch.apply-template.newline Line break that copied inputs are made to end with. */
+/** @hime5 msch.apply-template.newline */
 const NEWLINE = "\n";
 
 interface Span {

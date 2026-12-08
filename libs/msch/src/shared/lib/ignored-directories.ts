@@ -1,34 +1,34 @@
 import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.ignored-directories.ignore-files Selects every gitignore file in the repository. */
+/** @hime5 msch.ignored-directories.ignore-files */
 const IGNORE_FILES = ":(glob)**/.gitignore";
 
-/** @hime5 msch.ignored-directories.separator Separates the parts of a path or glob. */
+/** @hime5 msch.ignored-directories.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.ignored-directories.negation Prefix that excludes a glob from a tool's inputs. */
+/** @hime5 msch.ignored-directories.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.ignored-directories.contents Suffix that makes a directory glob cover everything inside it. */
+/** @hime5 msch.ignored-directories.contents */
 const CONTENTS = "/**";
 
-/** @hime5 msch.ignored-directories.root Directory name of the repository root. */
+/** @hime5 msch.ignored-directories.root */
 const ROOT = ".";
 
-/** @hime5 msch.ignored-directories.anywhere Prefix that makes a glob match at any depth, as a gitignore entry without a slash does. */
+/** @hime5 msch.ignored-directories.anywhere */
 const ANYWHERE = "**/";
 
-/** @hime5 msch.ignored-directories.read-concurrency How many gitignore files are read at once. */
+/** @hime5 msch.ignored-directories.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.ignored-directories.directory-entry Reads a gitignore line that ignores a directory, with whether it is anchored. */
+/** @hime5 msch.ignored-directories.directory-entry */
 const DIRECTORY_ENTRY = /^(?<anchor>\/?)(?<name>[^!#/].*)\/$/u;
 
-/** @hime5 msch.ignored-directories.tool-directories Cache directories that tools write inside node_modules and that no gitignore names. */
+/** @hime5 msch.ignored-directories.tool-directories */
 const TOOL_DIRECTORIES = ["**/node_modules/.vite*"];
 
-/** @hime5 msch.ignored-directories.wildcard Recognizes a glob that contains wildcards and so cannot be placed by name. */
+/** @hime5 msch.ignored-directories.wildcard */
 const WILDCARD = /[*?[]/u;
 
 export interface IgnoredDirectory {

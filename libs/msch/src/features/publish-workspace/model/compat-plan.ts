@@ -21,11 +21,11 @@ export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(direc
   return !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });
 
-/** @hime5 msch.compat-plan.root-input Matches a root file that every workspace's build reads, so changing it changes every workspace. */
+/** @hime5 msch.compat-plan.root-input */
 const ROOT_INPUT =
   /^(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|\.npmrc|[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json)$/u;
 
-/** @hime5 msch.compat-plan.separator Separator between a workspace directory and the paths inside it. */
+/** @hime5 msch.compat-plan.separator */
 const SEPARATOR = "/";
 
 /** @internal */

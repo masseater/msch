@@ -1,7 +1,7 @@
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-/** @hime5 msch.specifiers.start Offset used when a specifier cannot be found in the manifest text. */
+/** @hime5 msch.specifiers.start */
 const START = 0;
 
 /** @internal */
@@ -59,7 +59,7 @@ export const offsetIn =
       Option.getOrElse(() => START),
     );
 
-/** @hime5 msch.specifiers.sections Manifest sections whose specifiers are checked. */
+/** @hime5 msch.specifiers.sections */
 const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
 
 /** @internal */

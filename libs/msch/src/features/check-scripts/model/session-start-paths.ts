@@ -5,16 +5,16 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { sessionStartScripts } from "./shell-scripts.ts";
 
-/** @hime5 msch.session-start-paths.repository-path Path into a repository dot directory such as .github, .claude, .agents or .cargo, as mentioned in a script. */
+/** @hime5 msch.session-start-paths.repository-path */
 const REPOSITORY_PATH = /(?<![\w$./-])\.(?:github|claude|agents|cargo)\/[\w./-]*[\w-]/gu;
 
-/** @hime5 msch.session-start-paths.rule Rule that flags SessionStart scripts naming files that do not exist. */
+/** @hime5 msch.session-start-paths.rule */
 const RULE: RuleName = "session-start-path";
 
-/** @hime5 msch.session-start-paths.read-concurrency How many scripts and mentioned paths are checked at once. */
+/** @hime5 msch.session-start-paths.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.session-start-paths.first One-based offset that turns indexes into line and column positions. */
+/** @hime5 msch.session-start-paths.first */
 const FIRST = 1;
 
 interface Mention {

@@ -6,22 +6,22 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import type { PluginSkill } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.skill-links.rule Rule that a link into another skill's files is reported under. */
+/** @hime5 msch.skill-links.rule */
 const RULE: RuleName = "skill-reference";
-/** @hime5 msch.skill-links.markdown Extension of the skill documents whose links are read. */
+/** @hime5 msch.skill-links.markdown */
 const MARKDOWN = ".md";
-/** @hime5 msch.skill-links.concurrency How many skills and documents are read at once. */
+/** @hime5 msch.skill-links.concurrency */
 const CONCURRENCY = 16;
-/** @hime5 msch.skill-links.parent Path step from a document to its folder, so a link resolves against the folder. */
+/** @hime5 msch.skill-links.parent */
 const PARENT = "..";
-/** @hime5 msch.skill-links.separator Separator between a skill folder and the files inside it. */
+/** @hime5 msch.skill-links.separator */
 const SEPARATOR = "/";
-/** @hime5 msch.skill-links.link Matches a Markdown link and captures its target without the fragment. */
+/** @hime5 msch.skill-links.link */
 const LINK = /\]\((?<target>[^)\s#]+)(?:#[^)\s]*)?\)/gu;
-/** @hime5 msch.skill-links.scheme Matches a link target with a URL scheme, which points outside the repository. */
+/** @hime5 msch.skill-links.scheme */
 const SCHEME = /^[a-z][a-z0-9+.-]*:/iu;
 
-/** @hime5 msch.skill-links.problem Builds a finding of this rule in a given file. */
+/** @hime5 msch.skill-links.problem */
 const problem = problemInFile(RULE);
 
 const targetsOf = (text: string): readonly string[] =>

@@ -6,16 +6,16 @@ import { ACTIONS_USE, actionPath, pinned } from "./shared-actions.ts";
 import { endOf, lineStart, scalarText, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.step-inputs.next Offset from an item to the one after it in a YAML map, and the input count at which a step's with block holds only the token. */
+/** @hime5 msch.step-inputs.next */
 const NEXT = 1;
 
-/** @hime5 msch.step-inputs.token-input Input that shared actions no longer accept, so the fix removes it from steps calling them. */
+/** @hime5 msch.step-inputs.token-input */
 const TOKEN_INPUT = "github-token";
 
-/** @hime5 msch.step-inputs.local-telemetry Matches a step that still calls the repository-local telemetry action instead of the pinned shared one. */
+/** @hime5 msch.step-inputs.local-telemetry */
 const LOCAL_TELEMETRY = /^(?:\$|\.)\/\.github\/actions\/telemetry-files$/u;
 
-/** @hime5 msch.step-inputs.telemetry-files Shared action that replaces the local telemetry action when a workflow is fixed. */
+/** @hime5 msch.step-inputs.telemetry-files */
 const TELEMETRY_FILES = "telemetry-files";
 
 interface Target {

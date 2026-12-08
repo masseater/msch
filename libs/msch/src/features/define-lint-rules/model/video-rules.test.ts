@@ -21,10 +21,10 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/** @hime5 msch.test.video-rules.tester Rule tester that parses cases as TypeScript for the video script rules. */
+/** @hime5 msch.test.video-rules.tester */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
-/** @hime5 msch.test.video-rules.say-options Glossary, banned words and emphasis limit for the narration checks. */
+/** @hime5 msch.test.video-rules.say-options */
 const SAY_OPTIONS = [
   { terms: { 部品: "パッケージ" }, banned: { 有料版: "「バージョン」と書く" }, maxEmphasis: 1 },
 ];
@@ -69,7 +69,7 @@ tester.run("video-readings", ruleOf("video-readings"), {
   ],
 });
 
-/** @hime5 msch.test.video-rules.series-options Per-series values, voices and intro settings that a video script must follow. */
+/** @hime5 msch.test.video-rules.series-options */
 const SERIES_OPTIONS = [
   {
     banned: { loudThrough: "BGMの大きさは途中で変えない" },

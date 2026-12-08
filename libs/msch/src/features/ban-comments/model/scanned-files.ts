@@ -4,7 +4,7 @@ import { Array as Arr, Effect, HashSet, pipe } from "effect";
 
 import { exempt } from "#/shared/config/index.ts";
 
-/** @hime5 msch.scanned-files.vendored-pathspec Git pathspec selecting files marked as vendored in gitattributes. */
+/** @hime5 msch.scanned-files.vendored-pathspec */
 const VENDORED_PATHSPEC = ":(attr:linguist-vendored)";
 
 export interface Listed {

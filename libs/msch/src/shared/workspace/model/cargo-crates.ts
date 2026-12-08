@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-/** @hime5 msch.cargo-crates.separator Separates the parts of a path. */
+/** @hime5 msch.cargo-crates.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.cargo-crates.success Exit code of a cargo run that worked. */
+/** @hime5 msch.cargo-crates.success */
 const SUCCESS = 0;
 
 const CrateTarget = Schema.Struct({ kind: Schema.Array(Schema.String) });
@@ -31,7 +31,7 @@ export interface Crate {
   readonly pathDependencies: readonly string[];
 }
 
-/** @hime5 msch.cargo-crates.installed Recognizes crates that come from installed npm packages rather than the repository. */
+/** @hime5 msch.cargo-crates.installed */
 const INSTALLED = /[\\/]node_modules[\\/]/u;
 
 const crateOf = (crate: typeof CrateEntry.Type): Crate => ({

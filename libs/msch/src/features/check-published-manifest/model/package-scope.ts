@@ -5,13 +5,13 @@ import { scopeOfName } from "#/shared/lib/registries.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { PublishedFile } from "#/shared/package/index.ts";
 
-/** @hime5 msch.package-scope.rule Rule that keeps every published package of a repository under one npm scope. */
+/** @hime5 msch.package-scope.rule */
 const RULE: RuleName = "package-scope";
 
-/** @hime5 msch.package-scope.name-key Manifest key a scope finding points at. */
+/** @hime5 msch.package-scope.name-key */
 const NAME_KEY = '"name"';
 
-/** @hime5 msch.package-scope.start Offset used when the manifest has no name key. */
+/** @hime5 msch.package-scope.start */
 const START = 0;
 
 const unscopedName =

@@ -11,15 +11,15 @@ import { catalogOf, targetOf } from "./served-inputs.ts";
 import type { Catalog, Named } from "./served-inputs.ts";
 import { ACTIONS_REF } from "./shared-actions.ts";
 
-/** @hime5 msch.pinned-catalog.read-concurrency How many served files are read from the clone at once. */
+/** @hime5 msch.pinned-catalog.read-concurrency */
 const READ_CONCURRENCY = 8;
-/** @hime5 msch.pinned-catalog.served The directory of the shared repository whose actions and workflows are served. */
+/** @hime5 msch.pinned-catalog.served */
 const SERVED = ".github";
-/** @hime5 msch.pinned-catalog.clone The cached partial clone of the shared repository. */
+/** @hime5 msch.pinned-catalog.clone */
 const CLONE = "served-actions.git";
-/** @hime5 msch.pinned-catalog.remote The URL the partial clone fetches the shared repository from. */
+/** @hime5 msch.pinned-catalog.remote */
 const REMOTE = `https://github.com/${SELF_REPOSITORY}.git`;
-/** @hime5 msch.pinned-catalog.tree-entry A line of git ls-tree output, split into the blob id and the path. */
+/** @hime5 msch.pinned-catalog.tree-entry */
 const TREE_ENTRY = /^\d+ blob (?<oid>[0-9a-f]+)\t(?<name>.+)$/u;
 const oidOf = groupOf("oid");
 const nameOf = groupOf("name");

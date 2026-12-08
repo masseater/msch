@@ -6,10 +6,10 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { PublishedFile } from "#/shared/package/index.ts";
 
-/** @hime5 msch.private-dependency.rule Rule that flags a published package which needs a private workspace package at run time. */
+/** @hime5 msch.private-dependency.rule */
 const RULE: RuleName = "private-workspace-dependency";
 
-/** @hime5 msch.private-dependency.start Offset used when a package name cannot be found in the manifest text. */
+/** @hime5 msch.private-dependency.start */
 const START = 0;
 
 type Section = (typeof RUNTIME_SECTIONS)[number];

@@ -15,77 +15,77 @@ import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { unneededLockfile } from "./lockfiles.ts";
 
-/** @hime5 msch.unneeded-files.workspace-file Name of the pnpm workspace file, where Cargo management is turned on. */
+/** @hime5 msch.unneeded-files.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.unneeded-files.pnpm-directory Directory pnpm writes Rust toolchains and vendored crates into, which must not be committed. */
+/** @hime5 msch.unneeded-files.pnpm-directory */
 const PNPM_DIRECTORY = ".pnpm/";
 
-/** @hime5 msch.unneeded-files.separator Character between segments of a repository path. */
+/** @hime5 msch.unneeded-files.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.unneeded-files.cargo-manifest-file Matches Cargo.toml files, whose presence means the repository has Rust crates. */
+/** @hime5 msch.unneeded-files.cargo-manifest-file */
 const CARGO_MANIFEST_FILE = /(?:^|\/)Cargo\.toml$/u;
 
-/** @hime5 msch.unneeded-files.cargo-lock-file Matches Cargo.lock files, of which only those Cargo reads may stay. */
+/** @hime5 msch.unneeded-files.cargo-lock-file */
 const CARGO_LOCK_FILE = /(?:^|\/)Cargo\.lock$/u;
 
-/** @hime5 msch.unneeded-files.pnpm-output Matches files inside a .pnpm directory that pnpm install generates. */
+/** @hime5 msch.unneeded-files.pnpm-output */
 const PNPM_OUTPUT = /(?:^|\/)\.pnpm\//u;
 
-/** @hime5 msch.unneeded-files.cargo-workspace Finds the [workspace] table that makes a Cargo.toml the root of a Cargo workspace. */
+/** @hime5 msch.unneeded-files.cargo-workspace */
 const CARGO_WORKSPACE = /^\[workspace\]/mu;
 
-/** @hime5 msch.unneeded-files.legacy-cargo-config Matches the old extensionless .cargo/config, which Cargo warns about next to the TOML one. */
+/** @hime5 msch.unneeded-files.legacy-cargo-config */
 const LEGACY_CARGO_CONFIG = /(?:^|\/)\.cargo\/config$/u;
 
-/** @hime5 msch.unneeded-files.cargo-config-file Matches .cargo/config.toml, which pnpm install may write. */
+/** @hime5 msch.unneeded-files.cargo-config-file */
 const CARGO_CONFIG_FILE = /(?:^|\/)\.cargo\/config\.toml$/u;
 
-/** @hime5 msch.unneeded-files.pnpm-cargo-start Opening marker of the section pnpm writes into .cargo/config.toml. */
+/** @hime5 msch.unneeded-files.pnpm-cargo-start */
 const PNPM_CARGO_START = /# >>> pnpm-managed cargo sources >>>/u;
 
-/** @hime5 msch.unneeded-files.pnpm-cargo-block Whole section pnpm writes into .cargo/config.toml, removed to see whether anything hand-written remains. */
+/** @hime5 msch.unneeded-files.pnpm-cargo-block */
 const PNPM_CARGO_BLOCK =
   /# >>> pnpm-managed cargo sources >>>[\s\S]*?# <<< pnpm-managed cargo sources <<<\n?/gu;
 
-/** @hime5 msch.unneeded-files.setup-patterns Commands and CI actions that install a Rust toolchain or fetch crates, which pnpm install already does. */
+/** @hime5 msch.unneeded-files.setup-patterns */
 const SETUP_PATTERNS: readonly RegExp[] = [
   /(?<![\w./@-])rustup[ \t]+(?:toolchain[ \t]+install|install|update|default|override[ \t]+set|target[ \t]+add|component[ \t]+add)\b/gu,
   /(?<![\w./@-])cargo[ \t]+(?:vendor|fetch)\b/gu,
   /\buses:\s*["']?(?:dtolnay\/rust-toolchain|actions-rust-lang\/setup-rust-toolchain|actions-rs\/toolchain|moonrepo\/setup-rust)\b/gu,
 ];
 
-/** @hime5 msch.unneeded-files.install-patterns Commands that install a Rust tool from crates pnpm does not vendor. */
+/** @hime5 msch.unneeded-files.install-patterns */
 const INSTALL_PATTERNS: readonly RegExp[] = [/(?<![\w./@-])cargo[ \t]+b?install\b/gu];
 
-/** @hime5 msch.unneeded-files.tool-patterns Rust entries in a .tool-versions or mise file, which duplicate the toolchain pnpm installs. */
+/** @hime5 msch.unneeded-files.tool-patterns */
 const TOOL_PATTERNS: readonly RegExp[] = [
   /^[ \t]*["']?(?:rust|rustup)["']?[ \t]*(?:=|[ \t]+\S)/gmu,
 ];
 
-/** @hime5 msch.unneeded-files.start Offset of a path's beginning, used when it holds no .pnpm directory. */
+/** @hime5 msch.unneeded-files.start */
 const START = 0;
 
-/** @hime5 msch.unneeded-files.last-segment Count of path segments dropped to get a file's directory. */
+/** @hime5 msch.unneeded-files.last-segment */
 const LAST_SEGMENT = 1;
 
-/** @hime5 msch.unneeded-files.first-line Line findings about a whole file are placed on. */
+/** @hime5 msch.unneeded-files.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 msch.unneeded-files.first-column Column findings about a whole file are placed on. */
+/** @hime5 msch.unneeded-files.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.unneeded-files.whole-match Index of the full matched text in a regular expression match. */
+/** @hime5 msch.unneeded-files.whole-match */
 const WHOLE_MATCH = 0;
 
-/** @hime5 msch.unneeded-files.file-rule Rule name for files that should be deleted or ignored. */
+/** @hime5 msch.unneeded-files.file-rule */
 const FILE_RULE: RuleName = "unneeded-file";
 
-/** @hime5 msch.unneeded-files.setup-rule Rule name for Rust setup steps that pnpm install makes redundant. */
+/** @hime5 msch.unneeded-files.setup-rule */
 const SETUP_RULE: RuleName = "unneeded-setup";
 
-/** @hime5 msch.unneeded-files.cargo-rule Rule name for Rust crates that pnpm is not set up to manage. */
+/** @hime5 msch.unneeded-files.cargo-rule */
 const CARGO_RULE: RuleName = "cargo-outside-pnpm";
 
 const CargoSettings = Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) });

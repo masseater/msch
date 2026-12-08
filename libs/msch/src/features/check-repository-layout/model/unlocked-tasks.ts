@@ -11,13 +11,13 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { RunTask, RunTasks } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.unlocked-tasks.rule Rule name under which a task that reads dependencies without locked inputs is reported. */
+/** @hime5 msch.unlocked-tasks.rule */
 const RULE: RuleName = "unlocked-task";
 
-/** @hime5 msch.unlocked-tasks.read-concurrency How many workspace configs are read at once. */
+/** @hime5 msch.unlocked-tasks.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.unlocked-tasks.reads-dependencies Matches vp commands that read installed dependencies, so their cache must follow the lockfile. */
+/** @hime5 msch.unlocked-tasks.reads-dependencies */
 const READS_DEPENDENCIES = /^vp (?:test|pack|build)\b/u;
 
 const decodeCommand = Schema.decodeUnknownOption(

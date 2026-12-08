@@ -11,28 +11,28 @@ export type Spawned<Success> = Effect.Effect<
   ChildProcessSpawner.ChildProcessSpawner
 >;
 
-/** @hime5 msch.consumer-repositories.gh-command GitHub CLI executable used to query repositories. */
+/** @hime5 msch.consumer-repositories.gh-command */
 const GH = "gh";
 
-/** @hime5 msch.consumer-repositories.success-code Exit code of a gh call whose output can be used. */
+/** @hime5 msch.consumer-repositories.success-code */
 const SUCCESS = 0;
 
-/** @hime5 msch.consumer-repositories.raw-accept-header Header asking the GitHub contents API for the raw file instead of base64 JSON. */
+/** @hime5 msch.consumer-repositories.raw-accept-header */
 const READ_RAW = "Accept: application/vnd.github.raw+json";
 
-/** @hime5 msch.consumer-repositories.manifests Files of a repository read to see whether it depends on the published packages. */
+/** @hime5 msch.consumer-repositories.manifests */
 const MANIFESTS = ["package.json", "pnpm-workspace.yaml"];
 
-/** @hime5 msch.consumer-repositories.remote-pattern Pattern extracting owner and name from an SSH or HTTPS git remote URL. */
+/** @hime5 msch.consumer-repositories.remote-pattern */
 const REMOTE = /[:/](?<owner>[^/:]+)\/(?<name>[^/]+?)(?:\.git)?$/u;
 
-/** @hime5 msch.consumer-repositories.installation-path API path listing the repositories a GitHub App installation token reaches. */
+/** @hime5 msch.consumer-repositories.installation-path */
 const INSTALLATION = "/installation/repositories";
 
-/** @hime5 msch.consumer-repositories.owned-path API path listing the repositories the user of a personal token owns. */
+/** @hime5 msch.consumer-repositories.owned-path */
 const OWNED = "/user/repos?affiliation=owner";
 
-/** @hime5 msch.consumer-repositories.repository-fields jq expression keeping the name, archived and fork flags of each repository as one JSON line. */
+/** @hime5 msch.consumer-repositories.repository-fields */
 const REPOSITORY_FIELDS = "{full_name,archived,fork}|tojson";
 
 const Repository = Schema.Struct({

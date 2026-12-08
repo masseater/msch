@@ -6,19 +6,19 @@ import { expect } from "vite-plus/test";
 
 import { checkReadmeSkills } from "./readme-skills.ts";
 
-/** @hime5 msch.test.readme-skills.start Comment that opens the generated skills table in a plugin README. */
+/** @hime5 msch.test.readme-skills.start */
 const START = "<!-- skills:generated -->";
 
-/** @hime5 msch.test.readme-skills.single Count of findings when exactly one README is rewritten. */
+/** @hime5 msch.test.readme-skills.single */
 const SINGLE = 1;
 
-/** @hime5 msch.test.readme-skills.end Comment that closes the generated skills table in a plugin README. */
+/** @hime5 msch.test.readme-skills.end */
 const END = "<!-- /skills:generated -->";
 
 const skillFile = (frontmatter: readonly string[], body: string): string =>
   pipe(["---", ...frontmatter, "---", "", body, ""], Arr.join("\n"));
 
-/** @hime5 msch.test.readme-skills.table Skills table the check should write for the sample plugin with Japanese labels. */
+/** @hime5 msch.test.readme-skills.table */
 const TABLE = pipe(
   [
     "| 呼び出し | 使う場面 | 本体のスキル |",
@@ -29,7 +29,7 @@ const TABLE = pipe(
   Arr.join("\n"),
 );
 
-/** @hime5 msch.test.readme-skills.repository Repository with one plugin holding a model skill and a command skill, and a workspace without a plugin. */
+/** @hime5 msch.test.readme-skills.repository */
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -59,7 +59,7 @@ const readmeOf = Effect.fn("readmeOf")(function* readmeOf(root: string, plugin: 
   return Option.getOrElse(text, () => "");
 });
 
-/** @hime5 msch.test.readme-skills.appends-the-section-when-the-readme-has-none Checks that a README without the skills section is reported and given one, and that a second run finds nothing. */
+/** @hime5 msch.test.readme-skills.appends-the-section-when-the-readme-has-none */
 const appendsTheSectionWhenTheReadmeHasNone = Effect.gen(
   function* appendsTheSectionWhenTheReadmeHasNone() {
     const files = yield* RepositoryFiles;
@@ -79,7 +79,7 @@ const appendsTheSectionWhenTheReadmeHasNone = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.readme-skills.replaces-only-the-generated-block Checks that a stale table between the markers is rewritten while the sections around it stay. */
+/** @hime5 msch.test.readme-skills.replaces-only-the-generated-block */
 const replacesOnlyTheGeneratedBlock = Effect.gen(function* replacesOnlyTheGeneratedBlock() {
   const root = yield* gitRepositoryWith({
     ...REPOSITORY,
@@ -94,7 +94,7 @@ const replacesOnlyTheGeneratedBlock = Effect.gen(function* replacesOnlyTheGenera
   );
 });
 
-/** @hime5 msch.test.readme-skills.escapes-pipes-in-the-description Checks that a pipe character inside a skill description is escaped so the table keeps its columns. */
+/** @hime5 msch.test.readme-skills.escapes-pipes-in-the-description */
 const escapesPipesInTheDescription = Effect.gen(function* escapesPipesInTheDescription() {
   const root = yield* gitRepositoryWith({
     ...REPOSITORY,
@@ -109,7 +109,7 @@ const escapesPipesInTheDescription = Effect.gen(function* escapesPipesInTheDescr
   expect(written).toContain("| `/sample:build` | a \\| b. |  |");
 });
 
-/** @hime5 msch.test.readme-skills.writes-english-labels-in-a-published-package Checks that a plugin published to npm gets an English heading and column labels. */
+/** @hime5 msch.test.readme-skills.writes-english-labels-in-a-published-package */
 const writesEnglishLabelsInAPublishedPackage = Effect.gen(
   function* writesEnglishLabelsInAPublishedPackage() {
     const root = yield* gitRepositoryWith({
@@ -126,7 +126,7 @@ const writesEnglishLabelsInAPublishedPackage = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.readme-skills.aligned Expected skills table padded the way the formatter aligns it. */
+/** @hime5 msch.test.readme-skills.aligned */
 const ALIGNED = pipe(
   [
     "| 呼び出し                  | 使う場面        | 本体のスキル    |",
@@ -137,7 +137,7 @@ const ALIGNED = pipe(
   Arr.join("\n"),
 );
 
-/** @hime5 msch.test.readme-skills.accepts-the-table-as-the-formatter-aligns-it Checks that a table the formatter padded counts as current and is left untouched. */
+/** @hime5 msch.test.readme-skills.accepts-the-table-as-the-formatter-aligns-it */
 const acceptsTheTableAsTheFormatterAlignsIt = Effect.gen(
   function* acceptsTheTableAsTheFormatterAlignsIt() {
     const readme = `# sample\n\n## スキル\n\n${START}\n\n${ALIGNED}\n\n${END}\n`;
@@ -150,7 +150,7 @@ const acceptsTheTableAsTheFormatterAlignsIt = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.readme-skills.leaves-workspaces-without-a-plugin-alone Checks that the README of a workspace that is not a plugin is not changed. */
+/** @hime5 msch.test.readme-skills.leaves-workspaces-without-a-plugin-alone */
 const leavesWorkspacesWithoutAPluginAlone = Effect.gen(
   function* leavesWorkspacesWithoutAPluginAlone() {
     const root = yield* gitRepositoryWith(REPOSITORY);

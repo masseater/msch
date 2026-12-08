@@ -16,13 +16,13 @@ export interface AgentCheck {
   ) => Effect.Effect<readonly Problem[], StepFailed, RepositoryFiles>;
 }
 
-/** @hime5 msch.agent-checks.default-checks Default reviews, one per viewpoint, each investigated by a swarm of agents. @internal */
+/** @hime5 msch.agent-checks.default-checks @internal */
 export const AGENT_CHECKS: readonly AgentCheck[] = pipe(
   VIEWPOINTS,
   Arr.map((viewpoint): AgentCheck => ({ id: viewpoint.id, run: investigateViewpoint(viewpoint) })),
 );
 
-/** @hime5 msch.agent-checks.failed-rule Rule name under which a review that stopped part way is reported, so the run still ends with a problem instead of crashing. */
+/** @hime5 msch.agent-checks.failed-rule */
 const FAILED: RuleName = "agent-check-failed";
 
 /** @internal */

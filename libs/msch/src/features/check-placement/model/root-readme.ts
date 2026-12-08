@@ -9,22 +9,22 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { namedWorkspaces, patternOf } from "#/shared/workspace/index.ts";
 import type { NamedWorkspace } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.root-readme.rule Finding name for root documentation that mentions an individual workspace. */
+/** @hime5 msch.root-readme.rule */
 const RULE: RuleName = "root-readme";
 
-/** @hime5 msch.root-readme.root-doc Matches the root readme, AGENTS.md and CLAUDE.md, which must describe the whole repository. */
+/** @hime5 msch.root-readme.root-doc */
 const ROOT_DOC = /^(?:README(?:\.[^/]+)?|AGENTS\.md|CLAUDE\.md)$/iu;
 
-/** @hime5 msch.root-readme.read-concurrency How many root documents are read at once. */
+/** @hime5 msch.root-readme.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.root-readme.start Offset used when a regex match carries no index. */
+/** @hime5 msch.root-readme.start */
 const START = 0;
 
-/** @hime5 msch.root-readme.marketplace Claude plugin marketplace manifest whose plugins the root docs may name freely. */
+/** @hime5 msch.root-readme.marketplace */
 const MARKETPLACE = ".claude-plugin/marketplace.json";
 
-/** @hime5 msch.root-readme.relative Leading dot-slash stripped from marketplace plugin sources to get repository directories. */
+/** @hime5 msch.root-readme.relative */
 const RELATIVE = /^\.\//u;
 
 const MarketplacePlugin = Schema.Struct({
@@ -41,7 +41,7 @@ interface Plugins {
   readonly names: readonly string[];
 }
 
-/** @hime5 msch.root-readme.no-plugins Empty plugin set used when the repository has no readable marketplace manifest. */
+/** @hime5 msch.root-readme.no-plugins */
 const NO_PLUGINS: Plugins = { directories: [], names: [] };
 
 const isCheckPolicy = ({ packageName }: NamedWorkspace): boolean =>

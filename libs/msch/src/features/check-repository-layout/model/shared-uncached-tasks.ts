@@ -5,16 +5,16 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { keyName, literalOf, runTasksOf, workspaceDirectories } from "#/shared/workspace/index.ts";
 import type { RunTask } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.shared-uncached-tasks.rule Rule name under which an uncached task copied between workspaces is reported. */
+/** @hime5 msch.shared-uncached-tasks.rule */
 const RULE: RuleName = "shared-uncached-task";
 
-/** @hime5 msch.shared-uncached-tasks.read-concurrency How many workspace configs are read at once. */
+/** @hime5 msch.shared-uncached-tasks.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.shared-uncached-tasks.shared Number of workspaces from which a task counts as copied. */
+/** @hime5 msch.shared-uncached-tasks.shared */
 const SHARED = 2;
 
-/** @hime5 msch.shared-uncached-tasks.own-program Command that runs a program of the workspace itself rather than a shared tool. */
+/** @hime5 msch.shared-uncached-tasks.own-program */
 const OWN_PROGRAM = /^(?:node|vpx|bun|deno|tsx)$|\//u;
 
 const UncachedTask = Schema.Struct({

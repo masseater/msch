@@ -21,7 +21,7 @@ const owner = (name: string, body: readonly string[]): string =>
     [`# ${name}`, ...body],
   );
 
-/** @hime5 msch.test.skill-references.base Fixture plugin whose index skill names its two skills. */
+/** @hime5 msch.test.skill-references.base */
 const BASE: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -51,14 +51,14 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.skill-references.passes-the-base-layout Expects no finding for the base fixture. */
+/** @hime5 msch.test.skill-references.passes-the-base-layout */
 const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
   const found = yield* findingsFor({});
 
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.skill-references.flags-a-skill-that-names-another Expects a finding when one skill sends the reader to another. */
+/** @hime5 msch.test.skill-references.flags-a-skill-that-names-another */
 const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAnother() {
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md": "Then run beta-check.\n",
@@ -67,7 +67,7 @@ const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAno
   expect(found).toStrictEqual(["plugins/sample/skills/alpha-check/usecases/run.md"]);
 });
 
-/** @hime5 msch.test.skill-references.flags-the-hub-naming-a-missing-skill Expects a finding when the index names a skill that does not exist. */
+/** @hime5 msch.test.skill-references.flags-the-hub-naming-a-missing-skill */
 const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMissingSkill() {
   const found = yield* findingsFor({
     "plugins/sample/skills/sample/SKILL.md": hub("sample", ["Load `gone-check`."]),
@@ -76,7 +76,7 @@ const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMi
   expect(found).toStrictEqual(["plugins/sample/skills/sample/SKILL.md"]);
 });
 
-/** @hime5 msch.test.skill-references.flags-owner-entry-mismatch Expects findings when an owner entry and the skill it opens disagree. */
+/** @hime5 msch.test.skill-references.flags-owner-entry-mismatch */
 const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
   const found = yield* findingsFor({
     "plugins/sample/skills/do-open/SKILL.md": skill("do-open", ["開く。"]),
@@ -89,7 +89,7 @@ const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
   ]);
 });
 
-/** @hime5 msch.test.skill-references.flags-owner-entry-that-is-a-procedure Expects findings when an owner entry holds steps instead of naming skills. */
+/** @hime5 msch.test.skill-references.flags-owner-entry-that-is-a-procedure */
 const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThatIsAProcedure() {
   const found = yield* findingsFor({
     "plugins/sample/skills/do-list/SKILL.md": owner("do-list", [
@@ -111,7 +111,7 @@ const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThat
   ]);
 });
 
-/** @hime5 msch.test.skill-references.flags-a-link-into-another-skill Links into another skill's use case or SKILL.md are reported in the document that writes them. */
+/** @hime5 msch.test.skill-references.flags-a-link-into-another-skill */
 const flagsALinkIntoAnotherSkill = Effect.gen(function* flagsALinkIntoAnotherSkill() {
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md":
@@ -126,7 +126,7 @@ const flagsALinkIntoAnotherSkill = Effect.gen(function* flagsALinkIntoAnotherSki
   ]);
 });
 
-/** @hime5 msch.test.skill-references.passes-links-that-stay-inside Links to the skill's own files, to URLs and outside every skill are not reported. */
+/** @hime5 msch.test.skill-references.passes-links-that-stay-inside */
 const passesLinksThatStayInside = Effect.gen(function* passesLinksThatStayInside() {
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md": Arr.join(

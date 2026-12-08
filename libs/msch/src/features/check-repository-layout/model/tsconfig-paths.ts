@@ -6,19 +6,19 @@ import type { FoundString } from "#/shared/workspace/index.ts";
 
 import type { PathMention } from "./path-mention.ts";
 
-/** @hime5 msch.tsconfig-paths.wrap-offset Shift that undoes the opening parenthesis wrapped around the tsconfig source to parse it as an expression, so positions match the original file. */
+/** @hime5 msch.tsconfig-paths.wrap-offset */
 const WRAP_OFFSET = 1;
 
-/** @hime5 msch.tsconfig-paths.wildcard Characters that start a glob in an include pattern, where the fixed directory part ends. */
+/** @hime5 msch.tsconfig-paths.wildcard */
 const WILDCARD = /[*?[{]/u;
 
-/** @hime5 msch.tsconfig-paths.separator Path segment delimiter used to cut an include pattern into directories. */
+/** @hime5 msch.tsconfig-paths.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.tsconfig-paths.relative-prefix Prefix that marks an extends value as a relative file rather than a package name. */
+/** @hime5 msch.tsconfig-paths.relative-prefix */
 const RELATIVE = ".";
 
-/** @hime5 msch.tsconfig-paths.json-extension Suffix TypeScript adds when an extends path omits it, so both spellings are checked. */
+/** @hime5 msch.tsconfig-paths.json-extension */
 const JSON_EXTENSION = ".json";
 
 const isObject = (node: unknown): boolean =>

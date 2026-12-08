@@ -6,23 +6,23 @@ import { tomlSourceComments, yamlSourceComments } from "#/shared/lib/config-comm
 import type { SourceComment } from "#/shared/lib/config-comments.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.deviation-entries.workspace-sections pnpm workspace sections whose entries change what upstream ships and so need an exit condition. */
+/** @hime5 msch.deviation-entries.workspace-sections */
 export const WORKSPACE_SECTIONS = [
   "overrides",
   "patchedDependencies",
   "packageExtensions",
 ] as const;
 
-/** @hime5 msch.deviation-entries.cargo-patch Cargo manifest table that replaces upstream crates. */
+/** @hime5 msch.deviation-entries.cargo-patch */
 const CARGO_PATCH = "patch";
 
-/** @hime5 msch.deviation-entries.key-separator Character joining the parts of a TOML key into one entry name. */
+/** @hime5 msch.deviation-entries.key-separator */
 const KEY_SEPARATOR = ".";
 
-/** @hime5 msch.deviation-entries.patch-source-depth Key depth of a patch source table, beyond which a table is itself one patched crate. */
+/** @hime5 msch.deviation-entries.patch-source-depth */
 const PATCH_SOURCE_DEPTH = 2;
 
-/** @hime5 msch.deviation-entries.sections Config sections that hold a deviation from upstream: the pnpm workspace sections and the Cargo patch table. */
+/** @hime5 msch.deviation-entries.sections */
 const SECTIONS = [...WORKSPACE_SECTIONS, CARGO_PATCH] as const;
 
 export type Section = (typeof SECTIONS)[number];
@@ -43,7 +43,7 @@ export interface Deviations {
   readonly comments: readonly LineComment[];
 }
 
-/** @hime5 msch.deviation-entries.none Result for a config file that cannot be parsed, holding no entries or comments. */
+/** @hime5 msch.deviation-entries.none */
 const NONE: Deviations = { entries: [], comments: [] };
 
 const KeyValue = Schema.Union([Schema.String, Schema.Finite]);
@@ -59,7 +59,7 @@ const KeyPart = Schema.Union([
   Schema.Struct({ type: Schema.Literal("TOMLQuoted"), value: Schema.String }),
 ]);
 
-/** @hime5 msch.deviation-entries.located Schema fields giving a TOML node's offsets and starting line. */
+/** @hime5 msch.deviation-entries.located */
 const Located = {
   range: Schema.Array(Schema.Finite),
   loc: Schema.Struct({ start: Schema.Struct({ line: Schema.Finite }) }),
@@ -90,7 +90,7 @@ const decodeYamlMap = Schema.decodeUnknownOption(YamlMap);
 
 const decodeTomlTop = Schema.decodeUnknownOption(TomlTop);
 
-/** @hime5 msch.deviation-entries.first Position of the first element, such as the start of a range or the first key part. */
+/** @hime5 msch.deviation-entries.first */
 const FIRST = 0;
 
 const lineComments = (source: string, comments: readonly SourceComment[]): readonly LineComment[] =>

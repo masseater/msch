@@ -11,22 +11,22 @@ import { indexOfText } from "./path-mention.ts";
 import type { PathMention } from "./path-mention.ts";
 import { tsconfigMentions } from "./tsconfig-paths.ts";
 
-/** @hime5 msch.config-paths.rule Rule name under which config entries naming missing paths are reported. */
+/** @hime5 msch.config-paths.rule */
 const RULE: RuleName = "config-path";
 
-/** @hime5 msch.config-paths.workspace-file pnpm workspace manifest whose package patterns must each match a package. */
+/** @hime5 msch.config-paths.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.config-paths.cargo-manifest Matches Rust manifests, whose path entries are checked. */
+/** @hime5 msch.config-paths.cargo-manifest */
 const CARGO_MANIFEST = /(?:^|\/)Cargo\.toml$/u;
 
-/** @hime5 msch.config-paths.tsconfig Matches TypeScript configs, including suffixed variants, whose path entries are checked. */
+/** @hime5 msch.config-paths.tsconfig */
 const TSCONFIG = /(?:^|\/)tsconfig(?:\.[\w-]+)?\.json$/u;
 
-/** @hime5 msch.config-paths.outside Leading path segment of a target outside the repository, which the check cannot verify. */
+/** @hime5 msch.config-paths.outside */
 const OUTSIDE = "..";
 
-/** @hime5 msch.config-paths.read-concurrency How many files or path lookups run at once. */
+/** @hime5 msch.config-paths.read-concurrency */
 const READ_CONCURRENCY = 8;
 
 const isMissing = Effect.fn("isMissing")(function* isMissing(

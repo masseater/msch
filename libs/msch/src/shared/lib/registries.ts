@@ -1,15 +1,15 @@
 import { Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.registries.trailing-slash Finds the slashes at the end of a URL. */
+/** @hime5 msch.registries.trailing-slash */
 const TRAILING_SLASH = /\/*$/u;
 
-/** @hime5 msch.registries.scope-separator Separates the scope from the name of a package. */
+/** @hime5 msch.registries.scope-separator */
 const SCOPE_SEPARATOR = "/";
 
-/** @hime5 msch.registries.public-registry Public npm registry, where published versions are looked up. */
+/** @hime5 msch.registries.public-registry */
 export const PUBLIC_REGISTRY = "https://registry.npmjs.org/";
 
-/** @hime5 msch.registries.install-registry Registry the repositories install packages through instead of npm directly. */
+/** @hime5 msch.registries.install-registry */
 export const INSTALL_REGISTRY = "https://npm.flatt.tech/";
 
 export const withTrailingSlash = (url: string): string =>

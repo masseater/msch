@@ -40,13 +40,13 @@ import { sharedTestProject, testProjectOf, vitestProjectOf } from "./test-projec
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
 
-/** @hime5 msch.workspace-settings.config-file Config file a workspace declares its settings in. */
+/** @hime5 msch.workspace-settings.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.workspace-settings.read-concurrency How many workspace configs are read at once. */
+/** @hime5 msch.workspace-settings.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.workspace-settings.lint-path Path of the lint settings in a vite config. */
+/** @hime5 msch.workspace-settings.lint-path */
 const MSCH_LINT = ["msch", "lint"] as const;
 
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);

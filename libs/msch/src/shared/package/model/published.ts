@@ -13,28 +13,28 @@ import {
   pipe,
 } from "effect";
 
-/** @hime5 msch.published.config-file Config file where a workspace sets how it is packed. */
+/** @hime5 msch.published.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.published.separator Separates the parts of a path. */
+/** @hime5 msch.published.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.published.read-concurrency How many workspace configs are read at once. */
+/** @hime5 msch.published.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published.source-extension Extension of a TypeScript entry, dropped to name the entry. */
+/** @hime5 msch.published.source-extension */
 const SOURCE_EXTENSION = /\.[cm]?tsx?$/u;
 
-/** @hime5 msch.published.byte Bytes in a byte. */
+/** @hime5 msch.published.byte */
 const BYTE = 1;
 
-/** @hime5 msch.published.kilobyte Bytes in a kilobyte, as npm counts them. */
+/** @hime5 msch.published.kilobyte */
 const KILOBYTE = 1000;
 
-/** @hime5 msch.published.megabyte Bytes in a megabyte, as npm counts them. */
+/** @hime5 msch.published.megabyte */
 const MEGABYTE = 1_000_000;
 
-/** @hime5 msch.published.unit-bytes Size units an install budget may be written in, with their bytes. */
+/** @hime5 msch.published.unit-bytes */
 const UNIT_BYTES = [
   ["B", BYTE],
   ["kB", KILOBYTE],

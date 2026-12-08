@@ -29,9 +29,23 @@ export interface DependencyAllowance {
   readonly dependencies?: readonly string[];
 }
 
+export type CommentPlace = "value-const" | "underived-type" | "export";
+
+export interface AllowedComment {
+  readonly files: readonly string[];
+  readonly text: string;
+}
+
+export type CommentAllowance = AllowedComment &
+  (
+    | { readonly above: CommentPlace }
+    | { readonly line: number }
+    | { readonly after: string }
+    | { readonly within: readonly string[] }
+  );
+
 export interface CommentSettings {
-  readonly tags: readonly string[];
-  readonly allow: readonly string[];
+  readonly allow: readonly CommentAllowance[];
 }
 
 export interface WorkspaceFallowSettings {

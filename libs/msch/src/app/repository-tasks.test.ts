@@ -8,7 +8,7 @@ import type { WorkspaceSettings } from "#/features/build-workspace-settings/inde
 
 import { GIT_HOOKS, MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./repository-tasks.ts";
 
-/** @hime5 msch.test.repository-tasks.workspace Minimal settings of a repository with one workspace and no extra tasks. */
+/** @hime5 msch.test.repository-tasks.workspace */
 const WORKSPACE: WorkspaceSettings = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
   members: ["libs/kit"],
@@ -23,16 +23,16 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-/** @hime5 msch.test.repository-tasks.units Units of a repository with one workspace and a file outside it, one of whose paths needs quoting. */
+/** @hime5 msch.test.repository-tasks.units */
 const UNITS = [
   { name: ".", paths: ["README.md", "it's.md"] },
   { name: "libs/app", paths: ["libs/app"] },
 ];
 
-/** @hime5 msch.test.repository-tasks.no-compat No workspace to check for publish compatibility, outside CI. */
+/** @hime5 msch.test.repository-tasks.no-compat */
 const NO_COMPAT = { workspaces: [], inCi: false };
 
-/** @hime5 msch.test.repository-tasks.compat Two workspaces to check for publish compatibility, outside CI. */
+/** @hime5 msch.test.repository-tasks.compat */
 const COMPAT = {
   workspaces: [
     { directory: "libs/app", unrelated: [] },
@@ -41,7 +41,7 @@ const COMPAT = {
   inCi: false,
 };
 
-/** @hime5 msch.test.repository-tasks.usage Usage-meter endpoint that turns on metering of the checks. */
+/** @hime5 msch.test.repository-tasks.usage */
 const USAGE = { endpoint: "https://usage.example" };
 
 describe("check", () => {
@@ -218,22 +218,22 @@ describe("usage", () => {
   });
 });
 
-/** @hime5 msch.test.repository-tasks.passed Exit status of a successful audit task. */
+/** @hime5 msch.test.repository-tasks.passed */
 const PASSED = 0;
 
-/** @hime5 msch.test.repository-tasks.failed Exit status of an audit task that found new overrides. */
+/** @hime5 msch.test.repository-tasks.failed */
 const FAILED = 1;
 
-/** @hime5 msch.test.repository-tasks.audit-workspace Workspace manifest with an existing override that has an exit condition. */
+/** @hime5 msch.test.repository-tasks.audit-workspace */
 const AUDIT_WORKSPACE = "overrides:\n  glob@<14.0.6: ^14.0.6 # exit: unused\n";
 
-/** @hime5 msch.test.repository-tasks.added Security override line that the fake audit appends. */
+/** @hime5 msch.test.repository-tasks.added */
 const ADDED = "  ws@>=8.0.0 <8.23.0: ^8.23.0";
 
-/** @hime5 msch.test.repository-tasks.added-line Appended override line with its newline. */
+/** @hime5 msch.test.repository-tasks.added-line */
 const ADDED_LINE = `${ADDED}\n`;
 
-/** @hime5 msch.test.repository-tasks.audit-timeout Time limit for an audit run in a real shell. */
+/** @hime5 msch.test.repository-tasks.audit-timeout */
 const AUDIT_TIMEOUT = 30_000;
 
 const textOf = <Failure>(
@@ -282,14 +282,14 @@ const auditWith = Effect.fn("auditWith")(function* auditWith(added: string) {
   return { stderr, status: Number(status), workspace };
 }, Effect.scoped);
 
-/** @hime5 msch.test.repository-tasks.passes-when-audit-adds-nothing Verifies that the audit task passes and leaves the manifest as is when audit adds no override. */
+/** @hime5 msch.test.repository-tasks.passes-when-audit-adds-nothing */
 const passesWhenAuditAddsNothing = Effect.gen(function* passesWhenAuditAddsNothing() {
   const run = yield* auditWith("");
 
   expect(run).toStrictEqual({ stderr: "", status: PASSED, workspace: AUDIT_WORKSPACE });
 });
 
-/** @hime5 msch.test.repository-tasks.reports-overrides-with-exit-conditions Verifies that the audit task fails, prints added overrides with an exit condition and restores the manifest. */
+/** @hime5 msch.test.repository-tasks.reports-overrides-with-exit-conditions */
 const reportsOverridesWithExitConditions = Effect.gen(
   function* reportsOverridesWithExitConditions() {
     const run = yield* auditWith(ADDED_LINE);
@@ -313,10 +313,10 @@ layer(nodeServicesLayer)("audit task", (audit) => {
   );
 });
 
-/** @hime5 msch.test.repository-tasks.one Assertion count of the test for hooks that reinstall dependencies. */
+/** @hime5 msch.test.repository-tasks.one */
 const ONE = 1;
 
-/** @hime5 msch.test.repository-tasks.two Assertion count of the test for replacing only named hooks. */
+/** @hime5 msch.test.repository-tasks.two */
 const TWO = 2;
 
 describe(gitHooksOf, () => {

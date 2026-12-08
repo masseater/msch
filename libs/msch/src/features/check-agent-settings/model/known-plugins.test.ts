@@ -9,21 +9,21 @@ import { expect } from "vite-plus/test";
 
 import { checkKnownPlugins } from "./known-plugins.ts";
 
-/** @hime5 msch.test.known-plugins.settings Location of the Claude Code project settings in a fixture repository. */
+/** @hime5 msch.test.known-plugins.settings */
 const SETTINGS = ".claude/settings.json";
 
-/** @hime5 msch.test.known-plugins.marketplace Location of the repository's own plugin marketplace in a fixture repository. */
+/** @hime5 msch.test.known-plugins.marketplace */
 const MARKETPLACE = ".claude-plugin/marketplace.json";
 
-/** @hime5 msch.test.known-plugins.origin Git remote of the fixture repository, which identifies it as the marketplace's home. */
+/** @hime5 msch.test.known-plugins.origin */
 const ORIGIN = "https://github.com/example-org/agent-tools.git";
 
 const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/** @hime5 msch.test.known-plugins.own-marketplace Marketplace published from the fixture repository, offering two plugins. */
+/** @hime5 msch.test.known-plugins.own-marketplace */
 const OWN_MARKETPLACE = { name: "example-tools", plugins: [{ name: "helper" }, { name: "guard" }] };
 
-/** @hime5 msch.test.known-plugins.known Settings entry that registers the fixture repository as a known marketplace. */
+/** @hime5 msch.test.known-plugins.known */
 const KNOWN = {
   "example-tools": { source: { source: "github", repo: "example-org/agent-tools" } },
 };
@@ -45,7 +45,7 @@ const messagesFor = Effect.fn("messagesFor")(function* messagesFor(
   );
 });
 
-/** @hime5 msch.test.known-plugins.flags-plugins-left-off Case where settings enable only one of the own marketplace's plugins, so the other is reported. */
+/** @hime5 msch.test.known-plugins.flags-plugins-left-off */
 const flagsPluginsLeftOff = Effect.gen(function* flagsPluginsLeftOff() {
   const messages = yield* messagesFor(
     { extraKnownMarketplaces: KNOWN, enabledPlugins: { "helper@example-tools": true } },
@@ -55,7 +55,7 @@ const flagsPluginsLeftOff = Effect.gen(function* flagsPluginsLeftOff() {
   expect(messages).toStrictEqual([expect.stringContaining('"guard@example-tools"')]);
 });
 
-/** @hime5 msch.test.known-plugins.passes-every-plugin-enabled Case where settings enable every plugin of the own marketplace, so nothing is reported. */
+/** @hime5 msch.test.known-plugins.passes-every-plugin-enabled */
 const passesEveryPluginEnabled = Effect.gen(function* passesEveryPluginEnabled() {
   const messages = yield* messagesFor(
     {
@@ -68,7 +68,7 @@ const passesEveryPluginEnabled = Effect.gen(function* passesEveryPluginEnabled()
   expect(messages).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.known-plugins.leaves-other-repositories-alone Case where settings do not register the marketplace or register it from another repository, so the check stays silent. */
+/** @hime5 msch.test.known-plugins.leaves-other-repositories-alone */
 const leavesOtherRepositoriesAlone = Effect.gen(function* leavesOtherRepositoriesAlone() {
   const unknown = yield* messagesFor({}, OWN_MARKETPLACE);
   const elsewhere = yield* messagesFor(

@@ -14,36 +14,36 @@ import {
 import { fileProblem } from "./member-sources.ts";
 import { readReadme } from "./readme-file.ts";
 
-/** @hime5 msch.deployed-readme.rule Name under which deployed workspaces lacking a README with their address are reported. */
+/** @hime5 msch.deployed-readme.rule */
 const RULE: RuleName = "deployed-readme";
 
-/** @hime5 msch.deployed-readme.root-directory Directory used when an Alchemy stack belongs to no workspace, meaning the repository root. */
+/** @hime5 msch.deployed-readme.root-directory */
 const ROOT_DIRECTORY = "";
 
-/** @hime5 msch.deployed-readme.read-concurrency How many stack files and READMEs are read at once. */
+/** @hime5 msch.deployed-readme.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.deployed-readme.missing-message Advice given when a workspace that serves an address has no README at all. */
+/** @hime5 msch.deployed-readme.missing-message */
 const MISSING_MESSAGE =
   "is missing. This workspace has an Alchemy stack that serves an address, so give it a README.md that says what it is and links its URL.";
 
-/** @hime5 msch.deployed-readme.no-url-message Advice given when the README of a workspace that serves an address links no https URL. */
+/** @hime5 msch.deployed-readme.no-url-message */
 const NO_URL_MESSAGE =
   "has no https:// URL. This workspace has an Alchemy stack that serves an address, so link the URL it is served at.";
 
-/** @hime5 msch.deployed-readme.address-keys Property names in an Alchemy stack that give a resource a public address. */
+/** @hime5 msch.deployed-readme.address-keys */
 const ADDRESS_KEYS = ["domain", "domains", "routes", "hostname"];
 
-/** @hime5 msch.deployed-readme.url-key Property of a returned stack object that exposes where it is served. */
+/** @hime5 msch.deployed-readme.url-key */
 const URL_KEY = "url";
 
-/** @hime5 msch.deployed-readme.stack-file Pattern of Alchemy stack files, leaving their tests out. */
+/** @hime5 msch.deployed-readme.stack-file */
 const STACK_FILE = /(?:^|\/)alchemy\.(?![^/]*\.test\.)[^/]+\.[cm]?ts$/u;
 
-/** @hime5 msch.deployed-readme.alchemy-import Pattern of an import from Alchemy, which a file must have before it is parsed as a stack. */
+/** @hime5 msch.deployed-readme.alchemy-import */
 const ALCHEMY_IMPORT = /from\s+["'](?:alchemy|@alchemy\.run)(?:\/[^"']*)?["']/u;
 
-/** @hime5 msch.deployed-readme.url-pattern Pattern of an https link that a README must contain to say where the workspace is served. */
+/** @hime5 msch.deployed-readme.url-pattern */
 const URL_PATTERN = /https:\/\/[^\s)>\]]+/u;
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);

@@ -31,16 +31,16 @@ import {
 import type { CargoSource, CargoWorkspace } from "./cargo-metadata.ts";
 import { readManifest } from "./root-manifest.ts";
 
-/** @hime5 msch.derive.key-separator Character joining the lock file and manifest texts before hashing, so their boundary stays unambiguous. */
+/** @hime5 msch.derive.key-separator */
 const KEY_SEPARATOR = "\u0000";
 
-/** @hime5 msch.derive.success Exit code of a cargo metadata run that worked. */
+/** @hime5 msch.derive.success */
 const SUCCESS = 0;
 
-/** @hime5 msch.derive.keys Files whose contents decide whether the cached cargo metadata is still current. */
+/** @hime5 msch.derive.keys */
 const KEYS = [LOCK_FILE, MANIFEST_FILE] as const;
 
-/** @hime5 msch.derive.metadata-args Arguments of cargo metadata, run offline against the locked versions. */
+/** @hime5 msch.derive.metadata-args */
 const METADATA_ARGS = ["metadata", "--format-version", "1", "--offline", "--locked"];
 
 const CachedSource = Schema.fromJsonString(
@@ -63,10 +63,10 @@ class MetadataFailed extends taggedError<MetadataFailed, { readonly brand: uniqu
   { output: Schema.String },
 ) {}
 
-/** @hime5 msch.derive.auto Inputs that make a task track every file it reads, used when the cargo workspace is unknown. */
+/** @hime5 msch.derive.auto */
 const AUTO: readonly CargoInput[] = [{ auto: true }];
 
-/** @hime5 msch.derive.node-layer Node services and repository file access the derivation runs with. */
+/** @hime5 msch.derive.node-layer */
 const nodeLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 export interface CargoInputOptions {

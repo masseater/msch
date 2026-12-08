@@ -7,19 +7,19 @@ import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } 
 import { workspaceProjects } from "#/shared/workspace/index.ts";
 import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.plugin-marketplace.rule Rule that keeps the plugin marketplace file in step with the plugins of the repository. */
+/** @hime5 msch.plugin-marketplace.rule */
 const RULE: RuleName = "plugin-marketplace";
 
-/** @hime5 msch.plugin-marketplace.plugin-directory Directory where Claude Code looks for plugin and marketplace manifests. */
+/** @hime5 msch.plugin-marketplace.plugin-directory */
 const PLUGIN_DIRECTORY = ".claude-plugin";
 
-/** @hime5 msch.plugin-marketplace.plugin-file Manifest that makes a workspace a Claude Code plugin. */
+/** @hime5 msch.plugin-marketplace.plugin-file */
 const PLUGIN_FILE = `${PLUGIN_DIRECTORY}/plugin.json`;
 
-/** @hime5 msch.plugin-marketplace.marketplace-file Manifest that lists the repository's plugins so Claude Code can install them. */
+/** @hime5 msch.plugin-marketplace.marketplace-file */
 const MARKETPLACE_FILE = `${PLUGIN_DIRECTORY}/marketplace.json`;
 
-/** @hime5 msch.plugin-marketplace.indent Indentation of the generated marketplace manifest. */
+/** @hime5 msch.plugin-marketplace.indent */
 const INDENT = 2;
 
 const OwnerSchema = Schema.Struct({ name: Schema.String, url: Schema.optionalKey(Schema.String) });

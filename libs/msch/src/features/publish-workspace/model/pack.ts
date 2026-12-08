@@ -6,13 +6,13 @@ import { MDLCT_BIN } from "#/shared/lib/mdlct.ts";
 import { packHookEnv } from "./pack-hook.ts";
 import { isPlugin, lockPlugin, unpacked } from "./plugin-lock.ts";
 
-/** @hime5 msch.pack.tarball File name the packed tarball is written to in the temporary directory. */
+/** @hime5 msch.pack.tarball */
 const TARBALL = "package.tgz";
 
-/** @hime5 msch.pack.packed-root Top directory npm puts a package's files under inside a tarball. */
+/** @hime5 msch.pack.packed-root */
 const PACKED_ROOT = "package";
 
-/** @hime5 msch.pack.skills-directory Directory of agent skills whose presence makes packing generate Intent output. */
+/** @hime5 msch.pack.skills-directory */
 const SKILLS = "skills";
 
 const writeIntent = Effect.fn("publish.writeIntent")(function* writeIntent(

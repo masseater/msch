@@ -4,28 +4,28 @@ import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe
 
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.units.path-separator Path separator used to tell which workspace a listed file lies in. */
+/** @hime5 msch.units.path-separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.units.field-separator Character between a file and its digest in the lines a cache key is hashed from. */
+/** @hime5 msch.units.field-separator */
 const FIELD_SEPARATOR = "\0";
 
-/** @hime5 msch.units.line-separator Character that joins the lines a cache key is hashed from. */
+/** @hime5 msch.units.line-separator */
 const LINE_SEPARATOR = "\n";
 
-/** @hime5 msch.units.empty Digest of a file that cannot be read and the path of the repository root. */
+/** @hime5 msch.units.empty */
 const EMPTY = "";
 
-/** @hime5 msch.units.read-concurrency Number of files and workspaces read at once while building units. */
+/** @hime5 msch.units.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.units.source-file Matches JavaScript and TypeScript sources, which are counted to size a unit. */
+/** @hime5 msch.units.source-file */
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.units.shared-config Matches root config files, tsconfig files and .gitignore, which affect every unit and so enter the shared key. */
+/** @hime5 msch.units.shared-config */
 const SHARED_CONFIG = /^(?:[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json|\.gitignore)$/u;
 
-/** @hime5 msch.units.root-unit Name of the unit holding the files outside every workspace. */
+/** @hime5 msch.units.root-unit */
 export const ROOT_UNIT = ".";
 
 export interface UnitPaths {

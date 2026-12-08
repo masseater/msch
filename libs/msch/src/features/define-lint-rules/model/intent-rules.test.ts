@@ -37,7 +37,7 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/** @hime5 msch.test.intent-rules.tester Rule tester that parses cases as TypeScript for the intent rules. */
+/** @hime5 msch.test.intent-rules.tester */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
 tester.run("ui-state-in-atoms", ruleNamed("ui-state-in-atoms"), {

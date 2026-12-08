@@ -2,10 +2,10 @@ import type { AgentQuery, AgentRequest } from "@r_masseater/node-repo/agent-quer
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-/** @hime5 msch.step.max-attempts How many times an agent step is tried before it is reported as failed. */
+/** @hime5 msch.step.max-attempts */
 const ATTEMPTS = 3;
 
-/** @hime5 msch.step.next-attempt-offset Offset from the number of earlier failures to the current attempt number. */
+/** @hime5 msch.step.next-attempt-offset */
 const NEXT = 1;
 
 const taggedError = Schema.TaggedError;

@@ -4,10 +4,10 @@ import type { Context, ESTree } from "vite-plus/lint/plugins";
 import type { ObjectExpression, Property } from "./video-script-ast.ts";
 import { asObject, propertyOf } from "./video-script-ast.ts";
 
-/** @hime5 msch.video-values.range-start Index of the start offset in an object's source range, where a missing entry is inserted after the opening brace. */
+/** @hime5 msch.video-values.range-start */
 const START = 0;
 
-/** @hime5 msch.video-values.next Width of the opening brace after which a missing entry is inserted. */
+/** @hime5 msch.video-values.next */
 const NEXT = 1;
 
 export interface ValuesCheck {

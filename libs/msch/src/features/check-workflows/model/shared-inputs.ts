@@ -11,11 +11,11 @@ import { agreedValues, callsIn, missingOf, targetOf } from "./served-inputs.ts";
 import type { Call, Named } from "./served-inputs.ts";
 import { ACTIONS_REF } from "./shared-actions.ts";
 
-/** @hime5 msch.shared-inputs.rule The rule name of a call that leaves out a required input of the pinned version. */
+/** @hime5 msch.shared-inputs.rule */
 const RULE: RuleName = "shared-input";
-/** @hime5 msch.shared-inputs.read-concurrency How many workflow files are read at once. */
+/** @hime5 msch.shared-inputs.read-concurrency */
 const READ_CONCURRENCY = 8;
-/** @hime5 msch.shared-inputs.first The index of the first value of an input. */
+/** @hime5 msch.shared-inputs.first */
 const FIRST = 0;
 
 interface Located extends Named {

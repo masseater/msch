@@ -4,19 +4,19 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { PackEntrySource } from "./published.ts";
 
-/** @hime5 msch.public-entries.source Recognizes a TypeScript source file. */
+/** @hime5 msch.public-entries.source */
 const SOURCE = /\.[cm]?tsx?$/u;
 
-/** @hime5 msch.public-entries.built Recognizes a built script or declaration file. */
+/** @hime5 msch.public-entries.built */
 const BUILT = /\.(?:d\.)?[cm]?[jt]s$/u;
 
-/** @hime5 msch.public-entries.out-directory Recognizes the output directory at the start of a built path. */
+/** @hime5 msch.public-entries.out-directory */
 const OUT_DIRECTORY = /^(?:\.\/)?[^/]+\//u;
 
-/** @hime5 msch.public-entries.declaration Marks a declaration file, which is not a source even when its extension is TypeScript. */
+/** @hime5 msch.public-entries.declaration */
 const DECLARATION = ".d.";
 
-/** @hime5 msch.public-entries.bin-label Labels an entry that a package exposes as a command. */
+/** @hime5 msch.public-entries.bin-label */
 const BIN_LABEL = "bin";
 
 export interface PublicEntry {

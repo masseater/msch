@@ -7,7 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkShellScripts } from "./shell-scripts.ts";
 
-/** @hime5 msch.test.shell-scripts.session-start-hook Path of the SessionStart hook script, the one shell script a repository may keep. */
+/** @hime5 msch.test.shell-scripts.session-start-hook */
 const SESSION_START_HOOK = ".claude/hooks/session-start.sh";
 
 const settingsWith = (command: string): string =>
@@ -28,7 +28,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.shell-scripts.flags-shell-files Shell files are reported by their extension or shebang, while Node scripts and plain text pass. */
+/** @hime5 msch.test.shell-scripts.flags-shell-files */
 const flagsShellFiles = Effect.gen(function* flagsShellFiles() {
   const findings = yield* findingsFor({
     ".github/scripts/release.sh": "gh release create\n",
@@ -49,7 +49,7 @@ const flagsShellFiles = Effect.gen(function* flagsShellFiles() {
   ]);
 });
 
-/** @hime5 msch.test.shell-scripts.passes-the-session-start-hook-and-vite-hooks The SessionStart hook, Vite+ hooks and PowerShell pass while other Claude hook scripts are reported. */
+/** @hime5 msch.test.shell-scripts.passes-the-session-start-hook-and-vite-hooks */
 const passesTheSessionStartHookAndViteHooks = Effect.gen(
   function* passesTheSessionStartHookAndViteHooks() {
     const findings = yield* findingsFor({
@@ -66,7 +66,7 @@ const passesTheSessionStartHookAndViteHooks = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.shell-scripts.passes-vendored-and-generated-files Files marked vendored or generated in .gitattributes are not reported. */
+/** @hime5 msch.test.shell-scripts.passes-vendored-and-generated-files */
 const passesVendoredAndGeneratedFiles = Effect.gen(function* passesVendoredAndGeneratedFiles() {
   const findings = yield* findingsFor({
     ".gitattributes": "tests/fixtures/** linguist-vendored\ngen/** linguist-generated\n",
@@ -81,7 +81,7 @@ const passesVendoredAndGeneratedFiles = Effect.gen(function* passesVendoredAndGe
 const PLUGIN_HOOKS = (event: string): string =>
   `{ "hooks": { "${event}": [{ "hooks": [{ "type": "command", "command": "sh", "args": ["\${CLAUDE_PLUGIN_ROOT}/hooks/install-deps.sh", "start.ts"] }] }] } }`;
 
-/** @hime5 msch.test.shell-scripts.passes-a-plugin-session-start-hook Only the install script a plugin runs on SessionStart passes, before its TypeScript can load. */
+/** @hime5 msch.test.shell-scripts.passes-a-plugin-session-start-hook */
 const passesAPluginSessionStartHook = Effect.gen(function* passesAPluginSessionStartHook() {
   const findings = yield* findingsFor({
     "plugins/style/hooks/hooks.json": PLUGIN_HOOKS("SessionStart"),

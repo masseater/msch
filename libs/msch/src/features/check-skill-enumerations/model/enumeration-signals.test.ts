@@ -5,7 +5,7 @@ import { SKILLS_END, SKILLS_START } from "#/shared/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
 
-/** @hime5 msch.enumeration-signals.test.entities Skill and plugin names that the enumeration fixtures list. */
+/** @hime5 msch.enumeration-signals.test.entities */
 const ENTITIES = [
   "alpha-check",
   "beta-check",
@@ -16,13 +16,13 @@ const ENTITIES = [
   "house-skills",
 ];
 
-/** @hime5 msch.enumeration-signals.test.table-rows Number of entities a table fixture lists. */
+/** @hime5 msch.enumeration-signals.test.table-rows */
 const FIVE = 5;
 
-/** @hime5 msch.enumeration-signals.test.short-list Number of entities a short list fixture lists. */
+/** @hime5 msch.enumeration-signals.test.short-list */
 const TWO = 2;
 
-/** @hime5 msch.enumeration-signals.test.newline Line separator of the fixture documents. */
+/** @hime5 msch.enumeration-signals.test.newline */
 const NEWLINE = "\n";
 
 const rowsFor = (): readonly string[] =>

@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { checkWorkspaceDescriptions } from "./workspace-descriptions.ts";
 
-/** @hime5 msch.workspace-descriptions.test.flags-missing Case where workspaces with a missing or empty description are reported and the described one passes. */
+/** @hime5 msch.workspace-descriptions.test.flags-missing */
 const flagsWorkspacesWithoutDescriptions = Effect.gen(
   function* flagsWorkspacesWithoutDescriptions() {
     const files = yield* RepositoryFiles;

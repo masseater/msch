@@ -7,10 +7,10 @@ import semver from "semver";
 import { fetched, publicLookup, sent } from "./lookup.ts";
 import { packageLookup } from "./package-routes.ts";
 
-/** @hime5 msch.registry-releases.crates-api Base URL of the crates.io API that crate releases are looked up from. */
+/** @hime5 msch.registry-releases.crates-api */
 const CRATES = "https://crates.io/api/v1/crates/";
 
-/** @hime5 msch.registry-releases.declaring-sections package.json dependency sections in reverse order, so the section listed first wins when a package is declared twice. */
+/** @hime5 msch.registry-releases.declaring-sections */
 const DECLARING_SECTIONS = Arr.reverse(RUNTIME_SECTIONS);
 
 const Dependencies = Schema.Record(Schema.String, Schema.String);
@@ -19,10 +19,10 @@ const NpmVersion = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeDependencies = Schema.decodeUnknownOption(Dependencies);
 
-/** @hime5 msch.registry-releases.not-found HTTP status the npm registry answers for a package that was never published. */
+/** @hime5 msch.registry-releases.not-found */
 const NOT_FOUND = 404;
 
-/** @hime5 msch.registry-releases.not-published Release returned for a package the registry does not know, with no versions and no dependencies. */
+/** @hime5 msch.registry-releases.not-published */
 const NOT_PUBLISHED: Release = { versions: [], latestDependencies: {} };
 
 const NpmPackument = Schema.Struct({

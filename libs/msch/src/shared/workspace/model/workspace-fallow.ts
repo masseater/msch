@@ -4,10 +4,10 @@ import { literalSettings } from "./workspace-config-source.ts";
 import type { WorkspaceSource } from "./workspace-config-source.ts";
 import { prefixed } from "./workspace-patterns.ts";
 
-/** @hime5 msch.workspace-fallow.msch-fallow Path of the fallow settings in a workspace config. */
+/** @hime5 msch.workspace-fallow.msch-fallow */
 const MSCH_FALLOW = ["msch", "fallow"] as const;
 
-/** @hime5 msch.workspace-fallow.fallow-paths Fallow settings that hold paths, which are placed under the workspace directory. */
+/** @hime5 msch.workspace-fallow.fallow-paths */
 const FALLOW_PATHS = ["entry", "dynamicallyLoaded", "ignorePatterns"] as const;
 
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);

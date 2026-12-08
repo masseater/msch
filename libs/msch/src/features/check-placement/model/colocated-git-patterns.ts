@@ -7,40 +7,40 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.colocated-git-patterns.rule Rule name under which misplaced and repeated git pattern entries are reported. */
+/** @hime5 msch.colocated-git-patterns.rule */
 const RULE: RuleName = "colocated-git-patterns";
 
-/** @hime5 msch.colocated-git-patterns.pattern-files Git pathspecs finding every .gitignore and .gitattributes in the repository. */
+/** @hime5 msch.colocated-git-patterns.pattern-files */
 const PATTERN_FILES = [":(glob)**/.gitignore", ":(glob)**/.gitattributes"] as const;
 
-/** @hime5 msch.colocated-git-patterns.root Directory name git reports for the repository root. */
+/** @hime5 msch.colocated-git-patterns.root */
 const ROOT = ".";
 
-/** @hime5 msch.colocated-git-patterns.negation Prefix that re-includes paths a previous pattern excluded. */
+/** @hime5 msch.colocated-git-patterns.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.colocated-git-patterns.comment Prefix of comment lines in git pattern files. */
+/** @hime5 msch.colocated-git-patterns.comment */
 const COMMENT = "#";
 
-/** @hime5 msch.colocated-git-patterns.any-depth Glob segment matching any number of directories. */
+/** @hime5 msch.colocated-git-patterns.any-depth */
 const ANY_DEPTH = "**";
 
-/** @hime5 msch.colocated-git-patterns.floating-prefix Leading segment that lets a pattern match at every depth below its file. */
+/** @hime5 msch.colocated-git-patterns.floating-prefix */
 const FLOATING_PREFIX = `${ANY_DEPTH}${SEPARATOR}`;
 
-/** @hime5 msch.colocated-git-patterns.leading-slashes Slashes anchoring a pattern to its file's directory, removed before splitting it into segments. */
+/** @hime5 msch.colocated-git-patterns.leading-slashes */
 const LEADING_SLASHES = /^\/+/u;
 
-/** @hime5 msch.colocated-git-patterns.trailing-slashes Slashes restricting a pattern to directories, ignored when judging where it applies. */
+/** @hime5 msch.colocated-git-patterns.trailing-slashes */
 const TRAILING_SLASHES = /\/+$/u;
 
-/** @hime5 msch.colocated-git-patterns.spaces Whitespace separating a .gitattributes pattern from its attributes. */
+/** @hime5 msch.colocated-git-patterns.spaces */
 const SPACES = /\s+/u;
 
-/** @hime5 msch.colocated-git-patterns.first One-based start of line and column numbers, also the count of a single workspace. */
+/** @hime5 msch.colocated-git-patterns.first */
 const FIRST = 1;
 
-/** @hime5 msch.colocated-git-patterns.read-concurrency Pattern files read and entries checked at once. */
+/** @hime5 msch.colocated-git-patterns.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 interface PatternEntry {

@@ -4,16 +4,16 @@ import type { Rule } from "vite-plus/lint/plugins";
 import type { StringLiteral } from "./video-script-ast.ts";
 import { Texts, optionsWith, propertiesOf, quotedOf, saidOf } from "./video-script-ast.ts";
 
-/** @hime5 msch.video-say.fix-message-id Message id for a spoken line that needs spacing or wording rewritten. */
+/** @hime5 msch.video-say.fix-message-id */
 const FIX = "fix";
 
-/** @hime5 msch.video-say.banned-message-id Message id for a spoken line containing a forbidden word. */
+/** @hime5 msch.video-say.banned-message-id */
 const BANNED = "banned";
 
-/** @hime5 msch.video-say.emphasis-message-id Message id for a spoken line with too many bold spans. */
+/** @hime5 msch.video-say.emphasis-message-id */
 const EMPHASIS = "emphasis";
 
-/** @hime5 msch.video-say.messages Japanese report texts for the video line checks, keyed by message id. */
+/** @hime5 msch.video-say.messages */
 const MESSAGES = {
   [FIX]:
     "「{{say}}」は日本語と英数字の間に空白があるか、決まった言葉を言い換えている。「{{fixed}}」と書く",
@@ -21,37 +21,37 @@ const MESSAGES = {
   [EMPHASIS]: "「{{say}}」の太字（**）が{{count}}か所ある。{{max}}か所までにする",
 } as const;
 
-/** @hime5 msch.video-say.japanese-characters Character class of Japanese script and punctuation that must not be separated from Latin text by a space. */
+/** @hime5 msch.video-say.japanese-characters */
 const JAPANESE = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々、。！？」』）]`;
 
-/** @hime5 msch.video-say.latin-characters Character class of ASCII letters and digits. */
+/** @hime5 msch.video-say.latin-characters */
 const LATIN = "[A-Za-z0-9]";
 
-/** @hime5 msch.video-say.space-run Run of half-width or full-width spaces to remove between scripts. */
+/** @hime5 msch.video-say.space-run */
 const SPACE = "[ 　]+";
 
-/** @hime5 msch.video-say.space-after-japanese Finds a space between Japanese text and following Latin text, allowing bold and ruby marks around it. */
+/** @hime5 msch.video-say.space-after-japanese */
 const AFTER_JAPANESE = new RegExp(`(?<head>${JAPANESE}[*}]*)${SPACE}(?<tail>[*{]*${LATIN})`, "gu");
 
-/** @hime5 msch.video-say.space-before-japanese Finds a space between Latin text and following Japanese text, allowing bold and ruby marks around it. */
+/** @hime5 msch.video-say.space-before-japanese */
 const BEFORE_JAPANESE = new RegExp(`(?<head>${LATIN}[*}]*)${SPACE}(?<tail>[*{]*${JAPANESE})`, "gu");
 
-/** @hime5 msch.video-say.joined-replacement Replacement that joins both captured sides and drops the space between them. */
+/** @hime5 msch.video-say.joined-replacement */
 const KEPT = "$<head>$<tail>";
 
-/** @hime5 msch.video-say.outside-ruby Lookahead that rejects a match inside a ruby reading in braces, so readings are not rewritten. */
+/** @hime5 msch.video-say.outside-ruby */
 const OUTSIDE_RUBY = String.raw`(?![^{]*\})`;
 
-/** @hime5 msch.video-say.bold-span Finds each bold span marked with double asterisks. */
+/** @hime5 msch.video-say.bold-span */
 const EMPHASIZED = /\*\*[^*]+\*\*/gu;
 
-/** @hime5 msch.video-say.regex-special-characters Characters that carry meaning in a regular expression and must be escaped in a literal term. */
+/** @hime5 msch.video-say.regex-special-characters */
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
-/** @hime5 msch.video-say.escaped-replacement Replacement that puts a backslash before a matched special character. */
+/** @hime5 msch.video-say.escaped-replacement */
 const ESCAPED = String.raw`\$&`;
 
-/** @hime5 msch.video-say.default-max-emphasis Bold spans a line may have when the options set no limit. */
+/** @hime5 msch.video-say.default-max-emphasis */
 const DEFAULT_MAX = 1;
 
 const OptionsSchema = Schema.Struct({
@@ -78,7 +78,7 @@ const termedOf =
 const emphasisCount = (say: string): number =>
   Arr.fromIterable(Str.matchAll(EMPHASIZED)(say)).length;
 
-/** @hime5 msch.video-say.rule Lint rule for spoken lines of a video script: fixes spacing and terms, and reports banned words and excess bold. */
+/** @hime5 msch.video-say.rule */
 export const videoSay: Rule = {
   meta: {
     type: "suggestion",

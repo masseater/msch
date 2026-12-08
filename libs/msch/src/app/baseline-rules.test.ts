@@ -9,13 +9,13 @@ import { expect } from "vite-plus/test";
 
 import { lint } from "#/features/define-lint-preset/index.ts";
 
-/** @hime5 msch.test.baseline-rules.oxlint Path of the installed oxlint binary that runs the rule. */
+/** @hime5 msch.test.baseline-rules.oxlint */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
 
-/** @hime5 msch.test.baseline-rules.plugin Path of the JS plugin module that defines the baseline rule. */
+/** @hime5 msch.test.baseline-rules.plugin */
 const PLUGIN = fileURLToPath(new URL("./baseline-rules.ts", import.meta.url));
 
-/** @hime5 msch.test.baseline-rules.rule Name of the rule that flags web APIs outside Baseline. */
+/** @hime5 msch.test.baseline-rules.rule */
 const RULE = "baseline-js/use-baseline";
 
 const Config = Schema.fromJsonString(Schema.Unknown);
@@ -39,10 +39,10 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) 
   return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("use-baseline")));
 }, Effect.scoped);
 
-/** @hime5 msch.test.baseline-rules.unguarded Source that calls WebGPU without checking it exists, which the rule must flag. */
+/** @hime5 msch.test.baseline-rules.unguarded */
 const UNGUARDED = "export const adapter = () => navigator.gpu.requestAdapter();\n";
 
-/** @hime5 msch.test.baseline-rules.guarded Source that checks for WebGPU before calling it, which the rule must accept. */
+/** @hime5 msch.test.baseline-rules.guarded */
 const GUARDED = `export const adapter = () => {
   if (!("gpu" in navigator)) {
     return Promise.resolve(null);
@@ -51,14 +51,14 @@ const GUARDED = `export const adapter = () => {
 };
 `;
 
-/** @hime5 msch.test.baseline-rules.flags-unguarded Checks that a WebGPU call without a feature check is reported. */
+/** @hime5 msch.test.baseline-rules.flags-unguarded */
 const flagsUnguarded = Effect.gen(function* flagsUnguarded() {
   const findings = yield* findingsIn(UNGUARDED);
 
   expect(findings).toStrictEqual([expect.stringContaining("use-baseline")]);
 });
 
-/** @hime5 msch.test.baseline-rules.allows-guarded Checks that a WebGPU call behind a feature check is not reported. */
+/** @hime5 msch.test.baseline-rules.allows-guarded */
 const allowsGuarded = Effect.gen(function* allowsGuarded() {
   const findings = yield* findingsIn(GUARDED);
 

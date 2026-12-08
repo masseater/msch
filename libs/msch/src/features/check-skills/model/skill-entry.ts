@@ -6,25 +6,25 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pip
 import { repositoryOrigin } from "#/shared/lib/repository-origin.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.skill-entry.entry-rule Rule reported when a skills source owned by the same account is picked by name instead of taking every skill. */
+/** @hime5 msch.skill-entry.entry-rule */
 const ENTRY_RULE: RuleName = "unlocked-skill";
 
-/** @hime5 msch.skill-entry.visible-rule Rule reported when a skills source is declared in a form the Renovate preset cannot read and update. */
+/** @hime5 msch.skill-entry.visible-rule */
 const VISIBLE_RULE: RuleName = "skill-source-visible";
 
-/** @hime5 msch.skill-entry.config-file Root config file where a repository declares the skill sources it installs. */
+/** @hime5 msch.skill-entry.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.skill-entry.source-separator Character between the owner and the repository in a skills source name. */
+/** @hime5 msch.skill-entry.source-separator */
 const SOURCE_SEPARATOR = "/";
 
-/** @hime5 msch.skill-entry.start Offset a problem points at when its anchor text is not found in the config. */
+/** @hime5 msch.skill-entry.start */
 const START = 0;
 
-/** @hime5 msch.skill-entry.local-prefix Prefix of a skills source that lives inside the repository, which Renovate does not need to read. */
+/** @hime5 msch.skill-entry.local-prefix */
 const LOCAL_PREFIX = "./";
 
-/** @hime5 msch.skill-entry.regex-special Characters escaped so a repository name can be matched literally inside a regular expression. */
+/** @hime5 msch.skill-entry.regex-special */
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/gu;
 
 const Source = Schema.Struct({

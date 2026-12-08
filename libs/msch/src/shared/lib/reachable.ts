@@ -2,7 +2,7 @@ import { Array as Arr, Function as Fn, HashSet, pipe } from "effect";
 
 export type Edges = Readonly<Record<string, readonly string[]>>;
 
-/** @hime5 msch.reachable.data-first-arity Argument count that marks a call of a dual function as data first. */
+/** @hime5 msch.reachable.data-first-arity */
 const DATA_FIRST_ARITY = 2;
 
 const visit = (

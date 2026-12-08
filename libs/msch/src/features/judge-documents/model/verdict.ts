@@ -1,9 +1,9 @@
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
-/** @hime5 msch.verdict.line-break Separator the judged text is split on to find a line. */
+/** @hime5 msch.verdict.line-break */
 const LINE_BREAK = "\n";
 
-/** @hime5 msch.verdict.first-line Number of the first line, since verdict lines count from one. */
+/** @hime5 msch.verdict.first-line */
 const FIRST_LINE = 1;
 
 const Violation = Schema.Struct({

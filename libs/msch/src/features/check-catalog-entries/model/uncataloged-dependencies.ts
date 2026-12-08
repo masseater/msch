@@ -10,19 +10,19 @@ import { manifestSpecifiers, manifestPattern, offsetIn } from "#/shared/package/
 import type { Specified } from "#/shared/package/index.ts";
 import { workspaceProjects } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.uncataloged-dependencies.rule Rule name under which a version written outside the catalog is reported. */
+/** @hime5 msch.uncataloged-dependencies.rule */
 const RULE: RuleName = "uncataloged-dependency";
 
-/** @hime5 msch.uncataloged-dependencies.owned-elsewhere Specifier prefixes whose version something other than the manifest owns. */
+/** @hime5 msch.uncataloged-dependencies.owned-elsewhere */
 const OWNED_ELSEWHERE: readonly string[] = ["catalog:", "workspace:", "link:", "file:"];
 
-/** @hime5 msch.uncataloged-dependencies.root-directory Directory of the root workspace relative to the repository. */
+/** @hime5 msch.uncataloged-dependencies.root-directory */
 const ROOT_DIRECTORY = ".";
 
-/** @hime5 msch.uncataloged-dependencies.plugin-manifest Manifest that marks a directory as a Claude Code plugin. */
+/** @hime5 msch.uncataloged-dependencies.plugin-manifest */
 const PLUGIN_MANIFEST = ".claude-plugin/plugin.json";
 
-/** @hime5 msch.uncataloged-dependencies.message Explains why a version belongs in the catalog instead of the manifest. */
+/** @hime5 msch.uncataloged-dependencies.message */
 const MESSAGE =
   "is a version written in this package.json. Add it to the catalog in pnpm-workspace.yaml and write `catalog:` here, so that one entry owns the version and every package that uses the dependency moves together.";
 

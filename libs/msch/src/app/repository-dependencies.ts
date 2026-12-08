@@ -19,7 +19,7 @@ const allowedIn = (
     Rec.map(({ workspaces, dependencies }) => ({ workspaces, dependencies, fields: [...fields] })),
   );
 
-/** @hime5 msch.repository-dependencies.plugin-dependencies Reason given for requiring exact versions in Claude Code plugins, which install from their own manifest and lockfile. */
+/** @hime5 msch.repository-dependencies.plugin-dependencies */
 export const PLUGIN_DEPENDENCIES =
   "Claude Code installs a plugin's dependencies from its own package.json and lockfile, where only exact registry versions install";
 

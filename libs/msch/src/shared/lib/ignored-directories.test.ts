@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { collectPlacedIgnoredDirectories, ignoredDirectories } from "./ignored-directories.ts";
 
-/** @hime5 msch.test.ignored-directories.excludes-ignored Turns gitignored directories and Vite caches into exclusions while keeping directories that hold tracked files. */
+/** @hime5 msch.test.ignored-directories.excludes-ignored */
 const excludesIgnoredDirectories = Effect.gen(function* excludesIgnoredDirectories() {
   const root = yield* gitRepositoryWith({
     ".gitignore": "# build\nnode_modules\n/target/\n.cache/\n*.log\n!keep/\n",
@@ -28,7 +28,7 @@ const excludesIgnoredDirectories = Effect.gen(function* excludesIgnoredDirectori
   ]);
 });
 
-/** @hime5 msch.test.ignored-directories.excludes-every-named Excludes every named directory when none holds a tracked file. */
+/** @hime5 msch.test.ignored-directories.excludes-every-named */
 const excludesEveryNamedDirectory = Effect.gen(function* excludesEveryNamedDirectory() {
   const root = yield* gitRepositoryWith({
     ".gitignore": "/target/\n",
@@ -47,7 +47,7 @@ const excludesEveryNamedDirectory = Effect.gen(function* excludesEveryNamedDirec
   ]);
 });
 
-/** @hime5 msch.test.ignored-directories.places-anywhere-rules Places any-depth rules under each matching parent and drops rules whose parent is absent. */
+/** @hime5 msch.test.ignored-directories.places-anywhere-rules */
 const placesAnywhereRules = Effect.gen(function* placesAnywhereRules() {
   const root = yield* gitRepositoryWith({
     ".gitignore": "/target/\n.cache/\n**/src-tauri/cuda/\n**/shots-*/raw/\n",

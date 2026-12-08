@@ -6,19 +6,19 @@ import { crateEdits } from "./crate-versions.ts";
 import type { Raise } from "./release-changes.ts";
 import { raisesAt } from "./release-changes.ts";
 
-/** @hime5 msch.propose.release-branch Branch that carries the release pull request, reused and force-moved on every run. */
+/** @hime5 msch.propose.release-branch */
 const RELEASE_BRANCH = "msch/release";
 
-/** @hime5 msch.propose.title Title of the release pull request and first line of its commit message, with Japanese in the subject because commitlint requires it. */
+/** @hime5 msch.propose.title */
 const TITLE = "chore(release): 公開する版を上げる";
 
-/** @hime5 msch.propose.file-mode Git file mode of a regular, non-executable file for the entries of the release tree. */
+/** @hime5 msch.propose.file-mode */
 const FILE_MODE = "100644";
 
-/** @hime5 msch.propose.owner-end Separates the owner from the repository name in owner/name, so the head filter of the pull request search can name the owner. */
+/** @hime5 msch.propose.owner-end */
 const OWNER_END = "/";
 
-/** @hime5 msch.propose.introduction Opening of the release pull request body that says what merging it publishes and how each raise was chosen. */
+/** @hime5 msch.propose.introduction */
 const INTRODUCTION =
   "Merging this publishes each workspace whose shipped files changed since its last release, raised by the largest Conventional Commit change among those commits:";
 

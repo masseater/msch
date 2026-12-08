@@ -10,20 +10,20 @@ import { GRAMMAR, exitTextOf, isUnused, parseCondition } from "./exit-condition.
 import { exitEntries, metExits } from "./met-exits.ts";
 import type { ExitEntry, MetExit } from "./met-exits.ts";
 
-/** @hime5 msch.upstream-exits.rule Rule that reports a deviation from upstream without a checkable exit condition. */
+/** @hime5 msch.upstream-exits.rule */
 const RULE: RuleName = "upstream-exit";
 
-/** @hime5 msch.upstream-exits.root-files Root files that hold upstream deviations, with how to read the deviations of each. */
+/** @hime5 msch.upstream-exits.root-files */
 const ROOT_FILES = [
   { name: "pnpm-workspace.yaml", deviationsOf: workspaceDeviations },
   { name: "Cargo.toml", deviationsOf: cargoDeviations },
 ] as const;
 
-/** @hime5 msch.upstream-exits.reason Why every deviation from upstream needs an exit condition. */
+/** @hime5 msch.upstream-exits.reason */
 const REASON =
   "Every deviation from an upstream package is temporary, and the comment says when to go back to the official package so that msch exits can tell.";
 
-/** @hime5 msch.upstream-exits.stray Tells a person to move an exit comment that is not on a deviation entry. */
+/** @hime5 msch.upstream-exits.stray */
 const STRAY =
   "An exit condition belongs at the end of the line of an overrides, patchedDependencies, packageExtensions or [patch] entry. Move it there or delete it.";
 

@@ -6,10 +6,10 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-sources.ts";
 
-/** @hime5 msch.doc-sources.fence Matches a shell code block in Markdown, capturing its opening line and its body. */
+/** @hime5 msch.doc-sources.fence */
 const FENCE = /^(?<open>```(?:sh|bash|shell|console|zsh)?[ \t]*\n)(?<body>[\s\S]*?)^```[ \t]*$/gmu;
 
-/** @hime5 msch.doc-sources.inline-code Matches a single-backtick code span in Markdown, capturing its opening backtick and its body. */
+/** @hime5 msch.doc-sources.inline-code */
 const INLINE_CODE = /(?<open>(?<!`)`)(?<body>[^`\n]+)`(?!`)/gu;
 
 interface CodeSpan {

@@ -4,10 +4,10 @@ import type { Stdio } from "effect";
 
 import { ProblemsFound, writeStdout } from "./output.ts";
 
-/** @hime5 msch.lookup-report.none-found Exit result and count meaning a lookup found nothing to report. */
+/** @hime5 msch.lookup-report.none-found */
 const NONE_FOUND = 0;
 
-/** @hime5 msch.lookup-report.line-break Separator written after each reported row. */
+/** @hime5 msch.lookup-report.line-break */
 const LINE_BREAK = "\n";
 
 const byPlace = Order.Struct({ file: Order.String, line: Order.Number });

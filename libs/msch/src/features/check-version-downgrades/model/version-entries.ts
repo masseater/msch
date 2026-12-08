@@ -11,10 +11,10 @@ export interface VersionEntry {
   readonly spec: string;
 }
 
-/** @hime5 msch.version-entries.manifest-sections Manifest sections that pin versions of dependencies or engines. */
+/** @hime5 msch.version-entries.manifest-sections */
 const MANIFEST_SECTIONS = ["dependencies", "devDependencies", "optionalDependencies", "engines"];
 
-/** @hime5 msch.version-entries.cargo-sections Cargo manifest sections that pin versions of crates. */
+/** @hime5 msch.version-entries.cargo-sections */
 const CARGO_SECTIONS = ["dependencies", "dev-dependencies", "build-dependencies"];
 
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));

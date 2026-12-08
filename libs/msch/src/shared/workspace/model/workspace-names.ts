@@ -4,13 +4,13 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { workspaceProjects } from "./workspace-projects.ts";
 import type { WorkspaceProject } from "./workspace-projects.ts";
 
-/** @hime5 msch.workspace-names.alternative Joins workspace names into one pattern. */
+/** @hime5 msch.workspace-names.alternative */
 const ALTERNATIVE = "|";
 
-/** @hime5 msch.workspace-names.scope Recognizes the scope of a package name, so a workspace is also known without it. */
+/** @hime5 msch.workspace-names.scope */
 const SCOPE = /^@[^/]+\//u;
 
-/** @hime5 msch.workspace-names.special Finds characters that must be escaped to match a name literally. */
+/** @hime5 msch.workspace-names.special */
 const SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
 
 export interface NamedWorkspace {

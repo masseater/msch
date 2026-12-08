@@ -10,16 +10,16 @@ export interface CommitOptions {
 
 export type CommitlintSection = NonNullable<ToolSections["commitlint"]>;
 
-/** @hime5 msch.repository-commit.commit-convention Installed path of the conventional commits preset that commit messages follow. */
+/** @hime5 msch.repository-commit.commit-convention */
 const COMMIT_CONVENTION = fileURLToPath(import.meta.resolve("@commitlint/config-conventional"));
 
-/** @hime5 msch.repository-commit.commit-lint Commitlint base settings that extend the conventional commits preset. */
+/** @hime5 msch.repository-commit.commit-lint */
 export const COMMIT_LINT = { extends: [COMMIT_CONVENTION] };
 
-/** @hime5 msch.repository-commit.subject-script Rule that requires commit subjects to be written in given Unicode scripts. */
+/** @hime5 msch.repository-commit.subject-script */
 export const SUBJECT_SCRIPT = "subject-script";
 
-/** @hime5 msch.repository-commit.japanese-scripts Scripts a commit subject must use by default, so subjects are written in Japanese. */
+/** @hime5 msch.repository-commit.japanese-scripts */
 const JAPANESE_SCRIPTS: readonly string[] = ["Hiragana", "Katakana", "Han"];
 
 export const commitlintOf = (commit: CommitOptions | undefined): CommitlintSection => {

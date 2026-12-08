@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { DEPENDENCIES, EXPORTS, findingsFor, manifest } from "./tree-shaking.test.support.ts";
 
-/** @hime5 msch.test.optional-peers.flags-optional-peer-of-bin Checks that an optional peer imported at startup by a bin is reported and should become required. */
+/** @hime5 msch.test.optional-peers.flags-optional-peer-of-bin */
 const flagsOptionalPeerOfBin = Effect.gen(function* flagsOptionalPeerOfBin() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
@@ -22,7 +22,7 @@ const flagsOptionalPeerOfBin = Effect.gen(function* flagsOptionalPeerOfBin() {
   ]);
 });
 
-/** @hime5 msch.test.optional-peers.passes-optional-peer-that-bin-loads-later Checks that an optional peer a bin loads only through a dynamic import is not reported. */
+/** @hime5 msch.test.optional-peers.passes-optional-peer-that-bin-loads-later */
 const passesOptionalPeerThatBinLoadsLater = Effect.gen(
   function* passesOptionalPeerThatBinLoadsLater() {
     const findings = yield* findingsFor({
@@ -41,7 +41,7 @@ const passesOptionalPeerThatBinLoadsLater = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.optional-peers.flags-stack-optional-peer-of-bin Checks that an optional peer from the stack catalog imported by a bin is reported with advice that every installer already has it. */
+/** @hime5 msch.test.optional-peers.flags-stack-optional-peer-of-bin */
 const flagsStackOptionalPeerOfBin = Effect.gen(function* flagsStackOptionalPeerOfBin() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
@@ -59,7 +59,7 @@ const flagsStackOptionalPeerOfBin = Effect.gen(function* flagsStackOptionalPeerO
   ]);
 });
 
-/** @hime5 msch.test.optional-peers.flags-optional-peer-of-bundled-dev-dependency Checks that an optional peer reached through a bundled dev dependency that a bin imports is reported. */
+/** @hime5 msch.test.optional-peers.flags-optional-peer-of-bundled-dev-dependency */
 const flagsOptionalPeerOfBundledDevDependency = Effect.gen(
   function* flagsOptionalPeerOfBundledDevDependency() {
     const findings = yield* findingsFor({
@@ -84,7 +84,7 @@ const flagsOptionalPeerOfBundledDevDependency = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.optional-peers.flags-optional-peer-of-every-entry Checks that an optional peer imported by every library entry is reported, naming those entries. */
+/** @hime5 msch.test.optional-peers.flags-optional-peer-of-every-entry */
 const flagsOptionalPeerOfEveryEntry = Effect.gen(function* flagsOptionalPeerOfEveryEntry() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([

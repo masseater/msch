@@ -2,21 +2,21 @@ import { Array as Arr, Number as Num, Option, Order, Predicate, String as Str, p
 import { isMap, isScalar, isSeq } from "yaml";
 import type { Document, Pair } from "yaml";
 
-/** @hime5 msch.yaml-nodes.empty Text a YAML node yields when it is not a string scalar or a map lacks the requested field. */
+/** @hime5 msch.yaml-nodes.empty */
 const EMPTY = "";
 
 const ByStartDescending = Order.mapInput(Order.flip(Num.Order), ({ start }: Edit) => start);
 
-/** @hime5 msch.yaml-nodes.newline Line break searched for backwards to find where the line holding an offset begins. */
+/** @hime5 msch.yaml-nodes.newline */
 const NEWLINE = "\n";
 
-/** @hime5 msch.yaml-nodes.first Offset of a source's first character, used when slicing and when no earlier line break exists. */
+/** @hime5 msch.yaml-nodes.first */
 const FIRST = 0;
 
-/** @hime5 msch.yaml-nodes.next Step from a line break to the character after it, where the following line starts. */
+/** @hime5 msch.yaml-nodes.next */
 const NEXT = 1;
 
-/** @hime5 msch.yaml-nodes.range-end Position within a YAML node's range tuple that holds the offset after its node and trailing comment. */
+/** @hime5 msch.yaml-nodes.range-end */
 const RANGE_END = 2;
 
 /** @internal */

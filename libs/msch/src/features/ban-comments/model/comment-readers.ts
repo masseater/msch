@@ -15,10 +15,12 @@ import { loadLanguage, readTree } from "#/shared/lib/tree-sitter.ts";
 import type { Language } from "#/shared/lib/tree-sitter.ts";
 
 import { dockerfileComments, sqlComments, tomlComments, yamlComments } from "./config-comments.ts";
-import { commentsFrom, unreadable } from "./found-comment.ts";
-import type { CommentsUnreadable, Found, FoundComment } from "./found-comment.ts";
+import { commentsFrom, unplaced, unreadable } from "./found-comment.ts";
+import type { CommentsUnreadable, Found, FoundComment, ReadComment } from "./found-comment.ts";
+import { SCRIPT_LANGUAGE, isScript, scriptComments } from "./script-comments.ts";
+import type { Script } from "./script-comments.ts";
 
-/** @hime5 msch.comment-readers.grammar-by-name Tree-sitter grammars keyed by themselves, so a file type picks its comment reader by naming a grammar rather than spelling it. */
+/** @hime5 msch.comment-readers.grammar-by-name */
 export const GRAMMAR = {
   bash: "bash",
   "c-sharp": "c-sharp",
@@ -31,29 +33,31 @@ export const GRAMMAR = {
   typescript: "typescript",
 } as const;
 
-/** @hime5 msch.comment-readers.grammars Languages whose comments are read with a tree-sitter grammar. */
+/** @hime5 msch.comment-readers.grammars */
 const GRAMMARS = [
   GRAMMAR.bash,
   GRAMMAR["c-sharp"],
   GRAMMAR.cpp,
   GRAMMAR.css,
-  GRAMMAR.javascript,
   GRAMMAR.powershell,
   GRAMMAR.rust,
-  GRAMMAR.tsx,
-  GRAMMAR.typescript,
 ] as const;
 
 export type Grammar = (typeof GRAMMARS)[number];
 
-/** @hime5 msch.comment-readers.markup-by-name Markup languages keyed by themselves, read with an HTML or XML parser, so the reader table names them rather than spelling them. */
+/** @hime5 msch.comment-readers.syntaxes */
+const SYNTAXES = [...GRAMMARS, ...Rec.keys(SCRIPT_LANGUAGE)];
+
+type Syntax = (typeof SYNTAXES)[number];
+
+/** @hime5 msch.comment-readers.markup-by-name */
 const MARKUP = { html: "html", xml: "xml" } as const;
 
 export type Markup = (typeof MARKUP)[keyof typeof MARKUP];
 
-/** @hime5 msch.comment-readers.readers Every way of reading a file's comments: the tree-sitter grammars, the markup parsers, and the readers of config and query formats. */
+/** @hime5 msch.comment-readers.readers */
 const READERS = [
-  ...GRAMMARS,
+  ...SYNTAXES,
   MARKUP.html,
   MARKUP.xml,
   "dockerfile",
@@ -66,17 +70,17 @@ export type Reader = (typeof READERS)[number];
 
 export type Grammars = (grammar: Grammar) => Option.Option<Language>;
 
-/** @hime5 msch.comment-readers.comment-nodes Syntax node kinds that hold comments in the supported grammars. */
+/** @hime5 msch.comment-readers.comment-nodes */
 const COMMENT_NODES = ["comment", "line_comment", "block_comment", "multiline_comment"];
 
-/** @hime5 msch.comment-readers.start Offset used when a text node has no recorded position. */
+/** @hime5 msch.comment-readers.start */
 const START = 0;
 
-/** @hime5 msch.comment-readers.next Step past an end index, which points at the last character. */
+/** @hime5 msch.comment-readers.next */
 const NEXT = 1;
 
-/** @hime5 msch.comment-readers.none Empty result for nodes that hold no comments. */
-const NONE: readonly FoundComment[] = [];
+/** @hime5 msch.comment-readers.none */
+const NONE: readonly ReadComment[] = [];
 
 const loadGrammar = (
   grammar: Grammar,
@@ -97,33 +101,39 @@ export const loadGrammars = Effect.fn("loadGrammars")(function* loadGrammars() {
   return grammars;
 });
 
-const commentNodesIn = (language: Language, source: string): readonly FoundComment[] =>
-  pipe(
-    readTree({
-      language,
-      source,
-      read: (root) =>
-        pipe(
-          root.descendantsOfType(COMMENT_NODES),
-          Arr.filter(Predicate.isNotNullish),
-          Arr.map((node) => ({ index: node.startIndex, text: node.text })),
-        ),
-    }),
-    Option.getOrElse(() => NONE),
-  );
+const commentNodesIn =
+  (language: Language) =>
+  (source: string): readonly ReadComment[] =>
+    pipe(
+      readTree({
+        language,
+        source,
+        read: (root) =>
+          pipe(
+            root.descendantsOfType(COMMENT_NODES),
+            Arr.filter(Predicate.isNotNullish),
+            Arr.map((node) => ({ index: node.startIndex, text: node.text })),
+          ),
+      }),
+      Option.getOrElse(() => NONE),
+    );
 
 const syntaxComments =
-  (grammars: Grammars, grammar: Grammar) =>
-  (source: string): Found =>
-    Option.match(grammars(grammar), {
+  (grammars: Grammars, grammar: Syntax) =>
+  (source: string): Found => {
+    if (isScript(grammar)) {
+      return scriptComments(grammar)(source);
+    }
+    return Option.match(grammars(grammar), {
       onNone: () => Effect.fail(unreadable(grammar)("the grammar is not loaded")),
-      onSome: (language) => commentsFrom(grammar)((text) => commentNodesIn(language, text))(source),
+      onSome: (language) => commentsFrom(grammar)(unplaced(commentNodesIn(language)))(source),
     });
+  };
 
-/** @hime5 msch.comment-readers.script-type Script type attributes that mean JavaScript. */
+/** @hime5 msch.comment-readers.script-type */
 const SCRIPT_TYPE = /^(?:|module|text\/javascript|application\/javascript)$/iu;
 
-/** @hime5 msch.comment-readers.shader-type Script type attributes that mean shader code, read as C++. */
+/** @hime5 msch.comment-readers.shader-type */
 const SHADER_TYPE = /shader|glsl/iu;
 
 interface EmbeddingTag {
@@ -131,48 +141,52 @@ interface EmbeddingTag {
   readonly attribs: Readonly<Record<string, string>>;
 }
 
-const scriptGrammar = (attribs: EmbeddingTag["attribs"]): Option.Option<Grammar> => {
+const scriptGrammar = (attribs: EmbeddingTag["attribs"]): Option.Option<Syntax> => {
   const type = Rec.get(attribs, "type").pipe(
     Option.getOrElse(() => ""),
     Str.trim,
   );
   if (Rec.get(attribs, "lang").pipe(Option.contains("ts"))) {
-    return Option.some<Grammar>("typescript");
+    return Option.some<Script>("typescript");
   }
   if (SHADER_TYPE.test(type)) {
     return Option.some<Grammar>("cpp");
   }
-  return Option.liftPredicate<Grammar>("javascript", () => SCRIPT_TYPE.test(type));
+  return Option.liftPredicate<Script>("javascript", () => SCRIPT_TYPE.test(type));
 };
 
-/** @hime5 msch.comment-readers.embedded-grammars Markup elements that embed code and how to pick their grammar. */
+/** @hime5 msch.comment-readers.embedded-grammars */
 const EMBEDDED_GRAMMARS: Readonly<
-  Record<string, (attribs: EmbeddingTag["attribs"]) => Option.Option<Grammar>>
+  Record<string, (attribs: EmbeddingTag["attribs"]) => Option.Option<Syntax>>
 > = {
   style: () => Option.some<Grammar>("css"),
   script: scriptGrammar,
 };
 
-const embeddedGrammar = ({ name, attribs }: EmbeddingTag): Option.Option<Grammar> =>
+const embeddedGrammar = ({ name, attribs }: EmbeddingTag): Option.Option<Syntax> =>
   Rec.get(EMBEDDED_GRAMMARS, name).pipe(Option.flatMap((grammarOf) => grammarOf(attribs)));
 
 const shifted =
   (offset: number) =>
-  ({ index, text }: FoundComment): FoundComment => ({ index: index + offset, text });
+  (comment: FoundComment): FoundComment => ({ ...comment, index: comment.index + offset });
 
 const markupComment =
   (source: string) =>
   (node: AnyNode): readonly FoundComment[] => {
     if (!isComment(node) || node.startIndex === null || node.endIndex === null) {
-      return NONE;
+      return [];
     }
     return [
-      { index: node.startIndex, text: Str.slice(node.startIndex, node.endIndex + NEXT)(source) },
+      {
+        index: node.startIndex,
+        text: Str.slice(node.startIndex, node.endIndex + NEXT)(source),
+        places: [],
+      },
     ];
   };
 
 const textComments =
-  (grammars: Grammars, grammar: Grammar) =>
+  (grammars: Grammars, grammar: Syntax) =>
   (text: Text): Found => {
     const shift = shifted(text.startIndex ?? START);
     return syntaxComments(grammars, grammar)(text.data).pipe(Effect.map(Arr.map(shift)));
@@ -182,11 +196,11 @@ const embeddedComments =
   (grammars: Grammars) =>
   (node: AnyNode): Found => {
     if (!isTag(node)) {
-      return Effect.succeed(NONE);
+      return Effect.succeed([]);
     }
     const texts = pipe(node.children, Arr.filter(isText));
     return Option.match(embeddedGrammar(node), {
-      onNone: () => Effect.succeed(NONE),
+      onNone: () => Effect.succeed([]),
       onSome: (grammar) =>
         pipe(
           texts,
@@ -214,12 +228,12 @@ const markupComments =
       return [...own, ...Arr.flatten(embedded)];
     });
 
-const isGrammar = (reader: Reader): reader is Grammar => pipe(GRAMMARS, Arr.contains(reader));
+const isSyntax = (reader: Reader): reader is Syntax => pipe(SYNTAXES, Arr.contains(reader));
 
 export const commentsWith =
   (grammars: Grammars) =>
   (reader: Reader, source: string): Found => {
-    if (isGrammar(reader)) {
+    if (isSyntax(reader)) {
       return syntaxComments(grammars, reader)(source);
     }
     const readers = {
@@ -229,6 +243,6 @@ export const commentsWith =
       toml: tomlComments,
       sql: sqlComments,
       dockerfile: dockerfileComments,
-    } satisfies Record<Exclude<Reader, Grammar>, (text: string) => Found>;
+    } satisfies Record<Exclude<Reader, Syntax>, (text: string) => Found>;
     return readers[reader](source);
   };

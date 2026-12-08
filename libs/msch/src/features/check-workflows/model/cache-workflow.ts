@@ -9,10 +9,10 @@ import {
 } from "./shared-actions.ts";
 import { applyEdits, endOf } from "./yaml-nodes.ts";
 
-/** @hime5 msch.cache-workflow.indent One YAML indentation level used when writing the cache maintenance job. */
+/** @hime5 msch.cache-workflow.indent */
 const INDENT = "  ";
 
-/** @hime5 msch.cache-workflow.job-id Job id of the cache maintenance job added to a workflow. */
+/** @hime5 msch.cache-workflow.job-id */
 const CALL = "caches";
 
 /** @internal */

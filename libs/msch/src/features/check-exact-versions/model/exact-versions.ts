@@ -19,28 +19,28 @@ import {
 import type { Fields, Specified } from "#/shared/package/index.ts";
 import { workspaceManifest } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.exact-versions.rule Rule that reports a dependency written as a version range instead of an exact version. */
+/** @hime5 msch.exact-versions.rule */
 const RULE: RuleName = "version-range";
 
-/** @hime5 msch.exact-versions.workspace-file pnpm settings file whose catalogs hold dependency versions too. */
+/** @hime5 msch.exact-versions.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.exact-versions.alias Matches an npm alias specifier and captures the version written after the aliased package. */
+/** @hime5 msch.exact-versions.alias */
 const ALIAS = /^npm:(?:@[^/@]+\/)?[^@]+@(?<version>.+)$/u;
 
-/** @hime5 msch.exact-versions.protocol Matches a specifier that starts with a protocol such as workspace or catalog, which is not a range to pin. */
+/** @hime5 msch.exact-versions.protocol */
 const PROTOCOL = /^[a-z+]+:/u;
 
-/** @hime5 msch.exact-versions.path-like Character that marks a specifier as a path or a git reference rather than a version. */
+/** @hime5 msch.exact-versions.path-like */
 const PATH_LIKE = "/";
 
-/** @hime5 msch.exact-versions.excluded Git pathspecs that leave vendored and generated manifests out of the scan. */
+/** @hime5 msch.exact-versions.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
 
-/** @hime5 msch.exact-versions.message Explains why a range must become the exact version the lockfile resolves, and that publishing widens it again. */
+/** @hime5 msch.exact-versions.message */
 const MESSAGE =
   "is a range. The lockfile decides the version anyway, so a range only lets the next install move it without a diff. Write the exact version the lockfile resolves; `msch publish` widens `dependencies` and `peerDependencies` to `^` in the published package.";
 

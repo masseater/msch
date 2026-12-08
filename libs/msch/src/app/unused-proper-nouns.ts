@@ -9,16 +9,16 @@ import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig } from "./config-sections.ts";
 import { BUILT_ALLOWANCES } from "./repository-text.ts";
 
-/** @hime5 msch.unused-proper-nouns.rule Name under which a textlint allowlist entry that no checked file mentions is reported. */
+/** @hime5 msch.unused-proper-nouns.rule */
 const RULE: RuleName = "unused-proper-noun";
 
-/** @hime5 msch.unused-proper-nouns.markdown-glob Glob of the Markdown files textlint checks unless its ignores leave them out. */
+/** @hime5 msch.unused-proper-nouns.markdown-glob */
 const MARKDOWN = "**/*.md";
 
-/** @hime5 msch.unused-proper-nouns.start Offset reported when the noun cannot be found in the config source, so the finding points at its top. */
+/** @hime5 msch.unused-proper-nouns.start */
 const START = 0;
 
-/** @hime5 msch.unused-proper-nouns.read-concurrency How many checked files are read at once while searching them for the allowed nouns. */
+/** @hime5 msch.unused-proper-nouns.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 export interface ConfigFile {

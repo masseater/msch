@@ -10,16 +10,16 @@ import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/
 
 import { secretsOf, textlintOf } from "./repository-text.ts";
 
-/** @hime5 msch.test.repository-text.articles Glob of Zenn article files the textlint sources are checked against. */
+/** @hime5 msch.test.repository-text.articles */
 const ARTICLES = "apps/zenn/articles/**/*.md";
 
-/** @hime5 msch.test.repository-text.preset Japanese technical-writing textlint preset the tests lint with. */
+/** @hime5 msch.test.repository-text.preset */
 const PRESET = "preset-ja-technical-writing";
 
-/** @hime5 msch.test.repository-text.rules Preset rules the tests turn on, enough to show what the allowlist lets through. */
+/** @hime5 msch.test.repository-text.rules */
 const RULES = ["no-exclamation-question-mark", "ja-no-successive-word"];
 
-/** @hime5 msch.test.repository-text.allowlist Textlint filter that lets proper nouns and quoted speech through. */
+/** @hime5 msch.test.repository-text.allowlist */
 const ALLOWLIST = "allowlist";
 
 const ruleIn =
@@ -134,7 +134,7 @@ describe("quotations", () => {
     }));
 });
 
-/** @hime5 msch.test.repository-text.exempt-paths Path pattern the secret scan must skip: checker fixtures, upstream code and code vendored into mods. */
+/** @hime5 msch.test.repository-text.exempt-paths */
 const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`;
 
 describe("secret scan", () => {

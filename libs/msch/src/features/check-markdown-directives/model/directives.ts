@@ -6,41 +6,41 @@ import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { scanText } from "#/shared/lib/scanned-files.ts";
 import { positionOf, problemAtIndex } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.directives.rule Rule name under which comments that turn Markdown checks off are reported. */
+/** @hime5 msch.directives.rule */
 const RULE: RuleName = "markdown-directive";
 
-/** @hime5 msch.directives.start Offset of the first character, used when a match has no index. */
+/** @hime5 msch.directives.start */
 const START = 0;
 
-/** @hime5 msch.directives.second Offset that converts one-based line and column numbers to array positions and picks the second result of an accumulation. */
+/** @hime5 msch.directives.second */
 const SECOND = 1;
 
-/** @hime5 msch.directives.odd Remainder that marks an odd count of backticks, meaning the position is inside a code span. */
+/** @hime5 msch.directives.odd */
 const ODD = 1;
 
-/** @hime5 msch.directives.pair Divisor for counting backticks in opening and closing pairs. */
+/** @hime5 msch.directives.pair */
 const PAIR = 2;
 
-/** @hime5 msch.directives.markdown Extension of files the check scans. */
+/** @hime5 msch.directives.markdown */
 const MARKDOWN = ".md";
 
-/** @hime5 msch.directives.skipped-directories Directories whose Markdown comes from elsewhere, such as installed skills, fixtures and upstream copies, and is left unchecked. */
+/** @hime5 msch.directives.skipped-directories */
 const SKIPPED_DIRECTORIES = [".agents/skills/", "/fixtures/", "/upstream/"];
 
-/** @hime5 msch.directives.skipped-files Generated or tool-owned Markdown files that may carry their own suppression comments. */
+/** @hime5 msch.directives.skipped-files */
 const SKIPPED_FILES = ["CHANGELOG.md", "CLAUDE.md"];
 
-/** @hime5 msch.directives.disable-comment Matches y8, markdownlint and textlint comments that disable, enable or reconfigure a check. */
+/** @hime5 msch.directives.disable-comment */
 const DISABLE =
   /<!--\s*(?:y8|markdownlint|textlint)-(?:disable|enable|capture|restore|configure-file)(?:-next-line|-line|-file)?(?:\s[\s\S]*?)?-->/giu;
 
-/** @hime5 msch.directives.fence Matches the opening or closing line of a fenced code block. */
+/** @hime5 msch.directives.fence */
 const FENCE = /^\s{0,3}(?:`{3,}|~{3,})/u;
 
-/** @hime5 msch.directives.backtick Matches each backtick, to count code span delimiters before a position. */
+/** @hime5 msch.directives.backtick */
 const BACKTICK = /`/gu;
 
-/** @hime5 msch.directives.message Explains that checks stay on under msch and that the reported problem or the check itself must be fixed instead. */
+/** @hime5 msch.directives.message */
 const MESSAGE =
   "This comment turns a Markdown or text check off. Checks are not turned off in a repository that uses msch: fix what the check reports, or, when the check itself is wrong, fix the check in msch.";
 

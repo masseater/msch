@@ -13,28 +13,28 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { Crate } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.crates.unverified-rule Rule that reports a Rust crate no verify task checks. */
+/** @hime5 msch.crates.unverified-rule */
 const RULE: RuleName = "unverified-crate";
 
-/** @hime5 msch.crates.version-rule Rule that reports an app crate whose version differs from its package.json. */
+/** @hime5 msch.crates.version-rule */
 const VERSION_RULE: RuleName = "release-version";
 
-/** @hime5 msch.crates.app-directories Places inside a workspace where an app's crate sits: the workspace itself or its Tauri directory. */
+/** @hime5 msch.crates.app-directories */
 const APP_DIRECTORIES: readonly string[] = ["", "src-tauri"];
 
-/** @hime5 msch.crates.cargo-file Root manifest whose presence means the repository has Rust crates. */
+/** @hime5 msch.crates.cargo-file */
 const CARGO_FILE = "Cargo.toml";
 
-/** @hime5 msch.crates.config-file Workspace config that must declare a verify task for its crates. */
+/** @hime5 msch.crates.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.crates.separator Joins a workspace directory and its inner app directory. */
+/** @hime5 msch.crates.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.crates.first Line and column findings on a crate manifest point at. */
+/** @hime5 msch.crates.first */
 const FIRST = 1;
 
-/** @hime5 msch.crates.read-concurrency How many crates are checked at once. */
+/** @hime5 msch.crates.read-concurrency */
 const READ_CONCURRENCY = 8;
 
 const problemFor = (crate: Crate, message: string): Problem => ({

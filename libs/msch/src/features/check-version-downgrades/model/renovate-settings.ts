@@ -15,60 +15,60 @@ import { RENOVATE_PRESET, RENOVATE_PRESET_SETTINGS } from "#/shared/config/index
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { renovatePresetOf } from "#/shared/package/index.ts";
 
-/** @hime5 msch.renovate-settings.renovate-file Recognizes the files Renovate reads its settings from. */
+/** @hime5 msch.renovate-settings.renovate-file */
 const RENOVATE_FILE = /^(?:\.github\/|\.gitlab\/)?(?:renovate\.json5?|\.renovaterc(?:\.json5?)?)$/u;
 
-/** @hime5 msch.renovate-settings.automerge-off Finds a setting that turns off the platform's automerge. */
+/** @hime5 msch.renovate-settings.automerge-off */
 const AUTOMERGE_OFF = /["']?platformAutomerge["']?\s*:\s*false/gu;
 
-/** @hime5 msch.renovate-settings.version-cap Finds an allowedVersions range that holds a dependency below a version. */
+/** @hime5 msch.renovate-settings.version-cap */
 const VERSION_CAP = /["']?allowedVersions["']?\s*:\s*["'](?<range>[^"']*<[^"']*)["']/gu;
 
-/** @hime5 msch.renovate-settings.automerge-rule Rule that flags turning off the platform's automerge. */
+/** @hime5 msch.renovate-settings.automerge-rule */
 const AUTOMERGE_RULE: RuleName = "renovate-platform-automerge";
 
-/** @hime5 msch.renovate-settings.cap-rule Rule that flags holding a dependency below a version. */
+/** @hime5 msch.renovate-settings.cap-rule */
 const CAP_RULE: RuleName = "renovate-version-cap";
 
-/** @hime5 msch.renovate-settings.preset-rule Rule that flags a Renovate config which does not extend msch's preset. */
+/** @hime5 msch.renovate-settings.preset-rule */
 const PRESET_RULE: RuleName = "renovate-msch-preset";
 
-/** @hime5 msch.renovate-settings.override-rule Rule that flags a Renovate setting which replaces a value msch's preset sets. */
+/** @hime5 msch.renovate-settings.override-rule */
 const OVERRIDE_RULE: RuleName = "renovate-preset-override";
 
-/** @hime5 msch.renovate-settings.package-rules Renovate setting that holds per-package rules. */
+/** @hime5 msch.renovate-settings.package-rules */
 const PACKAGE_RULES = "packageRules";
 
-/** @hime5 msch.renovate-settings.open-keys Settings a repository may always write, because they describe or extend rather than override. */
+/** @hime5 msch.renovate-settings.open-keys */
 const OPEN_KEYS: readonly string[] = ["$schema", "description", "extends", PACKAGE_RULES];
 
-/** @hime5 msch.renovate-settings.repository-choices Settings a repository may choose for itself even when the preset sets them. */
+/** @hime5 msch.renovate-settings.repository-choices */
 const REPOSITORY_CHOICES: readonly string[] = ["automerge", "enabled", "allowedVersions"];
 
-/** @hime5 msch.renovate-settings.adopter Package whose Renovate preset keeps the commits and versions in vite.config.ts up to date. */
+/** @hime5 msch.renovate-settings.adopter */
 const ADOPTER = "@r_masseater/vite-plus-adopt";
 
-/** @hime5 msch.renovate-settings.default-file Renovate config file that a missing-config finding points at. */
+/** @hime5 msch.renovate-settings.default-file */
 const DEFAULT_FILE = "renovate.json";
 
-/** @hime5 msch.renovate-settings.start Offset of a finding placed at the start of a file. */
+/** @hime5 msch.renovate-settings.start */
 const START = 0;
 
-/** @hime5 msch.renovate-settings.read-concurrency How many Renovate config files are read at once. */
+/** @hime5 msch.renovate-settings.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.renovate-settings.automerge-message Explains that passing updates should merge on their own instead of waiting for the next run. */
+/** @hime5 msch.renovate-settings.automerge-message */
 const AUTOMERGE_MESSAGE =
   "sets `platformAutomerge: false`. Keep the platform's automerge on so passing updates merge without waiting for the next Renovate run.";
 
-/** @hime5 msch.renovate-settings.cap-message Explains that a version cap is a downgrade that never ends. */
+/** @hime5 msch.renovate-settings.cap-message */
 const CAP_MESSAGE =
   "caps a dependency below a version with `allowedVersions`. A cap holds the dependency on an old version, which is a downgrade that never ends: fix what breaks on the new version instead.";
 
-/** @hime5 msch.renovate-settings.preset-message Explains that without msch's preset Renovate writes ranges the version-range check rejects. */
+/** @hime5 msch.renovate-settings.preset-message */
 const PRESET_MESSAGE = `does not extend \`${RENOVATE_PRESET}\`, so Renovate writes ranges that the \`version-range\` check rejects. Add it to \`extends\`.`;
 
-/** @hime5 msch.renovate-settings.missing-message Explains that without a Renovate config dependencies stay on old versions. */
+/** @hime5 msch.renovate-settings.missing-message */
 const MISSING_MESSAGE = `is missing, so Renovate does not run msch's preset \`${RENOVATE_PRESET}\` and dependencies stay on old versions. Add a Renovate config that extends it.`;
 
 const adopterMessage = (preset: string): string =>
@@ -98,10 +98,10 @@ const isSetting = (key: string): boolean =>
   !Arr.contains(REPOSITORY_CHOICES, key) &&
   !Str.startsWith("match")(key);
 
-/** @hime5 msch.renovate-settings.preset-rules Package rules of msch's own preset, as settings objects. */
+/** @hime5 msch.renovate-settings.preset-rules */
 const PRESET_RULES = pipe(listOf(RENOVATE_PRESET_SETTINGS[PACKAGE_RULES]), Arr.map(sectionOf));
 
-/** @hime5 msch.renovate-settings.preset-keys Behavior settings that msch's preset already decides, which a repository must not override. */
+/** @hime5 msch.renovate-settings.preset-keys */
 const PRESET_KEYS: ReadonlySet<string> = new Set(
   pipe([RENOVATE_PRESET_SETTINGS, ...PRESET_RULES], Arr.flatMap(Rec.keys), Arr.filter(isSetting)),
 );

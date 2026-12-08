@@ -4,7 +4,7 @@ import { Array as Arr, Effect, HashSet, Option, Record as Rec, pipe } from "effe
 import { loadLanguage, readTree } from "#/shared/lib/tree-sitter.ts";
 import type { SyntaxNode } from "#/shared/lib/tree-sitter.ts";
 
-/** @hime5 msch.declared-symbols.grammar-of Tree-sitter grammar used to parse each source file extension. */
+/** @hime5 msch.declared-symbols.grammar-of */
 const GRAMMAR_OF: Readonly<Record<string, string>> = {
   ts: "typescript",
   mts: "typescript",
@@ -24,28 +24,28 @@ const GRAMMAR_OF: Readonly<Record<string, string>> = {
   cpp: "cpp",
 };
 
-/** @hime5 msch.declared-symbols.implementation Rust syntax node kind for an impl block, whose name is the type it implements. */
+/** @hime5 msch.declared-symbols.implementation */
 const IMPLEMENTATION = "impl_item";
 
-/** @hime5 msch.declared-symbols.name-field Syntax tree field holding a declaration's name. */
+/** @hime5 msch.declared-symbols.name-field */
 const NAME_FIELD = "name";
 
-/** @hime5 msch.declared-symbols.type-field Syntax tree field holding the type an impl block implements. */
+/** @hime5 msch.declared-symbols.type-field */
 const TYPE_FIELD = "type";
 
-/** @hime5 msch.declared-symbols.separator Joins enclosing declaration names into a qualified symbol. */
+/** @hime5 msch.declared-symbols.separator */
 const SEPARATOR = ".";
 
-/** @hime5 msch.declared-symbols.extension Captures the extension of a file path. */
+/** @hime5 msch.declared-symbols.extension */
 const EXTENSION = /\.(?<extension>[^./]+)$/u;
 
-/** @hime5 msch.declared-symbols.first Index of the outermost name in a chain of enclosing declarations. */
+/** @hime5 msch.declared-symbols.first */
 const FIRST = 0;
 
-/** @hime5 msch.declared-symbols.one Offset that leaves the innermost name out of the range of suffix starts. */
+/** @hime5 msch.declared-symbols.one */
 const ONE = 1;
 
-/** @hime5 msch.declared-symbols.supported-extensions File extensions whose declarations can be read, so references to other files can be checked. */
+/** @hime5 msch.declared-symbols.supported-extensions */
 export const supportedExtensions: readonly string[] = Rec.keys(GRAMMAR_OF);
 
 export const grammarOf = (path: string): Option.Option<string> =>

@@ -11,10 +11,10 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { descendantsOf } from "@r_masseater/repo-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
 
-/** @hime5 msch.namespace-destructuring.rule Rule name under which destructured package namespaces are reported. */
+/** @hime5 msch.namespace-destructuring.rule */
 const RULE: RuleName = "namespace-destructuring";
 
-/** @hime5 msch.namespace-destructuring.local-specifier Leading characters of a relative, subpath-import or absolute specifier, which point inside the repository rather than at a package. */
+/** @hime5 msch.namespace-destructuring.local-specifier */
 const LOCAL = /^[.#/]/u;
 
 const messageOf = (name: string): string =>

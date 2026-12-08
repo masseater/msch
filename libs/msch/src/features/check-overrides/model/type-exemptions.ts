@@ -5,16 +5,16 @@ import { isScannedText, listedFiles, scanText } from "#/shared/lib/scanned-files
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.type-exemptions.rule Name under which findings about hand-written lint exemptions for named types are reported. */
+/** @hime5 msch.type-exemptions.rule */
 const RULE: RuleName = "named-type-exemption";
 
-/** @hime5 msch.type-exemptions.whole-match Fallback offset used when a regular expression match carries no index, pointing at the start of the source. */
+/** @hime5 msch.type-exemptions.whole-match */
 const WHOLE_MATCH = 0;
 
-/** @hime5 msch.type-exemptions.origins Alternatives a type exemption entry may name as where a type comes from, joined for use inside a pattern. */
+/** @hime5 msch.type-exemptions.origins */
 const ORIGINS = "file|lib|package";
 
-/** @hime5 msch.type-exemptions.specifier Pattern that finds an entry naming where an exempted type is declared, the mark of a type exempted from a lint rule by its name. */
+/** @hime5 msch.type-exemptions.specifier */
 const SPECIFIER = new RegExp(`["']?\\bfrom["']?\\s*:\\s*["'](?:${ORIGINS})["']`, "gu");
 
 const problemsIn = (entry: Listed, source: string): readonly Problem[] =>

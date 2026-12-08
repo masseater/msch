@@ -4,7 +4,7 @@ import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.installed-closure.empty Size counted for a package outside node_modules or an entry that cannot be read. */
+/** @hime5 msch.installed-closure.empty */
 const EMPTY = 0;
 
 type Pending = readonly (readonly [string, string])[];

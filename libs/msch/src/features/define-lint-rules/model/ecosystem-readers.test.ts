@@ -14,10 +14,10 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/** @hime5 msch.test.ecosystem-readers.tester Rule runner parsing TypeScript sources for the ecosystem-readers rule cases. */
+/** @hime5 msch.test.ecosystem-readers.tester */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
-/** @hime5 msch.test.ecosystem-readers.one-error Every invalid snippet is expected to produce exactly one report. */
+/** @hime5 msch.test.ecosystem-readers.one-error */
 const ONE_ERROR = 1;
 
 const reported = (code: string): { readonly code: string; readonly errors: number } => ({

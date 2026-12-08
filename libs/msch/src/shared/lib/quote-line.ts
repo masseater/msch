@@ -1,9 +1,9 @@
 import { Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.quote-line.line-break Line separator counted to turn a character offset into a line number. */
+/** @hime5 msch.quote-line.line-break */
 const LINE_BREAK = "\n";
 
-/** @hime5 msch.quote-line.text-start Offset where the text before a quote begins. */
+/** @hime5 msch.quote-line.text-start */
 const START = 0;
 
 /** @internal */

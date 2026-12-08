@@ -24,7 +24,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.upstream-exits.workspace-manifest A pnpm workspace manifest mixing overrides, extensions and patches whose exit comments are valid, missing or unparseable. */
+/** @hime5 msch.test.upstream-exits.workspace-manifest */
 const WORKSPACE = Arr.join(
   [
     "packages:",
@@ -46,7 +46,7 @@ const WORKSPACE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.test.upstream-exits.cargo-manifest A Cargo manifest with one crates.io patch that names its exit condition and one that does not. */
+/** @hime5 msch.test.upstream-exits.cargo-manifest */
 const CARGO = Arr.join(
   [
     "[workspace]",
@@ -59,7 +59,7 @@ const CARGO = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.test.upstream-exits.flags-missing-and-invalid-exits Checks that each override, extension or patch without a parseable exit comment is reported on its own line. */
+/** @hime5 msch.test.upstream-exits.flags-missing-and-invalid-exits */
 const flagsMissingAndInvalidExits = Effect.gen(function* flagsMissingAndInvalidExits() {
   const findings = yield* findingsFor({ "pnpm-workspace.yaml": WORKSPACE, "Cargo.toml": CARGO });
 
@@ -72,7 +72,7 @@ const flagsMissingAndInvalidExits = Effect.gen(function* flagsMissingAndInvalidE
   ]);
 });
 
-/** @hime5 msch.test.upstream-exits.flags-deviations-outside-the-root Checks that overrides, resolutions and patches written in nested manifests or the root package.json are reported as misplaced. */
+/** @hime5 msch.test.upstream-exits.flags-deviations-outside-the-root */
 const flagsDeviationsOutsideTheRoot = Effect.gen(function* flagsDeviationsOutsideTheRoot() {
   const findings = yield* findingsFor({
     "package.json":

@@ -1,0 +1,135 @@
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import type { ESTree } from "rolldown/utils";
+
+/** @hime5 msch.declaration-places.places */
+export const PLACES = ["value-const", "underived-type", "export"] as const;
+
+export type Place = (typeof PLACES)[number];
+
+export interface PlacedStatement {
+  readonly start: number;
+  readonly places: readonly Place[];
+}
+
+type Statement = ESTree.Program["body"][number];
+
+type Declaration = NonNullable<ESTree.ExportNamedDeclaration["declaration"]>;
+
+/** @hime5 msch.declaration-places.callable-values */
+const CALLABLE_VALUES: ReadonlySet<string> = new Set([
+  "ArrowFunctionExpression",
+  "FunctionExpression",
+  "ClassExpression",
+]);
+
+/** @hime5 msch.declaration-places.type-query */
+const TYPE_QUERY = "TSTypeQuery";
+
+/** @hime5 msch.declaration-places.none */
+const NONE: readonly Place[] = [];
+
+const holdsValue = ({ id, init }: ESTree.VariableDeclarator): boolean =>
+  Predicate.isNotNullish(init) &&
+  (!CALLABLE_VALUES.has(init.type) || Predicate.isNotNullish(id.typeAnnotation));
+
+const containsTypeQuery = (value: unknown): boolean => {
+  if (Arr.isArray(value)) {
+    return pipe(value, Arr.some(containsTypeQuery));
+  }
+  if (!Predicate.isObject(value)) {
+    return false;
+  }
+  const fields = value as Readonly<Record<string, unknown>>;
+  return (
+    Option.contains(Rec.get(fields, "type"), TYPE_QUERY) ||
+    pipe(Rec.values(fields), Arr.some(containsTypeQuery))
+  );
+};
+
+const declarationPlaces = (node: Declaration): readonly Place[] => {
+  if (
+    node.type === "VariableDeclaration" &&
+    node.kind === "const" &&
+    pipe(node.declarations, Arr.every(holdsValue))
+  ) {
+    return ["value-const"];
+  }
+  if (
+    node.type === "TSInterfaceDeclaration" ||
+    (node.type === "TSTypeAliasDeclaration" && !containsTypeQuery(node.typeAnnotation))
+  ) {
+    return ["underived-type"];
+  }
+  return NONE;
+};
+
+const statementPlaces = (node: Statement): readonly Place[] => {
+  if (node.type === "ExportNamedDeclaration") {
+    return [
+      "export",
+      ...Option.match(Option.fromNullishOr(node.declaration), {
+        onNone: () => NONE,
+        onSome: declarationPlaces,
+      }),
+    ];
+  }
+  if (node.type === "ExportDefaultDeclaration" || node.type === "ExportAllDeclaration") {
+    return ["export"];
+  }
+  if (
+    node.type === "VariableDeclaration" ||
+    node.type === "TSInterfaceDeclaration" ||
+    node.type === "TSTypeAliasDeclaration"
+  ) {
+    return declarationPlaces(node);
+  }
+  return NONE;
+};
+
+type DeclaredModule = ESTree.TSModuleDeclaration | ESTree.TSGlobalDeclaration;
+
+const declaredModule = (node: Statement): Option.Option<DeclaredModule> => {
+  if (node.type === "TSModuleDeclaration") {
+    return Option.some(node);
+  }
+  if (node.type === "ExportNamedDeclaration") {
+    return Option.fromNullishOr(node.declaration).pipe(
+      Option.filter(
+        (declaration): declaration is DeclaredModule => declaration.type === "TSModuleDeclaration",
+      ),
+    );
+  }
+  return Option.none();
+};
+
+const statementsWithin = (node: Statement): readonly Statement[] => [
+  node,
+  ...pipe(
+    declaredModule(node),
+    Option.flatMap((module) => Option.fromNullishOr(module.body)),
+    Option.match({
+      onNone: () => [],
+      onSome: (body) => pipe(body.body, Arr.flatMap(statementsWithin)),
+    }),
+  ),
+];
+
+export const placedStatements = (program: ESTree.Program): readonly PlacedStatement[] =>
+  pipe(
+    program.body,
+    Arr.flatMap(statementsWithin),
+    Arr.map((node) => ({ start: node.start, places: statementPlaces(node) })),
+  );
+
+/** @hime5 msch.declaration-places.next-line */
+const NEXT_LINE = /^[ \t]*\r?\n[ \t]*$/u;
+
+export const placesBelow =
+  (statements: readonly PlacedStatement[], source: string) =>
+  (commentEnd: number): readonly Place[] =>
+    pipe(
+      statements,
+      Arr.findFirst(({ start }) => start >= commentEnd),
+      Option.filter(({ start }) => NEXT_LINE.test(Str.slice(commentEnd, start)(source))),
+      Option.match({ onNone: () => NONE, onSome: ({ places }) => places }),
+    );

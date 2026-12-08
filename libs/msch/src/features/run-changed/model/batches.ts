@@ -8,13 +8,13 @@ interface Batch {
   readonly sources: number;
 }
 
-/** @hime5 msch.batches.arity Argument count of the data-first form, so the batching function can also be called data-last. */
+/** @hime5 msch.batches.arity */
 const ARITY = 2;
 
-/** @hime5 msch.batches.no-batches Starting point of batching before any unit is placed. */
+/** @hime5 msch.batches.no-batches */
 const NO_BATCHES: readonly Batch[] = [];
 
-/** @hime5 msch.batches.empty-batch Batch without units or sources, opened when a unit fits no existing batch. */
+/** @hime5 msch.batches.empty-batch */
 const EMPTY_BATCH: Batch = { units: [], sources: 0 };
 
 const bySourcesDescending = Order.mapInput(Order.flip(Order.Number), (unit: Unit) => unit.sources);

@@ -13,16 +13,16 @@ import { configOf } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
 import { GIT_HOOKS } from "./repository-tasks.ts";
 
-/** @hime5 msch.test.config-weakenings.no-cargo Absent Rust crate inputs, so the reference config is built for a repository without Rust. */
+/** @hime5 msch.test.config-weakenings.no-cargo */
 const NO_CARGO = Option.none<CargoInputs>();
 
-/** @hime5 msch.test.config-weakenings.units Units of a repository with only files outside every workspace. */
+/** @hime5 msch.test.config-weakenings.units */
 const UNITS = [{ name: ".", paths: ["README.md"] }];
 
-/** @hime5 msch.test.config-weakenings.no-compat No workspace to check for publish compatibility, outside CI. */
+/** @hime5 msch.test.config-weakenings.no-compat */
 const NO_COMPAT = { workspaces: [], inCi: false };
 
-/** @hime5 msch.test.config-weakenings.workspace A sample repository layout with a web app and a library that the reference config is built from. */
+/** @hime5 msch.test.config-weakenings.workspace */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [{ files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } }],
@@ -43,7 +43,7 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-/** @hime5 msch.test.config-weakenings.built Reference config as repositoryConfig makes it, which each test alters to see what gets reported. */
+/** @hime5 msch.test.config-weakenings.built */
 const built = configOf({
   cargo: NO_CARGO,
   units: UNITS,
@@ -54,7 +54,7 @@ const built = configOf({
   run: { tasks: { "db-check-all": "vp run -r db:check" } },
 });
 
-/** @hime5 msch.test.config-weakenings.expected What the checks compare against: the rules the preset enables, the git hooks msch installs and the reference config. */
+/** @hime5 msch.test.config-weakenings.expected */
 const EXPECTED: Expectations = {
   enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
   gitHooks: GIT_HOOKS,
@@ -75,45 +75,45 @@ const present = <Value>(value: Value | undefined): Value =>
     () => new Error("repositoryConfig left out a section"),
   );
 
-/** @hime5 msch.test.config-weakenings.lint Lint section of the reference config. */
+/** @hime5 msch.test.config-weakenings.lint */
 const lint = present(built.lint);
 
-/** @hime5 msch.test.config-weakenings.textlint Prose lint section of the reference config. */
+/** @hime5 msch.test.config-weakenings.textlint */
 const textlint = present(built.textlint);
 
-/** @hime5 msch.test.config-weakenings.y8 Markdown lint section of the reference config. */
+/** @hime5 msch.test.config-weakenings.y8 */
 const y8 = present(built.y8);
 
-/** @hime5 msch.test.config-weakenings.run Task runner section of the reference config. */
+/** @hime5 msch.test.config-weakenings.run */
 const run = present(built.run);
 
-/** @hime5 msch.test.config-weakenings.tasks Root tasks the reference config defines. */
+/** @hime5 msch.test.config-weakenings.tasks */
 const tasks = present(run.tasks);
 
-/** @hime5 msch.test.config-weakenings.test Vitest section of the reference config. */
+/** @hime5 msch.test.config-weakenings.test */
 const test = present(built.test);
 
 const taskOf = (name: string): Readonly<Record<string, unknown>> => sectionOf(tasks[name]);
 
-/** @hime5 msch.test.config-weakenings.verify-task Reference verify task, used to check that adding the tests to it is reported. */
+/** @hime5 msch.test.config-weakenings.verify-task */
 const verify = taskOf("verify");
 
-/** @hime5 msch.test.config-weakenings.test-task Reference test task, whose cache settings the untracked env tests alter. */
+/** @hime5 msch.test.config-weakenings.test-task */
 const testTask = taskOf("test");
 
-/** @hime5 msch.test.config-weakenings.preset-overrides Lint overrides the preset contributes, which tests drop or append to. */
+/** @hime5 msch.test.config-weakenings.preset-overrides */
 const presetOverrides = present(lint.overrides);
 
-/** @hime5 msch.test.config-weakenings.wism-task Reference structure check task, whose cache a test replaces. */
+/** @hime5 msch.test.config-weakenings.wism-task */
 const wism = taskOf("wism");
 
-/** @hime5 msch.test.config-weakenings.daily-task Reference daily task, whose command a test replaces. */
+/** @hime5 msch.test.config-weakenings.daily-task */
 const daily = taskOf("daily");
 
-/** @hime5 msch.test.config-weakenings.test-cache Cache settings of the reference test task. */
+/** @hime5 msch.test.config-weakenings.test-cache */
 const testCache = sectionOf(testTask["cache"]);
 
-/** @hime5 msch.test.config-weakenings.first Count of preset overrides dropped to show that removing one is reported. */
+/** @hime5 msch.test.config-weakenings.first */
 const FIRST = 1;
 
 const withLint = (changed: object): FinalConfig => ({ ...built, lint: { ...lint, ...changed } });
@@ -135,7 +135,7 @@ const withOverride = (rules: AddedRulesValue): FinalConfig =>
     overrides: [{ files: ["**/*.ts"], rules }],
   });
 
-/** @hime5 msch.test.config-weakenings.not-built Findings for a config checked when vite.config.ts never called repositoryConfig. */
+/** @hime5 msch.test.config-weakenings.not-built */
 const notBuilt = weakeningsOf({ ...EXPECTED, built: Option.none() })(built);
 
 describe("weakeningsOf on the lint section after repositoryConfig", () => {

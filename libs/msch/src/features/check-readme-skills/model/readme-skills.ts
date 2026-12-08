@@ -7,45 +7,45 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/shared/workspace/index.ts";
 import type { Plugin, PluginSkill } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.readme-skills.rule Rule that keeps a plugin README's skills table generated from SKILL.md frontmatter. */
+/** @hime5 msch.readme-skills.rule */
 const RULE: RuleName = "readme-skills";
 
-/** @hime5 msch.readme-skills.readme-file Document in each plugin directory that lists its skills. */
+/** @hime5 msch.readme-skills.readme-file */
 const README_FILE = "README.md";
 
-/** @hime5 msch.readme-skills.first-sentence Leading sentence of a skill description, ending at a Japanese or English full stop, used as the when-to-use cell. */
+/** @hime5 msch.readme-skills.first-sentence */
 const FIRST_SENTENCE = /^[\s\S]*?(?:。|\.(?=\s|$))/u;
 
-/** @hime5 msch.readme-skills.called-skill Backticked plugin:skill reference that a command-only skill delegates to. */
+/** @hime5 msch.readme-skills.called-skill */
 const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/u;
 
-/** @hime5 msch.readme-skills.empty Blank text used for a missing description, target or README. */
+/** @hime5 msch.readme-skills.empty */
 const EMPTY = "";
 
-/** @hime5 msch.readme-skills.start Offset of the README's beginning when splicing the table in. */
+/** @hime5 msch.readme-skills.start */
 const START = 0;
 
-/** @hime5 msch.readme-skills.divider Markdown row separating the skills table's header from its rows. */
+/** @hime5 msch.readme-skills.divider */
 const DIVIDER = "| --- | --- | --- |";
 
-/** @hime5 msch.readme-skills.cell-border Unescaped pipe that splits a table row into cells. */
+/** @hime5 msch.readme-skills.cell-border */
 const CELL_BORDER = /(?<!\\)\|/u;
 
-/** @hime5 msch.readme-skills.divider-cell Divider cell with optional alignment colons, normalized when comparing tables. */
+/** @hime5 msch.readme-skills.divider-cell */
 const DIVIDER_CELL = /^:?-+:?$/u;
 
-/** @hime5 msch.readme-skills.table-row Line that is a Markdown table row. */
+/** @hime5 msch.readme-skills.table-row */
 const TABLE_ROW = /^\|.*\|$/u;
 
 type Labels = Readonly<{ heading: string; header: string }>;
 
-/** @hime5 msch.readme-skills.japanese-labels Heading and header for plugins kept in Japanese, which are not published. */
+/** @hime5 msch.readme-skills.japanese-labels */
 const JAPANESE_LABELS: Labels = {
   heading: "## スキル",
   header: "| 呼び出し | 使う場面 | 本体のスキル |",
 };
 
-/** @hime5 msch.readme-skills.english-labels Heading and header for plugins published to npm, written in English. */
+/** @hime5 msch.readme-skills.english-labels */
 const ENGLISH_LABELS: Labels = {
   heading: "## Skills",
   header: "| Command | When to use | Skill it runs |",

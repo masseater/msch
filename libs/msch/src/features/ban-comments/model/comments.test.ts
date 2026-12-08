@@ -2,19 +2,39 @@ import { layer } from "@effect/vitest";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
+import type { Allowance } from "./comment-allowances.ts";
 import { checkComments } from "./comments.ts";
 
-/** @hime5 msch.test.comments.sha Commit pin in a sample workflow, whose version comment must still be flagged. */
+/** @hime5 msch.test.comments.sha */
 const SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1";
+
+/** @hime5 msch.test.comments.typescript */
+const TYPESCRIPT = ["**/*.ts"];
+
+/** @hime5 msch.test.comments.concept */
+const CONCEPT = String.raw`/\*\* @hime5 [^\s@]\S*(?: @internal)? \*/`;
+
+/** @hime5 msch.test.comments.internal */
+const INTERNAL = String.raw`/\*\* @internal \*/`;
+
+const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
+  allow?: readonly Allowance[],
 ) {
   const repositoryFiles = yield* RepositoryFiles;
-  const root = yield* gitRepositoryWith(files);
+  const config = yield* Option.match(Option.fromUndefinedOr(allow), {
+    onNone: () => Effect.succeed({}),
+    onSome: (entries) =>
+      toJson({ comments: { allow: entries } }).pipe(
+        Effect.map((json) => ({ "vite.config.ts": `export default ${json};\n` })),
+      ),
+  });
+  const root = yield* gitRepositoryWith({ ...files, ...config });
   const problems = yield* checkComments(root);
   return pipe(
     sortProblems(problems),
@@ -25,27 +45,36 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.comments.flags-comments-in-every-language Plain comments are flagged in code, markup, shell, configuration and SQL, while strings and allowed prefixes pass. */
+/** @hime5 msch.test.comments.flags-comments-in-every-language */
 const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLanguage() {
-  const findings = yield* findingsFor({
-    "src/main.ts": 'const URL_TEXT = "https://example.com";\n// says what the code says\n',
-    "src/view.tsx": "const View = () => <div>{/* hidden */}</div>;\n",
-    "src/lib.rs": '/// Explains the function.\nfn main() { let text = "// not a comment"; }\n',
-    "src/Mod.cs": "class Mod { int Count; // why it counts\n}\n",
-    "scripts/run.sh": '#!/usr/bin/env bash\n# what it runs\necho "# kept"\n',
-    "scripts/run.ps1": "# what it runs\nWrite-Output 'x'\n",
-    "pages/index.html":
-      "<!-- page -->\n<style>/* layout */ a { color: red; }</style>\n<script type=\"module\">\n  // step\n  const url = 'https://a//b';\n</script>\n",
-    "build/Directory.Build.props": "<Project>\n  <!-- shared -->\n</Project>\n",
-    "shaders/glow.frag": "// note: kept by the allow list\n/* glow */\nvoid main() {}\n",
-    ".github/workflows/ci.yml": `jobs:\n  a:\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      # check out first\n      - run: echo "#1"\n`,
-    "mise.toml": '# tools\n[tools]\nnode = "26"\n',
-    "migrations/0001.sql":
-      "CREATE TABLE t (id integer);\n--> statement-breakpoint\n-- adds the index\nCREATE INDEX i ON t (id);\n",
-    "container/Dockerfile": "# syntax=docker/dockerfile:1\n# base image\nFROM node:26\n",
-    "vite.config.ts":
-      'export default { comments: { tags: [], allow: ["note:", "!/", "v\\\\d[\\\\w.+-]*$"] } };\n',
-  });
+  const findings = yield* findingsFor(
+    {
+      "src/main.ts": 'const URL_TEXT = "https://example.com";\n// says what the code says\n',
+      "src/view.tsx": "const View = () => <div>{/* hidden */}</div>;\n",
+      "src/lib.rs": '/// Explains the function.\nfn main() { let text = "// not a comment"; }\n',
+      "src/Mod.cs": "class Mod { int Count; // why it counts\n}\n",
+      "scripts/run.sh": '#!/usr/bin/env bash\n# what it runs\necho "# kept"\n',
+      "scripts/run.ps1": "# what it runs\nWrite-Output 'x'\n",
+      "pages/index.html":
+        "<!-- page -->\n<style>/* layout */ a { color: red; }</style>\n<script type=\"module\">\n  // step\n  const url = 'https://a//b';\n</script>\n",
+      "build/Directory.Build.props": "<Project>\n  <!-- shared -->\n</Project>\n",
+      "shaders/glow.frag": "// note: kept by the allow list\n/* glow */\nvoid main() {}\n",
+      ".github/workflows/ci.yml": `jobs:\n  a:\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      # check out first\n      - run: echo "#1"\n`,
+      "mise.toml": '# tools\n[tools]\nnode = "26"\n',
+      "migrations/0001.sql":
+        "CREATE TABLE t (id integer);\n--> statement-breakpoint\n-- adds the index\nCREATE INDEX i ON t (id);\n",
+      "container/Dockerfile": "# syntax=docker/dockerfile:1\n# base image\nFROM node:26\n",
+    },
+    [
+      { files: ["shaders/**"], after: "", text: "// note: .*" },
+      { files: ["**/*"], line: 1, text: String.raw`#!\S.*` },
+      {
+        files: [".github/**/*.yml"],
+        after: String.raw`- uses: \S+@[0-9a-f]{40}`,
+        text: String.raw`# v\d[\w.+-]*`,
+      },
+    ],
+  );
 
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:5:7 comment",
@@ -67,29 +96,33 @@ const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLa
   ]);
 });
 
-/** @hime5 msch.test.comments.passes-configured-tags-and-skipped-files JSDoc made only of the configured tags passes, and generated, vendored and fixture files produce no finding. */
+/** @hime5 msch.test.comments.passes-configured-tags-and-skipped-files */
 const passesConfiguredTagsAndSkippedFiles = Effect.gen(
   function* passesConfiguredTagsAndSkippedFiles() {
-    const findings = yield* findingsFor({
-      "src/main.ts":
-        "/** @internal */\nconst A = 1;\n/** @hime5 status The status a page shows. */\nconst B = 2;\n/** @hime5 kind The kind. @internal */\nconst C = 3;\n/** @hime5 scope The npm scope `@example`, as in owner/repo@ref. */\nconst D = 4;\n",
-      "src/Protocol.g.cs": "// <auto-generated />\nclass P {}\n",
-      "libs/kit/upstream/copied.ts": "// kept as the upstream wrote it\n",
-      "libs/kit/src/fixtures/input.ts": "// oxlint-disable-next-line -- a checker input\n",
-      ".gitattributes": "*.g.cs linguist-generated\n",
-      "vite.config.ts":
-        'export default { comments: { tags: ["hime5", "internal"], allow: [] } };\n',
-    });
+    const findings = yield* findingsFor(
+      {
+        "src/main.ts":
+          "/** @internal */\nexport const A = () => 1;\n/** @hime5 status */\nconst B = 2;\n/** @hime5 kind @internal */\nexport const C = 3;\n/** @hime5 scope */\nconst D = 4;\n",
+        "src/Protocol.g.cs": "// <auto-generated />\nclass P {}\n",
+        "libs/kit/upstream/copied.ts": "// kept as the upstream wrote it\n",
+        "libs/kit/src/fixtures/input.ts": "// oxlint-disable-next-line -- a checker input\n",
+        ".gitattributes": "*.g.cs linguist-generated\n",
+      },
+      [
+        { files: TYPESCRIPT, above: "value-const", text: CONCEPT },
+        { files: TYPESCRIPT, above: "export", text: INTERNAL },
+      ],
+    );
 
     expect(findings).toStrictEqual([]);
   },
 );
 
-/** @hime5 msch.test.comments.flags-everything-without-settings Without settings every comment is flagged, including tool directives, shebangs and tags. */
+/** @hime5 msch.test.comments.flags-everything-without-settings */
 const flagsEverythingWithoutSettings = Effect.gen(function* flagsEverythingWithoutSettings() {
   const findings = yield* findingsFor({
     "src/main.ts":
-      "/** @internal */\nconst A = 1;\n/** @hime5 status The status. */\nconst B = 2;\n/** @stability experimental */\nconst E = 5;\n",
+      "/** @internal */\nconst A = 1;\n/** @hime5 status */\nconst B = 2;\n/** @stability experimental */\nconst E = 5;\n",
     "src/cli.ts": "#!/usr/bin/env node\nconst C = 3;\n",
     "src/env.d.ts": '/// <reference types="vite/client" />\n',
     "scripts/lint.sh": "# shellcheck source=./env.sh\necho $A\n",
@@ -97,6 +130,7 @@ const flagsEverythingWithoutSettings = Effect.gen(function* flagsEverythingWitho
 
   expect(findings).toStrictEqual([
     "scripts/lint.sh:1:1 comment",
+    "src/cli.ts:1:1 comment",
     "src/env.d.ts:1:1 comment",
     "src/main.ts:1:1 comment",
     "src/main.ts:3:1 comment",
@@ -104,13 +138,18 @@ const flagsEverythingWithoutSettings = Effect.gen(function* flagsEverythingWitho
   ]);
 });
 
-/** @hime5 msch.test.comments.flags-prose-docs Only the one-line tag form passes: prose above a definition and prose beside a tag are flagged. */
+/** @hime5 msch.test.comments.flags-prose-docs */
 const flagsProseDocs = Effect.gen(function* flagsProseDocs() {
-  const findings = yield* findingsFor({
-    "src/main.ts":
-      "/**\n * The greeting the page opens with.\n */\nexport const GREETING = 'hi';\n/**\n * The farewell.\n * @hime5 farewell\n */\nexport const FAREWELL = 'bye';\n/** @hime5 welcome The welcome line. */\nexport const WELCOME = 'welcome';\n/** @stability experimental */\nexport const NEXT = 'next';\n",
-    "vite.config.ts": 'export default { comments: { tags: ["hime5", "internal"], allow: [] } };\n',
-  });
+  const findings = yield* findingsFor(
+    {
+      "src/main.ts":
+        "/**\n * The greeting the page opens with.\n */\nexport const GREETING = 'hi';\n/**\n * The farewell.\n * @hime5 farewell\n */\nexport const FAREWELL = 'bye';\n/** @hime5 welcome */\nexport const WELCOME = 'welcome';\n/** @stability experimental */\nexport const NEXT = 'next';\n",
+    },
+    [
+      { files: TYPESCRIPT, above: "value-const", text: CONCEPT },
+      { files: TYPESCRIPT, above: "export", text: INTERNAL },
+    ],
+  );
 
   expect(findings).toStrictEqual([
     "src/main.ts:1:1 comment",
@@ -119,19 +158,23 @@ const flagsProseDocs = Effect.gen(function* flagsProseDocs() {
   ]);
 });
 
-/** @hime5 msch.test.comments.flags-suppressions Every comment that turns a check off is flagged, even when the allow list matches it. */
+/** @hime5 msch.test.comments.flags-suppressions */
 const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
-  const findings = yield* findingsFor({
-    "src/main.ts":
-      "// oxlint-disable-next-line eslint/no-console -- prints the report\nconsole.log(1);\n/* eslint-disable */\n// @ts-expect-error -- wrong type\nconst A: number = 'a';\n",
-    "src/copy.ts": "// textlint-disable prh\nconst T = 'a';\n// textlint-enable prh\n",
-    "scripts/lint.sh": "# shellcheck disable=SC2086\necho $A\n",
-    ".github/workflows/ci.yml":
-      "jobs:\n  a:\n    steps:\n      - run: echo # zizmor: ignore[template-injection]\n",
-    "src/key.ts": "const KEY = 'x'; // gitleaks:allow\n",
-    "vite.config.ts":
-      'export default { comments: { tags: [], allow: ["oxlint-disable", "textlint-disable"] } };\n',
-  });
+  const findings = yield* findingsFor(
+    {
+      "src/main.ts":
+        "// oxlint-disable-next-line eslint/no-console -- prints the report\nconsole.log(1);\n/* eslint-disable */\n// @ts-expect-error -- wrong type\nconst A: number = 'a';\n",
+      "src/copy.ts": "// textlint-disable prh\nconst T = 'a';\n// textlint-enable prh\n",
+      "scripts/lint.sh": "# shellcheck disable=SC2086\necho $A\n",
+      ".github/workflows/ci.yml":
+        "jobs:\n  a:\n    steps:\n      - run: echo # zizmor: ignore[template-injection]\n",
+      "src/key.ts": "const KEY = 'x'; // gitleaks:allow\n",
+    },
+    [
+      { files: ["**/*"], after: ".*", text: "// oxlint-disable.*" },
+      { files: ["**/*"], after: ".*", text: "// textlint-disable.*" },
+    ],
+  );
 
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:4:19 suppression",
@@ -142,12 +185,12 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
     "src/main.ts:1:1 suppression",
     "src/main.ts:3:1 suppression",
     "src/main.ts:4:1 suppression",
-    "vite.config.ts:1:49 unused-comment-allowance",
-    "vite.config.ts:1:67 unused-comment-allowance",
+    "vite.config.ts:1:77 unused-comment-allowance",
+    "vite.config.ts:1:138 unused-comment-allowance",
   ]);
 });
 
-/** @hime5 msch.test.comments.flags-directives-that-nothing-uses Directives no repository uses, such as coverage pragmas and test environment pragmas, are flagged. */
+/** @hime5 msch.test.comments.flags-directives-that-nothing-uses */
 const flagsDirectivesThatNothingUses = Effect.gen(function* flagsDirectivesThatNothingUses() {
   const findings = yield* findingsFor({
     "src/fetch.ts": "/* v8 ignore start */\nrun();\n",
@@ -157,15 +200,92 @@ const flagsDirectivesThatNothingUses = Effect.gen(function* flagsDirectivesThatN
   expect(findings).toStrictEqual(["src/fetch.test.ts:1:1 comment", "src/fetch.ts:1:1 suppression"]);
 });
 
-/** @hime5 msch.test.comments.flags-allowances-that-nothing-matches An allowed comment prefix that no comment uses is reported as unused. */
+/** @hime5 msch.test.comments.flags-allowances-that-nothing-matches */
 const flagsAllowancesThatNothingMatches = Effect.gen(function* flagsAllowancesThatNothingMatches() {
-  const findings = yield* findingsFor({
-    "src/main.ts": "// note: kept by the allow list\nconst A = 1;\n",
-    "vite.config.ts": 'export default { comments: { tags: [], allow: ["note:", "never:"] } };\n',
-  });
+  const findings = yield* findingsFor(
+    {
+      "src/main.ts": "// note: kept by the allow list\nconst A = 1;\n",
+    },
+    [
+      { files: ["src/**"], after: "", text: "// note: .*" },
+      { files: ["src/**"], after: "", text: "// never: .*" },
+    ],
+  );
 
-  expect(findings).toStrictEqual(["vite.config.ts:1:58 unused-comment-allowance"]);
+  expect(findings).toStrictEqual(["vite.config.ts:1:130 unused-comment-allowance"]);
 });
+
+/** @hime5 msch.test.comments.placed-files */
+const PLACED_FILES: Readonly<Record<string, string>> = {
+  "src/main.ts": pipe(
+    [
+      "/** @hime5 status */",
+      "export const STATUS = 1;",
+      "/** @hime5 run */",
+      "export const run = () => STATUS;",
+      "/** @hime5 shape */",
+      "export interface Shape { readonly size: number }",
+      "/** @hime5 mode */",
+      "export type Mode = typeof STATUS;",
+      "/** @internal */",
+      "export const helper = () => 1;",
+      "/** @internal */",
+      "const hidden = () => 1;",
+      "/** @hime5 gap */",
+      "",
+      "const GAP = hidden();",
+      "/** @hime5 described Says what it is. */",
+      "const DESCRIBED = 2;",
+      "",
+    ],
+    Arr.join("\n"),
+  ),
+  "src/main.js": "/** @hime5 other */\nconst OTHER = 1;\n",
+  "src/using.ts":
+    'const { using } = { using: "値" };\n/** @hime5 after-using */\nexport const AFTER = using;\n',
+  "src/cli.ts": "#!/usr/bin/env node\nconst C = 3;\n",
+  "src/ambient.d.ts":
+    'declare module "kit" {\n  /** @hime5 kit.shape */\n  interface Shape {\n    readonly size: number;\n  }\n}\n',
+  "scripts/run.sh": "echo start\n#!/bin/sh\n",
+  "pnpm-workspace.yaml":
+    "overrides:\n  a: 1.0.0 # exit: upstream fixes it\ncatalog:\n  b: 1.0.0 # exit: misplaced\n# exit: alone\n",
+  "Cargo.toml":
+    '[patch.crates-io]\nfoo = { git = "x" } # exit: upstream fixes it\n[dependencies]\nbar = "1" # exit: misplaced\n',
+};
+
+/** @hime5 msch.test.comments.placed-allowances */
+const PLACED_ALLOWANCES: readonly Allowance[] = [
+  { files: TYPESCRIPT, above: "value-const", text: CONCEPT },
+  { files: TYPESCRIPT, above: "underived-type", text: CONCEPT },
+  { files: TYPESCRIPT, above: "export", text: INTERNAL },
+  { files: ["**/*"], line: 1, text: String.raw`#!\S.*` },
+  {
+    files: ["pnpm-workspace.yaml"],
+    within: ["overrides", "patchedDependencies", "packageExtensions"],
+    text: String.raw`# exit: \S.*`,
+  },
+  { files: ["Cargo.toml"], within: ["patch"], text: String.raw`# exit: \S.*` },
+];
+
+/** @hime5 msch.test.comments.allows-only-in-the-named-files-and-places */
+const allowsOnlyInTheNamedFilesAndPlaces = Effect.gen(
+  function* allowsOnlyInTheNamedFilesAndPlaces() {
+    const findings = yield* findingsFor(PLACED_FILES, PLACED_ALLOWANCES);
+
+    expect(findings).toStrictEqual([
+      "Cargo.toml:4:11 comment",
+      "pnpm-workspace.yaml:4:12 comment",
+      "pnpm-workspace.yaml:5:1 comment",
+      "scripts/run.sh:2:1 comment",
+      "src/main.js:1:1 comment",
+      "src/main.ts:3:1 comment",
+      "src/main.ts:7:1 comment",
+      "src/main.ts:11:1 comment",
+      "src/main.ts:13:1 comment",
+      "src/main.ts:16:1 comment",
+    ]);
+  },
+);
 
 layer(fixtureLayer)("comments", (it) => {
   it.effect(
@@ -190,4 +310,9 @@ layer(fixtureLayer)("comments", (it) => {
   );
 
   it.effect("flags allowances that match no comment", () => flagsAllowancesThatNothingMatches);
+
+  it.effect(
+    "allows a comment only in the files and the place its allowance names",
+    () => allowsOnlyInTheNamedFilesAndPlaces,
+  );
 });

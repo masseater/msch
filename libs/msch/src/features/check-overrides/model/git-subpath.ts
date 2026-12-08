@@ -5,16 +5,16 @@ import { listedFiles, scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.git-subpath.dependency-file Files that can declare dependency sources: package.json and pnpm-workspace.yaml. */
+/** @hime5 msch.git-subpath.dependency-file */
 const DEPENDENCY_FILE = /(?:^|\/)(?:package\.json|pnpm-workspace\.ya?ml)$/u;
 
-/** @hime5 msch.git-subpath.git-subpath-pattern Git dependency specifier that selects a subdirectory with a path: fragment. */
+/** @hime5 msch.git-subpath.git-subpath-pattern */
 const GIT_SUBPATH = /(?<![^\s"':])[^\s"'#]+#(?:[^\s"'&]*&)*path:[^\s"']*/gu;
 
-/** @hime5 msch.git-subpath.rule Rule name under which git subdirectory dependencies are reported. */
+/** @hime5 msch.git-subpath.rule */
 const RULE: RuleName = "git-subpath-dependency";
 
-/** @hime5 msch.git-subpath.whole-match Offset used when a match carries no index. */
+/** @hime5 msch.git-subpath.whole-match */
 const WHOLE_MATCH = 0;
 
 const problemAt =

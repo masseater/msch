@@ -4,25 +4,25 @@ import { parse } from "vite-plus";
 
 import { KeySchema, childrenOf, keyName, stringsIn } from "./config-literal.ts";
 
-/** @hime5 msch.deploy-entries.main-key Property of an Alchemy resource that names the file it deploys. */
+/** @hime5 msch.deploy-entries.main-key */
 const MAIN_KEY = "main";
 
-/** @hime5 msch.deploy-entries.framework-sites Alchemy namespace of sites built by a framework, whose main is built rather than bundled. */
+/** @hime5 msch.deploy-entries.framework-sites */
 const FRAMEWORK_SITES = "Website";
 
-/** @hime5 msch.deploy-entries.read-concurrency How many stack files are read at once. */
+/** @hime5 msch.deploy-entries.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.deploy-entries.script Recognizes TypeScript files, where stacks are written. */
+/** @hime5 msch.deploy-entries.script */
 const SCRIPT = /\.[cm]?tsx?$/u;
 
-/** @hime5 msch.deploy-entries.skipped Recognizes tests and declaration files, which never declare stacks. */
+/** @hime5 msch.deploy-entries.skipped */
 const SKIPPED = /\.test\.|\.d\.[cm]?ts$/u;
 
-/** @hime5 msch.deploy-entries.alchemy-import Recognizes a file that imports Alchemy, so only stack files are parsed. */
+/** @hime5 msch.deploy-entries.alchemy-import */
 const ALCHEMY_IMPORT = /from\s+["'](?:alchemy|@alchemy\.run)(?:\/[^"']*)?["']/u;
 
-/** @hime5 msch.deploy-entries.main-property Recognizes a file that names a main, so only stacks with deploy entries are parsed. */
+/** @hime5 msch.deploy-entries.main-property */
 const MAIN_PROPERTY = /\bmain\s*:/u;
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);

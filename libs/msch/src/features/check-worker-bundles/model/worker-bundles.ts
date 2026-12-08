@@ -7,16 +7,16 @@ import { rolldown } from "rolldown";
 import { bundleErrorDetail } from "#/shared/lib/bundle-error.ts";
 import { bundledEntries } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.worker-bundles.rule Rule name for a Worker entry that fails to bundle. */
+/** @hime5 msch.worker-bundles.rule */
 const RULE: RuleName = "worker-bundle";
 
-/** @hime5 msch.worker-bundles.bundle-concurrency How many Worker entries are bundled at once. */
+/** @hime5 msch.worker-bundles.bundle-concurrency */
 const BUNDLE_CONCURRENCY = 4;
 
-/** @hime5 msch.worker-bundles.platform-modules Imports the Workers runtime provides, left external instead of bundled. */
+/** @hime5 msch.worker-bundles.platform-modules */
 const PLATFORM_MODULES = [/^cloudflare:/u, /^node:/u];
 
-/** @hime5 msch.worker-bundles.conditions Export conditions resolved in the order a Workers deploy would pick them. */
+/** @hime5 msch.worker-bundles.conditions */
 const CONDITIONS = ["workerd", "worker", "browser", "import", "module", "default"];
 
 const problemFor = problemInFile(RULE);

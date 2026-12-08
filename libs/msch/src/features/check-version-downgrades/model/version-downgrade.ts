@@ -13,13 +13,13 @@ import {
 } from "./version-entries.ts";
 import type { VersionEntry } from "./version-entries.ts";
 
-/** @hime5 msch.version-downgrade.rule Rule that forbids lowering a dependency, toolchain or engine version. */
+/** @hime5 msch.version-downgrade.rule */
 const RULE: RuleName = "version-downgrade";
 
-/** @hime5 msch.version-downgrade.read-concurrency How many version files are compared at once. */
+/** @hime5 msch.version-downgrade.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.version-downgrade.readers Files that pin versions, each with the reader that lists its entries. */
+/** @hime5 msch.version-downgrade.readers */
 const READERS: readonly (readonly [RegExp, (text: string) => readonly VersionEntry[]])[] = [
   [/(?:^|\/)package\.json$/u, manifestEntries],
   [/^pnpm-workspace\.yaml$/u, workspaceEntries],
@@ -43,7 +43,7 @@ const isLower = (before: string, after: string): boolean =>
     }),
   );
 
-/** @hime5 msch.version-downgrade.first-line Line used when the lowered entry cannot be found in the text. */
+/** @hime5 msch.version-downgrade.first-line */
 const FIRST_LINE = 1;
 
 const lineOf = (text: string, { name, spec }: VersionEntry): number =>

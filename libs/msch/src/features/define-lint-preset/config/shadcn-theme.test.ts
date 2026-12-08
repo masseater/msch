@@ -9,24 +9,24 @@ import { expect } from "vite-plus/test";
 
 import { lint } from "./preset.ts";
 
-/** @hime5 msch.test.shadcn-theme.oxlint-bin Path to the installed oxlint executable that the fixture repository is linted with. */
+/** @hime5 msch.test.shadcn-theme.oxlint-bin */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
 
-/** @hime5 msch.test.shadcn-theme.rule Shadcn rule that rejects colors outside the theme, the only one the fixture enables. */
+/** @hime5 msch.test.shadcn-theme.rule */
 const RULE = "shadcn/no-raw-colors";
 
-/** @hime5 msch.test.shadcn-theme.shadcn-plugin Resolved path of the shadcn lint plugin loaded as a JS plugin in the fixture config. */
+/** @hime5 msch.test.shadcn-theme.shadcn-plugin */
 const SHADCN = fileURLToPath(import.meta.resolve("@shadcn/lint"));
 
 const Config = Schema.fromJsonString(Schema.Unknown);
 
-/** @hime5 msch.test.shadcn-theme.design-system Stylesheet of a design-system package that defines a muted foreground color token. */
+/** @hime5 msch.test.shadcn-theme.design-system */
 const DESIGN_SYSTEM = `@theme inline {
   --color-muted-foreground: var(--muted-foreground);
 }
 `;
 
-/** @hime5 msch.test.shadcn-theme.app-theme App stylesheet importing Tailwind and the design-system theme and adding its own highlight color. */
+/** @hime5 msch.test.shadcn-theme.app-theme */
 const APP_THEME = `@import "tailwindcss";
 @import "@acme/ui/theme.css";
 
@@ -68,14 +68,14 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(className: strin
   return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("no-raw-colors")));
 }, Effect.scoped);
 
-/** @hime5 msch.test.shadcn-theme.counts-design-system-tokens Checks that a color defined by an imported design-system stylesheet is accepted. */
+/** @hime5 msch.test.shadcn-theme.counts-design-system-tokens */
 const countsDesignSystemTokens = Effect.gen(function* countsDesignSystemTokens() {
   const findings = yield* findingsIn("text-muted-foreground");
 
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.shadcn-theme.still-rejects-palette Checks that a Tailwind palette color is still reported even with package theme imports enabled. */
+/** @hime5 msch.test.shadcn-theme.still-rejects-palette */
 const stillRejectsPalette = Effect.gen(function* stillRejectsPalette() {
   const findings = yield* findingsIn("text-red-500");
 

@@ -6,13 +6,13 @@ import { expect } from "vite-plus/test";
 
 import { ENTRIES_FILE, recordedEntries, writeEntries } from "./recorded-entries.ts";
 
-/** @hime5 msch.test.recorded-entries.server-entry Source that imports the Effect UI HTTP layer, which makes it a site entry. */
+/** @hime5 msch.test.recorded-entries.server-entry */
 const SERVER_ENTRY = `import { layerHttp } from "@effect/ui/html/HtmlServerHttp";\n\nexport default layerHttp(App, { routes });\n`;
 
-/** @hime5 msch.test.recorded-entries.entry-path Site entry of the fixture repository. */
+/** @hime5 msch.test.recorded-entries.entry-path */
 const ENTRY_PATH = "apps/docs/src/app/entry.server.ts";
 
-/** @hime5 msch.test.recorded-entries.writes-when-missing Checks that the entries are found and written when no entries file exists yet. */
+/** @hime5 msch.test.recorded-entries.writes-when-missing */
 const writesWhenMissing = Effect.gen(function* writesWhenMissing() {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ [ENTRY_PATH]: SERVER_ENTRY });
@@ -24,7 +24,7 @@ const writesWhenMissing = Effect.gen(function* writesWhenMissing() {
   expect(written).toBe(true);
 });
 
-/** @hime5 msch.test.recorded-entries.reads-written Checks that a written entries file is read as it is, without looking at the sources again. */
+/** @hime5 msch.test.recorded-entries.reads-written */
 const readsWrittenEntries = Effect.gen(function* readsWrittenEntries() {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ [ENTRY_PATH]: SERVER_ENTRY });

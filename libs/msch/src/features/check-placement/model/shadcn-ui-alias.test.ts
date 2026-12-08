@@ -6,10 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkSourceAliases } from "./source-aliases.ts";
 
-/** @hime5 msch.test.shadcn-ui-alias.workspace pnpm workspace listing that puts the fixture packages under apps and libs. */
+/** @hime5 msch.test.shadcn-ui-alias.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
-/** @hime5 msch.test.shadcn-ui-alias.imports Package manifest mapping the hash import prefix to src, so a ui alias written with it can resolve. */
+/** @hime5 msch.test.shadcn-ui-alias.imports */
 const IMPORTS = `{ "name": "web", "imports": { "#/*": "./src/*" } }`;
 
 const shadcnConfig = (ui: string): string => `{ "aliases": { "ui": "${ui}" } }`;
@@ -25,7 +25,7 @@ const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record
   );
 });
 
-/** @hime5 msch.test.shadcn-ui-alias.reports-unresolved-aliases Checks that a components.json is reported when its ui alias reaches no directory of the workspace, including a package-name alias. */
+/** @hime5 msch.test.shadcn-ui-alias.reports-unresolved-aliases */
 const reportsUnresolvedAliases = Effect.gen(function* reportsUnresolvedAliases() {
   const found = yield* rulesIn({
     "apps/resolved/package.json": IMPORTS,

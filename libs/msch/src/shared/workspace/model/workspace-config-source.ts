@@ -4,10 +4,10 @@ import { parse } from "vite-plus";
 
 import { literalOf, nestedValues } from "./config-literal.ts";
 
-/** @hime5 msch.workspace-config-source.single A setting may be written once; more than this is ambiguous. */
+/** @hime5 msch.workspace-config-source.single */
 const SINGLE = 1;
 
-/** @hime5 msch.workspace-config-source.config-file Config file a workspace writes its msch settings in. */
+/** @hime5 msch.workspace-config-source.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
 const taggedError = Schema.TaggedError;

@@ -10,18 +10,18 @@ import { CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 import { fixtureLayer, lines } from "./workflow-fixture.test.support.ts";
 
-/** @hime5 msch.test.pinned-catalog.none No local setup actions. */
+/** @hime5 msch.test.pinned-catalog.none */
 const NONE: ReadonlySet<string> = new Set();
-/** @hime5 msch.test.pinned-catalog.nothing The count of required inputs that msch must leave unwritten. */
+/** @hime5 msch.test.pinned-catalog.nothing */
 const NOTHING = 0;
 
-/** @hime5 msch.test.pinned-catalog.setup-source A workflow msch rewrote onto the shared setup, to compare against the pinned inputs. */
+/** @hime5 msch.test.pinned-catalog.setup-source */
 const setupSource = rewriteDocument({
   source: lines("jobs:", "  verify:", "    steps:", "      - run: vp run ci"),
   localSetups: NONE,
 }).source;
 
-/** @hime5 msch.test.pinned-catalog.written-by-msch The inputs msch writes on the shared setup step. */
+/** @hime5 msch.test.pinned-catalog.written-by-msch */
 const writtenByMsch = [
   ...pipe(
     TEMPLATE_WORKFLOWS,
@@ -31,7 +31,7 @@ const writtenByMsch = [
   setupSource,
 ];
 
-/** @hime5 msch.test.pinned-catalog.writes-every-pinned-input Checks that msch writes every required input of the shared setup at the pinned commit. */
+/** @hime5 msch.test.pinned-catalog.writes-every-pinned-input */
 const mschWritesEveryPinnedInput = Effect.gen(function* mschWritesEveryPinnedInput() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(import.meta.dirname, "../../../../../..");

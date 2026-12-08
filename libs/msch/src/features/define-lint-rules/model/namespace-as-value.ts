@@ -1,7 +1,7 @@
 import { Array as Arr, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.namespace-as-value.message Report text asking for named imports unless the whole module is used as a value. */
+/** @hime5 msch.namespace-as-value.message */
 const MESSAGE =
   "Import the members by name. A namespace import is only for code that uses the whole module as one value, such as Object.values(namespace).";
 
@@ -24,7 +24,7 @@ const onlyReadsMembers = (context: Context, node: ESTree.ImportNamespaceSpecifie
     Arr.every(readsMember),
   );
 
-/** @hime5 msch.namespace-as-value.rule Lint rule that reports namespace imports that could be named imports. */
+/** @hime5 msch.namespace-as-value.rule */
 export const namespaceAsValue: Rule = {
   meta: { type: "suggestion" },
   create: (context) => ({

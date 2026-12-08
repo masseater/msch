@@ -1,10 +1,10 @@
 import { Array as Arr, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { Context, ESTree } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.video-script-ast.say-key Key of a cut's narration lines in a video script. */
+/** @hime5 msch.video-script-ast.say-key */
 export const SAY = "say";
 
-/** @hime5 msch.video-script-ast.cuts-key Key of the list of cuts in a video script. */
+/** @hime5 msch.video-script-ast.cuts-key */
 export const CUTS = "cuts";
 
 export type Property = ESTree.ObjectProperty;
@@ -15,13 +15,13 @@ export type ObjectExpression = ESTree.ObjectExpression;
 
 export type Range = [number, number];
 
-/** @hime5 msch.video-script-ast.range-start Index of the start offset in a node's source range. */
+/** @hime5 msch.video-script-ast.range-start */
 const START = 0;
 
-/** @hime5 msch.video-script-ast.range-end Index of the end offset in a node's source range. */
+/** @hime5 msch.video-script-ast.range-end */
 const END = 1;
 
-/** @hime5 msch.video-script-ast.next Distance to the neighboring property when deciding which comma to remove with a property. */
+/** @hime5 msch.video-script-ast.next */
 const NEXT = 1;
 
 export const keyOf = (property: ObjectExpression["properties"][number]): Option.Option<string> => {

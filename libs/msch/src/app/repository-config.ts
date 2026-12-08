@@ -73,10 +73,10 @@ const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
     }),
   );
 
-/** @hime5 msch.repository-config.staged Formats every staged file before a commit, ignoring files the formatter does not handle. */
+/** @hime5 msch.repository-config.staged */
 const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
 
-/** @hime5 msch.repository-config.format Formatter settings every repository shares: exempt paths skipped and imports, Tailwind classes and package.json keys sorted. */
+/** @hime5 msch.repository-config.format */
 const FORMAT = {
   ignorePatterns: exempt,
   sortImports: true,

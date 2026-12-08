@@ -35,31 +35,31 @@ export interface Closed {
 
 export type ExitCondition = Unused | Published | Declares | Closed;
 
-/** @hime5 msch.exit-condition.alternative Separator between alternative conditions in an exit comment. */
+/** @hime5 msch.exit-condition.alternative */
 const ALTERNATIVE = " || ";
 
-/** @hime5 msch.exit-condition.unused Condition word that means the override can go once it changes nothing. */
+/** @hime5 msch.exit-condition.unused */
 const UNUSED = "unused";
 
-/** @hime5 msch.exit-condition.any-range Range recorded for a drops condition, which names no version. */
+/** @hime5 msch.exit-condition.any-range */
 const ANY_RANGE = "*";
 
-/** @hime5 msch.exit-condition.exit-comment Matches an exit comment and captures its condition text. */
+/** @hime5 msch.exit-condition.exit-comment */
 const EXIT_COMMENT = /^#?\s*exit:\s*(?<condition>.*?)\s*$/u;
 
-/** @hime5 msch.exit-condition.package Pattern of a package name, scoped or not. */
+/** @hime5 msch.exit-condition.package */
 const PACKAGE = String.raw`(?:@[^\s/@]+\/)?[^\s@]+`;
 
-/** @hime5 msch.exit-condition.registry-condition Matches a condition on an npm or crates release, either a published range or a dependency it drops, allows or requires. */
+/** @hime5 msch.exit-condition.registry-condition */
 const REGISTRY_CONDITION = new RegExp(
   String.raw`^(?<registry>npm|crate):(?<name>${PACKAGE})(?:@(?<range>.+)| (?<relation>drops|allows|requires) (?<dependency>${PACKAGE})(?:@(?<dependencyRange>.+))?)$`,
   "u",
 );
 
-/** @hime5 msch.exit-condition.github-condition Matches a condition on a GitHub issue or pull request by owner, repository and number. */
+/** @hime5 msch.exit-condition.github-condition */
 const GITHUB_CONDITION = /^github:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+)#(?<number>[1-9]\d*)$/u;
 
-/** @hime5 msch.exit-condition.grammar Lists the condition forms msch exits can check, for findings that ask for one. */
+/** @hime5 msch.exit-condition.grammar */
 export const GRAMMAR =
   "`unused`, `npm:<package>@<range>`, `npm:<package> drops <dependency>`, `npm:<package> allows <dependency>@<range>`, `npm:<package> requires <dependency>@<range>` (the same forms with `crate:`), or `github:<owner>/<repo>#<number>`, joined with ` || `";
 

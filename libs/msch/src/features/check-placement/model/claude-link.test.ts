@@ -31,10 +31,10 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.claude-link.agents-content Content of the agent instructions file the fixtures share. */
+/** @hime5 msch.test.claude-link.agents-content */
 const AGENTS = "# repo\n";
 
-/** @hime5 msch.test.claude-link.flags-copies-and-other-targets A CLAUDE.md that is a plain file or links to another file is reported. */
+/** @hime5 msch.test.claude-link.flags-copies-and-other-targets */
 const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTargets() {
   const findings = yield* findingsFor(
     { "AGENTS.md": AGENTS, "CLAUDE.md": "@AGENTS.md\n", "apps/site/README.md": "# site\n" },
@@ -47,7 +47,7 @@ const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTarge
   ]);
 });
 
-/** @hime5 msch.test.claude-link.passes-links-to-agents A CLAUDE.md linking to the AGENTS.md beside it gets no findings. */
+/** @hime5 msch.test.claude-link.passes-links-to-agents */
 const passesLinksToAgents = Effect.gen(function* passesLinksToAgents() {
   const findings = yield* findingsFor(
     { "AGENTS.md": AGENTS, "apps/site/AGENTS.md": "# site\n" },

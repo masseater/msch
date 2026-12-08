@@ -6,7 +6,7 @@ import { releasedVersions } from "./released-versions.ts";
 import { upstreamRecords } from "./upstream-record.ts";
 import type { UpstreamRecord } from "./upstream-record.ts";
 
-/** @hime5 msch.undecided-updates.lookup-concurrency How many upstreams are looked up at once, to stay gentle on registries and the GitHub API. */
+/** @hime5 msch.undecided-updates.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
 /** @internal */

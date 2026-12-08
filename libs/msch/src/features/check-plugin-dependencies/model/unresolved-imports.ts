@@ -7,7 +7,7 @@ import type { InputOptions, OutputChunk } from "rolldown";
 import { bundleErrorDetail } from "#/shared/lib/bundle-error.ts";
 import { packageNameOf } from "#/shared/lib/package-name.ts";
 
-/** @hime5 msch.unresolved-imports.not-a-package Recognizes a relative or absolute import, which names a file rather than a package. */
+/** @hime5 msch.unresolved-imports.not-a-package */
 const NOT_A_PACKAGE = /^(?:\.|\/|[A-Za-z]:[\\/])/u;
 
 /** @internal */

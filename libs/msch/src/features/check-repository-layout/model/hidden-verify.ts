@@ -9,16 +9,16 @@ import {
   hasVerifyTask,
 } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.hidden-verify.rule Rule name under which a verify task defined outside a workspace's config file is reported. */
+/** @hime5 msch.hidden-verify.rule */
 const RULE: RuleName = "hidden-verify";
 
-/** @hime5 msch.hidden-verify.config-file Workspace config file where the verify task must be written. */
+/** @hime5 msch.hidden-verify.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.hidden-verify.first Line and column at which a hidden verify task is reported. */
+/** @hime5 msch.hidden-verify.first */
 const FIRST = 1;
 
-/** @hime5 msch.hidden-verify.read-concurrency How many workspace configs are read at once. */
+/** @hime5 msch.hidden-verify.read-concurrency */
 const READ_CONCURRENCY = 8;
 
 const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, directory: string) {

@@ -1,13 +1,13 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.markdown-texts.markdown Extension of documents scanned for references. */
+/** @hime5 msch.markdown-texts.markdown */
 const MARKDOWN = ".md";
 
-/** @hime5 msch.markdown-texts.fixture Fixture directories whose Markdown breaks rules on purpose and is skipped. */
+/** @hime5 msch.markdown-texts.fixture */
 const FIXTURE = /(?:^|\/)fixtures\//u;
 
-/** @hime5 msch.markdown-texts.read-concurrency How many Markdown documents are read at once. */
+/** @hime5 msch.markdown-texts.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 /** @internal */

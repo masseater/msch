@@ -10,22 +10,22 @@ import { abbreviatedLookup } from "#/shared/lib/package-routes.ts";
 
 import { declaredSymbols, grammarOf, supportedExtensions } from "./declared-symbols.ts";
 
-/** @hime5 msch.resolve-reference.github-api Base of the GitHub REST API addresses for repositories and their contents. */
+/** @hime5 msch.resolve-reference.github-api */
 const GITHUB = "https://api.github.com/repos/";
 
-/** @hime5 msch.resolve-reference.raw-media-type Accept header that makes GitHub answer with a file's raw text, so its declared symbols can be read. */
+/** @hime5 msch.resolve-reference.raw-media-type */
 const RAW = "application/vnd.github.raw+json";
 
-/** @hime5 msch.resolve-reference.not-found HTTP status meaning the pointed-at repository, file or package does not exist. */
+/** @hime5 msch.resolve-reference.not-found */
 const NOT_FOUND = 404;
 
-/** @hime5 msch.resolve-reference.multiple-choices Lowest HTTP status that is not a success, from which a lookup counts as unanswered. */
+/** @hime5 msch.resolve-reference.multiple-choices */
 const MULTIPLE_CHOICES = 300;
 
-/** @hime5 msch.resolve-reference.separator Character between segments of a file path, split so each segment is URL-encoded alone. */
+/** @hime5 msch.resolve-reference.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.resolve-reference.latest Dist-tag npm resolves when a reference names no version. */
+/** @hime5 msch.resolve-reference.latest */
 const LATEST = "latest";
 
 /** @internal */
@@ -34,7 +34,7 @@ export type Outcome =
   | { readonly kind: "broken"; readonly reason: string }
   | { readonly kind: "unchecked"; readonly reason: string };
 
-/** @hime5 msch.resolve-reference.found Verdict for a reference whose target exists and is current. */
+/** @hime5 msch.resolve-reference.found */
 const found: Outcome = { kind: "found" };
 
 const broken = (reason: string): Outcome => ({ kind: "broken", reason });

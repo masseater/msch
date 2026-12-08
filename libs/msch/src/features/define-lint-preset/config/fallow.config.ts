@@ -9,7 +9,7 @@ import {
 
 export type FallowConfig = Readonly<Record<string, unknown>>;
 
-/** @hime5 msch.fallow-config.preset Baseline fallow settings every repository starts from: entry points, type-aware analysis, the security categories it audits and the framework rules it raises as errors. */
+/** @hime5 msch.fallow-config.preset */
 const PRESET: FallowConfig = {
   entry: ["*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
@@ -197,10 +197,10 @@ const mergeValue = (base: unknown, own: unknown): unknown => {
   return own;
 };
 
-/** @hime5 msch.fallow-config.tests-zone Boundary zone covering test files, listed first so tests may import across every other zone. */
+/** @hime5 msch.fallow-config.tests-zone */
 const TESTS = { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] };
 
-/** @hime5 msch.fallow-config.allowed-imports Which top-level workspace groups each group may import from, such as apps reaching libs and infra but libs reaching nothing. */
+/** @hime5 msch.fallow-config.allowed-imports */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   apps: ["libs", "infra"],
   libs: [],
@@ -209,7 +209,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   plugins: [],
 };
 
-/** @hime5 msch.fallow-config.separate-groups Workspace groups whose members are told apart as their own zones, so one app or tool cannot import another. */
+/** @hime5 msch.fallow-config.separate-groups */
 const SEPARATE: readonly string[] = ["apps", "tools", "infra", "plugins"];
 
 const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({

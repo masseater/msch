@@ -8,10 +8,10 @@ import type { AgentJudgeRule, DecisionJudgeRule } from "./judge-rule.ts";
 import type { Judge } from "./judge.ts";
 import type { Verdict } from "./verdict.ts";
 
-/** @hime5 msch.test.judge-repository.violation-line Line the fake judge reports a violation on. */
+/** @hime5 msch.test.judge-repository.violation-line */
 const VIOLATION_LINE = 3;
 
-/** @hime5 msch.test.judge-repository.decision-rule Fixture rule that a decision model answers per file. */
+/** @hime5 msch.test.judge-repository.decision-rule */
 export const decisionRule: DecisionJudgeRule = {
   kind: "decision",
   id: "agents-no-task-record",
@@ -21,7 +21,7 @@ export const decisionRule: DecisionJudgeRule = {
   cutoff: 0.8,
 };
 
-/** @hime5 msch.test.judge-repository.agent-rule Fixture rule that an agent answers after reading related files. */
+/** @hime5 msch.test.judge-repository.agent-rule */
 export const agentRule: AgentJudgeRule = {
   kind: "agent",
   id: "skill-restates-skill",
@@ -31,7 +31,7 @@ export const agentRule: AgentJudgeRule = {
   message: "Keep each rule in one skill.",
 };
 
-/** @hime5 msch.test.judge-repository.repository Fixture repository with a finished-work note and two skills that repeat each other. */
+/** @hime5 msch.test.judge-repository.repository */
 export const REPOSITORY: Readonly<Record<string, string>> = {
   "AGENTS.md": "# Rules\n\nDone: moved the parser.\n",
   "skills/a/SKILL.md": "# A\n\nAlways run the check.\n",
@@ -39,13 +39,13 @@ export const REPOSITORY: Readonly<Record<string, string>> = {
   "skills/b/SKILL.md": "# B\n\nAlways run the check.\n",
 };
 
-/** @hime5 msch.test.judge-repository.a-reads Files the agent judge is expected to read for the first skill. */
+/** @hime5 msch.test.judge-repository.a-reads */
 export const A_READS = ["skills/a/SKILL.md", "skills/a/usecases/run.md", "skills/b/SKILL.md"];
 
-/** @hime5 msch.test.judge-repository.b-reads Files the agent judge is expected to read for the second skill. */
+/** @hime5 msch.test.judge-repository.b-reads */
 export const B_READS = ["skills/b/SKILL.md", "skills/a/SKILL.md"];
 
-/** @hime5 msch.test.judge-repository.violation Verdict the fake judge gives for a file that breaks the rule. */
+/** @hime5 msch.test.judge-repository.violation */
 const violation: Verdict = {
   status: "violation",
   line: VIOLATION_LINE,
@@ -53,7 +53,7 @@ const violation: Verdict = {
   reason: "It records work.",
 };
 
-/** @hime5 msch.test.judge-repository.undecided Verdict the fake judge gives when it has no answer. */
+/** @hime5 msch.test.judge-repository.undecided */
 const undecided: Verdict = { status: "unknown", reason: "no answer" };
 
 export interface Judges {
@@ -64,7 +64,7 @@ export interface Judges {
   readonly forgetReads: Effect.Effect<void>;
 }
 
-/** @hime5 msch.test.judge-repository.judges-of Builds fake judges that answer from fixtures and record what they read. */
+/** @hime5 msch.test.judge-repository.judges-of */
 export const judgesOf = Effect.gen(function* judgesOf() {
   const decisions = yield* Ref.make<readonly string[]>([]);
   const agents = yield* Ref.make<readonly (readonly string[])[]>([]);

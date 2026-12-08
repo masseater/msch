@@ -2,22 +2,22 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-/** @hime5 msch.claude-link.rule Rule name under which CLAUDE.md files that are not links are reported. */
+/** @hime5 msch.claude-link.rule */
 const RULE: RuleName = "claude-md-link";
 
-/** @hime5 msch.claude-link.claude-file File name of Claude Code instructions that must point to AGENTS.md. */
+/** @hime5 msch.claude-link.claude-file */
 const CLAUDE = "CLAUDE.md";
 
-/** @hime5 msch.claude-link.agents-file File name the CLAUDE.md link must target. */
+/** @hime5 msch.claude-link.agents-file */
 const AGENTS = "AGENTS.md";
 
-/** @hime5 msch.claude-link.first Line and column reported, since the problem concerns the whole file. */
+/** @hime5 msch.claude-link.first */
 const FIRST = 1;
 
-/** @hime5 msch.claude-link.read-concurrency How many links are read at once. */
+/** @hime5 msch.claude-link.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.claude-link.message Explanation shown for a CLAUDE.md that is a regular file or links elsewhere. */
+/** @hime5 msch.claude-link.message */
 const MESSAGE = "CLAUDE.md must be a symbolic link to AGENTS.md";
 
 /** @internal */

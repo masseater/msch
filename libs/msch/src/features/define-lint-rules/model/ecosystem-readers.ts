@@ -10,7 +10,7 @@ interface EcosystemFile {
   readonly reader: string;
 }
 
-/** @hime5 msch.ecosystem-readers.files Package manager and toolchain files that have their own readers, such as the pnpm workspace and lockfile, Cargo files, tsconfig and the Vite config. */
+/** @hime5 msch.ecosystem-readers.files */
 const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
   {
     name: /^pnpm-workspace\.yaml$/u,
@@ -38,7 +38,7 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
   },
 ];
 
-/** @hime5 msch.ecosystem-readers.parser-modules Generic parser packages whose import shows that a file is being parsed by hand, by syntax. */
+/** @hime5 msch.ecosystem-readers.parser-modules */
 const PARSER_MODULES: Readonly<Record<Format, readonly string[]>> = {
   json: ["jsonc-parser", "json5", "strip-json-comments"],
   toml: ["smol-toml", "@iarna/toml", "toml", "toml-eslint-parser"],
@@ -46,7 +46,7 @@ const PARSER_MODULES: Readonly<Record<Format, readonly string[]>> = {
   yaml: ["yaml", "js-yaml"],
 };
 
-/** @hime5 msch.ecosystem-readers.parser-calls Built-in parse calls that show hand parsing for syntaxes without an import to look for. */
+/** @hime5 msch.ecosystem-readers.parser-calls */
 const PARSER_CALLS: Readonly<Record<Format, Option.Option<RegExp>>> = {
   json: Option.some(/\b(?:JSON\.parse|parseJson)\b/u),
   toml: Option.none(),
@@ -100,7 +100,7 @@ const messageFor =
     );
   };
 
-/** @hime5 msch.ecosystem-readers.rule Lint rule that reports code parsing package manager and toolchain files with generic parsers instead of their official readers. */
+/** @hime5 msch.ecosystem-readers.rule */
 export const ecosystemReaders: Rule = {
   meta: { type: "problem" },
   create: (context) => ({

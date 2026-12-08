@@ -4,11 +4,11 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/** @hime5 msch.test.separate-min-max.message Report expected when one query selects both min and max, which makes SQLite scan every row in range. */
+/** @hime5 msch.test.separate-min-max.message */
 const MESSAGE =
   "Select min and max in separate queries. SQLite uses an index for a lone min or max only, so one select with both reads every row in the range, and D1 bills each row read.";
 
-/** @hime5 msch.test.separate-min-max.rule Lint rule under test, taken from the msch lint plugin. */
+/** @hime5 msch.test.separate-min-max.rule */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "separate-min-max"),
   Option.getOrThrowWith(() => new Error("rule separate-min-max is missing")),

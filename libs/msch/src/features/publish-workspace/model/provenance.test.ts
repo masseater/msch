@@ -4,10 +4,10 @@ import { describe, expect } from "vite-plus/test";
 
 import { commitOf } from "./provenance.ts";
 
-/** @hime5 msch.test.provenance.commit Commit hash the fake provenance statement says the package was built from. */
+/** @hime5 msch.test.provenance.commit */
 const COMMIT = "96fe341bd3d6424ab030d29e0df8ea94ff8d0e31";
 
-/** @hime5 msch.test.provenance.this-repository Repository the publish runs in, whose built commit is the one to read. */
+/** @hime5 msch.test.provenance.this-repository */
 const THIS_REPOSITORY = "example-org/tools";
 
 const Json = Schema.fromJsonString(Schema.Unknown);
@@ -33,14 +33,14 @@ const commitBuiltIn = (
     Effect.flatMap(commitOf(THIS_REPOSITORY)),
   );
 
-/** @hime5 msch.test.provenance.reads-own-commit Checks that the commit is found when the package was built from this repository. */
+/** @hime5 msch.test.provenance.reads-own-commit */
 const readsOwnCommit = Effect.gen(function* readsOwnCommit() {
   const found = yield* commitBuiltIn(THIS_REPOSITORY);
 
   expect(found).toStrictEqual(Option.some(COMMIT));
 });
 
-/** @hime5 msch.test.provenance.ignores-other-repository Checks that no commit is found when the package was built from another repository. */
+/** @hime5 msch.test.provenance.ignores-other-repository */
 const ignoresOtherRepository = Effect.gen(function* ignoresOtherRepository() {
   const found = yield* commitBuiltIn("example-org/site");
 

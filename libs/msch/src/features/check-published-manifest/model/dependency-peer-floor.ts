@@ -11,10 +11,10 @@ import type { PublishedFile } from "#/shared/package/index.ts";
 
 import { quotedNameIndex } from "./private-dependency.ts";
 
-/** @hime5 msch.dependency-peer-floor.rule Rule name under which a dependency that needs a newer peer is reported. */
+/** @hime5 msch.dependency-peer-floor.rule */
 const RULE: RuleName = "dependency-peer-floor";
 
-/** @hime5 msch.dependency-peer-floor.node-modules Directory where installed packages sit. */
+/** @hime5 msch.dependency-peer-floor.node-modules */
 const NODE_MODULES = "node_modules";
 
 type Peers = Readonly<Record<string, string>>;

@@ -15,7 +15,7 @@ import type { CargoInputs, CompatUnits, CompatWorkspace } from "./repository-tas
 
 export type { AddedOverride, RepositoryOptions } from "./repository-config.ts";
 
-/** @hime5 msch.config.cargo-manifest Rust manifest whose presence at the root makes the config add Cargo inputs to tasks. */
+/** @hime5 msch.config.cargo-manifest */
 const CARGO_MANIFEST = "Cargo.toml";
 
 const derivedCargo = Effect.fn("derivedCargo")(function* derivedCargo(root: string) {
@@ -63,7 +63,7 @@ const derivedRun = (
     }),
   );
 
-/** @hime5 msch.config.root-unit Name of the unit that holds the files outside every workspace, which has no package to check for compatibility. */
+/** @hime5 msch.config.root-unit */
 const ROOT_UNIT = ".";
 
 const unrelatedTo = Effect.fn("unrelatedTo")(function* unrelatedTo(

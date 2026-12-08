@@ -17,7 +17,7 @@ interface Built {
   readonly executable: boolean | undefined;
 }
 
-/** @hime5 msch.compat-native.host-prefix Platform and architecture prefix of native targets that this machine can build and load. */
+/** @hime5 msch.compat-native.host-prefix */
 const HOST_PREFIX = `${platform()}-${arch()}-`;
 
 const builtOf = (directory: string, manifest: VersionedPackageJson): Option.Option<Built> =>

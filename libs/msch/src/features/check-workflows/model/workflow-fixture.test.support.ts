@@ -10,7 +10,7 @@ export type FixtureServices =
   | Path.Path
   | Scope.Scope;
 
-/** @hime5 msch.test.workflow-fixture.layer The repository files and platform services the msch ci tests run with. @internal */
+/** @hime5 msch.test.workflow-fixture.layer @internal */
 export const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 const writeFiles = (

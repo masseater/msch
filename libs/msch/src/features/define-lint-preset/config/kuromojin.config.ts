@@ -1,9 +1,9 @@
 import { createRequire, registerHooks } from "node:module";
 
-/** @hime5 msch.kuromojin.kuromojin Tokenizer package the Japanese textlint rules import. */
+/** @hime5 msch.kuromojin.kuromojin */
 export const KUROMOJIN = "kuromojin";
 
-/** @hime5 msch.kuromojin.on-lindera Drop-in for kuromojin that tokenizes with Lindera, which is faster and needs no dictionary download. */
+/** @hime5 msch.kuromojin.on-lindera */
 const ON_LINDERA = "@r_masseater/textlint-rule-preset-ja/kuromojin";
 
 export const requireWithLinderaKuromojin = (parentUrl: string): NodeJS.Require => {

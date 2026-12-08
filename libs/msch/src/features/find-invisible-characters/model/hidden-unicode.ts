@@ -5,23 +5,23 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { problemsInFiles } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.hidden-unicode.hidden-characters Characters that render invisibly and can change what text means, such as bidirectional controls and tag characters, sparing joiners inside emoji. */
+/** @hime5 msch.hidden-unicode.hidden-characters */
 const HIDDEN =
   /[\u00AD\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D|\u200D(?!\p{Extended_Pictographic})|[\u{E0000}-\u{E007F}]/gu;
 
-/** @hime5 msch.hidden-unicode.binary-marker Marker of a binary file, which the check skips. */
+/** @hime5 msch.hidden-unicode.binary-marker */
 const NUL = "\0";
 
-/** @hime5 msch.hidden-unicode.start First position, used for the first code point of a match and as the fallback offset. */
+/** @hime5 msch.hidden-unicode.start */
 const START = 0;
 
-/** @hime5 msch.hidden-unicode.hex-radix Base code points are written in for the U+ notation. */
+/** @hime5 msch.hidden-unicode.hex-radix */
 const HEX = 16;
 
-/** @hime5 msch.hidden-unicode.code-point-width Digits a code point is padded to in the U+ notation. */
+/** @hime5 msch.hidden-unicode.code-point-width */
 const CODE_POINT_WIDTH = 4;
 
-/** @hime5 msch.hidden-unicode.rule Name findings of invisible characters are reported under. */
+/** @hime5 msch.hidden-unicode.rule */
 const RULE: RuleName = "hidden-unicode";
 
 const hexOf = (character: string): string =>

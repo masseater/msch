@@ -5,16 +5,16 @@ import { isScannedText, listedFiles, scanText } from "#/shared/lib/scanned-files
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.restricted-rules.rule Name reported for generic restriction rules. */
+/** @hime5 msch.restricted-rules.rule */
 const RULE: RuleName = "unnamed-restriction";
 
-/** @hime5 msch.restricted-rules.whole-match Index of the full rule name in a match and fallback offset. */
+/** @hime5 msch.restricted-rules.whole-match */
 const WHOLE_MATCH = 0;
 
-/** @hime5 msch.restricted-rules.restricted-prefix Prefix shared by the generic no-restricted lint rules. */
+/** @hime5 msch.restricted-rules.restricted-prefix */
 const RESTRICTED = "no-restricted-";
 
-/** @hime5 msch.restricted-rules.unnamed Matches any no-restricted rule name, with or without a plugin prefix. */
+/** @hime5 msch.restricted-rules.unnamed */
 const UNNAMED = new RegExp(`(?:[\\w@-]+/)?${RESTRICTED}[a-z]+(?:-[a-z]+)*\\b`, "gu");
 
 const problemsIn = (entry: Listed, source: string): readonly Problem[] =>

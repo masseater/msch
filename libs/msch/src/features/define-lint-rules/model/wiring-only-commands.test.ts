@@ -4,11 +4,11 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/** @hime5 msch.test.wiring-only-commands.message Text reported when a command file holds more than its imports and the call that starts the command. */
+/** @hime5 msch.test.wiring-only-commands.message */
 const MESSAGE =
   "Keep a command file to its imports and the call that starts the command. Put functions and classes in a slice under src, where the same lint rules, tests and unused-code checks cover them as any other code.";
 
-/** @hime5 msch.test.wiring-only-commands.rule Lint rule under test, taken from the msch lint plugin. */
+/** @hime5 msch.test.wiring-only-commands.rule */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "wiring-only-commands"),
   Option.getOrThrowWith(() => new Error("rule wiring-only-commands is missing")),

@@ -13,28 +13,28 @@ import { runStep } from "./step.ts";
 import type { StepFailed, StepRequest, StepSetup } from "./step.ts";
 import type { Viewpoint } from "./viewpoints.ts";
 
-/** @hime5 msch.swarm.lead-model Stronger model that plans hypotheses and rebuts findings. */
+/** @hime5 msch.swarm.lead-model */
 const LEAD_MODEL = "claude-opus-5-5";
 
-/** @hime5 msch.swarm.investigator-model Cheaper model that investigates each hypothesis in parallel. */
+/** @hime5 msch.swarm.investigator-model */
 const INVESTIGATOR_MODEL = "claude-sonnet-5-5";
 
-/** @hime5 msch.swarm.max-turns Upper bound on turns an agent may take in one step, so a confused agent cannot run forever. */
+/** @hime5 msch.swarm.max-turns */
 const MAX_TURNS = 200;
 
-/** @hime5 msch.swarm.agent-concurrency How many investigations or rebuttals run at once. */
+/** @hime5 msch.swarm.agent-concurrency */
 const AGENT_CONCURRENCY = 4;
 
-/** @hime5 msch.swarm.sequential Processes quoted findings and reported problems one at a time. */
+/** @hime5 msch.swarm.sequential */
 const SEQUENTIAL = 1;
 
-/** @hime5 msch.swarm.first-column Position used for a problem's column, and for its line when the quote cannot be found. */
+/** @hime5 msch.swarm.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.swarm.tools Tools an agent can see: reading, searching and shell. */
+/** @hime5 msch.swarm.tools */
 const TOOLS = ["Read", "Grep", "Glob", "Bash"];
 
-/** @hime5 msch.swarm.allowed-tools Read-only subset agents may use without asking, limiting shell use to git history commands. */
+/** @hime5 msch.swarm.allowed-tools */
 const ALLOWED = [
   "Read",
   "Grep",

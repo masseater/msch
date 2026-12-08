@@ -9,7 +9,7 @@ import { expect } from "vite-plus/test";
 
 import { webGuidanceRules } from "./web-guidance.config.ts";
 
-/** @hime5 msch.test.web-guidance-config.oxlint Path of the oxlint executable the tests run the rules with. */
+/** @hime5 msch.test.web-guidance-config.oxlint */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
 
 const Config = Schema.fromJsonString(Schema.Unknown);
@@ -37,7 +37,7 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) 
   return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("jsx-a11y")));
 }, Effect.scoped);
 
-/** @hime5 msch.test.web-guidance-config.allows-list-role-on-lists Checks that a list element restating its role, which Safari drops from unstyled lists, is not reported. */
+/** @hime5 msch.test.web-guidance-config.allows-list-role-on-lists */
 const allowsListRoleOnLists = Effect.gen(function* allowsListRoleOnLists() {
   const unordered = yield* findingsIn('export const A = () => <ul role="list"><li>a</li></ul>;\n');
   const ordered = yield* findingsIn('export const A = () => <ol role="list"><li>a</li></ol>;\n');
@@ -45,14 +45,14 @@ const allowsListRoleOnLists = Effect.gen(function* allowsListRoleOnLists() {
   expect([...unordered, ...ordered]).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.web-guidance-config.flags-other-redundant-roles Checks that a role repeating the element's implicit role on anything other than a list is still reported. */
+/** @hime5 msch.test.web-guidance-config.flags-other-redundant-roles */
 const flagsOtherRedundantRoles = Effect.gen(function* flagsOtherRedundantRoles() {
   const findings = yield* findingsIn('export const A = () => <button role="button">a</button>;\n');
 
   expect(findings).toStrictEqual([expect.stringContaining("no-redundant-roles")]);
 });
 
-/** @hime5 msch.test.web-guidance-config.allows-focusable-scroll-region Checks that a labelled region wrapping a table may take keyboard focus so it can be scrolled. */
+/** @hime5 msch.test.web-guidance-config.allows-focusable-scroll-region */
 const allowsFocusableScrollRegion = Effect.gen(function* allowsFocusableScrollRegion() {
   const findings = yield* findingsIn(
     'export const A = () => <section aria-label="runs" tabIndex={0}><table /></section>;\n',
@@ -61,7 +61,7 @@ const allowsFocusableScrollRegion = Effect.gen(function* allowsFocusableScrollRe
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.web-guidance-config.flags-focus-on-static-content Checks that tabIndex on a non-interactive element such as an article is still reported. */
+/** @hime5 msch.test.web-guidance-config.flags-focus-on-static-content */
 const flagsFocusOnStaticContent = Effect.gen(function* flagsFocusOnStaticContent() {
   const findings = yield* findingsIn("export const A = () => <article tabIndex={0}>a</article>;\n");
 

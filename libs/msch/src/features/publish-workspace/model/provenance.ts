@@ -2,10 +2,10 @@ import { Array as Arr, Config, Effect, Option, Schema, String as Str, pipe } fro
 import { Base64 } from "effect/encoding";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-/** @hime5 msch.provenance.attestations-url npm registry endpoint that lists the signed attestations published with a package version. */
+/** @hime5 msch.provenance.attestations-url */
 const ATTESTATIONS = "https://registry.npmjs.org/-/npm/v1/attestations/";
 
-/** @hime5 msch.provenance.slsa-predicate Recognizes the predicate type of an SLSA build provenance attestation among the others npm stores. */
+/** @hime5 msch.provenance.slsa-predicate */
 const SLSA = /slsa\.dev\/provenance/u;
 
 const Digest = Schema.Struct({ gitCommit: Schema.String });

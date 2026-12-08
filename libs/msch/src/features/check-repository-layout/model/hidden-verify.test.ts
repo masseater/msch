@@ -6,10 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkHiddenVerify } from "./hidden-verify.ts";
 
-/** @hime5 msch.test.hidden-verify.workspace-manifest pnpm workspace manifest of the fixture, declaring the apps directory as workspaces. */
+/** @hime5 msch.test.hidden-verify.workspace-manifest */
 const WORKSPACE = "packages:\n  - apps/*\n";
 
-/** @hime5 msch.test.hidden-verify.verify-tasks Task record source with a verify task depending on a cargo task, written either inline or in a helper module. */
+/** @hime5 msch.test.hidden-verify.verify-tasks */
 const VERIFY = `{ verify: { command: [], dependsOn: ["cargo"] }, cargo: "cargo test" }`;
 
 const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record<string, string>>) {
@@ -22,7 +22,7 @@ const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record
   );
 });
 
-/** @hime5 msch.test.hidden-verify.reports-verify-from-a-helper Checks that a verify task imported from a helper module is reported while an inline one and a workspace without verify are not. */
+/** @hime5 msch.test.hidden-verify.reports-verify-from-a-helper */
 const reportsVerifyFromAHelper = Effect.gen(function* reportsVerifyFromAHelper() {
   const found = yield* rulesIn({
     "apps/helper/package.json": `{ "name": "helper" }`,

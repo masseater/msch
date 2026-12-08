@@ -3,10 +3,10 @@ import { Array as Arr, Effect, pipe } from "effect";
 
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.member-sources.root-workspace Directory of the repository root workspace, left out of the member list. */
+/** @hime5 msch.member-sources.root-workspace */
 const ROOT_WORKSPACE = ".";
 
-/** @hime5 msch.member-sources.first First line and column, where file-wide problems are reported. */
+/** @hime5 msch.member-sources.first */
 const FIRST = 1;
 
 export const memberWorkspaces = Effect.fn("memberWorkspaces")(function* memberWorkspaces(

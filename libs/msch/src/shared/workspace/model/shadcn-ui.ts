@@ -5,13 +5,13 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pip
 
 import { prefixed, withoutRelative } from "./workspace-patterns.ts";
 
-/** @hime5 msch.shadcn-ui.shadcn-file Config file where shadcn records where its generated UI components go. */
+/** @hime5 msch.shadcn-ui.shadcn-file */
 const SHADCN_FILE = "components.json";
 
-/** @hime5 msch.shadcn-ui.wildcard Wildcard of a subpath import pattern. */
+/** @hime5 msch.shadcn-ui.wildcard */
 const WILDCARD = "*";
 
-/** @hime5 msch.shadcn-ui.everything Suffix that makes a directory glob cover everything inside it. */
+/** @hime5 msch.shadcn-ui.everything */
 const EVERYTHING = "/**";
 
 const ShadcnConfig = Schema.Struct({ aliases: Schema.Struct({ ui: Schema.String }) });

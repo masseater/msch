@@ -4,7 +4,7 @@ import { Array as Arr, Effect, Record as Rec, String as Str, pipe } from "effect
 
 import { workflowPolicy } from "./policy.ts";
 
-/** @hime5 msch.test.guard-workflows-findings.rule-prefix Plugin prefix stripped from rule names so cases compare bare rule names. */
+/** @hime5 msch.test.guard-workflows-findings.rule-prefix */
 const RULE_PREFIX = "msch/";
 
 export const findingsFor = Effect.fn("findingsFor")(function* findingsFor(

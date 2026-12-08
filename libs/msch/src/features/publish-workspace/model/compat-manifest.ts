@@ -14,16 +14,16 @@ import semver from "semver";
 
 import { exportTargetsOf, foldExports } from "./export-targets.ts";
 
-/** @hime5 msch.compat-manifest.unversioned Lowest version of an open peer range, kept as written because pinning it would test nothing useful. */
+/** @hime5 msch.compat-manifest.unversioned */
 const UNVERSIONED = "0.0.0";
 
-/** @hime5 msch.compat-manifest.vite Package name of Vite, dropped from the peers when Vite+ supplies it and used to read Vite+'s own Vite alias. */
+/** @hime5 msch.compat-manifest.vite */
 const VITE = "vite";
 
-/** @hime5 msch.compat-manifest.vite-plus Package name of Vite+, whose presence among the peers means Vite is installed through it. @internal */
+/** @hime5 msch.compat-manifest.vite-plus @internal */
 export const VITE_PLUS = "vite-plus";
 
-/** @hime5 msch.compat-manifest.module-extensions File endings of JavaScript modules a published export can load. */
+/** @hime5 msch.compat-manifest.module-extensions */
 const MODULE_EXTENSIONS = [".js", ".mjs", ".cjs"];
 
 const taggedError = Schema.TaggedError;

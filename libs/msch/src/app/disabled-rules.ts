@@ -10,20 +10,20 @@ import { expectationsIn, resolvedConfig } from "./check-expectations.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
-/** @hime5 msch.disabled-rules.rule Name under which msch reports rules turned off and checks configured outside the root config. */
+/** @hime5 msch.disabled-rules.rule */
 const RULE: RuleName = "disabled-rule";
 
-/** @hime5 msch.disabled-rules.config-file Root config file where every check setting must live and whose weakenings are inspected. */
+/** @hime5 msch.disabled-rules.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.disabled-rules.start Offset used when a problem has no better position than the start of the file. */
+/** @hime5 msch.disabled-rules.start */
 const START = 0;
 
-/** @hime5 msch.disabled-rules.side-config Pattern of lint, format and dead-code config or ignore files that would configure a check where msch cannot inspect it. */
+/** @hime5 msch.disabled-rules.side-config */
 const SIDE_CONFIG =
   /(?:^|\/)(?:\.oxlintrc(?:\.jsonc?)?|oxlint\.config\.[cm]?[jt]s|\.oxlintignore|\.eslintrc(?:\.\w+)?|eslint\.config\.[cm]?[jt]s|\.eslintignore|\.textlintrc(?:\.\w+)?|\.textlintignore|\.markdownlint(?:-cli2)?(?:\.\w+)?|\.markdownlintignore|\.prettierignore|\.oxfmtrc(?:\.jsonc?)?|knip\.jsonc?)$/u;
 
-/** @hime5 msch.disabled-rules.side-config-message Explanation shown on a side config file, telling the author to delete it and keep the setting in the root config. */
+/** @hime5 msch.disabled-rules.side-config-message */
 const SIDE_CONFIG_MESSAGE =
   "This file configures a check outside vite.config.ts, where msch cannot see whether it turns rules off. Delete it; msch builds every check setting in vite.config.ts.";
 

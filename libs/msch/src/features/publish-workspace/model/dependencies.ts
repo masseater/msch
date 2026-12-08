@@ -7,16 +7,16 @@ import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
 
 import { goesToNpm } from "./manifest.ts";
 
-/** @hime5 msch.dependencies.workspace-protocol Version prefix pnpm uses for dependencies on sibling workspaces. */
+/** @hime5 msch.dependencies.workspace-protocol */
 const WORKSPACE_PROTOCOL = "workspace:";
 
-/** @hime5 msch.dependencies.read-concurrency How many sibling manifests and npm lookups run at once while checking dependencies. */
+/** @hime5 msch.dependencies.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.dependencies.registry-flags npm arguments that point a command at the public registry regardless of local configuration. @internal */
+/** @hime5 msch.dependencies.registry-flags @internal */
 export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 
-/** @hime5 msch.dependencies.publish-flags npm publish arguments that attach provenance and make a scoped package public on the public registry. @internal */
+/** @hime5 msch.dependencies.publish-flags @internal */
 export const PUBLISH_FLAGS = ["--provenance", "--access", "public", ...REGISTRY_FLAGS] as const;
 
 /** @internal */

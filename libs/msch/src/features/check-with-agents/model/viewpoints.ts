@@ -6,7 +6,7 @@ export interface Viewpoint {
   readonly focus: string;
 }
 
-/** @hime5 msch.viewpoints.review-viewpoints Angles the agent review runs, each a separate investigation for gaps the static checks miss. @internal */
+/** @hime5 msch.viewpoints.review-viewpoints @internal */
 export const VIEWPOINTS: readonly Viewpoint[] = [
   {
     id: "ideal-gap",

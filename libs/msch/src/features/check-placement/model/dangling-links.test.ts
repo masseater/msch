@@ -34,7 +34,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.dangling-links.flags-untracked-targets Checks that symlinks whose target holds no tracked file, or does not exist, are reported. */
+/** @hime5 msch.test.dangling-links.flags-untracked-targets */
 const flagsLinksToUntrackedTargets = Effect.gen(function* flagsLinksToUntrackedTargets() {
   const findings = yield* findingsFor(
     { ".gitignore": ".agents/skills/*\n", ".agents/skills/vite-plus/SKILL.md": "# vite-plus\n" },
@@ -47,7 +47,7 @@ const flagsLinksToUntrackedTargets = Effect.gen(function* flagsLinksToUntrackedT
   ]);
 });
 
-/** @hime5 msch.test.dangling-links.passes-tracked-targets Checks that symlinks to a tracked file or a directory with a tracked file pass. */
+/** @hime5 msch.test.dangling-links.passes-tracked-targets */
 const passesLinksToTrackedTargets = Effect.gen(function* passesLinksToTrackedTargets() {
   const findings = yield* findingsFor(
     {

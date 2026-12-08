@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.features-index.value A value the explicit import path rule fixture imports from the index of the features folder. */
+/** @hime5 msch.test.explicit-import-path.features-index.value */
 export const value = 1;

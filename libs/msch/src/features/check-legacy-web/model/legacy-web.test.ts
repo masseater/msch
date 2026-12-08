@@ -8,7 +8,7 @@ import { expect } from "vite-plus/test";
 
 import { checkLegacyWeb } from "./legacy-web.ts";
 
-/** @hime5 msch.test.legacy-web.reversed-header Header of a function returning a reversed array, shared by the legacy and modern fixtures. */
+/** @hime5 msch.test.legacy-web.reversed-header */
 const REVERSED = "export const reversed = (items: readonly number[]): number[] =>";
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
@@ -29,7 +29,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.legacy-web.flags-legacy-script Copying and reversing an array in TypeScript is reported with the modern toReversed replacement. */
+/** @hime5 msch.test.legacy-web.flags-legacy-script */
 const flagsLegacyScript = Effect.gen(function* flagsLegacyScript() {
   const findings = yield* findingsFor({
     "src/order.ts": `${REVERSED}\n  items.slice().reverse();\n`,
@@ -42,7 +42,7 @@ const flagsLegacyScript = Effect.gen(function* flagsLegacyScript() {
   ]);
 });
 
-/** @hime5 msch.test.legacy-web.flags-legacy-inline-script Legacy array copying inside an inline HTML script is reported at its line. */
+/** @hime5 msch.test.legacy-web.flags-legacy-inline-script */
 const flagsLegacyInlineScript = Effect.gen(function* flagsLegacyInlineScript() {
   const findings = yield* findingsFor({
     "public/page.html":
@@ -54,7 +54,7 @@ const flagsLegacyInlineScript = Effect.gen(function* flagsLegacyInlineScript() {
   ]);
 });
 
-/** @hime5 msch.test.legacy-web.passes-modern-code Code already using toReversed gets no findings. */
+/** @hime5 msch.test.legacy-web.passes-modern-code */
 const passesModernCode = Effect.gen(function* passesModernCode() {
   const findings = yield* findingsFor({
     "src/order.ts": `${REVERSED}\n  items.toReversed();\n`,

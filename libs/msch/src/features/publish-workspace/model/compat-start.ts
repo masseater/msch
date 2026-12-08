@@ -1,15 +1,15 @@
 import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
 
-/** @hime5 msch.compat-start.not-loaded Regular expression source matching the Node.js error codes and syntax errors that mean a module could not be loaded. */
+/** @hime5 msch.compat-start.not-loaded */
 const NOT_LOADED = String.raw`ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError`;
 
-/** @hime5 msch.compat-start.load-failure Regular expression literal that flags stderr from a module that failed to load. @internal */
+/** @hime5 msch.compat-start.load-failure @internal */
 export const LOAD_FAILURE = `/${NOT_LOADED}/u`;
 
-/** @hime5 msch.compat-start.crash Regular expression literal that flags stderr from a program that failed to load or threw with a stack trace. @internal */
+/** @hime5 msch.compat-start.crash @internal */
 export const CRASH = String.raw`/${NOT_LOADED}|\n\s+at\s.+:\d+:\d+/u`;
 
-/** @hime5 msch.compat-start.bin-arguments Argument lists a packaged bin is started with to prove it loads, one asking for help and one passing an unknown flag. @internal */
+/** @hime5 msch.compat-start.bin-arguments @internal */
 export const BIN_ARGUMENTS: readonly (readonly string[])[] = [
   ["--help"],
   ["--compat-unknown-flag"],

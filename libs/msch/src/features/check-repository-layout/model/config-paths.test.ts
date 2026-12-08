@@ -5,10 +5,10 @@ import { expect } from "vite-plus/test";
 
 import { checkConfigPaths } from "./config-paths.ts";
 
-/** @hime5 msch.test.config-paths.separator-length Length of the slash between the fixture root and a file, skipped to print repository-relative paths. */
+/** @hime5 msch.test.config-paths.separator-length */
 const SEPARATOR_LENGTH = 1;
 
-/** @hime5 msch.test.config-paths.cargo Cargo workspace manifest whose members, excludes, dependency paths and patches name both existing and missing directories. */
+/** @hime5 msch.test.config-paths.cargo */
 const CARGO = `[workspace]
 members = ["crates/app", "crates/gone", "crates/*"]
 exclude = ["patches/absent", "patches/present"]
@@ -21,7 +21,7 @@ fork = { path = "patches/present" }
 absent-fork = { path = "patches/absent-fork" }
 `;
 
-/** @hime5 msch.test.config-paths.tsconfig Tsconfig with comments and trailing commas whose extends, include and references name both existing and missing paths. */
+/** @hime5 msch.test.config-paths.tsconfig */
 const TSCONFIG = `{
   // comments and trailing commas are valid in tsconfig
   "extends": ["../base", "../absent-base.json", "@tsconfig/node"],
@@ -44,7 +44,7 @@ const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
   );
 });
 
-/** @hime5 msch.test.config-paths.reports-missing-paths Checks that Cargo, tsconfig and pnpm workspace entries naming nothing on disk are each reported at their line. */
+/** @hime5 msch.test.config-paths.reports-missing-paths */
 const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   const found = yield* problemsFor({
     "Cargo.toml": CARGO,
@@ -72,7 +72,7 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   ]);
 });
 
-/** @hime5 msch.test.config-paths.accepts-existing-paths Checks that configs whose paths and patterns all resolve produce no problems. */
+/** @hime5 msch.test.config-paths.accepts-existing-paths */
 const acceptsExistingPaths = Effect.gen(function* acceptsExistingPaths() {
   const found = yield* problemsFor({
     "Cargo.toml": '[workspace]\nmembers = ["crates/*", "crates/app"]\n',

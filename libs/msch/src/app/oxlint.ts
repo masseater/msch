@@ -8,12 +8,12 @@ import type { ChildProcessSpawner } from "effect/process";
 import { mschPlugin } from "#/features/report-problems/index.ts";
 import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
 
-/** @hime5 msch.oxlint.cli-path Location of the msch command run as a child process to collect problems. */
+/** @hime5 msch.oxlint.cli-path */
 const CLI_PATH = new URL(import.meta.resolve("@r_masseater/msch/cli")).pathname;
 
 const decodeProblems = Schema.decodeUnknownEffect(Schema.fromJsonString(ProblemList));
 
-/** @hime5 msch.oxlint.known-problems Problems last found for each working directory, served to the editor while a new run finishes. */
+/** @hime5 msch.oxlint.known-problems */
 const known = new Map<string, readonly Problem[]>();
 
 const findProblems = (

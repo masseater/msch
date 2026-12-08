@@ -8,7 +8,7 @@ import { releasedWithAssets } from "./plan.ts";
 import { provenanceCommit } from "./provenance.ts";
 import { backfillTags, createTag, tagged } from "./tags.ts";
 
-/** @hime5 msch.release.assets-folder Folder in a workspace whose files are uploaded to its GitHub Release. */
+/** @hime5 msch.release.assets-folder */
 const ASSETS = "release-assets";
 
 const revisionOf = Effect.fn("publish.revision")(function* revisionOf(
@@ -55,10 +55,10 @@ const assetsIn = Effect.fn("publish.assets")(function* assetsIn(directory: strin
   return Arr.sort(files, Order.String);
 });
 
-/** @hime5 msch.release.library-notes gh release options for a library, which never becomes the latest release and has empty notes. */
+/** @hime5 msch.release.library-notes */
 const LIBRARY_NOTES = ["--latest=false", "--notes", ""];
 
-/** @hime5 msch.release.root-notes gh release options for the repository root, which becomes the latest release with generated notes. */
+/** @hime5 msch.release.root-notes */
 const ROOT_NOTES = ["--latest", "--generate-notes"];
 
 const notesOf = (directory: string): readonly string[] => {

@@ -12,40 +12,40 @@ import {
 import type { CargoMetadata, CargoPackage, CargoWorkspace } from "./cargo-metadata.ts";
 import { manifestFor } from "./root-manifest.ts";
 
-/** @hime5 msch.cargo-inputs.negation Prefix that turns a task input glob into an exclusion. */
+/** @hime5 msch.cargo-inputs.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.cargo-inputs.contents Glob suffix matching everything beneath a directory. */
+/** @hime5 msch.cargo-inputs.contents */
 const CONTENTS = "/**";
 
-/** @hime5 msch.cargo-inputs.anywhere Glob prefix matching a name at any depth below a directory. */
+/** @hime5 msch.cargo-inputs.anywhere */
 const ANYWHERE = "**/";
 
-/** @hime5 msch.cargo-inputs.closure-directory Cache folder where the dependency closure of each Rust owner is written so the task cache notices changes to it. */
+/** @hime5 msch.cargo-inputs.closure-directory */
 const CLOSURE_DIRECTORY = "node_modules/.cache/msch/cargo-inputs";
 
-/** @hime5 msch.cargo-inputs.closure-suffix Extension given to each written dependency closure file. */
+/** @hime5 msch.cargo-inputs.closure-suffix */
 const CLOSURE_SUFFIX = ".lock";
 
-/** @hime5 msch.cargo-inputs.root-slug File slug used for the closure of the repository root, whose relative owner path is empty. */
+/** @hime5 msch.cargo-inputs.root-slug */
 const ROOT_SLUG = "root";
 
-/** @hime5 msch.cargo-inputs.slug-separator Replacement for path separators when an owner directory becomes a closure file name. */
+/** @hime5 msch.cargo-inputs.slug-separator */
 const SLUG_SEPARATOR = "__";
 
-/** @hime5 msch.cargo-inputs.line Newline joining the entries of a closure file. */
+/** @hime5 msch.cargo-inputs.line */
 const LINE = "\n";
 
-/** @hime5 msch.cargo-inputs.workspace-files Toolchain and Cargo configuration files that change every Rust build, so every owner reads them. */
+/** @hime5 msch.cargo-inputs.workspace-files */
 const WORKSPACE_FILES = ["rust-toolchain.toml", ".cargo/**"] as const;
 
-/** @hime5 msch.cargo-inputs.generated Build output and installed package folders excluded from each walked crate directory. */
+/** @hime5 msch.cargo-inputs.generated */
 const GENERATED = ["node_modules", "dist"] as const;
 
-/** @hime5 msch.cargo-inputs.script-sources JavaScript and TypeScript sources excluded from each walked crate directory, since Cargo never reads them and a crate directory is often also a Node workspace. */
+/** @hime5 msch.cargo-inputs.script-sources */
 const SCRIPT_SOURCES = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"] as const;
 
-/** @hime5 msch.cargo-inputs.workspace-documents Files a Node workspace keeps at its root that Cargo never reads, excluded when a crate directory is also that workspace. */
+/** @hime5 msch.cargo-inputs.workspace-documents */
 const WORKSPACE_DOCUMENTS = ["AGENTS.md", "tsconfig*.json"] as const;
 
 export type CargoInput =
@@ -66,7 +66,7 @@ export interface CargoInputRequest {
 
 const workspaceInput = (pattern: string): CargoInput => ({ pattern, base: "workspace" });
 
-/** @hime5 msch.cargo-inputs.derivation-reads Files the derivation itself reads or writes, excluded from inputs so that deriving them does not invalidate the cache. */
+/** @hime5 msch.cargo-inputs.derivation-reads */
 export const DERIVATION_READS: readonly CargoInput[] = pipe(
   [LOCK_FILE, MANIFEST_FILE, WORKSPACE_CACHE, `${CLOSURE_DIRECTORY}${CONTENTS}`],
   Arr.map((file) => workspaceInput(`${NEGATION}${file}`)),

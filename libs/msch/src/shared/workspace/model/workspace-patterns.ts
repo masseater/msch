@@ -1,12 +1,12 @@
 import { String as Str } from "effect";
 
-/** @hime5 msch.workspace-patterns.separator Separates the parts of a path. */
+/** @hime5 msch.workspace-patterns.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.workspace-patterns.negation Prefix of a glob that excludes paths. */
+/** @hime5 msch.workspace-patterns.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.workspace-patterns.relative Prefix that marks a path as relative to the current directory. */
+/** @hime5 msch.workspace-patterns.relative */
 const RELATIVE = "./";
 
 export const withoutRelative = (target: string): string => {

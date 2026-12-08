@@ -5,16 +5,16 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pip
 
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.project-extensions.rule Rule reporting Claude Code extensions kept in a repository instead of a plugin. */
+/** @hime5 msch.project-extensions.rule */
 const RULE: RuleName = "project-claude-extensions";
 
-/** @hime5 msch.project-extensions.settings-file Project settings file of Claude Code, where hooks would be configured. */
+/** @hime5 msch.project-extensions.settings-file */
 const SETTINGS_FILE = ".claude/settings.json";
 
-/** @hime5 msch.project-extensions.setup-event Hook event a repository may still run itself, to set up its environment when a session starts. */
+/** @hime5 msch.project-extensions.setup-event */
 const SETUP_EVENT = "SessionStart";
 
-/** @hime5 msch.project-extensions.extension-directories Folders of project skills, agents, commands, rules and output styles that belong in a plugin instead. */
+/** @hime5 msch.project-extensions.extension-directories */
 const EXTENSION_DIRECTORIES = [
   ".claude/skills/",
   ".claude/agents/",
@@ -23,7 +23,7 @@ const EXTENSION_DIRECTORIES = [
   ".claude/output-styles/",
 ];
 
-/** @hime5 msch.project-extensions.reason Explanation added to each finding of why extensions belong in a plugin. */
+/** @hime5 msch.project-extensions.reason */
 const REASON =
   "A Claude Code hook, skill, agent, command, rule or output style kept in one repository is copied into the next repository that needs it, and the copies drift apart. Put it in a plugin, enable the plugin in .claude/settings.json, and keep only the settings and the SessionStart environment setup in the repository.";
 

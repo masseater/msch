@@ -7,7 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkTypeExemptions } from "./type-exemptions.ts";
 
-/** @hime5 msch.test.type-exemptions.from-key Key that a rule option uses to exempt a type by name, kept apart so the fixtures do not trip the check on this test file itself. */
+/** @hime5 msch.test.type-exemptions.from-key */
 const FROM = "from";
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
@@ -25,7 +25,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.type-exemptions.flags-types-exempted-by-name Checks that an exemption of a type by name is reported in a TypeScript config, a workspace lint config and an .oxlintrc.json alike. */
+/** @hime5 msch.test.type-exemptions.flags-types-exempted-by-name */
 const flagsTypesExemptedByName = Effect.gen(function* flagsTypesExemptedByName() {
   const findings = yield* findingsFor({
     "vite.config.ts": `const NODE = { ${FROM}: "lib" as const, name: "Node" };\nexport default {\n  lint: { rules: { "typescript/no-floating-promises": ["error", { allowForKnownSafePromises: [{ ${FROM}: 'package', name: "Effect", package: "effect" }] }] } },\n};\n`,
@@ -41,7 +41,7 @@ const flagsTypesExemptedByName = Effect.gen(function* flagsTypesExemptedByName()
   ]);
 });
 
-/** @hime5 msch.test.type-exemptions.allows-other-uses-of-the-word Checks that imports, Array.from and unrelated objects holding the same key are not reported as exemptions. */
+/** @hime5 msch.test.type-exemptions.allows-other-uses-of-the-word */
 const allowsOtherUsesOfTheWord = Effect.gen(function* allowsOtherUsesOfTheWord() {
   const findings = yield* findingsFor({
     "vite.config.ts": `import settings ${FROM} "package";\nexport const copied = Array.${FROM}(settings);\nexport const task = { ${FROM}: "dependencies", task: "build" };\n`,

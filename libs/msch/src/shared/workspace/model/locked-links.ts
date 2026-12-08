@@ -3,7 +3,7 @@ import type { ResolvedDependencies } from "@r_masseater/node-repo/kestrion/pnpm"
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-/** @hime5 msch.locked-links.link Prefix of a lockfile version that links a workspace instead of installing it. */
+/** @hime5 msch.locked-links.link */
 const LINK = "link:";
 
 export interface WorkspaceLink {

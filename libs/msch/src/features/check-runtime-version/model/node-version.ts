@@ -10,53 +10,53 @@ import { isToolVersions, listedFiles, scanText } from "#/shared/lib/scanned-file
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.node-version.rule Rule name findings about an outdated Node.js runtime are reported under. */
+/** @hime5 msch.node-version.rule */
 const RULE: RuleName = "node-version";
 
-/** @hime5 msch.node-version.minimum Oldest Node.js major version that repositories may target. */
+/** @hime5 msch.node-version.minimum */
 const MINIMUM = 26;
 
-/** @hime5 msch.node-version.supported Sentence that opens every finding, stating which Node.js versions are supported. */
+/** @hime5 msch.node-version.supported */
 const SUPPORTED = `Node.js ${String(MINIMUM)} or later is the only supported runtime.`;
 
-/** @hime5 msch.node-version.manifest Matches package.json files, whose engines.node range is checked. */
+/** @hime5 msch.node-version.manifest */
 const MANIFEST = /(?:^|\/)package\.json$/u;
 
-/** @hime5 msch.node-version.version-file Matches .node-version and .nvmrc files, which pin the Node.js version of a directory. */
+/** @hime5 msch.node-version.version-file */
 const VERSION_FILE = /(?:^|\/)(?:\.node-version|\.nvmrc)$/u;
 
-/** @hime5 msch.node-version.dockerfile Matches Dockerfiles and Containerfiles, whose node base image is checked. */
+/** @hime5 msch.node-version.dockerfile */
 const DOCKERFILE = /(?:^|\/)(?:Dockerfile|Containerfile)[^/]*$/u;
 
-/** @hime5 msch.node-version.step-file Matches GitHub workflows and composite actions, whose setup-node input is checked. */
+/** @hime5 msch.node-version.step-file */
 const STEP_FILE = /^\.github\/.*\.ya?ml$|(?:^|\/)action\.ya?ml$/u;
 
-/** @hime5 msch.node-version.pinned-version Reads the major version written at the start of a .node-version or .nvmrc file. */
+/** @hime5 msch.node-version.pinned-version */
 const PINNED_VERSION = /^\s*v?(?<major>\d+)/u;
 
-/** @hime5 msch.node-version.base-image Finds FROM lines in a Dockerfile that build on a node image, capturing its major version. */
+/** @hime5 msch.node-version.base-image */
 const BASE_IMAGE = /^FROM[ \t]+(?:--\S+[ \t]+)*(?:[\w.-]+(?::\d+)?\/)*node:(?<major>\d+)/gimu;
 
-/** @hime5 msch.node-version.setup-input Finds node-version inputs in workflow steps, capturing their major version. */
+/** @hime5 msch.node-version.setup-input */
 const SETUP_INPUT = /\bnode-version:[ \t]*["']?v?(?<major>\d+)/gu;
 
-/** @hime5 msch.node-version.tool-version Finds node or nodejs entries in a .tool-versions or mise file, capturing their major version. */
+/** @hime5 msch.node-version.tool-version */
 const TOOL_VERSION =
   /^[ \t]*["']?(?:node|nodejs)["']?[ \t]*(?:=[ \t]*["']?|[ \t]+)v?(?<major>\d+)/gmu;
 
-/** @hime5 msch.node-version.range-floor Reads the lowest major version one alternative of a semver range admits. */
+/** @hime5 msch.node-version.range-floor */
 const RANGE_FLOOR = /^(?:>=|\^|~|=)?[ \t]*v?(?<major>\d+)/u;
 
-/** @hime5 msch.node-version.alternative Separator between alternatives of a semver range, each of which must exclude old runtimes. */
+/** @hime5 msch.node-version.alternative */
 const ALTERNATIVE = "||";
 
-/** @hime5 msch.node-version.engines-key Key text searched in package.json so a range finding points at the engines field. */
+/** @hime5 msch.node-version.engines-key */
 const ENGINES_KEY = '"engines"';
 
-/** @hime5 msch.node-version.start Offset of a file's beginning, where findings without a better position are placed. */
+/** @hime5 msch.node-version.start */
 const START = 0;
 
-/** @hime5 msch.node-version.excluded Git pathspecs that leave vendored and generated package.json files out of the check. */
+/** @hime5 msch.node-version.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",

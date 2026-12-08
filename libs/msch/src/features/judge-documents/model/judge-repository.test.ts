@@ -17,7 +17,7 @@ import {
   judgesOf,
 } from "./judge-repository.test.support.ts";
 
-/** @hime5 msch.test.judge-repository.agent-pairs Count of agent reads one judging run makes on the fixture repository. */
+/** @hime5 msch.test.judge-repository.agent-pairs */
 const AGENT_PAIRS = 2;
 
 const expectBothReads = (reads: readonly unknown[]): void => {
@@ -26,7 +26,7 @@ const expectBothReads = (reads: readonly unknown[]): void => {
   expect(reads).toContainEqual(B_READS);
 };
 
-/** @hime5 msch.test.judge-repository.reports-verdicts-as-problems Checks that verdicts and undecided targets become problem lines and context files reach the agent. */
+/** @hime5 msch.test.judge-repository.reports-verdicts-as-problems */
 const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -44,7 +44,7 @@ const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems
   expectBothReads(reads);
 });
 
-/** @hime5 msch.test.judge-repository.skips-what-is-cached Checks that a second run reuses cached verdicts instead of asking again. */
+/** @hime5 msch.test.judge-repository.skips-what-is-cached */
 const skipsWhatIsCached = Effect.gen(function* skipsWhatIsCached() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -58,7 +58,7 @@ const skipsWhatIsCached = Effect.gen(function* skipsWhatIsCached() {
   expect(reads).toHaveLength(AGENT_PAIRS + AGENT_PAIRS);
 });
 
-/** @hime5 msch.test.judge-repository.asks-again-when-text-changes Checks that editing the judged text invalidates its cached verdict. */
+/** @hime5 msch.test.judge-repository.asks-again-when-text-changes */
 const asksAgainWhenTheTextChanges = Effect.gen(function* asksAgainWhenTheTextChanges() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -74,7 +74,7 @@ const asksAgainWhenTheTextChanges = Effect.gen(function* asksAgainWhenTheTextCha
   expect(decisions).toStrictEqual(["AGENTS.md", "AGENTS.md"]);
 });
 
-/** @hime5 msch.test.judge-repository.asks-again-when-context-changes Checks that editing a context file makes the agent read again. */
+/** @hime5 msch.test.judge-repository.asks-again-when-context-changes */
 const asksAgainWhenAContextFileChanges = Effect.gen(function* asksAgainWhenAContextFileChanges() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});

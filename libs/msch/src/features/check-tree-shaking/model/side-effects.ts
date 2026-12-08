@@ -7,25 +7,25 @@ import type { PublicEntry } from "#/shared/package/index.ts";
 import { exportNamesOf, keptIn, never } from "./consumer-bundle.ts";
 import type { BundleScope, Effectful, Kept } from "./consumer-bundle.ts";
 
-/** @hime5 msch.side-effects.rule Rule reported when importing one export bundles modules it does not use because sideEffects is undeclared. */
+/** @hime5 msch.side-effects.rule */
 const RULE: RuleName = "side-effects";
 
-/** @hime5 msch.side-effects.bundle-concurrency How many export bundles are built at once, since each runs rolldown. */
+/** @hime5 msch.side-effects.bundle-concurrency */
 const BUNDLE_CONCURRENCY = 4;
 
-/** @hime5 msch.side-effects.start Zero: modules beyond the ideal must exceed it to count as excess, and the fallback offset for the finding. */
+/** @hime5 msch.side-effects.start */
 const START = 0;
 
-/** @hime5 msch.side-effects.first The single worst export named in the message, subtracted to count the others. */
+/** @hime5 msch.side-effects.first */
 const FIRST = 1;
 
-/** @hime5 msch.side-effects.listed-packages Most extra packages named in a message before it says there are more. */
+/** @hime5 msch.side-effects.listed-packages */
 const LISTED_PACKAGES = 4;
 
-/** @hime5 msch.side-effects.side-effects-key Quoted manifest key the finding is placed on when present. */
+/** @hime5 msch.side-effects.side-effects-key */
 const SIDE_EFFECTS_KEY = '"sideEffects"';
 
-/** @hime5 msch.side-effects.exports-key Quoted manifest key the finding falls back to when sideEffects is absent. */
+/** @hime5 msch.side-effects.exports-key */
 const EXPORTS_KEY = '"exports"';
 
 export interface Subject {

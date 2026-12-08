@@ -5,10 +5,10 @@ import { expect } from "vite-plus/test";
 
 import { repositoryConfig } from "./config.ts";
 
-/** @hime5 msch.test.config.timeout Time allowed for deriving a repository config, which reads workspace settings from disk. */
+/** @hime5 msch.test.config.timeout */
 const TIMEOUT = 60_000;
 
-/** @hime5 msch.test.config.remote-cache-of-repository Checks that the remote cache URL ends with the repository's package name appended to the given base. */
+/** @hime5 msch.test.config.remote-cache-of-repository */
 const remoteCacheOfRepository = Effect.gen(function* remoteCacheOfRepository() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

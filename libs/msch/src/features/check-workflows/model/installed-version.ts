@@ -3,7 +3,7 @@ import { Effect, Option, String as Str, pipe } from "effect";
 
 import manifest from "#package.json" with { type: "json" };
 
-/** @hime5 msch.installed-version.range-prefix Caret or tilde of a version range, stripped to compare the exact version. */
+/** @hime5 msch.installed-version.range-prefix */
 const RANGE_PREFIX = /^[\^~]/u;
 
 /** @internal */

@@ -16,7 +16,7 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/** @hime5 msch.test.selector-rule.tester Runs lint rule cases on TypeScript code. */
+/** @hime5 msch.test.selector-rule.tester */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
 export interface RestrictionCases {
@@ -27,10 +27,10 @@ export interface RestrictionCases {
   readonly flaggedTwice?: readonly string[];
 }
 
-/** @hime5 msch.test.selector-rule.once Expects a single finding in a flagged snippet. */
+/** @hime5 msch.test.selector-rule.once */
 const ONCE = 1;
 
-/** @hime5 msch.test.selector-rule.twice Expects two findings in a flagged snippet. */
+/** @hime5 msch.test.selector-rule.twice */
 const TWICE = 2;
 
 interface Flagged {

@@ -9,19 +9,19 @@ import type { Judge } from "./judge.ts";
 import { unknownBecause } from "./verdict.ts";
 import type { Verdict } from "./verdict.ts";
 
-/** @hime5 msch.agent-judge.agent-model Claude model that judges a document rule, also recorded in the judge identity for caching. */
+/** @hime5 msch.agent-judge.agent-model */
 const AGENT_MODEL = "claude-sonnet-5-5";
 
-/** @hime5 msch.agent-judge.agent-effort Reasoning effort requested from the judging agent. */
+/** @hime5 msch.agent-judge.agent-effort */
 const AGENT_EFFORT = "medium";
 
-/** @hime5 msch.agent-judge.agent-tools Read-only tools the judging agent may use inside its sandbox. */
+/** @hime5 msch.agent-judge.agent-tools */
 const AGENT_TOOLS = ["Read", "Grep", "Glob"];
 
-/** @hime5 msch.agent-judge.agent-max-turns Cap on agent turns so one judgement cannot loop indefinitely. */
+/** @hime5 msch.agent-judge.agent-max-turns */
 const AGENT_MAX_TURNS = 50;
 
-/** @hime5 msch.agent-judge.agent-timeout Time after which a judgement gives up and becomes unknown. */
+/** @hime5 msch.agent-judge.agent-timeout */
 const AGENT_TIMEOUT = "10 minutes";
 
 const sandboxOf = Effect.fn("sandboxOf")(function* sandboxOf(files: readonly JudgedFile[]) {

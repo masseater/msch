@@ -4,11 +4,11 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/** @hime5 msch.test.namespace-as-value.message Message expected when a namespace import is used only for its members. */
+/** @hime5 msch.test.namespace-as-value.message */
 const MESSAGE =
   "Import the members by name. A namespace import is only for code that uses the whole module as one value, such as Object.values(namespace).";
 
-/** @hime5 msch.test.namespace-as-value.rule Namespace import rule taken from the msch lint plugin, failing when the plugin no longer has it. */
+/** @hime5 msch.test.namespace-as-value.rule */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "namespace-as-value"),
   Option.getOrThrowWith(() => new Error("rule namespace-as-value is missing")),

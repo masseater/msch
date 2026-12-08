@@ -9,13 +9,13 @@ import type { LookupError } from "#/shared/lib/registry-releases.ts";
 
 import type { GithubSource, UpstreamSource } from "./upstream-source.ts";
 
-/** @hime5 msch.released-versions.github-repos-api Base URL of GitHub's REST API for repositories, where releases and tags are read. */
+/** @hime5 msch.released-versions.github-repos-api */
 const GITHUB = "https://api.github.com/repos/";
 
-/** @hime5 msch.released-versions.page-size-query Query asking GitHub for the largest page, so one request sees as many releases or tags as possible. */
+/** @hime5 msch.released-versions.page-size-query */
 const PAGE = "per_page=100";
 
-/** @hime5 msch.released-versions.version-at-end Matches a semantic version at the end of a tag, so prefixes such as v or a package name are dropped. */
+/** @hime5 msch.released-versions.version-at-end */
 const VERSION_AT_END = /(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/u;
 
 const Releases = Schema.Array(Schema.Struct({ tag_name: Schema.String, draft: Schema.Boolean }));

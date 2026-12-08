@@ -2,19 +2,19 @@ import { segments, toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Rule } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.mcp-tool-layer.source Directory marker after which a path's first segment names its architecture layer. */
+/** @hime5 msch.mcp-tool-layer.source */
 const SOURCE = "/src/";
 
-/** @hime5 msch.mcp-tool-layer.composing-layer Layer that only wires slices together and must not register MCP tools itself. */
+/** @hime5 msch.mcp-tool-layer.composing-layer */
 const COMPOSING_LAYER = "app";
 
-/** @hime5 msch.mcp-tool-layer.test-file Matches test and test support files, which may register tools in any layer. */
+/** @hime5 msch.mcp-tool-layer.test-file */
 const TEST_FILE = /\.test(?:\.support)?\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.mcp-tool-layer.method MCP server method that registers a tool. */
+/** @hime5 msch.mcp-tool-layer.method */
 const METHOD = "registerTool";
 
-/** @hime5 msch.mcp-tool-layer.message Tells the author to register an MCP tool in the features slice of its operation and leave app/ to compose. */
+/** @hime5 msch.mcp-tool-layer.message */
 const MESSAGE =
   "Register an MCP tool in the features slice of the operation it performs. A tool is one operation, so app/ only composes the slices' register functions.";
 
@@ -29,7 +29,7 @@ const layerOf = (filename: string): Option.Option<string> => layerIn(toPosix(fil
 const inComposingLayer = (filename: string): boolean =>
   !TEST_FILE.test(filename) && Option.contains(layerOf(filename), COMPOSING_LAYER);
 
-/** @hime5 msch.mcp-tool-layer.rule Lint rule that reports MCP tool registration in the app layer, so each tool lives in its operation's slice. */
+/** @hime5 msch.mcp-tool-layer.rule */
 export const mcpToolLayer: Rule = {
   meta: { type: "problem" },
   create: (context) => {

@@ -10,25 +10,25 @@ import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import { WORKSPACE_SECTIONS, cargoDeviations, workspaceDeviations } from "./deviation-entries.ts";
 import type { Deviations } from "./deviation-entries.ts";
 
-/** @hime5 msch.scattered-deviations.rule Rule reported for an upstream deviation written outside the root files that hold them. */
+/** @hime5 msch.scattered-deviations.rule */
 const RULE: RuleName = "upstream-deviation-place";
 
-/** @hime5 msch.scattered-deviations.nested-workspace Path ending of a pnpm workspace file below the root, where deviations are not read. */
+/** @hime5 msch.scattered-deviations.nested-workspace */
 const NESTED_WORKSPACE = "/pnpm-workspace.yaml";
 
-/** @hime5 msch.scattered-deviations.nested-cargo Path ending of a Cargo manifest below the root, where patches are not read. */
+/** @hime5 msch.scattered-deviations.nested-cargo */
 const NESTED_CARGO = "/Cargo.toml";
 
-/** @hime5 msch.scattered-deviations.cargo-config Matches a Cargo config file, which can also patch crates outside the root manifest. */
+/** @hime5 msch.scattered-deviations.cargo-config */
 const CARGO_CONFIG = /(?:^|\/)\.cargo\/config(?:\.toml)?$/u;
 
-/** @hime5 msch.scattered-deviations.manager-fields Top-level package.json fields that npm and Yarn read to force dependency versions. */
+/** @hime5 msch.scattered-deviations.manager-fields */
 const MANAGER_FIELDS = ["overrides", "resolutions"] as const;
 
-/** @hime5 msch.scattered-deviations.start Offset to report at when the deviating key cannot be found in the text. */
+/** @hime5 msch.scattered-deviations.start */
 const START = 0;
 
-/** @hime5 msch.scattered-deviations.place Explanation of where upstream deviations belong, appended to every problem of the rule. */
+/** @hime5 msch.scattered-deviations.place */
 const PLACE =
   "Upstream deviations live only in the root pnpm-workspace.yaml (overrides, patchedDependencies, packageExtensions) and the root Cargo.toml ([patch]), each with an exit condition.";
 

@@ -27,16 +27,16 @@ export const allRulesOf = ({
     ),
   );
 
-/** @hime5 msch.lint-config.react-hooks-rule-names Recommended React Hooks rules, renamed to the JS plugin namespace the preset loads them under. */
+/** @hime5 msch.lint-config.react-hooks-rule-names */
 const reactHooksRuleNames = pipe(
   Struct.keys(reactHooks.configs["recommended-latest"].rules),
   Arr.map(Str.replace("react-hooks/", "react-hooks-js/")),
 );
 
-/** @hime5 msch.lint-config.react-hooks-rules React Hooks rules set to error, also used to skip duplicates from the ESLint React preset. */
+/** @hime5 msch.lint-config.react-hooks-rules */
 const reactHooksRules = asErrors(reactHooksRuleNames);
 
-/** @hime5 msch.lint-config.eslint-react-rule-names Strict TypeScript rules of ESLint React that React Hooks does not already cover. */
+/** @hime5 msch.lint-config.eslint-react-rule-names */
 const eslintReactRuleNames = pipe(
   Rec.keys(eslintReact.configs["strict-typescript"].rules ?? {}),
   Arr.filter(
@@ -44,13 +44,13 @@ const eslintReactRuleNames = pipe(
   ),
 );
 
-/** @hime5 msch.lint-config.effect-rule-names Every rule in the Effect tsgo presets, all of which the preset enables. */
+/** @hime5 msch.lint-config.effect-rule-names */
 const effectRuleNames = pipe(
   Rec.values(effectPresets),
   Arr.flatMap((preset) => Struct.keys(preset.rules ?? {})),
 );
 
-/** @hime5 msch.lint-config.plugin-rules Rules from the HTML React, React Hooks, ESLint React and Effect plugins, all enforced as errors. */
+/** @hime5 msch.lint-config.plugin-rules */
 export const pluginRules: Readonly<Record<string, "error">> = {
   ...asErrors(Rec.keys(htmlReact.configs.all.rules ?? {})),
   ...reactHooksRules,
@@ -58,22 +58,22 @@ export const pluginRules: Readonly<Record<string, "error">> = {
   ...asErrors(effectRuleNames),
 };
 
-/** @hime5 msch.lint-config.decision-plugin-name Namespace of the preset's own decision rules plugin. */
+/** @hime5 msch.lint-config.decision-plugin-name */
 export const decisionPluginName = decisionPlugin.meta.name;
 
-/** @hime5 msch.lint-config.decision-rules Every decision rule enabled as an error. */
+/** @hime5 msch.lint-config.decision-rules */
 export const decisionRules = allRulesOf({
   prefix: decisionPluginName,
   rules: decisionPlugin.rules,
 });
 
-/** @hime5 msch.lint-config.decision-test-rules Decision rules switched off, for test files where those decisions do not apply. */
+/** @hime5 msch.lint-config.decision-test-rules */
 export const decisionTestRules = pipe(
   decisionRules,
   Rec.map(() => "off" as const),
 );
 
-/** @hime5 msch.lint-config.shadcn-restyle-contracts Table parts of shadcn where restyling alignment, numeric spacing and caption margins is allowed. */
+/** @hime5 msch.lint-config.shadcn-restyle-contracts */
 export const shadcnRestyleContracts = [
   { pattern: "^Table(Head|Cell)$", allow: ["text-alignment", "fvn-spacing"] },
   { pattern: "^TableCaption$", allow: ["caption", "text-alignment", "mt-*", "mb-*"] },

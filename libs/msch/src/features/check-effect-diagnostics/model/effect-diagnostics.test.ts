@@ -22,7 +22,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.effect-diagnostics.test.flags-reporting Case where the Effect language service still reports diagnostics that lint already covers. */
+/** @hime5 msch.effect-diagnostics.test.flags-reporting */
 const flagsPluginsThatStillReport = Effect.gen(function* flagsPluginsThatStillReport() {
   const findings = yield* findingsFor({
     "tsconfig.json":
@@ -37,7 +37,7 @@ const flagsPluginsThatStillReport = Effect.gen(function* flagsPluginsThatStillRe
   ]);
 });
 
-/** @hime5 msch.effect-diagnostics.test.passes-quiet Case where the language service leaves diagnostics to lint, so nothing is reported. */
+/** @hime5 msch.effect-diagnostics.test.passes-quiet */
 const passesPluginsThatLeaveDiagnosticsToLint = Effect.gen(
   function* passesPluginsThatLeaveDiagnosticsToLint() {
     const findings = yield* findingsFor({

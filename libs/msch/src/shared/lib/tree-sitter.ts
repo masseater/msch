@@ -22,7 +22,7 @@ export class GrammarUnreadable extends taggedError<
   { readonly brand: unique symbol }
 >()("GrammarUnreadable", { grammar: Schema.String, message: Schema.String }) {}
 
-/** @hime5 msch.tree-sitter.parser-key Key under which the one-time initialization of the tree-sitter WebAssembly runtime is remembered. */
+/** @hime5 msch.tree-sitter.parser-key */
 const PARSER_KEY = "parser";
 
 const initParser = startedOnce<unknown>();

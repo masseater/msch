@@ -11,28 +11,28 @@ import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { readManifest, workspaceConfigs } from "#/shared/package/index.ts";
 
-/** @hime5 msch.owner-names.rule Rule id for a repository owner's name inside a package meant to work for any owner. */
+/** @hime5 msch.owner-names.rule */
 const RULE: RuleName = "owner-name";
 
-/** @hime5 msch.owner-names.text-file Matches source, config and Markdown files whose text is scanned for the owner's name. */
+/** @hime5 msch.owner-names.text-file */
 const TEXT_FILE = /\.(?:[cm]?[jt]sx?|jsonc?|md|ya?ml|toml)$/u;
 
-/** @hime5 msch.owner-names.regex-special Characters that must be escaped to match a name literally. */
+/** @hime5 msch.owner-names.regex-special */
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/gu;
 
-/** @hime5 msch.owner-names.separator Path separator closing a workspace prefix when selecting its files. */
+/** @hime5 msch.owner-names.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.owner-names.start Offset reported for findings in the manifest description. */
+/** @hime5 msch.owner-names.start */
 const START = 0;
 
-/** @hime5 msch.owner-names.declared Manifest dependency fields whose package scopes may mention the owner legitimately. */
+/** @hime5 msch.owner-names.declared */
 const DECLARED = ["dependencies", "devDependencies", "peerDependencies"] as const;
 
-/** @hime5 msch.owner-names.config-file Workspace config file skipped while scanning, since it declares the owner opt-out. */
+/** @hime5 msch.owner-names.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.owner-names.any-owner Matches the setting that marks a workspace as working for any owner. */
+/** @hime5 msch.owner-names.any-owner */
 const ANY_OWNER = /\banyOwner:\s*true\b/u;
 
 const escaped = (text: string): string => Str.replaceAll(REGEX_SPECIAL, String.raw`\$&`)(text);

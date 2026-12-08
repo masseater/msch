@@ -7,19 +7,19 @@ import { keyStart } from "./step-inputs.ts";
 import { applyEdits, endOf, itemsOf, scalarText, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.finish-jobs.finished-step Shared-action steps that already report a run's end, marking a job the shared finished workflow replaces. */
+/** @hime5 msch.finish-jobs.finished-step */
 const FINISHED_STEP = /\/shared-actions\/(?:ci-telemetry|wake)@/u;
 
-/** @hime5 msch.finish-jobs.finished-call Prefix of a job calling the shared finished workflow at any ref. */
+/** @hime5 msch.finish-jobs.finished-call */
 const FINISHED_CALL = `${workflowPath(FINISHED_WORKFLOW)}@`;
 
-/** @hime5 msch.finish-jobs.trailing-newlines Blank lines at the end of a workflow, collapsed to one after removing old finish jobs. */
+/** @hime5 msch.finish-jobs.trailing-newlines */
 const TRAILING_NEWLINES = /\n+$/u;
 
-/** @hime5 msch.finish-jobs.next Offset of the following job, whose start ends the removed range of a finish job. */
+/** @hime5 msch.finish-jobs.next */
 const NEXT = 1;
 
-/** @hime5 msch.finish-jobs.indent One YAML indentation level used when writing the finished job. */
+/** @hime5 msch.finish-jobs.indent */
 const INDENT = "  ";
 
 /** @internal */

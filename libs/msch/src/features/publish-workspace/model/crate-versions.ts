@@ -1,28 +1,28 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.crate-versions.root Repository root directory, dropped from crate manifest paths so they stay relative. */
+/** @hime5 msch.crate-versions.root */
 const ROOT = ".";
 
-/** @hime5 msch.crate-versions.separator Joins folder segments into a repository-relative crate manifest path. */
+/** @hime5 msch.crate-versions.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.crate-versions.crate-directories Places inside a workspace where a Rust crate may sit: the workspace itself or the src-tauri folder of a Tauri app. */
+/** @hime5 msch.crate-versions.crate-directories */
 const CRATE_DIRECTORIES: readonly string[] = ["", "src-tauri"];
 
-/** @hime5 msch.crate-versions.crate-manifest File name of a Rust crate manifest whose version follows the npm package it lives beside. */
+/** @hime5 msch.crate-versions.crate-manifest */
 const CRATE_MANIFEST = "Cargo.toml";
 
-/** @hime5 msch.crate-versions.crate-lock Cargo lock file at the repository root, whose entries for raised crates must move along with their manifests. */
+/** @hime5 msch.crate-versions.crate-lock */
 const CRATE_LOCK = "Cargo.lock";
 
-/** @hime5 msch.crate-versions.crate-name Matches the package name line of a Cargo manifest, so the matching entry in the lock file can be found. */
+/** @hime5 msch.crate-versions.crate-name */
 const CRATE_NAME = /^name\s*=\s*"(?<name>[^"]+)"/mu;
 
-/** @hime5 msch.crate-versions.special Characters that have a meaning in regular expressions and must be escaped before a crate name or version is put in a pattern. */
+/** @hime5 msch.crate-versions.special */
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
-/** @hime5 msch.crate-versions.read-concurrency How many crate manifests are read at once while gathering the Rust edits of a release. */
+/** @hime5 msch.crate-versions.read-concurrency */
 const READ_CONCURRENCY = 4;
 
 /** @internal */

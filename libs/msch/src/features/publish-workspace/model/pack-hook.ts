@@ -1,9 +1,9 @@
 import { Effect, FileSystem, Path } from "effect";
 
-/** @hime5 msch.pack-hook.hook-file File the pnpm pack hook is written to inside the workspace being published. */
+/** @hime5 msch.pack-hook.hook-file */
 const HOOK_FILE = "pack-hook.mjs";
 
-/** @hime5 msch.pack-hook.widen-ranges pnpmfile source that turns exact dependency versions into caret ranges in the packed manifest, so consumers can dedupe. @internal */
+/** @hime5 msch.pack-hook.widen-ranges @internal */
 export const WIDEN_RANGES = `const EXACT = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/u;
 const widen = (held) =>
   held === undefined
@@ -18,7 +18,7 @@ export const hooks = {
 };
 `;
 
-/** @hime5 msch.pack-hook.lockable-plugin pnpmfile source that drops devDependencies from a plugin's packed manifest so it installs locked without them. @internal */
+/** @hime5 msch.pack-hook.lockable-plugin @internal */
 export const LOCKABLE_PLUGIN = `export const hooks = {
   beforePacking: ({ devDependencies, ...manifest }) => manifest,
 };

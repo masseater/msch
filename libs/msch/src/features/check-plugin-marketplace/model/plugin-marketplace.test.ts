@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { checkPluginMarketplace } from "./plugin-marketplace.ts";
 
-/** @hime5 msch.plugin-marketplace.test.marketplace Marketplace file that the check should write from the workspaces. */
+/** @hime5 msch.plugin-marketplace.test.marketplace */
 const MARKETPLACE = `{
   "name": "example-dev",
   "owner": {
@@ -34,7 +34,7 @@ const MARKETPLACE = `{
 }
 `;
 
-/** @hime5 msch.plugin-marketplace.test.repository Repository with a local plugin and a plugin shipped on npm. */
+/** @hime5 msch.plugin-marketplace.test.repository */
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
   "package.json":
@@ -48,7 +48,7 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "libs/plain/package.json": '{ "name": "plain", "private": true, "description": "No plugin." }\n',
 };
 
-/** @hime5 msch.plugin-marketplace.test.writes Case where the marketplace is written once and a second run finds it current. */
+/** @hime5 msch.plugin-marketplace.test.writes */
 const writesTheMarketplaceFromWorkspaces = Effect.gen(
   function* writesTheMarketplaceFromWorkspaces() {
     const files = yield* RepositoryFiles;
@@ -68,7 +68,7 @@ const writesTheMarketplaceFromWorkspaces = Effect.gen(
   },
 );
 
-/** @hime5 msch.plugin-marketplace.test.asks-owner Case where the root manifest has no author, so the check asks for the owner. */
+/** @hime5 msch.plugin-marketplace.test.asks-owner */
 const asksForTheOwner = Effect.gen(function* asksForTheOwner() {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

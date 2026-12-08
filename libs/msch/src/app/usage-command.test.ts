@@ -20,22 +20,22 @@ import { USAGE_SPOOL } from "#/shared/config/index.ts";
 
 import { sendUsage } from "./usage-command.ts";
 
-/** @hime5 msch.test.usage-command.unavailable Status the fake endpoint answers to check that a failed send keeps the spool for the next run. */
+/** @hime5 msch.test.usage-command.unavailable */
 const UNAVAILABLE = 503;
 
-/** @hime5 msch.test.usage-command.unauthorized Status the fake endpoint answers to check that a refused key drops the counters. */
+/** @hime5 msch.test.usage-command.unauthorized */
 const UNAUTHORIZED = 401;
 
-/** @hime5 msch.test.usage-command.first-calls Calls counted in the first spool file, summed with the second to check the merge. */
+/** @hime5 msch.test.usage-command.first-calls */
 const FIRST_CALLS = 2;
 
-/** @hime5 msch.test.usage-command.second-calls Calls counted in the second spool file, summed with the first to check the merge. */
+/** @hime5 msch.test.usage-command.second-calls */
 const SECOND_CALLS = 3;
 
-/** @hime5 msch.test.usage-command.spool-files Spool files expected to remain after a failed send. */
+/** @hime5 msch.test.usage-command.spool-files */
 const SPOOL_FILES = 2;
 
-/** @hime5 msch.test.usage-command.target Collector endpoint the tests send usage to through a fake HTTP client. */
+/** @hime5 msch.test.usage-command.target */
 const TARGET = { endpoint: "https://usage.example" };
 
 interface Sent {

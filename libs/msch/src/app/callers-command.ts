@@ -8,13 +8,13 @@ import { surfaceProblems, textsUnder } from "#/features/check-surface-callers/in
 import { consumersOf, listRepositories, remoteOf } from "#/features/publish-workspace/index.ts";
 import { failWhenAny, reportProblems } from "#/shared/lib/output.ts";
 
-/** @hime5 msch.callers-command.success-code Exit code of a download that finished without error. */
+/** @hime5 msch.callers-command.success-code */
 const SUCCESS = 0;
 
-/** @hime5 msch.callers-command.remote-program Program asked for the URL of the repository's origin remote. */
+/** @hime5 msch.callers-command.remote-program */
 const REMOTE = "git";
 
-/** @hime5 msch.callers-command.remote-args Arguments that print the URL of the origin remote. */
+/** @hime5 msch.callers-command.remote-args */
 const REMOTE_ARGS = ["remote", "get-url", "origin"];
 
 const taggedError = Schema.TaggedError;
@@ -79,7 +79,7 @@ const callers = Effect.fn("callers")(function* callers() {
   return yield* failWhenAny(problems.length);
 });
 
-/** @hime5 msch.callers-command.command CLI command that finds what a published package offers but no repository of the owner calls. @internal */
+/** @hime5 msch.callers-command.command @internal */
 export const callersCommand = Command.make("callers", {}, callers).pipe(
   Command.withDescription(
     "Reports what a published package exports or declares as a command or flag that no repository of the owner uses",

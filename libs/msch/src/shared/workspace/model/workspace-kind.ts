@@ -4,10 +4,10 @@ import { Boolean as Bool, Effect, Option, Schema, String as Str } from "effect";
 import { literalSettings, settingsInvalid, workspaceConfigOf } from "./workspace-config-source.ts";
 import type { WorkspaceSource } from "./workspace-config-source.ts";
 
-/** @hime5 msch.workspace-kind.msch-kind Path of the setting that chooses how a workspace is laid out. */
+/** @hime5 msch.workspace-kind.msch-kind */
 const MSCH_KIND = ["msch", "kind"] as const;
 
-/** @hime5 msch.workspace-kind.apps Directory prefix of app workspaces, which always use vertical slices. */
+/** @hime5 msch.workspace-kind.apps */
 const APPS = "apps/";
 
 const KindSetting = Schema.Literals([VERTICAL_SLICE_ARCHITECTURE, MODULE_TREE]);

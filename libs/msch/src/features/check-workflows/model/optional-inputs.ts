@@ -9,16 +9,16 @@ import { problemAtIndex } from "#/shared/lib/text-position.ts";
 
 import { isRequiredValue, pairsAt, scalarText } from "./yaml-nodes.ts";
 
-/** @hime5 msch.optional-inputs.rule Name under which action and reusable workflow inputs that callers may leave out are reported. */
+/** @hime5 msch.optional-inputs.rule */
 const RULE: RuleName = "optional-input";
 
-/** @hime5 msch.optional-inputs.action-file Pattern of composite action definitions under .github. */
+/** @hime5 msch.optional-inputs.action-file */
 const ACTION_FILE = /^\.github\/(?:.+\/)?action\.ya?ml$/u;
 
-/** @hime5 msch.optional-inputs.workflow-file Pattern of workflow files directly under .github/workflows. */
+/** @hime5 msch.optional-inputs.workflow-file */
 const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/u;
 
-/** @hime5 msch.optional-inputs.start Offset used when a declared key carries no source range. */
+/** @hime5 msch.optional-inputs.start */
 const START = 0;
 
 interface Declared {

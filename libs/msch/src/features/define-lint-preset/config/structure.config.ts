@@ -8,7 +8,7 @@ import {
 } from "@r_masseater/wism/presets";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-/** @hime5 msch.structure-config.negation Prefix that marks an ignore pattern as re-including files, which the structure check cannot use. */
+/** @hime5 msch.structure-config.negation */
 const NEGATION = "!";
 
 const isIgnore = Predicate.not(Str.startsWith(NEGATION));
@@ -25,7 +25,7 @@ const isSliced =
   (directory: string): boolean =>
     Option.contains(Rec.get(kinds, directory), VERTICAL_SLICE_ARCHITECTURE);
 
-/** @hime5 msch.structure-config.root Repository root as a member directory, whose nested glob would match every file. */
+/** @hime5 msch.structure-config.root */
 const ROOT = ".";
 
 const withNested = (directory: string): readonly string[] =>

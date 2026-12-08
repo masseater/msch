@@ -5,19 +5,19 @@ import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { PublishedFile } from "#/shared/package/index.ts";
 
-/** @hime5 msch.package-homepage.rule Rule that makes a published package link to its own directory on GitHub. */
+/** @hime5 msch.package-homepage.rule */
 const RULE: RuleName = "package-homepage";
 
-/** @hime5 msch.package-homepage.branch Branch the homepage link points into. */
+/** @hime5 msch.package-homepage.branch */
 const BRANCH = "main";
 
-/** @hime5 msch.package-homepage.root-directory Directory of the root package, which links to the repository itself. */
+/** @hime5 msch.package-homepage.root-directory */
 const ROOT_DIRECTORY = ".";
 
-/** @hime5 msch.package-homepage.start Offset used when no key of the manifest can be found. */
+/** @hime5 msch.package-homepage.start */
 const START = 0;
 
-/** @hime5 msch.package-homepage.keys Manifest keys a homepage finding points at, in order of preference. */
+/** @hime5 msch.package-homepage.keys */
 const KEYS = ['"homepage"', '"repository"', '"name"'] as const;
 
 const RepositoryObject = Schema.Struct({

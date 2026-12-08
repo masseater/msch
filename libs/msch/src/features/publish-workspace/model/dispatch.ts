@@ -6,31 +6,31 @@ import { workspaceDependencies } from "./dependencies.ts";
 import type { Step } from "./order.ts";
 import { inDependencyOrder } from "./order.ts";
 
-/** @hime5 msch.dispatch.workflow File name of the GitHub Actions workflow that publishes one workspace. */
+/** @hime5 msch.dispatch.workflow */
 const WORKFLOW = "publish.yml";
 
-/** @hime5 msch.dispatch.watch-interval Pause between polls of a dispatched publish run's status. */
+/** @hime5 msch.dispatch.watch-interval */
 const WATCH_INTERVAL = "30 seconds";
 
-/** @hime5 msch.dispatch.watch-retries How many times a failed status poll is retried before watching gives up. */
+/** @hime5 msch.dispatch.watch-retries */
 const WATCH_RETRIES = 10;
 
-/** @hime5 msch.dispatch.completed-status Run status GitHub reports once a workflow run has finished. */
+/** @hime5 msch.dispatch.completed-status */
 const COMPLETED = "completed";
 
-/** @hime5 msch.dispatch.success-conclusion Run conclusion GitHub reports when every job succeeded. */
+/** @hime5 msch.dispatch.success-conclusion */
 const SUCCESS = "success";
 
-/** @hime5 msch.dispatch.failure-conclusion Run or job conclusion GitHub reports when something failed. */
+/** @hime5 msch.dispatch.failure-conclusion */
 const FAILURE = "failure";
 
-/** @hime5 msch.dispatch.cancelled-conclusion Job conclusion GitHub reports when a job was cancelled, including when no runner ever picked it up. */
+/** @hime5 msch.dispatch.cancelled-conclusion */
 const CANCELLED = "cancelled";
 
-/** @hime5 msch.dispatch.no-runner Runner id GitHub gives a job that no runner acquired. */
+/** @hime5 msch.dispatch.no-runner */
 const NO_RUNNER = 0;
 
-/** @hime5 msch.dispatch.no-attempt Attempt number before the first run attempt, so the first completed attempt counts as new. */
+/** @hime5 msch.dispatch.no-attempt */
 const NO_ATTEMPT = 0;
 
 const Dispatched = Schema.fromJsonString(

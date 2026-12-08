@@ -9,7 +9,7 @@ import { passThroughWrappersIn } from "./pass-through-wrappers.ts";
 
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/** @hime5 msch.pass-through-wrappers.test.callees Module of functions, classes and objects that the wrapper fixtures call into. */
+/** @hime5 msch.pass-through-wrappers.test.callees */
 const CALLEES = pipe(
   [
     "export const handle = (input: string): string => input;",
@@ -65,11 +65,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: strin
   return Option.getOrElse(found, (): readonly string[] => []);
 }, Effect.scoped);
 
-/** @hime5 msch.pass-through-wrappers.test.imports Import line that brings every callee of the fixture module into a case. */
+/** @hime5 msch.pass-through-wrappers.test.imports */
 const IMPORTS =
   'import { Box, TAG, box, client, double, fetchOne, format, handle, handler, listOf, logger, looksLikeBox, pair, parse } from "./callees.ts";';
 
-/** @hime5 msch.pass-through-wrappers.test.reports-forwarders Case where functions only hand their parameters on unchanged, which the check reports. */
+/** @hime5 msch.pass-through-wrappers.test.reports-forwarders */
 const reportsFunctionsThatOnlyForwardTheirParameters = Effect.gen(
   function* reportsFunctionsThatOnlyForwardTheirParameters() {
     const findings = yield* findingsFor(
@@ -101,7 +101,7 @@ const reportsFunctionsThatOnlyForwardTheirParameters = Effect.gen(
   },
 );
 
-/** @hime5 msch.pass-through-wrappers.test.keeps-changed-calls Case where functions reorder, add, default or narrow the arguments, so they are not mere wrappers. */
+/** @hime5 msch.pass-through-wrappers.test.keeps-changed-calls */
 const keepsFunctionsThatChangeTheCall = Effect.gen(function* keepsFunctionsThatChangeTheCall() {
   const findings = yield* findingsFor(
     pipe(

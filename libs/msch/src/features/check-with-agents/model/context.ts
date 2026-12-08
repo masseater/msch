@@ -4,19 +4,19 @@ import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 
-/** @hime5 msch.context.agent-doc-pattern Matches agent instruction files at any depth, AGENTS.md or CLAUDE.md. */
+/** @hime5 msch.context.agent-doc-pattern */
 const AGENT_DOC = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u;
 
-/** @hime5 msch.context.skill-pattern Matches skill definition files at any depth of the repository. */
+/** @hime5 msch.context.skill-pattern */
 const SKILL = /(?:^|\/)SKILL\.md$/u;
 
-/** @hime5 msch.context.installed-skills-dir Directory where installed external skills live, outside the tracked files. */
+/** @hime5 msch.context.installed-skills-dir */
 const INSTALLED_SKILLS = ".agents/skills";
 
-/** @hime5 msch.context.skill-file File inside each installed skill directory that holds its definition. */
+/** @hime5 msch.context.skill-file */
 const SKILL_FILE = "SKILL.md";
 
-/** @hime5 msch.context.read-concurrency How many repository documents are read at once while building agent context. */
+/** @hime5 msch.context.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 /** @internal */

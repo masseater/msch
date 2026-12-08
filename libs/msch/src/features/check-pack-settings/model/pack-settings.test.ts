@@ -10,7 +10,7 @@ import { checkPackSettings } from "./pack-settings.ts";
 const published = (name: string): string =>
   `{ "name": "@r_masseater/${name}", "publishConfig": { "access": "public" } }\n`;
 
-/** @hime5 msch.test.pack-settings.flags-published-packages-without-strict-publint Checks that published packages whose pack runs publint loosely, not at all or has no pack are reported, while strict ones, private and app workspaces pass. */
+/** @hime5 msch.test.pack-settings.flags-published-packages-without-strict-publint */
 const flagsPublishedPackagesWithoutStrictPublint = Effect.gen(
   function* flagsPublishedPackagesWithoutStrictPublint() {
     const repositoryFiles = yield* RepositoryFiles;

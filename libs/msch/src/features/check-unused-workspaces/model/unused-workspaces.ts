@@ -20,34 +20,34 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { WorkspaceLink } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.unused-workspaces.rule Rule that flags workspaces nothing uses, which only cost maintenance. */
+/** @hime5 msch.unused-workspaces.rule */
 const RULE: RuleName = "unused-workspace";
 
-/** @hime5 msch.unused-workspaces.cargo-file Manifest that marks a Rust workspace at the root. */
+/** @hime5 msch.unused-workspaces.cargo-file */
 const CARGO_FILE = "Cargo.toml";
 
-/** @hime5 msch.unused-workspaces.root-directory Directory of the root package relative to the repository. */
+/** @hime5 msch.unused-workspaces.root-directory */
 const ROOT_DIRECTORY = "";
 
-/** @hime5 msch.unused-workspaces.task-separator Separates the workspace from the task name in a task reference. */
+/** @hime5 msch.unused-workspaces.task-separator */
 const TASK_SEPARATOR = "#";
 
-/** @hime5 msch.unused-workspaces.start Offset where a task reference begins. */
+/** @hime5 msch.unused-workspaces.start */
 const START = 0;
 
-/** @hime5 msch.unused-workspaces.first Line of a finding that concerns a whole manifest. */
+/** @hime5 msch.unused-workspaces.first */
 const FIRST = 1;
 
-/** @hime5 msch.unused-workspaces.read-concurrency How many workspaces are read at once. */
+/** @hime5 msch.unused-workspaces.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.unused-workspaces.release-prefix Prefix of tasks that ship a release, which makes a workspace used. */
+/** @hime5 msch.unused-workspaces.release-prefix */
 const RELEASE_PREFIX = "release:";
 
-/** @hime5 msch.unused-workspaces.library-kinds Rust target kinds that other crates link against. */
+/** @hime5 msch.unused-workspaces.library-kinds */
 const LIBRARY_KINDS: readonly string[] = ["lib", "rlib", "proc-macro"];
 
-/** @hime5 msch.unused-workspaces.program-kinds Rust target kinds that are run or loaded on their own. */
+/** @hime5 msch.unused-workspaces.program-kinds */
 const PROGRAM_KINDS: readonly string[] = ["bin", "cdylib", "staticlib", "dylib"];
 
 interface Member {
@@ -78,7 +78,7 @@ interface CargoFacts {
   readonly links: readonly WorkspaceLink[];
 }
 
-/** @hime5 msch.unused-workspaces.no-cargo Cargo facts of a repository without Rust. */
+/** @hime5 msch.unused-workspaces.no-cargo */
 const NO_CARGO: CargoFacts = { libraries: [], links: [] };
 
 const cargoFacts = Effect.fn("cargoFacts")(function* cargoFacts(

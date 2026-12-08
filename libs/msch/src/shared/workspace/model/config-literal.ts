@@ -7,7 +7,7 @@ export interface LiteralObject {
   readonly [key: string]: Literal;
 }
 
-/** @hime5 msch.config-literal.wrappers Syntax that wraps an expression without changing its value, such as a type assertion. */
+/** @hime5 msch.config-literal.wrappers */
 const WRAPPERS = ["TSAsExpression", "TSSatisfiesExpression", "ParenthesizedExpression"] as const;
 
 export const KeySchema = Schema.Union([

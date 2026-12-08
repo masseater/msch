@@ -5,19 +5,19 @@ import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import type { Frontmatter } from "#/shared/lib/frontmatter.ts";
 import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 
-/** @hime5 msch.index-skill.skill-directories Directories outside plugins where skills are kept. */
+/** @hime5 msch.index-skill.skill-directories */
 const SKILL_DIRECTORIES = [".agents/skills", ".claude/skills", "skills"];
 
-/** @hime5 msch.index-skill.plugins Directory that holds the repository's plugins. */
+/** @hime5 msch.index-skill.plugins */
 const PLUGINS = "plugins";
 
-/** @hime5 msch.index-skill.skills Directory of a plugin that holds its skills. */
+/** @hime5 msch.index-skill.skills */
 const SKILLS = "skills";
 
-/** @hime5 msch.index-skill.skill-file File that defines a skill inside its directory. */
+/** @hime5 msch.index-skill.skill-file */
 const SKILL_FILE = "SKILL.md";
 
-/** @hime5 msch.index-skill.read-concurrency How many skill files are read at once. */
+/** @hime5 msch.index-skill.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 const nameOf = ({ fields }: Frontmatter): Option.Option<string> =>

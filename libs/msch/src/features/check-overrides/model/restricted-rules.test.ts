@@ -7,22 +7,22 @@ import { expect } from "vite-plus/test";
 
 import { checkRestrictedRules } from "./restricted-rules.ts";
 
-/** @hime5 msch.test.restricted-rules.restricted-prefix Common prefix of the generic no-restricted lint rules the check forbids. */
+/** @hime5 msch.test.restricted-rules.restricted-prefix */
 const RESTRICTED = "no-restricted";
 
-/** @hime5 msch.test.restricted-rules.imports-rule Generic rule for banning imports, which fixtures configure under several plugin prefixes. */
+/** @hime5 msch.test.restricted-rules.imports-rule */
 const IMPORTS = `${RESTRICTED}-imports`;
 
-/** @hime5 msch.test.restricted-rules.properties-rule Generic rule for banning properties, flagged even when turned off. */
+/** @hime5 msch.test.restricted-rules.properties-rule */
 const PROPERTIES = `${RESTRICTED}-properties`;
 
-/** @hime5 msch.test.restricted-rules.syntax-rule Generic rule for banning syntax by selector. */
+/** @hime5 msch.test.restricted-rules.syntax-rule */
 const SYNTAX = `${RESTRICTED}-syntax`;
 
-/** @hime5 msch.test.restricted-rules.globals-rule Generic rule for banning global names. */
+/** @hime5 msch.test.restricted-rules.globals-rule */
 const GLOBALS = `${RESTRICTED}-globals`;
 
-/** @hime5 msch.test.restricted-rules.exports-rule Generic rule for banning exports. */
+/** @hime5 msch.test.restricted-rules.exports-rule */
 const EXPORTS = `${RESTRICTED}-exports`;
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
@@ -40,7 +40,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.restricted-rules.flags-unnamed-restrictions Checks that every generic restriction rule is flagged in each config file and under any plugin prefix. */
+/** @hime5 msch.test.restricted-rules.flags-unnamed-restrictions */
 const flagsUnnamedRestrictions = Effect.gen(function* flagsUnnamedRestrictions() {
   const findings = yield* findingsFor({
     "vite.config.ts": `export default {\n  lint: { rules: { "eslint/${IMPORTS}": ["error", {}] } },\n};\n`,
@@ -60,7 +60,7 @@ const flagsUnnamedRestrictions = Effect.gen(function* flagsUnnamedRestrictions()
   ]);
 });
 
-/** @hime5 msch.test.restricted-rules.allows-named-rules Checks that dedicated named rules and prose mentioning the generic rules pass. */
+/** @hime5 msch.test.restricted-rules.allows-named-rules */
 const allowsNamedRules = Effect.gen(function* allowsNamedRules() {
   const findings = yield* findingsFor({
     "vite.config.ts": `export default {\n  lint: { rules: { "msch-lint/traced-elysia": "error", "msch-lint/worker-logpush": "error" } },\n};\n`,

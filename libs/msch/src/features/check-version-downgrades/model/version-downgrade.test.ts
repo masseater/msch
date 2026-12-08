@@ -17,10 +17,10 @@ import { checkDowngrades } from "./version-downgrade.ts";
 
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
-/** @hime5 msch.version-downgrade.test.with-base Configuration that makes HEAD the base the change is compared with. */
+/** @hime5 msch.version-downgrade.test.with-base */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-/** @hime5 msch.version-downgrade.test.flags-downgrades Case where a change lowers dependency versions, which the check reports. */
+/** @hime5 msch.version-downgrade.test.flags-downgrades */
 const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(
@@ -67,7 +67,7 @@ const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
   ]);
 });
 
-/** @hime5 msch.version-downgrade.test.flags-renovate Case where renovate settings turn off automerge or similar safeguards. */
+/** @hime5 msch.version-downgrade.test.flags-renovate */
 const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
@@ -99,7 +99,7 @@ const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
   ]);
 });
 
-/** @hime5 msch.version-downgrade.test.adopter-preset Renovate preset that vite-plus-adopt ships, read from its installed package. */
+/** @hime5 msch.version-downgrade.test.adopter-preset */
 const adopterPreset = renovatePresetOf("@r_masseater/vite-plus-adopt", import.meta.url).pipe(
   Effect.map(Option.getOrElse(() => "")),
 );
@@ -130,7 +130,7 @@ const extending = (presets: readonly string[]): string =>
     "}",
   ]);
 
-/** @hime5 msch.version-downgrade.test.accepts-preset Case where renovate.json extends both required presets, so nothing is reported. */
+/** @hime5 msch.version-downgrade.test.accepts-preset */
 const acceptsPreset = Effect.gen(function* acceptsPreset() {
   const ADOPTER_PRESET = yield* adopterPreset;
   const found = yield* presetFindings({
@@ -140,7 +140,7 @@ const acceptsPreset = Effect.gen(function* acceptsPreset() {
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.version-downgrade.test.flags-unused Case where the presets are missing or only mentioned instead of extended. */
+/** @hime5 msch.version-downgrade.test.flags-unused */
 const flagsUnusedPresets = Effect.gen(function* flagsUnusedPresets() {
   const ADOPTER_PRESET = yield* adopterPreset;
   const missing = yield* presetFindings({ "README.md": "x\n" });
@@ -166,7 +166,7 @@ const flagsUnusedPresets = Effect.gen(function* flagsUnusedPresets() {
   ]);
 });
 
-/** @hime5 msch.version-downgrade.test.quoted Index of the quoted rule name in a finding split at backticks. */
+/** @hime5 msch.version-downgrade.test.quoted */
 const QUOTED = 1;
 
 const overrideRules = (found: readonly string[]): readonly string[] =>
@@ -183,7 +183,7 @@ const overrideRules = (found: readonly string[]): readonly string[] =>
     ),
   );
 
-/** @hime5 msch.version-downgrade.test.flags-overrides Case where renovate.json overrides settings that the presets own. */
+/** @hime5 msch.version-downgrade.test.flags-overrides */
 const flagsPresetOverrides = Effect.gen(function* flagsPresetOverrides() {
   const ADOPTER_PRESET = yield* adopterPreset;
   const overridden = yield* presetFindings({

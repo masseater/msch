@@ -20,31 +20,31 @@ import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 import { unresolvedFrom } from "./unresolved-imports.ts";
 
-/** @hime5 msch.plugin-dependencies.rule Rule name under which a plugin whose dependencies do not install is reported. */
+/** @hime5 msch.plugin-dependencies.rule */
 const RULE: RuleName = "plugin-dependencies";
 
-/** @hime5 msch.plugin-dependencies.plugin-file Manifest that marks a directory as a Claude Code plugin. */
+/** @hime5 msch.plugin-dependencies.plugin-file */
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
-/** @hime5 msch.plugin-dependencies.lock-file Lockfile that Claude Code installs plugin dependencies from. */
+/** @hime5 msch.plugin-dependencies.lock-file */
 const LOCK_FILE = "bun.lock";
 
-/** @hime5 msch.plugin-dependencies.source-file Name of a JavaScript or TypeScript source file. */
+/** @hime5 msch.plugin-dependencies.source-file */
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.plugin-dependencies.test-file Name of a test or test support file, which the plugin does not ship. */
+/** @hime5 msch.plugin-dependencies.test-file */
 const TEST_FILE = /\.(?:test|spec)(?:\.support)?\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.plugin-dependencies.success Exit code of an install that worked. */
+/** @hime5 msch.plugin-dependencies.success */
 const SUCCESS = 0;
 
-/** @hime5 msch.plugin-dependencies.not-started Exit code given to an install that could not start. */
+/** @hime5 msch.plugin-dependencies.not-started */
 const NOT_STARTED = -1;
 
-/** @hime5 msch.plugin-dependencies.detail-lines Lines of installer output that a finding quotes. */
+/** @hime5 msch.plugin-dependencies.detail-lines */
 const DETAIL_LINES = 3;
 
-/** @hime5 msch.plugin-dependencies.plugin-concurrency How many plugins are installed at once. */
+/** @hime5 msch.plugin-dependencies.plugin-concurrency */
 const PLUGIN_CONCURRENCY = 2;
 
 const problemFor = problemInFile(RULE);

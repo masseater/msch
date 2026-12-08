@@ -2,16 +2,16 @@ import { stripVTControlCharacters } from "node:util";
 
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
-/** @hime5 msch.bundle-error.error-line Recognizes a line of a bundler error that names its error code. */
+/** @hime5 msch.bundle-error.error-line */
 const ERROR_LINE = /\[[A-Z_]+\]/u;
 
-/** @hime5 msch.bundle-error.shown-errors Most bundler errors repeated in a finding, to keep it short. */
+/** @hime5 msch.bundle-error.shown-errors */
 const SHOWN_ERRORS = 3;
 
-/** @hime5 msch.bundle-error.header Opening of a bundler error message. */
+/** @hime5 msch.bundle-error.header */
 const HEADER = "Build failed";
 
-/** @hime5 msch.bundle-error.no-detail Advice given when a bundler error has no recognizable lines. */
+/** @hime5 msch.bundle-error.no-detail */
 const NO_DETAIL = "Run the bundle to see the error.";
 
 const linesOf = (error: unknown): readonly string[] =>

@@ -20,7 +20,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.published-tests.flags-untested-published-packages Checks that a published workspace without test files is reported even when a sibling with a similar name has tests. */
+/** @hime5 msch.test.published-tests.flags-untested-published-packages */
 const flagsUntestedPublishedPackages = Effect.gen(function* flagsUntestedPublishedPackages() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",

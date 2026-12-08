@@ -7,10 +7,10 @@ import { REGISTRY_FLAGS } from "./dependencies.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
-/** @hime5 msch.tags.unversioned Placeholder version that is never a real release and so never gets a backfilled tag. */
+/** @hime5 msch.tags.unversioned */
 const UNVERSIONED = "0.0.0";
 
-/** @hime5 msch.tags.lookup-concurrency How many tag lookups run at once while finding untagged versions. */
+/** @hime5 msch.tags.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
@@ -36,7 +36,7 @@ export const tagged = Effect.fn("publish.tagged")(function* tagged(tag: string) 
   });
 });
 
-/** @hime5 msch.tags.token-env Environment that passes the GitHub App token to gh when one is configured, so created tags can trigger workflows. */
+/** @hime5 msch.tags.token-env */
 const tokenEnv = Config.option(Config.String("GITHUB_APP_TOKEN")).pipe(
   Effect.map(
     Option.match({

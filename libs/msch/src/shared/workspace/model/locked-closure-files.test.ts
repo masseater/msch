@@ -10,16 +10,16 @@ import { expect } from "vite-plus/test";
 
 import { writeLockedClosures } from "./locked-closure-files.ts";
 
-/** @hime5 msch.test.locked-closure-files.lock-file Name of the pnpm lockfile the fixture repositories hold. */
+/** @hime5 msch.test.locked-closure-files.lock-file */
 const LOCK_FILE = "pnpm-lock.yaml";
 
-/** @hime5 msch.test.locked-closure-files.app-closure Where the closure of the app workspace is written. */
+/** @hime5 msch.test.locked-closure-files.app-closure */
 const APP_CLOSURE = "libs/app/node_modules/.cache/msch/locked-inputs.lock";
 
-/** @hime5 msch.test.locked-closure-files.other-closure Where the closure of the second workspace is written. */
+/** @hime5 msch.test.locked-closure-files.other-closure */
 const OTHER_CLOSURE = "libs/other/node_modules/.cache/msch/locked-inputs.lock";
 
-/** @hime5 msch.test.locked-closure-files.root-closure Where the closure of the root workspace is written. */
+/** @hime5 msch.test.locked-closure-files.root-closure */
 const ROOT_CLOSURE = "node_modules/.cache/msch/locked-inputs.lock";
 
 interface Versions {
@@ -27,22 +27,22 @@ interface Versions {
   readonly right: string;
 }
 
-/** @hime5 msch.test.locked-closure-files.base Starting versions of the fixture lockfile before any package moves. */
+/** @hime5 msch.test.locked-closure-files.base */
 const BASE: Versions = { leaf: "1.0.0", right: "1.0.0" };
 
-/** @hime5 msch.test.locked-closure-files.leaf Placeholder in the fixture lockfile replaced by the indirect dependency's version. */
+/** @hime5 msch.test.locked-closure-files.leaf */
 const LEAF = "{leaf}";
 
-/** @hime5 msch.test.locked-closure-files.right Placeholder in the fixture lockfile replaced by the second workspace's dependency version. */
+/** @hime5 msch.test.locked-closure-files.right */
 const RIGHT = "{right}";
 
-/** @hime5 msch.test.locked-closure-files.closure-line Separator between packages in a written closure file. */
+/** @hime5 msch.test.locked-closure-files.closure-line */
 const CLOSURE_LINE = "\n";
 
-/** @hime5 msch.test.locked-closure-files.missing Stand-in text for a closure file that was not written. */
+/** @hime5 msch.test.locked-closure-files.missing */
 const MISSING = "missing";
 
-/** @hime5 msch.test.locked-closure-files.lockfile Fixture pnpm lockfile with an app, a second workspace and the root, with placeholders for the versions that move. */
+/** @hime5 msch.test.locked-closure-files.lockfile */
 const LOCKFILE = `lockfileVersion: '9.0'
 
 settings:
@@ -146,7 +146,7 @@ const relock = Effect.fn("relock")(function* relock(root: string, versions: Vers
   yield* fixtures.writeFile(files.join(root, LOCK_FILE), lockfileWith(versions));
 });
 
-/** @hime5 msch.test.locked-closure-files.writes-what-each-workspace-can-load Checks that each workspace gets a closure listing exactly the packages it can load. */
+/** @hime5 msch.test.locked-closure-files.writes-what-each-workspace-can-load */
 const writesWhatEachWorkspaceCanLoad = Effect.gen(function* writesWhatEachWorkspaceCanLoad() {
   const root = yield* directoryWith({ [LOCK_FILE]: lockfileWith(BASE) });
   yield* writeLockedClosures(root);
@@ -159,7 +159,7 @@ const writesWhatEachWorkspaceCanLoad = Effect.gen(function* writesWhatEachWorksp
   expect(workspace).toBe("tool@1.0.0");
 });
 
-/** @hime5 msch.test.locked-closure-files.keeps-closure-when-another-moves Checks that a workspace's closure stays the same when only another workspace's dependency changes. */
+/** @hime5 msch.test.locked-closure-files.keeps-closure-when-another-moves */
 const keepsTheClosureWhenAnotherWorkspaceMoves = Effect.gen(
   function* keepsTheClosureWhenAnotherWorkspaceMoves() {
     const root = yield* directoryWith({ [LOCK_FILE]: lockfileWith(BASE) });
@@ -174,7 +174,7 @@ const keepsTheClosureWhenAnotherWorkspaceMoves = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.locked-closure-files.changes-closure-when-indirect-moves Checks that a workspace's closure changes when a transitive dependency gets a new version. */
+/** @hime5 msch.test.locked-closure-files.changes-closure-when-indirect-moves */
 const changesTheClosureWhenAnIndirectDependencyMoves = Effect.gen(
   function* changesTheClosureWhenAnIndirectDependencyMoves() {
     const root = yield* directoryWith({ [LOCK_FILE]: lockfileWith(BASE) });
@@ -187,7 +187,7 @@ const changesTheClosureWhenAnIndirectDependencyMoves = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.locked-closure-files.writes-again-when-gone Checks that a deleted closure file is written again. */
+/** @hime5 msch.test.locked-closure-files.writes-again-when-gone */
 const writesAgainWhenAClosureIsGone = Effect.gen(function* writesAgainWhenAClosureIsGone() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith({ [LOCK_FILE]: lockfileWith(BASE) });
@@ -199,7 +199,7 @@ const writesAgainWhenAClosureIsGone = Effect.gen(function* writesAgainWhenAClosu
   expect(closure).toBe(closureOf(BASE.leaf));
 });
 
-/** @hime5 msch.test.locked-closure-files.writes-nothing-without-lockfile Checks that a repository without a lockfile gets no closure file. */
+/** @hime5 msch.test.locked-closure-files.writes-nothing-without-lockfile */
 const writesNothingWithoutALockfile = Effect.gen(function* writesNothingWithoutALockfile() {
   const root = yield* directoryWith({ "package.json": "{}" });
   yield* writeLockedClosures(root);

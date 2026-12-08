@@ -11,22 +11,22 @@ import { reportProblemCount, writeJson } from "./repository-report.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
 import { toolChecks } from "./tool-checks.ts";
 
-/** @hime5 msch.cli.prepare-flag Flag that runs the checks belonging to the prepare git hook. */
+/** @hime5 msch.cli.prepare-flag */
 const PREPARE = "prepare";
 
-/** @hime5 msch.cli.staged-flag Flag that limits the checks to staged files for the pre-commit hook. */
+/** @hime5 msch.cli.staged-flag */
 const STAGED = "staged";
 
-/** @hime5 msch.cli.pre-push-flag Flag that runs the checks belonging to the pre-push git hook. */
+/** @hime5 msch.cli.pre-push-flag */
 const PRE_PUSH = "pre-push";
 
-/** @hime5 msch.cli.commit-msg-flag Flag that passes the commit message file to the commit-msg checks. */
+/** @hime5 msch.cli.commit-msg-flag */
 const COMMIT_MSG = "commit-msg";
 
-/** @hime5 msch.cli.message-flag Flag that passes commit message text directly to the message checks. */
+/** @hime5 msch.cli.message-flag */
 const MESSAGE = "message";
 
-/** @hime5 msch.cli.flag-prefix Dashes prepended to a long option when forwarding hook options to the tool checks. */
+/** @hime5 msch.cli.flag-prefix */
 const FLAG_PREFIX = "--";
 
 const checkEverything = Effect.fn("checkEverything")(function* checkEverything(root: string) {
@@ -78,7 +78,7 @@ const checks = Effect.fn("checks")(function* checks(input: HookInput) {
   return yield* checkEverything(root);
 });
 
-/** @hime5 msch.cli.root-command Root command that runs every repository check and holds the subcommands. */
+/** @hime5 msch.cli.root-command */
 const msch = Command.make("msch", rootFlags, checks).pipe(
   Command.withDescription("Runs every check against the repository"),
   Command.withSubcommands(SUBCOMMANDS),

@@ -14,25 +14,25 @@ import { USAGE_SPOOL } from "#/shared/config/index.ts";
 
 import { ownRepository } from "./callers-command.ts";
 
-/** @hime5 msch.usage-command.metrics-path OTLP/HTTP route appended to the endpoint base URL where the usage counters are posted. */
+/** @hime5 msch.usage-command.metrics-path */
 const METRICS_PATH = "/v1/metrics";
 
-/** @hime5 msch.usage-command.unauthorized-status HTTP status meaning the endpoint rejected the request for lacking credentials, after which the counters are dropped. */
+/** @hime5 msch.usage-command.unauthorized-status */
 const UNAUTHORIZED = 401;
 
-/** @hime5 msch.usage-command.forbidden-status HTTP status meaning the endpoint refused the credentials it got, after which the counters are dropped. */
+/** @hime5 msch.usage-command.forbidden-status */
 const FORBIDDEN = 403;
 
-/** @hime5 msch.usage-command.success-status-from Lowest HTTP status counted as success, after which the spool files are removed. */
+/** @hime5 msch.usage-command.success-status-from */
 const OK_FROM = 200;
 
-/** @hime5 msch.usage-command.success-status-below First HTTP status past the success range, bounding which answers empty the spool. */
+/** @hime5 msch.usage-command.success-status-below */
 const OK_BELOW = 300;
 
-/** @hime5 msch.usage-command.service-name OpenTelemetry service name the usage metrics are reported under. */
+/** @hime5 msch.usage-command.service-name */
 const SERVICE_NAME = "msch";
 
-/** @hime5 msch.usage-command.nanos-per-milli Factor converting the clock's milliseconds into the nanosecond timestamps OTLP expects. */
+/** @hime5 msch.usage-command.nanos-per-milli */
 const NANOS_PER_MILLI = 1_000_000n;
 
 const spoolFiles = Effect.fn("spoolFiles")(function* spoolFiles(spool: string) {
@@ -149,7 +149,7 @@ const usage = Effect.fn("usage")(function* usage(target: Target) {
   return yield* sendUsage(repository.resolve("."), target);
 });
 
-/** @hime5 msch.usage-command.command CLI command that sends the calls metered libraries counted during the checks and then empties the spool. @internal */
+/** @hime5 msch.usage-command.command @internal */
 export const usageCommand = Command.make(
   "usage",
   {

@@ -9,25 +9,25 @@ import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { workspaceManifest } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.package-registry.rule Name reported for installs that bypass the guarded registry. */
+/** @hime5 msch.package-registry.rule */
 const RULE: RuleName = "package-registry";
 
-/** @hime5 msch.package-registry.workspace-file pnpm workspace file where the registry must be set. */
+/** @hime5 msch.package-registry.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.package-registry.npmrc Matches npmrc files at any depth, which can override the registry. */
+/** @hime5 msch.package-registry.npmrc */
 const NPMRC = /(?:^|\/)\.npmrc$/u;
 
-/** @hime5 msch.package-registry.workspace-registry Finds the registry line in the workspace file to place the report. */
+/** @hime5 msch.package-registry.workspace-registry */
 const WORKSPACE_REGISTRY = /^registry:/mu;
 
-/** @hime5 msch.package-registry.npmrc-registry Finds every registry assignment in an npmrc and captures its value. */
+/** @hime5 msch.package-registry.npmrc-registry */
 const NPMRC_REGISTRY = /^[ \t]*registry[ \t]*=[ \t]*(?<value>\S*)/gmu;
 
-/** @hime5 msch.package-registry.start Offset used when no line is found, and index of the whole match. */
+/** @hime5 msch.package-registry.start */
 const START = 0;
 
-/** @hime5 msch.package-registry.reason Explanation shared by every report: installs go through Takumi Guard, which blocks known-malicious packages. */
+/** @hime5 msch.package-registry.reason */
 const REASON = `Installs go through Takumi Guard (${INSTALL_REGISTRY}), which blocks known-malicious packages before they are installed.`;
 
 const decodeRegistry = Schema.decodeUnknownOption(

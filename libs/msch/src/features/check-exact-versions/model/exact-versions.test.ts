@@ -9,7 +9,7 @@ import { checkExactVersions, isRange } from "./exact-versions.ts";
 
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
-/** @hime5 msch.test.exact-versions.fixture Workspace and manifest where catalogs, overrides, dependencies and peers use both exact versions and ranges. */
+/** @hime5 msch.test.exact-versions.fixture */
 const FIXTURE = {
   "pnpm-workspace.yaml": lines([
     "catalog:",
@@ -31,7 +31,7 @@ const FIXTURE = {
   ]),
 };
 
-/** @hime5 msch.test.exact-versions.flags-ranges Checks that ranges in catalogs and dependencies are reported, while overrides, peers and protocols are not. */
+/** @hime5 msch.test.exact-versions.flags-ranges */
 const flagsRanges = Effect.gen(function* flagsRanges() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);

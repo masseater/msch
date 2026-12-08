@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.d-tsx.value A value the explicit import path rule fixture imports from a TSX module. */
+/** @hime5 msch.test.explicit-import-path.d-tsx.value */
 export const value = 1;

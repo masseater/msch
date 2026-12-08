@@ -3,7 +3,7 @@ import { Array as Arr, Equal, Option, Predicate, Record as Rec, Struct, pipe } f
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig, Section, Weakening } from "./config-sections.ts";
 
-/** @hime5 msch.built-weakenings.whole-sections Config sections that must equal what repositoryConfig builds, compared as a whole. */
+/** @hime5 msch.built-weakenings.whole-sections */
 const WHOLE_SECTIONS = [
   "commitlint",
   "dependencyRules",
@@ -17,7 +17,7 @@ const WHOLE_SECTIONS = [
   "lint",
 ] as const;
 
-/** @hime5 msch.built-weakenings.not-built Finding for a vite.config.ts that never calls repositoryConfig. */
+/** @hime5 msch.built-weakenings.not-built */
 const NOT_BUILT: Weakening = {
   anchor: "defineConfig",
   message:
@@ -32,7 +32,7 @@ const withoutPlugins = (project: unknown): unknown =>
     Option.getOrElse(() => project),
   );
 
-/** @hime5 msch.built-weakenings.implemented-plugins Sections whose plugins are compared without their instances. */
+/** @hime5 msch.built-weakenings.implemented-plugins */
 const IMPLEMENTED_PLUGINS: ReadonlySet<string> = new Set(["wism"]);
 
 const comparable = (section: string, value: unknown): unknown =>

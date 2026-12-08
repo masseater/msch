@@ -4,13 +4,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { exportsFor } from "./published-exports.ts";
 import type { Publishing } from "./published-exports.ts";
 
-/** @hime5 msch.test.published-exports.publishing Stand-in build mapping that sends sources under src to mjs files under dist and ships only the manifest and assets. */
+/** @hime5 msch.test.published-exports.publishing */
 const publishing: Publishing = {
   built: (target) => pipe(target, Str.replace("./src/", "./dist/"), Str.replace(/\.ts$/u, ".mjs")),
   shipped: (target) => target === "./package.json" || Str.startsWith("./src/assets/")(target),
 };
 
-/** @hime5 msch.test.published-exports.written-exports Export map as a package.json would write it, mixing a plain source, a types condition, a shipped asset, a wildcard and the manifest. */
+/** @hime5 msch.test.published-exports.written-exports */
 const written = {
   ".": "./src/index.ts",
   "./vite": { types: "./src/vite.ts" },

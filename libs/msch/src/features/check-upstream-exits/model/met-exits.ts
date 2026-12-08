@@ -12,13 +12,13 @@ import type { DeviationEntry, Deviations, Section } from "./deviation-entries.ts
 import { describeCondition, exitTextOf, parseCondition } from "./exit-condition.ts";
 import type { Closed, Declares, ExitCondition, Published } from "./exit-condition.ts";
 
-/** @hime5 msch.met-exits.github-repos-api Base URL of the GitHub REST API for repositories, used to look up whether an issue is closed. */
+/** @hime5 msch.met-exits.github-repos-api */
 const GITHUB = "https://api.github.com/repos/";
 
-/** @hime5 msch.met-exits.lookup-concurrency How many registry and issue lookups run at once when checking exit conditions. */
+/** @hime5 msch.met-exits.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @hime5 msch.met-exits.range-options Semver comparison options that let prerelease versions count when matching ranges. */
+/** @hime5 msch.met-exits.range-options */
 const RANGE_OPTIONS = { includePrerelease: true } as const;
 
 const Issue = Schema.Struct({ state: Schema.String });

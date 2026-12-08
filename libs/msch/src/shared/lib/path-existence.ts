@@ -1,13 +1,13 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str } from "effect";
 
-/** @hime5 msch.path-existence.wildcard Glob characters where the literal part of a path ends. */
+/** @hime5 msch.path-existence.wildcard */
 const WILDCARD = /[*?[]/u;
 
-/** @hime5 msch.path-existence.separator Path separator trimmed from the end of a literal prefix. */
+/** @hime5 msch.path-existence.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.path-existence.first Start index for slicing a prefix. */
+/** @hime5 msch.path-existence.first */
 const FIRST = 0;
 
 /** @internal */

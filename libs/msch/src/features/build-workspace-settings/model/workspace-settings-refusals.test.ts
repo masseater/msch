@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { settingsOf } from "./workspace-settings.test.support.ts";
 
-/** @hime5 msch.workspace-settings.test.rejects-running-code Case where a lint override takes its rules from an import, which the literal-only settings reader must refuse. */
+/** @hime5 msch.workspace-settings.test.rejects-running-code */
 const rejectsRunningCode = Effect.gen(function* rejectsRunningCode() {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
@@ -18,7 +18,7 @@ export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } }
   expect(String(failure)).toContain("literal values");
 });
 
-/** @hime5 msch.workspace-settings.test.rejects-unknown-sets Case where a dev dependency allowance names a set that does not exist. */
+/** @hime5 msch.workspace-settings.test.rejects-unknown-sets */
 const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,

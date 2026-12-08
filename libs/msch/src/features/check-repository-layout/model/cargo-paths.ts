@@ -4,31 +4,31 @@ import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 import { indexOfText } from "./path-mention.ts";
 import type { PathMention } from "./path-mention.ts";
 
-/** @hime5 msch.cargo-paths.member-lists Workspace keys of Cargo.toml that list member crate paths. */
+/** @hime5 msch.cargo-paths.member-lists */
 const MEMBER_LISTS = ["members", "exclude", "default-members"];
 
-/** @hime5 msch.cargo-paths.dependency-tables Cargo tables whose entries may point at a crate by path. */
+/** @hime5 msch.cargo-paths.dependency-tables */
 const DEPENDENCY_TABLES = ["dependencies", "dev-dependencies", "build-dependencies"];
 
-/** @hime5 msch.cargo-paths.workspace-table Cargo.toml table that holds the member lists. */
+/** @hime5 msch.cargo-paths.workspace-table */
 const WORKSPACE = "workspace";
 
-/** @hime5 msch.cargo-paths.patch-table Cargo.toml table that overrides crates, possibly with local paths. */
+/** @hime5 msch.cargo-paths.patch-table */
 const PATCH = "patch";
 
-/** @hime5 msch.cargo-paths.patch-depth Nesting of a patched crate entry under the patch table and its registry. */
+/** @hime5 msch.cargo-paths.patch-depth */
 const PATCH_DEPTH = 2;
 
-/** @hime5 msch.cargo-paths.workspace-depth Nesting of member lists directly under the workspace table. */
+/** @hime5 msch.cargo-paths.workspace-depth */
 const WORKSPACE_DEPTH = 1;
 
-/** @hime5 msch.cargo-paths.start Index of the top-level table in a key trail. */
+/** @hime5 msch.cargo-paths.start */
 const START = 0;
 
-/** @hime5 msch.cargo-paths.wildcard Glob characters marking a member pattern that is not one path. */
+/** @hime5 msch.cargo-paths.wildcard */
 const WILDCARD = /[*?[]/u;
 
-/** @hime5 msch.cargo-paths.key-separator Joins table keys into the dotted field name a mention reports. */
+/** @hime5 msch.cargo-paths.key-separator */
 const KEY_SEPARATOR = ".";
 
 const decodeTable = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));

@@ -9,7 +9,7 @@ export interface TemplateWorkflow {
   readonly ownInputs: readonly string[];
 }
 
-/** @hime5 msch.template-workflows.up-to-date-source Caller workflow that runs the shared up-to-date check on pull requests. */
+/** @hime5 msch.template-workflows.up-to-date-source */
 const UP_TO_DATE_SOURCE = Arr.join(
   [
     "name: up-to-date",
@@ -36,10 +36,10 @@ const UP_TO_DATE_SOURCE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.template-workflows.verify-renovate-workflow File name of the workflow that verifies Renovate pull requests. */
+/** @hime5 msch.template-workflows.verify-renovate-workflow */
 export const VERIFY_RENOVATE_WORKFLOW = "verify-renovate.yml";
 
-/** @hime5 msch.template-workflows.verify-renovate-source Caller workflow that runs the shared Renovate verification on pull requests. */
+/** @hime5 msch.template-workflows.verify-renovate-source */
 export const VERIFY_RENOVATE_SOURCE = Arr.join(
   [
     "name: verify-renovate",
@@ -63,7 +63,7 @@ export const VERIFY_RENOVATE_SOURCE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.template-workflows.update-branches-source Caller workflow that updates open branches after each push to main. */
+/** @hime5 msch.template-workflows.update-branches-source */
 const UPDATE_BRANCHES_SOURCE = Arr.join(
   [
     "name: update-branches",
@@ -85,7 +85,7 @@ const UPDATE_BRANCHES_SOURCE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.template-workflows.publish-source Caller workflow that publishes one workspace on manual dispatch through the shared publish workflow. */
+/** @hime5 msch.template-workflows.publish-source */
 const PUBLISH_SOURCE = Arr.join(
   [
     "name: publish",
@@ -117,7 +117,7 @@ const PUBLISH_SOURCE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.template-workflows.template-workflows Every caller workflow msch keeps in sync in a repository. @internal */
+/** @hime5 msch.template-workflows.template-workflows @internal */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
   { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE, ownInputs: ["up-to-date"] },
   { name: VERIFY_RENOVATE_WORKFLOW, source: VERIFY_RENOVATE_SOURCE, ownInputs: [] },

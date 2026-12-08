@@ -9,10 +9,10 @@ export const AgentAnswer = Schema.Struct({
   reason: Schema.String,
 });
 
-/** @hime5 msch.agent-prompt.agent-schema JSON schema handed to the agent so its output follows the expected answer shape. @internal */
+/** @hime5 msch.agent-prompt.agent-schema @internal */
 export const AGENT_SCHEMA = Schema.toJsonSchemaDocument(AgentAnswer).schema;
 
-/** @hime5 msch.agent-prompt.agent-prompt-version Revision of the judging prompt, part of the judge identity so cached verdicts expire when it changes. @internal */
+/** @hime5 msch.agent-prompt.agent-prompt-version @internal */
 export const AGENT_PROMPT_VERSION = 1;
 
 const listOf = (names: readonly string[]): string =>

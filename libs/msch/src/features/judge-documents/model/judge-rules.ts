@@ -1,9 +1,9 @@
 import type { JudgeRule } from "./judge-rule.ts";
 
-/** @hime5 msch.judge-rules.decision-cutoff Probability a decision model must reach before a document is judged to break a rule. */
+/** @hime5 msch.judge-rules.decision-cutoff */
 const DECISION_CUTOFF = 0.8;
 
-/** @hime5 msch.judge-rules.rules Document rules that a model judges, each with the files it applies to, its question and its message. @internal */
+/** @hime5 msch.judge-rules.rules @internal */
 export const JUDGE_RULES: readonly JudgeRule[] = [
   {
     kind: "decision",

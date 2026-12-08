@@ -15,50 +15,50 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { FoundString } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.command-entries.outside-bin-rule Rule reporting a task that runs a file kept outside bin. */
+/** @hime5 msch.command-entries.outside-bin-rule */
 const OUTSIDE_BIN: RuleName = "command-outside-bin";
 
-/** @hime5 msch.command-entries.unrun-rule Rule reporting a command in bin that nothing runs. */
+/** @hime5 msch.command-entries.unrun-rule */
 const UNRUN: RuleName = "unrun-command";
 
-/** @hime5 msch.command-entries.scripts-rule Rule reporting a scripts folder in a workspace. */
+/** @hime5 msch.command-entries.scripts-rule */
 const SCRIPTS: RuleName = "scripts-directory";
 
-/** @hime5 msch.command-entries.code-in-bin-rule Rule reporting a file in bin that is not a command. */
+/** @hime5 msch.command-entries.code-in-bin-rule */
 const CODE_IN_BIN: RuleName = "code-in-bin";
 
-/** @hime5 msch.command-entries.bin Folder where every workspace keeps its commands. */
+/** @hime5 msch.command-entries.bin */
 const BIN = "bin";
 
-/** @hime5 msch.command-entries.scripts-directory Folder name of the old scripts layout that commands move out of. */
+/** @hime5 msch.command-entries.scripts-directory */
 const SCRIPTS_DIRECTORY = "scripts";
 
-/** @hime5 msch.command-entries.workflow-directory Folder of GitHub workflows, searched for commands they run. */
+/** @hime5 msch.command-entries.workflow-directory */
 const WORKFLOW_DIRECTORY = ".github/";
 
-/** @hime5 msch.command-entries.separator Path separator joining a workspace folder and a file. */
+/** @hime5 msch.command-entries.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.command-entries.current Leading current-folder prefix removed from manifest paths. */
+/** @hime5 msch.command-entries.current */
 const CURRENT = "./";
 
-/** @hime5 msch.command-entries.read-concurrency How many files or workspaces are read at once. */
+/** @hime5 msch.command-entries.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.command-entries.first Line and column of a finding about a whole file. */
+/** @hime5 msch.command-entries.first */
 const FIRST = 1;
 
-/** @hime5 msch.command-entries.run-file Matches a script file that node or a similar runtime runs inside a task command. */
+/** @hime5 msch.command-entries.run-file */
 const RUN_FILE =
   /(?:^|[\s;&|(])(?:node|vpx|tsx|bun|deno)\s+(?:-\S+\s+)*(?<file>[^\s;&|)]+\.[cm]?[jt]s)\b/gu;
 
-/** @hime5 msch.command-entries.command Matches a TypeScript command directly inside bin. */
+/** @hime5 msch.command-entries.command */
 const COMMAND = /^bin\/[^/]+\.[cm]?ts$/u;
 
-/** @hime5 msch.command-entries.command-file Matches any file directly inside bin. */
+/** @hime5 msch.command-entries.command-file */
 const COMMAND_FILE = /^bin\/[^/]+$/u;
 
-/** @hime5 msch.command-entries.not-command Matches test, declaration and test support files, which are never commands. */
+/** @hime5 msch.command-entries.not-command */
 const NOT_COMMAND = /\.(?:test|d|test\.support)\.[cm]?ts$/u;
 
 interface CommandRun {
@@ -71,7 +71,7 @@ interface Entries {
   readonly bins: readonly string[];
 }
 
-/** @hime5 msch.command-entries.no-entries Entries of a workspace without a manifest. */
+/** @hime5 msch.command-entries.no-entries */
 const NO_ENTRIES: Entries = { all: [], bins: [] };
 
 const withoutCurrent = (path: string): string =>

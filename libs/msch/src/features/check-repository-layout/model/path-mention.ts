@@ -7,10 +7,10 @@ export interface PathMention {
   readonly index: number;
 }
 
-/** @hime5 msch.path-mention.fallback-offset Offset reported when the mentioned text cannot be found in the source, so the finding falls on the first character. */
+/** @hime5 msch.path-mention.fallback-offset */
 const START = 0;
 
-/** @hime5 msch.path-mention.quotes Quote characters a mentioned path may be wrapped in, tried first so the match lands on the quoted string rather than on a substring elsewhere. */
+/** @hime5 msch.path-mention.quotes */
 const QUOTES = ['"', "'"];
 
 const firstIndex = (source: string, needles: readonly string[]): Option.Option<number> => {

@@ -5,16 +5,16 @@ import { describe, it } from "vite-plus/test";
 import upstream from "./fixtures/readonly-parameters/upstream.json" with { type: "json" };
 import { mschLintPlugin } from "./plugin.ts";
 
-/** @hime5 msch.test.readonly-parameters.fixtures Folder with the type-checked fixture project the rule cases run in. */
+/** @hime5 msch.test.readonly-parameters.fixtures */
 const FIXTURES = new URL("./fixtures/readonly-parameters/", import.meta.url).pathname;
 
-/** @hime5 msch.test.readonly-parameters.file Fixture file name every case is linted as. */
+/** @hime5 msch.test.readonly-parameters.file */
 const FILE = `${FIXTURES}file.ts`;
 
-/** @hime5 msch.test.readonly-parameters.message-id Message the rule reports for a parameter that should be readonly. */
+/** @hime5 msch.test.readonly-parameters.message-id */
 const MESSAGE_ID = "shouldBeReadonly";
 
-/** @hime5 msch.test.readonly-parameters.rule Rule under test, taken from the msch lint plugin. */
+/** @hime5 msch.test.readonly-parameters.rule */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "readonly-parameters"),
   Option.getOrThrowWith(() => new Error("rule readonly-parameters is missing")),
@@ -28,7 +28,7 @@ const rejected = (code: string, part: string): RuleTester.InvalidTestCase => ({
   filename: FILE,
 });
 
-/** @hime5 msch.test.readonly-parameters.vendored Import of a vendored type that cases use to check parameters of types from declaration files. */
+/** @hime5 msch.test.readonly-parameters.vendored */
 const VENDORED = 'import type { Vendored } from "./vendored.d.ts";\n';
 
 RuleTester.describe = (text, run): void => {
@@ -42,7 +42,7 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/** @hime5 msch.test.readonly-parameters.tester Rule tester that runs the upstream typescript-eslint cases and local ones on TypeScript. */
+/** @hime5 msch.test.readonly-parameters.tester */
 const tester = new RuleTester({
   eslintCompat: true,
   languageOptions: { parserOptions: { lang: "ts" } },

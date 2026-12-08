@@ -5,36 +5,36 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { pluginsIn } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.skill-structure.rule Rule reported when a distributed skill carries files or notes meant for its maintainers rather than for the model using it. */
+/** @hime5 msch.skill-structure.rule */
 const RULE: RuleName = "skill-maintainer-context";
 
-/** @hime5 msch.skill-structure.concurrency How many skill files are read at once while looking for maintainer content. */
+/** @hime5 msch.skill-structure.concurrency */
 const CONCURRENCY = 16;
 
-/** @hime5 msch.skill-structure.markdown-extension Extension of skill documents, the only files searched for maintenance headings. */
+/** @hime5 msch.skill-structure.markdown-extension */
 const MARKDOWN = ".md";
 
-/** @hime5 msch.skill-structure.project-file Recognizes build project files, such as package.json, tsconfig or a Vite config, which do not belong inside a distributed skill. */
+/** @hime5 msch.skill-structure.project-file */
 const PROJECT_FILE =
   /(?:^|\/)(?:package\.json|tsconfig[^/]*\.json|vite\.config\.[cm]?[jt]s|vitest\.config\.[cm]?[jt]s)$|\.[jt]sx$/u;
 
-/** @hime5 msch.skill-structure.script-file Recognizes JavaScript and TypeScript scripts, which are checked for writing files next to themselves. */
+/** @hime5 msch.skill-structure.script-file */
 const SCRIPT_FILE = /\.[cm]?[jt]s$/u;
 
-/** @hime5 msch.skill-structure.test-file Recognizes test files, which are exempt from the self-writing script check. */
+/** @hime5 msch.skill-structure.test-file */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.skill-structure.binary-file Recognizes images, PDFs and fonts, whose content is not read as text. */
+/** @hime5 msch.skill-structure.binary-file */
 const BINARY_FILE = /\.(?:png|jpe?g|gif|webp|pdf|woff2?)$/u;
 
-/** @hime5 msch.skill-structure.write-call Recognizes synchronous file-writing calls that a script uses to regenerate the skill's own files. */
+/** @hime5 msch.skill-structure.write-call */
 const WRITE_CALL = /\b(?:writeFileSync|cpSync|renameSync|appendFileSync|copyFileSync)\(/u;
 
-/** @hime5 msch.skill-structure.maintainer-heading Recognizes a Markdown heading, in Japanese or English, about maintaining or regenerating the skill. */
+/** @hime5 msch.skill-structure.maintainer-heading */
 const MAINTAINER_HEADING =
   /^#{1,6}\s.*(?:メンテナンス|保守|更新手順|再生成|撮り直|maintenance|maintainer|regenerat)/imu;
 
-/** @hime5 msch.skill-structure.reason Explanation appended to every finding: maintainer context loaded with a skill is never read, so it should become a check, hook or task instead. */
+/** @hime5 msch.skill-structure.reason */
 const REASON =
   "A distributed skill holds only what the model needs while using it, so loading it does not carry maintainer context. Turn this into something that runs on its own, such as a check, a hook or a task in the repository that owns what the skill describes. A note that only asks to be read before a change is never read.";
 

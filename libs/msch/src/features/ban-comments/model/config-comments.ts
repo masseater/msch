@@ -9,14 +9,14 @@ import {
   yamlSourceComments,
 } from "#/shared/lib/config-comments.ts";
 
-import { commentsFrom } from "./found-comment.ts";
+import { commentsFrom, unplaced } from "./found-comment.ts";
 
-/** @hime5 msch.config-comments.next Width of the line break added to each line length when turning a line and column into an offset. */
+/** @hime5 msch.config-comments.next */
 const NEXT = 1;
 
-export const yamlComments = commentsFrom("yaml")(yamlSourceComments);
+export const yamlComments = commentsFrom("yaml")(unplaced(yamlSourceComments));
 
-export const tomlComments = commentsFrom("toml")(tomlSourceComments);
+export const tomlComments = commentsFrom("toml")(unplaced(tomlSourceComments));
 
 interface SqlComment {
   readonly text: string;
@@ -29,18 +29,20 @@ const isSqlComment = (value: unknown): value is SqlComment =>
   typeof value["text"] === "string" &&
   Arr.isArray(value["range"]);
 
-export const sqlComments = commentsFrom("sql")((source) => {
-  const program = parseSql(source, {
-    dialect: "sqlite",
-    includeComments: true,
-    includeRange: true,
-    paramTypes: [],
-  });
-  return pipe(
-    collectNodes(isSqlComment)(program),
-    Arr.map(({ range: [start], text }) => ({ index: start, text })),
-  );
-});
+export const sqlComments = commentsFrom("sql")(
+  unplaced((source) => {
+    const program = parseSql(source, {
+      dialect: "sqlite",
+      includeComments: true,
+      includeRange: true,
+      paramTypes: [],
+    });
+    return pipe(
+      collectNodes(isSqlComment)(program),
+      Arr.map(({ range: [start], text }) => ({ index: start, text })),
+    );
+  }),
+);
 
 const offsetAt =
   (lines: readonly string[]) =>
@@ -53,13 +55,15 @@ const offsetAt =
       Num.sumAll,
     );
 
-export const dockerfileComments = commentsFrom("dockerfile")((source) => {
-  const lines = Str.split(source, "\n");
-  return pipe(
-    DockerfileParser.parse(source).getComments(),
-    Arr.map((comment) => ({
-      index: offsetAt(lines)(comment.getRange().start),
-      text: comment.toString(),
-    })),
-  );
-});
+export const dockerfileComments = commentsFrom("dockerfile")(
+  unplaced((source) => {
+    const lines = Str.split(source, "\n");
+    return pipe(
+      DockerfileParser.parse(source).getComments(),
+      Arr.map((comment) => ({
+        index: offsetAt(lines)(comment.getRange().start),
+        text: comment.toString(),
+      })),
+    );
+  }),
+);

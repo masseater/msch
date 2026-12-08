@@ -5,22 +5,22 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
-/** @hime5 msch.typescript-generation.rule Rule name under which an installed old TypeScript is reported. */
+/** @hime5 msch.typescript-generation.rule */
 const RULE: RuleName = "legacy-typescript";
 
-/** @hime5 msch.typescript-generation.lockfile Lockfile the installed packages are read from. */
+/** @hime5 msch.typescript-generation.lockfile */
 const LOCKFILE = "pnpm-lock.yaml";
 
-/** @hime5 msch.typescript-generation.compiler Package name of the TypeScript compiler. */
+/** @hime5 msch.typescript-generation.compiler */
 const COMPILER = "typescript";
 
-/** @hime5 msch.typescript-generation.current-major Major version of TypeScript the repositories use. */
+/** @hime5 msch.typescript-generation.current-major */
 const CURRENT_MAJOR = 7;
 
-/** @hime5 msch.typescript-generation.legacy-package Name of a package that ships an older TypeScript under another name. */
+/** @hime5 msch.typescript-generation.legacy-package */
 const LEGACY_COMPILER_PACKAGE = /^@typescript\/typescript\d+$/u;
 
-/** @hime5 msch.typescript-generation.first-line Line a finding points at when the package is not found in the lockfile. */
+/** @hime5 msch.typescript-generation.first-line */
 const FIRST = 1;
 
 interface Legacy {

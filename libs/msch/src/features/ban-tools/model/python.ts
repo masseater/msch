@@ -1,16 +1,16 @@
 import { checkBannedTool, patternsBy, spawnPattern } from "./banned-tool.ts";
 import type { BannedTool } from "./banned-tool.ts";
 
-/** @hime5 msch.ban-tools.python.file-pattern Matches Python sources, notebooks and the manifests and lockfiles of Python tooling. */
+/** @hime5 msch.ban-tools.python.file-pattern */
 const PYTHON_FILE =
   /(?:\.(?:py|pyi|pyw|pyx|ipynb)|(?:^|\/)(?:pyproject\.toml|uv\.lock|uv\.toml|poetry\.lock|Pipfile|Pipfile\.lock|setup\.cfg|tox\.ini|pytest\.ini|\.python-version|requirements[^/]*\.txt))$/u;
 
-/** @hime5 msch.ban-tools.python.spawn-patterns Matches code that spawns python, pip, pipx, uv or poetry as a process. */
+/** @hime5 msch.ban-tools.python.spawn-patterns */
 const SPAWN_PATTERNS: readonly RegExp[] = [
   spawnPattern(String.raw`python[\d.]*|pip3?|pipx|uvx?|poetry`),
 ];
 
-/** @hime5 msch.ban-tools.python.command-patterns Matches Python interpreter and package manager commands, and workflow steps that set up Python tooling. */
+/** @hime5 msch.ban-tools.python.command-patterns */
 const COMMAND_PATTERNS: readonly RegExp[] = [
   /(?<![\w./@-])python[\d.]*[ \t]+(?:[-"'$./]|\S+\.py\b)/gu,
   /(?<![\w./@-])pip3?[ \t]+(?:install|uninstall|download|freeze|wheel|compile|sync)\b/gu,
@@ -22,12 +22,12 @@ const COMMAND_PATTERNS: readonly RegExp[] = [
   /\buses:\s*["']?(?:actions\/setup-python|astral-sh\/setup-uv|astral-sh\/ruff-action|pypa\/[\w.-]+|snok\/install-poetry|abatilo\/actions-poetry|conda-incubator\/setup-miniconda|mamba-org\/setup-micromamba|pdm-project\/setup-pdm)\b/gu,
 ];
 
-/** @hime5 msch.ban-tools.python.tool-patterns Matches Python tools pinned in a tool versions file. */
+/** @hime5 msch.ban-tools.python.tool-patterns */
 const TOOL_PATTERNS: readonly RegExp[] = [
   /^[ \t]*["']?(?:python|uv|pipx|poetry|ruff|pdm|hatch|pipx:[^"'\s=]+)["']?[ \t]*(?:=|[ \t]+\S)/gmu,
 ];
 
-/** @hime5 msch.ban-tools.python.banned-tool Ban on Python in favor of TypeScript or Rust, with the files and commands it reports. */
+/** @hime5 msch.ban-tools.python.banned-tool */
 const PYTHON: BannedTool = {
   fileRule: "python-file",
   commandRule: "python-command",

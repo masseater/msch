@@ -4,10 +4,10 @@ import type { NodeHandle, Project, Symbol as TypeSymbol } from "tsrs/sync";
 
 export type Origin = "own" | "package" | "builtin";
 
-/** @hime5 msch.declared-outside.origins-cache Per-symbol cache of where each symbol is declared, since rules ask repeatedly about the same symbols. */
+/** @hime5 msch.declared-outside.origins-cache */
 const origins = new WeakMap<TypeSymbol, Origin>();
 
-/** @hime5 msch.declared-outside.readonly-forms-cache Per-project cache of the built-in readonly counterpart found for each type name. */
+/** @hime5 msch.declared-outside.readonly-forms-cache */
 const readonlyForms = new WeakMap<Project, Map<string, Option.Option<string>>>();
 
 const fileOrigin = (project: Project, handle: NodeHandle): Option.Option<Origin> =>

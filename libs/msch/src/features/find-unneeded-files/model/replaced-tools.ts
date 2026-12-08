@@ -4,19 +4,19 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 import { listedFiles, presentFiles } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 
-/** @hime5 msch.replaced-tools.rule Rule name findings about leftover files of replaced tools are reported under. */
+/** @hime5 msch.replaced-tools.rule */
 const RULE: RuleName = "replaced-tool";
 
-/** @hime5 msch.replaced-tools.first Line and column findings are placed on, since they concern the whole file. */
+/** @hime5 msch.replaced-tools.first */
 const FIRST = 1;
 
-/** @hime5 msch.replaced-tools.tasks Where task runner configuration moved to, given in findings about Turborepo and Nx. */
+/** @hime5 msch.replaced-tools.tasks */
 const TASKS = "Vite+ tasks in run.tasks of vite.config.ts, run with `vp run`";
 
-/** @hime5 msch.replaced-tools.hooks Where git hook configuration moved to, given in findings about husky and lefthook. */
+/** @hime5 msch.replaced-tools.hooks */
 const HOOKS = "the hooks in .vite-hooks/ that `vp config` installs";
 
-/** @hime5 msch.replaced-tools.alchemy Where infrastructure definitions moved to, given in findings about wrangler, Pulumi and Terraform. */
+/** @hime5 msch.replaced-tools.alchemy */
 const ALCHEMY = "the Alchemy stack in alchemy.run.ts";
 
 interface ReplacedTool {
@@ -25,7 +25,7 @@ interface ReplacedTool {
   readonly replacement: string;
 }
 
-/** @hime5 msch.replaced-tools.replaced Tools replaced by the standard toolchain, each with the files that betray it and its successor. */
+/** @hime5 msch.replaced-tools.replaced */
 const REPLACED: readonly ReplacedTool[] = [
   { pattern: /(?:^|\/)turbo\.jsonc?$/u, tool: "Turborepo", replacement: TASKS },
   { pattern: /(?:^|\/)nx\.json$/u, tool: "Nx", replacement: TASKS },

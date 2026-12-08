@@ -22,7 +22,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.replaced-tools.flags-settings-of-replaced-tools Checks that config files of turbo, husky, lefthook, knip, jscpd, ESLint, Prettier, Jest, wrangler, Terraform, Claude rules and skills-lock are each reported. */
+/** @hime5 msch.test.replaced-tools.flags-settings-of-replaced-tools */
 const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplacedTools() {
   const findings = yield* findingsFor({
     "turbo.json": "{}\n",
@@ -57,7 +57,7 @@ const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplace
   ]);
 });
 
-/** @hime5 msch.test.replaced-tools.passes-the-tools-in-use Checks that Vite+, its hooks, fallow and Alchemy files, plus source and docs that only mention an old tool's name, produce no finding. */
+/** @hime5 msch.test.replaced-tools.passes-the-tools-in-use */
 const passesTheToolsInUse = Effect.gen(function* passesTheToolsInUse() {
   const findings = yield* findingsFor({
     "vite.config.ts": "export default {};\n",

@@ -20,22 +20,22 @@ import { ChildProcess } from "effect/process";
 import { publishedProjects, workspaceManifest } from "#/shared/workspace/index.ts";
 import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.published-skills.rule Rule name that problems about a published package's agent skills are reported under. */
+/** @hime5 msch.published-skills.rule */
 const RULE: RuleName = "published-skills";
 
-/** @hime5 msch.published-skills.intent-keyword package.json keyword that TanStack Intent searches for to discover packages shipping agent skills. */
+/** @hime5 msch.published-skills.intent-keyword */
 const KEYWORD = "tanstack-intent";
 
-/** @hime5 msch.published-skills.skills-directory Directory inside a package that holds its agent skills, also the entry that ships them all in the files list. */
+/** @hime5 msch.published-skills.skills-directory */
 const SKILLS = "skills";
 
-/** @hime5 msch.published-skills.skill-file Markdown file name that marks a directory as one agent skill. */
+/** @hime5 msch.published-skills.skill-file */
 const SKILL_FILE = "SKILL.md";
 
-/** @hime5 msch.published-skills.succeeded Exit code of intent validate when every skill passed validation. */
+/** @hime5 msch.published-skills.succeeded */
 const SUCCEEDED = 0;
 
-/** @hime5 msch.published-skills.intent-cli Absolute path of the TanStack Intent command-line script, run with node to validate a package's skills. */
+/** @hime5 msch.published-skills.intent-cli */
 const INTENT_CLI = fileURLToPath(new URL("./cli.mjs", import.meta.resolve("@tanstack/intent")));
 
 const problemAt = problemInFile(RULE);

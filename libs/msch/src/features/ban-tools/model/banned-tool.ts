@@ -11,10 +11,10 @@ import {
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/** @hime5 msch.banned-tool.program-source Extensions of program code in which a banned tool is found only when spawned as a process. */
+/** @hime5 msch.banned-tool.program-source */
 const PROGRAM_SOURCE = /\.(?:[cm]?[jt]sx?|rs|cs|go)$/u;
 
-/** @hime5 msch.banned-tool.config-source Tool config files, which are scanned like commands rather than as program code. */
+/** @hime5 msch.banned-tool.config-source */
 const CONFIG_SOURCE = /(?:^|\/)[^/]*\.config\.[cm]?[jt]s$/u;
 
 export const isProgramSource = ({ name }: Listed): boolean =>
@@ -44,13 +44,13 @@ export const spawnPattern = (program: string): RegExp =>
     "gu",
   );
 
-/** @hime5 msch.banned-tool.first-line Line a finding about a whole file points at. */
+/** @hime5 msch.banned-tool.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 msch.banned-tool.first-column Column a finding about a whole file points at. */
+/** @hime5 msch.banned-tool.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.banned-tool.whole-match Index of the full matched text in a regular expression match, and the offset used when a match has no index. */
+/** @hime5 msch.banned-tool.whole-match */
 const WHOLE_MATCH = 0;
 
 export interface BannedTool {

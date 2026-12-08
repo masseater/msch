@@ -16,13 +16,13 @@ export interface RustFile {
   readonly replacesAllocator: boolean;
 }
 
-/** @hime5 msch.rust-syntax.ignored-items Syntax node kinds skipped when listing top-level items, namely comments. */
+/** @hime5 msch.rust-syntax.ignored-items */
 const IGNORED_ITEMS: readonly string[] = ["line_comment", "block_comment"];
 
-/** @hime5 msch.rust-syntax.next Offset converting tree-sitter's zero-based rows and columns to one-based positions. */
+/** @hime5 msch.rust-syntax.next */
 const NEXT = 1;
 
-/** @hime5 msch.rust-syntax.allocator Attribute name that marks a static as the program's global allocator. */
+/** @hime5 msch.rust-syntax.allocator */
 const ALLOCATOR = "global_allocator";
 
 const field = (node: SyntaxNode, name: string): Option.Option<SyntaxNode> =>

@@ -5,13 +5,13 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-/** @hime5 msch.legacy-web.rule Rule name under which outdated web platform usage is reported. */
+/** @hime5 msch.legacy-web.rule */
 const RULE: RuleName = "legacy-web";
 
-/** @hime5 msch.legacy-web.first-column Column reported for findings, since the scanner gives only lines. */
+/** @hime5 msch.legacy-web.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.legacy-web.scanner Script of modern-web-guidance that scans a repository for legacy web code. */
+/** @hime5 msch.legacy-web.scanner */
 const SCANNER = fileURLToPath(
   new URL(
     "./skills/modern-web-guidance/modern-web.mjs",

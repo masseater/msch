@@ -25,7 +25,7 @@ const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirector
   return yield* failWhenAny(problems.length);
 });
 
-/** @hime5 msch.judge-command.command CLI command that judges documents against rules that need reading. @internal */
+/** @hime5 msch.judge-command.command @internal */
 export const judgeCommand = Command.make(
   "judge",
   {

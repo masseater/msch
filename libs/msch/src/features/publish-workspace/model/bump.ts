@@ -2,7 +2,7 @@ import { Option, Record as Rec, String as Str, pipe } from "effect";
 import semver from "semver";
 import type { ReleaseType } from "semver";
 
-/** @hime5 msch.bump.rank Orders the kinds of semver raise so the largest one among several commits wins. */
+/** @hime5 msch.bump.rank */
 const RANK = { patch: 0, minor: 1, major: 2 } as const satisfies Partial<
   Record<ReleaseType, number>
 >;
@@ -10,19 +10,19 @@ const RANK = { patch: 0, minor: 1, major: 2 } as const satisfies Partial<
 /** @internal */
 export type Bump = keyof typeof RANK;
 
-/** @hime5 msch.bump.header Matches a Conventional Commit header, capturing its type and the exclamation mark that marks a breaking change. */
+/** @hime5 msch.bump.header */
 const HEADER = /^(?<type>[a-z]+)(?:\([^)]*\))?(?<breaking>!)?:/u;
 
-/** @hime5 msch.bump.breaking-footer Matches the footer line that marks a Conventional Commit as breaking. */
+/** @hime5 msch.bump.breaking-footer */
 const BREAKING_FOOTER = /^BREAKING[ -]CHANGE:/mu;
 
-/** @hime5 msch.bump.feature Conventional Commit type that adds a feature and so calls for a minor raise. */
+/** @hime5 msch.bump.feature */
 const FEATURE = "feat";
 
-/** @hime5 msch.bump.first-major Lowest major version at which a breaking change raises the major part; below it semver treats the minor part as breaking. */
+/** @hime5 msch.bump.first-major */
 const FIRST_MAJOR = 1;
 
-/** @hime5 msch.bump.no-prerelease Prerelease identifier count of a stable version; prerelease versions are not raised automatically. */
+/** @hime5 msch.bump.no-prerelease */
 const NO_PRERELEASE = 0;
 
 const groupsOf = (message: string): Readonly<Record<string, string | undefined>> => {

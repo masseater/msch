@@ -7,22 +7,22 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { stringsIn, workspaceDirectories } from "#/shared/workspace/index.ts";
 import type { FoundString } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.root-workspace-paths.rule Rule that the root Vite config does not name workspace paths, which belong in each workspace's own config. */
+/** @hime5 msch.root-workspace-paths.rule */
 const RULE: RuleName = "root-workspace-path";
 
-/** @hime5 msch.root-workspace-paths.config-file Root config file that is checked. */
+/** @hime5 msch.root-workspace-paths.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.root-workspace-paths.path-character Characters that continue a path, so a match inside a longer path is not a mention. */
+/** @hime5 msch.root-workspace-paths.path-character */
 const PATH_CHARACTER = /[\w.@/-]/u;
 
-/** @hime5 msch.root-workspace-paths.name-character Characters that continue a name, so a longer directory name is not a mention. */
+/** @hime5 msch.root-workspace-paths.name-character */
 const NAME_CHARACTER = /[\w.@-]/u;
 
-/** @hime5 msch.root-workspace-paths.first Index of the character just after a match. */
+/** @hime5 msch.root-workspace-paths.first */
 const FIRST = 0;
 
-/** @hime5 msch.root-workspace-paths.next Skips the text before the first match. */
+/** @hime5 msch.root-workspace-paths.next */
 const NEXT = 1;
 
 const isBoundary = (character: string, allowed: RegExp): boolean =>

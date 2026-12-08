@@ -17,23 +17,23 @@ import {
 } from "./get-or-insert-ast.ts";
 import type { Access, Scope } from "./get-or-insert-ast.ts";
 
-/** @hime5 msch.get-or-insert.message Tells the author to read and seed a Map or WeakMap entry with getOrInsert or getOrInsertComputed in one call. */
+/** @hime5 msch.get-or-insert.message */
 const MESSAGE =
   "Use getOrInsert or getOrInsertComputed on the Map or WeakMap, so that reading a key and storing its first value is one call. Do not read the key and then set it by hand.";
 
-/** @hime5 msch.get-or-insert.one Count of exactly one, for the statement after a declaration and for a single store or return. */
+/** @hime5 msch.get-or-insert.one */
 const ONE = 1;
 
-/** @hime5 msch.get-or-insert.two Distance from the end of a block to the statement before its final return. */
+/** @hime5 msch.get-or-insert.two */
 const TWO = 2;
 
-/** @hime5 msch.get-or-insert.option-from Matches the Option constructors that wrap a possibly missing value read from a map. */
+/** @hime5 msch.get-or-insert.option-from */
 const OPTION_FROM = /^(?:Option\.)?from(?:NullishOr|UndefinedOr|Nullable)$/u;
 
-/** @hime5 msch.get-or-insert.get-or-else Matches the Option call that supplies a fallback when the map has no entry. */
+/** @hime5 msch.get-or-insert.get-or-else */
 const GET_OR_ELSE = /^(?:Option\.)?getOrElse$/u;
 
-/** @hime5 msch.get-or-insert.functions Node kinds of a function literal that can be the fallback passed to getOrElse. */
+/** @hime5 msch.get-or-insert.functions */
 const FUNCTIONS: readonly string[] = ["ArrowFunctionExpression", "FunctionExpression"];
 
 const decodeGuard = Schema.decodeUnknownOption(
@@ -145,7 +145,7 @@ interface CachedCheck {
 
 const itself = (name: string): string => name;
 
-/** @hime5 msch.get-or-insert.cached-checks Presence tests a memoizing function may use before returning the cached value, with the expression it returns for each. */
+/** @hime5 msch.get-or-insert.cached-checks */
 const CACHED_CHECKS: readonly CachedCheck[] = [
   { test: (name) => `${name} !== undefined`, value: itself },
   { test: (name) => `${name} != null`, value: itself },
@@ -271,7 +271,7 @@ const isMemoized = (scope: Scope, block: unknown): boolean =>
     ),
   );
 
-/** @hime5 msch.get-or-insert.rule Lint rule that reports hand-written read-then-set patterns on maps that getOrInsert replaces. */
+/** @hime5 msch.get-or-insert.rule */
 export const getOrInsert: Rule = {
   meta: { type: "suggestion" },
   create: (context) => {

@@ -6,10 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkPublicEntries } from "./public-entries.ts";
 
-/** @hime5 msch.test.public-entries.workspace pnpm workspace manifest of the fixture repository, covering apps and libs. */
+/** @hime5 msch.test.public-entries.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
-/** @hime5 msch.test.public-entries.module Minimal module text used for every entry file of the fixtures. */
+/** @hime5 msch.test.public-entries.module */
 const MODULE = "export const value = 1;\n";
 
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
@@ -25,7 +25,7 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/** @hime5 msch.test.public-entries.accepts-entries-of-each-kind Checks that index entries, bin scripts and an app entry of a vertical-slice workspace are accepted. */
+/** @hime5 msch.test.public-entries.accepts-entries-of-each-kind */
 const acceptsEntriesOfEachKind = Effect.gen(function* acceptsEntriesOfEachKind() {
   const found = yield* locationsIn({
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts", "./run": "./src/run/index.ts" }, "bin": { "kit": "./bin/kit.ts" } }`,
@@ -44,7 +44,7 @@ const acceptsEntriesOfEachKind = Effect.gen(function* acceptsEntriesOfEachKind()
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.public-entries.reports-entries-inside-modules Checks that a package entry pointing inside a slice or module segment is reported. */
+/** @hime5 msch.test.public-entries.reports-entries-inside-modules */
 const reportsEntriesInsideModules = Effect.gen(function* reportsEntriesInsideModules() {
   const found = yield* locationsIn({
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/run/model/run.ts" } }`,

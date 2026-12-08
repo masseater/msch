@@ -3,11 +3,11 @@ import type { Rule } from "vite-plus/lint/plugins";
 
 import { expressionOf, onlyStatement } from "./get-or-insert-ast.ts";
 
-/** @hime5 msch.array-from-async.message Tells the author to collect an async iterable with Array.fromAsync and its mapping argument instead of pushing in a for await loop. */
+/** @hime5 msch.array-from-async.message */
 const MESSAGE =
   "Collect an async iterable with Array.fromAsync, passing the mapping as its second argument. Do not push each item from a for await loop.";
 
-/** @hime5 msch.array-from-async.one Count of exactly one, for the loop variable and the pushed argument. */
+/** @hime5 msch.array-from-async.one */
 const ONE = 1;
 
 const DeclarationSchema = Schema.Struct({
@@ -67,7 +67,7 @@ const collectsByHand = (node: unknown): boolean =>
     Option.exists(pushesOne),
   );
 
-/** @hime5 msch.array-from-async.rule Lint rule that reports async iterables collected by hand with push instead of Array.fromAsync. */
+/** @hime5 msch.array-from-async.rule */
 export const arrayFromAsync: Rule = {
   meta: { type: "suggestion" },
   create: (context) => ({

@@ -2,10 +2,10 @@ import { toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.intent-rule.namespace-import Marker for a namespace import, which counts as importing every banned name of a module. */
+/** @hime5 msch.intent-rule.namespace-import */
 const NAMESPACE = "*";
 
-/** @hime5 msch.intent-rule.default-import Marker for a default import, matched against a ban that lists default among its names. */
+/** @hime5 msch.intent-rule.default-import */
 const DEFAULT = "default";
 
 export interface ImportBan {

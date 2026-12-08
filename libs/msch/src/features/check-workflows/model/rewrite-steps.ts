@@ -5,29 +5,29 @@ import { SETUP_ACTION, VERIFY_ACTION, pinned } from "./shared-actions.ts";
 import { endOf, fieldOf, lineStart, scalarText, startOf, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.rewrite-steps.cache-use Uses value of the actions/cache steps, including restore and save, at any ref. */
+/** @hime5 msch.rewrite-steps.cache-use */
 const CACHE_USE = /^actions\/cache(?:\/(?:restore|save))?@/u;
 
-/** @hime5 msch.rewrite-steps.setup-vp-use Prefix of steps using the upstream Vite+ setup action, which the shared setup replaces. */
+/** @hime5 msch.rewrite-steps.setup-vp-use */
 const SETUP_VP_USE = "voidzero-dev/setup-vp@";
 
-/** @hime5 msch.rewrite-steps.checkout-use Prefix of checkout steps, after which a missing setup step is inserted. */
+/** @hime5 msch.rewrite-steps.checkout-use */
 const CHECKOUT_USE = "actions/checkout@";
 
-/** @hime5 msch.rewrite-steps.local-use Uses value of a repository's own composite action, capturing the action's name. */
+/** @hime5 msch.rewrite-steps.local-use */
 const LOCAL_USE = /^(?:\$|\.)\/\.github\/actions\/(?<name>[^/@\s]+)$/u;
 
-/** @hime5 msch.rewrite-steps.managed-path Cache paths that the shared setup already caches, marking a cache step it replaces. */
+/** @hime5 msch.rewrite-steps.managed-path */
 const MANAGED_PATH = /\.cache\/pnpm|vpa\/tools|\.cache\/msch|store-path/u;
 
-/** @hime5 msch.rewrite-steps.managed-run Shell commands that the shared setup already performs, such as installing dependencies or pruning the pnpm store. */
+/** @hime5 msch.rewrite-steps.managed-run */
 const MANAGED_RUN =
   /npm\.flatt\.tech|vp install --frozen-lockfile|pnpm store (?:path|prune)|\.cache\/pnpm\/v/u;
 
-/** @hime5 msch.rewrite-steps.vp-command Shell text invoking vp or vpx, which shows a job needs the toolchain set up. */
+/** @hime5 msch.rewrite-steps.vp-command */
 const VP_COMMAND = /(?:^|[\s;&|(])vpx?\s/u;
 
-/** @hime5 msch.rewrite-steps.setup-inputs Inputs written on the shared setup step with their defaults, in the order they appear. */
+/** @hime5 msch.rewrite-steps.setup-inputs */
 const SETUP_INPUTS: readonly (readonly [string, string])[] = [
   ["cache", '"true"'],
   ["save", '"false"'],
@@ -39,10 +39,10 @@ const SETUP_INPUTS: readonly (readonly [string, string])[] = [
   ["telemetry", '"false"'],
 ];
 
-/** @hime5 msch.rewrite-steps.indent One YAML indentation level used for the with block of the setup step. */
+/** @hime5 msch.rewrite-steps.indent */
 const INDENT = "  ";
 
-/** @hime5 msch.rewrite-steps.first Index of the first managed step, the one replaced by setup, and of an input's name in its pair. */
+/** @hime5 msch.rewrite-steps.first */
 const FIRST = 0;
 
 /** @internal */

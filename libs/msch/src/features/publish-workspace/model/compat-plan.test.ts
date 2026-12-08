@@ -24,14 +24,14 @@ layer(nodeServicesLayer)("isChecked", (it) => {
   );
 });
 
-/** @hime5 msch.test.compat-plan.reaches Three workspaces where msch depends on node-repo and msch-extra stands alone. */
+/** @hime5 msch.test.compat-plan.reaches */
 const REACHES = [
   { workspace: "libs/msch", closure: ["libs/msch", "libs/node-repo"] },
   { workspace: "libs/msch-extra", closure: ["libs/msch-extra"] },
   { workspace: "libs/node-repo", closure: ["libs/node-repo"] },
 ];
 
-/** @hime5 msch.test.compat-plan.all Every workspace of the reach fixture. */
+/** @hime5 msch.test.compat-plan.all */
 const ALL = ["libs/msch", "libs/msch-extra", "libs/node-repo"];
 
 test("lists only the workspaces that hold a changed file", () => {

@@ -8,14 +8,14 @@ import { catalogOf } from "./served-inputs.ts";
 import { ACTIONS_REF, actionPath, pinned, workflowPath } from "./shared-actions.ts";
 import { lines } from "./workflow-fixture.test.support.ts";
 
-/** @hime5 msch.test.fill-inputs.verify The pinned reference of the shared verify action the samples call. */
+/** @hime5 msch.test.fill-inputs.verify */
 const VERIFY = pinned(actionPath("verify"));
-/** @hime5 msch.test.fill-inputs.credentials The pinned reference of the shared credentials action the samples call. */
+/** @hime5 msch.test.fill-inputs.credentials */
 const CREDENTIALS = pinned(actionPath("credentials"));
-/** @hime5 msch.test.fill-inputs.publish The pinned reference of the shared publish workflow the samples call. */
+/** @hime5 msch.test.fill-inputs.publish */
 const PUBLISH = pinned(workflowPath("publish.yml"));
 
-/** @hime5 msch.test.fill-inputs.served The required inputs and secrets of the sample shared actions at the pinned commit. */
+/** @hime5 msch.test.fill-inputs.served */
 const SERVED = catalogOf([
   {
     name: ".github/shared-actions/verify/action.yml",
@@ -69,7 +69,7 @@ const SERVED = catalogOf([
   },
 ]);
 
-/** @hime5 msch.test.fill-inputs.known What the fill knows in the samples: the served catalog and no values of the repository itself. */
+/** @hime5 msch.test.fill-inputs.known */
 const KNOWN: Known = { catalog: SERVED, own: {} };
 
 const writesAgreedInputs = (): void => {

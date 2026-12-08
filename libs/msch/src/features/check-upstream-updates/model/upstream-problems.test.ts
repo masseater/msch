@@ -9,10 +9,10 @@ import { checkUpstreamRecords } from "./upstream-problems.ts";
 
 const recordOf = (fields: string): string => `{ ${fields} }`;
 
-/** @hime5 msch.test.upstream-problems.fields Fields of a valid review record. */
+/** @hime5 msch.test.upstream-problems.fields */
 const FIELDS = '"reviewed": "1.7.12", "verdict": "adopted", "reason": "Fixtures come from it."';
 
-/** @hime5 msch.test.upstream-problems.record A valid review record. */
+/** @hime5 msch.test.upstream-problems.record */
 const RECORD = recordOf(FIELDS);
 
 const manifest = (entries: readonly string[]): string =>
@@ -23,27 +23,27 @@ const manifest = (entries: readonly string[]): string =>
 
 const entry = (key: string, value: string): string => `    "${key}": ${value}`;
 
-/** @hime5 msch.test.upstream-problems.ok Manifest whose upstream records are all valid. */
+/** @hime5 msch.test.upstream-problems.ok */
 const OK = manifest([
   entry("github:rhysd/actionlint", RECORD),
   entry("npm:@feature-sliced/steiger-plugin", RECORD),
   entry("crate:zizmor", RECORD),
 ]);
 
-/** @hime5 msch.test.upstream-problems.future-version Review record whose version is written in another form than the upstream's. */
+/** @hime5 msch.test.upstream-problems.future-version */
 const FUTURE_VERSION = recordOf(
   '"reviewed": "v0.42.2", "verdict": "adopted", "reason": "Fixtures."',
 );
 
-/** @hime5 msch.test.upstream-problems.unknown-verdict Review record with a verdict msch does not know. */
+/** @hime5 msch.test.upstream-problems.unknown-verdict */
 const UNKNOWN_VERDICT = recordOf(
   '"reviewed": "2.0.0", "verdict": "ignored", "reason": "Fixtures."',
 );
 
-/** @hime5 msch.test.upstream-problems.no-reason Review record without a reason. */
+/** @hime5 msch.test.upstream-problems.no-reason */
 const NO_REASON = recordOf('"reviewed": "0.10.0", "verdict": "skipped", "reason": ""');
 
-/** @hime5 msch.test.upstream-problems.bad Manifest whose upstream records each break a rule. */
+/** @hime5 msch.test.upstream-problems.bad */
 const BAD = manifest([
   entry("https://example.com/tool", RECORD),
   entry("npm:markdownlint", FUTURE_VERSION),
@@ -51,7 +51,7 @@ const BAD = manifest([
   entry("npm:steiger", NO_REASON),
 ]);
 
-/** @hime5 msch.test.upstream-problems.flags-records-that-cannot-be-looked-up Expects a finding for each broken upstream record and none for valid ones. */
+/** @hime5 msch.test.upstream-problems.flags-records-that-cannot-be-looked-up */
 const flagsRecordsThatCannotBeLookedUp = Effect.gen(function* flagsRecordsThatCannotBeLookedUp() {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

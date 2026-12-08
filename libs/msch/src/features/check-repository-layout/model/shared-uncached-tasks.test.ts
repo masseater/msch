@@ -6,10 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkSharedUncachedTasks } from "./shared-uncached-tasks.ts";
 
-/** @hime5 msch.shared-uncached-tasks.test.workspace Workspace layout of the uncached task fixtures. */
+/** @hime5 msch.shared-uncached-tasks.test.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n";
 
-/** @hime5 msch.shared-uncached-tasks.test.deploy Uncached deploy task that the fixture apps copy. */
+/** @hime5 msch.shared-uncached-tasks.test.deploy */
 const DEPLOY = `deploy: { command: "alchemy deploy", cache: false }`;
 
 const configWith = (tasks: string): string => `export default { run: { tasks: { ${tasks} } } };\n`;
@@ -34,7 +34,7 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/** @hime5 msch.shared-uncached-tasks.test.reports-copies Case where two apps copy the same uncached deploy task, which the check reports. */
+/** @hime5 msch.shared-uncached-tasks.test.reports-copies */
 const reportsCopies = Effect.gen(function* reportsCopies() {
   const found = yield* locationsIn({
     ...workspace("gateway", DEPLOY),
@@ -47,7 +47,7 @@ const reportsCopies = Effect.gen(function* reportsCopies() {
   ]);
 });
 
-/** @hime5 msch.shared-uncached-tasks.test.ignores-spread Case where tasks come from a shared spread or run each app's own program, so nothing is reported. */
+/** @hime5 msch.shared-uncached-tasks.test.ignores-spread */
 const ignoresSpreadAndOwnPrograms = Effect.gen(function* ignoresSpreadAndOwnPrograms() {
   const found = yield* locationsIn({
     "apps/helper/package.json": `{ "name": "helper" }`,

@@ -84,7 +84,7 @@ export const workspacesBeside = Effect.fn("compat.workspaces")(function* workspa
 
 type Entry = readonly [string, string];
 
-/** @hime5 msch.compat-workspace.build-args Arguments of the build that compat runs without the task cache, so that the cached compat task records every file the build reads, and because a vp run started inside a cached task cannot start a cached task of its own. */
+/** @hime5 msch.compat-workspace.build-args */
 const BUILD_ARGS = ["run", "--no-cache", "build"];
 
 const builtTarball = Effect.fn("compat.pack")(function* builtTarball(directory: string) {

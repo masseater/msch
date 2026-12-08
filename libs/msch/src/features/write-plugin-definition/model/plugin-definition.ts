@@ -10,13 +10,13 @@ import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 import { workspaceProjects } from "#/shared/workspace/index.ts";
 import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.plugin-definition.rule Rule name of findings about generated plugin files that were out of date or could not be generated. */
+/** @hime5 msch.plugin-definition.rule */
 const RULE: RuleName = "plugin-definition";
 
-/** @hime5 msch.plugin-definition.definition File name of the TypeScript module a workspace defines its Claude Code plugin in. */
+/** @hime5 msch.plugin-definition.definition */
 const DEFINITION = "plugin.ts";
 
-/** @hime5 msch.plugin-definition.concurrency How many workspaces have their plugin files generated at once. */
+/** @hime5 msch.plugin-definition.concurrency */
 const CONCURRENCY = 4;
 
 const problem = problemInFile(RULE);

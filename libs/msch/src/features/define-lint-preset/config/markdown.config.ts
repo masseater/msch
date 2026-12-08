@@ -28,10 +28,10 @@ const agentDocsOf = (indexSkill: Option.Option<string>): MdlctOptions => {
   };
 };
 
-/** @hime5 msch.markdown-config.ignores Markdown files not checked: installed skills, changelogs, CLAUDE.md copies and generally exempt paths. */
+/** @hime5 msch.markdown-config.ignores */
 export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE.md", ...exempt];
 
-/** @hime5 msch.markdown-config.rules Overrides turning off the agnix rule that conflicts with this setup. */
+/** @hime5 msch.markdown-config.rules */
 export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
 export interface MarkdownDocs extends RecommendedOptions, MdlctOptions {}

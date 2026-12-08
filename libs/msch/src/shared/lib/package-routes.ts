@@ -42,7 +42,7 @@ export const isOwnPackage =
 export const packageLookup = (name: string): Lookup =>
   jsonLookup({ url: `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(name)}`, token: Option.none() });
 
-/** @hime5 msch.package-routes.abbreviated-media-type Media type that asks npm for the short install metadata of a package. */
+/** @hime5 msch.package-routes.abbreviated-media-type */
 const ABBREVIATED = "application/vnd.npm.install-v1+json";
 
 /** @internal */

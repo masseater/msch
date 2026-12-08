@@ -4,7 +4,7 @@ import { expect, it } from "vite-plus/test";
 import { batchesOf } from "./batches.ts";
 import type { Unit } from "./units.ts";
 
-/** @hime5 msch.test.batches.limit Source count that one batch may hold in every batching case. */
+/** @hime5 msch.test.batches.limit */
 const LIMIT = 10;
 
 const unitOf = ([name, sources]: readonly [string, number]): Unit => ({
@@ -26,16 +26,16 @@ const batchesFor = (
   return pipe(batchesOf(units, limit), Arr.map(namesIn));
 };
 
-/** @hime5 msch.test.batches.fitting Units whose sources together fit the limit, so they share one batch. */
+/** @hime5 msch.test.batches.fitting */
 const FITTING = { alpha: 3, bravo: 4 };
 
-/** @hime5 msch.test.batches.mixed Units of varied sizes that must fill the earliest batch with room, largest first. */
+/** @hime5 msch.test.batches.mixed */
 const MIXED = { alpha: 2, bravo: 7, charlie: 5, delta: 4, echo: 3 };
 
-/** @hime5 msch.test.batches.oversized Units including one larger than the limit, which must get a batch of its own. */
+/** @hime5 msch.test.batches.oversized */
 const OVERSIZED = { big: 50, alpha: 2, bravo: 3 };
 
-/** @hime5 msch.test.batches.tied Units of equal size that must be ordered by name. */
+/** @hime5 msch.test.batches.tied */
 const TIED = { bravo: 5, alpha: 5, charlie: 5 };
 
 it("keeps units in one batch while they fit the limit", () => {

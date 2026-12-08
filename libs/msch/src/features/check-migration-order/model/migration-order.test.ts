@@ -7,7 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkMigrationOrder } from "./migration-order.ts";
 
-/** @hime5 msch.test.migration-order.base-config Configuration that points the check at HEAD as the base the branch is compared with. */
+/** @hime5 msch.test.migration-order.base-config */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
 const migration = (directory: string, folder: string): Record<string, string> => ({
@@ -15,16 +15,16 @@ const migration = (directory: string, folder: string): Record<string, string> =>
   [`${directory}/${folder}/migration.sql`]: "SELECT 1;\n",
 });
 
-/** @hime5 msch.test.migration-order.merged-first Migration directory whose base already applied a later migration than the new ones. */
+/** @hime5 msch.test.migration-order.merged-first */
 const MERGED_FIRST = "apps/merged-first/drizzle";
 
-/** @hime5 msch.test.migration-order.stale Migration directory whose newest base migration is removed in the working tree. */
+/** @hime5 msch.test.migration-order.stale */
 const STALE = "apps/stale/drizzle";
 
-/** @hime5 msch.test.migration-order.fresh Migration directory that exists only on the branch, so nothing applied can precede it. */
+/** @hime5 msch.test.migration-order.fresh */
 const FRESH = "apps/fresh/drizzle";
 
-/** @hime5 msch.test.migration-order.reports-new-migrations-before-applied-ones Checks that a new migration sorting before one the base already has is reported, and a new directory is not. */
+/** @hime5 msch.test.migration-order.reports-new-migrations-before-applied-ones */
 const reportsNewMigrationsBeforeAppliedOnes = Effect.gen(
   function* reportsNewMigrationsBeforeAppliedOnes() {
     const root = yield* changedRepositoryWith(

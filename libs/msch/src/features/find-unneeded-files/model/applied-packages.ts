@@ -17,25 +17,25 @@ export interface AppliedPackage {
   readonly bins: readonly string[];
 }
 
-/** @hime5 msch.applied-packages.scope npm scope of msch's own name, which marks the packages it may apply. */
+/** @hime5 msch.applied-packages.scope */
 const SCOPE = Option.getOrElse(scopeOfName(SELF_NAME), () => SELF_NAME);
 
-/** @hime5 msch.applied-packages.plugin-keywords Package keywords marking lint plugins and rules that msch loads itself. */
+/** @hime5 msch.applied-packages.plugin-keywords */
 const PLUGIN_KEYWORDS = ["oxlint-plugin", "textlint-rule"] as const;
 
-/** @hime5 msch.applied-packages.consumer-libraries Scoped packages msch depends on that consumers still import themselves, so they are never treated as applied. */
+/** @hime5 msch.applied-packages.consumer-libraries */
 const CONSUMER_LIBRARIES = ["@r_masseater/agent-effect-plugins"] as const;
 
-/** @hime5 msch.applied-packages.rule Rule name under which direct uses of packages msch already applies are reported. */
+/** @hime5 msch.applied-packages.rule */
 const RULE: RuleName = "applied-package";
 
-/** @hime5 msch.applied-packages.workspace-file pnpm workspace manifest, which is not scanned for package uses. */
+/** @hime5 msch.applied-packages.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.applied-packages.not-found Offset used when a match has no index. */
+/** @hime5 msch.applied-packages.not-found */
 const NOT_FOUND = -1;
 
-/** @hime5 msch.applied-packages.separator Path separator between a workspace directory and its files. */
+/** @hime5 msch.applied-packages.separator */
 const SEPARATOR = "/";
 
 /** @internal */

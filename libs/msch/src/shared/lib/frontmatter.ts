@@ -2,10 +2,10 @@ import { groupOf } from "@r_masseater/node-repo/text";
 import { Option, Schema, String as Str, pipe } from "effect";
 import { parse } from "yaml";
 
-/** @hime5 msch.frontmatter.frontmatter Finds the YAML frontmatter at the top of a Markdown file. */
+/** @hime5 msch.frontmatter.frontmatter */
 export const FRONTMATTER = /^---\n(?<yaml>[\s\S]*?)\n---\n/u;
 
-/** @hime5 msch.frontmatter.start Offset where a Markdown file begins. */
+/** @hime5 msch.frontmatter.start */
 const START = 0;
 
 const Fields = Schema.Record(Schema.String, Schema.Unknown);

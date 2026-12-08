@@ -10,7 +10,7 @@ import { checkPublishedManifests } from "./published-manifests.ts";
 const manifest = (fields: string): string =>
   `{ "name": "@r_masseater/x", "publishConfig": { "access": "public" }${fields} }\n`;
 
-/** @hime5 msch.package-homepage.test.url Repository URL that the fixture manifests point at. */
+/** @hime5 msch.package-homepage.test.url */
 const URL = "git+https://github.com/owner/repo.git";
 
 const repository = (directory: string): string =>
@@ -19,7 +19,7 @@ const repository = (directory: string): string =>
 const homepage = (directory: string): string =>
   `, "homepage": "https://github.com/owner/repo/tree/main/${directory}#readme"`;
 
-/** @hime5 msch.package-homepage.test.flags-root Case where published packages lack a homepage or repository directory of their own. */
+/** @hime5 msch.package-homepage.test.flags-root */
 const flagsPublishedPackagesThatPointAtTheRoot = Effect.gen(
   function* flagsPublishedPackagesThatPointAtTheRoot() {
     const repositoryFiles = yield* RepositoryFiles;

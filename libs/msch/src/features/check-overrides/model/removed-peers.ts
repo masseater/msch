@@ -11,22 +11,22 @@ import { installedManifest, readManifest } from "#/shared/package/index.ts";
 import { overrideKeysOf, workspaceOverrides } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
-/** @hime5 msch.removed-peers.rule Rule id for a pnpm override that removes a peer msch's dependencies require. */
+/** @hime5 msch.removed-peers.rule */
 const RULE: RuleName = "removed-peer";
 
-/** @hime5 msch.removed-peers.workspace-file Workspace file whose overrides are checked and reported on. */
+/** @hime5 msch.removed-peers.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/** @hime5 msch.removed-peers.removed Override value pnpm reads as removing a dependency. */
+/** @hime5 msch.removed-peers.removed */
 const REMOVED = "-";
 
-/** @hime5 msch.removed-peers.parent-separator Separator between a parent package and its dependency in an override key. */
+/** @hime5 msch.removed-peers.parent-separator */
 const PARENT_SEPARATOR = ">";
 
-/** @hime5 msch.removed-peers.version-separator Separator between a package name and its version range in an override selector. */
+/** @hime5 msch.removed-peers.version-separator */
 const VERSION_SEPARATOR = "@";
 
-/** @hime5 msch.removed-peers.scoped-start Offset past a scope's leading at sign, so it is not taken for the version separator. */
+/** @hime5 msch.removed-peers.scoped-start */
 const SCOPED_START = 1;
 
 /** @internal */

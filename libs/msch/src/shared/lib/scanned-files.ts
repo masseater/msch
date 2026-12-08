@@ -2,17 +2,17 @@ import type { Problem } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-/** @hime5 msch.scanned-files.scanned-file Recognizes files whose text holds code or settings worth scanning, by extension or by well-known name. */
+/** @hime5 msch.scanned-files.scanned-file */
 const SCANNED_FILE =
   /(?:\.(?:[cm]?[jt]sx?|jsonc?|toml|ya?ml|sh|bash|zsh|fish|rs|cs|go|mk)|(?:^|\/)(?:(?:Dockerfile|Containerfile)[^/]*|Makefile|justfile|\.tool-versions|[^./][^./]*))$/u;
 
-/** @hime5 msch.scanned-files.lockfile Recognizes lockfiles, which are generated and never scanned. */
+/** @hime5 msch.scanned-files.lockfile */
 const LOCKFILE = /(?:^|\/)(?:[^/]*\.lock|[^/]*-lock\.(?:json|ya?ml))$/u;
 
-/** @hime5 msch.scanned-files.tool-versions Recognizes files that pin tool versions for mise. */
+/** @hime5 msch.scanned-files.tool-versions */
 const TOOL_VERSIONS = /(?:^|\/)(?:\.?mise(?:\.[^/]+)?\.toml|\.tool-versions)$/u;
 
-/** @hime5 msch.scanned-files.read-concurrency How many files are read at once during a scan. */
+/** @hime5 msch.scanned-files.read-concurrency */
 const READ_CONCURRENCY = 64;
 
 export interface Listed {

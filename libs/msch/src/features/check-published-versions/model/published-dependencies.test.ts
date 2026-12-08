@@ -23,10 +23,10 @@ const manifest = (
 ): string =>
   `{"name":"${name}","version":"${version}","dependencies":{${dependencyLines(dependencies)}}}\n`;
 
-/** @hime5 msch.published-dependencies.test.with-base Configuration that makes HEAD the base the change is compared with. */
+/** @hime5 msch.published-dependencies.test.with-base */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-/** @hime5 msch.published-dependencies.test.routes Versions that the fake registry has published for each package path. */
+/** @hime5 msch.published-dependencies.test.routes */
 const routes: Readonly<Record<string, readonly string[]>> = {
   "registry.npmjs.org/@example-org%2fok": ["1.0.0", "1.2.0"],
   "registry.npmjs.org/@example-org%2fzed": ["1.0.0"],
@@ -58,13 +58,13 @@ const respond = (
   );
 };
 
-/** @hime5 msch.published-dependencies.test.publish-window Time a published workspace has to reach npm after it lands on main. */
+/** @hime5 msch.published-dependencies.test.publish-window */
 const PUBLISH_WINDOW_MS = 7_200_000;
 
-/** @hime5 msch.published-dependencies.test.minute One minute, the time that passes while a publish is still in flight. */
+/** @hime5 msch.published-dependencies.test.minute */
 const MINUTE_MS = 60_000;
 
-/** @hime5 msch.published-dependencies.test.repository Repository where some dependency ranges are published, some are in flight and one is never published. */
+/** @hime5 msch.published-dependencies.test.repository */
 const repository = changedRepositoryWith(
   {
     "pnpm-workspace.yaml":
@@ -98,10 +98,10 @@ const missingIn = Effect.fn("missingIn")(function* missingIn(reach: Reach, elaps
   );
 });
 
-/** @hime5 msch.published-dependencies.test.overdue Time just past the publish window, when a missing version counts as overdue. */
+/** @hime5 msch.published-dependencies.test.overdue */
 const OVERDUE_MS = PUBLISH_WINDOW_MS + MINUTE_MS;
 
-/** @hime5 msch.published-dependencies.test.reports-change Case where a change is told about ranges it can fix, whether or not the window has passed. */
+/** @hime5 msch.published-dependencies.test.reports-change */
 const reportsWhatTheChangeCanFix = Effect.gen(function* reportsWhatTheChangeCanFix() {
   const inFlight = yield* missingIn("change", MINUTE_MS);
   const overdue = yield* missingIn("change", OVERDUE_MS);
@@ -112,7 +112,7 @@ const reportsWhatTheChangeCanFix = Effect.gen(function* reportsWhatTheChangeCanF
   ]);
 });
 
-/** @hime5 msch.published-dependencies.test.reports-landed Case where landed versions are reported only once the publish window has passed. */
+/** @hime5 msch.published-dependencies.test.reports-landed */
 const reportsLandedVersionsPublishNeverShipped = Effect.gen(function* reportsOverdue() {
   const inFlight = yield* missingIn("landed", MINUTE_MS);
   const overdue = yield* missingIn("landed", OVERDUE_MS);

@@ -11,10 +11,10 @@ import { workflowPath } from "./workflow-path.ts";
 import { workflowQueue } from "./workflow-queue.ts";
 import { workflowScript } from "./workflow-script.ts";
 
-/** @hime5 msch.policy.plugin-name Plugin prefix under which the workflow guard rules are registered. */
+/** @hime5 msch.policy.plugin-name */
 const NAME = "msch";
 
-/** @hime5 msch.policy.workflow-plugin fu4 plugin bundling msch's own checks of GitHub workflows. */
+/** @hime5 msch.policy.workflow-plugin */
 const plugin = definePlugin({
   rules: {
     "publish-trigger": publishTrigger,

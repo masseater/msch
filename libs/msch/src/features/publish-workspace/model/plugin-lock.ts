@@ -13,25 +13,25 @@ import {
 
 import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
 
-/** @hime5 msch.plugin-lock.plugin-file Manifest whose presence marks a workspace as a Claude Code plugin that ships a lock file. */
+/** @hime5 msch.plugin-lock.plugin-file */
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
-/** @hime5 msch.plugin-lock.packed-root Folder npm pack puts the package contents in inside a tarball. */
+/** @hime5 msch.plugin-lock.packed-root */
 const PACKED_ROOT = "package";
 
-/** @hime5 msch.plugin-lock.npm-lock Lock file npm writes when installing with only the lock. */
+/** @hime5 msch.plugin-lock.npm-lock */
 const NPM_LOCK = "package-lock.json";
 
-/** @hime5 msch.plugin-lock.minimum-release-age-days Days a dependency version must have been out before the plugin lock takes it, to avoid freshly published releases. */
+/** @hime5 msch.plugin-lock.minimum-release-age-days */
 const MINIMUM_RELEASE_AGE_DAYS = 1;
 
-/** @hime5 msch.plugin-lock.scope-pattern Pattern that takes the npm scope from a package name, so the plugin's own scope is exempt from the age limit. */
+/** @hime5 msch.plugin-lock.scope-pattern */
 const SCOPE = /^@[^/]+\//u;
 
-/** @hime5 msch.plugin-lock.plugin-lock Lock file shipped in a published plugin, which npm honors on install unlike a package lock. @internal */
+/** @hime5 msch.plugin-lock.plugin-lock @internal */
 export const PLUGIN_LOCK = "npm-shrinkwrap.json";
 
-/** @hime5 msch.plugin-lock.npm-quiet npm flags that skip install scripts, audits and funding notices while writing the lock. @internal */
+/** @hime5 msch.plugin-lock.npm-quiet @internal */
 export const NPM_QUIET = ["--ignore-scripts", "--no-audit", "--no-fund"];
 
 /** @internal */

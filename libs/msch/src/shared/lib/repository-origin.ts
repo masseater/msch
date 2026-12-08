@@ -1,7 +1,7 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, pipe } from "effect";
 
-/** @hime5 msch.repository-origin.origin Reads the owner and name of a repository from its remote URL, over SSH or HTTPS. */
+/** @hime5 msch.repository-origin.origin */
 const ORIGIN = /[:/](?<owner>[^/:]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/u;
 
 /** @internal */

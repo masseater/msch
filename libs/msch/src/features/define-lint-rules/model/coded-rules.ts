@@ -10,7 +10,7 @@ import { readonlyParameters } from "./readonly-parameters.ts";
 import { separateMinMax } from "./separate-min-max.ts";
 import { VIDEO_RULES } from "./video-rules.ts";
 
-/** @hime5 msch.coded-rules.registry Lint rules written in code that the msch plugin registers, keyed by the name they are configured under. */
+/** @hime5 msch.coded-rules.registry */
 export const CODED_RULES: Readonly<Record<string, Rule>> = {
   "array-from-async": arrayFromAsync,
   "ecosystem-readers": ecosystemReaders,

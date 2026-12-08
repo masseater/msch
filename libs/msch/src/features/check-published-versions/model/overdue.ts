@@ -2,7 +2,7 @@ import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Clock, Effect, Option, pipe } from "effect";
 
-/** @hime5 msch.overdue.publish-window Two hours, the time a release is given to reach npm after its version lands on main. */
+/** @hime5 msch.overdue.publish-window */
 const PUBLISH_WINDOW_MS = 7_200_000;
 
 /** @internal */

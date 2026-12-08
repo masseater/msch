@@ -4,49 +4,49 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { childOf, descend, entriesOf, itemsOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
 
-/** @hime5 msch.workflow-references.root Directory a workflow's paths are relative to when no working directory is set: the repository root. */
+/** @hime5 msch.workflow-references.root */
 const ROOT = ".";
 
-/** @hime5 msch.workflow-references.local Prefix marking a path inside the repository, as in a local action reference. */
+/** @hime5 msch.workflow-references.local */
 const LOCAL = "./";
 
-/** @hime5 msch.workflow-references.negation Prefix that turns a path filter or hashFiles pattern into an exclusion, which names no file to check. */
+/** @hime5 msch.workflow-references.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.workflow-references.separator Character joining a working directory to a path below it. */
+/** @hime5 msch.workflow-references.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.workflow-references.line Line break splitting an input that lists one path per line. */
+/** @hime5 msch.workflow-references.line */
 const LINE = "\n";
 
-/** @hime5 msch.workflow-references.unresolved-markers Fragments showing a path depends on an expression or variable, so it cannot be checked before the run. */
+/** @hime5 msch.workflow-references.unresolved-markers */
 const UNRESOLVED_MARKERS = ["${{", "$", "{"];
 
-/** @hime5 msch.workflow-references.absolute-markers Prefixes of paths outside the repository, such as absolute or home paths, which are not checked. */
+/** @hime5 msch.workflow-references.absolute-markers */
 const ABSOLUTE_MARKERS = ["/", "~"];
 
-/** @hime5 msch.workflow-references.file-input-suffix Ending of action input names that take a file path, such as a config file input. */
+/** @hime5 msch.workflow-references.file-input-suffix */
 const FILE_INPUT_SUFFIX = "-file";
 
-/** @hime5 msch.workflow-references.dependency-path-input Action input naming the lockfiles a cache depends on, which holds paths without the usual file suffix. */
+/** @hime5 msch.workflow-references.dependency-path-input */
 const DEPENDENCY_PATH_INPUT = "cache-dependency-path";
 
-/** @hime5 msch.workflow-references.filter-keys Trigger filters whose globs choose which changed files start a workflow. */
+/** @hime5 msch.workflow-references.filter-keys */
 const FILTER_KEYS = ["paths", "paths-ignore"];
 
-/** @hime5 msch.workflow-references.hash-files Matches a hashFiles call in an expression, capturing its arguments. */
+/** @hime5 msch.workflow-references.hash-files */
 const HASH_FILES = /hashFiles\((?<arguments>[^)]*)\)/gu;
 
-/** @hime5 msch.workflow-references.quoted Matches a single-quoted path among the arguments of a hashFiles call. */
+/** @hime5 msch.workflow-references.quoted */
 const QUOTED = /'(?<path>[^']*)'/gu;
 
-/** @hime5 msch.workflow-references.script Matches a token of a shell command that names a TypeScript or shell script file. */
+/** @hime5 msch.workflow-references.script */
 const SCRIPT = /^[\w.@/-]+\.(?:ts|mts|cts|sh)$/u;
 
-/** @hime5 msch.workflow-references.token-separator Whitespace, shell operators and quotes that split a run script into tokens that might be script paths. */
+/** @hime5 msch.workflow-references.token-separator */
 const TOKEN_SEPARATOR = /[\s;&|()<>"'`=]+/u;
 
-/** @hime5 msch.workflow-references.action-definitions File names that define a composite action inside a directory a local uses refers to. */
+/** @hime5 msch.workflow-references.action-definitions */
 export const ACTION_DEFINITIONS: readonly string[] = ["action.yml", "action.yaml"];
 
 export type ReferenceKind = "glob" | "file" | "script" | "directory" | "action";

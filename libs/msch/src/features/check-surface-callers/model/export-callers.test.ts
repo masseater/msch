@@ -4,7 +4,7 @@ import { expect, it } from "vite-plus/test";
 import type { TextFile } from "./caller-texts.ts";
 import { exportProblems } from "./export-callers.ts";
 
-/** @hime5 msch.test.export-callers.kit Fixture package whose exports include a stylesheet, a jsx runtime, a test helper and a conditional entry, so each way of calling a subpath can be tried. */
+/** @hime5 msch.test.export-callers.kit */
 const KIT = {
   directory: "libs/kit",
   manifest: {

@@ -20,7 +20,7 @@ const defaultOf = (loaded: unknown): unknown =>
     Option.getOrElse(() => loaded),
   );
 
-/** @hime5 msch.textlint-filters.filter-modules Filter rules the lint preset hands to textlint, loaded once from their packages so comments, node types and allowlisted words can silence findings. */
+/** @hime5 msch.textlint-filters.filter-modules */
 export const textlintFilters: NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]> =
   {
     comments: filterIn(

@@ -1,7 +1,7 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-/** @hime5 msch.mod-directories.hooks-file Hooks config of a plugin, which lists its mods. */
+/** @hime5 msch.mod-directories.hooks-file */
 const HOOKS_FILE = "hooks/hooks.json";
 
 const Modules = Schema.String.pipe(Schema.Array, Schema.optional);
@@ -10,7 +10,7 @@ const HooksFile = Schema.fromJsonString(Schema.Struct({ modules: Modules }));
 
 const decodeHooks = Schema.decodeUnknownOption(HooksFile);
 
-/** @hime5 msch.mod-directories.parent A mod's directory is the parent of its module file. */
+/** @hime5 msch.mod-directories.parent */
 const PARENT = 1;
 
 const directoryOf = (module: string): string => {

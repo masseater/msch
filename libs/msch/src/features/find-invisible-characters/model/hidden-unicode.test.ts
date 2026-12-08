@@ -7,19 +7,19 @@ import { expect } from "vite-plus/test";
 
 import { checkHiddenUnicode } from "./hidden-unicode.ts";
 
-/** @hime5 msch.test.hidden-unicode.byte-order-mark Invisible mark some editors put at the start of a file. */
+/** @hime5 msch.test.hidden-unicode.byte-order-mark */
 const BYTE_ORDER_MARK = "\uFEFF";
 
-/** @hime5 msch.test.hidden-unicode.zero-width-space Invisible space that can split a word unseen. */
+/** @hime5 msch.test.hidden-unicode.zero-width-space */
 const ZERO_WIDTH_SPACE = "\u200B";
 
-/** @hime5 msch.test.hidden-unicode.right-to-left-override Control character that reverses how code reads on screen. */
+/** @hime5 msch.test.hidden-unicode.right-to-left-override */
 const RIGHT_TO_LEFT_OVERRIDE = "\u202E";
 
-/** @hime5 msch.test.hidden-unicode.tag-letter-a Invisible tag letter that can smuggle instructions to a model. */
+/** @hime5 msch.test.hidden-unicode.tag-letter-a */
 const TAG_LETTER_A = "\u{E0041}";
 
-/** @hime5 msch.test.hidden-unicode.zero-width-joiner Invisible joiner, legitimate inside emoji and suspicious elsewhere. */
+/** @hime5 msch.test.hidden-unicode.zero-width-joiner */
 const ZERO_WIDTH_JOINER = "\u200D";
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
@@ -37,7 +37,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.hidden-unicode.flags-invisible-characters Expects a finding for each invisible character hidden in text. */
+/** @hime5 msch.test.hidden-unicode.flags-invisible-characters */
 const flagsInvisibleCharacters = Effect.gen(function* flagsInvisibleCharacters() {
   const findings = yield* findingsFor({
     "src/regex.ts": `const MARK = /^${BYTE_ORDER_MARK}/u;\n`,
@@ -56,7 +56,7 @@ const flagsInvisibleCharacters = Effect.gen(function* flagsInvisibleCharacters()
   ]);
 });
 
-/** @hime5 msch.test.hidden-unicode.passes-visible-text-and-binaries Expects no finding for escapes, emoji sequences, a leading mark in C# and binary files. */
+/** @hime5 msch.test.hidden-unicode.passes-visible-text-and-binaries */
 const passesVisibleTextAndBinaries = Effect.gen(function* passesVisibleTextAndBinaries() {
   const findings = yield* findingsFor({
     "src/leading-bom.cs": `${BYTE_ORDER_MARK}namespace Mod;\n`,

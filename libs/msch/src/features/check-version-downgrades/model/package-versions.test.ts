@@ -10,10 +10,10 @@ import { checkPackageVersions } from "./package-versions.ts";
 const manifest = (name: string, version: string, extra = ""): string =>
   `{\n  "name": "${name}",\n  "version": "${version}"${extra}\n}\n`;
 
-/** @hime5 msch.test.package-versions.with-base Compares changes against the current commit. */
+/** @hime5 msch.test.package-versions.with-base */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-/** @hime5 msch.test.package-versions.flags-versions-set-by-hand Expects a finding only for a published version changed by hand, not for a first version or a private package. */
+/** @hime5 msch.test.package-versions.flags-versions-set-by-hand */
 const flagsVersionsSetByHand = Effect.gen(function* flagsVersionsSetByHand() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(

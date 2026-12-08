@@ -8,16 +8,16 @@ import { pluginsIn } from "#/shared/workspace/index.ts";
 import { enumerationSignals } from "./enumeration-signals.ts";
 import type { Signal } from "./enumeration-signals.ts";
 
-/** @hime5 msch.skill-enumerations.rule Rule that flags documents which list skills by hand instead of relying on the generated list. */
+/** @hime5 msch.skill-enumerations.rule */
 const RULE: RuleName = "skill-enumeration";
 
-/** @hime5 msch.skill-enumerations.first Column at which a whole-line finding is placed. */
+/** @hime5 msch.skill-enumerations.first */
 const FIRST = 1;
 
-/** @hime5 msch.skill-enumerations.concurrency How many documents are read at once while looking for skill lists. */
+/** @hime5 msch.skill-enumerations.concurrency */
 const CONCURRENCY = 16;
 
-/** @hime5 msch.skill-enumerations.document-file Recognizes files whose text may list skills: Markdown and TypeScript. */
+/** @hime5 msch.skill-enumerations.document-file */
 const DOCUMENT_FILE = /\.(?:md|ts|tsx)$/u;
 
 const position = problemAtPosition(RULE);

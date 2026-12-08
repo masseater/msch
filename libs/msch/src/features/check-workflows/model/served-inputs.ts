@@ -7,17 +7,17 @@ import { SELF_REPOSITORY } from "#/shared/config/index.ts";
 
 import { isRequiredValue, itemsOf, pairsAt, scalarText, stepsOf } from "./yaml-nodes.ts";
 
-/** @hime5 msch.served-inputs.action-file The path of a served action file, with the action it defines. */
+/** @hime5 msch.served-inputs.action-file */
 const ACTION_FILE = /^(?<target>\.github\/.+)\/action\.ya?ml$/u;
-/** @hime5 msch.served-inputs.workflow-file The path of a served reusable workflow. */
+/** @hime5 msch.served-inputs.workflow-file */
 const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/u;
-/** @hime5 msch.served-inputs.pinned-use A uses reference to a shared action or workflow at a pinned commit, with its target. */
+/** @hime5 msch.served-inputs.pinned-use */
 const PINNED_USE = new RegExp(String.raw`^${SELF_REPOSITORY}/(?<target>\.github/[^@\s]+)@`, "u");
-/** @hime5 msch.served-inputs.local-use A uses reference to an action or workflow of the repository itself, with its target. */
+/** @hime5 msch.served-inputs.local-use */
 const LOCAL_USE = /^(?:\.|\$)\/(?<target>\.github\/[^@\s]+)$/u;
-/** @hime5 msch.served-inputs.caller-context An expression that depends on the context of the caller, whose value cannot be copied to another call. */
+/** @hime5 msch.served-inputs.caller-context */
 const CALLER_CONTEXT = /\$\{\{[^}]*\b(?:inputs|matrix|needs|steps|strategy)\./u;
-/** @hime5 msch.served-inputs.single The count of distinct values at which every call agrees on an input. */
+/** @hime5 msch.served-inputs.single */
 const SINGLE = 1;
 const target = groupOf("target");
 
@@ -59,7 +59,7 @@ export type Catalog = Readonly<Record<string, Served>>;
 
 type Given = Readonly<Record<string, string>>;
 
-/** @hime5 msch.served-inputs.nothing No input values given by any call. */
+/** @hime5 msch.served-inputs.nothing */
 const NOTHING: Given = {};
 
 const isRequired = ({ value }: Pair): boolean => isRequiredValue(value);

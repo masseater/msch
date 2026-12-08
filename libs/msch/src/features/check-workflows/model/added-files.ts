@@ -6,13 +6,13 @@ import type { Rewritten } from "./rewrite-document.ts";
 import { CACHE_WORKFLOW, CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
 import { VERIFY_RENOVATE_SOURCE, VERIFY_RENOVATE_WORKFLOW } from "./template-workflows.ts";
 
-/** @hime5 msch.added-files.packages-file File listing the apt packages that the shared setup action installs for native jobs. */
+/** @hime5 msch.added-files.packages-file */
 const PACKAGES_FILE = "linux-packages.txt";
 
-/** @hime5 msch.added-files.workflows-dir Directory of a repository's GitHub Actions workflows. */
+/** @hime5 msch.added-files.workflows-dir */
 const WORKFLOWS = ".github/workflows";
 
-/** @hime5 msch.added-files.actions-dir Directory of a repository's own composite actions, searched for an old packages list. */
+/** @hime5 msch.added-files.actions-dir */
 const ACTIONS = ".github/actions";
 
 /** @internal */

@@ -5,10 +5,10 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { workspaceProjects } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.workspace-descriptions.rule Rule name under which a workspace without a description is reported. */
+/** @hime5 msch.workspace-descriptions.rule */
 const RULE: RuleName = "workspace-description";
 
-/** @hime5 msch.workspace-descriptions.first-line Line that a manifest-wide finding points at. */
+/** @hime5 msch.workspace-descriptions.first-line */
 const FIRST = 1;
 
 /** @internal */

@@ -1,11 +1,11 @@
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import type { Rule } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.separate-min-max.message Explains that min and max belong in separate queries because SQLite indexes only a lone aggregate and D1 bills each row read. */
+/** @hime5 msch.separate-min-max.message */
 const MESSAGE =
   "Select min and max in separate queries. SQLite uses an index for a lone min or max only, so one select with both reads every row in the range, and D1 bills each row read.";
 
-/** @hime5 msch.separate-min-max.aggregates SQL aggregate functions that SQLite can answer from an index only when selected alone. */
+/** @hime5 msch.separate-min-max.aggregates */
 const AGGREGATES = ["min", "max"] as const;
 
 type Aggregate = (typeof AGGREGATES)[number];
@@ -70,7 +70,7 @@ const selectsBoth = (node: unknown): boolean =>
     Option.exists((found) => Arr.contains(found, "min") && Arr.contains(found, "max")),
   );
 
-/** @hime5 msch.separate-min-max.rule Lint rule that reports one query selecting both min and max, which makes SQLite and D1 scan the whole range. */
+/** @hime5 msch.separate-min-max.rule */
 export const separateMinMax: Rule = {
   meta: { type: "problem" },
   create: (context) => ({

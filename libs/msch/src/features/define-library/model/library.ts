@@ -28,13 +28,13 @@ export interface LibraryOptions extends LibraryPack {
   readonly entry?: Readonly<Record<string, string>>;
 }
 
-/** @hime5 msch.library.wildcard Suffix that makes a group subpath match every subpath starting with what comes before it. */
+/** @hime5 msch.library.wildcard */
 const WILDCARD = "*";
 
-/** @hime5 msch.library.primary-pack Index of the first build, the only one that runs the package checks. */
+/** @hime5 msch.library.primary-pack */
 const PRIMARY = 0;
 
-/** @hime5 msch.library.defaults Settings every library build starts from: Node platform, source maps, tsrs declarations and strict publint. */
+/** @hime5 msch.library.defaults */
 const DEFAULTS: LibraryPack = {
   platform: "node",
   fixedExtension: true,

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { CRASH, LOAD_FAILURE } from "./compat-start.ts";
 
-/** @hime5 msch.test.compat-crash.regex-literal Shape of a regular expression literal, split into its source and flags. */
+/** @hime5 msch.test.compat-crash.regex-literal */
 const LITERAL = /^\/(?<source>.+)\/(?<flags>[a-z]*)$/su;
 
 const matches = (literal: string, stderr: string): boolean => {
@@ -25,7 +25,7 @@ const crashed = (stderr: string): boolean => matches(CRASH, stderr);
 
 const unloaded = (stderr: string): boolean => matches(LOAD_FAILURE, stderr);
 
-/** @hime5 msch.test.compat-crash.outside-runner-stderr Stderr of a test helper imported outside Vitest, which must count as a crash with a stack trace. */
+/** @hime5 msch.test.compat-crash.outside-runner-stderr */
 const OUTSIDE_RUNNER =
   "Error: Vitest failed to access its internal state.\n    at getWorkerState (file:///node_modules/vitest/dist/utils.js:8:26)\n";
 

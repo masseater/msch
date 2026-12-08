@@ -7,16 +7,16 @@ import { expect } from "vite-plus/test";
 
 import { checkNestedDocs } from "./nested-docs.ts";
 
-/** @hime5 msch.test.nested-docs.workspaces pnpm workspace file declaring the apps, libs and tools directories of the fixtures. */
+/** @hime5 msch.test.nested-docs.workspaces */
 const WORKSPACES = "packages:\n  - apps/*\n  - libs/*\n  - tools/*\n";
 
-/** @hime5 msch.test.nested-docs.site-config Minimal Vite config that marks a directory as a site without a package.json. */
+/** @hime5 msch.test.nested-docs.site-config */
 const SITE_CONFIG = "export default {};\n";
 
-/** @hime5 msch.test.nested-docs.public-package Manifest of a published workspace. */
+/** @hime5 msch.test.nested-docs.public-package */
 const PUBLIC_PACKAGE = '{ "name": "published" }';
 
-/** @hime5 msch.test.nested-docs.private-package Manifest of an unpublished workspace. */
+/** @hime5 msch.test.nested-docs.private-package */
 const PRIVATE_PACKAGE = '{ "name": "site", "private": true }';
 
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
@@ -31,7 +31,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.nested-docs.flags-nested-docs Agent docs below the root and README files outside a workspace directory are reported. */
+/** @hime5 msch.test.nested-docs.flags-nested-docs */
 const flagsNestedDocs = Effect.gen(function* flagsNestedDocs() {
   const findings = yield* findingsFor({
     "apps/site/AGENTS.md": "# site\n",
@@ -57,7 +57,7 @@ const flagsNestedDocs = Effect.gen(function* flagsNestedDocs() {
   ]);
 });
 
-/** @hime5 msch.test.nested-docs.passes-root-docs-and-workspace-readmes Root documents and a README beside a workspace's package.json get no findings. */
+/** @hime5 msch.test.nested-docs.passes-root-docs-and-workspace-readmes */
 const passesRootDocsAndWorkspaceReadmes = Effect.gen(function* passesRootDocsAndWorkspaceReadmes() {
   const findings = yield* findingsFor({
     "AGENTS.md": "# repo\n",
@@ -76,7 +76,7 @@ const passesRootDocsAndWorkspaceReadmes = Effect.gen(function* passesRootDocsAnd
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.nested-docs.allows-workspace-agents-md An AGENTS.md directly in a workspace passes while deeper ones, overrides and CLAUDE.md copies are reported. */
+/** @hime5 msch.test.nested-docs.allows-workspace-agents-md */
 const allowsWorkspaceAgentsMd = Effect.gen(function* allowsWorkspaceAgentsMd() {
   const findings = yield* findingsFor({
     "AGENTS.md": "# repo\n",
@@ -96,7 +96,7 @@ const allowsWorkspaceAgentsMd = Effect.gen(function* allowsWorkspaceAgentsMd() {
   ]);
 });
 
-/** @hime5 msch.test.nested-docs.flags-workspaces-without-agents-md A workspace without its own AGENTS.md is reported at its package.json. */
+/** @hime5 msch.test.nested-docs.flags-workspaces-without-agents-md */
 const flagsWorkspacesWithoutAgentsMd = Effect.gen(function* flagsWorkspacesWithoutAgentsMd() {
   const findings = yield* findingsFor({
     "AGENTS.md": "# repo\n",

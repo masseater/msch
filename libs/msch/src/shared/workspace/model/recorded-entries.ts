@@ -4,7 +4,7 @@ import { Effect, Option, Schema, pipe } from "effect";
 import { deployEntries } from "./deploy-entries.ts";
 import { siteEntries } from "./site-entries.ts";
 
-/** @hime5 msch.recorded-entries.file File, relative to the repository root, where the entries task writes the deploy and site entries for the config to read, so that loading the config does not open every source. */
+/** @hime5 msch.recorded-entries.file */
 export const ENTRIES_FILE = "node_modules/.msch/entries.json";
 
 const EntriesSchema = Schema.Struct({

@@ -6,16 +6,16 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { readManifest } from "#/shared/package/index.ts";
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.docs-mirror.rule Rule name under which documents that list other workspaces are reported. */
+/** @hime5 msch.docs-mirror.rule */
 const RULE: RuleName = "docs-mirror";
 
-/** @hime5 msch.docs-mirror.doc-pattern Documentation files checked for copies of the workspace list. */
+/** @hime5 msch.docs-mirror.doc-pattern */
 const DOC = /(?:^|\/)(?:README|AGENTS|ARCHITECTURE|CLAUDE|SKILL)\.md$/u;
 
-/** @hime5 msch.docs-mirror.mirror-limit Number of other workspaces a document may name before it counts as a copy of the list. */
+/** @hime5 msch.docs-mirror.mirror-limit */
 const MIRROR_LIMIT = 3;
 
-/** @hime5 msch.docs-mirror.read-concurrency How many manifests and documents are read at once. */
+/** @hime5 msch.docs-mirror.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 interface Workspace {
@@ -28,13 +28,13 @@ interface Mention {
   readonly offset: number;
 }
 
-/** @hime5 msch.docs-mirror.special-characters Regular expression characters escaped when a workspace name is searched for. */
+/** @hime5 msch.docs-mirror.special-characters */
 const SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
 
-/** @hime5 msch.docs-mirror.before-boundary Lookbehind that keeps a name from matching inside a longer word or path. */
+/** @hime5 msch.docs-mirror.before-boundary */
 const BEFORE = String.raw`(?<![\w@/.-])`;
 
-/** @hime5 msch.docs-mirror.after-boundary Lookahead that keeps a name from matching the start of a longer word. */
+/** @hime5 msch.docs-mirror.after-boundary */
 const AFTER = String.raw`(?![\w@.-])`;
 
 const patternOf = (name: string): RegExp =>

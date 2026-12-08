@@ -6,31 +6,31 @@ import { loadLanguage, readTree } from "#/shared/lib/tree-sitter.ts";
 import { fileProblem } from "./member-sources.ts";
 import { readRustFile } from "./rust-syntax.ts";
 
-/** @hime5 msch.rust-tests.test-rule Finding name shared with other languages for tests that are not next to the code they test. */
+/** @hime5 msch.rust-tests.test-rule */
 const TEST_RULE = "colocated-test";
 
-/** @hime5 msch.rust-tests.grammar Tree-sitter grammar loaded to parse Rust integration test files. */
+/** @hime5 msch.rust-tests.grammar */
 const GRAMMAR = "rust";
 
-/** @hime5 msch.rust-tests.manifest Matches a crate manifest path so its directory can be taken as a crate root. */
+/** @hime5 msch.rust-tests.manifest */
 const MANIFEST = /(?:^|\/)Cargo\.toml$/u;
 
-/** @hime5 msch.rust-tests.separate-test Matches a Rust source in a crate's tests directory, relative to that crate. */
+/** @hime5 msch.rust-tests.separate-test */
 const SEPARATE_TEST = /^tests\/.+\.rs$/u;
 
-/** @hime5 msch.rust-tests.separator Path delimiter appended to a crate directory to strip it from file paths. */
+/** @hime5 msch.rust-tests.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.rust-tests.read-concurrency How many test files are read and parsed at once. */
+/** @hime5 msch.rust-tests.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.rust-tests.excluded Git pathspecs that skip vendored and generated files when listing the repository. */
+/** @hime5 msch.rust-tests.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
 
-/** @hime5 msch.rust-tests.test-message Explanation telling the author to move a tests-directory file into a cfg(test) module, except for allocator tests. */
+/** @hime5 msch.rust-tests.test-message */
 const TEST_MESSAGE =
   "sits in a separate test directory. Put the test next to the code it tests as a #[cfg(test)] module; only a test that replaces the global allocator needs its own binary in tests/.";
 

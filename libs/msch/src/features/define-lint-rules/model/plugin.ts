@@ -10,7 +10,7 @@ import { selectorRule } from "./selector-rule.ts";
 import { TEST_HONESTY_RULES } from "./test-honesty-rules.ts";
 import { wiringOnlyCommands } from "./wiring-only-commands.ts";
 
-/** @hime5 msch.define-lint-rules.plugin Lint plugin that bundles every msch rule, coded or declared by intent, resource, model call or test honesty, so the lint preset can load them under one name. */
+/** @hime5 msch.define-lint-rules.plugin */
 export const mschLintPlugin: Plugin & { readonly meta: { readonly name: string } } = {
   meta: { name: "msch-lint" },
   rules: {

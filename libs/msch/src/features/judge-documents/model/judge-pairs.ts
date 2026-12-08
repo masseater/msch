@@ -5,7 +5,7 @@ import { readJudgedFile, readJudgedFiles } from "./judge-input.ts";
 import type { JudgeInput } from "./judge-input.ts";
 import type { JudgeRule } from "./judge-rule.ts";
 
-/** @hime5 msch.judge-pairs.glob-magic Git pathspec magic that makes a pattern match as a glob. */
+/** @hime5 msch.judge-pairs.glob-magic */
 const GLOB = ":(glob)";
 
 const globsOf = (patterns: readonly string[]): readonly string[] =>

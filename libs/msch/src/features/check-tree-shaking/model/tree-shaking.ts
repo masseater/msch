@@ -16,10 +16,10 @@ import { bundledSideEffectProblems, topLevelEffects } from "./top-level-effects.
 import { modulesToScan, usedBy } from "./usage.ts";
 import type { Used } from "./usage.ts";
 
-/** @hime5 msch.tree-shaking.bundle-rule Rule reporting a package that fails to bundle for the check. */
+/** @hime5 msch.tree-shaking.bundle-rule */
 const BUNDLE: RuleName = "tree-shake-bundle";
 
-/** @hime5 msch.tree-shaking.bundle-concurrency How many entries are bundled at once. */
+/** @hime5 msch.tree-shaking.bundle-concurrency */
 const BUNDLE_CONCURRENCY = 4;
 
 interface Package {

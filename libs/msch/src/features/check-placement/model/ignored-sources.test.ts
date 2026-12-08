@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { checkIgnoredSources } from "./ignored-sources.ts";
 
-/** @hime5 msch.test.ignored-sources.flags-ignored-sources Checks that a file under src hidden by .gitignore is reported, while build output and node_modules are not. */
+/** @hime5 msch.test.ignored-sources.flags-ignored-sources */
 const flagsIgnoredSources = Effect.gen(function* flagsIgnoredSources() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

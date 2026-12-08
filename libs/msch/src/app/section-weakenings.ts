@@ -3,7 +3,7 @@ import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } f
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig, Section, Weakening } from "./config-sections.ts";
 
-/** @hime5 msch.section-weakenings.run-prefix Command prefix that runs a task, used to follow a hook command into the tasks it runs. */
+/** @hime5 msch.section-weakenings.run-prefix */
 const RUN_PREFIX = "vp run ";
 
 const tasksRunBy =

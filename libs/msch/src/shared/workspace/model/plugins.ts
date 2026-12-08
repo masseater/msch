@@ -6,19 +6,19 @@ import type { Frontmatter } from "#/shared/lib/frontmatter.ts";
 
 import { workspaceProjects } from "./workspace-projects.ts";
 
-/** @hime5 msch.plugins.plugin-file Manifest that makes a workspace a Claude Code plugin. */
+/** @hime5 msch.plugins.plugin-file */
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
-/** @hime5 msch.plugins.skills-directory Directory of a plugin that holds its skills. */
+/** @hime5 msch.plugins.skills-directory */
 const SKILLS_DIRECTORY = "skills";
 
-/** @hime5 msch.plugins.skill-file File that defines a skill inside its directory. */
+/** @hime5 msch.plugins.skill-file */
 const SKILL_FILE = "SKILL.md";
 
-/** @hime5 msch.plugins.concurrency How many skills are read at once. */
+/** @hime5 msch.plugins.concurrency */
 const CONCURRENCY = 16;
 
-/** @hime5 msch.plugins.separator Separates the parts of a repository path. */
+/** @hime5 msch.plugins.separator */
 const SEPARATOR = "/";
 
 const PluginManifest = Schema.fromJsonString(
@@ -31,7 +31,7 @@ const PluginManifest = Schema.fromJsonString(
 
 const decodeManifest = Schema.decodeUnknownOption(PluginManifest);
 
-/** @hime5 msch.plugins.package-file Package manifest whose version a plugin's version must match. */
+/** @hime5 msch.plugins.package-file */
 const PACKAGE_FILE = "package.json";
 
 const PackageVersion = Schema.fromJsonString(
@@ -179,10 +179,10 @@ export const pluginsIn = Effect.fn("pluginsIn")(function* pluginsIn(root: string
   return Arr.getSomes(found);
 });
 
-/** @hime5 msch.plugins.hyphenated A skill name with a hyphen is distinctive enough to be recognized without backticks. */
+/** @hime5 msch.plugins.hyphenated */
 const HYPHENATED = "-";
 
-/** @hime5 msch.plugins.backtick Quotes a one-word skill name, which would otherwise match ordinary words. */
+/** @hime5 msch.plugins.backtick */
 const BACKTICK = "`";
 
 const namePattern = (skill: string): string =>
@@ -200,8 +200,8 @@ export const namesSkill =
   (text: string): boolean =>
     new RegExp(namePattern(skill), "u").test(text);
 
-/** @hime5 msch.plugins.skills-start Opens the generated list of skills in a document. */
+/** @hime5 msch.plugins.skills-start */
 export const SKILLS_START = "<!-- skills:generated -->";
 
-/** @hime5 msch.plugins.skills-end Closes the generated list of skills in a document. */
+/** @hime5 msch.plugins.skills-end */
 export const SKILLS_END = "<!-- /skills:generated -->";

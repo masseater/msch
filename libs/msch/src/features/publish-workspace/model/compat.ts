@@ -30,13 +30,13 @@ import { BIN_ARGUMENTS, CRASH, LOAD_FAILURE, loadsCleanly } from "./compat-start
 import { tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 
-/** @hime5 msch.compat.install-flags npm flags that skip the audit and funding notices during throwaway installs. */
+/** @hime5 msch.compat.install-flags */
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
 
-/** @hime5 msch.compat.single One permit, so only one workspace is built and packed at a time. */
+/** @hime5 msch.compat.single */
 const SINGLE = 1;
 
-/** @hime5 msch.compat.import-only Inline module script that only imports the entry given on the command line, to prove it loads. */
+/** @hime5 msch.compat.import-only */
 const IMPORT_ONLY = "await import(process.argv[1])";
 
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);

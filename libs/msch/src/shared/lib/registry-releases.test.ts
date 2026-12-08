@@ -7,13 +7,13 @@ import { expect } from "vite-plus/test";
 import { registryRelease } from "./registry-releases.ts";
 import type { LookupError, Release } from "./registry-releases.ts";
 
-/** @hime5 msch.test.registry-releases.not-found HTTP status the registry answers for a package that was never published. */
+/** @hime5 msch.test.registry-releases.not-found */
 const NOT_FOUND = 404;
 
-/** @hime5 msch.test.registry-releases.unavailable HTTP status of a registry outage, which must still fail the lookup. */
+/** @hime5 msch.test.registry-releases.unavailable */
 const UNAVAILABLE = 503;
 
-/** @hime5 msch.test.registry-releases.published-body Registry document of a package with two versions whose latest declares a dependency. */
+/** @hime5 msch.test.registry-releases.published-body */
 const PUBLISHED_BODY = {
   "dist-tags": { latest: "1.2.0" },
   versions: { "1.0.0": {}, "1.2.0": { dependencies: { effect: "^4" } } },

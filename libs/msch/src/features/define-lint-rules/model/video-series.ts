@@ -18,7 +18,7 @@ import {
 } from "./video-script-ast.ts";
 import { checkValues, textOf } from "./video-values.ts";
 
-/** @hime5 msch.video-series.messages Japanese report texts for the per-series video script checks, keyed by message id. */
+/** @hime5 msch.video-series.messages */
 const MESSAGES = {
   unknown: "series「{{series}}」の決まりがない。{{known}} のどれかにする",
   value: "{{series}} の {{key}} は {{expected}} にする",
@@ -32,10 +32,10 @@ const MESSAGES = {
   beats: "{{series}} のイントロは「|」で句に分け、at で各句の頭を拍に置く",
 } as const;
 
-/** @hime5 msch.video-series.series-key Script property naming the series a video belongs to. */
+/** @hime5 msch.video-series.series-key */
 const SERIES = "series";
 
-/** @hime5 msch.video-series.voice-key Script or cut property naming the speaker. */
+/** @hime5 msch.video-series.voice-key */
 const VOICE = "voice";
 
 const SeriesSchema = Schema.Struct({
@@ -175,7 +175,7 @@ const checkScript = (
   }
 };
 
-/** @hime5 msch.video-series.rule Lint rule that holds each video script to the conventions of its series. */
+/** @hime5 msch.video-series.rule */
 export const videoSeries: Rule = {
   meta: {
     type: "problem",

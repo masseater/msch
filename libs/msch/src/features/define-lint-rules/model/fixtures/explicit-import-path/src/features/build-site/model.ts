@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.build-site-model.value A value the explicit import path rule fixture imports from inside a feature. */
+/** @hime5 msch.test.explicit-import-path.build-site-model.value */
 export const value = 1;

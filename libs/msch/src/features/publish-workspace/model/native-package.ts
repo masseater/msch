@@ -4,17 +4,17 @@ import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "eff
 import { nativeFields, nativeFileOf, nativeReadme } from "./platforms.ts";
 import type { NativePackage } from "./platforms.ts";
 
-/** @hime5 msch.native-package.npm-dir Folder of a workspace where per-platform native packages are assembled before publishing. */
+/** @hime5 msch.native-package.npm-dir */
 const NPM_DIR = "npm";
-/** @hime5 msch.native-package.built-dir Folder where a workspace's native build places its compiled addons. @internal */
+/** @hime5 msch.native-package.built-dir @internal */
 export const BUILT_DIR = "native";
-/** @hime5 msch.native-package.release-dir Folder where release builds of native addons are placed. @internal */
+/** @hime5 msch.native-package.release-dir @internal */
 export const RELEASE_DIR = "native/release";
 
-/** @hime5 msch.native-package.executable-mode File permission that lets everyone run a shipped program while only the owner may change it. */
+/** @hime5 msch.native-package.executable-mode */
 const EXECUTABLE_MODE = 0o755;
 
-/** @hime5 msch.native-package.kept-fields Manifest fields copied from the main package into each platform package so they share license and links. */
+/** @hime5 msch.native-package.kept-fields */
 const KEPT_FIELDS: readonly string[] = ["license", "repository", "homepage", "bugs", "engines"];
 
 const keptFields = Effect.fn("keptFields")(function* keptFields(directory: string) {

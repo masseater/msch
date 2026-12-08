@@ -47,19 +47,19 @@ interface Candidate {
   readonly wrapper: Wrapper;
 }
 
-/** @hime5 msch.pass-through-wrappers.rule Rule name under which a pass-through wrapper is reported. */
+/** @hime5 msch.pass-through-wrappers.rule */
 const RULE: RuleName = "pass-through-wrapper";
 
-/** @hime5 msch.pass-through-wrappers.single-statement Number of statements a block body has when it only returns a call. */
+/** @hime5 msch.pass-through-wrappers.single-statement */
 const SINGLE_STATEMENT = 1;
 
-/** @hime5 msch.pass-through-wrappers.single-declaration Number of declarations a function has when it is not overloaded. */
+/** @hime5 msch.pass-through-wrappers.single-declaration */
 const SINGLE_DECLARATION = 1;
 
-/** @hime5 msch.pass-through-wrappers.this-parameter Name of the parameter that types this, which a caller does not pass. */
+/** @hime5 msch.pass-through-wrappers.this-parameter */
 const THIS_PARAMETER = "this";
 
-/** @hime5 msch.pass-through-wrappers.no-arguments Arguments of a construction written without parentheses. */
+/** @hime5 msch.pass-through-wrappers.no-arguments */
 const NO_ARGUMENTS: readonly Expression[] = [];
 
 const messageOf = (callee: string): string =>

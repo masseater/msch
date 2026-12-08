@@ -5,10 +5,10 @@ import { Array as Arr, Effect, Option } from "effect";
 import { shadcnUiOf } from "#/shared/workspace/index.ts";
 import type { ShadcnUi } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.shadcn-ui-alias.rule Rule reported when the shadcn ui alias does not reach a directory. */
+/** @hime5 msch.shadcn-ui-alias.rule */
 const RULE: RuleName = "shadcn-ui-alias";
 
-/** @hime5 msch.shadcn-ui-alias.first First line and column, where the components.json problem is reported. */
+/** @hime5 msch.shadcn-ui-alias.first */
 const FIRST = 1;
 
 const problemOf = (directory: string, { file, alias }: ShadcnUi): Problem => ({

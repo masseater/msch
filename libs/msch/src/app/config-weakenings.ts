@@ -8,13 +8,13 @@ import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig, Section, Weakening } from "./config-sections.ts";
 import { sectionWeakenings } from "./section-weakenings.ts";
 
-/** @hime5 msch.config-weakenings.enabled-severities Severities that keep a rule on in an override. */
+/** @hime5 msch.config-weakenings.enabled-severities */
 const ENABLED = ["error", "deny"];
 
-/** @hime5 msch.config-weakenings.severity-only Length of a rule entry that holds a severity without options. */
+/** @hime5 msch.config-weakenings.severity-only */
 const SEVERITY_ONLY = 1;
 
-/** @hime5 msch.config-weakenings.msch-relaxations Rule sets msch itself turns down in overrides, which are not reported as weakenings. */
+/** @hime5 msch.config-weakenings.msch-relaxations */
 const MSCH_RELAXATIONS: readonly Section[] = [
   { "react/jsx-props-no-spreading": "off" },
   { "import/no-default-export": "off" },

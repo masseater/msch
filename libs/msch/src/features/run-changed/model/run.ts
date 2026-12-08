@@ -9,19 +9,19 @@ import { recordsOf } from "./records.ts";
 import { unitsOf } from "./units.ts";
 import type { Unit } from "./units.ts";
 
-/** @hime5 msch.run-changed.success-code Exit code of a command that passed. */
+/** @hime5 msch.run-changed.success-code */
 const SUCCESS = 0;
 
-/** @hime5 msch.run-changed.list-separator Separator between the names of changed units in the report. */
+/** @hime5 msch.run-changed.list-separator */
 const LIST_SEPARATOR = ", ";
 
-/** @hime5 msch.run-changed.argument-separator Separator between a command's arguments when quoting it in the report. */
+/** @hime5 msch.run-changed.argument-separator */
 const ARGUMENT_SEPARATOR = " ";
 
-/** @hime5 msch.run-changed.everything Word reported instead of a list when every unit changed. */
+/** @hime5 msch.run-changed.everything */
 const EVERYTHING = "everything";
 
-/** @hime5 msch.run-changed.single-batch Batch count up to which the run is not announced as split into batches. */
+/** @hime5 msch.run-changed.single-batch */
 const SINGLE_BATCH = 1;
 
 const report = Effect.fn("report")(function* report(text: string) {

@@ -77,16 +77,16 @@ const AuditReport = Schema.fromJsonString(
   Schema.Struct({ advisories: Schema.Record(Schema.String, AdvisorySchema) }),
 );
 
-/** @hime5 msch.override-resolution.scope-prefix Character that starts a scoped package name and separates a name from its version in a lockfile key. */
+/** @hime5 msch.override-resolution.scope-prefix */
 const SCOPE_PREFIX = "@";
 
-/** @hime5 msch.override-resolution.name-start Offset where a lockfile key or version begins. */
+/** @hime5 msch.override-resolution.name-start */
 const NAME_START = 0;
 
-/** @hime5 msch.override-resolution.separator-length Width of the separator between a package name and its version in a lockfile key. */
+/** @hime5 msch.override-resolution.separator-length */
 const SEPARATOR_LENGTH = 1;
 
-/** @hime5 msch.override-resolution.peer-context-start Character that opens the peer suffix pnpm appends to a resolved version. */
+/** @hime5 msch.override-resolution.peer-context-start */
 const PEER_CONTEXT_START = "(";
 
 const sorted = (values: readonly string[]): readonly string[] =>
@@ -228,16 +228,16 @@ export const judge =
     return { ...found, verdict: "verify" };
   };
 
-/** @hime5 msch.override-resolution.baseline-probe Package name of a dummy override that forces a fresh resolution without changing the graph, giving the baseline to compare against. */
+/** @hime5 msch.override-resolution.baseline-probe */
 export const BASELINE_PROBE = "msch-baseline-probe";
 
-/** @hime5 msch.override-resolution.removed-dependency pnpm override value that removes a dependency, so the probe package never gets installed. */
+/** @hime5 msch.override-resolution.removed-dependency */
 const REMOVED_DEPENDENCY = "-";
 
-/** @hime5 msch.override-resolution.quotes Characters that may wrap an override key in the workspace YAML. */
+/** @hime5 msch.override-resolution.quotes */
 const QUOTES = ['"', "'"];
 
-/** @hime5 msch.override-resolution.previous Step back to the character just before a found key. */
+/** @hime5 msch.override-resolution.previous */
 const PREVIOUS = 1;
 
 export type Overrides = Readonly<Record<string, string>>;

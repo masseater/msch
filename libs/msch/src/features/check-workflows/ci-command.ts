@@ -23,7 +23,7 @@ const ci = Effect.fn("ci")(function* ci() {
   return yield* syncCi(root);
 });
 
-/** @hime5 msch.ci-command.command CLI command that syncs the repository workflows with the shared setup action and queue workflows. @internal */
+/** @hime5 msch.ci-command.command @internal */
 export const ciCommand = Command.make("ci", {}, ci).pipe(
   Command.withDescription(
     "Puts the shared setup action into every job that runs vp, drops the hand-written Actions caches and writes the callers of the shared queue workflows",

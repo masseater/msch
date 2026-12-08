@@ -12,19 +12,19 @@ type Reporter = Extract<Rule, (...args: never) => unknown>;
 
 type Fixable = Exclude<Rule, Reporter>;
 
-/** @hime5 msch.textlint-presets.no-handlers Handlers a rule returns when it should not look at a document at all. */
+/** @hime5 msch.textlint-presets.no-handlers */
 const NO_HANDLERS = {};
 
-/** @hime5 msch.textlint-presets.context-argument Position of the rule context among a reporter's arguments. */
+/** @hime5 msch.textlint-presets.context-argument */
 const CONTEXT = 0;
 
-/** @hime5 msch.textlint-presets.japanese-letters Finds every Japanese letter in a text. */
+/** @hime5 msch.textlint-presets.japanese-letters */
 const JAPANESE_LETTERS = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gv;
 
-/** @hime5 msch.textlint-presets.latin-words Finds every run of Latin letters in a text. */
+/** @hime5 msch.textlint-presets.latin-words */
 const LATIN_WORDS = /\p{Script=Latin}+/gv;
 
-/** @hime5 msch.textlint-presets.none A text with no Japanese letters is not Japanese. */
+/** @hime5 msch.textlint-presets.none */
 const NONE = 0;
 
 const countOf = (text: string, pattern: RegExp): number =>
@@ -111,7 +111,7 @@ const japanesePreset = (specifier: string, loaded: unknown): Preset => {
   return { rules: pipe(rules, Rec.map(forJapanese)), rulesConfig };
 };
 
-/** @hime5 msch.textlint-presets.presets Writing presets the lint preset gives textlint, limited to Japanese documents. */
+/** @hime5 msch.textlint-presets.presets */
 export const textlintPresets: NonNullable<NonNullable<ToolSections["textlint"]>["presets"]> = {
   "@r_masseater/preset-ja": japanesePreset("@r_masseater/textlint-rule-preset-ja", presetJa),
   "@textlint-ja/preset-ai-writing": japanesePreset(

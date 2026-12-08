@@ -23,34 +23,34 @@ import type { PublicEntry, PublishedWorkspace } from "#/shared/package/index.ts"
 import { packagesByEntry } from "./import-graph.ts";
 import { installedClosure, installedSize } from "./installed-closure.ts";
 
-/** @hime5 msch.install-size.install-size-rule Rule reported when a published package's dependencies take more space to install than its budget allows. */
+/** @hime5 msch.install-size.install-size-rule */
 const INSTALL_SIZE: RuleName = "install-size";
 
-/** @hime5 msch.install-size.stack-dependency-rule Rule reported when a published package lists a stack catalog package as a regular dependency instead of a peer. */
+/** @hime5 msch.install-size.stack-dependency-rule */
 const STACK_DEPENDENCY: RuleName = "stack-dependency";
 
-/** @hime5 msch.install-size.budget-key Setting name searched in the workspace config so a budget finding points at the line that sets it. */
+/** @hime5 msch.install-size.budget-key */
 const BUDGET_KEY = "installSize";
 
-/** @hime5 msch.install-size.dependencies-key Quoted JSON key whose position in package.json anchors the search for a dependency's line. */
+/** @hime5 msch.install-size.dependencies-key */
 const DEPENDENCIES_KEY = '"dependencies"';
 
-/** @hime5 msch.install-size.listed-largest How many of the heaviest dependencies an over-budget finding names, enough to act on without a long list. */
+/** @hime5 msch.install-size.listed-largest */
 const LISTED_LARGEST = 5;
 
-/** @hime5 msch.install-size.size-concurrency How many installed packages are measured on disk at once. */
+/** @hime5 msch.install-size.size-concurrency */
 const SIZE_CONCURRENCY = 32;
 
-/** @hime5 msch.install-size.megabyte Bytes in a decimal megabyte, the unit sizes are reported in. */
+/** @hime5 msch.install-size.megabyte */
 const MEGABYTE = 1_000_000;
 
-/** @hime5 msch.install-size.megabyte-digits Decimal places shown for a size in megabytes. */
+/** @hime5 msch.install-size.megabyte-digits */
 const MEGABYTE_DIGITS = 1;
 
-/** @hime5 msch.install-size.start Zero used as the fallback offset and size and as the lower bound when counting importing entries. */
+/** @hime5 msch.install-size.start */
 const START = 0;
 
-/** @hime5 msch.install-size.single-entry Entry count at which a package has only one public entry, so naming which entries import a dependency would tell nothing. */
+/** @hime5 msch.install-size.single-entry */
 const SINGLE_ENTRY = 1;
 
 interface DependencySize {

@@ -7,43 +7,43 @@ import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } f
 import { isTest } from "./caller-texts.ts";
 import type { TextFile } from "./caller-texts.ts";
 
-/** @hime5 msch.export-callers.export-rule Rule name under which package subpaths nothing imports are reported. */
+/** @hime5 msch.export-callers.export-rule */
 const EXPORT_RULE: RuleName = "uncalled-export";
 
-/** @hime5 msch.export-callers.separator Path separator joining a package directory to the files inside it. */
+/** @hime5 msch.export-callers.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.export-callers.name-group Named regex group holding the package of a JSX runtime specifier. */
+/** @hime5 msch.export-callers.name-group */
 const NAME_GROUP = "name";
 
-/** @hime5 msch.export-callers.root-subpath Export key of a package's main entry, replaced by the package name to form its specifier. */
+/** @hime5 msch.export-callers.root-subpath */
 const ROOT_SUBPATH = ".";
 
-/** @hime5 msch.export-callers.manifest-subpath Export of the package manifest itself, which tools read and so is never reported. */
+/** @hime5 msch.export-callers.manifest-subpath */
 const MANIFEST_SUBPATH = "./package.json";
 
-/** @hime5 msch.export-callers.wildcard Pattern character marking export keys that cover many files, which are not checked. */
+/** @hime5 msch.export-callers.wildcard */
 const WILDCARD = "*";
 
-/** @hime5 msch.export-callers.specifier-ends Characters that may follow a specifier in source, so a match on a longer specifier is not mistaken for a use. */
+/** @hime5 msch.export-callers.specifier-ends */
 const SPECIFIER_ENDS = ['"', "'", "`", "\\", "?"];
 
-/** @hime5 msch.export-callers.manifest Matches package manifests, which do not count as importing their own package. */
+/** @hime5 msch.export-callers.manifest */
 const MANIFEST = /(?:^|\/)package\.json$/u;
 
-/** @hime5 msch.export-callers.jsx-runtime Matches a JSX runtime subpath and captures the package it belongs to. */
+/** @hime5 msch.export-callers.jsx-runtime */
 const JSX_RUNTIME = /^(?<name>.+)\/jsx(?:-dev)?-runtime$/u;
 
-/** @hime5 msch.export-callers.jsx-import-source Compiler option through which a file uses a package's JSX runtime without importing it. */
+/** @hime5 msch.export-callers.jsx-import-source */
 const JSX_IMPORT_SOURCE = "jsxImportSource";
 
-/** @hime5 msch.export-callers.relative Matches the leading dot segment of an export target, stripped to compare it with links in documents. */
+/** @hime5 msch.export-callers.relative */
 const RELATIVE = /^\.\//u;
 
-/** @hime5 msch.export-callers.document Matches Markdown and MDX documents, which may use an export by linking its file. */
+/** @hime5 msch.export-callers.document */
 const DOCUMENT = /\.mdx?$/u;
 
-/** @hime5 msch.export-callers.export-message Explains why an export nothing imports must be deleted or put to use, since fallow never reports unused entry exports. */
+/** @hime5 msch.export-callers.export-message */
 const EXPORT_MESSAGE =
   "is exported, and nothing imports it. Every name that code outside a package can use exists only while something uses it, and fallow never reports what an entry exports as unused. Delete the subpath, or import it from the code that needs it.";
 /** @internal */

@@ -3,37 +3,37 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 
 import { SKILLS_END, SKILLS_START, namesSkill } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.enumeration-signals.most-names-in-a-line A line naming more skills than this reads as a hand-written list of them. */
+/** @hime5 msch.enumeration-signals.most-names-in-a-line */
 const MOST_NAMES_IN_A_LINE = 3;
 
-/** @hime5 msch.enumeration-signals.longest-row-run More consecutive list or table rows that each start with a skill than this read as a catalogue. */
+/** @hime5 msch.enumeration-signals.longest-row-run */
 const LONGEST_ROW_RUN = 4;
 
-/** @hime5 msch.enumeration-signals.most-values-for-a-flag A flag shown with more values than this enumerates choices that belong to the command's help. */
+/** @hime5 msch.enumeration-signals.most-values-for-a-flag */
 const MOST_VALUES_FOR_A_FLAG = 2;
 
-/** @hime5 msch.enumeration-signals.first Lines are counted from one in findings while arrays count from zero. */
+/** @hime5 msch.enumeration-signals.first */
 const FIRST = 1;
 
-/** @hime5 msch.enumeration-signals.none Length of a run before any matching row. */
+/** @hime5 msch.enumeration-signals.none */
 const NONE = 0;
 
-/** @hime5 msch.enumeration-signals.fence Recognizes a line that opens or closes a fenced code block. */
+/** @hime5 msch.enumeration-signals.fence */
 const FENCE = /^\s*```/u;
 
-/** @hime5 msch.enumeration-signals.row-start Reads the skill name at the start of a list item or table row. */
+/** @hime5 msch.enumeration-signals.row-start */
 const ROW_START = /^\s*(?:[-*]|\d+\.|\|)\s*`?\/?(?:[a-z0-9-]+:)?(?<name>[a-z0-9-]+)/u;
 
-/** @hime5 msch.enumeration-signals.flag-with-value Finds a command-line flag followed by its value. */
+/** @hime5 msch.enumeration-signals.flag-with-value */
 const FLAG_WITH_VALUE = /(?<flag>--[a-z][a-z-]*)[ =](?<value>[^\s-]\S*)/gu;
 
-/** @hime5 msch.enumeration-signals.array Finds a flat bracketed list in text, such as an array literal. */
+/** @hime5 msch.enumeration-signals.array */
 const ARRAY = /\[(?<elements>[^[\]{}]*)\]/gu;
 
-/** @hime5 msch.enumeration-signals.element-separator Splits list elements at commas that are not inside parentheses. */
+/** @hime5 msch.enumeration-signals.element-separator */
 const ELEMENT_SEPARATOR = /,(?![^()]*\))/u;
 
-/** @hime5 msch.enumeration-signals.markdown Extension of documents whose prose is checked for lists of skills. */
+/** @hime5 msch.enumeration-signals.markdown */
 const MARKDOWN = ".md";
 
 export interface Signal {

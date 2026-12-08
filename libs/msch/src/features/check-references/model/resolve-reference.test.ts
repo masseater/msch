@@ -8,12 +8,12 @@ import { expect } from "vite-plus/test";
 import { resolveReference } from "./resolve-reference.ts";
 import type { Outcome } from "./resolve-reference.ts";
 
-/** @hime5 msch.test.resolve-reference.found Outcome text of a reference whose target exists. */
+/** @hime5 msch.test.resolve-reference.found */
 const FOUND = "found";
 
 const lines = (parts: readonly string[]): string => Arr.join(parts, "\n");
 
-/** @hime5 msch.test.resolve-reference.source TypeScript file served by the fake GitHub, declaring an interface with a field and a function. */
+/** @hime5 msch.test.resolve-reference.source */
 const SOURCE = lines([
   "export interface Config {",
   "  readonly name: string;",
@@ -22,7 +22,7 @@ const SOURCE = lines([
   "",
 ]);
 
-/** @hime5 msch.test.resolve-reference.rust Rust file served by the fake GitHub, declaring a struct with a method. */
+/** @hime5 msch.test.resolve-reference.rust */
 const RUST = lines([
   "pub struct Config;",
   "impl Config {",
@@ -36,7 +36,7 @@ const json = (body: unknown): Response => Response.json(body);
 const repository = (fullName: string, archived = false): Response =>
   json({ full_name: fullName, archived, default_branch: "main" });
 
-/** @hime5 msch.test.resolve-reference.routes Fake answers of GitHub and npm registries, keyed by host and path, that the references resolve against. */
+/** @hime5 msch.test.resolve-reference.routes */
 const routes: Readonly<Record<string, () => Response>> = {
   "api.github.com/repos/o/r": () => repository("o/r"),
   "api.github.com/repos/o/renamed": () => repository("o/new-name"),

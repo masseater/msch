@@ -11,28 +11,28 @@ export interface Publishing {
   readonly shipped: (target: string) => boolean;
 }
 
-/** @hime5 msch.published-exports.relative-prefix Prefix every package-relative export target starts with. */
+/** @hime5 msch.published-exports.relative-prefix */
 const RELATIVE_PREFIX = "./";
 
-/** @hime5 msch.published-exports.types-condition Export condition whose target becomes a declaration file. */
+/** @hime5 msch.published-exports.types-condition */
 const TYPES_CONDITION = "types";
 
-/** @hime5 msch.published-exports.root-condition Condition key used for top-level targets of the export map. */
+/** @hime5 msch.published-exports.root-condition */
 const ROOT_CONDITION = ".";
 
-/** @hime5 msch.published-exports.built-extension Matches a built JavaScript extension and captures its module kind. */
+/** @hime5 msch.published-exports.built-extension */
 const BUILT_EXTENSION = /\.(?<kind>[cm]?)js$/u;
 
-/** @hime5 msch.published-exports.declaration-extension Replacement that turns a built file name into its matching declaration file name. */
+/** @hime5 msch.published-exports.declaration-extension */
 const DECLARATION_EXTENSION = ".d.$<kind>ts";
 
-/** @hime5 msch.published-exports.manifest-target Package manifest target, which every package ships. */
+/** @hime5 msch.published-exports.manifest-target */
 const MANIFEST_TARGET = "./package.json";
 
-/** @hime5 msch.published-exports.wildcard-tail Cuts a subpath pattern at its wildcard to get the directory it covers. */
+/** @hime5 msch.published-exports.wildcard-tail */
 const WILDCARD_TAIL = /\*.*$/u;
 
-/** @hime5 msch.published-exports.directory-separator Separator used to tell a shipped directory from a name that only starts the same. */
+/** @hime5 msch.published-exports.directory-separator */
 const DIRECTORY_SEPARATOR = "/";
 
 const isEntryOf =

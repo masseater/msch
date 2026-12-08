@@ -20,16 +20,16 @@ export interface AddonTaskSource extends Omit<AddonTaskOptions, "directory"> {
   readonly inputs: readonly CargoInput[];
 }
 
-/** @hime5 msch.addon-tasks.native-output Glob of the debug native binaries the native task produces and caches. */
+/** @hime5 msch.addon-tasks.native-output */
 const NATIVE_OUTPUT = "native/*.node";
 
-/** @hime5 msch.addon-tasks.release-output Glob of the release native binaries the native:release task produces and caches. */
+/** @hime5 msch.addon-tasks.release-output */
 const RELEASE_OUTPUT = "native/release/*.node";
 
-/** @hime5 msch.addon-tasks.manifest Workspace manifest added to native build inputs, since its contents affect the addon build. */
+/** @hime5 msch.addon-tasks.manifest */
 const MANIFEST = "package.json";
 
-/** @hime5 msch.addon-tasks.addon-locked Cache inputs for addon build and test tasks: the lockfile inputs plus the files Cargo input derivation reads. */
+/** @hime5 msch.addon-tasks.addon-locked */
 const ADDON_LOCKED = [...LOCKED.input, ...DERIVATION_READS];
 
 const cargoTestCommand = (crate: string, release: boolean): string => {
@@ -74,7 +74,7 @@ export const addonTasksOf = ({
   },
 });
 
-/** @hime5 msch.addon-tasks.addon-test Test task of an addon workspace, which runs Vitest after building the addon and running its Rust tests. */
+/** @hime5 msch.addon-tasks.addon-test */
 export const ADDON_TEST = {
   command: "vp test run",
   dependsOn: ["native", "cargo-test"],

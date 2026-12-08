@@ -6,7 +6,7 @@ import type { UserConfig } from "vite-plus";
 import { literalSettings, modDirectories } from "#/shared/workspace/index.ts";
 import type { WorkspaceSource } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.test-project.test-isolation Path of the setting that turns off test isolation for a workspace. */
+/** @hime5 msch.test-project.test-isolation */
 const TEST_ISOLATION = ["test", "isolate"] as const;
 
 export interface SharedTestProject {
@@ -27,7 +27,7 @@ export interface ProjectPlace {
   readonly mods: readonly string[];
 }
 
-/** @hime5 msch.test-project.default-exclude Directories Vitest never looks for tests in. */
+/** @hime5 msch.test-project.default-exclude */
 const DEFAULT_EXCLUDE = ["**/node_modules/**", "**/.git/**"];
 
 const excludeOf = (mods: readonly string[]): { readonly exclude?: readonly string[] } =>

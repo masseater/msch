@@ -6,10 +6,10 @@ import { Array as Arr, Effect, pipe } from "effect";
 
 import { MSCH_CACHE } from "#/shared/lib/cache-directory.ts";
 
-/** @hime5 msch.override-records.records-path Path inside the msch cache where passing override checks are recorded. */
+/** @hime5 msch.override-records.records-path */
 const RECORDS = [...MSCH_CACHE, "overrides"] as const;
 
-/** @hime5 msch.override-records.no-problems Result returned when the same inputs already passed, skipping the check. */
+/** @hime5 msch.override-records.no-problems */
 const NO_PROBLEMS: readonly Problem[] = [];
 
 const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly string[]) {

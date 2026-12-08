@@ -6,7 +6,7 @@ import { AGENT_CHECKS, runAgentCheck } from "./agent-checks.ts";
 import type { AgentCheck } from "./agent-checks.ts";
 import { repositoryContext } from "./context.ts";
 
-/** @hime5 msch.check-with-agents.sequential Runs the agent checks one after another so their costs and logs do not interleave. */
+/** @hime5 msch.check-with-agents.sequential */
 const SEQUENTIAL = 1;
 
 /** @internal */

@@ -8,7 +8,7 @@ import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 import { scanText } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 
-/** @hime5 msch.published-manifest.excluded Leaves out vendored and generated manifests, which the repository does not publish. */
+/** @hime5 msch.published-manifest.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",

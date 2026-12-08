@@ -3,10 +3,10 @@ import { Match, Option, pipe } from "effect";
 
 import type { Registry } from "#/shared/lib/registry-releases.ts";
 
-/** @hime5 msch.upstream-source.package-pattern Pattern of a package name, optionally scoped, as it may appear in an upstream source. */
+/** @hime5 msch.upstream-source.package-pattern */
 const PACKAGE = String.raw`(?:@[^\s/@]+\/)?[^\s/@]+`;
 
-/** @hime5 msch.upstream-source.source-pattern Pattern of a whole upstream key, capturing either a registry and package or a GitHub owner and repository. */
+/** @hime5 msch.upstream-source.source-pattern */
 const SOURCE = new RegExp(
   String.raw`^(?:(?<registry>npm|crate):(?<name>${PACKAGE})|github:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+))$`,
   "u",
@@ -29,7 +29,7 @@ export interface GithubSource {
 /** @internal */
 export type UpstreamSource = RegistrySource | GithubSource;
 
-/** @hime5 msch.upstream-source.grammar Forms an upstream key may take, quoted in messages that reject a key. @internal */
+/** @hime5 msch.upstream-source.grammar @internal */
 export const SOURCE_GRAMMAR = "`npm:<package>`, `crate:<crate>` or `github:<owner>/<repo>`";
 
 const isRegistry = (value: string): value is Registry => value === "npm" || value === "crate";

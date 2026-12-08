@@ -10,7 +10,7 @@ import { telemetryEdit, tokenEdit } from "./step-inputs.ts";
 import { applyEdits, itemsOf, scalarText, stepsOf, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.rewrite-document.after-ref Matches the ref after the at sign of a uses value, so a shared action reference can be repinned to the current sha. */
+/** @hime5 msch.rewrite-document.after-ref */
 const AFTER_REF = /@.*$/u;
 
 /** @internal */

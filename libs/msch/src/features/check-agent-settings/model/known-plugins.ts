@@ -5,16 +5,16 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effec
 
 import { repositoryOrigin, slugOf } from "#/shared/lib/repository-origin.ts";
 
-/** @hime5 msch.known-plugins.rule Rule reported when the Claude Code settings trust the repository's own marketplace but leave one of its plugins off. */
+/** @hime5 msch.known-plugins.rule */
 const RULE: RuleName = "known-plugins";
 
-/** @hime5 msch.known-plugins.settings-file Project Claude Code settings that list known marketplaces and enabled plugins. */
+/** @hime5 msch.known-plugins.settings-file */
 const SETTINGS_FILE = ".claude/settings.json";
 
-/** @hime5 msch.known-plugins.marketplace-file Marketplace manifest that lists the plugins the repository publishes. */
+/** @hime5 msch.known-plugins.marketplace-file */
 const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
 
-/** @hime5 msch.known-plugins.github Marketplace source kind that points at a GitHub repository. */
+/** @hime5 msch.known-plugins.github */
 const GITHUB = "github";
 
 const Source = Schema.Struct({ source: Schema.String, repo: Schema.optionalKey(Schema.String) });

@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { workspaceSettings } from "./workspace-settings.ts";
 
-/** @hime5 msch.test.test-project.leaves-mod-tests-to-claude-code Checks that a plugin with a mod excludes its hooks tests from the Vitest project, since claude plugin test runs them, while a plain hooks plugin keeps them. */
+/** @hime5 msch.test.test-project.leaves-mod-tests-to-claude-code */
 const leavesModTestsToClaudeCode = Effect.gen(function* leavesModTestsToClaudeCode() {
   const root = yield* gitRepositoryWith({
     "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",

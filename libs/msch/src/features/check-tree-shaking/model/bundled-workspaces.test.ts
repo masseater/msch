@@ -7,7 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkTreeShaking } from "./tree-shaking.ts";
 
-/** @hime5 msch.test.bundled-workspaces.package Fixture manifest of a tree-shakable package that bundles another workspace. */
+/** @hime5 msch.test.bundled-workspaces.package */
 const PACKAGE = `{
   "name": "pkg",
   "sideEffects": false,
@@ -43,7 +43,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(host: string)
   );
 });
 
-/** @hime5 msch.test.bundled-workspaces.flags-undeclared-workspace Checks that bundling a workspace without a sideEffects declaration is reported. */
+/** @hime5 msch.test.bundled-workspaces.flags-undeclared-workspace */
 const flagsUndeclaredWorkspace = Effect.gen(function* flagsUndeclaredWorkspace() {
   const findings = yield* findingsFor(hostManifest(""));
 
@@ -54,7 +54,7 @@ const flagsUndeclaredWorkspace = Effect.gen(function* flagsUndeclaredWorkspace()
   ]);
 });
 
-/** @hime5 msch.test.bundled-workspaces.passes-declared-workspace Checks that bundling a workspace that declares no side effects passes. */
+/** @hime5 msch.test.bundled-workspaces.passes-declared-workspace */
 const passesDeclaredWorkspace = Effect.gen(function* passesDeclaredWorkspace() {
   const findings = yield* findingsFor(hostManifest(', "sideEffects": false'));
 

@@ -7,63 +7,63 @@ import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect
 import { publicEntriesOf } from "#/shared/package/index.ts";
 import type { EntryManifest } from "#/shared/package/index.ts";
 
-/** @hime5 msch.colocated-tests.rule Name under which tests kept away from the module they test are reported. */
+/** @hime5 msch.colocated-tests.rule */
 const RULE: RuleName = "colocated-test";
 
-/** @hime5 msch.colocated-tests.first Line and column findings point at, since a misplaced test is reported for the whole file. */
+/** @hime5 msch.colocated-tests.first */
 const FIRST = 1;
 
-/** @hime5 msch.colocated-tests.read-concurrency How many test files are read at once while checking where they sit. */
+/** @hime5 msch.colocated-tests.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.colocated-tests.root-subpath Export subpath standing for the package root, replaced by the package name to build an import specifier. */
+/** @hime5 msch.colocated-tests.root-subpath */
 const ROOT_SUBPATH = ".";
 
-/** @hime5 msch.colocated-tests.name-group Capture group holding the sibling file a test names through a relative path or import.meta.dirname. */
+/** @hime5 msch.colocated-tests.name-group */
 const NAME_GROUP = "name";
 
-/** @hime5 msch.colocated-tests.specifier-group Capture group holding the bare module specifier a test imports or mocks. */
+/** @hime5 msch.colocated-tests.specifier-group */
 const SPECIFIER_GROUP = "specifier";
 
-/** @hime5 msch.colocated-tests.script Extensions of JavaScript and TypeScript files, the only files considered as tests. */
+/** @hime5 msch.colocated-tests.script */
 const SCRIPT = /\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.colocated-tests.test-file Suffix that marks a file as a colocated Vitest test. */
+/** @hime5 msch.colocated-tests.test-file */
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.colocated-tests.manifest-name Trailing package manifest name stripped from a path to get its package directory. */
+/** @hime5 msch.colocated-tests.manifest-name */
 const MANIFEST_NAME = /package\.json$/u;
 
-/** @hime5 msch.colocated-tests.separate-test-directory Folders such as __tests__, __mocks__ and tests that hold tests apart from their modules, which the rule forbids. */
+/** @hime5 msch.colocated-tests.separate-test-directory */
 const SEPARATE_TEST_DIRECTORY = /(?:^|\/)(?:__tests__|__mocks__|tests?)\//u;
 
-/** @hime5 msch.colocated-tests.spec-directory Folders named spec or specs, forbidden when they hold spec files. */
+/** @hime5 msch.colocated-tests.spec-directory */
 const SPEC_DIRECTORY = /(?:^|\/)specs?\//u;
 
-/** @hime5 msch.colocated-tests.spec-file Suffix of spec files, which count as misplaced tests inside a spec folder. */
+/** @hime5 msch.colocated-tests.spec-file */
 const SPEC_FILE = /\.spec\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.colocated-tests.relative-reference Pattern that finds a test naming a file of its own folder through a ./ path. */
+/** @hime5 msch.colocated-tests.relative-reference */
 const RELATIVE_REFERENCE = /["'`]\.\/(?<name>[^/"'`]+)/gu;
 
-/** @hime5 msch.colocated-tests.dirname-reference Pattern that finds a test joining import.meta.dirname with a file of its own folder. */
+/** @hime5 msch.colocated-tests.dirname-reference */
 const DIRNAME_REFERENCE = /import\.meta\.dirname\s*,\s*["'](?<name>[^/"']+)["']/gu;
 
-/** @hime5 msch.colocated-tests.module-specifier Pattern that finds the bare package specifiers a test imports or mocks, to see whether one resolves into its own folder. */
+/** @hime5 msch.colocated-tests.module-specifier */
 const MODULE_SPECIFIER =
   /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+|\bvi\.mock\(\s*)["'](?<specifier>[^"'.#][^"']*)["']/gu;
 
-/** @hime5 msch.colocated-tests.excluded Pathspecs that leave vendored and generated files out of the test placement check. */
+/** @hime5 msch.colocated-tests.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
 
-/** @hime5 msch.colocated-tests.directory-message Advice given for a test kept in a separate test folder: move it next to the module it covers. */
+/** @hime5 msch.colocated-tests.directory-message */
 const DIRECTORY_MESSAGE =
   "sits in a separate test directory. Put each test next to the module it tests, and test-only helpers next to the tests as <name>.test.support.ts.";
 
-/** @hime5 msch.colocated-tests.sibling-message Advice given for a test that touches nothing in its own folder, so it sits away from what it tests. */
+/** @hime5 msch.colocated-tests.sibling-message */
 const SIBLING_MESSAGE =
   "refers to nothing in its own directory. Move the test next to the module it tests and import that module, or a helper beside it, with ./<name>.";
 

@@ -24,19 +24,19 @@ export interface IntroCheck {
   readonly rule: IntroRule;
 }
 
-/** @hime5 msch.video-intro.id-key Key holding a cut's identifier. */
+/** @hime5 msch.video-intro.id-key */
 const ID = "id";
 
-/** @hime5 msch.video-intro.at-key Key holding the beat timings of a cut. */
+/** @hime5 msch.video-intro.at-key */
 const AT = "at";
 
-/** @hime5 msch.video-intro.intro-id Identifier that marks the intro cut. */
+/** @hime5 msch.video-intro.intro-id */
 const INTRO = "intro";
 
-/** @hime5 msch.video-intro.part-separator Separator that splits a narration line into parts timed to beats. */
+/** @hime5 msch.video-intro.part-separator */
 const PART = "|";
 
-/** @hime5 msch.video-intro.next Step from the intro cut to the cut that follows it. */
+/** @hime5 msch.video-intro.next */
 const NEXT = 1;
 
 const isIntro = (cut: ObjectExpression): boolean =>

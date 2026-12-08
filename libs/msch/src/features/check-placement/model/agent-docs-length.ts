@@ -3,13 +3,13 @@ import { Option, String as Str, pipe } from "effect";
 
 import { agentDocProblems } from "#/shared/lib/agent-docs.ts";
 
-/** @hime5 msch.agent-docs-length.recommended-lines Longest agent instructions file Claude Code recommends, beyond which context is wasted and rules are followed less. */
+/** @hime5 msch.agent-docs-length.recommended-lines */
 const RECOMMENDED_LINES = 200;
 
-/** @hime5 msch.agent-docs-length.first One-based offset that turns counts into line and column positions. */
+/** @hime5 msch.agent-docs-length.first */
 const FIRST = 1;
 
-/** @hime5 msch.agent-docs-length.rule Rule that flags agent instructions files longer than recommended. */
+/** @hime5 msch.agent-docs-length.rule */
 const RULE: RuleName = "agent-docs-length";
 
 const lineCount = (source: string): number => pipe(Str.trimEnd(source), Str.split("\n")).length;

@@ -17,20 +17,20 @@ import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { Located } from "./optional-peers.ts";
 import type { Used } from "./usage.ts";
 
-/** @hime5 msch.top-level-effects.rule Rule reported for a module statement that runs only for its effect while sideEffects leaves the file out. */
+/** @hime5 msch.top-level-effects.rule */
 const RULE: RuleName = "top-level-effect";
 
-/** @hime5 msch.top-level-effects.code-file Matches JavaScript and TypeScript file extensions, the only files scanned for top-level effects. */
+/** @hime5 msch.top-level-effects.code-file */
 const CODE = /\.[cm]?[jt]sx?$/u;
 
-/** @hime5 msch.top-level-effects.read-concurrency How many package files are read at once while scanning for effects. */
+/** @hime5 msch.top-level-effects.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.top-level-effects.import-message Advice for a bare import kept only for its effect that a bundler would drop. */
+/** @hime5 msch.top-level-effects.import-message */
 const IMPORT_MESSAGE =
   "imports a module only for its effect, but sideEffects in package.json does not list this file, so a bundler drops the import. Import what the module exports, or list the entry that exists for its effect in sideEffects.";
 
-/** @hime5 msch.top-level-effects.statement-message Advice for a top-level expression whose effect a bundler would drop along with its module. */
+/** @hime5 msch.top-level-effects.statement-message */
 const STATEMENT_MESSAGE =
   "runs a statement at the top level for its effect, but sideEffects in package.json does not list this file, so a bundler drops the module when nothing it exports is used. Move the statement into a function that the caller runs, or list the entry that exists for its effect in sideEffects.";
 
@@ -98,13 +98,13 @@ export const topLevelEffects = Effect.fn("topLevelEffects")(function* topLevelEf
   return Arr.flatten(found);
 }, Effect.scoped);
 
-/** @hime5 msch.top-level-effects.bundled-rule Rule reported when a package bundles modules of a workspace package that does not declare sideEffects. */
+/** @hime5 msch.top-level-effects.bundled-rule */
 const BUNDLED_RULE: RuleName = "bundled-side-effects";
 
-/** @hime5 msch.top-level-effects.start Offset used when the manifest has no name key, placing the finding at the start of the file. */
+/** @hime5 msch.top-level-effects.start */
 const START = 0;
 
-/** @hime5 msch.top-level-effects.name-key Quoted key whose position in package.json anchors the bundled side-effects finding. */
+/** @hime5 msch.top-level-effects.name-key */
 const NAME_KEY = '"name"';
 
 export interface Bundled {

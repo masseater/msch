@@ -1,8 +1,14 @@
 import { Array as Arr, Effect, Schema, String as Str, pipe } from "effect";
 
-export interface FoundComment {
+import type { Place } from "./declaration-places.ts";
+
+export interface ReadComment {
   readonly index: number;
   readonly text: string;
+}
+
+export interface FoundComment extends ReadComment {
+  readonly places: readonly Place[];
 }
 
 export type Found = Effect.Effect<readonly FoundComment[], CommentsUnreadable>;
@@ -19,10 +25,18 @@ export const unreadable =
   (cause: unknown): CommentsUnreadable =>
     CommentsUnreadable.make({ reader, message: String(cause) });
 
-const trimmed = ({ index, text }: FoundComment): FoundComment => ({
-  index,
-  text: Str.trimEnd(text),
+const trimmed = (comment: FoundComment): FoundComment => ({
+  ...comment,
+  text: Str.trimEnd(comment.text),
 });
+
+export const unplaced =
+  (read: (source: string) => readonly ReadComment[]) =>
+  (source: string): readonly FoundComment[] =>
+    pipe(
+      read(source),
+      Arr.map((comment): FoundComment => ({ ...comment, places: [] })),
+    );
 
 export const commentsFrom =
   (reader: string) =>

@@ -11,22 +11,22 @@ import type { JudgeRule } from "./judge-rule.ts";
 import type { Judge } from "./judge.ts";
 import type { Verdict } from "./verdict.ts";
 
-/** @hime5 msch.judge-repository.agent-concurrency How many agent judgments run at once, kept low to limit load on the model. */
+/** @hime5 msch.judge-repository.agent-concurrency */
 const AGENT_CONCURRENCY = 4;
 
-/** @hime5 msch.judge-repository.sequential Runs decision judgments one after another. */
+/** @hime5 msch.judge-repository.sequential */
 const SEQUENTIAL = 1;
 
-/** @hime5 msch.judge-repository.first-column Column a violation is reported at, since a verdict names only its line. */
+/** @hime5 msch.judge-repository.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.judge-repository.quote-start Offset the quoted text of a violation is cut from. */
+/** @hime5 msch.judge-repository.quote-start */
 const QUOTE_START = 0;
 
-/** @hime5 msch.judge-repository.quote-limit Longest quote shown in a finding, so a long passage stays readable on one line. */
+/** @hime5 msch.judge-repository.quote-limit */
 const QUOTE_LIMIT = 160;
 
-/** @hime5 msch.judge-repository.whitespace Runs of spaces and line breaks collapsed into one space when a quote is shown. */
+/** @hime5 msch.judge-repository.whitespace */
 const WHITESPACE = /\s+/gu;
 
 /** @internal */

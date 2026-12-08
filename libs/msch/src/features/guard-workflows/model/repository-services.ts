@@ -2,7 +2,7 @@ import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { nodeRepositoryFiles, nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
-/** @hime5 msch.repository-services.runtime Long-lived runtime that reads repository files from the local disk, shared by every workflow rule. */
+/** @hime5 msch.repository-services.runtime */
 const runtime = nodeRepositoryFiles.pipe(Layer.provide(nodeServicesLayer), ManagedRuntime.make);
 
 /** @internal */

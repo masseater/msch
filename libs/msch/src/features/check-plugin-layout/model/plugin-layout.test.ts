@@ -6,13 +6,13 @@ import { expect } from "vite-plus/test";
 
 import { checkPluginLayout } from "./plugin-layout.ts";
 
-/** @hime5 msch.test.plugin-layout.long Description length beyond what the plugin manifest allows. */
+/** @hime5 msch.test.plugin-layout.long */
 const LONG = 501;
 
-/** @hime5 msch.test.plugin-layout.skill Valid SKILL.md content for the sample plugin's skill. */
+/** @hime5 msch.test.plugin-layout.skill */
 const SKILL = "---\nname: build\ndescription: Build it.\n---\n\n# build\n";
 
-/** @hime5 msch.test.plugin-layout.base Repository with one well-formed plugin that every case starts from. */
+/** @hime5 msch.test.plugin-layout.base */
 const BASE: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -37,14 +37,14 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.plugin-layout.passes-the-base-layout Checks that a well-formed plugin produces no finding. */
+/** @hime5 msch.test.plugin-layout.passes-the-base-layout */
 const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
   const found = yield* findingsFor({});
 
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.plugin-layout.flags-the-manifest Checks that a plugin manifest with a version, a capitalized name, an overlong description or nested inside a skill is reported. */
+/** @hime5 msch.test.plugin-layout.flags-the-manifest */
 const flagsTheManifest = Effect.gen(function* flagsTheManifest() {
   const versioned = yield* findingsFor({
     "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample", "version": "1.0.0" }\n',
@@ -65,10 +65,10 @@ const flagsTheManifest = Effect.gen(function* flagsTheManifest() {
   expect(nested).toStrictEqual(["plugins/sample/skills/build/.claude-plugin/plugin.json"]);
 });
 
-/** @hime5 msch.test.plugin-layout.published package.json of a plugin published to npm at a fixed version. */
+/** @hime5 msch.test.plugin-layout.published */
 const PUBLISHED = '{ "name": "sample", "version": "1.0.0" }\n';
 
-/** @hime5 msch.test.plugin-layout.wants-a-version-only-in-a-published-package Checks that a plugin published to npm must carry the package's version in its manifest, reporting a missing or stale one. */
+/** @hime5 msch.test.plugin-layout.wants-a-version-only-in-a-published-package */
 const wantsAVersionOnlyInAPublishedPackage = Effect.gen(
   function* wantsAVersionOnlyInAPublishedPackage() {
     const versioned = yield* findingsFor({
@@ -87,7 +87,7 @@ const wantsAVersionOnlyInAPublishedPackage = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.plugin-layout.flags-files-the-sync-rejects Checks that scripts, archives and non-ASCII file names that claude.ai's sync refuses are reported. */
+/** @hime5 msch.test.plugin-layout.flags-files-the-sync-rejects */
 const flagsFilesTheSyncRejects = Effect.gen(function* flagsFilesTheSyncRejects() {
   const found = yield* findingsFor({
     "plugins/sample/bin/tool.sh": "echo\n",
@@ -102,7 +102,7 @@ const flagsFilesTheSyncRejects = Effect.gen(function* flagsFilesTheSyncRejects()
   ]);
 });
 
-/** @hime5 msch.test.plugin-layout.flags-skills-the-sync-rejects Checks that a skill description with angle brackets and a SKILL.md nested under another skill are reported. */
+/** @hime5 msch.test.plugin-layout.flags-skills-the-sync-rejects */
 const flagsSkillsTheSyncRejects = Effect.gen(function* flagsSkillsTheSyncRejects() {
   const tagged = yield* findingsFor({
     "plugins/sample/skills/build/SKILL.md":
@@ -119,7 +119,7 @@ const flagsSkillsTheSyncRejects = Effect.gen(function* flagsSkillsTheSyncRejects
   ]);
 });
 
-/** @hime5 msch.test.plugin-layout.flags-a-marketplace-that-is-also-a-plugin Checks that a root holding both a marketplace and a plugin manifest has its plugin manifest reported. */
+/** @hime5 msch.test.plugin-layout.flags-a-marketplace-that-is-also-a-plugin */
 const flagsAMarketplaceThatIsAlsoAPlugin = Effect.gen(
   function* flagsAMarketplaceThatIsAlsoAPlugin() {
     const found = yield* findingsFor({

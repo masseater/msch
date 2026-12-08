@@ -23,15 +23,15 @@ import { RENOVATE_PRESET } from "#/shared/config/index.ts";
 import { JSON_FLAG } from "#/shared/lib/cli-contract.ts";
 import { renovatePresetOf } from "#/shared/package/index.ts";
 
-/** @hime5 msch.test.cli.passed Exit status of a run that found nothing or printed problems as JSON. */
+/** @hime5 msch.test.cli.passed */
 const PASSED = 0;
 
-/** @hime5 msch.test.cli.failed Exit status of a run that printed problems as text. */
+/** @hime5 msch.test.cli.failed */
 const FAILED = 1;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/** @hime5 msch.test.cli.fixture-files Minimal package.json, tsconfig and renovate config every fixture repository starts with. */
+/** @hime5 msch.test.cli.fixture-files */
 const fixtureFiles = Effect.gen(function* fixtureFiles() {
   const manifest = yield* encodeJson({ name: "fixture", private: true });
   const tsconfig = yield* encodeJson({
@@ -56,13 +56,13 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
   };
 }).pipe(Effect.orDie);
 
-/** @hime5 msch.test.cli.duplicated-sets Two sources declaring the same set of string literals, which msch reports twice. */
+/** @hime5 msch.test.cli.duplicated-sets */
 const DUPLICATED_SETS: Readonly<Record<string, string>> = {
   "src/a.ts": 'export type Mode = "light" | "dark";\n',
   "src/b.ts": 'export type Theme = "dark" | "light";\n',
 };
 
-/** @hime5 msch.test.cli.clean-source A source with nothing for msch to report. */
+/** @hime5 msch.test.cli.clean-source */
 const CLEAN_SOURCE: Readonly<Record<string, string>> = {
   "src/a.ts": "export type Answer = 42;\n",
 };
@@ -128,7 +128,7 @@ const binIn = Effect.fn("binIn")(function* binIn(
 const mschIn = (root: string, args: readonly string[]): ReturnType<typeof binIn> =>
   binIn(root, "msch", args);
 
-/** @hime5 msch.test.cli.passes-clean-repository Checks that a clean repository exits successfully with no output. */
+/** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
   const run = yield* mschIn(root, []);
@@ -136,7 +136,7 @@ const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryW
   expect(run).toStrictEqual({ stdout: "", stderr: "", status: PASSED });
 });
 
-/** @hime5 msch.test.cli.fails-one-line-per-problem Checks that each duplicated value set is printed on its own line and the run fails. */
+/** @hime5 msch.test.cli.fails-one-line-per-problem */
 const failsWithOneLinePerProblem = Effect.gen(function* failsWithOneLinePerProblem() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
   const run = yield* mschIn(root, []);
@@ -150,7 +150,7 @@ const failsWithOneLinePerProblem = Effect.gen(function* failsWithOneLinePerProbl
   expect(flagged).toStrictEqual([true, true]);
 });
 
-/** @hime5 msch.test.cli.prints-problems-as-json Checks that the JSON flag prints the problems as JSON and still exits successfully. */
+/** @hime5 msch.test.cli.prints-problems-as-json */
 const printsProblemsAsJson = Effect.gen(function* printsProblemsAsJson() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
   const run = yield* mschIn(root, [JSON_FLAG]);
@@ -167,10 +167,10 @@ const printsProblemsAsJson = Effect.gen(function* printsProblemsAsJson() {
   ).toStrictEqual(["duplicate-value-set", "duplicate-value-set"]);
 });
 
-/** @hime5 msch.test.cli.nothing-measured Value a memory attribute must exceed to count as measured. */
+/** @hime5 msch.test.cli.nothing-measured */
 const NOTHING_MEASURED = 0;
 
-/** @hime5 msch.test.cli.measured-attributes Memory and request attributes the project load span must carry. */
+/** @hime5 msch.test.cli.measured-attributes */
 const MEASURED_ATTRIBUTES = [
   "process.memory.rss",
   "msch.compiler.memory.rss",
@@ -180,7 +180,7 @@ const MEASURED_ATTRIBUTES = [
 const isProjectLoad = (span: ReceivedSpan): boolean =>
   span.resource["service.name"] === "msch" && span.name === "loadProject";
 
-/** @hime5 msch.test.cli.traces-memory-per-project Checks that the project load span records process memory, compiler memory and compiler requests. */
+/** @hime5 msch.test.cli.traces-memory-per-project */
 const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
   yield* mschIn(root, [JSON_FLAG]);
@@ -194,7 +194,7 @@ const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   expect(measured).toStrictEqual([true, true, true]);
 });
 
-/** @hime5 msch.test.cli.timeout Time allowed per case, since each spawns msch on a fresh repository. */
+/** @hime5 msch.test.cli.timeout */
 const CLI_TIMEOUT = 120_000;
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {

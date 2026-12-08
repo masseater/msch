@@ -7,10 +7,10 @@ import { describe, expect, it as plain } from "vite-plus/test";
 
 import { bundledEntries, checkPluginDependencies } from "./plugin-dependencies.ts";
 
-/** @hime5 msch.plugin-dependencies.test.plugin Plugin manifest that every fixture plugin shares. */
+/** @hime5 msch.plugin-dependencies.test.plugin */
 const PLUGIN = '{ "name": "plugin" }\n';
 
-/** @hime5 msch.plugin-dependencies.test.asks-for-lockfile Case where only the plugin with runtime dependencies is asked for a lockfile. */
+/** @hime5 msch.plugin-dependencies.test.asks-for-lockfile */
 const asksForALockfileOnlyWhereDependenciesNeedInstalling = Effect.gen(
   function* asksForALockfileOnlyWhereDependenciesNeedInstalling() {
     const root = yield* gitRepositoryWith({

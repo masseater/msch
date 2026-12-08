@@ -25,7 +25,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.skill-files.flags-license-files Checks that a license file placed inside a skill directory is reported. */
+/** @hime5 msch.test.skill-files.flags-license-files */
 const flagsLicenseFiles = Effect.gen(function* flagsLicenseFiles() {
   const findings = yield* findingsFor({
     "skills/titled/SKILL.md": skillWith(
@@ -38,7 +38,7 @@ const flagsLicenseFiles = Effect.gen(function* flagsLicenseFiles() {
   expect(findings).toStrictEqual(["skills/titled/LICENSE:1 skill-file"]);
 });
 
-/** @hime5 msch.test.skill-files.passes-well-formed-and-installed-skills Checks that well-formed skills, installed copies under .agents and test fixtures produce no findings. */
+/** @hime5 msch.test.skill-files.passes-well-formed-and-installed-skills */
 const passesWellFormedAndInstalledSkills = Effect.gen(
   function* passesWellFormedAndInstalledSkills() {
     const findings = yield* findingsFor({

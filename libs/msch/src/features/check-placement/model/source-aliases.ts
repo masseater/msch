@@ -8,19 +8,19 @@ import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "ef
 import { memberWorkspaces } from "./member-sources.ts";
 import { shadcnAliasProblems } from "./shadcn-ui-alias.ts";
 
-/** @hime5 msch.source-aliases.alias-rule Name under which package import aliases into src/ other than the one allowed are reported. */
+/** @hime5 msch.source-aliases.alias-rule */
 const ALIAS_RULE: RuleName = "source-alias";
 
-/** @hime5 msch.source-aliases.source-alias The one subpath import key a workspace may use to reach its own sources. */
+/** @hime5 msch.source-aliases.source-alias */
 const SOURCE_ALIAS = "#/*";
 
-/** @hime5 msch.source-aliases.source-target Target the allowed source alias must map to. */
+/** @hime5 msch.source-aliases.source-target */
 const SOURCE_TARGET = "./src/*";
 
-/** @hime5 msch.source-aliases.source-prefix Pattern of an import target that points into the src/ folder. */
+/** @hime5 msch.source-aliases.source-prefix */
 const SOURCE_PREFIX = /^\.\/src(?:\/|$)/u;
 
-/** @hime5 msch.source-aliases.alias-message Advice given for a folder alias into src/, so imports name the layer and slice they use. */
+/** @hime5 msch.source-aliases.alias-message */
 const ALIAS_MESSAGE = `points into src/ under its own name. Import source through "${SOURCE_ALIAS}": "${SOURCE_TARGET}" only, so an import names the layer and slice it uses instead of a folder alias.`;
 
 const targetsOf = (target: unknown): readonly string[] => {

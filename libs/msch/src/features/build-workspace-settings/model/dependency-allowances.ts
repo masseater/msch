@@ -5,7 +5,7 @@ import { INSTRUMENTATION, requiredStack } from "#/shared/config/index.ts";
 import { literalSettings, programOf, usedFrom } from "#/shared/workspace/index.ts";
 import type { WorkspaceSource } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.dependency-allowances.sets Named sets of dependencies that an allowance may use instead of listing them. */
+/** @hime5 msch.dependency-allowances.sets */
 const DEPENDENCY_SETS: Readonly<Record<string, readonly string[]>> = {
   instrumentation: requiredStack[INSTRUMENTATION] ?? [],
 };
@@ -17,10 +17,10 @@ export interface DependencyAllowance {
 
 export type DependencyAllowances = Readonly<Record<string, DependencyAllowance>>;
 
-/** @hime5 msch.dependency-allowances.dev-path Path of the dev dependency allowances in a vite config. */
+/** @hime5 msch.dependency-allowances.dev-path */
 export const MSCH_DEV_DEPENDENCIES = ["msch", "devDependencies"] as const;
 
-/** @hime5 msch.dependency-allowances.runtime-path Path of the runtime dependency allowances in a vite config. */
+/** @hime5 msch.dependency-allowances.runtime-path */
 export const MSCH_DEPENDENCIES = ["msch", "dependencies"] as const;
 
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
@@ -60,10 +60,10 @@ export const allowancesOf = Effect.fn("allowancesOf")(function* allowancesOf(
   return Rec.fromEntries(entries);
 });
 
-/** @hime5 msch.dependency-allowances.root-directory Directory of the root workspace relative to the repository. */
+/** @hime5 msch.dependency-allowances.root-directory */
 const ROOT_DIRECTORY = ".";
 
-/** @hime5 msch.dependency-allowances.config-file Config file of the root workspace. */
+/** @hime5 msch.dependency-allowances.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
 export const rootAllowances = Effect.fn("rootAllowances")(function* rootAllowances(root: string) {

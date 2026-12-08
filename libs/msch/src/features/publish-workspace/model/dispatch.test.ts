@@ -35,10 +35,10 @@ it("waits only for due dependencies whose new version goes to npm", () => {
   ]);
 });
 
-/** @hime5 msch.test.dispatch.no-runner Runner id GitHub gives a job that was never picked up by a runner. */
+/** @hime5 msch.test.dispatch.no-runner */
 const NO_RUNNER = 0;
 
-/** @hime5 msch.test.dispatch.runner Runner id of a job that did start on a runner. */
+/** @hime5 msch.test.dispatch.runner */
 const RUNNER = 7;
 
 const job = (conclusion: string, runner: number): FinishedRun["jobs"][number] => ({

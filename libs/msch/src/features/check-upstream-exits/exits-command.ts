@@ -17,7 +17,7 @@ interface MetRowType {
   readonly outcome: MetExit["outcome"];
 }
 
-/** @hime5 msch.exits-command.verdicts What to tell the reader for each lookup outcome of an exit condition. */
+/** @hime5 msch.exits-command.verdicts */
 const VERDICTS: Readonly<Record<MetRowType["outcome"], string>> = {
   met: "is met. Remove the deviation and run verify.",
   unchecked: "could not be checked. Check it by hand or rerun where the lookup is reachable.",
@@ -42,7 +42,7 @@ const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
   );
 });
 
-/** @hime5 msch.exits-command.command Reports the upstream deviations that can be removed now that their exit condition holds. @internal */
+/** @hime5 msch.exits-command.command @internal */
 export const exitsCommand = Command.make("exits", {}, () =>
   lookupReport({
     rows: rowsIn,

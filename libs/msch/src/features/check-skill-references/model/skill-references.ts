@@ -11,34 +11,34 @@ import type { PluginSkill } from "#/shared/workspace/index.ts";
 
 import { skillLinkProblems } from "./skill-links.ts";
 
-/** @hime5 msch.skill-references.rule Rule reporting broken or misplaced references between skills. */
+/** @hime5 msch.skill-references.rule */
 const RULE: RuleName = "skill-reference";
 
-/** @hime5 msch.skill-references.owner-prefix Name prefix marking a skill as an entry the owner invokes. */
+/** @hime5 msch.skill-references.owner-prefix */
 const OWNER_PREFIX = "do-";
 
-/** @hime5 msch.skill-references.markdown Extension of the skill documents scanned for references. */
+/** @hime5 msch.skill-references.markdown */
 const MARKDOWN = ".md";
 
-/** @hime5 msch.skill-references.concurrency How many skills or documents are read at once. */
+/** @hime5 msch.skill-references.concurrency */
 const CONCURRENCY = 16;
 
-/** @hime5 msch.skill-references.most-owner-lines Longest body an owner entry may have, since it is a request the owner would type. */
+/** @hime5 msch.skill-references.most-owner-lines */
 const MOST_OWNER_LINES = 4;
 
-/** @hime5 msch.skill-references.named-in-backticks Matches a skill-like name in backticks that is not a link. */
+/** @hime5 msch.skill-references.named-in-backticks */
 const NAMED_IN_BACKTICKS = /`(?<name>[a-z0-9]+(?:-[a-z0-9]+)*)`(?!\]\()/gu;
 
-/** @hime5 msch.skill-references.called-skill Matches a plugin-qualified skill name in backticks. */
+/** @hime5 msch.skill-references.called-skill */
 const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/gu;
 
-/** @hime5 msch.skill-references.list-item Matches a list item line, which an owner entry must not contain. */
+/** @hime5 msch.skill-references.list-item */
 const LIST_ITEM = /^\s*(?:[-*]|\d+\.)\s/u;
 
-/** @hime5 msch.skill-references.tool-name Matches a tool or command named in an owner entry, which belongs to the called skill instead. */
+/** @hime5 msch.skill-references.tool-name */
 const TOOL_NAME = /ツール|\bgh\b|\bgit\b|\bcurl\b|\bclaude\b|\bvp\b|\bbun\b/u;
 
-/** @hime5 msch.skill-references.qualifier Separator between a plugin name and a skill name. */
+/** @hime5 msch.skill-references.qualifier */
 const QUALIFIER = ":";
 
 const problem = problemInFile(RULE);

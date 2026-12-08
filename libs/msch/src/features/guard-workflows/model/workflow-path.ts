@@ -8,10 +8,10 @@ import { inRepository } from "./repository-services.ts";
 import { ACTION_DEFINITIONS, producedPaths, workflowReferences } from "./workflow-references.ts";
 import type { ReferenceKind, WorkflowReference } from "./workflow-references.ts";
 
-/** @hime5 msch.workflow-path.separator Path segment separator used to build and compare repository paths. */
+/** @hime5 msch.workflow-path.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.workflow-path.expected What each kind of workflow reference should point at, worded for the finding. */
+/** @hime5 msch.workflow-path.expected */
 const EXPECTED: Readonly<Record<ReferenceKind, string>> = {
   action: "a directory with action.yml",
   directory: "a directory",
@@ -58,7 +58,7 @@ const findsScript: Resolver = Effect.fn("findsScript")(function* findsScript(
   return yield* matchesAny(root, Arr.makeBy(segments.length, suffixAt(segments)));
 });
 
-/** @hime5 msch.workflow-path.resolvers Existence check used for each kind of workflow reference. */
+/** @hime5 msch.workflow-path.resolvers */
 const RESOLVERS: Readonly<Record<ReferenceKind, Resolver>> = {
   action: hasAction,
   directory: isDirectoryAt,
@@ -89,7 +89,7 @@ const isMissing = Effect.fn("isMissing")(function* isMissing(
   return !(yield* isIgnored(root, found.path));
 });
 
-/** @hime5 msch.workflow-path.rule Rule that reports paths a workflow names but the repository lacks, so stale references fail before CI runs. */
+/** @hime5 msch.workflow-path.rule */
 export const workflowPath = defineRule({
   meta: {
     description: "Reports a path that a workflow names and the repository does not have",

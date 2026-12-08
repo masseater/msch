@@ -11,25 +11,25 @@ import { expect } from "vite-plus/test";
 
 import { unlessPassed } from "./override-records.ts";
 
-/** @hime5 msch.test.override-records.lockfile Lockfile whose change must make the override check run again. */
+/** @hime5 msch.test.override-records.lockfile */
 const LOCKFILE = "pnpm-lock.yaml";
 
-/** @hime5 msch.test.override-records.inputs Files whose contents decide whether a recorded pass still holds. */
+/** @hime5 msch.test.override-records.inputs */
 const INPUTS = ["package.json", LOCKFILE] as const;
 
-/** @hime5 msch.test.override-records.sources Starting contents of the fixture repository's manifest and lockfile. */
+/** @hime5 msch.test.override-records.sources */
 const SOURCES = { "package.json": "{}", [LOCKFILE]: "lockfileVersion: '9.0'\n" };
 
-/** @hime5 msch.test.override-records.clean Result of a check run that found nothing. */
+/** @hime5 msch.test.override-records.clean */
 const CLEAN: readonly Problem[] = [];
 
-/** @hime5 msch.test.override-records.never Starting count of check runs. */
+/** @hime5 msch.test.override-records.never */
 const NEVER = 0;
 
-/** @hime5 msch.test.override-records.once Expected runs when the second call reuses the recorded pass, and the step by which each run raises the count. */
+/** @hime5 msch.test.override-records.once */
 const ONCE = 1;
 
-/** @hime5 msch.test.override-records.twice Expected runs when the recorded pass cannot be reused. */
+/** @hime5 msch.test.override-records.twice */
 const TWICE = 2;
 
 const problemIn = (root: string): Problem => ({
@@ -59,7 +59,7 @@ const rewriteLockfile = Effect.fn("rewriteLockfile")(function* rewriteLockfile(r
   yield* fixtures.writeFile(files.join(root, LOCKFILE), "lockfileVersion: '9.1'\n");
 });
 
-/** @hime5 msch.test.override-records.skips-the-check-after-a-pass Checks that a clean result is reused when the inputs did not change. */
+/** @hime5 msch.test.override-records.skips-the-check-after-a-pass */
 const skipsTheCheckAfterAPass = Effect.gen(function* skipsTheCheckAfterAPass() {
   const result = yield* runsAfter(
     () => CLEAN,
@@ -69,14 +69,14 @@ const skipsTheCheckAfterAPass = Effect.gen(function* skipsTheCheckAfterAPass() {
   expect(result).toStrictEqual({ first: CLEAN, second: CLEAN, runs: ONCE });
 });
 
-/** @hime5 msch.test.override-records.runs-again-when-an-input-changes Checks that editing the lockfile makes the check run again. */
+/** @hime5 msch.test.override-records.runs-again-when-an-input-changes */
 const runsAgainWhenAnInputChanges = Effect.gen(function* runsAgainWhenAnInputChanges() {
   const result = yield* runsAfter(() => CLEAN, rewriteLockfile);
 
   expect(result.runs).toBe(TWICE);
 });
 
-/** @hime5 msch.test.override-records.runs-again-after-problems Checks that findings are never recorded as a pass, so the check runs again and returns the same findings. */
+/** @hime5 msch.test.override-records.runs-again-after-problems */
 const runsAgainAfterProblems = Effect.gen(function* runsAgainAfterProblems() {
   const result = yield* runsAfter(
     (root) => [problemIn(root)],

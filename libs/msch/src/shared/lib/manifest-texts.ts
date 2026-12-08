@@ -1,10 +1,10 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-/** @hime5 msch.manifest-texts.manifest Recognizes a package manifest by its path. */
+/** @hime5 msch.manifest-texts.manifest */
 const MANIFEST = /(?:^|\/)package\.json$/u;
 
-/** @hime5 msch.manifest-texts.read-concurrency How many package manifests are read at once. */
+/** @hime5 msch.manifest-texts.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 /** @internal */

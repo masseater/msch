@@ -4,10 +4,10 @@ import type { HttpClientError } from "effect/http";
 
 import { SELF_HOMEPAGE } from "#/shared/config/index.ts";
 
-/** @hime5 msch.lookup.user-agent Identifies msch to the registries and APIs it calls. */
+/** @hime5 msch.lookup.user-agent */
 const USER_AGENT = `msch (${SELF_HOMEPAGE})`;
 
-/** @hime5 msch.lookup.json-accept Media type of a JSON answer. @internal */
+/** @hime5 msch.lookup.json-accept @internal */
 export const JSON_ACCEPT = "application/json";
 
 /** @internal */
@@ -62,7 +62,7 @@ export const jsonLookup = ({
 /** @internal */
 export const publicLookup = (url: string): Lookup => jsonLookup({ url, token: Option.none() });
 
-/** @hime5 msch.lookup.github-token GitHub token from the environment, used to raise rate limits when present. @internal */
+/** @hime5 msch.lookup.github-token @internal */
 export const githubToken: Effect.Effect<Option.Option<string>> = Config.option(
   Config.String("GH_TOKEN").pipe(Config.orElse(() => Config.String("GITHUB_TOKEN"))),
 ).pipe(Effect.orElseSucceed(() => Option.none<string>()));

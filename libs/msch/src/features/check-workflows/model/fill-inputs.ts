@@ -7,13 +7,13 @@ import type { Agreed, Call, Catalog } from "./served-inputs.ts";
 import { applyEdits, lineStart } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.fill-inputs.indent One YAML indentation level under a with block. */
+/** @hime5 msch.fill-inputs.indent */
 const INDENT = "  ";
-/** @hime5 msch.fill-inputs.newline The end of a line in a workflow file. */
+/** @hime5 msch.fill-inputs.newline */
 const NEWLINE = "\n";
-/** @hime5 msch.fill-inputs.previous The step back from an offset to the character before it. */
+/** @hime5 msch.fill-inputs.previous */
 const PREVIOUS = 1;
-/** @hime5 msch.fill-inputs.value-end The index of the end offset in the range of a YAML value. */
+/** @hime5 msch.fill-inputs.value-end */
 const VALUE_END = 1;
 
 /** @internal */

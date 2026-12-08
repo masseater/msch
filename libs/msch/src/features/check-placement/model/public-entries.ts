@@ -13,16 +13,16 @@ import type { WorkspaceKind } from "#/shared/workspace/index.ts";
 
 import { fileProblem as problemAt, memberWorkspaces } from "./member-sources.ts";
 
-/** @hime5 msch.check-public-entries.rule Rule id for a package export or bin that points inside a slice or module. */
+/** @hime5 msch.check-public-entries.rule */
 const ENTRY_RULE: RuleName = "public-entry";
 
-/** @hime5 msch.check-public-entries.kinds Module architecture used to judge entry points for each workspace kind. */
+/** @hime5 msch.check-public-entries.kinds */
 const KINDS: Readonly<Record<WorkspaceKind, Kind>> = {
   "vertical-slice-architecture": verticalSliceArchitecture(),
   "module-tree": moduleTree(),
 };
 
-/** @hime5 msch.check-public-entries.message Explanation and allowed entry locations for each workspace kind. */
+/** @hime5 msch.check-public-entries.message */
 const ENTRY_MESSAGE: Readonly<Record<WorkspaceKind, string>> = {
   "vertical-slice-architecture":
     "is a package entry that points inside a slice. Point exports and bin at bin/<name>.ts, src/app/<entry>.ts or a slice's index.ts.",

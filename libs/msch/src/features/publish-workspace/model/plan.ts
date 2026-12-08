@@ -19,16 +19,16 @@ import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } fro
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
 import { tagged, untaggedVersions } from "./tags.ts";
 
-/** @hime5 msch.plan.release-hook Task a workspace defines to run its own steps after a GitHub release is made. */
+/** @hime5 msch.plan.release-hook */
 const HOOK = "release:publish";
 
-/** @hime5 msch.plan.concurrency How many workspaces are checked at once for pending publishes. */
+/** @hime5 msch.plan.concurrency */
 const PLAN_CONCURRENCY = 4;
 
-/** @hime5 msch.plan.none Asset count of a release with nothing attached. */
+/** @hime5 msch.plan.none */
 const NONE = 0;
 
-/** @hime5 msch.plan.trailing-slash Final slash removed so a workspace directory compares equal to the task graph's package path. */
+/** @hime5 msch.plan.trailing-slash */
 const TRAILING_SLASH = /\/$/u;
 
 const Task = Schema.Struct({ package: Schema.String, name: Schema.String });
@@ -61,7 +61,7 @@ export type Plan = typeof PlanSchema.Type;
 
 const AssetCount = Schema.fromJsonString(Schema.Finite);
 
-/** @hime5 msch.plan.graph-tasks Every task of the repository's task graph, read from vp. @internal */
+/** @hime5 msch.plan.graph-tasks @internal */
 export const graphTasks = outputOf({ command: "vp", args: ["run", "--json"] }).pipe(
   Effect.flatMap(Schema.decodeEffect(TaskGraph)),
   Effect.map(({ tasks }) => Rec.values(tasks)),

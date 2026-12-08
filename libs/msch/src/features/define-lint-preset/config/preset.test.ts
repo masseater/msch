@@ -9,10 +9,10 @@ import { expect, it as test } from "vite-plus/test";
 
 import { lint } from "./preset.ts";
 
-/** @hime5 msch.test.preset.oxlint-binary Path of the installed oxlint executable the test runs. */
+/** @hime5 msch.test.preset.oxlint-binary */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
 
-/** @hime5 msch.test.preset.unassigned-import-rule Lint rule about bare side-effect imports whose preset setting is checked. */
+/** @hime5 msch.test.preset.unassigned-import-rule */
 const RULE = "import/no-unassigned-import";
 
 const Config = Schema.fromJsonString(Schema.Unknown);
@@ -45,21 +45,21 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) 
   return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("no-unassigned-import")));
 }, Effect.scoped);
 
-/** @hime5 msch.test.preset.allows-stylesheets Checks that a bare stylesheet import is not reported. */
+/** @hime5 msch.test.preset.allows-stylesheets */
 const allowsStylesheets = Effect.gen(function* allowsStylesheets() {
   const findings = yield* findingsIn('import "./theme.css";\n');
 
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.preset.allows-metadata-polyfill Checks that the reflect-metadata polyfill import is not reported. */
+/** @hime5 msch.test.preset.allows-metadata-polyfill */
 const allowsMetadataPolyfill = Effect.gen(function* allowsMetadataPolyfill() {
   const findings = yield* findingsIn('import "reflect-metadata";\n');
 
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.preset.flags-script-side-effects Checks that a bare import of a script module is reported. */
+/** @hime5 msch.test.preset.flags-script-side-effects */
 const flagsScriptSideEffects = Effect.gen(function* flagsScriptSideEffects() {
   const findings = yield* findingsIn('import "./polyfill.ts";\n');
 

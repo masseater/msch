@@ -22,16 +22,16 @@ import {
 
 import { packageNameOf } from "#/shared/lib/package-name.ts";
 
-/** @hime5 msch.import-graph.relative-specifier Matches a specifier that points at a file next to the importer, starting with ./ or ../, so the walk follows it into the workspace. */
+/** @hime5 msch.import-graph.relative-specifier */
 const RELATIVE = /^\.\.?(?:\/|$)/u;
 
-/** @hime5 msch.import-graph.subpath-import-prefix Prefix of a package.json subpath import, which resolves through the workspace's own import map rather than to another package. */
+/** @hime5 msch.import-graph.subpath-import-prefix */
 const SUBPATH_IMPORT = "#";
 
-/** @hime5 msch.import-graph.import-map-wildcard Placeholder in an import map pattern that stands for the rest of the specifier. */
+/** @hime5 msch.import-graph.import-map-wildcard */
 const WILDCARD = "*";
 
-/** @hime5 msch.import-graph.source-suffixes Endings tried in order when resolving an extensionless local specifier to a real source file. */
+/** @hime5 msch.import-graph.source-suffixes */
 const SOURCE_SUFFIXES = ["", ".ts", ".tsx", "/index.ts"] as const;
 
 const isImportMap = Schema.is(Schema.Record(Schema.String, Schema.String));

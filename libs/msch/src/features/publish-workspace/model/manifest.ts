@@ -2,10 +2,10 @@ import { unscopedNameOf } from "@r_masseater/node-repo/kestrion";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { Option, pipe } from "effect";
 
-/** @hime5 msch.manifest.unversioned Placeholder version a workspace keeps until it is released for the first time, so it is never published or tagged. */
+/** @hime5 msch.manifest.unversioned */
 const UNVERSIONED = "0.0.0";
 
-/** @hime5 msch.manifest.root-directory Directory of the repository's own root workspace, whose release tags carry no package name. */
+/** @hime5 msch.manifest.root-directory */
 const ROOT = ".";
 
 /** @internal */

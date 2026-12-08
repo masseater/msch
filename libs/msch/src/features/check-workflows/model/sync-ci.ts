@@ -25,19 +25,19 @@ import type { Rewritten } from "./rewrite-document.ts";
 import { MAINTAIN_WORKFLOW_FILE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 
-/** @hime5 msch.sync-ci.workflows Directory of a repository's GitHub workflows. */
+/** @hime5 msch.sync-ci.workflows */
 const WORKFLOWS = ".github/workflows";
 
-/** @hime5 msch.sync-ci.actions Directory of a repository's local composite actions. */
+/** @hime5 msch.sync-ci.actions */
 const ACTIONS = ".github/actions";
 
-/** @hime5 msch.sync-ci.yaml-file Matches YAML files among workflow directory entries. */
+/** @hime5 msch.sync-ci.yaml-file */
 const YAML_FILE = /\.ya?ml$/u;
 
-/** @hime5 msch.sync-ci.action-files File names GitHub accepts as a composite action definition. */
+/** @hime5 msch.sync-ci.action-files */
 const ACTION_FILES: readonly string[] = ["action.yml", "action.yaml"];
 
-/** @hime5 msch.sync-ci.sequential Option running file reads and writes one at a time. */
+/** @hime5 msch.sync-ci.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
 
 interface Source {
@@ -167,7 +167,7 @@ const write = (
     );
   });
 
-/** @hime5 msch.sync-ci.own-ci Empty plan for the ecosystems repository, whose CI defines the shared actions itself. */
+/** @hime5 msch.sync-ci.own-ci */
 const OWN_CI: Planned = { changes: [], sources: [], writes: [] };
 
 const isHost = (root: string): Effect.Effect<boolean, never, Services> =>

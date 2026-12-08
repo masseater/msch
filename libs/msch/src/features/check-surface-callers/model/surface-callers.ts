@@ -12,53 +12,53 @@ import { isTest, ownTexts, textsUnder } from "./caller-texts.ts";
 import type { TextFile } from "./caller-texts.ts";
 import { exportProblems } from "./export-callers.ts";
 
-/** @hime5 msch.surface-callers.command-rule Rule reported for a CLI command that nothing runs. */
+/** @hime5 msch.surface-callers.command-rule */
 const COMMAND_RULE: RuleName = "uncalled-command";
 
-/** @hime5 msch.surface-callers.flag-rule Rule reported for a CLI flag that nothing passes. */
+/** @hime5 msch.surface-callers.flag-rule */
 const FLAG_RULE: RuleName = "uncalled-flag";
 
-/** @hime5 msch.surface-callers.read-concurrency How many workspace manifests are read at once. */
+/** @hime5 msch.surface-callers.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.surface-callers.separator Path separator joining a workspace directory to the files under it. */
+/** @hime5 msch.surface-callers.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.surface-callers.start Offset of the beginning of a source text, used when a match has no index. */
+/** @hime5 msch.surface-callers.start */
 const START = 0;
 
-/** @hime5 msch.surface-callers.name-group Capture group holding the command, flag or binding name in every pattern. */
+/** @hime5 msch.surface-callers.name-group */
 const NAME_GROUP = "name";
 
-/** @hime5 msch.surface-callers.source Matches TypeScript source files where commands and flags are declared. */
+/** @hime5 msch.surface-callers.source */
 const SOURCE = /\.[cm]?tsx?$/u;
 
-/** @hime5 msch.surface-callers.declared-command Finds subcommands declared with Effect CLI and captures their names. */
+/** @hime5 msch.surface-callers.declared-command */
 const DECLARED_COMMAND = /\bCommand\.make\(\s*["'](?<name>[a-z][a-z0-9-]*)["']/gu;
 
-/** @hime5 msch.surface-callers.declared-flag Finds flags declared with Effect CLI and captures their names. */
+/** @hime5 msch.surface-callers.declared-flag */
 const DECLARED_FLAG = /\bFlag\.[A-Z]\w*\(\s*["'](?<name>[a-z][a-z0-9-]*)["']/gu;
 
-/** @hime5 msch.surface-callers.run-commands Finds the bindings handed to Command.run, which are a program's root commands rather than subcommands. */
+/** @hime5 msch.surface-callers.run-commands */
 const RUN_COMMANDS = [
   /\bCommand\.run\(\s*(?<name>[A-Za-z_$][\w$]*)/gu,
   /\b(?<name>[A-Za-z_$][\w$]*)\.pipe\(\s*Command\.run\(/gu,
 ];
 
-/** @hime5 msch.surface-callers.installed-skills Directory of installed skills, read as callers that may run commands or pass flags. */
+/** @hime5 msch.surface-callers.installed-skills */
 const INSTALLED_SKILLS = ".agents/skills";
 
-/** @hime5 msch.surface-callers.command-file Matches an entry script under bin and captures the executable name it provides. */
+/** @hime5 msch.surface-callers.command-file */
 const COMMAND_FILE = /^bin\/(?<name>[^/.]+)\.[cm]?ts$/u;
 
-/** @hime5 msch.surface-callers.safe-name Executable names plain enough to be put into a regular expression. */
+/** @hime5 msch.surface-callers.safe-name */
 const SAFE_NAME = /^[a-z][a-z0-9-]*$/u;
 
-/** @hime5 msch.surface-callers.command-message Explanation and fix appended to the finding for a command that nothing runs. */
+/** @hime5 msch.surface-callers.command-message */
 const COMMAND_MESSAGE =
   "is declared, and no task, workflow, hook or skill runs it. Every name that a caller outside a package can use exists only while something uses it. Delete the command, or run it from what needs it.";
 
-/** @hime5 msch.surface-callers.flag-message Explanation and fix appended to the finding for a flag that nothing passes. */
+/** @hime5 msch.surface-callers.flag-message */
 const FLAG_MESSAGE =
   "is declared, and no task, workflow, hook or skill passes it. Every name that a caller outside a package can use exists only while something uses it. Delete the flag, or pass it from what needs it.";
 

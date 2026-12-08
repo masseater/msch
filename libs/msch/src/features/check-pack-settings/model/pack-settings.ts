@@ -7,22 +7,22 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { publishedManifestOf } from "#/shared/package/index.ts";
 
-/** @hime5 msch.pack-settings.rule Rule that requires a published package's pack to run publint in strict mode. */
+/** @hime5 msch.pack-settings.rule */
 const RULE: RuleName = "pack-publint";
 
-/** @hime5 msch.pack-settings.config-file File beside a published manifest that holds the workspace's pack settings. */
+/** @hime5 msch.pack-settings.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-/** @hime5 msch.pack-settings.pack-key Text whose position in the config marks where the finding is placed. */
+/** @hime5 msch.pack-settings.pack-key */
 const PACK_KEY = "pack:";
 
-/** @hime5 msch.pack-settings.start Offset used when the config has no pack entry, placing the finding at the file's beginning. */
+/** @hime5 msch.pack-settings.start */
 const START = 0;
 
-/** @hime5 msch.pack-settings.read-concurrency How many manifests are read at once while looking for published packages. */
+/** @hime5 msch.pack-settings.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.pack-settings.excluded Git pathspecs that leave vendored and generated manifests out of the search. */
+/** @hime5 msch.pack-settings.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",

@@ -20,10 +20,10 @@ import { boundariesOf, fallowOf } from "./fallow.config.ts";
 const workspacePackage = (name: string): string =>
   `{ "name": "${name}", "private": true, "type": "module", "exports": { ".": "./src/index.ts" } }`;
 
-/** @hime5 msch.test.fallow-config.sample-source Minimal module source given to each sample workspace. */
+/** @hime5 msch.test.fallow-config.sample-source */
 const SAMPLE_SOURCE = "export const sample = 1;\n";
 
-/** @hime5 msch.test.fallow-config.fixture Repository with one workspace per group and a library whose code is partly used only by tests or pulls from test support. */
+/** @hime5 msch.test.fallow-config.fixture */
 const FIXTURE: Readonly<Record<string, string>> = {
   "package.json": '{ "name": "fixture-root", "private": true, "type": "module" }',
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n  - libs/*\n  - tools/*\n  - infra/*\n",
@@ -43,7 +43,7 @@ const FIXTURE: Readonly<Record<string, string>> = {
     'import { onlyForTests } from "./values.ts";\nimport { testHelper } from "./helper.ts";\nexport const sum = onlyForTests + testHelper;\n',
 };
 
-/** @hime5 msch.test.fallow-config.repository-fallow Fallow settings of the fixture repository: production mode with boundaries for its workspaces. */
+/** @hime5 msch.test.fallow-config.repository-fallow */
 const REPOSITORY_FALLOW = {
   production: true,
   ...boundariesOf(["apps/sample", "tools/sample", "infra/sample", "libs/fixture"]),
@@ -82,7 +82,7 @@ const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
   return Str.split(output, "\n");
 });
 
-/** @hime5 msch.test.fallow-config.flags-code-only-tests-use Checks that production analysis reports files and exports only tests use, and that a library importing test support breaks the tests boundary. */
+/** @hime5 msch.test.fallow-config.flags-code-only-tests-use */
 const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   const root = yield* directoryWith(FIXTURE);
   const production = yield* findingsOf(root, ["dead-code"]);
@@ -102,7 +102,7 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   ]);
 });
 
-/** @hime5 msch.test.fallow-config.fallow-timeout Time allowed for the test that spawns the real fallow binary, which is slower than the default limit. */
+/** @hime5 msch.test.fallow-config.fallow-timeout */
 const FALLOW_TIMEOUT = 60_000;
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {

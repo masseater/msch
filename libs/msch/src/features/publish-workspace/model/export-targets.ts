@@ -13,7 +13,7 @@ import {
   pipe,
 } from "effect";
 
-/** @hime5 msch.export-targets.pattern Wildcard marking a subpath pattern target, which names no single file to check. */
+/** @hime5 msch.export-targets.pattern */
 const PATTERN = "*";
 
 const taggedError = Schema.TaggedError;

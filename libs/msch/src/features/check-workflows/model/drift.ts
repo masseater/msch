@@ -2,7 +2,7 @@ import { Array as Arr, pipe } from "effect";
 
 import { refsIn, withoutRefs } from "./shared-actions.ts";
 
-/** @hime5 msch.drift.single-ref Number of distinct shared-action refs allowed before workflows count as pinned to different versions. */
+/** @hime5 msch.drift.single-ref */
 const SINGLE_REF = 1;
 
 /** @internal */

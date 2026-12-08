@@ -11,29 +11,29 @@ import type { Edit, Moved } from "./crate-versions.ts";
 import { reachCommits, tagCommit } from "./history.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
-/** @hime5 msch.release-changes.unshipped Matches changed paths that never reach the npm tarball, such as tests, fixtures and agent or changelog Markdown, so a commit touching only those does not call for a release. */
+/** @hime5 msch.release-changes.unshipped */
 const UNSHIPPED =
   /(?:\.test\.[\w.]+$|(?:^|\/)(?:fixtures|__tests__|tests?)\/|(?:^|\/)(?:AGENTS|CLAUDE|CHANGELOG)\.md$)/u;
 
-/** @hime5 msch.release-changes.record-separator ASCII record separator placed before each commit in the git log format, so the log can be split into one record per commit. */
+/** @hime5 msch.release-changes.record-separator */
 const RECORD = "\u001E";
 
-/** @hime5 msch.release-changes.unit-separator ASCII unit separator placed between a commit's message and its changed file list in the git log format. */
+/** @hime5 msch.release-changes.unit-separator */
 const UNIT = "\u001F";
 
-/** @hime5 msch.release-changes.last-segment Matches the final path segment with its leading slash, so removing it from a manifest path leaves the workspace directory. */
+/** @hime5 msch.release-changes.last-segment */
 const LAST_SEGMENT = /\/?[^/]*$/u;
 
-/** @hime5 msch.release-changes.root Repository root directory, used when a manifest sits at the top level and as the starting point for collecting manifests. */
+/** @hime5 msch.release-changes.root */
 const ROOT = ".";
 
-/** @hime5 msch.release-changes.version-field Captures the text around the value of the version key in package.json, so the raised version can be substituted without reformatting the rest of the file. */
+/** @hime5 msch.release-changes.version-field */
 const VERSION_FIELD = /(?<field>"version"\s*:\s*")[^"]*(?<end>")/u;
 
-/** @hime5 msch.release-changes.files-part Index of the changed-files part within one commit record after splitting on the unit separator. */
+/** @hime5 msch.release-changes.files-part */
 const FILES_PART = 1;
 
-/** @hime5 msch.release-changes.lookup-concurrency How many workspaces are checked at once when looking up release tags and reading their git logs. */
+/** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
 interface Package {

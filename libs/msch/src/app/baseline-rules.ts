@@ -1,25 +1,25 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import baselineJs from "eslint-plugin-baseline-js";
 
-/** @hime5 msch.baseline-rules.use-baseline Upstream rule of eslint-plugin-baseline-js that reports web features newer than the chosen Baseline. */
+/** @hime5 msch.baseline-rules.use-baseline */
 const useBaseline = pipe(
   Rec.get(baselineJs.rules, "use-baseline"),
   Option.getOrThrowWith(() => new TypeError("eslint-plugin-baseline-js has no use-baseline rule")),
 );
 
-/** @hime5 msch.baseline-rules.context-parameter Position of the rule context among the parameters of a rule's create function. */
+/** @hime5 msch.baseline-rules.context-parameter */
 const CONTEXT = 0;
 
-/** @hime5 msch.baseline-rules.descriptor-parameter Position of the report descriptor among the parameters of a context's report function. */
+/** @hime5 msch.baseline-rules.descriptor-parameter */
 const DESCRIPTOR = 0;
 
-/** @hime5 msch.baseline-rules.first-line Number of the first line in ESLint locations, which count lines from one. */
+/** @hime5 msch.baseline-rules.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 msch.baseline-rules.first-index Lowest column a member name can start at on a line. */
+/** @hime5 msch.baseline-rules.first-index */
 const FIRST_INDEX = 0;
 
-/** @hime5 msch.baseline-rules.next Step from the last column before a match to the first column it could start at. */
+/** @hime5 msch.baseline-rules.next */
 const NEXT = 1;
 
 type RuleModule = typeof useBaseline;
@@ -28,7 +28,7 @@ type Context = Parameters<RuleModule["create"]>[typeof CONTEXT];
 
 type Descriptor = Parameters<Context["report"]>[typeof DESCRIPTOR];
 
-/** @hime5 msch.baseline-rules.detection Matches feature detection written as a quoted member name in an owner, such as "share" in navigator. */
+/** @hime5 msch.baseline-rules.detection */
 const DETECTION = /["'](?<name>[\w$]+)["']\s+in\s+(?<owner>[\w$.]+)/gu;
 
 const detectedIn = (text: string): readonly string[] =>
@@ -103,13 +103,13 @@ const reportingUndetected = (context: Context): Context => {
   };
 };
 
-/** @hime5 msch.baseline-rules.guarded-use-baseline use-baseline that stays quiet about features the code checks for before using. */
+/** @hime5 msch.baseline-rules.guarded-use-baseline */
 const guardedUseBaseline: RuleModule = {
   ...useBaseline,
   create: (context) => useBaseline.create(reportingUndetected(context)),
 };
 
-/** @hime5 msch.baseline-rules.baseline-rules Baseline plugin with use-baseline swapped for the guarded version, as the lint preset loads it. */
+/** @hime5 msch.baseline-rules.baseline-rules */
 const baselineRules: typeof baselineJs = {
   ...baselineJs,
   rules: { ...baselineJs.rules, "use-baseline": guardedUseBaseline },

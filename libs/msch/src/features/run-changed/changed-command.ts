@@ -6,19 +6,19 @@ import { ProblemsFound } from "#/shared/lib/output.ts";
 
 import { runChanged } from "./model/run.ts";
 
-/** @hime5 msch.changed-command.success Exit code of a command that passed. */
+/** @hime5 msch.changed-command.success */
 const SUCCESS = 0;
 
-/** @hime5 msch.changed-command.one-failure Problem count reported when the command failed. */
+/** @hime5 msch.changed-command.one-failure */
 const ONE_FAILURE = 1;
 
-/** @hime5 msch.changed-command.no-limit Default batch size that runs all changed sources in one call. */
+/** @hime5 msch.changed-command.no-limit */
 const NO_LIMIT = Number.POSITIVE_INFINITY;
 
-/** @hime5 msch.changed-command.smallest-limit Smallest batch size accepted, since a batch must hold at least one source file. */
+/** @hime5 msch.changed-command.smallest-limit */
 const SMALLEST_LIMIT = 1;
 
-/** @hime5 msch.changed-command.at-least-one Check that rejects a batch size below one. */
+/** @hime5 msch.changed-command.at-least-one */
 const atLeastOne = Schema.isGreaterThanOrEqualTo(SMALLEST_LIMIT);
 
 const BatchSize = Schema.Int.check(atLeastOne);
@@ -39,7 +39,7 @@ const changed = Effect.fn("changed")(function* changed(input: {
   return yield* Effect.void;
 });
 
-/** @hime5 msch.changed-command.command CLI subcommand that runs a command with the paths of the workspaces whose inputs changed since it last passed. @internal */
+/** @hime5 msch.changed-command.command @internal */
 export const changedCommand = Command.make(
   "changed",
   {

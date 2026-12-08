@@ -6,46 +6,46 @@ import type { CommandSource } from "./command-sources.ts";
 import { simpleCommands } from "./command-words.ts";
 import type { CommandWords } from "./command-words.ts";
 
-/** @hime5 msch.command-problems.package-managers Programs that call a package manager directly instead of going through vp. */
+/** @hime5 msch.command-problems.package-managers */
 const PACKAGE_MANAGERS: readonly string[] = ["pnpm", "pnpx", "npm", "npx", "yarn", "bun", "bunx"];
 
-/** @hime5 msch.command-problems.vite-plus Program name of the Vite+ command line, the one entry point for tasks. */
+/** @hime5 msch.command-problems.vite-plus */
 const VITE_PLUS = "vp";
 
-/** @hime5 msch.command-problems.run Subcommand of vp that runs a task, checked when a task wraps another package's task. */
+/** @hime5 msch.command-problems.run */
 const RUN = "run";
 
-/** @hime5 msch.command-problems.git Program whose hook-skipping flag counts as bypassing a gate. */
+/** @hime5 msch.command-problems.git */
 const GIT = "git";
 
-/** @hime5 msch.command-problems.github GitHub CLI program, whose admin merge bypasses the branch ruleset. */
+/** @hime5 msch.command-problems.github */
 const GITHUB = "gh";
 
-/** @hime5 msch.command-problems.merge GitHub CLI subcommand that merges a pull request, flagged together with the admin flag. */
+/** @hime5 msch.command-problems.merge */
 const MERGE = "merge";
 
-/** @hime5 msch.command-problems.skip-hooks Git flag that skips the hooks running verify. */
+/** @hime5 msch.command-problems.skip-hooks */
 const SKIP_HOOKS = "--no-verify";
 
-/** @hime5 msch.command-problems.bypass-ruleset GitHub CLI flag that merges past the branch ruleset. */
+/** @hime5 msch.command-problems.bypass-ruleset */
 const BYPASS_RULESET = "--admin";
 
-/** @hime5 msch.command-problems.filter Matches the vp run flags that select another package, which should be a dependsOn entry instead. */
+/** @hime5 msch.command-problems.filter */
 const FILTER = /^(?:--filter(?:=.*)?|-F)$/u;
 
-/** @hime5 msch.command-problems.task-kinds Command sources that define tasks, where wrapping a filtered run hides a dependency from Vite+. */
+/** @hime5 msch.command-problems.task-kinds */
 const TASK_KINDS: readonly CommandKind[] = ["script", "task"];
 
-/** @hime5 msch.command-problems.second Position of the subcommand among the words of a command. */
+/** @hime5 msch.command-problems.second */
 const SECOND = 1;
 
-/** @hime5 msch.command-problems.doc-kind Command source taken from documentation, where a bare package manager name or inline node code is allowed. */
+/** @hime5 msch.command-problems.doc-kind */
 const DOC_KIND: CommandKind = "doc";
 
-/** @hime5 msch.command-problems.node Program checked for code passed inline on the command line. */
+/** @hime5 msch.command-problems.node */
 const NODE = "node";
 
-/** @hime5 msch.command-problems.inline-code Matches node flags that evaluate or print code written inside the command. */
+/** @hime5 msch.command-problems.inline-code */
 const INLINE_CODE = /^(?:--eval(?:=.*)?|--print(?:=.*)?|-[a-z]*[ep][a-z]*)$/u;
 
 interface CommandRule {
@@ -58,7 +58,7 @@ const programOf = (words: CommandWords): string => Arr.headNonEmpty(words);
 
 const subcommandOf = (words: CommandWords): Option.Option<string> => Arr.get(words, SECOND);
 
-/** @hime5 msch.command-problems.rules Checks applied to every simple command in scripts, tasks and docs: direct package manager calls, skipped gates, filtered task wrappers and inline node code. */
+/** @hime5 msch.command-problems.rules */
 const RULES: readonly CommandRule[] = [
   {
     rule: "package-manager-command",

@@ -4,6 +4,7 @@ import { CONCEPT_TAG } from "@r_masseater/hime5";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, pipe } from "effect";
 
+import type { Allowance } from "#/features/ban-comments/index.ts";
 import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/index.ts";
 import { exempt } from "#/shared/config/index.ts";
 
@@ -26,7 +27,7 @@ export interface TextOptions {
   readonly sources?: readonly TextSource[];
 }
 
-/** @hime5 msch.repository-text.text-ignores Files textlint never checks: agent instructions, installed skills, changelogs and exempt paths. */
+/** @hime5 msch.repository-text.text-ignores */
 export const TEXT_IGNORES = [
   "AGENTS.md",
   "CLAUDE.md",
@@ -35,16 +36,16 @@ export const TEXT_IGNORES = [
   ...exempt,
 ];
 
-/** @hime5 msch.repository-text.quotation Allowlist pattern for Japanese bracket quotations, so quoted text is not held to the writing rules. */
+/** @hime5 msch.repository-text.quotation */
 const QUOTATION = String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`;
 
-/** @hime5 msch.repository-text.speaker Allowlist pattern for speaker blocks fenced with colons, whose dialogue is not held to the writing rules. */
+/** @hime5 msch.repository-text.speaker */
 const SPEAKER = String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`;
 
-/** @hime5 msch.repository-text.ellipsis Ellipsis character allowed to repeat without counting as a doubled word. */
+/** @hime5 msch.repository-text.ellipsis */
 const ELLIPSIS = "…";
 
-/** @hime5 msch.repository-text.built-allowances Allowlist patterns msch adds to every repository, kept apart from the proper nouns a repository lists. @internal */
+/** @hime5 msch.repository-text.built-allowances @internal */
 export const BUILT_ALLOWANCES: readonly string[] = [QUOTATION, SPEAKER];
 
 const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, object | boolean>> => ({
@@ -53,19 +54,19 @@ const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, obje
   allowlist: { allow: [...BUILT_ALLOWANCES, ...properNouns] },
 });
 
-/** @hime5 msch.repository-text.sentence-length Longest sentence, in characters, the writing rules accept. */
+/** @hime5 msch.repository-text.sentence-length */
 const SENTENCE_LENGTH = 120;
 
-/** @hime5 msch.repository-text.kanji-run Most kanji the writing rules accept in a row. */
+/** @hime5 msch.repository-text.kanji-run */
 const KANJI_RUN = 6;
 
-/** @hime5 msch.repository-text.public-lines Patterns of lines that look like secrets but are public, such as Discord ids and minisign public keys. */
+/** @hime5 msch.repository-text.public-lines */
 const PUBLIC_LINES = [
   String.raw`\b\w*DISCORD_\w*ID = "[0-9]{17,20}"`,
   String.raw`untrusted comment: minisign public key: [0-9A-F]{16}`,
 ];
 
-/** @hime5 msch.repository-text.exempt-paths Path patterns whose contents the secret scan skips: fixtures, upstream copies and vendored hooks. */
+/** @hime5 msch.repository-text.exempt-paths */
 const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`];
 
 const builtRules = (style: Style): Readonly<Record<string, boolean | object>> => ({
@@ -135,22 +136,43 @@ export const secretsOf = (): H56mConfig => ({
   ),
 });
 
-/** @hime5 msch.repository-text.tags JSDoc tags every repository keeps: the concept tag hime5 reads, the internal tag that keeps a test-only export alive in fallow, and the stability tag that lets an export of the Effect language service expose an unstable API. */
-const TAGS = [CONCEPT_TAG, "internal", "stability"];
+/** @hime5 msch.repository-text.typescript-files */
+const TYPESCRIPT = ["**/*.{ts,tsx,mts,cts}"];
 
-/** @hime5 msch.repository-text.allow Comments every repository needs: the interpreter line of a script, the version after a pinned sha that Renovate reads, and the exit condition msch requires on an upstream deviation. */
-const ALLOW = ["!/", String.raw`v\d[\w.+-]*$`, String.raw`exit: \S`];
+/** @hime5 msch.repository-text.stability-tag */
+const STABILITY_TAG = String.raw`@stability (?:experimental|unstable)`;
+
+/** @hime5 msch.repository-text.concept-comment */
+const CONCEPT_COMMENT = String.raw`/\*\* @${CONCEPT_TAG} [^\s@]\S*(?: @internal)?(?: ${STABILITY_TAG})? \*/`;
+
+/** @hime5 msch.repository-text.exit-comment */
+const EXIT_COMMENT = String.raw`# exit: \S.*`;
+
+/** @hime5 msch.repository-text.allow */
+const ALLOW: readonly Allowance[] = [
+  { files: TYPESCRIPT, above: "value-const", text: CONCEPT_COMMENT },
+  { files: TYPESCRIPT, above: "underived-type", text: CONCEPT_COMMENT },
+  { files: TYPESCRIPT, above: "export", text: String.raw`/\*\* @internal \*/` },
+  { files: TYPESCRIPT, above: "export", text: String.raw`/\*\* ${STABILITY_TAG} \*/` },
+  { files: ["**/*"], line: 1, text: String.raw`#!\S.*` },
+  {
+    files: [".github/**/*.{yml,yaml}"],
+    after: String.raw`(?:- )?uses: \S+@[0-9a-f]{40}`,
+    text: String.raw`# v\d[\w.+-]*`,
+  },
+  {
+    files: ["pnpm-workspace.yaml"],
+    within: ["overrides", "patchedDependencies", "packageExtensions"],
+    text: EXIT_COMMENT,
+  },
+  { files: ["Cargo.toml"], within: ["patch"], text: EXIT_COMMENT },
+];
 
 export interface CommentOptions {
-  readonly tags?: readonly string[];
-  readonly allow?: readonly string[];
+  readonly allow?: readonly Allowance[];
 }
 
 /** @internal */
-export const commentsOf = ({
-  tags = [],
-  allow = [],
-}: CommentOptions = {}): Required<CommentOptions> => ({
-  tags: [...TAGS, ...tags],
+export const commentsOf = ({ allow = [] }: CommentOptions = {}): Required<CommentOptions> => ({
   allow: [...ALLOW, ...allow],
 });

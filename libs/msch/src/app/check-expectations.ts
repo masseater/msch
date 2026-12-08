@@ -6,10 +6,10 @@ import { forgetBuilt, lastBuilt } from "./built-config.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { GIT_HOOKS } from "./repository-tasks.ts";
 
-/** @hime5 msch.check-expectations.off-number Numeric severity by which a lint config turns a rule off. */
+/** @hime5 msch.check-expectations.off-number */
 const OFF_NUMBER = 0;
 
-/** @hime5 msch.check-expectations.off Every severity the printed lint config may use for a rule that does not run. */
+/** @hime5 msch.check-expectations.off */
 const OFF: readonly unknown[] = ["off", "allow", OFF_NUMBER];
 
 const taggedError = Schema.TaggedError;

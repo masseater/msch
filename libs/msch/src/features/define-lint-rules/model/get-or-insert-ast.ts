@@ -13,19 +13,19 @@ export interface Access {
   readonly value: Option.Option<string>;
 }
 
-/** @hime5 msch.get-or-insert-ast.range-start Index of the start offset in an AST node's range pair. */
+/** @hime5 msch.get-or-insert-ast.range-start */
 const START = 0;
 
-/** @hime5 msch.get-or-insert-ast.range-end Index of the end offset in an AST node's range pair. */
+/** @hime5 msch.get-or-insert-ast.range-end */
 const END = 1;
 
-/** @hime5 msch.get-or-insert-ast.key-argument Position of the key among a map method call's arguments. */
+/** @hime5 msch.get-or-insert-ast.key-argument */
 const KEY = 0;
 
-/** @hime5 msch.get-or-insert-ast.value-argument Position of the value among a map method call's arguments. */
+/** @hime5 msch.get-or-insert-ast.value-argument */
 const VALUE = 1;
 
-/** @hime5 msch.get-or-insert-ast.single-statement-count Statement count a block must have to be treated as its single statement. */
+/** @hime5 msch.get-or-insert-ast.single-statement-count */
 const ONE = 1;
 
 const RangeSchema = Schema.Tuple([Schema.Finite, Schema.Finite]);

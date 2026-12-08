@@ -29,25 +29,25 @@ import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandKind } from "./command-kinds.ts";
 import { docSources } from "./doc-sources.ts";
 
-/** @hime5 msch.command-sources.root-directory Directory of the repository root, whose run tasks are read along with those of every workspace. */
+/** @hime5 msch.command-sources.root-directory */
 const ROOT_DIRECTORY = ".";
 
-/** @hime5 msch.command-sources.command-key Property that holds the program of an agent server entry or a run task. */
+/** @hime5 msch.command-sources.command-key */
 const COMMAND_KEY = "command";
 
-/** @hime5 msch.command-sources.arguments-key Property that holds the arguments passed after an agent server program. */
+/** @hime5 msch.command-sources.arguments-key */
 const ARGUMENTS_KEY = "args";
 
-/** @hime5 msch.command-sources.excluded Pathspecs that leave vendored and generated files out of the command search. */
+/** @hime5 msch.command-sources.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
 
-/** @hime5 msch.command-sources.manifests Pathspecs of every package manifest whose scripts hold commands. */
+/** @hime5 msch.command-sources.manifests */
 const MANIFESTS: readonly string[] = [`:(glob)**/${PACKAGE_JSON_FILE}`, ...EXCLUDED];
 
-/** @hime5 msch.command-sources.step-files Pathspecs of GitHub workflows and actions whose run steps hold commands. */
+/** @hime5 msch.command-sources.step-files */
 const STEP_FILES: readonly string[] = [
   ":(glob).github/workflows/*.yml",
   ":(glob).github/workflows/*.yaml",
@@ -56,25 +56,25 @@ const STEP_FILES: readonly string[] = [
   ...EXCLUDED,
 ];
 
-/** @hime5 msch.command-sources.hook-files Pathspecs of the git hooks Vite+ installs, each line of which is a command. */
+/** @hime5 msch.command-sources.hook-files */
 const HOOK_FILES: readonly string[] = [":(glob).vite-hooks/*"];
 
-/** @hime5 msch.command-sources.agent-files Claude Code settings and MCP server files whose entries launch commands. */
+/** @hime5 msch.command-sources.agent-files */
 const AGENT_FILES: readonly string[] = [".claude/settings.json", ".mcp.json"];
 
-/** @hime5 msch.command-sources.agent-docs Pathspecs of agent instruction documents that mention commands to run. */
+/** @hime5 msch.command-sources.agent-docs */
 const AGENT_DOCS: readonly string[] = [":(glob)**/AGENTS.md", ":(glob)**/CLAUDE.md", ...EXCLUDED];
 
-/** @hime5 msch.command-sources.read-concurrency How many files are read at once while gathering commands. */
+/** @hime5 msch.command-sources.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.command-sources.start Offset used when the text a command came from cannot be found again. */
+/** @hime5 msch.command-sources.start */
 const START = 0;
 
-/** @hime5 msch.command-sources.first Column of a hook command, and the offset from a zero-based index to a line number. */
+/** @hime5 msch.command-sources.first */
 const FIRST = 1;
 
-/** @hime5 msch.command-sources.line Separator between lines of a hook and between the parts of a multi-command task. */
+/** @hime5 msch.command-sources.line */
 const LINE = "\n";
 
 export interface CommandSource {
@@ -93,7 +93,7 @@ const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unkno
 
 const decodeArguments = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
-/** @hime5 msch.command-sources.no-sources Result for a file or workspace that holds no commands. */
+/** @hime5 msch.command-sources.no-sources */
 const NO_SOURCES: readonly CommandSource[] = [];
 
 const offsetOf = (source: string, text: string): number =>

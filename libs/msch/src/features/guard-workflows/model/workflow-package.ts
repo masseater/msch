@@ -12,26 +12,26 @@ import { workflowReferences } from "./workflow-references.ts";
 import { childOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
 
-/** @hime5 msch.workflow-package.workflow-path Matches a workflow file path and captures its stem, so a workflow named after a workspace can be caught. */
+/** @hime5 msch.workflow-package.workflow-path */
 const WORKFLOW = /(?:^|\/)\.github\/workflows\/(?<name>[^/]+)\.ya?ml$/u;
 
-/** @hime5 msch.workflow-package.action-path Matches a local composite action path and captures its directory name, so an action named after a workspace can be caught. */
+/** @hime5 msch.workflow-package.action-path */
 const ACTION = /(?:^|\/)\.github\/actions\/(?<name>[^/]+)\/action\.ya?ml$/u;
 
-/** @hime5 msch.workflow-package.package-filter Finds a --filter or -F argument in a run step and captures the package it selects. */
+/** @hime5 msch.workflow-package.package-filter */
 const PACKAGE_FILTER =
   /(?:^|\s)(?:--filter|-F)(?:\s+|=)(?<quote>["']?)(?<value>[^\s"'$][^\s"']*)\k<quote>/gu;
 
-/** @hime5 msch.workflow-package.separator Path separator that marks where a workspace directory ends inside a referenced path. */
+/** @hime5 msch.workflow-package.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.workflow-package.word-separators Hyphens and underscores, replaced by spaces so a kebab or snake name still matches a workspace's words. */
+/** @hime5 msch.workflow-package.word-separators */
 const WORD_SEPARATORS = /[-_]/gu;
 
-/** @hime5 msch.workflow-package.space Replacement for hyphens and underscores when a name is retried as separate words. */
+/** @hime5 msch.workflow-package.space */
 const SPACE = " ";
 
-/** @hime5 msch.workflow-package.first-line Position at the start of the file, where findings about the file's own name are reported. */
+/** @hime5 msch.workflow-package.first-line */
 const FIRST_LINE: Located = { text: "", line: 1, column: 1 };
 
 const packageMessage = (what: string, directory: string): string =>
@@ -135,7 +135,7 @@ const workflowFindings = (
   return [...fromNames, ...referenced, ...filtered];
 };
 
-/** @hime5 msch.workflow-package.rule Lint rule that rejects workflows, jobs and actions written for a single workspace, because per-package pipelines do not scale. */
+/** @hime5 msch.workflow-package.rule */
 export const workflowPackage = defineRule({
   meta: {
     description: "Reports workflows, jobs, actions and paths that are made for one workspace",

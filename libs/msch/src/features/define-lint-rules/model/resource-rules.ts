@@ -1,12 +1,12 @@
 import type { Restriction } from "./selector-rule.ts";
 
-/** @hime5 msch.resource-rules.logpush-selector Selector for a logpush property that is not set to false on a Worker declaration. */
+/** @hime5 msch.resource-rules.logpush-selector */
 const LOGPUSH = 'Property[key.name="logpush"]:not([value.value=false])';
 
-/** @hime5 msch.resource-rules.cpu-limit-selector Selector for a limits property that sets cpuMs, capping the CPU time a Worker may bill. */
+/** @hime5 msch.resource-rules.cpu-limit-selector */
 const CPU_LIMIT = 'Property[key.name="limits"]:has(Property[key.name="cpuMs"])';
 
-/** @hime5 msch.resource-rules.rules Selector rules for Alchemy stacks: Workers ship logs and cap CPU, D1 and R2 are protected from removal, and stacks are named and checked by the app prefix. */
+/** @hime5 msch.resource-rules.rules */
 export const RESOURCE_RULES: Readonly<Record<string, Restriction>> = {
   "worker-logpush": {
     message:

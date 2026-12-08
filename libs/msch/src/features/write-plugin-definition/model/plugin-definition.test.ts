@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { writePluginDefinitions } from "./plugin-definition.ts";
 
-/** @hime5 msch.test.plugin-definition.definition Plugin definition with one stop hook, as a plugin writes it in TypeScript. */
+/** @hime5 msch.test.plugin-definition.definition */
 const DEFINITION = `export const plugin = {
   entry: import.meta.url,
   hooks: [{ entry: new URL("./hooks/stop.ts", import.meta.url).href, on: { Stop: {} }, run: () => 0 }],
@@ -14,7 +14,7 @@ const DEFINITION = `export const plugin = {
 };
 `;
 
-/** @hime5 msch.test.plugin-definition.plugin-json Plugin manifest expected from the definition. */
+/** @hime5 msch.test.plugin-definition.plugin-json */
 const PLUGIN_JSON = `{
   "name": "guard",
   "description": "Guards the session.",
@@ -22,7 +22,7 @@ const PLUGIN_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-definition.hooks-json Claude Code hooks config expected from the definition. */
+/** @hime5 msch.test.plugin-definition.hooks-json */
 const HOOKS_JSON = `{
   "hooks": {
     "Stop": [
@@ -40,7 +40,7 @@ const HOOKS_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-definition.antigravity-hooks-json Antigravity hooks config expected from the definition. */
+/** @hime5 msch.test.plugin-definition.antigravity-hooks-json */
 const ANTIGRAVITY_HOOKS_JSON = `{
   "hooks/stop": {
     "Stop": [
@@ -53,7 +53,7 @@ const ANTIGRAVITY_HOOKS_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-definition.repository Fixture repository with one plugin that has a definition and one that has none. */
+/** @hime5 msch.test.plugin-definition.repository */
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -63,7 +63,7 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "plugins/plain/package.json": '{ "name": "plain", "private": true }\n',
 };
 
-/** @hime5 msch.test.plugin-definition.writes-the-files-of-each-definition Expects the manifest and hooks files written from a definition, and nothing more on a second run. */
+/** @hime5 msch.test.plugin-definition.writes-the-files-of-each-definition */
 const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEachDefinition() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith(REPOSITORY);
@@ -98,7 +98,7 @@ const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEach
   expect(second).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.plugin-definition.reports-a-definition-it-cannot-load Expects a finding for a definition that lacks what a plugin needs. */
+/** @hime5 msch.test.plugin-definition.reports-a-definition-it-cannot-load */
 const reportsADefinitionItCannotLoad = Effect.gen(function* reportsADefinitionItCannotLoad() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith({
@@ -115,7 +115,7 @@ const reportsADefinitionItCannotLoad = Effect.gen(function* reportsADefinitionIt
   ).toStrictEqual(["plugins/guard/plugin.ts"]);
 });
 
-/** @hime5 msch.test.plugin-definition.published-plugin-json Plugin manifest expected from the definition when the package is published at 1.2.0. */
+/** @hime5 msch.test.plugin-definition.published-plugin-json */
 const PUBLISHED_PLUGIN_JSON = `{
   "name": "guard",
   "description": "Guards the session.",
@@ -124,7 +124,7 @@ const PUBLISHED_PLUGIN_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-definition.writes-the-version-of-a-published-package Expects the package version in the manifest of a plugin that is published on npm. */
+/** @hime5 msch.test.plugin-definition.writes-the-version-of-a-published-package */
 const writesTheVersionOfAPublishedPackage = Effect.gen(
   function* writesTheVersionOfAPublishedPackage() {
     const files = yield* RepositoryFiles;

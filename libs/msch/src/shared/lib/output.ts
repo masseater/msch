@@ -5,7 +5,7 @@ import { Array as Arr, Effect, Runtime, Schema, Stdio, Stream, pipe } from "effe
 
 const taggedError = Schema.TaggedError;
 
-/** @hime5 msch.output.no-problems Problem count of a clean run, above which the command fails. */
+/** @hime5 msch.output.no-problems */
 const NO_PROBLEMS = 0;
 
 export class ProblemsFound extends taggedError<ProblemsFound, { readonly brand: unique symbol }>()(

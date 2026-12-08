@@ -15,22 +15,22 @@ export interface LibraryEntry {
 
 type Conditioned = readonly [condition: string, target: string];
 
-/** @hime5 msch.entries.source Matches TypeScript file extensions, telling a source target from a built one. */
+/** @hime5 msch.entries.source */
 const SOURCE = /\.[cm]?tsx?$/u;
 
-/** @hime5 msch.entries.declaration Infix of declaration files, which are TypeScript by extension but never built. */
+/** @hime5 msch.entries.declaration */
 const DECLARATION = ".d.";
 
-/** @hime5 msch.entries.root-entry Output name given to the package's root export. */
+/** @hime5 msch.entries.root-entry */
 const ROOT_ENTRY = "index";
 
-/** @hime5 msch.entries.condition-separator Joins a subpath name with its export condition when one subpath has several source files. */
+/** @hime5 msch.entries.condition-separator */
 const CONDITION_SEPARATOR = ".";
 
-/** @hime5 msch.entries.relative-prefix Leading part of a package.json target that the build input leaves out. */
+/** @hime5 msch.entries.relative-prefix */
 const RELATIVE_PREFIX = "./";
 
-/** @hime5 msch.entries.primary Index of the first source of a subpath, which keeps the plain subpath name. */
+/** @hime5 msch.entries.primary */
 const PRIMARY = 0;
 
 export const isSource = (target: string): boolean =>

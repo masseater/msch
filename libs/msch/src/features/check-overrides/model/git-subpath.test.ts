@@ -25,7 +25,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
 const manifest = (name: string, specifier: string): string =>
   `{\n  "name": "fixture",\n  "dependencies": {\n    "${name}": "${specifier}"\n  }\n}\n`;
 
-/** @hime5 msch.test.git-subpath.flags-subpath-specifiers Git dependencies pointing at a path inside a repository are reported in manifests and the catalog. */
+/** @hime5 msch.test.git-subpath.flags-subpath-specifiers */
 const flagsSubpathSpecifiers = Effect.gen(function* flagsSubpathSpecifiers() {
   const findings = yield* findingsFor({
     "package.json": manifest("deck", "github:owner/skills#path:/assets/deck"),
@@ -43,7 +43,7 @@ const flagsSubpathSpecifiers = Effect.gen(function* flagsSubpathSpecifiers() {
   ]);
 });
 
-/** @hime5 msch.test.git-subpath.allows-other-specifiers Registry, workspace and plain git specifiers, comments and source strings get no findings. */
+/** @hime5 msch.test.git-subpath.allows-other-specifiers */
 const allowsOtherSpecifiers = Effect.gen(function* allowsOtherSpecifiers() {
   const findings = yield* findingsFor({
     "package.json": manifest("fork", "github:owner/repo#v1.0.0"),

@@ -6,18 +6,18 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { baseRevision } from "#/shared/lib/base-revision.ts";
 import { manifestTexts } from "#/shared/lib/manifest-texts.ts";
 
-/** @hime5 msch.package-versions.rule Rule name of findings about a published version changed by hand in a pull request. */
+/** @hime5 msch.package-versions.rule */
 const RULE: RuleName = "hand-set-version";
-/** @hime5 msch.package-versions.unversioned Placeholder version of a workspace that was never published, so raising it from there is a first release. */
+/** @hime5 msch.package-versions.unversioned */
 const UNVERSIONED = "0.0.0";
 
-/** @hime5 msch.package-versions.first-line One-based line reported when a manifest has no version line. */
+/** @hime5 msch.package-versions.first-line */
 const FIRST_LINE = 1;
 
-/** @hime5 msch.package-versions.first-column One-based column every finding points at. */
+/** @hime5 msch.package-versions.first-column */
 const FIRST_COLUMN = 1;
 
-/** @hime5 msch.package-versions.read-concurrency How many manifests are read from git revisions at once. */
+/** @hime5 msch.package-versions.read-concurrency */
 const READ_CONCURRENCY = 16;
 
 interface Package {

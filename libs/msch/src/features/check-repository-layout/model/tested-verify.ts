@@ -14,16 +14,16 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { FoundString, RunTask } from "#/shared/workspace/index.ts";
 
-/** @hime5 msch.tested-verify.rule Rule reported when a workspace's verify task reaches tests, which belong in the test tasks that CI runs. */
+/** @hime5 msch.tested-verify.rule */
 const RULE: RuleName = "tested-verify";
 
-/** @hime5 msch.tested-verify.read-concurrency How many workspace configs are read at once while looking for verify tasks that run tests. */
+/** @hime5 msch.tested-verify.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.tested-verify.test-tasks Task names that run tests by definition, so a verify task depending on one of them runs tests. */
+/** @hime5 msch.tested-verify.test-tasks */
 const TESTS: ReadonlySet<string> = new Set(TEST_TASK_NAMES);
 
-/** @hime5 msch.tested-verify.runs-tests Recognizes a command line that starts Vitest or cargo tests, marking its task as one that runs tests. */
+/** @hime5 msch.tested-verify.runs-tests */
 const RUNS_TESTS = /\b(?:vp|cargo) test\b/u;
 
 interface Edge {

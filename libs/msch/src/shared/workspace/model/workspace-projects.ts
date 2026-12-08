@@ -7,7 +7,7 @@ import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } f
 
 import { workspaceManifest } from "./workspace-manifest.ts";
 
-/** @hime5 msch.workspace-projects.root-directory Directory of the root package relative to the repository. */
+/** @hime5 msch.workspace-projects.root-directory */
 const ROOT_DIRECTORY = "";
 
 export interface WorkspaceProject {
@@ -107,10 +107,10 @@ export const publishedProjects = Effect.fn("publishedProjects")(function* publis
   );
 });
 
-/** @hime5 msch.workspace-projects.negation Prefix of a workspace pattern that excludes directories. */
+/** @hime5 msch.workspace-projects.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.workspace-projects.match-concurrency How many workspace patterns are matched at once. */
+/** @hime5 msch.workspace-projects.match-concurrency */
 const MATCH_CONCURRENCY = 8;
 
 /** @internal */

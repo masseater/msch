@@ -4,7 +4,7 @@ import { Effect, Option, Result, pipe } from "effect";
 
 import { fileProblem } from "./member-sources.ts";
 
-/** @hime5 msch.readme-file.name File name a workspace's description is read from. */
+/** @hime5 msch.readme-file.name */
 const README_FILE = "README.md";
 
 interface Readme {

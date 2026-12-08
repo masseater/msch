@@ -7,7 +7,7 @@ import { markdownTexts } from "./markdown-texts.ts";
 import { resolveReference } from "./resolve-reference.ts";
 import type { Outcome } from "./resolve-reference.ts";
 
-/** @hime5 msch.unresolved-references.lookup-concurrency How many distinct references are resolved against their remotes at once, to keep lookups fast without flooding the services. */
+/** @hime5 msch.unresolved-references.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
 /** @internal */

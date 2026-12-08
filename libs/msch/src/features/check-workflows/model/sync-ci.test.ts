@@ -16,25 +16,25 @@ import { syncCi } from "./sync-ci.ts";
 import { directoryWith, fixtureLayer, lines } from "./workflow-fixture.test.support.ts";
 import type { FixtureServices } from "./workflow-fixture.test.support.ts";
 
-/** @hime5 msch.test.sync-ci.split-around-two-setups Pieces a workflow splits into when it holds the shared setup exactly twice. */
+/** @hime5 msch.test.sync-ci.split-around-two-setups */
 const SPLIT_AROUND_TWO_SETUPS = 3;
 
-/** @hime5 msch.test.sync-ci.split-around-one-native Pieces a workflow splits into when it turns native packages on exactly once. */
+/** @hime5 msch.test.sync-ci.split-around-one-native */
 const SPLIT_AROUND_ONE_NATIVE = 2;
 
-/** @hime5 msch.test.sync-ci.setup Reference to the shared setup action at the current commit that rewrites must produce. */
+/** @hime5 msch.test.sync-ci.setup */
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 
-/** @hime5 msch.test.sync-ci.old-ref Outdated commit of the shared actions that a rewrite must replace. */
+/** @hime5 msch.test.sync-ci.old-ref */
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
 
-/** @hime5 msch.test.sync-ci.no-local-setups Repository without local setup wrappers. */
+/** @hime5 msch.test.sync-ci.no-local-setups */
 const NONE: ReadonlySet<string> = new Set();
 
-/** @hime5 msch.test.sync-ci.local-setups Repository whose local setup wrapper action is named setup. */
+/** @hime5 msch.test.sync-ci.local-setups */
 const LOCAL: ReadonlySet<string> = new Set(["setup"]);
 
-/** @hime5 msch.test.sync-ci.hand-written Job that installs vp and caches by hand, with a comment and an outdated shared action to keep or update. */
+/** @hime5 msch.test.sync-ci.hand-written */
 const HAND_WRITTEN = lines(
   "jobs:",
   "  verify:",
@@ -102,7 +102,7 @@ const stableWhenRepeated = (): void => {
   strictEqual(rewriteDocument({ source: once, localSetups: NONE }).source, once);
 };
 
-/** @hime5 msch.test.sync-ci.wrapper Composite action that wraps setup-vp and declares inputs the shared setup also takes. */
+/** @hime5 msch.test.sync-ci.wrapper */
 const WRAPPER = lines(
   "inputs:",
   "  cache:",
@@ -153,7 +153,7 @@ const forwardsMatchingInputsOfAWrapper = (): void => {
   );
 };
 
-/** @hime5 msch.test.sync-ci.jobs Workflow with a job running vp bare, one using a local wrapper and one not running vp. */
+/** @hime5 msch.test.sync-ci.jobs */
 const JOBS = lines(
   "jobs:",
   "  bare:",
@@ -211,7 +211,7 @@ const addsSetupOnlyWhereVpRuns = (): void => {
   );
 };
 
-/** @hime5 msch.test.sync-ci.cache-workflow Existing scheduled cache workflow with outdated actions that the sync must rewrite. */
+/** @hime5 msch.test.sync-ci.cache-workflow */
 const CACHE_WORKFLOW = lines(
   "name: cache",
   "on:",
@@ -246,7 +246,7 @@ const repositoryWith = (
     return { root, read };
   });
 
-/** @hime5 msch.test.sync-ci.creates-the-cache-workflow Checks that syncing creates the cache workflow and adds the shared setup to verify. */
+/** @hime5 msch.test.sync-ci.creates-the-cache-workflow */
 const createsTheCacheWorkflow = Effect.gen(function* createsTheCacheWorkflow() {
   const { read } = yield* repositoryWith({
     ".github/workflows/verify.yml": JOBS,
@@ -257,7 +257,7 @@ const createsTheCacheWorkflow = Effect.gen(function* createsTheCacheWorkflow() {
   assertTrue(Str.includes(SETUP)(verify));
 });
 
-/** @hime5 msch.test.sync-ci.adds-the-call-to-the-cache-workflow Checks that an existing cache workflow gets the call to the shared maintenance workflow and loses its old jobs. */
+/** @hime5 msch.test.sync-ci.adds-the-call-to-the-cache-workflow */
 const addsTheCallToTheCacheWorkflow = Effect.gen(function* addsTheCallToTheCacheWorkflow() {
   const { read } = yield* repositoryWith({
     ".github/workflows/cache.yml": CACHE_WORKFLOW,
@@ -269,7 +269,7 @@ const addsTheCallToTheCacheWorkflow = Effect.gen(function* addsTheCallToTheCache
   assertFalse(Str.includes(OLD_REF)(source));
 });
 
-/** @hime5 msch.test.sync-ci.finds-local-wrappers Checks that a local action found elsewhere in the repository counts as a wrapper of the shared setup. */
+/** @hime5 msch.test.sync-ci.finds-local-wrappers */
 const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWrappers() {
   const { read } = yield* repositoryWith({
     ".github/actions/setup/action.yml": WRAPPER,
@@ -283,7 +283,7 @@ const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWra
   );
 });
 
-/** @hime5 msch.test.sync-ci.native-wrapper Composite action that wraps setup-vp and installs native packages unless told otherwise. */
+/** @hime5 msch.test.sync-ci.native-wrapper */
 const NATIVE_WRAPPER = Str.replace("  tools:", "  native:\n    default: 'true'\n  tools:")(WRAPPER);
 
 const takesTheDefaultsOfTheWrapper = (): void => {
@@ -295,7 +295,7 @@ const takesTheDefaultsOfTheWrapper = (): void => {
   strictEqual(pipe(source, Str.split('native: "true"')).length, SPLIT_AROUND_ONE_NATIVE);
 };
 
-/** @hime5 msch.test.sync-ci.reads-the-defaults-of-a-wrapper Checks that the defaults of a local wrapper are read from its action file. */
+/** @hime5 msch.test.sync-ci.reads-the-defaults-of-a-wrapper */
 const readsTheDefaultsOfAWrapper = Effect.gen(function* readsTheDefaultsOfAWrapper() {
   const { read } = yield* repositoryWith({
     ".github/actions/setup/action.yml": NATIVE_WRAPPER,
