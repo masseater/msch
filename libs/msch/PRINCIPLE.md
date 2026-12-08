@@ -7,7 +7,7 @@
 - 思想と技術スタックは持ち主に特化してよい。
 - 使う人が誰かは固定しない。名前、npm スコープ、リポジトリ、URL、パスは msch が動くリポジトリから読む。
 - コメントは既定で次だけを許す。
-  - `/** @hime5 <id> <説明> */`
+  - `/** @hime5 <id> */`
     - TypeScript のファイルで値を持つ const の直上
     - TypeScript のファイルで値から導けない type・interface の直上
   - `/** @internal */`
@@ -21,3 +21,4 @@
   - `# exit: <外す条件>`
     - ルートの pnpm-workspace.yaml の overrides・patchedDependencies・packageExtensions の各行末
     - ルートの Cargo.toml の [patch] の各行末
+- 1 つの宣言に付ける @hime5・@internal・@stability は 1 つの JSDoc ブロックにまとめ、1 行に 1 タグずつ書く。タグが 1 つなら 1 行のブロックにする。
