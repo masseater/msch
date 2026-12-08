@@ -3,55 +3,33 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { AgentJudgeRule, DecisionJudgeRule, JudgeRule } from "./judge-rule.ts";
 
-/**
- * A file given to a judge, by its repository path and its contents.
- * @internal
- */
+/** @internal */
 export interface JudgedFile {
   readonly name: string;
   readonly text: string;
 }
 
-/**
- * Everything a judge reads for one question: the rule, the file judged and the files it may
- * consult.
- * @internal
- */
+/** @internal */
 export interface JudgeInput<Rule extends JudgeRule = JudgeRule> {
   readonly rule: Rule;
   readonly target: JudgedFile;
   readonly context: readonly JudgedFile[];
 }
 
-/**
- * Question for a rule a single model call decides.
- * @internal
- */
+/** @internal */
 export type DecisionInput = JudgeInput<DecisionJudgeRule>;
 
-/**
- * Question for a rule an agent answers by reasoning over several files.
- * @internal
- */
+/** @internal */
 export type AgentInput = JudgeInput<AgentJudgeRule>;
 
-/**
- * Tells whether a question belongs to a rule decided by a single model call.
- * @internal
- */
+/** @internal */
 export const isDecisionInput = (input: JudgeInput): input is DecisionInput =>
   input.rule.kind === "decision";
 
-/**
- * Tells whether a question belongs to a rule answered by an agent.
- * @internal
- */
+/** @internal */
 export const isAgentInput = (input: JudgeInput): input is AgentInput => input.rule.kind === "agent";
 
-/**
- * Reads a repository file so a judge can see it.
- * @internal
- */
+/** @internal */
 export const readJudgedFile = Effect.fn("readJudgedFile")(function* readJudgedFile(
   root: string,
   name: string,
@@ -61,10 +39,7 @@ export const readJudgedFile = Effect.fn("readJudgedFile")(function* readJudgedFi
   return text.pipe(Option.map((found): JudgedFile => ({ name, text: found })));
 });
 
-/**
- * Reads several repository files at once for a judge to consult.
- * @internal
- */
+/** @internal */
 export const readJudgedFiles = Effect.fn("readJudgedFiles")(function* readJudgedFiles(
   root: string,
   names: readonly string[],

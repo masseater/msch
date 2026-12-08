@@ -14,110 +14,56 @@ import {
   workspaceDirectories,
 } from "#/shared/workspace/index.ts";
 
-/**
- * Rule that flags lint settings which pick deploy entries out by a glob instead of letting msch
- * find them.
- * @hime5 msch.deploy-entry-patterns.rule
- */
+/** @hime5 msch.deploy-entry-patterns.rule Rule that flags lint settings which pick deploy entries out by a glob instead of letting msch find them. */
 const RULE: RuleName = "deploy-entry-pattern";
 
-/**
- * Fallow settings whose globs mark files as entry points, the places a deploy entry could be named
- * by hand.
- * @hime5 msch.deploy-entry-patterns.fallow-keys
- */
+/** @hime5 msch.deploy-entry-patterns.fallow-keys Fallow settings whose globs mark files as entry points, the places a deploy entry could be named by hand. */
 const FALLOW_KEYS = ["entry", "entryPoints", "supportEntry", "dynamicallyLoaded", "alwaysUsed"];
 
-/**
- * Vite+ settings whose globs list files, where a deploy entry could be named by hand.
- * @hime5 msch.deploy-entry-patterns.vite-keys
- */
+/** @hime5 msch.deploy-entry-patterns.vite-keys Vite+ settings whose globs list files, where a deploy entry could be named by hand. */
 const VITE_KEYS = ["files"];
 
-/**
- * Recognizes a standalone fallow config or fallow plugin file by its path.
- * @hime5 msch.deploy-entry-patterns.fallow-config-file
- */
+/** @hime5 msch.deploy-entry-patterns.fallow-config-file Recognizes a standalone fallow config or fallow plugin file by its path. */
 const FALLOW_CONFIG = /(?:^|\/)(?:\.fallowrc\.jsonc?|fallow-plugin-[^/]+\.jsonc?)$/u;
 
-/**
- * Recognizes a Vite config file by its path.
- * @hime5 msch.deploy-entry-patterns.vite-config-file
- */
+/** @hime5 msch.deploy-entry-patterns.vite-config-file Recognizes a Vite config file by its path. */
 const VITE_CONFIG = /(?:^|\/)vite\.config\.[cm]?ts$/u;
 
-/**
- * Finds one brace alternation in a glob, so each alternative can be tried on its own.
- * @hime5 msch.deploy-entry-patterns.brace-group
- */
+/** @hime5 msch.deploy-entry-patterns.brace-group Finds one brace alternation in a glob, so each alternative can be tried on its own. */
 const BRACE_GROUP = /\{(?<options>[^{}]*)\}/u;
 
-/**
- * Separates the alternatives inside a glob brace group.
- * @hime5 msch.deploy-entry-patterns.option-separator
- */
+/** @hime5 msch.deploy-entry-patterns.option-separator Separates the alternatives inside a glob brace group. */
 const OPTION_SEPARATOR = ",";
 
-/**
- * Splitting a glob on brace groups yields literal text and alternatives in turn, so they are read
- * two at a time.
- * @hime5 msch.deploy-entry-patterns.pair
- */
+/** @hime5 msch.deploy-entry-patterns.pair Splitting a glob on brace groups yields literal text and alternatives in turn, so they are read two at a time. */
 const PAIR = 2;
 
-/**
- * Prefix that turns a glob into an exclusion, which never selects an entry.
- * @hime5 msch.deploy-entry-patterns.negated
- */
+/** @hime5 msch.deploy-entry-patterns.negated Prefix that turns a glob into an exclusion, which never selects an entry. */
 const NEGATED = "!";
 
-/**
- * Workspace path that pnpm uses for the repository root.
- * @hime5 msch.deploy-entry-patterns.root-workspace
- */
+/** @hime5 msch.deploy-entry-patterns.root-workspace Workspace path that pnpm uses for the repository root. */
 const ROOT_WORKSPACE = ".";
 
-/**
- * Fallow JSON is parsed inside parentheses, which shifts every offset by one character.
- * @hime5 msch.deploy-entry-patterns.wrap-offset
- */
+/** @hime5 msch.deploy-entry-patterns.wrap-offset Fallow JSON is parsed inside parentheses, which shifts every offset by one character. */
 const WRAP_OFFSET = 1;
 
-/**
- * Offset for sources parsed as they are written.
- * @hime5 msch.deploy-entry-patterns.no-offset
- */
+/** @hime5 msch.deploy-entry-patterns.no-offset Offset for sources parsed as they are written. */
 const NO_OFFSET = 0;
 
-/**
- * How many config files are read at once while looking for hand-picked deploy entries.
- * @hime5 msch.deploy-entry-patterns.read-concurrency
- */
+/** @hime5 msch.deploy-entry-patterns.read-concurrency How many config files are read at once while looking for hand-picked deploy entries. */
 const READ_CONCURRENCY = 8;
 
-/**
- * Explains that deploy entries move with the code and that msch already hands every Alchemy main to
- * fallow.
- * @hime5 msch.deploy-entry-patterns.message
- */
+/** @hime5 msch.deploy-entry-patterns.message Explains that deploy entries move with the code and that msch already hands every Alchemy main to fallow. */
 const MESSAGE =
   "selects deploy entries by their name or location. A deploy entry is the file that an Alchemy resource names in main, and its name and place change with the code. Use workspaceSettings().lint.deployEntries in lint settings; msch hands every main to fallow by itself.";
 
-/**
- * Reads the key of an object property in the parsed config, whether written as a name or a string.
- */
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
-/** A glob written in a config file, with where it starts so the finding can point at it. */
 interface Pattern {
   readonly text: string;
   readonly start: number;
 }
 
-/**
- * How one kind of config file holds entry globs: which keys, which sections, how to parse it and
- * which directories the globs are relative to.
- */
 interface ConfigKind {
   readonly keys: readonly string[];
   readonly sections: (program: unknown) => readonly unknown[];
@@ -126,13 +72,9 @@ interface ConfigKind {
   readonly bases: (directory: string, workspaces: readonly string[]) => readonly string[];
 }
 
-/** Treats the entire parsed program as the one section that holds entry settings. */
 const whole = (program: unknown): readonly unknown[] => [program];
 
-/**
- * A standalone fallow config, whose globs apply to its directory and every workspace.
- * @hime5 msch.deploy-entry-patterns.fallow-kind
- */
+/** @hime5 msch.deploy-entry-patterns.fallow-kind A standalone fallow config, whose globs apply to its directory and every workspace. */
 const FALLOW: ConfigKind = {
   keys: FALLOW_KEYS,
   sections: whole,
@@ -141,10 +83,7 @@ const FALLOW: ConfigKind = {
   bases: (directory, workspaces) => [directory, ...workspaces],
 };
 
-/**
- * A Vite config, whose file globs apply only to its own directory.
- * @hime5 msch.deploy-entry-patterns.vite-kind
- */
+/** @hime5 msch.deploy-entry-patterns.vite-kind A Vite config, whose file globs apply only to its own directory. */
 const VITE: ConfigKind = {
   keys: VITE_KEYS,
   sections: whole,
@@ -153,10 +92,7 @@ const VITE: ConfigKind = {
   bases: (directory) => [directory],
 };
 
-/**
- * The fallow section inside a Vite config, whose globs apply to its directory and every workspace.
- * @hime5 msch.deploy-entry-patterns.fallow-in-vite-kind
- */
+/** @hime5 msch.deploy-entry-patterns.fallow-in-vite-kind The fallow section inside a Vite config, whose globs apply to its directory and every workspace. */
 const FALLOW_IN_VITE: ConfigKind = {
   keys: FALLOW_KEYS,
   sections: keyValues("fallow"),
@@ -165,7 +101,6 @@ const FALLOW_IN_VITE: ConfigKind = {
   bases: (directory, workspaces) => [directory, ...workspaces],
 };
 
-/** Tells whether a syntax node is a property whose value lists entry globs. */
 const isPatternProperty =
   (keys: readonly string[]) =>
   (node: Readonly<Record<string, unknown>>): boolean =>
@@ -175,7 +110,6 @@ const isPatternProperty =
       Option.exists((key) => Arr.contains(keys, keyName(key))),
     );
 
-/** Collects every entry glob under a syntax node. */
 const patternsIn =
   (keys: readonly string[]) =>
   (node: unknown): readonly Pattern[] => {
@@ -185,7 +119,6 @@ const patternsIn =
     return pipe(childrenOf(node), Arr.flatMap(patternsIn(keys)));
   };
 
-/** Turns a literal part and its brace alternatives into each spelled-out string. */
 const choicesOf = ([literal = "", options]: readonly string[]): readonly string[] =>
   pipe(
     Option.fromUndefinedOr(options),
@@ -194,7 +127,6 @@ const choicesOf = ([literal = "", options]: readonly string[]): readonly string[
     Arr.map((option) => `${literal}${option}`),
   );
 
-/** Spells out every string a glob with several brace groups can stand for. */
 const combined = (chunks: readonly (readonly string[])[]): readonly string[] =>
   Arr.matchLeft(chunks, {
     onEmpty: (): readonly string[] => [""],
@@ -210,21 +142,15 @@ const combined = (chunks: readonly (readonly string[])[]): readonly string[] =>
       ),
   });
 
-/** Expands the brace groups of a glob, because git pathspecs do not understand them. */
 const expanded = (pattern: string): readonly string[] =>
   combined(Arr.chunksOf(Str.split(pattern, BRACE_GROUP), PAIR));
 
-/** Where a glob is evaluated and which files are the deploy entries it must not select alone. */
 interface Selection {
   readonly root: string;
   readonly bases: readonly string[];
   readonly entries: readonly string[];
 }
 
-/**
- * Tells whether every file a glob matches is a deploy entry, which means the glob was written to
- * name them.
- */
 const selectsOnlyDeployEntries = Effect.fn("selectsOnlyDeployEntries")(
   function* selectsOnlyDeployEntries({ root, bases, entries }: Selection, pattern: Pattern) {
     const files = yield* RepositoryFiles;
@@ -248,9 +174,6 @@ const selectsOnlyDeployEntries = Effect.fn("selectsOnlyDeployEntries")(
   },
 );
 
-/**
- * One config file to inspect, with the workspaces and deploy entries its globs are judged against.
- */
 interface ConfigRequest {
   readonly root: string;
   readonly file: string;
@@ -259,7 +182,6 @@ interface ConfigRequest {
   readonly entries: readonly string[];
 }
 
-/** Parses a config file and returns the entry globs it holds. */
 const patternsOf = Effect.fn("patternsOf")(function* patternsOf(
   file: string,
   text: string,
@@ -275,7 +197,6 @@ const patternsOf = Effect.fn("patternsOf")(function* patternsOf(
   );
 });
 
-/** Reports each glob in one config file that selects only deploy entries. */
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn(request: ConfigRequest) {
   const { root, file, kind, workspaces, entries } = request;
   const files = yield* RepositoryFiles;
@@ -304,10 +225,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(request: ConfigR
   );
 });
 
-/**
- * Finds lint settings that name deploy entries by glob, which break whenever an entry moves.
- * @internal
- */
+/** @internal */
 export const checkDeployEntryPatterns = Effect.fn("checkDeployEntryPatterns")(
   function* checkDeployEntryPatterns(root: string) {
     const files = yield* RepositoryFiles;

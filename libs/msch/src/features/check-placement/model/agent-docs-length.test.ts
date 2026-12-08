@@ -7,42 +7,25 @@ import { expect } from "vite-plus/test";
 
 import { checkAgentDocsLength } from "./agent-docs-length.ts";
 
-/**
- * Longest an agent doc may be before it is reported.
- * @hime5 msch.test.agent-docs-length.recommended-lines
- */
+/** @hime5 msch.test.agent-docs-length.recommended-lines Longest an agent doc may be before it is reported. */
 const RECOMMENDED_LINES = 200;
 
-/**
- * Single extra line that pushes a doc just past the limit.
- * @hime5 msch.test.agent-docs-length.one-more
- */
+/** @hime5 msch.test.agent-docs-length.one-more Single extra line that pushes a doc just past the limit. */
 const ONE_MORE = 1;
 
-/**
- * Length just above the limit, which must be reported.
- * @hime5 msch.test.agent-docs-length.over
- */
+/** @hime5 msch.test.agent-docs-length.over Length just above the limit, which must be reported. */
 const OVER = RECOMMENDED_LINES + ONE_MORE;
 
-/**
- * Length well above the limit, given to a doc that is not an agent doc and so must pass.
- * @hime5 msch.test.agent-docs-length.far-over
- */
+/** @hime5 msch.test.agent-docs-length.far-over Length well above the limit, given to a doc that is not an agent doc and so must pass. */
 const FAR_OVER = RECOMMENDED_LINES + RECOMMENDED_LINES;
 
-/** Writes a Markdown list with the given number of lines. */
 const linesOf = (count: number): string =>
   `${pipe(
     Arr.makeBy(count, (index) => `- rule ${String(index)}`),
     Arr.join("\n"),
   )}\n`;
 
-/**
- * Checks that only the root AGENTS.md past the limit is reported, at its first extra line, while a
- * doc at the limit and other Markdown pass.
- * @hime5 msch.test.agent-docs-length.flags-long-agent-docs
- */
+/** @hime5 msch.test.agent-docs-length.flags-long-agent-docs Checks that only the root AGENTS.md past the limit is reported, at its first extra line, while a doc at the limit and other Markdown pass. */
 const flagsLongAgentDocs = Effect.gen(function* flagsLongAgentDocs() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

@@ -8,16 +8,9 @@ import type { Judge } from "./judge.ts";
 import { textOfLine, unknownBecause } from "./verdict.ts";
 import type { Verdict } from "./verdict.ts";
 
-/**
- * Reason given for a violation found by the decision model.
- * @hime5 msch.decision-judge.answered-yes
- */
+/** @hime5 msch.decision-judge.answered-yes Reason given for a violation found by the decision model. */
 const ANSWERED_YES = "The decision model answered yes.";
 
-/**
- * Asks the decision model whether a document breaks a rule and turns its answer into a verdict with
- * the offending line.
- */
 const judgeDecision = ({ rule, target: { text } }: DecisionInput): Effect.Effect<Verdict> =>
   Effect.sync((): Verdict => {
     const judged = judgeText({
@@ -40,12 +33,7 @@ const judgeDecision = ({ rule, target: { text } }: DecisionInput): Effect.Effect
     return unknownBecause(judged.reason);
   });
 
-/**
- * Judge that checks documents against decision rules with the decision model, identified by model
- * and prompt version for caching.
- * @internal
- * @hime5 msch.decision-judge.judge
- */
+/** @hime5 msch.decision-judge.judge Judge that checks documents against decision rules with the decision model, identified by model and prompt version for caching. @internal */
 export const DECISION_JUDGE: Judge<DecisionInput, never> = {
   identity: { model: DECISION_MODEL, promptVersion: 1 },
   judge: judgeDecision,

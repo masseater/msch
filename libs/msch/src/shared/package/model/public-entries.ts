@@ -4,68 +4,46 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { PackEntrySource } from "./published.ts";
 
-/**
- * Recognizes a TypeScript source file.
- * @hime5 msch.public-entries.source
- */
+/** @hime5 msch.public-entries.source Recognizes a TypeScript source file. */
 const SOURCE = /\.[cm]?tsx?$/u;
 
-/**
- * Recognizes a built script or declaration file.
- * @hime5 msch.public-entries.built
- */
+/** @hime5 msch.public-entries.built Recognizes a built script or declaration file. */
 const BUILT = /\.(?:d\.)?[cm]?[jt]s$/u;
 
-/**
- * Recognizes the output directory at the start of a built path.
- * @hime5 msch.public-entries.out-directory
- */
+/** @hime5 msch.public-entries.out-directory Recognizes the output directory at the start of a built path. */
 const OUT_DIRECTORY = /^(?:\.\/)?[^/]+\//u;
 
-/**
- * Marks a declaration file, which is not a source even when its extension is TypeScript.
- * @hime5 msch.public-entries.declaration
- */
+/** @hime5 msch.public-entries.declaration Marks a declaration file, which is not a source even when its extension is TypeScript. */
 const DECLARATION = ".d.";
 
-/**
- * Labels an entry that a package exposes as a command.
- * @hime5 msch.public-entries.bin-label
- */
+/** @hime5 msch.public-entries.bin-label Labels an entry that a package exposes as a command. */
 const BIN_LABEL = "bin";
 
-/** A module a package exposes to its users, labeled by export or command, with its source file. */
 export interface PublicEntry {
   readonly label: string;
   readonly source: string;
 }
 
-/** The manifest fields that say what a package exposes. */
 export type EntryManifest = Pick<PackageJson, "name" | "exports" | "bin">;
 
-/** What is needed to find the sources of a package's public entries. */
 export interface EntryLookup {
   readonly manifest: EntryManifest;
   readonly join: (target: string) => string;
   readonly packEntries: readonly PackEntrySource[];
 }
 
-/** Tells whether a public entry is a command. */
 export const isBinEntry = ({ label }: PublicEntry): boolean =>
   Str.startsWith(`${BIN_LABEL} `)(label);
 
-/** Lists a package's commands as labeled entries. */
 const binsOf = (manifest: EntryManifest): readonly (readonly [string, unknown])[] =>
   pipe(
     binEntriesOf(manifest),
     Arr.map(([name, target]) => [`${BIN_LABEL} ${name}`, target] as const),
   );
 
-/** Derives the pack entry name from a built path. */
 export const entryNameOf = (target: string): string =>
   pipe(target, Str.replace(OUT_DIRECTORY, ""), Str.replace(BUILT, ""));
 
-/** Finds the source file of an exported path, directly or through the pack entry that builds it. */
 const sourceOf =
   ({ join, packEntries }: EntryLookup) =>
   (target: string): Option.Option<string> => {
@@ -80,7 +58,6 @@ const sourceOf =
     );
   };
 
-/** Lists every module a package exposes, with its source file. */
 export const publicEntriesOf = (lookup: EntryLookup): readonly PublicEntry[] =>
   pipe(
     [...exportEntriesOf(lookup.manifest.exports), ...binsOf(lookup.manifest)],

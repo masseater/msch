@@ -1,26 +1,16 @@
 import { checkBannedTool, patternsBy, spawnPattern } from "./banned-tool.ts";
 import type { BannedTool } from "./banned-tool.ts";
 
-/**
- * Matches Python sources, notebooks and the manifests and lockfiles of Python tooling.
- * @hime5 msch.ban-tools.python.file-pattern
- */
+/** @hime5 msch.ban-tools.python.file-pattern Matches Python sources, notebooks and the manifests and lockfiles of Python tooling. */
 const PYTHON_FILE =
   /(?:\.(?:py|pyi|pyw|pyx|ipynb)|(?:^|\/)(?:pyproject\.toml|uv\.lock|uv\.toml|poetry\.lock|Pipfile|Pipfile\.lock|setup\.cfg|tox\.ini|pytest\.ini|\.python-version|requirements[^/]*\.txt))$/u;
 
-/**
- * Matches code that spawns python, pip, pipx, uv or poetry as a process.
- * @hime5 msch.ban-tools.python.spawn-patterns
- */
+/** @hime5 msch.ban-tools.python.spawn-patterns Matches code that spawns python, pip, pipx, uv or poetry as a process. */
 const SPAWN_PATTERNS: readonly RegExp[] = [
   spawnPattern(String.raw`python[\d.]*|pip3?|pipx|uvx?|poetry`),
 ];
 
-/**
- * Matches Python interpreter and package manager commands, and workflow steps that set up Python
- * tooling.
- * @hime5 msch.ban-tools.python.command-patterns
- */
+/** @hime5 msch.ban-tools.python.command-patterns Matches Python interpreter and package manager commands, and workflow steps that set up Python tooling. */
 const COMMAND_PATTERNS: readonly RegExp[] = [
   /(?<![\w./@-])python[\d.]*[ \t]+(?:[-"'$./]|\S+\.py\b)/gu,
   /(?<![\w./@-])pip3?[ \t]+(?:install|uninstall|download|freeze|wheel|compile|sync)\b/gu,
@@ -32,18 +22,12 @@ const COMMAND_PATTERNS: readonly RegExp[] = [
   /\buses:\s*["']?(?:actions\/setup-python|astral-sh\/setup-uv|astral-sh\/ruff-action|pypa\/[\w.-]+|snok\/install-poetry|abatilo\/actions-poetry|conda-incubator\/setup-miniconda|mamba-org\/setup-micromamba|pdm-project\/setup-pdm)\b/gu,
 ];
 
-/**
- * Matches Python tools pinned in a tool versions file.
- * @hime5 msch.ban-tools.python.tool-patterns
- */
+/** @hime5 msch.ban-tools.python.tool-patterns Matches Python tools pinned in a tool versions file. */
 const TOOL_PATTERNS: readonly RegExp[] = [
   /^[ \t]*["']?(?:python|uv|pipx|poetry|ruff|pdm|hatch|pipx:[^"'\s=]+)["']?[ \t]*(?:=|[ \t]+\S)/gmu,
 ];
 
-/**
- * Ban on Python in favor of TypeScript or Rust, with the files and commands it reports.
- * @hime5 msch.ban-tools.python.banned-tool
- */
+/** @hime5 msch.ban-tools.python.banned-tool Ban on Python in favor of TypeScript or Rust, with the files and commands it reports. */
 const PYTHON: BannedTool = {
   fileRule: "python-file",
   commandRule: "python-command",
@@ -59,9 +43,6 @@ const PYTHON: BannedTool = {
     `Python is not used in this repository. Remove \`${command}\` and do the work in TypeScript or Rust.`,
 };
 
-/**
- * Reports Python files and commands in the repository, whose work belongs in TypeScript or Rust.
- * @internal
- */
+/** @internal */
 export const checkPython = (root: string): ReturnType<typeof checkBannedTool> =>
   checkBannedTool(root, PYTHON);

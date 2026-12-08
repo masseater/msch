@@ -6,17 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkRustTests } from "./rust-tests.ts";
 
-/**
- * Minimal Cargo manifest of the fixture crate.
- * @hime5 msch.test.rust-tests.crate-manifest
- */
+/** @hime5 msch.test.rust-tests.crate-manifest Minimal Cargo manifest of the fixture crate. */
 const CRATE = '[package]\nname = "kit"\n';
 
-/**
- * Checks that a test binary under tests/ is reported as a separate test while one that replaces the
- * global allocator is left alone.
- * @hime5 msch.test.rust-tests.reports-separate-tests
- */
+/** @hime5 msch.test.rust-tests.reports-separate-tests Checks that a test binary under tests/ is reported as a separate test while one that replaces the global allocator is left alone. */
 const reportsSeparateTests = Effect.gen(function* reportsSeparateTests() {
   const root = yield* gitRepositoryWith({
     "kit/Cargo.toml": CRATE,

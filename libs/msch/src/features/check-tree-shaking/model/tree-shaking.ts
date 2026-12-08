@@ -16,19 +16,12 @@ import { bundledSideEffectProblems, topLevelEffects } from "./top-level-effects.
 import { modulesToScan, usedBy } from "./usage.ts";
 import type { Used } from "./usage.ts";
 
-/**
- * Rule reporting a package that fails to bundle for the check.
- * @hime5 msch.tree-shaking.bundle-rule
- */
+/** @hime5 msch.tree-shaking.bundle-rule Rule reporting a package that fails to bundle for the check. */
 const BUNDLE: RuleName = "tree-shake-bundle";
 
-/**
- * How many entries are bundled at once.
- * @hime5 msch.tree-shaking.bundle-concurrency
- */
+/** @hime5 msch.tree-shaking.bundle-concurrency How many entries are bundled at once. */
 const BUNDLE_CONCURRENCY = 4;
 
-/** A published workspace with its manifest and where the manifest was read from. */
 interface Package {
   readonly root: string;
   readonly workspace: PackedWorkspace;
@@ -36,17 +29,12 @@ interface Package {
   readonly manifest: LocatedManifest["manifest"];
 }
 
-/**
- * What bundling a package needs: its bundle scope, its declared side effects and its public
- * entries.
- */
 interface Shape {
   readonly scope: BundleScope;
   readonly declared: Declared;
   readonly entries: readonly PublicEntry[];
 }
 
-/** Works out the bundle scope, side effect declaration and distinct public entries of a package. */
 const shapeOf = Effect.fn("shapeOf")(function* shapeOf({ workspace, manifest }: Package) {
   const files = yield* RepositoryFiles;
   const join = (target: string): string => files.join(workspace.directory, target);
@@ -63,7 +51,6 @@ const shapeOf = Effect.fn("shapeOf")(function* shapeOf({ workspace, manifest }: 
   } satisfies Shape;
 });
 
-/** Finds code an entry keeps after tree shaking although no side effects are declared for it. */
 const excessesOf = Effect.fn("excessesOf")(function* excessesOf({
   scope,
   declared,
@@ -84,7 +71,6 @@ const excessesOf = Effect.fn("excessesOf")(function* excessesOf({
   return Arr.flatten(found);
 });
 
-/** Finds top-level effects in modules a package claims to be free of side effects. */
 const effectsOf = Effect.fn("effectsOf")(function* effectsOf(
   root: string,
   declared: Declared,
@@ -96,10 +82,6 @@ const effectsOf = Effect.fn("effectsOf")(function* effectsOf(
   return yield* topLevelEffects(root, modulesToScan({ used, declared }));
 });
 
-/**
- * Collects every tree-shaking finding of one package: excess code, top-level effects and peer
- * dependency mistakes.
- */
 const analyse = Effect.fn("analyse")(function* analyse(pack: Package) {
   const { root, workspace, located, manifest } = pack;
   const shape = yield* shapeOf(pack);
@@ -123,12 +105,10 @@ const analyse = Effect.fn("analyse")(function* analyse(pack: Package) {
   ];
 });
 
-/** Reports a package that could not be bundled, with the bundler's detail. */
 const bundleProblem = (file: string, error: BundleFailed): readonly Problem[] => [
   problemInFile(BUNDLE)(file, `does not bundle for the tree-shaking check. ${error.detail}`),
 ];
 
-/** Checks one published workspace, turning a bundling failure into a finding. */
 const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProblems(
   root: string,
   workspace: PackedWorkspace,
@@ -143,11 +123,7 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
   );
 });
 
-/**
- * Checks that every published workspace tree-shakes and declares its side effects and peers
- * correctly.
- * @internal
- */
+/** @internal */
 export const checkTreeShaking = Effect.fn("checkTreeShaking")(function* checkTreeShaking(
   root: string,
 ) {

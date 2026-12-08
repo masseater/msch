@@ -4,86 +4,51 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 import type { PlatformError } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
-/**
- * Result of running gh, which needs a process spawner and may fail to start or exit badly.
- * @internal
- */
+/** @internal */
 export type Spawned<Success> = Effect.Effect<
   Success,
   CommandFailed | PlatformError.PlatformError,
   ChildProcessSpawner.ChildProcessSpawner
 >;
 
-/**
- * GitHub CLI executable used to query repositories.
- * @hime5 msch.consumer-repositories.gh-command
- */
+/** @hime5 msch.consumer-repositories.gh-command GitHub CLI executable used to query repositories. */
 const GH = "gh";
 
-/**
- * Exit code of a gh call whose output can be used.
- * @hime5 msch.consumer-repositories.success-code
- */
+/** @hime5 msch.consumer-repositories.success-code Exit code of a gh call whose output can be used. */
 const SUCCESS = 0;
 
-/**
- * Header asking the GitHub contents API for the raw file instead of base64 JSON.
- * @hime5 msch.consumer-repositories.raw-accept-header
- */
+/** @hime5 msch.consumer-repositories.raw-accept-header Header asking the GitHub contents API for the raw file instead of base64 JSON. */
 const READ_RAW = "Accept: application/vnd.github.raw+json";
 
-/**
- * Files of a repository read to see whether it depends on the published packages.
- * @hime5 msch.consumer-repositories.manifests
- */
+/** @hime5 msch.consumer-repositories.manifests Files of a repository read to see whether it depends on the published packages. */
 const MANIFESTS = ["package.json", "pnpm-workspace.yaml"];
 
-/**
- * Pattern extracting owner and name from an SSH or HTTPS git remote URL.
- * @hime5 msch.consumer-repositories.remote-pattern
- */
+/** @hime5 msch.consumer-repositories.remote-pattern Pattern extracting owner and name from an SSH or HTTPS git remote URL. */
 const REMOTE = /[:/](?<owner>[^/:]+)\/(?<name>[^/]+?)(?:\.git)?$/u;
 
-/**
- * API path listing the repositories a GitHub App installation token reaches.
- * @hime5 msch.consumer-repositories.installation-path
- */
+/** @hime5 msch.consumer-repositories.installation-path API path listing the repositories a GitHub App installation token reaches. */
 const INSTALLATION = "/installation/repositories";
 
-/**
- * API path listing the repositories the user of a personal token owns.
- * @hime5 msch.consumer-repositories.owned-path
- */
+/** @hime5 msch.consumer-repositories.owned-path API path listing the repositories the user of a personal token owns. */
 const OWNED = "/user/repos?affiliation=owner";
 
-/**
- * jq expression keeping the name, archived and fork flags of each repository as one JSON line.
- * @hime5 msch.consumer-repositories.repository-fields
- */
+/** @hime5 msch.consumer-repositories.repository-fields jq expression keeping the name, archived and fork flags of each repository as one JSON line. */
 const REPOSITORY_FIELDS = "{full_name,archived,fork}|tojson";
 
-/** Fields of a GitHub repository listing that decide whether it can consume packages. */
 const Repository = Schema.Struct({
   full_name: Schema.String,
   archived: Schema.Boolean,
   fork: Schema.Boolean,
 });
 
-/** Parses one JSON listing line, yielding nothing for lines that are not repositories. */
 const decodeRepository = Schema.decodeUnknownOption(Schema.fromJsonString(Repository));
 
-/**
- * Repository that may depend on the packages a workspace publishes.
- * @internal
- */
+/** @internal */
 export interface Consumer {
   readonly fullName: string;
 }
 
-/**
- * Reads repositories from gh listing output, dropping archived ones and forks.
- * @internal
- */
+/** @internal */
 export const repositoriesOf = (lines: string): readonly Consumer[] =>
   pipe(
     Str.split("\n")(lines),
@@ -92,10 +57,7 @@ export const repositoriesOf = (lines: string): readonly Consumer[] =>
     Arr.map(({ full_name: fullName }) => ({ fullName })),
   );
 
-/**
- * Gets the owner/name of a repository from its git remote URL.
- * @internal
- */
+/** @internal */
 export const remoteOf = (url: string): Option.Option<string> =>
   pipe(
     Option.fromNullishOr(REMOTE.exec(url)),
@@ -103,11 +65,7 @@ export const remoteOf = (url: string): Option.Option<string> =>
     Option.map(({ owner, name }) => `${owner ?? ""}/${name ?? ""}`),
   );
 
-/**
- * Keeps the repositories of the same owner as the publishing repository, excluding that repository
- * itself.
- * @internal
- */
+/** @internal */
 export const consumersOf =
   (repositories: readonly Consumer[]) =>
   (self: string): readonly Consumer[] => {
@@ -122,19 +80,13 @@ export const consumersOf =
     );
   };
 
-/**
- * Same-owner repositories other than the publisher, or nothing when the token reaches none of them.
- * @internal
- */
+/** @internal */
 export const visibleConsumers =
   (repositories: readonly Consumer[]) =>
   (self: string): Option.Option<readonly Consumer[]> =>
     Option.liftPredicate(consumersOf(repositories)(self), Arr.isReadonlyArrayNonEmpty);
 
-/**
- * Tells whether a manifest text names any of the given packages.
- * @internal
- */
+/** @internal */
 export const mentionsAny =
   (names: readonly string[]) =>
   (text: string): boolean =>
@@ -143,11 +95,9 @@ export const mentionsAny =
       Arr.some((name) => Str.includes(name)(text)),
     );
 
-/** Environment passing a token to gh when one is given. */
 const envOf = (token: Option.Option<string>): Readonly<Record<string, string>> =>
   Option.match(token, { onNone: () => ({}), onSome: (value) => ({ GH_TOKEN: value }) });
 
-/** Calls gh api and yields its output only when the call succeeded. */
 const apiOutput = (
   args: readonly string[],
   token: Option.Option<string>,
@@ -161,7 +111,6 @@ const apiOutput = (
     ),
   );
 
-/** Lists repositories from a paginated API path through a jq expression. */
 const listing = (
   path: string,
   expression: string,
@@ -171,10 +120,7 @@ const listing = (
     Effect.map(Option.map(repositoriesOf)),
   );
 
-/**
- * Lists the repositories an installation token reaches, falling back to those the user owns.
- * @internal
- */
+/** @internal */
 export const listRepositories = (
   token: Option.Option<string>,
 ): Spawned<Option.Option<readonly Consumer[]>> =>
@@ -187,11 +133,7 @@ export const listRepositories = (
     ),
   );
 
-/**
- * Fetches the package.json and pnpm-workspace.yaml of a repository as one text, empty where a file
- * is missing.
- * @internal
- */
+/** @internal */
 export const manifestsOf =
   (token: Option.Option<string>) =>
   ({ fullName }: Consumer): Spawned<string> =>

@@ -24,52 +24,28 @@ import { workspaceManifest } from "#/shared/workspace/index.ts";
 import { overdue } from "./overdue.ts";
 import type { Due } from "./overdue.ts";
 
-/**
- * Prefix of a dependency on a workspace of the same repository.
- * @hime5 msch.published-dependencies.workspace-protocol
- */
+/** @hime5 msch.published-dependencies.workspace-protocol Prefix of a dependency on a workspace of the same repository. */
 const WORKSPACE_PROTOCOL = "workspace:";
 
-/**
- * Prefix of a dependency whose range the pnpm catalog holds.
- * @hime5 msch.published-dependencies.catalog-protocol
- */
+/** @hime5 msch.published-dependencies.catalog-protocol Prefix of a dependency whose range the pnpm catalog holds. */
 const CATALOG_PROTOCOL = "catalog:";
 
-/**
- * Version of a package that is never published.
- * @hime5 msch.published-dependencies.unversioned
- */
+/** @hime5 msch.published-dependencies.unversioned Version of a package that is never published. */
 const UNVERSIONED = "0.0.0";
 
-/**
- * Line a finding points at when the dependency is not found in the manifest text.
- * @hime5 msch.published-dependencies.first-line
- */
+/** @hime5 msch.published-dependencies.first-line Line a finding points at when the dependency is not found in the manifest text. */
 const FIRST_LINE = 1;
 
-/**
- * How many manifests and git histories are read at once.
- * @hime5 msch.published-dependencies.read-concurrency
- */
+/** @hime5 msch.published-dependencies.read-concurrency How many manifests and git histories are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * How many registry lookups run at once.
- * @hime5 msch.published-dependencies.lookup-concurrency
- */
+/** @hime5 msch.published-dependencies.lookup-concurrency How many registry lookups run at once. */
 const LOOKUP_CONCURRENCY = 4;
 
-/**
- * Manifest sections whose packages an installer fetches from npm.
- * @hime5 msch.published-dependencies.sections
- */
+/** @hime5 msch.published-dependencies.sections Manifest sections whose packages an installer fetches from npm. */
 const SECTIONS = ["dependencies", "optionalDependencies"] as const;
 
-/**
- * A dependency of a published package whose range no version on npm satisfies.
- * @internal
- */
+/** @internal */
 export interface MissingVersion {
   readonly file: string;
   readonly line: number;
@@ -77,10 +53,8 @@ export interface MissingVersion {
   readonly reason: string;
 }
 
-/** Part of an npm registry document that lists the published versions. */
 const Packument = Schema.Struct({ versions: Schema.Record(Schema.String, Schema.Unknown) });
 
-/** A publishable package of the repository with the dependencies its manifest declares. */
 interface Package {
   readonly file: string;
   readonly name: string;
@@ -89,7 +63,6 @@ interface Package {
   readonly specified: readonly Specified[];
 }
 
-/** Reads a manifest into a publishable package, leaving out private and unversioned ones. */
 const packageAt = (file: string, text: string): Option.Option<Package> =>
   pipe(
     decodePackageJson(text),
@@ -114,22 +87,14 @@ const packageAt = (file: string, text: string): Option.Option<Package> =>
     ),
   );
 
-/**
- * Registry status of a package that exists.
- * @hime5 msch.published-dependencies.status-ok
- */
+/** @hime5 msch.published-dependencies.status-ok Registry status of a package that exists. */
 const OK = 200;
 
-/**
- * Registry status of a package that was never published.
- * @hime5 msch.published-dependencies.status-not-found
- */
+/** @hime5 msch.published-dependencies.status-not-found Registry status of a package that was never published. */
 const NOT_FOUND = 404;
 
-/** Published versions of a package, or none when the registry could not tell. */
 type Versions = Effect.Effect<Option.Option<readonly string[]>, unknown>;
 
-/** Reads the published versions out of a registry response. */
 const versionsIn = (response: HttpClientResponse.HttpClientResponse): Versions => {
   if (response.status === OK) {
     return HttpClientResponse.schemaBodyJson(Packument)(response).pipe(
@@ -142,7 +107,6 @@ const versionsIn = (response: HttpClientResponse.HttpClientResponse): Versions =
   return Effect.succeedNone;
 };
 
-/** Looks up the published versions of a package, treating a failed lookup as unknown. */
 const publishedVersions = (
   name: string,
 ): Effect.Effect<Option.Option<readonly string[]>, never, HttpClient.HttpClient> =>
@@ -151,7 +115,6 @@ const publishedVersions = (
     Effect.orElseSucceed(() => Option.none<readonly string[]>()),
   );
 
-/** Reads the ranges of the default and named pnpm catalogs. */
 const catalogRanges = (
   settings: Option.Option<Readonly<Record<string, unknown>>>,
 ): HashMap.HashMap<string, string> =>
@@ -172,7 +135,6 @@ const catalogRanges = (
     HashMap.fromIterable,
   );
 
-/** Finds the manifest line that names a dependency. */
 const lineOf = (text: string, dependency: string): number =>
   pipe(
     Str.split(text, "\n"),
@@ -180,7 +142,6 @@ const lineOf = (text: string, dependency: string): number =>
     Option.match({ onNone: () => FIRST_LINE, onSome: (index) => index + FIRST_LINE }),
   );
 
-/** A dependency range that must be on npm before its owner can be installed. */
 interface Wanted {
   readonly owner: Package;
   readonly name: string;
@@ -188,7 +149,6 @@ interface Wanted {
   readonly sibling: Option.Option<Package>;
 }
 
-/** Resolves the range of a dependency, looking catalog references up in the catalog. */
 const rangeOf = (
   catalog: HashMap.HashMap<string, string>,
   { name, specifier }: Specified,
@@ -199,7 +159,6 @@ const rangeOf = (
   return Option.some(specifier);
 };
 
-/** Requires the current version of a workspace sibling that a package depends on. */
 const siblingWanted =
   (siblings: HashMap.HashMap<string, Package>, owner: Package) =>
   ({ name }: Specified): readonly Wanted[] =>
@@ -214,17 +173,12 @@ const siblingWanted =
       Option.toArray,
     );
 
-/**
- * What resolves the ranges of a package: its siblings, the catalog and which packages are the
- * owner's.
- */
 interface Sources {
   readonly siblings: HashMap.HashMap<string, Package>;
   readonly catalog: HashMap.HashMap<string, string>;
   readonly routes: PackageRoutes;
 }
 
-/** Requires the range of an owner's package that is taken from npm rather than the workspace. */
 const registryWanted =
   ({ siblings, catalog, routes }: Sources, owner: Package) =>
   (specified: Specified): readonly Wanted[] =>
@@ -243,7 +197,6 @@ const registryWanted =
       Option.toArray,
     );
 
-/** Lists the ranges that one package needs on npm. */
 const wantedBy =
   (sources: Sources) =>
   (owner: Package): readonly Wanted[] =>
@@ -257,7 +210,6 @@ const wantedBy =
       }),
     );
 
-/** Looks up each wanted package on npm once. */
 const lookupsOf = (
   wanted: readonly Wanted[],
 ): Effect.Effect<
@@ -278,10 +230,6 @@ const lookupsOf = (
     Effect.map(HashMap.fromIterable),
   );
 
-/**
- * Explains why a range is missing: never published, or still missing after its sibling reached
- * main.
- */
 const reasonOf = (sibling: Option.Option<Package>): string =>
   Option.match(sibling, {
     onNone: () => "is not on npm. Publish it first, or lower the range to a version that is.",
@@ -289,7 +237,6 @@ const reasonOf = (sibling: Option.Option<Package>): string =>
       `is still not on npm two hours after ${file} reached main. Read the failed publish run for it.`,
   });
 
-/** Reports the wanted ranges that no published version satisfies. */
 const missingIn =
   (known: HashMap.HashMap<string, Option.Option<readonly string[]>>) =>
   ({ owner, name, range, sibling }: Wanted): readonly MissingVersion[] =>
@@ -306,7 +253,6 @@ const missingIn =
       Option.toArray,
     );
 
-/** Reads every publishable package of the repository and the ranges each one needs on npm. */
 const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
   const manifests = yield* manifestTexts(root);
   const packages = pipe(
@@ -325,13 +271,9 @@ const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
   return pipe(packages, Arr.flatMap(wantedBy({ siblings, catalog, routes })));
 });
 
-/**
- * Whether the check looks at a change before it lands or at what already reached main.
- * @internal
- */
+/** @internal */
 export type Reach = "change" | "landed";
 
-/** Decides whether a wanted range should already be on npm at this point. */
 const dueIn = (reach: Reach, due: Due): ReturnType<typeof overdue> => {
   if (Option.isNone(due.sibling)) {
     return Effect.succeed(reach === "change");
@@ -342,10 +284,7 @@ const dueIn = (reach: Reach, due: Due): ReturnType<typeof overdue> => {
   return overdue(due);
 };
 
-/**
- * Reports dependency ranges of published packages that npm cannot satisfy yet.
- * @internal
- */
+/** @internal */
 export const missingVersions = Effect.fn("missingVersions")(function* missingVersions(
   root: string,
   reach: Reach,

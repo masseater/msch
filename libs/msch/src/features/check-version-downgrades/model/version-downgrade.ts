@@ -13,22 +13,13 @@ import {
 } from "./version-entries.ts";
 import type { VersionEntry } from "./version-entries.ts";
 
-/**
- * Rule that forbids lowering a dependency, toolchain or engine version.
- * @hime5 msch.version-downgrade.rule
- */
+/** @hime5 msch.version-downgrade.rule Rule that forbids lowering a dependency, toolchain or engine version. */
 const RULE: RuleName = "version-downgrade";
 
-/**
- * How many version files are compared at once.
- * @hime5 msch.version-downgrade.read-concurrency
- */
+/** @hime5 msch.version-downgrade.read-concurrency How many version files are compared at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Files that pin versions, each with the reader that lists its entries.
- * @hime5 msch.version-downgrade.readers
- */
+/** @hime5 msch.version-downgrade.readers Files that pin versions, each with the reader that lists its entries. */
 const READERS: readonly (readonly [RegExp, (text: string) => readonly VersionEntry[]])[] = [
   [/(?:^|\/)package\.json$/u, manifestEntries],
   [/^pnpm-workspace\.yaml$/u, workspaceEntries],
@@ -36,7 +27,6 @@ const READERS: readonly (readonly [RegExp, (text: string) => readonly VersionEnt
   [/(?:^|\/)rust-toolchain\.toml$/u, toolchainEntries],
 ];
 
-/** Reads the lowest version a range allows. */
 const lowestOf = (spec: string): Option.Option<semver.SemVer> =>
   pipe(
     Option.liftThrowable(() => semver.minVersion(spec))(),
@@ -44,7 +34,6 @@ const lowestOf = (spec: string): Option.Option<semver.SemVer> =>
     Option.orElse(() => Option.fromNullishOr(semver.coerce(spec))),
   );
 
-/** Tells whether a new range allows only versions below the old one. */
 const isLower = (before: string, after: string): boolean =>
   pipe(
     Option.all([lowestOf(before), lowestOf(after)]),
@@ -54,13 +43,9 @@ const isLower = (before: string, after: string): boolean =>
     }),
   );
 
-/**
- * Line used when the lowered entry cannot be found in the text.
- * @hime5 msch.version-downgrade.first-line
- */
+/** @hime5 msch.version-downgrade.first-line Line used when the lowered entry cannot be found in the text. */
 const FIRST_LINE = 1;
 
-/** Finds the line that holds a version entry. */
 const lineOf = (text: string, { name, spec }: VersionEntry): number =>
   pipe(
     Str.split(text, "\n"),
@@ -68,11 +53,9 @@ const lineOf = (text: string, { name, spec }: VersionEntry): number =>
     Option.match({ onNone: () => FIRST_LINE, onSome: (index) => index + FIRST_LINE }),
   );
 
-/** Explains that a downgrade is not allowed and what to do instead. */
 const message = (before: VersionEntry, after: VersionEntry): string =>
   `lowers ${after.key} from ${before.spec} to ${after.spec}. Never downgrade a dependency, toolchain or engine: fix what broke on the new version instead, or ask the owner.`;
 
-/** One version file before and after the change. */
 interface Compared {
   readonly file: string;
   readonly text: string;
@@ -80,7 +63,6 @@ interface Compared {
   readonly after: readonly VersionEntry[];
 }
 
-/** Reports every entry of a file whose version went down. */
 const downgradesIn = ({ file, text, before, after }: Compared): readonly Problem[] => {
   const previous = Rec.fromEntries(
     pipe(
@@ -107,10 +89,7 @@ const downgradesIn = ({ file, text, before, after }: Compared): readonly Problem
   );
 };
 
-/**
- * Compares version files with the base branch and reports every lowered version.
- * @internal
- */
+/** @internal */
 export const checkDowngrades = Effect.fn("checkDowngrades")(function* checkDowngrades(
   root: string,
 ) {

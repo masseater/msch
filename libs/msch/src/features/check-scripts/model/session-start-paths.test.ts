@@ -7,22 +7,12 @@ import { expect } from "vite-plus/test";
 
 import { checkSessionStartPaths } from "./session-start-paths.ts";
 
-/**
- * Path of the script that the fixture's SessionStart hook runs.
- * @hime5 msch.test.session-start-paths.session-start-hook
- */
+/** @hime5 msch.test.session-start-paths.session-start-hook Path of the script that the fixture's SessionStart hook runs. */
 const SESSION_START_HOOK = ".claude/hooks/session-start.sh";
 
-/**
- * Claude Code settings that register the script as a SessionStart hook.
- * @hime5 msch.test.session-start-paths.settings
- */
+/** @hime5 msch.test.session-start-paths.settings Claude Code settings that register the script as a SessionStart hook. */
 const SETTINGS = String.raw`{ "hooks": { "SessionStart": [{ "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-start.sh" }] }] } }`;
 
-/**
- * Builds a git repository from the given files, runs the SessionStart path check and lists each
- * finding with line and column.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -38,11 +28,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that a hook script reading a repository file that no longer exists is reported at that
- * path, while existing and home paths pass.
- * @hime5 msch.test.session-start-paths.flags-moved-paths
- */
+/** @hime5 msch.test.session-start-paths.flags-moved-paths Checks that a hook script reading a repository file that no longer exists is reported at that path, while existing and home paths pass. */
 const flagsMovedPaths = Effect.gen(function* flagsMovedPaths() {
   const findings = yield* findingsFor({
     ".claude/settings.json": SETTINGS,
@@ -62,10 +48,7 @@ const flagsMovedPaths = Effect.gen(function* flagsMovedPaths() {
   expect(findings).toStrictEqual([`${SESSION_START_HOOK}:2:22 session-start-path`]);
 });
 
-/**
- * Checks that a missing path in a script that no SessionStart hook runs is not reported.
- * @hime5 msch.test.session-start-paths.passes-scripts-no-hook-runs
- */
+/** @hime5 msch.test.session-start-paths.passes-scripts-no-hook-runs Checks that a missing path in a script that no SessionStart hook runs is not reported. */
 const passesScriptsNoHookRuns = Effect.gen(function* passesScriptsNoHookRuns() {
   const findings = yield* findingsFor({
     "tools/setup.sh": "cat .github/gone.txt\n",

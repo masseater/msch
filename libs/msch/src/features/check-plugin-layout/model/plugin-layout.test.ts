@@ -6,22 +6,13 @@ import { expect } from "vite-plus/test";
 
 import { checkPluginLayout } from "./plugin-layout.ts";
 
-/**
- * Description length beyond what the plugin manifest allows.
- * @hime5 msch.test.plugin-layout.long
- */
+/** @hime5 msch.test.plugin-layout.long Description length beyond what the plugin manifest allows. */
 const LONG = 501;
 
-/**
- * Valid SKILL.md content for the sample plugin's skill.
- * @hime5 msch.test.plugin-layout.skill
- */
+/** @hime5 msch.test.plugin-layout.skill Valid SKILL.md content for the sample plugin's skill. */
 const SKILL = "---\nname: build\ndescription: Build it.\n---\n\n# build\n";
 
-/**
- * Repository with one well-formed plugin that every case starts from.
- * @hime5 msch.test.plugin-layout.base
- */
+/** @hime5 msch.test.plugin-layout.base Repository with one well-formed plugin that every case starts from. */
 const BASE: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -30,10 +21,6 @@ const BASE: Readonly<Record<string, string>> = {
   "plugins/sample/skills/build/SKILL.md": SKILL,
 };
 
-/**
- * Builds the base repository with extra files, runs the plugin layout check and lists the reported
- * files once each.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   extra: Readonly<Record<string, string>>,
 ) {
@@ -50,21 +37,14 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that a well-formed plugin produces no finding.
- * @hime5 msch.test.plugin-layout.passes-the-base-layout
- */
+/** @hime5 msch.test.plugin-layout.passes-the-base-layout Checks that a well-formed plugin produces no finding. */
 const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
   const found = yield* findingsFor({});
 
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that a plugin manifest with a version, a capitalized name, an overlong description or
- * nested inside a skill is reported.
- * @hime5 msch.test.plugin-layout.flags-the-manifest
- */
+/** @hime5 msch.test.plugin-layout.flags-the-manifest Checks that a plugin manifest with a version, a capitalized name, an overlong description or nested inside a skill is reported. */
 const flagsTheManifest = Effect.gen(function* flagsTheManifest() {
   const versioned = yield* findingsFor({
     "plugins/sample/.claude-plugin/plugin.json": '{ "name": "sample", "version": "1.0.0" }\n',
@@ -85,17 +65,10 @@ const flagsTheManifest = Effect.gen(function* flagsTheManifest() {
   expect(nested).toStrictEqual(["plugins/sample/skills/build/.claude-plugin/plugin.json"]);
 });
 
-/**
- * package.json of a plugin published to npm at a fixed version.
- * @hime5 msch.test.plugin-layout.published
- */
+/** @hime5 msch.test.plugin-layout.published package.json of a plugin published to npm at a fixed version. */
 const PUBLISHED = '{ "name": "sample", "version": "1.0.0" }\n';
 
-/**
- * Checks that a plugin published to npm must carry the package's version in its manifest, reporting
- * a missing or stale one.
- * @hime5 msch.test.plugin-layout.wants-a-version-only-in-a-published-package
- */
+/** @hime5 msch.test.plugin-layout.wants-a-version-only-in-a-published-package Checks that a plugin published to npm must carry the package's version in its manifest, reporting a missing or stale one. */
 const wantsAVersionOnlyInAPublishedPackage = Effect.gen(
   function* wantsAVersionOnlyInAPublishedPackage() {
     const versioned = yield* findingsFor({
@@ -114,11 +87,7 @@ const wantsAVersionOnlyInAPublishedPackage = Effect.gen(
   },
 );
 
-/**
- * Checks that scripts, archives and non-ASCII file names that claude.ai's sync refuses are
- * reported.
- * @hime5 msch.test.plugin-layout.flags-files-the-sync-rejects
- */
+/** @hime5 msch.test.plugin-layout.flags-files-the-sync-rejects Checks that scripts, archives and non-ASCII file names that claude.ai's sync refuses are reported. */
 const flagsFilesTheSyncRejects = Effect.gen(function* flagsFilesTheSyncRejects() {
   const found = yield* findingsFor({
     "plugins/sample/bin/tool.sh": "echo\n",
@@ -133,11 +102,7 @@ const flagsFilesTheSyncRejects = Effect.gen(function* flagsFilesTheSyncRejects()
   ]);
 });
 
-/**
- * Checks that a skill description with angle brackets and a SKILL.md nested under another skill are
- * reported.
- * @hime5 msch.test.plugin-layout.flags-skills-the-sync-rejects
- */
+/** @hime5 msch.test.plugin-layout.flags-skills-the-sync-rejects Checks that a skill description with angle brackets and a SKILL.md nested under another skill are reported. */
 const flagsSkillsTheSyncRejects = Effect.gen(function* flagsSkillsTheSyncRejects() {
   const tagged = yield* findingsFor({
     "plugins/sample/skills/build/SKILL.md":
@@ -154,11 +119,7 @@ const flagsSkillsTheSyncRejects = Effect.gen(function* flagsSkillsTheSyncRejects
   ]);
 });
 
-/**
- * Checks that a root holding both a marketplace and a plugin manifest has its plugin manifest
- * reported.
- * @hime5 msch.test.plugin-layout.flags-a-marketplace-that-is-also-a-plugin
- */
+/** @hime5 msch.test.plugin-layout.flags-a-marketplace-that-is-also-a-plugin Checks that a root holding both a marketplace and a plugin manifest has its plugin manifest reported. */
 const flagsAMarketplaceThatIsAlsoAPlugin = Effect.gen(
   function* flagsAMarketplaceThatIsAlsoAPlugin() {
     const found = yield* findingsFor({

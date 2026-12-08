@@ -7,12 +7,8 @@ import { expect } from "vite-plus/test";
 
 import { namespaceDestructuringIn } from "./namespace-destructuring.ts";
 
-/** Serializes a fixture value to JSON text. */
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/**
- * Writes a source into a fixture project and returns the namespace destructuring findings in it.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: string) {
   const files = yield* RepositoryFiles;
   const tsconfig = yield* stringifyUnknown({
@@ -45,10 +41,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: strin
   return Option.getOrElse(found, (): readonly string[] => []);
 }, Effect.scoped);
 
-/**
- * Case where namespaces imported from packages are destructured, which the check reports.
- * @hime5 msch.namespace-destructuring.test.reports-packages
- */
+/** @hime5 msch.namespace-destructuring.test.reports-packages Case where namespaces imported from packages are destructured, which the check reports. */
 const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructuredPackageImports() {
   const findings = yield* findingsFor(
     pipe(
@@ -67,10 +60,7 @@ const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructur
   expect(findings).toStrictEqual(["src/use.ts:3", "src/use.ts:4"]);
 });
 
-/**
- * Case with member access, type imports and local objects, none of which the check reports.
- * @hime5 msch.namespace-destructuring.test.keeps-local
- */
+/** @hime5 msch.namespace-destructuring.test.keeps-local Case with member access, type imports and local objects, none of which the check reports. */
 const keepsMemberAccessAndLocalObjects = Effect.gen(function* keepsMemberAccessAndLocalObjects() {
   const findings = yield* findingsFor(
     pipe(

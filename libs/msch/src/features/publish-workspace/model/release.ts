@@ -8,16 +8,9 @@ import { releasedWithAssets } from "./plan.ts";
 import { provenanceCommit } from "./provenance.ts";
 import { backfillTags, createTag, tagged } from "./tags.ts";
 
-/**
- * Folder in a workspace whose files are uploaded to its GitHub Release.
- * @hime5 msch.release.assets-folder
- */
+/** @hime5 msch.release.assets-folder Folder in a workspace whose files are uploaded to its GitHub Release. */
 const ASSETS = "release-assets";
 
-/**
- * Commit a release tag points at: the commit npm provenance records for an npm package, otherwise
- * the commit being built.
- */
 const revisionOf = Effect.fn("publish.revision")(function* revisionOf(
   manifest: VersionedPackageJson,
 ) {
@@ -29,7 +22,6 @@ const revisionOf = Effect.fn("publish.revision")(function* revisionOf(
   return Option.getOrElse(published, () => head);
 });
 
-/** Creates the release tag on its commit unless the tag already exists. */
 const tagRevision = Effect.fn("publish.tag")(function* tagRevision(
   tag: string,
   manifest: VersionedPackageJson,
@@ -41,7 +33,6 @@ const tagRevision = Effect.fn("publish.tag")(function* tagRevision(
   yield* createTag({ tag, sha });
 });
 
-/** Lists the files under a workspace's release asset folder in a stable order. */
 const assetsIn = Effect.fn("publish.assets")(function* assetsIn(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -64,20 +55,12 @@ const assetsIn = Effect.fn("publish.assets")(function* assetsIn(directory: strin
   return Arr.sort(files, Order.String);
 });
 
-/**
- * gh release options for a library, which never becomes the latest release and has empty notes.
- * @hime5 msch.release.library-notes
- */
+/** @hime5 msch.release.library-notes gh release options for a library, which never becomes the latest release and has empty notes. */
 const LIBRARY_NOTES = ["--latest=false", "--notes", ""];
 
-/**
- * gh release options for the repository root, which becomes the latest release with generated
- * notes.
- * @hime5 msch.release.root-notes
- */
+/** @hime5 msch.release.root-notes gh release options for the repository root, which becomes the latest release with generated notes. */
 const ROOT_NOTES = ["--latest", "--generate-notes"];
 
-/** Picks release note options by whether the workspace is the repository root. */
 const notesOf = (directory: string): readonly string[] => {
   if (isRoot(directory)) {
     return ROOT_NOTES;
@@ -85,13 +68,11 @@ const notesOf = (directory: string): readonly string[] => {
   return LIBRARY_NOTES;
 };
 
-/** Workspace and its manifest that a GitHub Release is made for. */
 interface Release {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
 }
 
-/** Creates the GitHub Release for a workspace's tag unless one already exists. */
 const createRelease = Effect.fn("publish.createRelease")(function* createRelease({
   directory,
   manifest,
@@ -122,10 +103,6 @@ const createRelease = Effect.fn("publish.createRelease")(function* createRelease
   });
 });
 
-/**
- * Uploads a workspace's release assets to its GitHub Release when it has some and they are not
- * already attached.
- */
 const uploadAssets = Effect.fn("publish.uploadAssets")(function* uploadAssets({
   directory,
   manifest,
@@ -143,10 +120,7 @@ const uploadAssets = Effect.fn("publish.uploadAssets")(function* uploadAssets({
   });
 });
 
-/**
- * Tags a versioned workspace, backfills earlier tags, and creates or fills its GitHub Release.
- * @internal
- */
+/** @internal */
 export const publishRelease = Effect.fn("publish.release")(function* publishRelease(
   directory: string,
 ) {

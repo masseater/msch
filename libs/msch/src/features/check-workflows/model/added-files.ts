@@ -6,28 +6,16 @@ import type { Rewritten } from "./rewrite-document.ts";
 import { CACHE_WORKFLOW, CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
 import { VERIFY_RENOVATE_SOURCE, VERIFY_RENOVATE_WORKFLOW } from "./template-workflows.ts";
 
-/**
- * File listing the apt packages that the shared setup action installs for native jobs.
- * @hime5 msch.added-files.packages-file
- */
+/** @hime5 msch.added-files.packages-file File listing the apt packages that the shared setup action installs for native jobs. */
 const PACKAGES_FILE = "linux-packages.txt";
 
-/**
- * Directory of a repository's GitHub Actions workflows.
- * @hime5 msch.added-files.workflows-dir
- */
+/** @hime5 msch.added-files.workflows-dir Directory of a repository's GitHub Actions workflows. */
 const WORKFLOWS = ".github/workflows";
 
-/**
- * Directory of a repository's own composite actions, searched for an old packages list.
- * @hime5 msch.added-files.actions-dir
- */
+/** @hime5 msch.added-files.actions-dir Directory of a repository's own composite actions, searched for an old packages list. */
 const ACTIONS = ".github/actions";
 
-/**
- * A workflow that msch ci plans to rewrite, with its original text and the rewrite result.
- * @internal
- */
+/** @internal */
 export interface Planned {
   readonly file: string;
   readonly name: string;
@@ -35,10 +23,7 @@ export interface Planned {
   readonly rewritten: Rewritten;
 }
 
-/**
- * A file msch ci writes, with its text before, after the setup rewrite and in final form.
- * @internal
- */
+/** @internal */
 export interface Change {
   readonly file: string;
   readonly previous: string;
@@ -46,11 +31,7 @@ export interface Change {
   readonly source: string;
 }
 
-/**
- * Moves the packages list from a local setup action to the shared location when the repository does
- * not have it there yet.
- * @internal
- */
+/** @internal */
 export const packagesChange = (
   actions: string,
   localSetups: ReadonlySet<string>,
@@ -82,20 +63,13 @@ export const packagesChange = (
     });
   });
 
-/**
- * Repository root, its planned workflow rewrites and whether any of them uses the shared setup.
- * @internal
- */
+/** @internal */
 export interface Outline {
   readonly root: string;
   readonly workflows: readonly Planned[];
   readonly usesSetup: boolean;
 }
 
-/**
- * Adds the cache maintenance workflow, or its maintain and finished jobs to the existing one, when
- * setup is used and nothing calls it.
- */
 const cacheWorkflow = ({
   root,
   workflows,
@@ -136,7 +110,6 @@ const cacheWorkflow = ({
     return [added];
   });
 
-/** Adds the shared Renovate config check workflow when the repository does not have one. */
 const verifyRenovateWorkflow = ({
   root,
   workflows,
@@ -161,11 +134,7 @@ const verifyRenovateWorkflow = ({
     ];
   });
 
-/**
- * Lists the files msch ci adds beside the rewritten workflows once a repository uses the shared
- * setup.
- * @internal
- */
+/** @internal */
 export const addedFiles = (
   outline: Outline,
   localSetups: ReadonlySet<string>,

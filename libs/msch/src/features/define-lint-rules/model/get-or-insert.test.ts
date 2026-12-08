@@ -4,23 +4,16 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/**
- * Report text expected for code that reads a map key and then sets its first value by hand.
- * @hime5 msch.test.get-or-insert.message
- */
+/** @hime5 msch.test.get-or-insert.message Report text expected for code that reads a map key and then sets its first value by hand. */
 const MESSAGE =
   "Use getOrInsert or getOrInsertComputed on the Map or WeakMap, so that reading a key and storing its first value is one call. Do not read the key and then set it by hand.";
 
-/**
- * The get-or-insert rule taken from the msch lint plugin for the rule tester.
- * @hime5 msch.test.get-or-insert.rule
- */
+/** @hime5 msch.test.get-or-insert.rule The get-or-insert rule taken from the msch lint plugin for the rule tester. */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "get-or-insert"),
   Option.getOrThrowWith(() => new Error("rule get-or-insert is missing")),
 );
 
-/** Builds a rule tester case that expects one report with the get-or-insert message. */
 const invalid = (
   code: string,
 ): { readonly code: string; readonly errors: [{ readonly message: string }] } => ({

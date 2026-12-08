@@ -2,21 +2,15 @@ import { baseName } from "@r_masseater/path-kit";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
-/** Syntax an ecosystem file is written in, which decides the parsers that could read it by hand. */
 type Format = "json" | "toml" | "typescript" | "yaml";
 
-/** An ecosystem file recognized by name, with its syntax and the official reader to use for it. */
 interface EcosystemFile {
   readonly name: RegExp;
   readonly format: Format;
   readonly reader: string;
 }
 
-/**
- * Package manager and toolchain files that have their own readers, such as the pnpm workspace and
- * lockfile, Cargo files, tsconfig and the Vite config.
- * @hime5 msch.ecosystem-readers.files
- */
+/** @hime5 msch.ecosystem-readers.files Package manager and toolchain files that have their own readers, such as the pnpm workspace and lockfile, Cargo files, tsconfig and the Vite config. */
 const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
   {
     name: /^pnpm-workspace\.yaml$/u,
@@ -44,10 +38,7 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
   },
 ];
 
-/**
- * Generic parser packages whose import shows that a file is being parsed by hand, by syntax.
- * @hime5 msch.ecosystem-readers.parser-modules
- */
+/** @hime5 msch.ecosystem-readers.parser-modules Generic parser packages whose import shows that a file is being parsed by hand, by syntax. */
 const PARSER_MODULES: Readonly<Record<Format, readonly string[]>> = {
   json: ["jsonc-parser", "json5", "strip-json-comments"],
   toml: ["smol-toml", "@iarna/toml", "toml", "toml-eslint-parser"],
@@ -55,10 +46,7 @@ const PARSER_MODULES: Readonly<Record<Format, readonly string[]>> = {
   yaml: ["yaml", "js-yaml"],
 };
 
-/**
- * Built-in parse calls that show hand parsing for syntaxes without an import to look for.
- * @hime5 msch.ecosystem-readers.parser-calls
- */
+/** @hime5 msch.ecosystem-readers.parser-calls Built-in parse calls that show hand parsing for syntaxes without an import to look for. */
 const PARSER_CALLS: Readonly<Record<Format, Option.Option<RegExp>>> = {
   json: Option.some(/\b(?:JSON\.parse|parseJson)\b/u),
   toml: Option.none(),
@@ -66,7 +54,6 @@ const PARSER_CALLS: Readonly<Record<Format, Option.Option<RegExp>>> = {
   yaml: Option.none(),
 };
 
-/** Lists the module specifiers a file imports. */
 const importedModules = (statements: readonly ESTree.Statement[]): readonly string[] =>
   pipe(
     statements,
@@ -74,7 +61,6 @@ const importedModules = (statements: readonly ESTree.Statement[]): readonly stri
     Arr.map((declaration) => declaration.source.value),
   );
 
-/** Finds the generic parser a file uses for a syntax, through its imports or its calls. */
 const parserIn =
   (context: Context) =>
   (format: Format): Option.Option<string> => {
@@ -95,10 +81,6 @@ const parserIn =
     );
   };
 
-/**
- * Builds the report for a string naming an ecosystem file that the code parses by hand, pointing at
- * the official reader.
- */
 const messageFor =
   (context: Context) =>
   (text: string): Option.Option<string> => {
@@ -118,11 +100,7 @@ const messageFor =
     );
   };
 
-/**
- * Lint rule that reports code parsing package manager and toolchain files with generic parsers
- * instead of their official readers.
- * @hime5 msch.ecosystem-readers.rule
- */
+/** @hime5 msch.ecosystem-readers.rule Lint rule that reports code parsing package manager and toolchain files with generic parsers instead of their official readers. */
 export const ecosystemReaders: Rule = {
   meta: { type: "problem" },
   create: (context) => ({

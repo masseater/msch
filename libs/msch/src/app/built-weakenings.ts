@@ -3,10 +3,7 @@ import { Array as Arr, Equal, Option, Predicate, Record as Rec, Struct, pipe } f
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig, Section, Weakening } from "./config-sections.ts";
 
-/**
- * Config sections that must equal what repositoryConfig builds, compared as a whole.
- * @hime5 msch.built-weakenings.whole-sections
- */
+/** @hime5 msch.built-weakenings.whole-sections Config sections that must equal what repositoryConfig builds, compared as a whole. */
 const WHOLE_SECTIONS = [
   "commitlint",
   "dependencyRules",
@@ -20,17 +17,13 @@ const WHOLE_SECTIONS = [
   "lint",
 ] as const;
 
-/**
- * Finding for a vite.config.ts that never calls repositoryConfig.
- * @hime5 msch.built-weakenings.not-built
- */
+/** @hime5 msch.built-weakenings.not-built Finding for a vite.config.ts that never calls repositoryConfig. */
 const NOT_BUILT: Weakening = {
   anchor: "defineConfig",
   message:
     "vite.config.ts does not call repositoryConfig from @r_masseater/msch/config, so msch cannot tell which of its settings the repository left out or changed. Spread repositoryConfig into defineConfig.",
 };
 
-/** Drops the plugin instances from a section, since functions never compare equal. */
 const withoutPlugins = (project: unknown): unknown =>
   pipe(
     Option.some(project),
@@ -39,13 +32,9 @@ const withoutPlugins = (project: unknown): unknown =>
     Option.getOrElse(() => project),
   );
 
-/**
- * Sections whose plugins are compared without their instances.
- * @hime5 msch.built-weakenings.implemented-plugins
- */
+/** @hime5 msch.built-weakenings.implemented-plugins Sections whose plugins are compared without their instances. */
 const IMPLEMENTED_PLUGINS: ReadonlySet<string> = new Set(["wism"]);
 
-/** Prepares a section value for comparison, dropping plugins where they hold functions. */
 const comparable = (section: string, value: unknown): unknown =>
   pipe(
     Option.some(value),
@@ -54,7 +43,6 @@ const comparable = (section: string, value: unknown): unknown =>
     Option.getOrElse(() => value),
   );
 
-/** Reports every whole section that differs from the one repositoryConfig builds. */
 const wholeWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weakening[] =>
   pipe(
     WHOLE_SECTIONS,
@@ -68,13 +56,11 @@ const wholeWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weak
     })),
   );
 
-/** Reads the name a Vitest project gives itself, if any. */
 const testNameOf = (project: unknown): Option.Option<string> => {
   const test = sectionOf(sectionOf(project)["test"]);
   return pipe(Option.some(test["name"]), Option.filter(Predicate.isString));
 };
 
-/** Names a Vitest project for a message, by its path or its test name. */
 const projectName = (project: unknown): string =>
   pipe(
     Option.some(project),
@@ -83,7 +69,6 @@ const projectName = (project: unknown): string =>
     Option.getOrElse(() => "a project"),
   );
 
-/** Reports Vitest projects left out and a changed passWithNoTests. */
 const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weakening[] => {
   const test = sectionOf(config.test);
   const builtTest = sectionOf(built.test);
@@ -113,7 +98,6 @@ const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weake
   ];
 };
 
-/** Reads a task's cache settings without the untracked env list, which a repository may extend. */
 const cacheOf = (task: Section): unknown =>
   pipe(
     Option.some(task["cache"]),
@@ -122,7 +106,6 @@ const cacheOf = (task: Section): unknown =>
     Option.getOrElse(() => task["cache"]),
   );
 
-/** Reports a built task whose command, cache or dependencies were changed. */
 const taskWeakenings =
   (tasks: Section) =>
   ([name, builtTask]: readonly [string, unknown]): readonly Weakening[] => {
@@ -145,7 +128,6 @@ const taskWeakenings =
     );
   };
 
-/** Reports a changed run cache and every built task that was altered. */
 const runWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weakening[] => {
   const run = sectionOf(config.run);
   const builtRun = sectionOf(built.run);
@@ -166,11 +148,7 @@ const runWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weaken
   ];
 };
 
-/**
- * Reports every difference from the config repositoryConfig builds, or that it was not called at
- * all.
- * @internal
- */
+/** @internal */
 export const builtWeakenings =
   (built: Option.Option<FinalConfig>) =>
   (config: FinalConfig): readonly Weakening[] =>

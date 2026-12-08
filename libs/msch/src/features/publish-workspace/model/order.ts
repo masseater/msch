@@ -1,36 +1,24 @@
 import { Array as Arr, Deferred, Effect, Schema, pipe } from "effect";
 
-/**
- * A workspace to publish and the workspaces it needs published first.
- * @internal
- */
+/** @internal */
 export interface Step {
   readonly directory: string;
   readonly needs: readonly string[];
 }
 
-/**
- * How publishing a workspace ended: succeeded, failed, or skipped because a needed workspace did
- * not succeed.
- * @internal
- */
+/** @internal */
 export type Outcome = "succeeded" | "failed" | "skipped";
 
-/**
- * A workspace together with how its publish ended.
- * @internal
- */
+/** @internal */
 export interface Finished {
   readonly directory: string;
   readonly outcome: Outcome;
 }
 
-/** A publish step with a signal that resolves once it finishes, so dependents can wait on it. */
 interface Slot extends Step {
   readonly done: Deferred.Deferred<boolean>;
 }
 
-/** Constructor of tagged error classes, aliased so the error class can extend it. */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -39,14 +27,12 @@ export class CircularDependencies extends taggedError<
   { readonly brand: unique symbol }
 >()("CircularDependencies", { message: Schema.String }) {}
 
-/** Directories of a list of publish steps. */
 const directoriesOf = (steps: readonly Step[]): readonly string[] =>
   pipe(
     steps,
     Arr.map(({ directory }) => directory),
   );
 
-/** Drops needs that point at the step itself or at workspaces outside the publish. */
 const within =
   (directories: readonly string[]) =>
   (step: Step): Step => ({
@@ -57,13 +43,11 @@ const within =
     ),
   });
 
-/** Keeps only the needs of each step that name another workspace in the same publish. */
 const known = (steps: readonly Step[]): readonly Step[] => {
   const keep = within(directoriesOf(steps));
   return pipe(steps, Arr.map(keep));
 };
 
-/** Directories caught in a dependency cycle, found by peeling off steps with no remaining needs. */
 const unordered = (steps: readonly Step[]): readonly string[] => {
   const blocked = pipe(
     steps,
@@ -75,7 +59,6 @@ const unordered = (steps: readonly Step[]): readonly string[] => {
   return unordered(known(blocked));
 };
 
-/** Fails when publish steps depend on each other in a cycle, naming the workspaces involved. */
 const requireOrder = (steps: readonly Step[]): Effect.Effect<void, CircularDependencies> => {
   const circular = unordered(steps);
   if (Arr.isReadonlyArrayEmpty(circular)) {
@@ -88,7 +71,6 @@ const requireOrder = (steps: readonly Step[]): Effect.Effect<void, CircularDepen
   );
 };
 
-/** Outcome for a publish run that did or did not succeed. */
 const outcomeOf = (succeeded: boolean): Outcome => {
   if (succeeded) {
     return "succeeded";
@@ -96,10 +78,6 @@ const outcomeOf = (succeeded: boolean): Outcome => {
   return "failed";
 };
 
-/**
- * Waits for a step's needed workspaces, then publishes it, or skips it when any of them did not
- * succeed.
- */
 const runWhenReady =
   <Failure, Context>(
     slots: readonly Slot[],
@@ -125,11 +103,7 @@ const runWhenReady =
       return { directory, outcome: outcomeOf(succeeded) } satisfies Finished;
     });
 
-/**
- * Publishes workspaces concurrently, each after the workspaces it needs, and reports how each
- * ended.
- * @internal
- */
+/** @internal */
 export const inDependencyOrder = Effect.fn("publish.inDependencyOrder")(function* inDependencyOrder<
   Failure,
   Context,

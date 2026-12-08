@@ -6,67 +6,37 @@ import { workspaceDependencies } from "./dependencies.ts";
 import type { Step } from "./order.ts";
 import { inDependencyOrder } from "./order.ts";
 
-/**
- * File name of the GitHub Actions workflow that publishes one workspace.
- * @hime5 msch.dispatch.workflow
- */
+/** @hime5 msch.dispatch.workflow File name of the GitHub Actions workflow that publishes one workspace. */
 const WORKFLOW = "publish.yml";
 
-/**
- * Pause between polls of a dispatched publish run's status.
- * @hime5 msch.dispatch.watch-interval
- */
+/** @hime5 msch.dispatch.watch-interval Pause between polls of a dispatched publish run's status. */
 const WATCH_INTERVAL = "30 seconds";
 
-/**
- * How many times a failed status poll is retried before watching gives up.
- * @hime5 msch.dispatch.watch-retries
- */
+/** @hime5 msch.dispatch.watch-retries How many times a failed status poll is retried before watching gives up. */
 const WATCH_RETRIES = 10;
 
-/**
- * Run status GitHub reports once a workflow run has finished.
- * @hime5 msch.dispatch.completed-status
- */
+/** @hime5 msch.dispatch.completed-status Run status GitHub reports once a workflow run has finished. */
 const COMPLETED = "completed";
 
-/**
- * Run conclusion GitHub reports when every job succeeded.
- * @hime5 msch.dispatch.success-conclusion
- */
+/** @hime5 msch.dispatch.success-conclusion Run conclusion GitHub reports when every job succeeded. */
 const SUCCESS = "success";
 
-/**
- * Run or job conclusion GitHub reports when something failed.
- * @hime5 msch.dispatch.failure-conclusion
- */
+/** @hime5 msch.dispatch.failure-conclusion Run or job conclusion GitHub reports when something failed. */
 const FAILURE = "failure";
 
-/**
- * Job conclusion GitHub reports when a job was cancelled, including when no runner ever picked it
- * up.
- * @hime5 msch.dispatch.cancelled-conclusion
- */
+/** @hime5 msch.dispatch.cancelled-conclusion Job conclusion GitHub reports when a job was cancelled, including when no runner ever picked it up. */
 const CANCELLED = "cancelled";
 
-/**
- * Runner id GitHub gives a job that no runner acquired.
- * @hime5 msch.dispatch.no-runner
- */
+/** @hime5 msch.dispatch.no-runner Runner id GitHub gives a job that no runner acquired. */
 const NO_RUNNER = 0;
 
-/**
- * Attempt number before the first run attempt, so the first completed attempt counts as new.
- * @hime5 msch.dispatch.no-attempt
- */
+/** @hime5 msch.dispatch.no-attempt Attempt number before the first run attempt, so the first completed attempt counts as new. */
 const NO_ATTEMPT = 0;
 
-/** Decodes the run id and URL GitHub returns when a workflow dispatch asks for run details. */
 const Dispatched = Schema.fromJsonString(
   Schema.Struct({ workflow_run_id: Schema.Finite, html_url: Schema.String }),
 );
 
-/** Decodes the status, conclusion and attempt number of a workflow run. */
 const RunState = Schema.fromJsonString(
   Schema.Struct({
     status: Schema.String,
@@ -75,34 +45,23 @@ const RunState = Schema.fromJsonString(
   }),
 );
 
-/** Conclusion of one job in a workflow run and the runner that took it, if any. */
 const Job = Schema.Struct({
   conclusion: Schema.NullOr(Schema.String),
   runner_id: Schema.NullOr(Schema.Finite),
 });
 
-/** Decodes the job list GitHub returns for a workflow run. */
 const Jobs = Schema.fromJsonString(Schema.Struct({ jobs: Schema.Array(Job) }));
 
-/**
- * Overall conclusion of a completed run together with its jobs, used to decide whether it deserves
- * a rerun.
- * @internal
- */
+/** @internal */
 export interface FinishedRun {
   readonly conclusion: string | null;
   readonly jobs: readonly (typeof Job.Type)[];
 }
 
-/** Tells whether a job was cancelled because no runner ever took it. */
 const unacquired = ({ conclusion, runner_id: runner }: typeof Job.Type): boolean =>
   conclusion === CANCELLED && (runner ?? NO_RUNNER) === NO_RUNNER;
 
-/**
- * Tells whether a failed run failed solely because some jobs never got a runner, which makes
- * rerunning them safe.
- * @internal
- */
+/** @internal */
 export const onlyUnacquired = ({ conclusion, jobs }: FinishedRun): boolean =>
   conclusion === FAILURE &&
   pipe(jobs, Arr.some(unacquired)) &&
@@ -113,21 +72,14 @@ export const onlyUnacquired = ({ conclusion, jobs }: FinishedRun): boolean =>
     ),
   );
 
-/**
- * Workspace waiting for release, with its manifest and whether it goes to npm.
- * @internal
- */
+/** @internal */
 export interface Due {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
   readonly npm: boolean;
 }
 
-/**
- * Turns the workspaces due for release into ordering steps, each waiting on the npm-bound siblings
- * it depends on.
- * @internal
- */
+/** @internal */
 export const stepsOf = (due: readonly Due[]): readonly Step[] =>
   pipe(
     due,
@@ -144,7 +96,6 @@ export const stepsOf = (due: readonly Due[]): readonly Step[] =>
     }),
   );
 
-/** Local alias of the Schema tagged error constructor used to declare the publish failure. */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -153,9 +104,6 @@ export class PublishFailed extends taggedError<PublishFailed, { readonly brand: 
   { message: Schema.String },
 ) {}
 
-/**
- * Starts the publish workflow for one workspace at a ref and returns the id of the run it created.
- */
 const dispatch = Effect.fn("publish.dispatch")(function* dispatch(
   repository: string,
   ref: string,
@@ -181,7 +129,6 @@ const dispatch = Effect.fn("publish.dispatch")(function* dispatch(
   return run.workflow_run_id;
 });
 
-/** Fetches the status of a workflow run, retrying transient failures of the API call. */
 const stateOf = Effect.fn("publish.state")(function* stateOf(repository: string, id: number) {
   return yield* outputOf({
     command: "gh",
@@ -197,7 +144,6 @@ const stateOf = Effect.fn("publish.state")(function* stateOf(repository: string,
   );
 });
 
-/** Polls a workflow run until it has completed an attempt newer than the one already seen. */
 const completedAfter = Effect.fn("publish.completedAfter")(function* completedAfter(
   repository: string,
   id: number,
@@ -211,7 +157,6 @@ const completedAfter = Effect.fn("publish.completedAfter")(function* completedAf
   );
 });
 
-/** Fetches the jobs of a workflow run. */
 const jobsOf = Effect.fn("publish.jobs")(function* jobsOf(repository: string, id: number) {
   const output = yield* outputOf({
     command: "gh",
@@ -221,7 +166,6 @@ const jobsOf = Effect.fn("publish.jobs")(function* jobsOf(repository: string, id
   return jobs;
 });
 
-/** Asks GitHub to rerun the failed jobs of a run whose jobs never got a runner. */
 const rerun = Effect.fn("publish.rerun")(function* rerun(repository: string, id: number) {
   yield* Effect.logWarning(`no runner took a job of run ${String(id)}, re-running it`);
   yield* outputOf({
@@ -235,7 +179,6 @@ const rerun = Effect.fn("publish.rerun")(function* rerun(repository: string, id:
   });
 });
 
-/** Waits for the next attempt of a run to finish and reruns it when only unacquired jobs failed. */
 const attempt = Effect.fn("publish.attempt")(function* attempt(
   repository: string,
   id: number,
@@ -250,7 +193,6 @@ const attempt = Effect.fn("publish.attempt")(function* attempt(
   return { retried, attempt: finished.run_attempt, conclusion: finished.conclusion };
 });
 
-/** Follows a dispatched run through any reruns and tells whether it finally succeeded. */
 const watch = Effect.fn("publish.watch")(function* watch(repository: string, id: number) {
   const previous = yield* Ref.make(NO_ATTEMPT);
   const last = yield* Ref.get(previous).pipe(
@@ -261,7 +203,6 @@ const watch = Effect.fn("publish.watch")(function* watch(repository: string, id:
   return last.conclusion === SUCCESS;
 });
 
-/** Resolves the commit a ref currently points to on GitHub. */
 const headOf = Effect.fn("publish.headOf")(function* headOf(repository: string, ref: string) {
   const sha = yield* outputOf({
     command: "gh",
@@ -270,20 +211,12 @@ const headOf = Effect.fn("publish.headOf")(function* headOf(repository: string, 
   return Str.trim(sha);
 });
 
-/**
- * Tells whether the ref has advanced past the commit this release started from, meaning a newer
- * release will publish instead.
- */
 const movedOn = Effect.fn("publish.movedOn")(function* movedOn(repository: string, ref: string) {
   const planned = yield* Config.String("GITHUB_SHA");
   const head = yield* headOf(repository, ref);
   return head !== planned;
 });
 
-/**
- * Publishes one workspace through the workflow and reports success, skipping it when the ref has
- * moved on.
- */
 const publishOne = Effect.fn("publish.one")(function* publishOne(
   repository: string,
   ref: string,
@@ -300,11 +233,7 @@ const publishOne = Effect.fn("publish.one")(function* publishOne(
   return yield* watch(repository, id);
 });
 
-/**
- * Publishes the due workspaces in dependency order and fails naming those that did not publish,
- * unless a newer commit supersedes this release.
- * @internal
- */
+/** @internal */
 export const publishInOrder = Effect.fn("publish.publishInOrder")(function* publishInOrder(
   ref: string,
   due: readonly Due[],

@@ -5,49 +5,29 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
-/**
- * Rule name under which an installed old TypeScript is reported.
- * @hime5 msch.typescript-generation.rule
- */
+/** @hime5 msch.typescript-generation.rule Rule name under which an installed old TypeScript is reported. */
 const RULE: RuleName = "legacy-typescript";
 
-/**
- * Lockfile the installed packages are read from.
- * @hime5 msch.typescript-generation.lockfile
- */
+/** @hime5 msch.typescript-generation.lockfile Lockfile the installed packages are read from. */
 const LOCKFILE = "pnpm-lock.yaml";
 
-/**
- * Package name of the TypeScript compiler.
- * @hime5 msch.typescript-generation.compiler
- */
+/** @hime5 msch.typescript-generation.compiler Package name of the TypeScript compiler. */
 const COMPILER = "typescript";
 
-/**
- * Major version of TypeScript the repositories use.
- * @hime5 msch.typescript-generation.current-major
- */
+/** @hime5 msch.typescript-generation.current-major Major version of TypeScript the repositories use. */
 const CURRENT_MAJOR = 7;
 
-/**
- * Name of a package that ships an older TypeScript under another name.
- * @hime5 msch.typescript-generation.legacy-package
- */
+/** @hime5 msch.typescript-generation.legacy-package Name of a package that ships an older TypeScript under another name. */
 const LEGACY_COMPILER_PACKAGE = /^@typescript\/typescript\d+$/u;
 
-/**
- * Line a finding points at when the package is not found in the lockfile.
- * @hime5 msch.typescript-generation.first-line
- */
+/** @hime5 msch.typescript-generation.first-line Line a finding points at when the package is not found in the lockfile. */
 const FIRST = 1;
 
-/** An installed old compiler, by its lockfile id and name. */
 interface Legacy {
   readonly id: string;
   readonly name: string;
 }
 
-/** Recognizes a locked package as an old TypeScript compiler. */
 const legacyOf = (id: string): Option.Option<Legacy> => {
   const { name, version } = parseDependencyPath(id);
   const isOldCompiler =
@@ -64,7 +44,6 @@ const legacyOf = (id: string): Option.Option<Legacy> => {
   );
 };
 
-/** Names the locked packages that pull in a package. */
 const dependentsOf =
   (nodes: readonly LockedNode[]) =>
   (id: string): readonly string[] =>
@@ -74,7 +53,6 @@ const dependentsOf =
       Arr.map((node) => `\`${node.id}\``),
     );
 
-/** Finds the lockfile line that starts a package entry. */
 const lineOf =
   (source: string) =>
   (id: string): number =>
@@ -84,14 +62,10 @@ const lineOf =
       Option.match({ onNone: () => FIRST, onSome: (index) => index + FIRST }),
     );
 
-/** Explains which dependency brings in the old compiler and how to get rid of it. */
 const messageOf = (legacy: Legacy, dependents: readonly string[]): string =>
   `\`${legacy.id}\` is installed, pulled in by ${Arr.join(dependents, ", ")}. Only TypeScript ${String(CURRENT_MAJOR)} or newer is used: remove the dependency that needs the old compiler, move it to the TypeScript ${String(CURRENT_MAJOR)} API, or bundle or port it. Do not install an old compiler beside TypeScript ${String(CURRENT_MAJOR)}.`;
 
-/**
- * Reports TypeScript compilers older than the current major in the lockfile.
- * @internal
- */
+/** @internal */
 export const checkTypescriptGeneration = Effect.fn("checkTypescriptGeneration")(
   function* checkTypescriptGeneration(root: string) {
     const files = yield* RepositoryFiles;

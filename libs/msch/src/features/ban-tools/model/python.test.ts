@@ -7,49 +7,27 @@ import { expect } from "vite-plus/test";
 
 import { checkPython } from "./python.ts";
 
-/**
- * Python interpreter command used in the cases.
- * @hime5 msch.test.python.interpreter
- */
+/** @hime5 msch.test.python.interpreter Python interpreter command used in the cases. */
 const INTERPRETER = "python3";
 
-/**
- * Python project manager command, also a common word in shader code, used in the cases.
- * @hime5 msch.test.python.manager
- */
+/** @hime5 msch.test.python.manager Python project manager command, also a common word in shader code, used in the cases. */
 const MANAGER = "uv";
 
-/**
- * Python tool runner command used as an MCP server command in the cases.
- * @hime5 msch.test.python.runner
- */
+/** @hime5 msch.test.python.runner Python tool runner command used as an MCP server command in the cases. */
 const RUNNER = "uvx";
 
-/**
- * Python package installer command used in the cases.
- * @hime5 msch.test.python.installer
- */
+/** @hime5 msch.test.python.installer Python package installer command used in the cases. */
 const INSTALLER = "pip";
 
-/**
- * Workflow actions that install Python or its manager, each of which must be flagged.
- * @hime5 msch.test.python.setup-actions
- */
+/** @hime5 msch.test.python.setup-actions Workflow actions that install Python or its manager, each of which must be flagged. */
 const SETUP_ACTIONS = ["actions/setup-python@v6", "astral-sh/setup-uv@v10"] as const;
 
-/**
- * Workflow step lines using the Python setup actions.
- * @hime5 msch.test.python.setup-steps
- */
+/** @hime5 msch.test.python.setup-steps Workflow step lines using the Python setup actions. */
 const SETUP_STEPS = pipe(
   SETUP_ACTIONS,
   Arr.map((action) => `      - uses: ${action}`),
 );
 
-/**
- * Runs the Python check on a repository made of the given files and lists each finding as path,
- * line and rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -65,10 +43,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that Python sources, notebooks, manifests, lockfiles and version files are flagged.
- * @hime5 msch.test.python.flags-python-files
- */
+/** @hime5 msch.test.python.flags-python-files Checks that Python sources, notebooks, manifests, lockfiles and version files are flagged. */
 const flagsPythonFiles = Effect.gen(function* flagsPythonFiles() {
   const findings = yield* findingsFor({
     "tools/plot/main.py": "print(1)\n",
@@ -90,11 +65,7 @@ const flagsPythonFiles = Effect.gen(function* flagsPythonFiles() {
   ]);
 });
 
-/**
- * Checks that Python commands and setup actions are flagged in workflows, git hooks, shell scripts
- * and tasks.
- * @hime5 msch.test.python.flags-commands-in-workflows-and-scripts
- */
+/** @hime5 msch.test.python.flags-commands-in-workflows-and-scripts Checks that Python commands and setup actions are flagged in workflows, git hooks, shell scripts and tasks. */
 const flagsCommandsInWorkflowsAndScripts = Effect.gen(
   function* flagsCommandsInWorkflowsAndScripts() {
     const findings = yield* findingsFor({
@@ -128,10 +99,7 @@ const flagsCommandsInWorkflowsAndScripts = Effect.gen(
   },
 );
 
-/**
- * Checks that spawned Python processes, MCP server commands and mise tool entries are flagged.
- * @hime5 msch.test.python.flags-spawned-commands-and-tools
- */
+/** @hime5 msch.test.python.flags-spawned-commands-and-tools Checks that spawned Python processes, MCP server commands and mise tool entries are flagged. */
 const flagsSpawnedCommandsAndTools = Effect.gen(function* flagsSpawnedCommandsAndTools() {
   const findings = yield* findingsFor({
     "src/read.ts": `ChildProcess.make(\n  "${MANAGER}",\n  ["run", "-q"],\n);\n`,
@@ -153,10 +121,7 @@ const flagsSpawnedCommandsAndTools = Effect.gen(function* flagsSpawnedCommandsAn
   ]);
 });
 
-/**
- * Checks that code, shaders, docs and lockfiles that only mention Python or uv produce no finding.
- * @hime5 msch.test.python.passes-code-that-only-names-python
- */
+/** @hime5 msch.test.python.passes-code-that-only-names-python Checks that code, shaders, docs and lockfiles that only mention Python or uv produce no finding. */
 const passesCodeThatOnlyNamesPython = Effect.gen(function* passesCodeThatOnlyNamesPython() {
   const findings = yield* findingsFor({
     "src/languages.ts":

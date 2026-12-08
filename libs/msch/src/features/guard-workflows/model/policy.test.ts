@@ -5,34 +5,19 @@ import { expect } from "vite-plus/test";
 
 import { findingsFor } from "./findings.test.support.ts";
 
-/**
- * Opening of a GitHub Actions expression, kept apart so the template literal does not interpolate
- * it.
- * @hime5 msch.test.policy.expression-start
- */
+/** @hime5 msch.test.policy.expression-start Opening of a GitHub Actions expression, kept apart so the template literal does not interpolate it. */
 const EXPRESSION_START = "${{";
 
-/**
- * Rules that keep workflows from naming one workspace.
- * @hime5 msch.test.policy.scale-rules
- */
+/** @hime5 msch.test.policy.scale-rules Rules that keep workflows from naming one workspace. */
 const SCALE_RULES = ["workflow-package", "workflow-path-filter"];
 
-/**
- * Minimal composite action with no steps.
- * @hime5 msch.test.policy.composite-action
- */
+/** @hime5 msch.test.policy.composite-action Minimal composite action with no steps. */
 const COMPOSITE = "runs:\n  using: composite\n  steps: []\n";
 
-/** Builds a workflow with one verify job running the given step lines. */
 const workflowWith = (steps: readonly string[]): string =>
   pipe(["jobs:", "  verify:", "    steps:", ...steps, ""], Arr.join("\n"));
 
-/**
- * Workflow that names existing and missing paths in filters, defaults, actions, scripts, cache keys
- * and directories.
- * @hime5 msch.test.policy.workflow-paths
- */
+/** @hime5 msch.test.policy.workflow-paths Workflow that names existing and missing paths in filters, defaults, actions, scripts, cache keys and directories. */
 const WORKFLOW_PATHS = `on:
   push:
     paths:
@@ -72,10 +57,7 @@ jobs:
         working-directory: tools/.cache
 `;
 
-/**
- * Workflow that targets one workspace through path filters, filters, job names and scripts.
- * @hime5 msch.test.policy.scoped-workflow
- */
+/** @hime5 msch.test.policy.scoped-workflow Workflow that targets one workspace through path filters, filters, job names and scripts. */
 const SCOPED = `name: web
 on:
   push:
@@ -95,10 +77,7 @@ jobs:
       - run: node apps/mosaic/scripts/plan.ts
 `;
 
-/**
- * Workflow that runs the same tasks in every workspace or one chosen at run time.
- * @hime5 msch.test.policy.generic-workflow
- */
+/** @hime5 msch.test.policy.generic-workflow Workflow that runs the same tasks in every workspace or one chosen at run time. */
 const GENERIC = `name: verify
 on:
   push:
@@ -112,10 +91,7 @@ jobs:
       - run: vp run --filter "./$DIRECTORY" release:linux
 `;
 
-/**
- * Repository files of a pnpm workspace with web and mosaic apps.
- * @hime5 msch.test.policy.workspace-files
- */
+/** @hime5 msch.test.policy.workspace-files Repository files of a pnpm workspace with web and mosaic apps. */
 const WORKSPACE_FILES = {
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
   "apps/mosaic/package.json": '{"name":"@scope/mosaic"}',
@@ -124,11 +100,7 @@ const WORKSPACE_FILES = {
   "package.json": "{}",
 };
 
-/**
- * Checks that run steps chaining, piping or listing several commands are reported, while folded
- * commands and composite actions are not.
- * @hime5 msch.test.policy.flags-multi-command-steps
- */
+/** @hime5 msch.test.policy.flags-multi-command-steps Checks that run steps chaining, piping or listing several commands are reported, while folded commands and composite actions are not. */
 const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMoreThanOneCommand() {
   const found = yield* findingsFor(
     {
@@ -160,11 +132,7 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
   ]);
 });
 
-/**
- * Checks that workflow paths, actions, directories, scripts and hashFiles patterns naming nothing
- * are reported.
- * @hime5 msch.test.policy.reports-missing-paths
- */
+/** @hime5 msch.test.policy.reports-missing-paths Checks that workflow paths, actions, directories, scripts and hashFiles patterns naming nothing are reported. */
 const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   const found = yield* findingsFor(
     {
@@ -190,10 +158,7 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   ]);
 });
 
-/**
- * Checks that a workflow whose paths all exist, including ignored generated ones, gets no finding.
- * @hime5 msch.test.policy.accepts-existing-paths
- */
+/** @hime5 msch.test.policy.accepts-existing-paths Checks that a workflow whose paths all exist, including ignored generated ones, gets no finding. */
 const acceptsExistingPaths = Effect.gen(function* acceptsExistingPaths() {
   const found = yield* findingsFor(
     {
@@ -220,10 +185,7 @@ jobs:
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that path filters, jobs, actions and steps naming a single workspace are reported.
- * @hime5 msch.test.policy.reports-scoped-workflows
- */
+/** @hime5 msch.test.policy.reports-scoped-workflows Checks that path filters, jobs, actions and steps naming a single workspace are reported. */
 const reportsScopedWorkflows = Effect.gen(function* reportsScopedWorkflows() {
   const found = yield* findingsFor(
     {
@@ -248,10 +210,7 @@ const reportsScopedWorkflows = Effect.gen(function* reportsScopedWorkflows() {
   ]);
 });
 
-/**
- * Checks that a workflow running the same task across workspaces gets no finding.
- * @hime5 msch.test.policy.accepts-generic-workflows
- */
+/** @hime5 msch.test.policy.accepts-generic-workflows Checks that a workflow running the same task across workspaces gets no finding. */
 const acceptsGenericWorkflows = Effect.gen(function* acceptsGenericWorkflows() {
   const found = yield* findingsFor(
     {
@@ -265,10 +224,7 @@ const acceptsGenericWorkflows = Effect.gen(function* acceptsGenericWorkflows() {
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that a workflow pushing to git or using an auto-commit action is reported.
- * @hime5 msch.test.policy.reports-git-writes
- */
+/** @hime5 msch.test.policy.reports-git-writes Checks that a workflow pushing to git or using an auto-commit action is reported. */
 const reportsGitWrites = Effect.gen(function* reportsGitWrites() {
   const found = yield* findingsFor(
     {

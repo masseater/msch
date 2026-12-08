@@ -6,10 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { packExportsOf } from "./published-exports.ts";
 
-/**
- * Runs the pack export settings for a manifest against the real file access of the repository.
- * @hime5 msch.test.pack-exports.pack-exports-with
- */
+/** @hime5 msch.test.pack-exports.pack-exports-with Runs the pack export settings for a manifest against the real file access of the repository. */
 const packExportsWith = Effect.fn("packExportsWith")(function* packExportsWith(
   manifest: PackageJson,
 ) {
@@ -17,21 +14,14 @@ const packExportsWith = Effect.fn("packExportsWith")(function* packExportsWith(
   return packExportsOf({ root: import.meta.dirname, manifest, files });
 });
 
-/**
- * An app with neither an export map nor a bin, which must not gain exports from its build.
- * @hime5 msch.test.pack-exports.leaves-apps-alone
- */
+/** @hime5 msch.test.pack-exports.leaves-apps-alone An app with neither an export map nor a bin, which must not gain exports from its build. */
 const leavesAppsAlone = Effect.gen(function* leavesAppsAlone() {
   const exports = yield* packExportsWith({ name: "app", private: true });
 
   expect(exports).toBe(false);
 });
 
-/**
- * A command-line package, whose bins are built and named in publishConfig but never exported as
- * modules.
- * @hime5 msch.test.pack-exports.keeps-bins-out-of-exports
- */
+/** @hime5 msch.test.pack-exports.keeps-bins-out-of-exports A command-line package, whose bins are built and named in publishConfig but never exported as modules. */
 const keepsBinsOutOfExports = Effect.gen(function* keepsBinsOutOfExports() {
   const exports = yield* packExportsWith({ name: "tool", bin: { tool: "./bin/tool.ts" } });
 

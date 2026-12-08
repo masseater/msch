@@ -7,156 +7,88 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { GivenTaskGraph, listedTasks } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
 
-/**
- * Rule reported when a documented vp run command names a task that does not exist where it runs.
- * @hime5 msch.commands.rule
- */
+/** @hime5 msch.commands.rule Rule reported when a documented vp run command names a task that does not exist where it runs. */
 const RULE: RuleName = "documented-commands";
 
-/**
- * Patterns of the agent instruction files whose commands are checked.
- * @hime5 msch.commands.documents
- */
+/** @hime5 msch.commands.documents Patterns of the agent instruction files whose commands are checked. */
 const DOCUMENTS = ["*AGENTS.md", "*CLAUDE.md"];
 
-/**
- * Exact file names of agent instruction files, to drop other files the patterns match.
- * @hime5 msch.commands.document-names
- */
+/** @hime5 msch.commands.document-names Exact file names of agent instruction files, to drop other files the patterns match. */
 const DOCUMENT_NAMES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
 
-/**
- * Finds vp run commands written as inline code and captures their arguments.
- * @hime5 msch.commands.command
- */
+/** @hime5 msch.commands.command Finds vp run commands written as inline code and captures their arguments. */
 const COMMAND = /`vp run (?<args>[^`]+)`/gu;
 
-/**
- * Opening of an inline vp run command, used to skip documents that have none.
- * @hime5 msch.commands.command-start
- */
+/** @hime5 msch.commands.command-start Opening of an inline vp run command, used to skip documents that have none. */
 const COMMAND_START = "`vp run ";
 
-/**
- * Capture group holding the arguments of a documented command.
- * @hime5 msch.commands.args
- */
+/** @hime5 msch.commands.args Capture group holding the arguments of a documented command. */
 const ARGS = "args";
 
-/**
- * Characters that mark a command as a template rather than a real invocation.
- * @hime5 msch.commands.placeholder
- */
+/** @hime5 msch.commands.placeholder Characters that mark a command as a template rather than a real invocation. */
 const PLACEHOLDER = /[<>*{}$]/u;
 
-/**
- * Splits command arguments into tokens.
- * @hime5 msch.commands.whitespace
- */
+/** @hime5 msch.commands.whitespace Splits command arguments into tokens. */
 const WHITESPACE = /\s+/u;
 
-/**
- * Directory of the workspace root in the task graph.
- * @hime5 msch.commands.root
- */
+/** @hime5 msch.commands.root Directory of the workspace root in the task graph. */
 const ROOT = ".";
 
-/**
- * Path separator used to walk up from a document to its package.
- * @hime5 msch.commands.separator
- */
+/** @hime5 msch.commands.separator Path separator used to walk up from a document to its package. */
 const SEPARATOR = "/";
 
-/**
- * Token after which arguments go to the task instead of vp.
- * @hime5 msch.commands.end-of-options
- */
+/** @hime5 msch.commands.end-of-options Token after which arguments go to the task instead of vp. */
 const END_OF_OPTIONS = "--";
 
-/**
- * Prefix of an option token.
- * @hime5 msch.commands.flag
- */
+/** @hime5 msch.commands.flag Prefix of an option token. */
 const FLAG = "-";
 
-/**
- * Separates a package from its task in a qualified task name.
- * @hime5 msch.commands.task-separator
- */
+/** @hime5 msch.commands.task-separator Separates a package from its task in a qualified task name. */
 const TASK_SEPARATOR = "#";
 
-/**
- * Prefix of a filter written as a relative directory.
- * @hime5 msch.commands.local-prefix
- */
+/** @hime5 msch.commands.local-prefix Prefix of a filter written as a relative directory. */
 const LOCAL_PREFIX = "./";
 
-/**
- * Options whose next token selects the package a task runs in.
- * @hime5 msch.commands.filter-flags
- */
+/** @hime5 msch.commands.filter-flags Options whose next token selects the package a task runs in. */
 const FILTER_FLAGS: ReadonlySet<string> = new Set(["--filter", "-F"]);
 
-/**
- * Option form that selects the package in the same token.
- * @hime5 msch.commands.filter-assignment
- */
+/** @hime5 msch.commands.filter-assignment Option form that selects the package in the same token. */
 const FILTER_ASSIGNMENT = "--filter=";
 
-/**
- * Options that run a task in every package that has it.
- * @hime5 msch.commands.recursive-flags
- */
+/** @hime5 msch.commands.recursive-flags Options that run a task in every package that has it. */
 const RECURSIVE_FLAGS: ReadonlySet<string> = new Set(["-r", "--recursive"]);
 
-/**
- * Options that run a task at the workspace root.
- * @hime5 msch.commands.root-flags
- */
+/** @hime5 msch.commands.root-flags Options that run a task at the workspace root. */
 const ROOT_FLAGS: ReadonlySet<string> = new Set(["-w", "--workspace-root"]);
 
-/**
- * Step to the token after a filter option, and the first line and column of a fallback finding.
- * @hime5 msch.commands.one
- */
+/** @hime5 msch.commands.one Step to the token after a filter option, and the first line and column of a fallback finding. */
 const ONE = 1;
 
-/**
- * Index of the whole match, and the offset used when a match carries no position.
- * @hime5 msch.commands.start
- */
+/** @hime5 msch.commands.start Index of the whole match, and the offset used when a match carries no position. */
 const START = 0;
 
-/**
- * Where a documented command looks for its task: the document's package, the root, every package or
- * a named one.
- */
 type Scope =
   | { readonly kind: "here" }
   | { readonly kind: "root" }
   | { readonly kind: "anywhere" }
   | { readonly kind: "package"; readonly name: string };
 
-/** Task a documented command runs and where it looks for it. */
 interface Invocation {
   readonly task: string;
   readonly scope: Scope;
 }
 
-/** Agent instruction file with its text. */
 interface Document {
   readonly file: string;
   readonly text: string;
 }
 
-/** Splits command arguments into tokens up to the end of vp's own options. */
 const optionsOf = (args: string): readonly string[] =>
   pipe(
     Str.split(Str.trim(args), WHITESPACE),
     Arr.takeWhile((token) => token !== END_OF_OPTIONS),
   );
 
-/** Reads the package a filter option selects, in either the separate or the assigned form. */
 const filterOf = (tokens: readonly string[]): Option.Option<string> =>
   pipe(
     tokens,
@@ -171,7 +103,6 @@ const filterOf = (tokens: readonly string[]): Option.Option<string> =>
     ),
   );
 
-/** Tells whether a token is the value of a filter option. */
 const follows =
   (tokens: readonly string[]) =>
   (index: number): boolean =>
@@ -180,7 +111,6 @@ const follows =
       Option.exists((previous) => FILTER_FLAGS.has(previous)),
     );
 
-/** Finds the first token that is neither an option nor a filter value, which names the task. */
 const specifierOf = (tokens: readonly string[]): Option.Option<string> =>
   pipe(
     tokens,
@@ -188,7 +118,6 @@ const specifierOf = (tokens: readonly string[]): Option.Option<string> =>
     Option.flatMap((index) => Arr.get(tokens, index)),
   );
 
-/** Tells whether the tokens include any of the given options. */
 const hasAny =
   (flags: ReadonlySet<string>) =>
   (tokens: readonly string[]): boolean =>
@@ -197,7 +126,6 @@ const hasAny =
       Arr.some((token) => flags.has(token)),
     );
 
-/** Decides where a command looks for its task from its options. */
 const scopeOf = (tokens: readonly string[]): Scope => {
   const filter = filterOf(tokens);
   if (Option.isSome(filter)) {
@@ -212,9 +140,6 @@ const scopeOf = (tokens: readonly string[]): Scope => {
   return { kind: "here" };
 };
 
-/**
- * Reads the task and scope from a specifier, letting a package-qualified name override the options.
- */
 const invocationOf =
   (tokens: readonly string[]) =>
   (specifier: string): Invocation => {
@@ -228,7 +153,6 @@ const invocationOf =
     );
   };
 
-/** Reads the task a documented command runs, skipping commands written as templates. */
 const parsed = (args: string): Option.Option<Invocation> => {
   const tokens = optionsOf(args);
   return pipe(
@@ -244,7 +168,6 @@ const parsed = (args: string): Option.Option<Invocation> => {
   );
 };
 
-/** Lists the directories enclosing a file, nearest first, ending at the workspace root. */
 const ancestorsOf = (file: string): readonly string[] => {
   const parts = pipe(Str.split(file, SEPARATOR), Arr.dropRight(ONE));
   return [
@@ -255,7 +178,6 @@ const ancestorsOf = (file: string): readonly string[] => {
   ];
 };
 
-/** Tells whether a package directory matches a filter by its directory or package name. */
 const named =
   (graph: TaskGraph, name: string) =>
   (directory: string): boolean =>
@@ -265,10 +187,6 @@ const named =
       Option.exists((found) => found.name === name),
     );
 
-/**
- * Lists the packages a command scope can run in, using the nearest enclosing package for a plain
- * command.
- */
 const packagesOf =
   (graph: TaskGraph, file: string) =>
   (scope: Scope): readonly string[] => {
@@ -289,7 +207,6 @@ const packagesOf =
     );
   };
 
-/** Tells whether a package defines a task. */
 const hasTask =
   (graph: TaskGraph, task: string) =>
   (directory: string): boolean =>
@@ -298,7 +215,6 @@ const hasTask =
       Arr.some((found) => found.package === directory && found.name === task),
     );
 
-/** Describes a scope in words for the finding message. */
 const whereOf = (scope: Scope, file: string): string => {
   if (scope.kind === "anywhere") {
     return "any package";
@@ -312,13 +228,11 @@ const whereOf = (scope: Scope, file: string): string => {
   return `the package that holds ${file}`;
 };
 
-/** Tells whether no package in a command's scope defines its task. */
 const isMissing =
   (graph: TaskGraph, file: string) =>
   ({ task, scope }: Invocation): boolean =>
     !pipe(packagesOf(graph, file)(scope), Arr.some(hasTask(graph, task)));
 
-/** Reports every documented command in a file whose task cannot be found. */
 const problemsIn = (
   graph: TaskGraph,
   absolute: (file: string) => string,
@@ -343,10 +257,6 @@ const problemsIn = (
     ),
   );
 
-/**
- * Tells whether a tracked file is an agent instruction file rather than another match of the
- * patterns.
- */
 const isDocument = (file: string): boolean =>
   pipe(
     Str.split(file, SEPARATOR),
@@ -354,11 +264,7 @@ const isDocument = (file: string): boolean =>
     Option.exists((name) => DOCUMENT_NAMES.has(name)),
   );
 
-/**
- * Keeps the commands in agent instructions runnable, by checking that each documented vp run task
- * exists where it would run.
- * @internal
- */
+/** @internal */
 export const checkDocumentedCommands = Effect.fn("checkDocumentedCommands")(
   function* checkDocumentedCommands(root: string) {
     const files = yield* RepositoryFiles;

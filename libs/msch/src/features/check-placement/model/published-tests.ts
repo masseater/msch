@@ -6,32 +6,19 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { publishedProjects } from "#/shared/workspace/index.ts";
 import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
-/**
- * Name under which npm packages without any tests are reported.
- * @hime5 msch.published-tests.rule
- */
+/** @hime5 msch.published-tests.rule Name under which npm packages without any tests are reported. */
 const RULE: RuleName = "published-tests";
 
-/**
- * Line and column findings point at in the package manifest.
- * @hime5 msch.published-tests.file-start
- */
+/** @hime5 msch.published-tests.file-start Line and column findings point at in the package manifest. */
 const FILE_START = 1;
 
-/**
- * Suffix of a Vitest test file, whose presence shows a package is tested.
- * @hime5 msch.published-tests.test-file
- */
+/** @hime5 msch.published-tests.test-file Suffix of a Vitest test file, whose presence shows a package is tested. */
 const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
 
-/**
- * Advice given for a package published to npm that has no tests.
- * @hime5 msch.published-tests.message
- */
+/** @hime5 msch.published-tests.message Advice given for a package published to npm that has no tests. */
 const MESSAGE =
   "belongs to a package published to npm that has no tests. Write tests for what the package offers before publishing it.";
 
-/** Tells whether any listed file under a directory prefix is a test. */
 const testedIn =
   (listed: readonly string[]) =>
   (prefix: string): boolean =>
@@ -40,7 +27,6 @@ const testedIn =
       Arr.some((file) => Str.startsWith(prefix)(file) && TEST_FILE.test(file)),
     );
 
-/** Reports a published workspace when no test file lies inside its directory. */
 const problemFor = Effect.fn("problemFor")(function* problemFor(
   root: string,
   listed: readonly string[],
@@ -61,10 +47,7 @@ const problemFor = Effect.fn("problemFor")(function* problemFor(
   });
 });
 
-/**
- * Requires every workspace published to npm to hold at least one test before release.
- * @internal
- */
+/** @internal */
 export const checkPublishedTests = Effect.fn("checkPublishedTests")(function* checkPublishedTests(
   root: string,
 ) {

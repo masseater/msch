@@ -7,11 +7,7 @@ import { parseCondition } from "./exit-condition.ts";
 import type { ExitCondition } from "./exit-condition.ts";
 import { isMet } from "./met-exits.ts";
 
-/**
- * Registry release fixture with published versions and the latest version's dependencies that exit
- * conditions are checked against.
- * @hime5 msch.test.met-exits.release
- */
+/** @hime5 msch.test.met-exits.release Registry release fixture with published versions and the latest version's dependencies that exit conditions are checked against. */
 const RELEASE: Release = {
   versions: ["0.70.0", "0.71.0", "1.0.0-beta.1"],
   latestDependencies: {
@@ -21,11 +17,9 @@ const RELEASE: Release = {
   },
 };
 
-/** Tells whether any of the parsed exit conditions holds for the fixture release. */
 const anyMet = (conditions: readonly ExitCondition[]): boolean =>
   pipe(conditions, Arr.some(isMet(RELEASE)));
 
-/** Parses an exit condition text and tells whether it holds for the fixture release. */
 const met = (text: string): boolean => pipe(parseCondition(text), Option.exists(anyMet));
 
 describe("isMet", () => {

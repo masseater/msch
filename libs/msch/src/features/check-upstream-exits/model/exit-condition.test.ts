@@ -3,10 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { describeCondition, exitTextOf, parseCondition } from "./exit-condition.ts";
 
-/**
- * Parses an exit comment and renders each alternative back as text, or marks the comment as
- * unreadable, so a test compares conditions as plain strings.
- */
 const described = (text: string): readonly string[] | "invalid" =>
   Option.match(parseCondition(text), {
     onNone: () => "invalid" as const,

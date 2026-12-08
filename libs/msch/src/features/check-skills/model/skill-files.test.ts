@@ -7,13 +7,9 @@ import { expect } from "vite-plus/test";
 
 import { checkSkillFiles } from "./skill-files.ts";
 
-/** Builds a SKILL.md from frontmatter lines and body lines. */
 const skillWith = (frontmatter: readonly string[], body: readonly string[]): string =>
   pipe(["---", ...frontmatter, "---", "", ...body, ""], Arr.join("\n"));
 
-/**
- * Runs the skill files check on a fixture repository and lists its findings as file, line and rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -29,10 +25,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that a license file placed inside a skill directory is reported.
- * @hime5 msch.test.skill-files.flags-license-files
- */
+/** @hime5 msch.test.skill-files.flags-license-files Checks that a license file placed inside a skill directory is reported. */
 const flagsLicenseFiles = Effect.gen(function* flagsLicenseFiles() {
   const findings = yield* findingsFor({
     "skills/titled/SKILL.md": skillWith(
@@ -45,11 +38,7 @@ const flagsLicenseFiles = Effect.gen(function* flagsLicenseFiles() {
   expect(findings).toStrictEqual(["skills/titled/LICENSE:1 skill-file"]);
 });
 
-/**
- * Checks that well-formed skills, installed copies under .agents and test fixtures produce no
- * findings.
- * @hime5 msch.test.skill-files.passes-well-formed-and-installed-skills
- */
+/** @hime5 msch.test.skill-files.passes-well-formed-and-installed-skills Checks that well-formed skills, installed copies under .agents and test fixtures produce no findings. */
 const passesWellFormedAndInstalledSkills = Effect.gen(
   function* passesWellFormedAndInstalledSkills() {
     const findings = yield* findingsFor({

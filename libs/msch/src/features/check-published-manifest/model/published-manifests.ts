@@ -12,7 +12,6 @@ import { homepageProblems } from "./package-homepage.ts";
 import { scopeProblems, sharedScope } from "./package-scope.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
 
-/** Collects the names of the private workspaces of the repository. */
 const privateNamesIn = Effect.fn("privateNamesIn")(function* privateNamesIn(root: string) {
   const manifests = yield* manifestTexts(root);
   return new Set(
@@ -30,7 +29,6 @@ const privateNamesIn = Effect.fn("privateNamesIn")(function* privateNamesIn(root
   );
 });
 
-/** Collects the manifests of the packages the repository publishes. */
 const publishedIn = Effect.fn("publishedIn")(function* publishedIn(root: string) {
   const published: PublishedFile[] = [];
   yield* scanPublishedManifests(root, (found) => {
@@ -40,11 +38,7 @@ const publishedIn = Effect.fn("publishedIn")(function* publishedIn(root: string)
   return published;
 });
 
-/**
- * Reports published manifests whose homepage, dependencies or peers would break an install from
- * npm.
- * @internal
- */
+/** @internal */
 export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
   function* checkPublishedManifests(root: string) {
     const files = yield* RepositoryFiles;

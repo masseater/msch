@@ -17,29 +17,21 @@ import semver from "semver";
 import { nativeTarballs } from "./compat-native.ts";
 import { pack } from "./pack.ts";
 
-/** Sibling workspace directory with its manifest. */
 interface Workspace {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
 }
 
-/**
- * Packed tarball files, by package name.
- * @internal
- */
+/** @internal */
 export type Tarballs = Readonly<Record<string, string>>;
 
-/**
- * Locally built package with its version and the tarballs of it and its native parts.
- * @internal
- */
+/** @internal */
 export interface LocalPackage {
   readonly name: string;
   readonly version: string;
   readonly tarballs: Tarballs;
 }
 
-/** Collects a workspace and every sibling it reaches through runtime dependencies. */
 const closureOf = (
   known: Readonly<Record<string, Workspace>>,
   names: readonly string[],
@@ -64,10 +56,7 @@ const closureOf = (
   return closureOf(known, rest, inner);
 };
 
-/**
- * Reads every sibling workspace next to a directory, by package name.
- * @internal
- */
+/** @internal */
 export const workspacesBeside = Effect.fn("compat.workspaces")(function* workspacesBeside(
   directory: string,
 ) {
@@ -93,16 +82,13 @@ export const workspacesBeside = Effect.fn("compat.workspaces")(function* workspa
   );
 });
 
-/** Package name paired with its tarball path. */
 type Entry = readonly [string, string];
 
-/** Builds a workspace and packs it into a tarball. */
 const builtTarball = Effect.fn("compat.pack")(function* builtTarball(directory: string) {
   yield* mustSucceed({ command: "vp", args: ["run", "build"], cwd: directory });
   return yield* pack(directory);
 });
 
-/** Builds and packs a workspace and its native packages. */
 const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf({
   directory,
   manifest,
@@ -117,10 +103,7 @@ const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf({
   } satisfies LocalPackage;
 });
 
-/**
- * Builds and packs a workspace together with the sibling workspaces it depends on at runtime.
- * @internal
- */
+/** @internal */
 export const workspaceTarballs = Effect.fn("compat.local")(function* workspaceTarballs(
   directory: string,
   manifest: VersionedPackageJson,
@@ -130,10 +113,6 @@ export const workspaceTarballs = Effect.fn("compat.local")(function* workspaceTa
   return yield* Effect.forEach(reached, tarballsOf, { concurrency: 1 });
 });
 
-/**
- * Tells whether a local package's version satisfies the range a compatibility case pins for it, so
- * a pinned older peer is installed from npm instead.
- */
 const meetsPeer =
   (peers: Readonly<Record<string, string>>) =>
   ({ name, version }: LocalPackage): boolean =>
@@ -142,10 +121,7 @@ const meetsPeer =
       onSome: (range) => semver.validRange(range) === null || semver.satisfies(version, range),
     });
 
-/**
- * Tarballs of the local packages that fit a case's peer ranges, merged by package name.
- * @internal
- */
+/** @internal */
 export const tarballsFor =
   (peers: Readonly<Record<string, string>>) =>
   (local: readonly LocalPackage[]): Tarballs =>

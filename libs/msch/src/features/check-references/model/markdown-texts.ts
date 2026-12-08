@@ -1,38 +1,22 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-/**
- * Extension of documents scanned for references.
- * @hime5 msch.markdown-texts.markdown
- */
+/** @hime5 msch.markdown-texts.markdown Extension of documents scanned for references. */
 const MARKDOWN = ".md";
 
-/**
- * Fixture directories whose Markdown breaks rules on purpose and is skipped.
- * @hime5 msch.markdown-texts.fixture
- */
+/** @hime5 msch.markdown-texts.fixture Fixture directories whose Markdown breaks rules on purpose and is skipped. */
 const FIXTURE = /(?:^|\/)fixtures\//u;
 
-/**
- * How many Markdown documents are read at once.
- * @hime5 msch.markdown-texts.read-concurrency
- */
+/** @hime5 msch.markdown-texts.read-concurrency How many Markdown documents are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * A tracked Markdown document with its path and contents.
- * @internal
- */
+/** @internal */
 export interface MarkdownText {
   readonly file: string;
   readonly source: string;
 }
 
-/**
- * Reads every tracked Markdown document outside fixtures, for checks that inspect references in
- * them.
- * @internal
- */
+/** @internal */
 export const markdownTexts = Effect.fn("markdownTexts")(function* markdownTexts(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);

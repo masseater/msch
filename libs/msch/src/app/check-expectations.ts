@@ -6,21 +6,12 @@ import { forgetBuilt, lastBuilt } from "./built-config.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { GIT_HOOKS } from "./repository-tasks.ts";
 
-/**
- * Numeric severity by which a lint config turns a rule off.
- * @hime5 msch.check-expectations.off-number
- */
+/** @hime5 msch.check-expectations.off-number Numeric severity by which a lint config turns a rule off. */
 const OFF_NUMBER = 0;
 
-/**
- * Every severity the printed lint config may use for a rule that does not run.
- * @hime5 msch.check-expectations.off
- */
+/** @hime5 msch.check-expectations.off Every severity the printed lint config may use for a rule that does not run. */
 const OFF: readonly unknown[] = ["off", "allow", OFF_NUMBER];
 
-/**
- * Base for the errors of this module, kept under its own name for the tagged error lint convention.
- */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -29,11 +20,7 @@ export class DisabledRulesConfigUnreadable extends taggedError<
   { readonly brand: unique symbol }
 >()("DisabledRulesConfigUnreadable", { file: Schema.String, reason: Schema.String }) {}
 
-/**
- * Loads the repository's final Vite config afresh, failing with a readable error when it cannot be
- * loaded.
- * @internal
- */
+/** @internal */
 export const resolvedConfig = (
   file: string,
 ): Effect.Effect<FinalConfig, DisabledRulesConfigUnreadable> =>
@@ -46,15 +33,12 @@ export const resolvedConfig = (
     ),
   );
 
-/** Decoder of the JSON that the linter prints for its resolved config, keeping only the rules. */
 const PrintedConfig = Schema.fromJsonString(
   Schema.Struct({ rules: Schema.Record(Schema.String, Schema.Unknown) }),
 );
 
-/** Tells whether a rule setting is an array of severity and options. */
 const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
 
-/** Severity of a rule setting, whether written alone or first in an array with options. */
 const severityOf = (value: unknown): unknown =>
   pipe(
     Option.some(value),
@@ -63,7 +47,6 @@ const severityOf = (value: unknown): unknown =>
     Option.getOrElse(() => value),
   );
 
-/** Asks the linter for the config it resolves in a repository and decodes the rules from it. */
 const printedConfig = Effect.fn("printedConfig")(function* printedConfig(root: string) {
   const handle = yield* ChildProcess.make("vp", ["lint", "--print-config"], {
     cwd: root,
@@ -75,10 +58,6 @@ const printedConfig = Effect.fn("printedConfig")(function* printedConfig(root: s
   return yield* Schema.decodeEffect(PrintedConfig)(text);
 }, Effect.scoped);
 
-/**
- * Names of the lint rules that run in a repository, or none when the linter cannot print its
- * config.
- */
 const enabledRulesIn = Effect.fn("enabledRulesIn")(function* enabledRulesIn(root: string) {
   const printed = yield* printedConfig(root).pipe(Effect.option);
   return pipe(
@@ -95,11 +74,7 @@ const enabledRulesIn = Effect.fn("enabledRulesIn")(function* enabledRulesIn(root
   );
 });
 
-/**
- * Gathers what the checks expect of a repository: the rules that run, the git hooks and the config
- * last built.
- * @internal
- */
+/** @internal */
 export const expectationsIn = Effect.fn("expectationsIn")(function* expectationsIn(root: string) {
   const enabledRules = yield* enabledRulesIn(root);
   const expected: Expectations = {

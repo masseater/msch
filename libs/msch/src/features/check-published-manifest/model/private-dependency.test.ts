@@ -7,11 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkPublishedManifests } from "./published-manifests.ts";
 
-/**
- * Case where a published package depends on a private workspace, which cannot be installed from
- * npm.
- * @hime5 msch.private-dependency.test.flags-private
- */
+/** @hime5 msch.private-dependency.test.flags-private Case where a published package depends on a private workspace, which cannot be installed from npm. */
 const flagsPrivateWorkspaceDependencies = Effect.gen(function* flagsPrivateWorkspaceDependencies() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

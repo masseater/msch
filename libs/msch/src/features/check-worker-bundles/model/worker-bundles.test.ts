@@ -6,40 +6,22 @@ import { expect } from "vite-plus/test";
 
 import { checkWorkerBundles } from "./worker-bundles.ts";
 
-/** Alchemy stack source that deploys one Worker from the given entry file. */
 const STACK = (main: string): string =>
   `import { Stack } from "alchemy";\n\nexport default Stack.make("worker", { main: "${main}" });\n`;
 
-/**
- * Alchemy stack source declaring a Vite website, whose entry the framework build resolves.
- * @hime5 msch.test.worker-bundles.site
- */
+/** @hime5 msch.test.worker-bundles.site Alchemy stack source declaring a Vite website, whose entry the framework build resolves. */
 const SITE = `import { Website } from "@alchemy.run/cloudflare";\n\nexport const site = Website.Vite("site", { main: "./src/app/site.ts" });\n`;
 
-/**
- * Website entry importing a module that only the framework build provides, so a plain bundle cannot
- * resolve it.
- * @hime5 msch.test.worker-bundles.framework-entry
- */
+/** @hime5 msch.test.worker-bundles.framework-entry Website entry importing a module that only the framework build provides, so a plain bundle cannot resolve it. */
 const FRAMEWORK_ENTRY = `import { handler } from "#framework-entry";\n\nexport default { fetch: handler };\n`;
 
-/**
- * Worker entry whose relative import and cloudflare:workers import both resolve when bundled.
- * @hime5 msch.test.worker-bundles.good
- */
+/** @hime5 msch.test.worker-bundles.good Worker entry whose relative import and cloudflare:workers import both resolve when bundled. */
 const GOOD = `import { answer } from "./answer.ts";\nimport { env } from "cloudflare:workers";\n\nexport default { fetch: () => new Response(String(answer) + String(env)) };\n`;
 
-/**
- * Worker entry importing a subpath that has only a node condition, so bundling for workers fails.
- * @hime5 msch.test.worker-bundles.broken
- */
+/** @hime5 msch.test.worker-bundles.broken Worker entry importing a subpath that has only a node condition, so bundling for workers fails. */
 const BROKEN = `import { missing } from "#entry";\n\nexport default { fetch: () => new Response(String(missing)) };\n`;
 
-/**
- * Checks that only the Worker whose entry cannot be bundled is reported, naming the unresolved
- * import.
- * @hime5 msch.test.worker-bundles.reports-only-workers-that-fail-to-bundle
- */
+/** @hime5 msch.test.worker-bundles.reports-only-workers-that-fail-to-bundle Checks that only the Worker whose entry cannot be bundled is reported, naming the unresolved import. */
 const reportsOnlyWorkersThatFailToBundle = Effect.gen(
   function* reportsOnlyWorkersThatFailToBundle() {
     const root = yield* gitRepositoryWith({
@@ -73,10 +55,7 @@ const reportsOnlyWorkersThatFailToBundle = Effect.gen(
   },
 );
 
-/**
- * Checks that website entries built by their framework are not bundled and yield no finding.
- * @hime5 msch.test.worker-bundles.leaves-framework-sites-to-their-build
- */
+/** @hime5 msch.test.worker-bundles.leaves-framework-sites-to-their-build Checks that website entries built by their framework are not bundled and yield no finding. */
 const leavesFrameworkSitesToTheirBuild = Effect.gen(function* leavesFrameworkSitesToTheirBuild() {
   const root = yield* gitRepositoryWith({
     "pnpm-workspace.yaml": "packages:\n  - apps/*\n",

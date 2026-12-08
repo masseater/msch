@@ -4,19 +4,14 @@ import { Array as Arr, Effect, HashSet, pipe } from "effect";
 
 import { exempt } from "#/shared/config/index.ts";
 
-/**
- * Git pathspec selecting files marked as vendored in gitattributes.
- * @hime5 msch.scanned-files.vendored-pathspec
- */
+/** @hime5 msch.scanned-files.vendored-pathspec Git pathspec selecting files marked as vendored in gitattributes. */
 const VENDORED_PATHSPEC = ":(attr:linguist-vendored)";
 
-/** A tracked file the comment check reads, by repository-relative and absolute path. */
 export interface Listed {
   readonly name: string;
   readonly file: string;
 }
 
-/** Tracked files the comment check reads, leaving out generated, vendored and exempt ones. */
 export const scannedFiles = Effect.fn("scannedFiles")(function* scannedFiles(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);

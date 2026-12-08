@@ -20,67 +20,36 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { WorkspaceLink } from "#/shared/workspace/index.ts";
 
-/**
- * Rule that flags workspaces nothing uses, which only cost maintenance.
- * @hime5 msch.unused-workspaces.rule
- */
+/** @hime5 msch.unused-workspaces.rule Rule that flags workspaces nothing uses, which only cost maintenance. */
 const RULE: RuleName = "unused-workspace";
 
-/**
- * Manifest that marks a Rust workspace at the root.
- * @hime5 msch.unused-workspaces.cargo-file
- */
+/** @hime5 msch.unused-workspaces.cargo-file Manifest that marks a Rust workspace at the root. */
 const CARGO_FILE = "Cargo.toml";
 
-/**
- * Directory of the root package relative to the repository.
- * @hime5 msch.unused-workspaces.root-directory
- */
+/** @hime5 msch.unused-workspaces.root-directory Directory of the root package relative to the repository. */
 const ROOT_DIRECTORY = "";
 
-/**
- * Separates the workspace from the task name in a task reference.
- * @hime5 msch.unused-workspaces.task-separator
- */
+/** @hime5 msch.unused-workspaces.task-separator Separates the workspace from the task name in a task reference. */
 const TASK_SEPARATOR = "#";
 
-/**
- * Offset where a task reference begins.
- * @hime5 msch.unused-workspaces.start
- */
+/** @hime5 msch.unused-workspaces.start Offset where a task reference begins. */
 const START = 0;
 
-/**
- * Line of a finding that concerns a whole manifest.
- * @hime5 msch.unused-workspaces.first
- */
+/** @hime5 msch.unused-workspaces.first Line of a finding that concerns a whole manifest. */
 const FIRST = 1;
 
-/**
- * How many workspaces are read at once.
- * @hime5 msch.unused-workspaces.read-concurrency
- */
+/** @hime5 msch.unused-workspaces.read-concurrency How many workspaces are read at once. */
 const READ_CONCURRENCY = 8;
 
-/**
- * Prefix of tasks that ship a release, which makes a workspace used.
- * @hime5 msch.unused-workspaces.release-prefix
- */
+/** @hime5 msch.unused-workspaces.release-prefix Prefix of tasks that ship a release, which makes a workspace used. */
 const RELEASE_PREFIX = "release:";
 
-/**
- * Rust target kinds that other crates link against.
- * @hime5 msch.unused-workspaces.library-kinds
- */
+/** @hime5 msch.unused-workspaces.library-kinds Rust target kinds that other crates link against. */
 const LIBRARY_KINDS: readonly string[] = ["lib", "rlib", "proc-macro"];
 
-/**
- * Rust target kinds that are run or loaded on their own.
- * @hime5 msch.unused-workspaces.program-kinds
- */
+/** @hime5 msch.unused-workspaces.program-kinds Rust target kinds that are run or loaded on their own. */
 const PROGRAM_KINDS: readonly string[] = ["bin", "cdylib", "staticlib", "dylib"];
 
-/** A workspace with whether it is a library and whether something runs it directly. */
 interface Member {
   readonly directory: string;
   readonly name: Option.Option<string>;
@@ -88,7 +57,6 @@ interface Member {
   readonly entry: boolean;
 }
 
-/** Tells whether another workspace depends on a workspace. */
 const isDependedOn =
   (links: readonly WorkspaceLink[]) =>
   ({ directory }: Member): boolean =>
@@ -97,29 +65,22 @@ const isDependedOn =
       Arr.some(({ from, to }) => to === directory && from !== directory),
     );
 
-/** Tells whether a target kind is one of the given kinds. */
 const isKind =
   (kinds: readonly string[]) =>
   (kind: string): boolean =>
     Arr.contains(kinds, kind);
 
-/** Tells whether a crate is only a library, which needs another crate to use it. */
 const isLibraryCrate = ({ kinds }: { readonly kinds: readonly string[] }): boolean =>
   pipe(kinds, Arr.some(isKind(LIBRARY_KINDS))) && !pipe(kinds, Arr.some(isKind(PROGRAM_KINDS)));
 
-/** Which workspaces are Rust libraries and which link each other through cargo. */
 interface CargoFacts {
   readonly libraries: readonly string[];
   readonly links: readonly WorkspaceLink[];
 }
 
-/**
- * Cargo facts of a repository without Rust.
- * @hime5 msch.unused-workspaces.no-cargo
- */
+/** @hime5 msch.unused-workspaces.no-cargo Cargo facts of a repository without Rust. */
 const NO_CARGO: CargoFacts = { libraries: [], links: [] };
 
-/** Reads which workspaces are Rust libraries and how crates depend on each other. */
 const cargoFacts = Effect.fn("cargoFacts")(function* cargoFacts(
   root: string,
   directories: readonly string[],
@@ -154,7 +115,6 @@ const cargoFacts = Effect.fn("cargoFacts")(function* cargoFacts(
   };
 });
 
-/** Reads the workspace a task reference points at. */
 const workspaceOfTask = (text: string): Option.Option<string> =>
   pipe(
     Str.indexOf(TASK_SEPARATOR)(text),
@@ -162,7 +122,6 @@ const workspaceOfTask = (text: string): Option.Option<string> =>
     Option.filter(Str.isNonEmpty),
   );
 
-/** Lists the workspaces a workspace's tasks run tasks of. */
 const taskTargets = Effect.fn("taskTargets")(function* taskTargets(
   root: string,
   directory: string,
@@ -181,7 +140,6 @@ const taskTargets = Effect.fn("taskTargets")(function* taskTargets(
   );
 });
 
-/** Tells whether a workspace defines a release task. */
 const shipsRelease = Effect.fn("shipsRelease")(function* shipsRelease(
   root: string,
   directory: string,
@@ -195,9 +153,6 @@ const shipsRelease = Effect.fn("shipsRelease")(function* shipsRelease(
   );
 });
 
-/**
- * One workspace to describe, with the Rust libraries and deploy entries known for the repository.
- */
 interface MemberRequest {
   readonly root: string;
   readonly directory: string;
@@ -205,7 +160,6 @@ interface MemberRequest {
   readonly deployed: readonly string[];
 }
 
-/** Describes a workspace as a library or something run directly. */
 const memberOf = Effect.fn("memberOf")(function* memberOf(request: MemberRequest) {
   const { root, directory, crateLibraries, deployed } = request;
   const files = yield* RepositoryFiles;
@@ -229,7 +183,6 @@ const memberOf = Effect.fn("memberOf")(function* memberOf(request: MemberRequest
   );
 });
 
-/** Turns a task reference into a dependency on the named workspace. */
 const linksTo =
   (members: readonly Member[], from: string) =>
   (name: string): readonly WorkspaceLink[] =>
@@ -239,7 +192,6 @@ const linksTo =
       Arr.map(({ directory }): WorkspaceLink => ({ from, to: directory })),
     );
 
-/** Lists the dependencies that tasks create between workspaces. */
 const taskLinks = Effect.fn("taskLinks")(function* taskLinks(
   root: string,
   members: readonly Member[],
@@ -262,10 +214,7 @@ const taskLinks = Effect.fn("taskLinks")(function* taskLinks(
   return Arr.flatten(found);
 });
 
-/**
- * Reports library workspaces that nothing depends on, deploys or runs.
- * @internal
- */
+/** @internal */
 export const checkUnusedWorkspaces = Effect.fn("checkUnusedWorkspaces")(
   function* checkUnusedWorkspaces(root: string) {
     const files = yield* RepositoryFiles;

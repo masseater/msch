@@ -6,30 +6,19 @@ import { expect } from "vite-plus/test";
 
 import { checkProjectExtensions } from "./project-extensions.ts";
 
-/**
- * Project settings file of Claude Code.
- * @hime5 msch.test.project-extensions.settings
- */
+/** @hime5 msch.test.project-extensions.settings Project settings file of Claude Code. */
 const SETTINGS = ".claude/settings.json";
 
-/** Writes a value as JSON text. */
 const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/**
- * Session start hook that runs a setup script, which projects may keep.
- * @hime5 msch.test.project-extensions.setup
- */
+/** @hime5 msch.test.project-extensions.setup Session start hook that runs a setup script, which projects may keep. */
 const SETUP = {
   hooks: [{ type: "command", command: "$CLAUDE_PROJECT_DIR/.claude/hooks/setup.sh" }],
 };
 
-/**
- * Hook that gates actions, which belongs in a plugin.
- * @hime5 msch.test.project-extensions.gate
- */
+/** @hime5 msch.test.project-extensions.gate Hook that gates actions, which belongs in a plugin. */
 const GATE = { hooks: [{ type: "command", command: "node gate.ts" }] };
 
-/** Runs the project extension check on fixture files and lists the findings. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -45,10 +34,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Expects no finding for enabled plugins and a setup hook.
- * @hime5 msch.test.project-extensions.passes-settings-and-setup
- */
+/** @hime5 msch.test.project-extensions.passes-settings-and-setup Expects no finding for enabled plugins and a setup hook. */
 const passesSettingsAndSetup = Effect.gen(function* passesSettingsAndSetup() {
   const found = yield* findingsFor({
     [SETTINGS]: yield* encode({
@@ -62,10 +48,7 @@ const passesSettingsAndSetup = Effect.gen(function* passesSettingsAndSetup() {
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Expects a finding for each hook event other than session start.
- * @hime5 msch.test.project-extensions.flags-hooks-other-than-session-start
- */
+/** @hime5 msch.test.project-extensions.flags-hooks-other-than-session-start Expects a finding for each hook event other than session start. */
 const flagsHooksOtherThanSessionStart = Effect.gen(function* flagsHooksOtherThanSessionStart() {
   const found = yield* findingsFor({
     [SETTINGS]: `{\n  "hooks": {\n    "SessionStart": [],\n    "PreToolUse": [],\n    "Stop": []\n  }\n}\n`,
@@ -77,10 +60,7 @@ const flagsHooksOtherThanSessionStart = Effect.gen(function* flagsHooksOtherThan
   ]);
 });
 
-/**
- * Expects a finding for skills, agents, commands, rules and styles kept in the project.
- * @hime5 msch.test.project-extensions.flags-extension-files
- */
+/** @hime5 msch.test.project-extensions.flags-extension-files Expects a finding for skills, agents, commands, rules and styles kept in the project. */
 const flagsExtensionFiles = Effect.gen(function* flagsExtensionFiles() {
   const found = yield* findingsFor({
     ".claude/skills/build/SKILL.md": "---\nname: build\n---\n",
@@ -99,10 +79,7 @@ const flagsExtensionFiles = Effect.gen(function* flagsExtensionFiles() {
   ]);
 });
 
-/**
- * Expects a broken settings file to be left to other checks.
- * @hime5 msch.test.project-extensions.passes-an-unreadable-settings-file
- */
+/** @hime5 msch.test.project-extensions.passes-an-unreadable-settings-file Expects a broken settings file to be left to other checks. */
 const passesAnUnreadableSettingsFile = Effect.gen(function* passesAnUnreadableSettingsFile() {
   const found = yield* findingsFor({ [SETTINGS]: yield* encode({ hooks: { Stop: [GATE] } }) });
   const broken = yield* findingsFor({ [SETTINGS]: "{" });

@@ -8,37 +8,21 @@ import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "ef
 import { memberWorkspaces } from "./member-sources.ts";
 import { shadcnAliasProblems } from "./shadcn-ui-alias.ts";
 
-/**
- * Name under which package import aliases into src/ other than the one allowed are reported.
- * @hime5 msch.source-aliases.alias-rule
- */
+/** @hime5 msch.source-aliases.alias-rule Name under which package import aliases into src/ other than the one allowed are reported. */
 const ALIAS_RULE: RuleName = "source-alias";
 
-/**
- * The one subpath import key a workspace may use to reach its own sources.
- * @hime5 msch.source-aliases.source-alias
- */
+/** @hime5 msch.source-aliases.source-alias The one subpath import key a workspace may use to reach its own sources. */
 const SOURCE_ALIAS = "#/*";
 
-/**
- * Target the allowed source alias must map to.
- * @hime5 msch.source-aliases.source-target
- */
+/** @hime5 msch.source-aliases.source-target Target the allowed source alias must map to. */
 const SOURCE_TARGET = "./src/*";
 
-/**
- * Pattern of an import target that points into the src/ folder.
- * @hime5 msch.source-aliases.source-prefix
- */
+/** @hime5 msch.source-aliases.source-prefix Pattern of an import target that points into the src/ folder. */
 const SOURCE_PREFIX = /^\.\/src(?:\/|$)/u;
 
-/**
- * Advice given for a folder alias into src/, so imports name the layer and slice they use.
- * @hime5 msch.source-aliases.alias-message
- */
+/** @hime5 msch.source-aliases.alias-message Advice given for a folder alias into src/, so imports name the layer and slice they use. */
 const ALIAS_MESSAGE = `points into src/ under its own name. Import source through "${SOURCE_ALIAS}": "${SOURCE_TARGET}" only, so an import names the layer and slice it uses instead of a folder alias.`;
 
-/** Flattens a package imports target, possibly nested under conditions, into its paths. */
 const targetsOf = (target: unknown): readonly string[] => {
   if (Predicate.isString(target)) {
     return [target];
@@ -49,7 +33,6 @@ const targetsOf = (target: unknown): readonly string[] => {
   return [];
 };
 
-/** Tells whether an imports entry reaches into src/ without being the single allowed alias. */
 const intoSource = ([key, target]: readonly [string, unknown]): boolean =>
   !(
     key === SOURCE_ALIAS &&
@@ -63,7 +46,6 @@ const intoSource = ([key, target]: readonly [string, unknown]): boolean =>
     Arr.some((path) => SOURCE_PREFIX.test(path)),
   );
 
-/** Reads a workspace manifest and reports each imports entry that aliases a folder of src/. */
 const aliasProblems = Effect.fn("aliasProblems")(function* aliasProblems(
   root: string,
   workspace: string,
@@ -82,11 +64,7 @@ const aliasProblems = Effect.fn("aliasProblems")(function* aliasProblems(
   );
 });
 
-/**
- * Checks every member workspace for package and shadcn aliases that point into src/ in ways other
- * than the allowed one.
- * @internal
- */
+/** @internal */
 export const checkSourceAliases = Effect.fn("checkSourceAliases")(function* checkSourceAliases(
   root: string,
 ) {

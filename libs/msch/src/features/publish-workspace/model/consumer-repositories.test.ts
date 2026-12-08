@@ -9,11 +9,7 @@ import {
   visibleConsumers,
 } from "./consumer-repositories.ts";
 
-/**
- * GitHub API output with one JSON repository per line, mixing live, archived and forked
- * repositories of two owners and a line that is not JSON.
- * @hime5 msch.test.consumer-repositories.listing-lines
- */
+/** @hime5 msch.test.consumer-repositories.listing-lines GitHub API output with one JSON repository per line, mixing live, archived and forked repositories of two owners and a line that is not JSON. */
 const LINES = Arr.join(
   [
     '{"full_name":"owner/app","archived":false,"fork":false}',

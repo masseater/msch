@@ -4,105 +4,62 @@ import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-/**
- * Extensions that mark a file as a shell script.
- * @hime5 msch.shell-scripts.shell-file
- */
+/** @hime5 msch.shell-scripts.shell-file Extensions that mark a file as a shell script. */
 const SHELL_FILE = /\.(?:sh|bash|zsh|ksh|fish|command)$/u;
 
-/**
- * Shebang lines that run a file with sh, bash, zsh, ksh, dash or fish, for scripts without an
- * extension.
- * @hime5 msch.shell-scripts.shell-shebang
- */
+/** @hime5 msch.shell-scripts.shell-shebang Shebang lines that run a file with sh, bash, zsh, ksh, dash or fish, for scripts without an extension. */
 const SHELL_SHEBANG = /^#!\S*(?:\/|\s)(?:env\s+)?(?:-\S+\s+)*(?:ba|z|k|da)?sh\b|^#!\S*fish\b/u;
 
-/**
- * Detects whether a file name has any extension, since only extensionless files are checked for a
- * shebang.
- * @hime5 msch.shell-scripts.extension
- */
+/** @hime5 msch.shell-scripts.extension Detects whether a file name has any extension, since only extensionless files are checked for a shebang. */
 const EXTENSION = /\.[^./]+$/u;
 
-/**
- * Claude Code project settings, whose SessionStart hooks may run shell scripts.
- * @hime5 msch.shell-scripts.settings-file
- */
+/** @hime5 msch.shell-scripts.settings-file Claude Code project settings, whose SessionStart hooks may run shell scripts. */
 const SETTINGS_FILE = ".claude/settings.json";
 
-/**
- * Hook configuration of a Claude Code plugin.
- * @hime5 msch.shell-scripts.plugin-hooks
- */
+/** @hime5 msch.shell-scripts.plugin-hooks Hook configuration of a Claude Code plugin. */
 const PLUGIN_HOOKS = /(?:^|\/)hooks\/hooks\.json$/u;
 
-/**
- * Placeholder for the plugin directory in plugin hook commands, replaced to find the scripts they
- * run.
- * @hime5 msch.shell-scripts.plugin-root
- */
+/** @hime5 msch.shell-scripts.plugin-root Placeholder for the plugin directory in plugin hook commands, replaced to find the scripts they run. */
 const PLUGIN_ROOT = /\$\{CLAUDE_PLUGIN_ROOT\}/gu;
 
-/**
- * How many files are read at once when looking for shell scripts and hook commands.
- * @hime5 msch.shell-scripts.read-concurrency
- */
+/** @hime5 msch.shell-scripts.read-concurrency How many files are read at once when looking for shell scripts and hook commands. */
 const READ_CONCURRENCY = 64;
 
-/**
- * Rule reported for a shell script the repository keeps.
- * @hime5 msch.shell-scripts.rule
- */
+/** @hime5 msch.shell-scripts.rule Rule reported for a shell script the repository keeps. */
 const RULE: RuleName = "shell-script";
 
-/**
- * Explains moving the script's work to TypeScript and names the hook scripts that may stay shell.
- * @hime5 msch.shell-scripts.message
- */
+/** @hime5 msch.shell-scripts.message Explains moving the script's work to TypeScript and names the hook scripts that may stay shell. */
 const MESSAGE =
   "is a shell script. Do the work in TypeScript as a Vite+ task in vite.config.ts, a test, or the tool's own hook, and delete this file. Only a SessionStart hook in .claude/settings.json, which installs the toolchain, and a script that a plugin's hooks/hooks.json runs to provide the plugin's dependencies before its TypeScript can load stay shell scripts.";
 
-/** One hook entry with the command and arguments it runs. */
 const HookSchema = Schema.Struct({
   command: Schema.optional(Schema.String),
   args: Schema.String.pipe(Schema.Array, Schema.optional),
 });
 
-/** Hook matcher entry holding the hooks it runs. */
 const MatcherSchema = Schema.Struct({ hooks: Schema.Array(HookSchema) });
 
-/** Hook section of Claude Code settings, read only for its SessionStart matchers. */
 const HooksSchema = Schema.Struct({
   SessionStart: MatcherSchema.pipe(Schema.Array, Schema.optional),
 });
 
-/** Part of Claude Code settings that holds hooks. */
 const SettingsSchema = Schema.Struct({ hooks: Schema.optional(HooksSchema) });
 
-/** Parses Claude Code settings JSON, giving nothing when it does not fit. */
 const decodeSettings = Schema.decodeOption(Schema.fromJsonString(SettingsSchema));
 
-/** Plugin hooks file mapping each event to its matchers. */
 const PluginHooksSchema = Schema.Struct({
   hooks: Schema.Record(Schema.String, Schema.Array(MatcherSchema)),
 });
 
-/** Parses a plugin hooks file, giving nothing when it does not fit. */
 const decodePluginHooks = Schema.decodeOption(Schema.fromJsonString(PluginHooksSchema));
 
-/** A decoded hook entry. */
 type Hook = typeof HookSchema.Type;
 
-/** A decoded hook matcher. */
 type Matcher = typeof MatcherSchema.Type;
 
-/**
- * Empty list used when a hook has no command or a file does not decode.
- * @hime5 msch.shell-scripts.no-text
- */
+/** @hime5 msch.shell-scripts.no-text Empty list used when a hook has no command or a file does not decode. */
 const NO_TEXT: readonly string[] = [];
 
-/** Command and arguments of a hook as the texts that may name a script. */
 const commandText = ({ command, args }: Hook): readonly string[] => [
   ...Option.toArray(Option.fromUndefinedOr(command)),
   ...pipe(
@@ -111,14 +68,12 @@ const commandText = ({ command, args }: Hook): readonly string[] => [
   ),
 ];
 
-/** Command texts of every hook under a matcher. */
 const matcherText = ({ hooks }: Matcher): readonly string[] =>
   pipe(
     hooks,
     Arr.flatMap((hook) => commandText(hook)),
   );
 
-/** Command texts of the SessionStart hooks in Claude Code settings. */
 const sessionStartCommands = (source: string): readonly string[] => {
   const matchers = pipe(
     decodeSettings(source),
@@ -132,10 +87,8 @@ const sessionStartCommands = (source: string): readonly string[] => {
   );
 };
 
-/** Plugin directory that holds a hooks file. */
 const pluginRootOf = (hooksFile: string): string => Str.replace(PLUGIN_HOOKS, "")(hooksFile);
 
-/** Command texts of every hook in a plugin hooks file, whatever its event. */
 const everyHookCommand = (source: string): readonly string[] =>
   pipe(
     decodePluginHooks(source),
@@ -149,10 +102,6 @@ const everyHookCommand = (source: string): readonly string[] =>
     Option.getOrElse(() => NO_TEXT),
   );
 
-/**
- * Plugin hook commands with the plugin root placeholder resolved to the repository-relative plugin
- * directory.
- */
 const pluginCommands = (hooksFile: string, source: string): readonly string[] => {
   const root = pluginRootOf(hooksFile);
   return pipe(
@@ -162,10 +111,8 @@ const pluginCommands = (hooksFile: string, source: string): readonly string[] =>
   );
 };
 
-/** Tells whether a file's base name has an extension. */
 const hasExtension = (name: string): boolean => EXTENSION.test(baseName(name));
 
-/** Hook commands of every plugin in the repository, whose scripts provide plugin dependencies. */
 const pluginSessionStarts = Effect.fn("pluginSessionStarts")(function* pluginSessionStarts(
   root: string,
   names: readonly string[],
@@ -191,9 +138,6 @@ const pluginSessionStarts = Effect.fn("pluginSessionStarts")(function* pluginSes
   return Arr.flatten(commands);
 });
 
-/**
- * Commands that may run shell scripts legitimately: project SessionStart hooks and plugin hooks.
- */
 const hookCommands = Effect.fn("hookCommands")(function* hookCommands(
   root: string,
   names: readonly string[],
@@ -211,16 +155,12 @@ const hookCommands = Effect.fn("hookCommands")(function* hookCommands(
   ];
 });
 
-/** Tells whether any hook command names a file. */
 const runsIn =
   (commands: readonly string[]) =>
   (name: string): boolean =>
     pipe(commands, Arr.some(Str.includes(name)));
 
-/**
- * Repository files that hooks run, which are allowed to stay shell scripts.
- * @internal
- */
+/** @internal */
 export const sessionStartScripts = Effect.fn("sessionStartScripts")(function* sessionStartScripts(
   root: string,
 ) {
@@ -230,10 +170,7 @@ export const sessionStartScripts = Effect.fn("sessionStartScripts")(function* se
   return pipe(names, Arr.filter(runsIn(commands)));
 });
 
-/**
- * Reports every shell script in the repository except those run by SessionStart or plugin hooks.
- * @internal
- */
+/** @internal */
 export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkShellScripts(
   root: string,
 ) {

@@ -3,13 +3,9 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { CRASH, LOAD_FAILURE } from "./compat-start.ts";
 
-/**
- * Shape of a regular expression literal, split into its source and flags.
- * @hime5 msch.test.compat-crash.regex-literal
- */
+/** @hime5 msch.test.compat-crash.regex-literal Shape of a regular expression literal, split into its source and flags. */
 const LITERAL = /^\/(?<source>.+)\/(?<flags>[a-z]*)$/su;
 
-/** Tests stderr against a pattern given as a regular expression literal. */
 const matches = (literal: string, stderr: string): boolean => {
   const groups = pipe(
     Option.fromNullishOr(LITERAL.exec(literal)),
@@ -25,16 +21,11 @@ const matches = (literal: string, stderr: string): boolean => {
   return new RegExp(source, flags).test(stderr);
 };
 
-/** Tells whether stderr of a bin looks like a crash. */
 const crashed = (stderr: string): boolean => matches(CRASH, stderr);
 
-/** Tells whether stderr of a bin shows a module that failed to load. */
 const unloaded = (stderr: string): boolean => matches(LOAD_FAILURE, stderr);
 
-/**
- * Stderr of a test helper imported outside Vitest, which must count as a crash with a stack trace.
- * @hime5 msch.test.compat-crash.outside-runner-stderr
- */
+/** @hime5 msch.test.compat-crash.outside-runner-stderr Stderr of a test helper imported outside Vitest, which must count as a crash with a stack trace. */
 const OUTSIDE_RUNNER =
   "Error: Vitest failed to access its internal state.\n    at getWorkerState (file:///node_modules/vitest/dist/utils.js:8:26)\n";
 

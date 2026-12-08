@@ -14,22 +14,13 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/**
- * Rule tester that parses cases as TypeScript.
- * @hime5 msch.test.mcp-tool-layer.tester
- */
+/** @hime5 msch.test.mcp-tool-layer.tester Rule tester that parses cases as TypeScript. */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
-/**
- * Source line registering an MCP tool directly on the server, allowed only in some layers.
- * @hime5 msch.test.mcp-tool-layer.register-call
- */
+/** @hime5 msch.test.mcp-tool-layer.register-call Source line registering an MCP tool directly on the server, allowed only in some layers. */
 const REGISTER = 'server.registerTool("list_songs", {}, () => result);\n';
 
-/**
- * Count of reports expected from each invalid placement.
- * @hime5 msch.test.mcp-tool-layer.one-error
- */
+/** @hime5 msch.test.mcp-tool-layer.one-error Count of reports expected from each invalid placement. */
 const ONE_ERROR = 1;
 
 tester.run("mcp-tool-layer", mcpToolLayer, {

@@ -4,7 +4,6 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/** Looks up a rule of the msch lint plugin, failing loudly when it is missing. */
 const ruleOf = (name: string): NonNullable<(typeof mschLintPlugin.rules)[string]> =>
   pipe(
     Record.get(mschLintPlugin.rules, name),
@@ -22,16 +21,10 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/**
- * Rule tester that parses cases as TypeScript for the video script rules.
- * @hime5 msch.test.video-rules.tester
- */
+/** @hime5 msch.test.video-rules.tester Rule tester that parses cases as TypeScript for the video script rules. */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
-/**
- * Glossary, banned words and emphasis limit for the narration checks.
- * @hime5 msch.test.video-rules.say-options
- */
+/** @hime5 msch.test.video-rules.say-options Glossary, banned words and emphasis limit for the narration checks. */
 const SAY_OPTIONS = [
   { terms: { 部品: "パッケージ" }, banned: { 有料版: "「バージョン」と書く" }, maxEmphasis: 1 },
 ];
@@ -76,10 +69,7 @@ tester.run("video-readings", ruleOf("video-readings"), {
   ],
 });
 
-/**
- * Per-series values, voices and intro settings that a video script must follow.
- * @hime5 msch.test.video-rules.series-options
- */
+/** @hime5 msch.test.video-rules.series-options Per-series values, voices and intro settings that a video script must follow. */
 const SERIES_OPTIONS = [
   {
     banned: { loudThrough: "BGMの大きさは途中で変えない" },

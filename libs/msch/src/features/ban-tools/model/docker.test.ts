@@ -7,34 +7,18 @@ import { expect } from "vite-plus/test";
 
 import { checkDocker } from "./docker.ts";
 
-/**
- * Docker's command name, which the cases embed in files, commands and harmless mentions.
- * @hime5 msch.test.docker.cli
- */
+/** @hime5 msch.test.docker.cli Docker's command name, which the cases embed in files, commands and harmless mentions. */
 const CLI = "docker";
 
-/**
- * Compose command and file name that the check must flag.
- * @hime5 msch.test.docker.compose
- */
+/** @hime5 msch.test.docker.compose Compose command and file name that the check must flag. */
 const COMPOSE = `${CLI}-compose`;
 
-/**
- * Build file name that the check must flag in any directory.
- * @hime5 msch.test.docker.build-file
- */
+/** @hime5 msch.test.docker.build-file Build file name that the check must flag in any directory. */
 const BUILD_FILE = "Dockerfile";
 
-/**
- * Docker build action a workflow step uses, which counts as a Docker command.
- * @hime5 msch.test.docker.build-action
- */
+/** @hime5 msch.test.docker.build-action Docker build action a workflow step uses, which counts as a Docker command. */
 const BUILD_ACTION = `${CLI}/build-push-action@v7`;
 
-/**
- * Runs the Docker check on a repository made of the given files and lists each finding as path,
- * line and rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -50,11 +34,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that Dockerfiles, ignore files and compose files are flagged while Containerfiles and
- * compose.yaml pass.
- * @hime5 msch.test.docker.flags-docker-files
- */
+/** @hime5 msch.test.docker.flags-docker-files Checks that Dockerfiles, ignore files and compose files are flagged while Containerfiles and compose.yaml pass. */
 const flagsDockerFiles = Effect.gen(function* flagsDockerFiles() {
   const findings = yield* findingsFor({
     [`apps/server/${BUILD_FILE}`]: "FROM node:26\n",
@@ -74,11 +54,7 @@ const flagsDockerFiles = Effect.gen(function* flagsDockerFiles() {
   ]);
 });
 
-/**
- * Checks that Docker is flagged in workflow steps, tasks and processes spawned from TypeScript and
- * Rust.
- * @hime5 msch.test.docker.flags-docker-commands
- */
+/** @hime5 msch.test.docker.flags-docker-commands Checks that Docker is flagged in workflow steps, tasks and processes spawned from TypeScript and Rust. */
 const flagsDockerCommands = Effect.gen(function* flagsDockerCommands() {
   const findings = yield* findingsFor({
     ".github/workflows/deploy.yml": pipe(
@@ -109,10 +85,7 @@ const flagsDockerCommands = Effect.gen(function* flagsDockerCommands() {
   ]);
 });
 
-/**
- * Checks that podman and code or prose that only names or quotes Docker produce no finding.
- * @hime5 msch.test.docker.passes-podman-and-names
- */
+/** @hime5 msch.test.docker.passes-podman-and-names Checks that podman and code or prose that only names or quotes Docker produce no finding. */
 const passesPodmanAndNames = Effect.gen(function* passesPodmanAndNames() {
   const findings = yield* findingsFor({
     ".github/workflows/deploy.yml":

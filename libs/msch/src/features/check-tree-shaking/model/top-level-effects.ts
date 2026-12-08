@@ -17,43 +17,23 @@ import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { Located } from "./optional-peers.ts";
 import type { Used } from "./usage.ts";
 
-/**
- * Rule reported for a module statement that runs only for its effect while sideEffects leaves the
- * file out.
- * @hime5 msch.top-level-effects.rule
- */
+/** @hime5 msch.top-level-effects.rule Rule reported for a module statement that runs only for its effect while sideEffects leaves the file out. */
 const RULE: RuleName = "top-level-effect";
 
-/**
- * Matches JavaScript and TypeScript file extensions, the only files scanned for top-level effects.
- * @hime5 msch.top-level-effects.code-file
- */
+/** @hime5 msch.top-level-effects.code-file Matches JavaScript and TypeScript file extensions, the only files scanned for top-level effects. */
 const CODE = /\.[cm]?[jt]sx?$/u;
 
-/**
- * How many package files are read at once while scanning for effects.
- * @hime5 msch.top-level-effects.read-concurrency
- */
+/** @hime5 msch.top-level-effects.read-concurrency How many package files are read at once while scanning for effects. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Advice for a bare import kept only for its effect that a bundler would drop.
- * @hime5 msch.top-level-effects.import-message
- */
+/** @hime5 msch.top-level-effects.import-message Advice for a bare import kept only for its effect that a bundler would drop. */
 const IMPORT_MESSAGE =
   "imports a module only for its effect, but sideEffects in package.json does not list this file, so a bundler drops the import. Import what the module exports, or list the entry that exists for its effect in sideEffects.";
 
-/**
- * Advice for a top-level expression whose effect a bundler would drop along with its module.
- * @hime5 msch.top-level-effects.statement-message
- */
+/** @hime5 msch.top-level-effects.statement-message Advice for a top-level expression whose effect a bundler would drop along with its module. */
 const STATEMENT_MESSAGE =
   "runs a statement at the top level for its effect, but sideEffects in package.json does not list this file, so a bundler drops the module when nothing it exports is used. Move the statement into a function that the caller runs, or list the entry that exists for its effect in sideEffects.";
 
-/**
- * Tells whether a top-level statement runs for its effect: a bare import or an expression other
- * than a directive string.
- */
 const isEffect = (statement: Node): boolean => {
   if (isExpressionStatement(statement)) {
     return !isStringLiteral(statement.expression);
@@ -61,7 +41,6 @@ const isEffect = (statement: Node): boolean => {
   return isImportDeclaration(statement) && Predicate.isUndefined(statement.importClause);
 };
 
-/** Chooses the advice for an effectful statement depending on whether it is an import. */
 const messageOf = (statement: Node): string => {
   if (isImportDeclaration(statement)) {
     return IMPORT_MESSAGE;
@@ -69,7 +48,6 @@ const messageOf = (statement: Node): string => {
   return STATEMENT_MESSAGE;
 };
 
-/** Parses one source file and reports each of its top-level statements that runs for its effect. */
 const problemsIn =
   (api: API) =>
   (file: string) =>
@@ -85,11 +63,7 @@ const problemsIn =
     return problems;
   };
 
-/**
- * Reports effectful top-level statements in the bundled modules a package owns, since a bundler
- * drops them when sideEffects does not list their file.
- * @internal
- */
+/** @internal */
 export const topLevelEffects = Effect.fn("topLevelEffects")(function* topLevelEffects(
   root: string,
   modules: readonly string[],
@@ -124,29 +98,15 @@ export const topLevelEffects = Effect.fn("topLevelEffects")(function* topLevelEf
   return Arr.flatten(found);
 }, Effect.scoped);
 
-/**
- * Rule reported when a package bundles modules of a workspace package that does not declare
- * sideEffects.
- * @hime5 msch.top-level-effects.bundled-rule
- */
+/** @hime5 msch.top-level-effects.bundled-rule Rule reported when a package bundles modules of a workspace package that does not declare sideEffects. */
 const BUNDLED_RULE: RuleName = "bundled-side-effects";
 
-/**
- * Offset used when the manifest has no name key, placing the finding at the start of the file.
- * @hime5 msch.top-level-effects.start
- */
+/** @hime5 msch.top-level-effects.start Offset used when the manifest has no name key, placing the finding at the start of the file. */
 const START = 0;
 
-/**
- * Quoted key whose position in package.json anchors the bundled side-effects finding.
- * @hime5 msch.top-level-effects.name-key
- */
+/** @hime5 msch.top-level-effects.name-key Quoted key whose position in package.json anchors the bundled side-effects finding. */
 const NAME_KEY = '"name"';
 
-/**
- * A package together with its manifest location and the modules each of its entries keeps, checked
- * for undeclared side effects of the packages it bundles.
- */
 export interface Bundled {
   readonly root: string;
   readonly directory: string;
@@ -154,16 +114,11 @@ export interface Bundled {
   readonly used: readonly Used[];
 }
 
-/** A bundled workspace package whose manifest leaves sideEffects unset or true. */
 interface Undeclared {
   readonly directory: string;
   readonly name: string;
 }
 
-/**
- * Walks up from a module to the nearest directory with its own package.json, the package that owns
- * it.
- */
 const packageDirectoryOf =
   (manifests: ReadonlySet<string>, files: RepositoryFiles["Service"]) =>
   (module: string): Option.Option<string> => {
@@ -177,10 +132,6 @@ const packageDirectoryOf =
     return packageDirectoryOf(manifests, files)(parent);
   };
 
-/**
- * Reads the manifest in a directory and reports it when it does not declare the package free of
- * side effects.
- */
 const undeclaredAt = Effect.fn("undeclaredAt")(function* undeclaredAt(directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
@@ -192,27 +143,18 @@ const undeclaredAt = Effect.fn("undeclaredAt")(function* undeclaredAt(directory:
   );
 });
 
-/**
- * Explains why bundling a package without a sideEffects declaration keeps unused re-exports and how
- * to fix its manifest.
- */
 const undeclaredMessage =
   (files: RepositoryFiles["Service"], root: string) =>
   ({ directory, name }: Undeclared): string =>
     `bundles modules of \`${name}\`, whose package.json does not declare "sideEffects". A bundler reads that field from the package that owns each module, so it keeps every module that \`${name}\` re-exports, together with what those modules import, even when this package uses none of them. Declare "sideEffects": false in ${files.relative(root, files.join(directory, PACKAGE_JSON_FILE))}, and keep a module that must run for its effect out of that package.`;
 
-/** Offset of the name key in a manifest, where the finding is reported. */
 const nameIndex = (source: string): number =>
   pipe(
     Str.indexOf(NAME_KEY)(source),
     Option.getOrElse(() => START),
   );
 
-/**
- * Reports each other workspace package whose modules this package bundles without that package
- * declaring sideEffects, which keeps its unused re-exports.
- * @internal
- */
+/** @internal */
 export const bundledSideEffectProblems = Effect.fn("bundledSideEffectProblems")(
   function* bundledSideEffectProblems({ root, directory, located, used }: Bundled) {
     const files = yield* RepositoryFiles;

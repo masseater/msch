@@ -7,10 +7,6 @@ import { expect } from "vite-plus/test";
 
 import { checkNodeVersion } from "./node-version.ts";
 
-/**
- * Runs the Node.js version check on a fixture repository and returns each finding as file, line and
- * rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -26,11 +22,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Case where published manifests lack an engines range or allow Node.js below 26, which the check
- * reports.
- * @hime5 msch.test.node-version.flags-manifests-that-admit-an-older-node
- */
+/** @hime5 msch.test.node-version.flags-manifests-that-admit-an-older-node Case where published manifests lack an engines range or allow Node.js below 26, which the check reports. */
 const flagsManifestsThatAdmitAnOlderNode = Effect.gen(
   function* flagsManifestsThatAdmitAnOlderNode() {
     const findings = yield* findingsFor({
@@ -51,11 +43,7 @@ const flagsManifestsThatAdmitAnOlderNode = Effect.gen(
   },
 );
 
-/**
- * Case where version files, base images, setup inputs and mise tools pin Node.js below 26, which
- * the check reports.
- * @hime5 msch.test.node-version.flags-pinned-versions-below-the-minimum
- */
+/** @hime5 msch.test.node-version.flags-pinned-versions-below-the-minimum Case where version files, base images, setup inputs and mise tools pin Node.js below 26, which the check reports. */
 const flagsPinnedVersionsBelowTheMinimum = Effect.gen(
   function* flagsPinnedVersionsBelowTheMinimum() {
     const findings = yield* findingsFor({
@@ -76,11 +64,7 @@ const flagsPinnedVersionsBelowTheMinimum = Effect.gen(
   },
 );
 
-/**
- * Case where every pin and range requires Node.js 26 and unpublished packages lack engines, so
- * nothing is reported.
- * @hime5 msch.test.node-version.passes-the-supported-runtime
- */
+/** @hime5 msch.test.node-version.passes-the-supported-runtime Case where every pin and range requires Node.js 26 and unpublished packages lack engines, so nothing is reported. */
 const passesTheSupportedRuntime = Effect.gen(function* passesTheSupportedRuntime() {
   const findings = yield* findingsFor({
     "package.json": '{\n  "private": true,\n  "engines": { "node": ">=26.0.0" }\n}\n',

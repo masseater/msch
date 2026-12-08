@@ -5,41 +5,24 @@ import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import type { Frontmatter } from "#/shared/lib/frontmatter.ts";
 import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 
-/**
- * Directories outside plugins where skills are kept.
- * @hime5 msch.index-skill.skill-directories
- */
+/** @hime5 msch.index-skill.skill-directories Directories outside plugins where skills are kept. */
 const SKILL_DIRECTORIES = [".agents/skills", ".claude/skills", "skills"];
 
-/**
- * Directory that holds the repository's plugins.
- * @hime5 msch.index-skill.plugins
- */
+/** @hime5 msch.index-skill.plugins Directory that holds the repository's plugins. */
 const PLUGINS = "plugins";
 
-/**
- * Directory of a plugin that holds its skills.
- * @hime5 msch.index-skill.skills
- */
+/** @hime5 msch.index-skill.skills Directory of a plugin that holds its skills. */
 const SKILLS = "skills";
 
-/**
- * File that defines a skill inside its directory.
- * @hime5 msch.index-skill.skill-file
- */
+/** @hime5 msch.index-skill.skill-file File that defines a skill inside its directory. */
 const SKILL_FILE = "SKILL.md";
 
-/**
- * How many skill files are read at once.
- * @hime5 msch.index-skill.read-concurrency
- */
+/** @hime5 msch.index-skill.read-concurrency How many skill files are read at once. */
 const READ_CONCURRENCY = 16;
 
-/** Reads the name a skill declares in its frontmatter. */
 const nameOf = ({ fields }: Frontmatter): Option.Option<string> =>
   Option.filter(Option.fromNullishOr(fields["name"]), Predicate.isString);
 
-/** Lists every directory where the repository keeps skills. */
 const skillDirectories = Effect.fn("skillDirectories")(function* skillDirectories(root: string) {
   const files = yield* RepositoryFiles;
   const plugins = yield* files.readDirectory(files.join(root, PLUGINS));
@@ -52,7 +35,6 @@ const skillDirectories = Effect.fn("skillDirectories")(function* skillDirectorie
   ];
 });
 
-/** Lists the skill files of the repository. */
 const skillFiles = Effect.fn("skillFiles")(function* skillFiles(root: string) {
   const files = yield* RepositoryFiles;
   const directories = yield* skillDirectories(root);
@@ -67,7 +49,6 @@ const skillFiles = Effect.fn("skillFiles")(function* skillFiles(root: string) {
   return pipe(Arr.flatten(found), Arr.sortBy(Order.String));
 });
 
-/** Reads the name of a skill file if it is an index skill. */
 const indexNameAt = Effect.fn("indexNameAt")(function* indexNameAt(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, file));
@@ -79,7 +60,6 @@ const indexNameAt = Effect.fn("indexNameAt")(function* indexNameAt(root: string,
   );
 });
 
-/** Finds the index skill of the repository, which says which skills to load in each situation. */
 export const indexSkillIn = Effect.fn("indexSkillIn")(function* indexSkillIn(root: string) {
   const found = yield* skillFiles(root);
   const names = yield* Effect.forEach(found, (file) => indexNameAt(root, file), {

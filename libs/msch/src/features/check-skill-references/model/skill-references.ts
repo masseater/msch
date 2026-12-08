@@ -11,84 +11,49 @@ import type { PluginSkill } from "#/shared/workspace/index.ts";
 
 import { skillLinkProblems } from "./skill-links.ts";
 
-/**
- * Rule reporting broken or misplaced references between skills.
- * @hime5 msch.skill-references.rule
- */
+/** @hime5 msch.skill-references.rule Rule reporting broken or misplaced references between skills. */
 const RULE: RuleName = "skill-reference";
 
-/**
- * Name prefix marking a skill as an entry the owner invokes.
- * @hime5 msch.skill-references.owner-prefix
- */
+/** @hime5 msch.skill-references.owner-prefix Name prefix marking a skill as an entry the owner invokes. */
 const OWNER_PREFIX = "do-";
 
-/**
- * Extension of the skill documents scanned for references.
- * @hime5 msch.skill-references.markdown
- */
+/** @hime5 msch.skill-references.markdown Extension of the skill documents scanned for references. */
 const MARKDOWN = ".md";
 
-/**
- * How many skills or documents are read at once.
- * @hime5 msch.skill-references.concurrency
- */
+/** @hime5 msch.skill-references.concurrency How many skills or documents are read at once. */
 const CONCURRENCY = 16;
 
-/**
- * Longest body an owner entry may have, since it is a request the owner would type.
- * @hime5 msch.skill-references.most-owner-lines
- */
+/** @hime5 msch.skill-references.most-owner-lines Longest body an owner entry may have, since it is a request the owner would type. */
 const MOST_OWNER_LINES = 4;
 
-/**
- * Matches a skill-like name in backticks that is not a link.
- * @hime5 msch.skill-references.named-in-backticks
- */
+/** @hime5 msch.skill-references.named-in-backticks Matches a skill-like name in backticks that is not a link. */
 const NAMED_IN_BACKTICKS = /`(?<name>[a-z0-9]+(?:-[a-z0-9]+)*)`(?!\]\()/gu;
 
-/**
- * Matches a plugin-qualified skill name in backticks.
- * @hime5 msch.skill-references.called-skill
- */
+/** @hime5 msch.skill-references.called-skill Matches a plugin-qualified skill name in backticks. */
 const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/gu;
 
-/**
- * Matches a list item line, which an owner entry must not contain.
- * @hime5 msch.skill-references.list-item
- */
+/** @hime5 msch.skill-references.list-item Matches a list item line, which an owner entry must not contain. */
 const LIST_ITEM = /^\s*(?:[-*]|\d+\.)\s/u;
 
-/**
- * Matches a tool or command named in an owner entry, which belongs to the called skill instead.
- * @hime5 msch.skill-references.tool-name
- */
+/** @hime5 msch.skill-references.tool-name Matches a tool or command named in an owner entry, which belongs to the called skill instead. */
 const TOOL_NAME = /ツール|\bgh\b|\bgit\b|\bcurl\b|\bclaude\b|\bvp\b|\bbun\b/u;
 
-/**
- * Separator between a plugin name and a skill name.
- * @hime5 msch.skill-references.qualifier
- */
+/** @hime5 msch.skill-references.qualifier Separator between a plugin name and a skill name. */
 const QUALIFIER = ":";
 
-/** Builds a file finding under the skill reference rule. */
 const problem = problemInFile(RULE);
 
-/** Collects the captured names of every match of a pattern in a text. */
 const groupsOf = (pattern: RegExp, text: string): readonly string[] =>
   pipe(
     Arr.fromIterable(Str.matchAll(pattern)(text)),
     Arr.flatMap((found) => Option.toArray(groupOf("name")(found))),
   );
 
-/** Tells whether a skill is named as an owner entry. */
 const isOwnerEntry = ({ name }: PluginSkill): boolean => Str.startsWith(OWNER_PREFIX)(name);
 
-/** Tells whether the model is barred from invoking a skill. */
 const isOwnerOnly = ({ frontmatter }: PluginSkill): boolean =>
   frontmatter.fields["disable-model-invocation"] === true;
 
-/** Complains when an owner entry can still be invoked by the model. */
 const prefixMessage = (skill: PluginSkill): Option.Option<string> =>
   pipe(
     Option.liftPredicate(
@@ -103,14 +68,12 @@ const prefixMessage = (skill: PluginSkill): Option.Option<string> =>
     ),
   );
 
-/** Lists the non-empty lines of a skill body without its heading. */
 const bodyLines = (skill: PluginSkill): readonly string[] =>
   pipe(
     Str.split("\n")(skill.frontmatter.body),
     Arr.filter((line) => Str.isNonEmpty(Str.trim(line)) && !Str.startsWith("# ")(line)),
   );
 
-/** Complains when an owner entry is long or a list, reading as a procedure instead of a request. */
 const procedureMessage = (skill: PluginSkill): Option.Option<string> => {
   const lines = bodyLines(skill);
   return Option.liftPredicate(
@@ -124,17 +87,14 @@ const procedureMessage = (skill: PluginSkill): Option.Option<string> => {
   );
 };
 
-/** Complains when an owner entry names a tool or command. */
 const toolMessage = (skill: PluginSkill): Option.Option<string> =>
   Option.liftPredicate("names a tool or command, but the means belong to the skill it calls.", () =>
     TOOL_NAME.test(skill.source),
   );
 
-/** Tells whether a qualified skill name points to an owner entry. */
 const isOwnerTarget = (name: string): boolean =>
   pipe(Str.split(QUALIFIER)(name), Arr.last, Option.exists(Str.startsWith(OWNER_PREFIX)));
 
-/** Complains when an owner entry calls a skill that does not exist or is another owner entry. */
 const calledMessage = (
   skill: PluginSkill,
   qualified: ReadonlySet<string>,
@@ -150,7 +110,6 @@ const calledMessage = (
   );
 };
 
-/** Collects the complaints that apply only to owner entries. */
 const ownerOnlyMessages = (
   skill: PluginSkill,
   qualified: ReadonlySet<string>,
@@ -165,7 +124,6 @@ const ownerOnlyMessages = (
     ]),
   );
 
-/** Reports what is wrong with a skill as an owner entry. */
 const ownerProblems = (skill: PluginSkill, qualified: ReadonlySet<string>): readonly Problem[] =>
   pipe(
     [prefixMessage(skill), ...ownerOnlyMessages(skill, qualified)],
@@ -173,7 +131,6 @@ const ownerProblems = (skill: PluginSkill, qualified: ReadonlySet<string>): read
     Arr.map((message) => problem(skill.file, message)),
   );
 
-/** Reports names in the hub skill that are not skills. */
 const hubProblems = (hub: PluginSkill, names: ReadonlySet<string>): readonly Problem[] =>
   pipe(
     groupsOf(NAMED_IN_BACKTICKS, hub.source),
@@ -181,7 +138,6 @@ const hubProblems = (hub: PluginSkill, names: ReadonlySet<string>): readonly Pro
     Arr.map((name) => problem(hub.file, `names ${name}, which is not a skill.`)),
   );
 
-/** Reports other skills named in one document of a skill, since only the hub names skills. */
 const documentProblems = Effect.fn("documentProblems")(function* documentProblems(
   { file, hub }: { readonly file: string; readonly hub: PluginSkill },
   skill: PluginSkill,
@@ -205,7 +161,6 @@ const documentProblems = Effect.fn("documentProblems")(function* documentProblem
   );
 });
 
-/** Reports skill names in every document of a skill other than the hub. */
 const spokeProblems = Effect.fn("spokeProblems")(function* spokeProblems(
   hub: PluginSkill,
   skill: PluginSkill,
@@ -222,7 +177,6 @@ const spokeProblems = Effect.fn("spokeProblems")(function* spokeProblems(
   return Arr.flatten(found);
 });
 
-/** Reports broken names in the hub and skill names in the other skills. */
 const referencesFrom = Effect.fn("referencesFrom")(function* referencesFrom(
   hub: PluginSkill,
   skills: readonly PluginSkill[],
@@ -243,10 +197,7 @@ const referencesFrom = Effect.fn("referencesFrom")(function* referencesFrom(
   return [...hubProblems(hub, names), ...Arr.flatten(spokes)];
 });
 
-/**
- * Checks owner entries and the references between skills in every plugin.
- * @internal
- */
+/** @internal */
 export const checkSkillReferences = Effect.fn("checkSkillReferences")(
   function* checkSkillReferences(root: string) {
     const plugins = yield* pluginsIn(root);

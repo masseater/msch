@@ -5,78 +5,41 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { pluginsIn } from "#/shared/workspace/index.ts";
 
-/**
- * Rule reported when a distributed skill carries files or notes meant for its maintainers rather
- * than for the model using it.
- * @hime5 msch.skill-structure.rule
- */
+/** @hime5 msch.skill-structure.rule Rule reported when a distributed skill carries files or notes meant for its maintainers rather than for the model using it. */
 const RULE: RuleName = "skill-maintainer-context";
 
-/**
- * How many skill files are read at once while looking for maintainer content.
- * @hime5 msch.skill-structure.concurrency
- */
+/** @hime5 msch.skill-structure.concurrency How many skill files are read at once while looking for maintainer content. */
 const CONCURRENCY = 16;
 
-/**
- * Extension of skill documents, the only files searched for maintenance headings.
- * @hime5 msch.skill-structure.markdown-extension
- */
+/** @hime5 msch.skill-structure.markdown-extension Extension of skill documents, the only files searched for maintenance headings. */
 const MARKDOWN = ".md";
 
-/**
- * Recognizes build project files, such as package.json, tsconfig or a Vite config, which do not
- * belong inside a distributed skill.
- * @hime5 msch.skill-structure.project-file
- */
+/** @hime5 msch.skill-structure.project-file Recognizes build project files, such as package.json, tsconfig or a Vite config, which do not belong inside a distributed skill. */
 const PROJECT_FILE =
   /(?:^|\/)(?:package\.json|tsconfig[^/]*\.json|vite\.config\.[cm]?[jt]s|vitest\.config\.[cm]?[jt]s)$|\.[jt]sx$/u;
 
-/**
- * Recognizes JavaScript and TypeScript scripts, which are checked for writing files next to
- * themselves.
- * @hime5 msch.skill-structure.script-file
- */
+/** @hime5 msch.skill-structure.script-file Recognizes JavaScript and TypeScript scripts, which are checked for writing files next to themselves. */
 const SCRIPT_FILE = /\.[cm]?[jt]s$/u;
 
-/**
- * Recognizes test files, which are exempt from the self-writing script check.
- * @hime5 msch.skill-structure.test-file
- */
+/** @hime5 msch.skill-structure.test-file Recognizes test files, which are exempt from the self-writing script check. */
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 
-/**
- * Recognizes images, PDFs and fonts, whose content is not read as text.
- * @hime5 msch.skill-structure.binary-file
- */
+/** @hime5 msch.skill-structure.binary-file Recognizes images, PDFs and fonts, whose content is not read as text. */
 const BINARY_FILE = /\.(?:png|jpe?g|gif|webp|pdf|woff2?)$/u;
 
-/**
- * Recognizes synchronous file-writing calls that a script uses to regenerate the skill's own files.
- * @hime5 msch.skill-structure.write-call
- */
+/** @hime5 msch.skill-structure.write-call Recognizes synchronous file-writing calls that a script uses to regenerate the skill's own files. */
 const WRITE_CALL = /\b(?:writeFileSync|cpSync|renameSync|appendFileSync|copyFileSync)\(/u;
 
-/**
- * Recognizes a Markdown heading, in Japanese or English, about maintaining or regenerating the
- * skill.
- * @hime5 msch.skill-structure.maintainer-heading
- */
+/** @hime5 msch.skill-structure.maintainer-heading Recognizes a Markdown heading, in Japanese or English, about maintaining or regenerating the skill. */
 const MAINTAINER_HEADING =
   /^#{1,6}\s.*(?:メンテナンス|保守|更新手順|再生成|撮り直|maintenance|maintainer|regenerat)/imu;
 
-/**
- * Explanation appended to every finding: maintainer context loaded with a skill is never read, so
- * it should become a check, hook or task instead.
- * @hime5 msch.skill-structure.reason
- */
+/** @hime5 msch.skill-structure.reason Explanation appended to every finding: maintainer context loaded with a skill is never read, so it should become a check, hook or task instead. */
 const REASON =
   "A distributed skill holds only what the model needs while using it, so loading it does not carry maintainer context. Turn this into something that runs on its own, such as a check, a hook or a task in the repository that owns what the skill describes. A note that only asks to be read before a change is never read.";
 
-/** Builds a finding of the maintainer-context rule for a skill file. */
 const problem = problemInFile(RULE);
 
-/** Lists the reasons a skill file looks like maintainer content, judged from its name and text. */
 const signalsOf = (file: string, text: string): readonly string[] => [
   ...pipe(
     Option.liftPredicate(
@@ -105,7 +68,6 @@ const signalsOf = (file: string, text: string): readonly string[] => [
   ),
 ];
 
-/** Reads one skill file and reports each sign that it holds maintainer content. */
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
@@ -122,11 +84,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(file: string) {
   );
 });
 
-/**
- * Checks every file of every plugin skill so that distributed skills hold only what the model needs
- * while using them.
- * @internal
- */
+/** @internal */
 export const checkSkillStructure = Effect.fn("checkSkillStructure")(function* checkSkillStructure(
   root: string,
 ) {

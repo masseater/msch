@@ -11,10 +11,6 @@ import { expect } from "vite-plus/test";
 
 import { checkClaudeLinks } from "./claude-link.ts";
 
-/**
- * Builds a fixture repository with files and symbolic links, then lists the CLAUDE.md link
- * findings.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
   links: Readonly<Record<string, string>>,
@@ -35,16 +31,10 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Content of the agent instructions file the fixtures share.
- * @hime5 msch.test.claude-link.agents-content
- */
+/** @hime5 msch.test.claude-link.agents-content Content of the agent instructions file the fixtures share. */
 const AGENTS = "# repo\n";
 
-/**
- * A CLAUDE.md that is a plain file or links to another file is reported.
- * @hime5 msch.test.claude-link.flags-copies-and-other-targets
- */
+/** @hime5 msch.test.claude-link.flags-copies-and-other-targets A CLAUDE.md that is a plain file or links to another file is reported. */
 const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTargets() {
   const findings = yield* findingsFor(
     { "AGENTS.md": AGENTS, "CLAUDE.md": "@AGENTS.md\n", "apps/site/README.md": "# site\n" },
@@ -57,10 +47,7 @@ const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTarge
   ]);
 });
 
-/**
- * A CLAUDE.md linking to the AGENTS.md beside it gets no findings.
- * @hime5 msch.test.claude-link.passes-links-to-agents
- */
+/** @hime5 msch.test.claude-link.passes-links-to-agents A CLAUDE.md linking to the AGENTS.md beside it gets no findings. */
 const passesLinksToAgents = Effect.gen(function* passesLinksToAgents() {
   const findings = yield* findingsFor(
     { "AGENTS.md": AGENTS, "apps/site/AGENTS.md": "# site\n" },

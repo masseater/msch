@@ -7,38 +7,21 @@ import { expect } from "vite-plus/test";
 
 import { ACTIONS_REF } from "./shared-actions.ts";
 
-/**
- * Directory of the composite actions that this repository serves to every caller.
- * @hime5 msch.test.shared-actions.actions-directory
- */
+/** @hime5 msch.test.shared-actions.actions-directory Directory of the composite actions that this repository serves to every caller. */
 const SHARED_ACTIONS = ".github/shared-actions";
 
-/**
- * Directory whose reusable workflows must also exist at the pinned commit.
- * @hime5 msch.test.shared-actions.workflows-directory
- */
+/** @hime5 msch.test.shared-actions.workflows-directory Directory whose reusable workflows must also exist at the pinned commit. */
 const WORKFLOWS = ".github/workflows";
 
-/**
- * Entry of the actions directory that holds common code rather than an action, so it has no
- * action.yml to check.
- * @hime5 msch.test.shared-actions.shared-code-entry
- */
+/** @hime5 msch.test.shared-actions.shared-code-entry Entry of the actions directory that holds common code rather than an action, so it has no action.yml to check. */
 const SHARED_CODE = "shared";
 
-/**
- * Trigger text that marks a workflow as callable by other repositories.
- * @hime5 msch.test.shared-actions.reusable-trigger
- */
+/** @hime5 msch.test.shared-actions.reusable-trigger Trigger text that marks a workflow as callable by other repositories. */
 const REUSABLE = "workflow_call:";
 
-/**
- * How many files are read at once when comparing the working tree with the pinned commit.
- * @hime5 msch.test.shared-actions.read-concurrency
- */
+/** @hime5 msch.test.shared-actions.read-concurrency How many files are read at once when comparing the working tree with the pinned commit. */
 const READ_CONCURRENCY = 8;
 
-/** Fetches the commit callers are pinned to, so its files can be read locally. */
 const fetchPinned = Effect.fn("fetchPinned")(function* fetchPinned(root: string) {
   const handle = yield* ChildProcess.make("git", ["fetch", "--depth=1", "origin", ACTIONS_REF], {
     cwd: root,
@@ -47,9 +30,6 @@ const fetchPinned = Effect.fn("fetchPinned")(function* fetchPinned(root: string)
   yield* handle.exitCode;
 });
 
-/**
- * Paths of the action.yml of every served composite action, leaving out the common code directory.
- */
 const actionFiles = (names: readonly string[]): readonly string[] =>
   pipe(
     names,
@@ -57,7 +37,6 @@ const actionFiles = (names: readonly string[]): readonly string[] =>
     Arr.map((name) => `${SHARED_ACTIONS}/${name}/action.yml`),
   );
 
-/** Lists every action file and reusable workflow that other repositories may call. */
 const servedFiles = Effect.fn("servedFiles")(function* servedFiles(root: string) {
   const files = yield* RepositoryFiles;
   const actions = yield* files.readDirectory(files.join(root, SHARED_ACTIONS));
@@ -79,11 +58,7 @@ const servedFiles = Effect.fn("servedFiles")(function* servedFiles(root: string)
   return [...actionFiles(actions), ...reusable];
 });
 
-/**
- * Checks that every served action and reusable workflow already exists at the commit msch pins
- * callers to.
- * @hime5 msch.test.shared-actions.missing-at-pinned-commit
- */
+/** @hime5 msch.test.shared-actions.missing-at-pinned-commit Checks that every served action and reusable workflow already exists at the commit msch pins callers to. */
 const missingAtPinnedCommit = Effect.gen(function* missingAtPinnedCommit() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(import.meta.dirname, "../../../../../..");
@@ -103,11 +78,7 @@ const missingAtPinnedCommit = Effect.gen(function* missingAtPinnedCommit() {
   expect(missing).toStrictEqual([]);
 });
 
-/**
- * Node services with real repository file access, so the check reads the actual working tree and
- * git history.
- * @hime5 msch.test.shared-actions.test-layer
- */
+/** @hime5 msch.test.shared-actions.test-layer Node services with real repository file access, so the check reads the actual working tree and git history. */
 const testLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 layer(testLayer)("the commit msch pins callers to", (it) => {

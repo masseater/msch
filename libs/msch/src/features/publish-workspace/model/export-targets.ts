@@ -13,13 +13,9 @@ import {
   pipe,
 } from "effect";
 
-/**
- * Wildcard marking a subpath pattern target, which names no single file to check.
- * @hime5 msch.export-targets.pattern
- */
+/** @hime5 msch.export-targets.pattern Wildcard marking a subpath pattern target, which names no single file to check. */
 const PATTERN = "*";
 
-/** Schema constructor for tagged error classes, aliased so the class declaration reads simply. */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -28,7 +24,6 @@ export class MissingExportTargets extends taggedError<
   { readonly brand: unique symbol }
 >()("MissingExportTargets", { message: Schema.String }) {}
 
-/** A literal export target as a file to check, or nothing for a wildcard pattern. */
 const singleTarget = (target: string): readonly string[] => {
   if (Str.includes(PATTERN)(target)) {
     return [];
@@ -36,10 +31,7 @@ const singleTarget = (target: string): readonly string[] => {
   return [target];
 };
 
-/**
- * Handlers for each form a package's exports field can take.
- * @internal
- */
+/** @internal */
 export interface ExportsCases<Result> {
   readonly string: (target: string) => Result;
   readonly array: (entries: readonly unknown[]) => Result;
@@ -47,10 +39,7 @@ export interface ExportsCases<Result> {
   readonly other: () => Result;
 }
 
-/**
- * Dispatches an exports value to the handler for its form: string, array, object or anything else.
- * @internal
- */
+/** @internal */
 export const foldExports =
   <Result>(cases: ExportsCases<Result>) =>
   (exports: unknown): Result => {
@@ -66,10 +55,7 @@ export const foldExports =
     return cases.other();
   };
 
-/**
- * Every literal file an exports field points to, collected through nested conditions and fallbacks.
- * @internal
- */
+/** @internal */
 export const exportTargetsOf = (exports: unknown): readonly string[] =>
   foldExports<readonly string[]>({
     string: singleTarget,
@@ -78,7 +64,6 @@ export const exportTargetsOf = (exports: unknown): readonly string[] =>
     other: () => [],
   })(exports);
 
-/** Exports a package ships, taken from publishConfig when it overrides the manifest's own. */
 const publishedExportsOf = (manifest: PackageJson): unknown =>
   pipe(
     Option.fromUndefinedOr(manifest.publishConfig),
@@ -87,14 +72,10 @@ const publishedExportsOf = (manifest: PackageJson): unknown =>
     Option.getOrUndefined,
   );
 
-/** Error text listing the export targets the build did not produce. */
 const missingMessage = (missing: readonly string[]): string =>
   `The published exports point to files the build did not write: ${Arr.join(missing, ", ")}`;
 
-/**
- * Fails before publishing when a published export points to a file missing from the build.
- * @internal
- */
+/** @internal */
 export const checkExportTargets = Effect.fn("publish.checkExportTargets")(
   function* checkExportTargets(directory: string) {
     const fileSystem = yield* FileSystem.FileSystem;

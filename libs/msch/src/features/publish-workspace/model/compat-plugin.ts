@@ -16,16 +16,9 @@ import { BIN_ARGUMENTS, CRASH, loadsCleanly } from "./compat-start.ts";
 import type { Tarballs } from "./compat-workspace.ts";
 import { NPM_QUIET, PLUGIN_LOCK, installsDependencies, isPlugin, unpacked } from "./plugin-lock.ts";
 
-/**
- * File name npm ci requires, under which the plugin's own lock is copied before installing.
- * @hime5 msch.compat-plugin.npm-lock
- */
+/** @hime5 msch.compat-plugin.npm-lock File name npm ci requires, under which the plugin's own lock is copied before installing. */
 const NPM_LOCK = "package-lock.json";
 
-/**
- * Installs a Claude Code plugin's dependencies from its packed lock the way Claude Code would,
- * failing when the tarball lacks that lock.
- */
 const installed = Effect.fn("compat.pluginInstalled")(function* installed(
   name: string,
   root: string,
@@ -42,10 +35,6 @@ const installed = Effect.fn("compat.pluginInstalled")(function* installed(
   return yield* mustSucceed({ command: "npm", args: ["ci", ...NPM_QUIET], cwd: root });
 });
 
-/**
- * Starts every bin of an unpacked plugin with probe arguments and fails when one cannot load or
- * crashes.
- */
 const startsBins = Effect.fn("compat.pluginBins")(function* startsBins(
   manifest: VersionedPackageJson,
   root: string,
@@ -63,11 +52,7 @@ const startsBins = Effect.fn("compat.pluginBins")(function* startsBins(
   );
 });
 
-/**
- * Unpacks a Claude Code plugin's tarball, installs it as Claude Code caches it and checks that its
- * bins start, skipping packages that are not plugins.
- * @internal
- */
+/** @internal */
 export const checkPluginInstall = Effect.fn("compat.plugin")(function* checkPluginInstall(
   directory: string,
   manifest: VersionedPackageJson,

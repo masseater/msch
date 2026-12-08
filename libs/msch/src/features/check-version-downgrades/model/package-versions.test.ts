@@ -7,21 +7,13 @@ import { expect } from "vite-plus/test";
 
 import { checkPackageVersions } from "./package-versions.ts";
 
-/** Writes a package manifest with a name and version. */
 const manifest = (name: string, version: string, extra = ""): string =>
   `{\n  "name": "${name}",\n  "version": "${version}"${extra}\n}\n`;
 
-/**
- * Compares changes against the current commit.
- * @hime5 msch.test.package-versions.with-base
- */
+/** @hime5 msch.test.package-versions.with-base Compares changes against the current commit. */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-/**
- * Expects a finding only for a published version changed by hand, not for a first version or a
- * private package.
- * @hime5 msch.test.package-versions.flags-versions-set-by-hand
- */
+/** @hime5 msch.test.package-versions.flags-versions-set-by-hand Expects a finding only for a published version changed by hand, not for a first version or a private package. */
 const flagsVersionsSetByHand = Effect.gen(function* flagsVersionsSetByHand() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(

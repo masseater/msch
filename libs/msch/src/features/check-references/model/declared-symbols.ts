@@ -4,10 +4,7 @@ import { Array as Arr, Effect, HashSet, Option, Record as Rec, pipe } from "effe
 import { loadLanguage, readTree } from "#/shared/lib/tree-sitter.ts";
 import type { SyntaxNode } from "#/shared/lib/tree-sitter.ts";
 
-/**
- * Tree-sitter grammar used to parse each source file extension.
- * @hime5 msch.declared-symbols.grammar-of
- */
+/** @hime5 msch.declared-symbols.grammar-of Tree-sitter grammar used to parse each source file extension. */
 const GRAMMAR_OF: Readonly<Record<string, string>> = {
   ts: "typescript",
   mts: "typescript",
@@ -27,62 +24,36 @@ const GRAMMAR_OF: Readonly<Record<string, string>> = {
   cpp: "cpp",
 };
 
-/**
- * Rust syntax node kind for an impl block, whose name is the type it implements.
- * @hime5 msch.declared-symbols.implementation
- */
+/** @hime5 msch.declared-symbols.implementation Rust syntax node kind for an impl block, whose name is the type it implements. */
 const IMPLEMENTATION = "impl_item";
 
-/**
- * Syntax tree field holding a declaration's name.
- * @hime5 msch.declared-symbols.name-field
- */
+/** @hime5 msch.declared-symbols.name-field Syntax tree field holding a declaration's name. */
 const NAME_FIELD = "name";
 
-/**
- * Syntax tree field holding the type an impl block implements.
- * @hime5 msch.declared-symbols.type-field
- */
+/** @hime5 msch.declared-symbols.type-field Syntax tree field holding the type an impl block implements. */
 const TYPE_FIELD = "type";
 
-/**
- * Joins enclosing declaration names into a qualified symbol.
- * @hime5 msch.declared-symbols.separator
- */
+/** @hime5 msch.declared-symbols.separator Joins enclosing declaration names into a qualified symbol. */
 const SEPARATOR = ".";
 
-/**
- * Captures the extension of a file path.
- * @hime5 msch.declared-symbols.extension
- */
+/** @hime5 msch.declared-symbols.extension Captures the extension of a file path. */
 const EXTENSION = /\.(?<extension>[^./]+)$/u;
 
-/**
- * Index of the outermost name in a chain of enclosing declarations.
- * @hime5 msch.declared-symbols.first
- */
+/** @hime5 msch.declared-symbols.first Index of the outermost name in a chain of enclosing declarations. */
 const FIRST = 0;
 
-/**
- * Offset that leaves the innermost name out of the range of suffix starts.
- * @hime5 msch.declared-symbols.one
- */
+/** @hime5 msch.declared-symbols.one Offset that leaves the innermost name out of the range of suffix starts. */
 const ONE = 1;
 
-/**
- * File extensions whose declarations can be read, so references to other files can be checked.
- * @hime5 msch.declared-symbols.supported-extensions
- */
+/** @hime5 msch.declared-symbols.supported-extensions File extensions whose declarations can be read, so references to other files can be checked. */
 export const supportedExtensions: readonly string[] = Rec.keys(GRAMMAR_OF);
 
-/** Grammar for a file path, absent when its extension is not supported. */
 export const grammarOf = (path: string): Option.Option<string> =>
   pipe(
     groupOf("extension")(EXTENSION.exec(path)),
     Option.flatMap((extension) => Rec.get(GRAMMAR_OF, extension)),
   );
 
-/** Type node an impl block implements, absent for other nodes. */
 const implementedType = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   pipe(
     Option.liftPredicate(node, ({ type }) => type === IMPLEMENTATION),
@@ -91,33 +62,24 @@ const implementedType = (node: SyntaxNode): Option.Option<SyntaxNode> =>
     ),
   );
 
-/** Node naming a declaration, falling back to the implemented type for impl blocks. */
 const nameNodeOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   pipe(
     Option.fromNullishOr(node.childForFieldName(NAME_FIELD)),
     Option.orElse(() => implementedType(node)),
   );
 
-/**
- * Every qualified form of a nested name, from fully qualified down to the name inside its parent.
- */
 const suffixesOf = (chain: readonly string[]): readonly string[] =>
   pipe(
     Arr.range(FIRST, chain.length - ONE),
     Arr.map((from) => Arr.join(Arr.drop(chain, from), SEPARATOR)),
   );
 
-/** Named child nodes of a syntax node, leaving out missing ones. */
 const childrenOf = (node: SyntaxNode): readonly SyntaxNode[] =>
   pipe(
     node.namedChildren,
     Arr.flatMap((child) => Option.toArray(Option.fromNullishOr(child))),
   );
 
-/**
- * Collects every declared name and its qualified forms under a node, tracking enclosing
- * declarations.
- */
 const namesUnder = (node: SyntaxNode, enclosing: readonly string[]): readonly string[] => {
   const own = Option.map(nameNodeOf(node), ({ text }) => text);
   const chain = Option.match(own, {
@@ -128,10 +90,6 @@ const namesUnder = (node: SyntaxNode, enclosing: readonly string[]): readonly st
   return [...declared, ...Arr.flatMap(childrenOf(node), (child) => namesUnder(child, chain))];
 };
 
-/**
- * Parses a source file and gives the set of symbols it declares, so a reference to a symbol in it
- * can be verified.
- */
 export const declaredSymbols = Effect.fn("declaredSymbols")(function* declaredSymbols(
   grammar: string,
   source: string,

@@ -7,58 +7,30 @@ import { expect } from "vite-plus/test";
 
 import { checkPublishedPackages } from "./install-size.ts";
 
-/**
- * Size of the large fixture dependency that is imported only from a secondary export and pushes the
- * package over its budget.
- * @hime5 msch.test.install-size.heavy-bytes
- */
+/** @hime5 msch.test.install-size.heavy-bytes Size of the large fixture dependency that is imported only from a secondary export and pushes the package over its budget. */
 const HEAVY_BYTES = 200_000;
 
-/**
- * Size of the fixture package that is pulled in transitively through the heavy dependency, so the
- * closure must follow nested dependencies.
- * @hime5 msch.test.install-size.deep-bytes
- */
+/** @hime5 msch.test.install-size.deep-bytes Size of the fixture package that is pulled in transitively through the heavy dependency, so the closure must follow nested dependencies. */
 const DEEP_BYTES = 50_000;
 
-/**
- * Size of the small fixture dependency imported from the main entry point.
- * @hime5 msch.test.install-size.light-bytes
- */
+/** @hime5 msch.test.install-size.light-bytes Size of the small fixture dependency imported from the main entry point. */
 const LIGHT_BYTES = 10_000;
 
-/**
- * Size given to the peer and optional peer fixtures, large enough that counting them by mistake
- * would change the reported total.
- * @hime5 msch.test.install-size.peer-bytes
- */
+/** @hime5 msch.test.install-size.peer-bytes Size given to the peer and optional peer fixtures, large enough that counting them by mistake would change the reported total. */
 const PEER_BYTES = 500_000;
 
-/**
- * Number of findings for the over-budget package: one stack-catalog dependency and one install-size
- * report.
- * @hime5 msch.test.install-size.expected-findings
- */
+/** @hime5 msch.test.install-size.expected-findings Number of findings for the over-budget package: one stack-catalog dependency and one install-size report. */
 const EXPECTED_FINDINGS = 2;
 
-/**
- * Position of the rule name among the space-separated words of a formatted finding.
- * @hime5 msch.test.install-size.stack-rule
- */
+/** @hime5 msch.test.install-size.stack-rule Position of the rule name among the space-separated words of a formatted finding. */
 const STACK_RULE = 1;
 
-/** Builds a workspace vite config that sets the install-size budget of a published package. */
 const configWith = (installSize: string): string =>
   `export default { msch: { publish: { installSize: "${installSize}" } } };\n`;
 
-/** Produces file contents of a given byte count so fixture packages have a known size on disk. */
 const filled = (bytes: number): string => Str.repeat(bytes)("x");
 
-/**
- * Manifest of the fixture package with two exports, regular and catalog dependencies and a peer,
- * used by the budget tests.
- * @hime5 msch.test.install-size.published-package
- */
+/** @hime5 msch.test.install-size.published-package Manifest of the fixture package with two exports, regular and catalog dependencies and a peer, used by the budget tests. */
 const publishedPackage = `{
   "name": "published",
   "exports": { ".": "./src/index.ts", "./extra": "./src/extra.ts" },
@@ -66,11 +38,7 @@ const publishedPackage = `{
   "peerDependencies": { "peer": "1.0.0" }
 }`;
 
-/**
- * Fixture repository with sources and installed node_modules, including transitive, peer and
- * optional peer packages.
- * @hime5 msch.test.install-size.installed
- */
+/** @hime5 msch.test.install-size.installed Fixture repository with sources and installed node_modules, including transitive, peer and optional peer packages. */
 const installed = {
   ".gitignore": "node_modules\n",
   "libs/published/src/index.ts":
@@ -94,10 +62,6 @@ const installed = {
   "node_modules/optional/index.js": filled(PEER_BYTES),
 };
 
-/**
- * Creates a git repository from fixture files, runs the published package checks on it and formats
- * each sorted finding as one line.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -113,11 +77,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that dependencies over the configured budget are reported with their largest entries,
- * leaving peers and optional peers out.
- * @hime5 msch.test.install-size.flags-over-budget
- */
+/** @hime5 msch.test.install-size.flags-over-budget Checks that dependencies over the configured budget are reported with their largest entries, leaving peers and optional peers out. */
 const flagsOverBudget = Effect.gen(function* flagsOverBudget() {
   const findings = yield* findingsFor({
     ...installed,
@@ -135,10 +95,7 @@ const flagsOverBudget = Effect.gen(function* flagsOverBudget() {
   );
 });
 
-/**
- * Checks that a generous budget leaves only the stack-catalog finding and no install-size report.
- * @hime5 msch.test.install-size.passes-within-budget
- */
+/** @hime5 msch.test.install-size.passes-within-budget Checks that a generous budget leaves only the stack-catalog finding and no install-size report. */
 const passesWithinBudget = Effect.gen(function* passesWithinBudget() {
   const findings = yield* findingsFor({
     ...installed,
@@ -154,10 +111,7 @@ const passesWithinBudget = Effect.gen(function* passesWithinBudget() {
   ).toStrictEqual(["stack-dependency"]);
 });
 
-/**
- * Checks that a private package is never measured, even with a zero budget.
- * @hime5 msch.test.install-size.skips-private-packages
- */
+/** @hime5 msch.test.install-size.skips-private-packages Checks that a private package is never measured, even with a zero budget. */
 const skipsPrivatePackages = Effect.gen(function* skipsPrivatePackages() {
   const findings = yield* findingsFor({
     ...installed,

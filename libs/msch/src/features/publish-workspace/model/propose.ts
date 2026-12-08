@@ -6,51 +6,29 @@ import { crateEdits } from "./crate-versions.ts";
 import type { Raise } from "./release-changes.ts";
 import { raisesAt } from "./release-changes.ts";
 
-/**
- * Branch that carries the release pull request, reused and force-moved on every run.
- * @hime5 msch.propose.release-branch
- */
+/** @hime5 msch.propose.release-branch Branch that carries the release pull request, reused and force-moved on every run. */
 const RELEASE_BRANCH = "msch/release";
 
-/**
- * Title of the release pull request and first line of its commit message.
- * @hime5 msch.propose.title
- */
+/** @hime5 msch.propose.title Title of the release pull request and first line of its commit message. */
 const TITLE = "chore(release): raise the versions to publish";
 
-/**
- * Git file mode of a regular, non-executable file for the entries of the release tree.
- * @hime5 msch.propose.file-mode
- */
+/** @hime5 msch.propose.file-mode Git file mode of a regular, non-executable file for the entries of the release tree. */
 const FILE_MODE = "100644";
 
-/**
- * Separates the owner from the repository name in owner/name, so the head filter of the pull
- * request search can name the owner.
- * @hime5 msch.propose.owner-end
- */
+/** @hime5 msch.propose.owner-end Separates the owner from the repository name in owner/name, so the head filter of the pull request search can name the owner. */
 const OWNER_END = "/";
 
-/**
- * Opening of the release pull request body that says what merging it publishes and how each raise
- * was chosen.
- * @hime5 msch.propose.introduction
- */
+/** @hime5 msch.propose.introduction Opening of the release pull request body that says what merging it publishes and how each raise was chosen. */
 const INTRODUCTION =
   "Merging this publishes each workspace whose shipped files changed since its last release, raised by the largest Conventional Commit change among those commits:";
 
-/** Repository, base branch and commit that the release pull request builds on. */
 interface Target {
   readonly repository: string;
   readonly base: string;
   readonly head: string;
 }
 
-/**
- * Lists each workspace's old and new version as Markdown bullets for the release commit and pull
- * request body.
- * @internal
- */
+/** @internal */
 export const describeRaises = (raises: readonly Raise[]): string =>
   pipe(
     raises,
@@ -58,18 +36,12 @@ export const describeRaises = (raises: readonly Raise[]): string =>
     Arr.join("\n"),
   );
 
-/** Runs a git command in the repository and returns its output. */
 const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
   outputOf({ command: "git", args });
 
-/** Calls the GitHub REST API through the gh CLI and returns its output. */
 const gh = (args: readonly string[]): ReturnType<typeof outputOf> =>
   outputOf({ command: "gh", args: ["api", ...args] });
 
-/**
- * Turns file rewrites into the form fields of a GitHub create-tree request, each as a regular file
- * blob.
- */
 const treeFields = (edits: readonly Edit[]): readonly string[] =>
   pipe(
     edits,
@@ -85,7 +57,6 @@ const treeFields = (edits: readonly Edit[]): readonly string[] =>
     ]),
   );
 
-/** Takes the owner from an owner/name repository slug. */
 const ownerOf = (repository: string): string =>
   pipe(
     Str.split(repository, OWNER_END),
@@ -93,17 +64,12 @@ const ownerOf = (repository: string): string =>
     Option.getOrElse(() => repository),
   );
 
-/** Finds the number of the open release pull request, if any. */
 const openPull = Effect.fn("publish.openPull")(function* openPull(repository: string) {
   const query = `state=open&head=${ownerOf(repository)}:${RELEASE_BRANCH}`;
   const number = yield* gh([`repos/${repository}/pulls?${query}`, "--jq", ".[0].number // empty"]);
   return Option.liftPredicate(number, Str.isNonEmpty);
 });
 
-/**
- * Reads the tree and parent of the current release branch commit, so an unchanged proposal can be
- * left alone.
- */
 const branchState = Effect.fn("publish.branchState")(function* branchState(repository: string) {
   return yield* gh([
     `repos/${repository}/commits/${RELEASE_BRANCH}`,
@@ -115,7 +81,6 @@ const branchState = Effect.fn("publish.branchState")(function* branchState(repos
   );
 });
 
-/** Force-moves the release branch to a commit, creating the branch when it does not exist. */
 const moveBranch = Effect.fn("publish.moveBranch")(function* moveBranch(
   repository: string,
   commit: string,
@@ -139,10 +104,6 @@ const moveBranch = Effect.fn("publish.moveBranch")(function* moveBranch(
   }
 });
 
-/**
- * Updates the open release pull request with the current list of raises, or opens one when none is
- * open.
- */
 const offerPull = Effect.fn("publish.offerPull")(function* offerPull(
   target: Target,
   listed: string,
@@ -180,7 +141,6 @@ const offerPull = Effect.fn("publish.offerPull")(function* offerPull(
   yield* Effect.logInfo(`opened the release pull request ${url}`);
 });
 
-/** Closes the open release pull request when no workspace has changes waiting to be published. */
 const withdraw = Effect.fn("publish.withdraw")(function* withdraw(repository: string) {
   const open = yield* openPull(repository);
   if (Option.isNone(open)) {
@@ -190,9 +150,6 @@ const withdraw = Effect.fn("publish.withdraw")(function* withdraw(repository: st
   yield* Effect.logInfo("closed the release pull request: no workspace waits for a new version");
 });
 
-/**
- * Creates a git tree on GitHub that applies the version rewrites on top of the head commit's tree.
- */
 const treeOf = Effect.fn("publish.treeOf")(function* treeOf(
   target: Target,
   edits: readonly Edit[],
@@ -210,9 +167,6 @@ const treeOf = Effect.fn("publish.treeOf")(function* treeOf(
   ]);
 });
 
-/**
- * Creates the release commit on GitHub, on top of the head commit, whose message lists the raises.
- */
 const commitOf = Effect.fn("publish.commitOf")(function* commitOf(
   target: Target,
   tree: string,
@@ -233,10 +187,6 @@ const commitOf = Effect.fn("publish.commitOf")(function* commitOf(
   ]);
 });
 
-/**
- * Commits the version rewrites to the release branch and opens or updates its pull request, doing
- * nothing when the branch already holds the same tree on the same head.
- */
 const propose = Effect.fn("publish.propose")(function* propose(
   target: Target,
   raises: readonly Raise[],
@@ -260,11 +210,7 @@ const propose = Effect.fn("publish.propose")(function* propose(
   return yield* offerPull(target, listed);
 });
 
-/**
- * Entry of msch publish propose: computes the raises since each workspace's last release at the ref
- * and keeps one release pull request in step with them, closing it when nothing waits.
- * @internal
- */
+/** @internal */
 export const proposeRelease = Effect.fn("publish.proposeRelease")(function* proposeRelease(
   ref: string,
 ) {

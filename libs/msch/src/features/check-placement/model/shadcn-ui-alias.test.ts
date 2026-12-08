@@ -6,25 +6,14 @@ import { expect } from "vite-plus/test";
 
 import { checkSourceAliases } from "./source-aliases.ts";
 
-/**
- * pnpm workspace listing that puts the fixture packages under apps and libs.
- * @hime5 msch.test.shadcn-ui-alias.workspace
- */
+/** @hime5 msch.test.shadcn-ui-alias.workspace pnpm workspace listing that puts the fixture packages under apps and libs. */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
-/**
- * Package manifest mapping the hash import prefix to src, so a ui alias written with it can
- * resolve.
- * @hime5 msch.test.shadcn-ui-alias.imports
- */
+/** @hime5 msch.test.shadcn-ui-alias.imports Package manifest mapping the hash import prefix to src, so a ui alias written with it can resolve. */
 const IMPORTS = `{ "name": "web", "imports": { "#/*": "./src/*" } }`;
 
-/** Builds a components.json whose ui alias points at the given path. */
 const shadcnConfig = (ui: string): string => `{ "aliases": { "ui": "${ui}" } }`;
 
-/**
- * Runs the source alias checks on a fixture repository and keeps only the shadcn ui alias findings.
- */
 const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
@@ -36,11 +25,7 @@ const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record
   );
 });
 
-/**
- * Checks that a components.json is reported when its ui alias reaches no directory of the
- * workspace, including a package-name alias.
- * @hime5 msch.test.shadcn-ui-alias.reports-unresolved-aliases
- */
+/** @hime5 msch.test.shadcn-ui-alias.reports-unresolved-aliases Checks that a components.json is reported when its ui alias reaches no directory of the workspace, including a package-name alias. */
 const reportsUnresolvedAliases = Effect.gen(function* reportsUnresolvedAliases() {
   const found = yield* rulesIn({
     "apps/resolved/package.json": IMPORTS,

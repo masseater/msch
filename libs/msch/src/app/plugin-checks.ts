@@ -8,11 +8,7 @@ import { checkSkillReferences } from "#/features/check-skill-references/index.ts
 import { checkSkillStructure } from "#/features/check-skill-structure/index.ts";
 import { writePluginDefinitions } from "#/features/write-plugin-definition/index.ts";
 
-/**
- * Regenerates plugin definitions, then checks the marketplace, plugin layout and skills, and
- * returns the generated changes with the problems found.
- * @internal
- */
+/** @internal */
 export const checkPlugins = Effect.fn("checkPlugins")(function* checkPlugins(root: string) {
   const generated = yield* writePluginDefinitions(root);
   const found = yield* Effect.all(

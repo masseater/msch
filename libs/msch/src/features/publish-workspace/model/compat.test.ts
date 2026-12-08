@@ -6,7 +6,6 @@ import { compatCasesOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts
 import { tarballsFor } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
 
-/** Builds a package manifest with a fixed name and version, overridden by the given fields. */
 const manifest = (fields: Partial<VersionedPackageJson>): VersionedPackageJson => ({
   name: "@scope/pkg",
   version: "1.0.0",

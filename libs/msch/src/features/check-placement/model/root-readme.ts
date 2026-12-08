@@ -9,79 +9,47 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { namedWorkspaces, patternOf } from "#/shared/workspace/index.ts";
 import type { NamedWorkspace } from "#/shared/workspace/index.ts";
 
-/**
- * Finding name for root documentation that mentions an individual workspace.
- * @hime5 msch.root-readme.rule
- */
+/** @hime5 msch.root-readme.rule Finding name for root documentation that mentions an individual workspace. */
 const RULE: RuleName = "root-readme";
 
-/**
- * Matches the root readme, AGENTS.md and CLAUDE.md, which must describe the whole repository.
- * @hime5 msch.root-readme.root-doc
- */
+/** @hime5 msch.root-readme.root-doc Matches the root readme, AGENTS.md and CLAUDE.md, which must describe the whole repository. */
 const ROOT_DOC = /^(?:README(?:\.[^/]+)?|AGENTS\.md|CLAUDE\.md)$/iu;
 
-/**
- * How many root documents are read at once.
- * @hime5 msch.root-readme.read-concurrency
- */
+/** @hime5 msch.root-readme.read-concurrency How many root documents are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Offset used when a regex match carries no index.
- * @hime5 msch.root-readme.start
- */
+/** @hime5 msch.root-readme.start Offset used when a regex match carries no index. */
 const START = 0;
 
-/**
- * Claude plugin marketplace manifest whose plugins the root docs may name freely.
- * @hime5 msch.root-readme.marketplace
- */
+/** @hime5 msch.root-readme.marketplace Claude plugin marketplace manifest whose plugins the root docs may name freely. */
 const MARKETPLACE = ".claude-plugin/marketplace.json";
 
-/**
- * Leading dot-slash stripped from marketplace plugin sources to get repository directories.
- * @hime5 msch.root-readme.relative
- */
+/** @hime5 msch.root-readme.relative Leading dot-slash stripped from marketplace plugin sources to get repository directories. */
 const RELATIVE = /^\.\//u;
 
-/** One plugin entry of a marketplace manifest, with optional name and any source. */
 const MarketplacePlugin = Schema.Struct({
   name: Schema.optional(Schema.String),
   source: Schema.Unknown,
 });
 
-/** Decodes the marketplace manifest text into its list of plugins. */
 const Marketplace = Schema.fromJsonString(
   Schema.Struct({ plugins: Schema.Array(MarketplacePlugin) }),
 );
 
-/** Directories and names of marketplace plugins, which the root docs may mention as a catalogue. */
 interface Plugins {
   readonly directories: readonly string[];
   readonly names: readonly string[];
 }
 
-/**
- * Empty plugin set used when the repository has no readable marketplace manifest.
- * @hime5 msch.root-readme.no-plugins
- */
+/** @hime5 msch.root-readme.no-plugins Empty plugin set used when the repository has no readable marketplace manifest. */
 const NO_PLUGINS: Plugins = { directories: [], names: [] };
 
-/** Tells whether a workspace is msch itself, which the root docs may name. */
 const isCheckPolicy = ({ packageName }: NamedWorkspace): boolean =>
   Option.contains(packageName, SELF_NAME);
 
-/**
- * Explains that root docs describe the repository and where text about the named workspace belongs.
- */
 const messageFor = (directory: string): string =>
   `names the workspace ${directory}. The root README, AGENTS.md and CLAUDE.md describe the repository as a whole. Write what belongs to the workspace in ${directory}/README.md, or for agents in ${directory}/AGENTS.md.`;
 
-/**
- * Collects plugin directories and every name a plugin goes by, from entries and directory base
- * names.
- */
 const pluginsOf = (plugins: readonly (typeof MarketplacePlugin.Type)[]): Plugins => {
   const directories = pipe(
     plugins,
@@ -100,7 +68,6 @@ const pluginsOf = (plugins: readonly (typeof MarketplacePlugin.Type)[]): Plugins
   return { directories, names };
 };
 
-/** Reads the marketplace manifest, falling back to no plugins when absent or malformed. */
 const marketplacePlugins = Effect.fn("marketplacePlugins")(function* marketplacePlugins(
   root: string,
 ) {
@@ -114,22 +81,16 @@ const marketplacePlugins = Effect.fn("marketplacePlugins")(function* marketplace
   );
 });
 
-/** Tells whether a name belongs to a marketplace plugin. */
 const isPluginName =
   (plugins: Plugins) =>
   (name: string): boolean =>
     Arr.contains(plugins.names, name);
 
-/** Keeps the workspace names that are not also plugin names. */
 const ownNames = (plugins: Plugins, names: readonly string[]): readonly string[] => {
   const ownName = Predicate.not(isPluginName(plugins));
   return pipe(names, Arr.filter(ownName));
 };
 
-/**
- * Builds the regex that finds mentions of a workspace, using only its directory when it is a
- * plugin.
- */
 const patternFor =
   (plugins: Plugins) =>
   ({ directory, names }: NamedWorkspace): RegExp =>
@@ -141,7 +102,6 @@ const patternFor =
       patternOf,
     );
 
-/** Reports every mention of one workspace in a root document at its position. */
 const problemsIn =
   (file: string, source: string, plugins: Plugins) =>
   (workspace: NamedWorkspace): readonly Problem[] => {
@@ -154,7 +114,6 @@ const problemsIn =
     );
   };
 
-/** Reads one root document and reports mentions of any workspace in it. */
 const problemsInReadme = Effect.fn("problemsInReadme")(function* problemsInReadme(
   file: string,
   workspaces: readonly NamedWorkspace[],
@@ -171,11 +130,7 @@ const problemsInReadme = Effect.fn("problemsInReadme")(function* problemsInReadm
   );
 });
 
-/**
- * Reports root documents that talk about individual workspaces instead of the repository as a
- * whole.
- * @internal
- */
+/** @internal */
 export const checkRootReadme = Effect.fn("checkRootReadme")(function* checkRootReadme(
   root: string,
 ) {

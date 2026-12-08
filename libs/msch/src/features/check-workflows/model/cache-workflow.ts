@@ -9,31 +9,18 @@ import {
 } from "./shared-actions.ts";
 import { applyEdits, endOf } from "./yaml-nodes.ts";
 
-/**
- * One YAML indentation level used when writing the cache maintenance job.
- * @hime5 msch.cache-workflow.indent
- */
+/** @hime5 msch.cache-workflow.indent One YAML indentation level used when writing the cache maintenance job. */
 const INDENT = "  ";
 
-/**
- * Job id of the cache maintenance job added to a workflow.
- * @hime5 msch.cache-workflow.job-id
- */
+/** @hime5 msch.cache-workflow.job-id Job id of the cache maintenance job added to a workflow. */
 const CALL = "caches";
 
-/**
- * A workflow's source text together with the jobs the cache maintenance job must wait for.
- * @internal
- */
+/** @internal */
 export interface Existing {
   readonly source: string;
   readonly jobs: readonly string[];
 }
 
-/**
- * Renders the YAML of the job that calls the shared cache maintenance workflow after the given
- * jobs, on the default branch only.
- */
 const jobText = (jobs: readonly string[]): string =>
   pipe(
     [
@@ -52,11 +39,7 @@ const jobText = (jobs: readonly string[]): string =>
     Arr.join(""),
   );
 
-/**
- * Appends the cache maintenance job to a workflow's jobs, leaving the source unchanged when it has
- * no jobs map.
- * @internal
- */
+/** @internal */
 export const addMaintainJob = ({ source, jobs }: Existing): string =>
   pipe(
     Option.liftPredicate(parseDocument(source).get("jobs", true), isMap),

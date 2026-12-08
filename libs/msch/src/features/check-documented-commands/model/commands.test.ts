@@ -8,10 +8,7 @@ import { checkDocumentedCommands } from "./commands.ts";
 import { GivenTaskGraph } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
 
-/**
- * Task graph of a fixture with a root verify task and a native task in one library.
- * @hime5 msch.test.commands.graph
- */
+/** @hime5 msch.test.commands.graph Task graph of a fixture with a root verify task and a native task in one library. */
 const GRAPH: TaskGraph = {
   packages: { ".": { name: "root" }, "libs/tool": { name: "@example/tool" } },
   tasks: {
@@ -20,10 +17,6 @@ const GRAPH: TaskGraph = {
   },
 };
 
-/**
- * Runs the documented commands check on fixture files against the fixture task graph and returns
- * its findings.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -41,11 +34,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Case where AGENTS.md runs only tasks the graph has, including filtered and recursive runs, so
- * nothing is reported.
- * @hime5 msch.test.commands.passes-tasks-that-exist
- */
+/** @hime5 msch.test.commands.passes-tasks-that-exist Case where AGENTS.md runs only tasks the graph has, including filtered and recursive runs, so nothing is reported. */
 const passesTasksThatExist = Effect.gen(function* passesTasksThatExist() {
   const found = yield* findingsFor({
     "AGENTS.md": "Run `vp run verify`.\n",
@@ -56,10 +45,7 @@ const passesTasksThatExist = Effect.gen(function* passesTasksThatExist() {
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Case where AGENTS.md runs tasks the named or enclosing package lacks, which the check reports.
- * @hime5 msch.test.commands.flags-tasks-that-do-not-exist
- */
+/** @hime5 msch.test.commands.flags-tasks-that-do-not-exist Case where AGENTS.md runs tasks the named or enclosing package lacks, which the check reports. */
 const flagsTasksThatDoNotExist = Effect.gen(function* flagsTasksThatDoNotExist() {
   const found = yield* findingsFor({
     "AGENTS.md": "Run `vp run native`.\n",

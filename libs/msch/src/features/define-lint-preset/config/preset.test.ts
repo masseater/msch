@@ -9,25 +9,14 @@ import { expect, it as test } from "vite-plus/test";
 
 import { lint } from "./preset.ts";
 
-/**
- * Path of the installed oxlint executable the test runs.
- * @hime5 msch.test.preset.oxlint-binary
- */
+/** @hime5 msch.test.preset.oxlint-binary Path of the installed oxlint executable the test runs. */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
 
-/**
- * Lint rule about bare side-effect imports whose preset setting is checked.
- * @hime5 msch.test.preset.unassigned-import-rule
- */
+/** @hime5 msch.test.preset.unassigned-import-rule Lint rule about bare side-effect imports whose preset setting is checked. */
 const RULE = "import/no-unassigned-import";
 
-/** Codec that writes the oxlint configuration as JSON text. */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
-/**
- * Runs oxlint with the preset's setting of the rule on a source file and returns the lines it
- * reports for that rule.
- */
 const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {
   const config = yield* Schema.encodeEffect(Config)({
     plugins: ["import"],
@@ -56,30 +45,21 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) 
   return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("no-unassigned-import")));
 }, Effect.scoped);
 
-/**
- * Checks that a bare stylesheet import is not reported.
- * @hime5 msch.test.preset.allows-stylesheets
- */
+/** @hime5 msch.test.preset.allows-stylesheets Checks that a bare stylesheet import is not reported. */
 const allowsStylesheets = Effect.gen(function* allowsStylesheets() {
   const findings = yield* findingsIn('import "./theme.css";\n');
 
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that the reflect-metadata polyfill import is not reported.
- * @hime5 msch.test.preset.allows-metadata-polyfill
- */
+/** @hime5 msch.test.preset.allows-metadata-polyfill Checks that the reflect-metadata polyfill import is not reported. */
 const allowsMetadataPolyfill = Effect.gen(function* allowsMetadataPolyfill() {
   const findings = yield* findingsIn('import "reflect-metadata";\n');
 
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that a bare import of a script module is reported.
- * @hime5 msch.test.preset.flags-script-side-effects
- */
+/** @hime5 msch.test.preset.flags-script-side-effects Checks that a bare import of a script module is reported. */
 const flagsScriptSideEffects = Effect.gen(function* flagsScriptSideEffects() {
   const findings = yield* findingsIn('import "./polyfill.ts";\n');
 

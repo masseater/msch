@@ -6,27 +6,17 @@ declare global {
   var mschBuiltConfig: readonly FinalConfig[] | undefined;
 }
 
-/**
- * Keeps the config msch just built in a global, so the checks can compare a repository's config
- * against it.
- * @internal
- */
+/** @internal */
 export const recordBuilt = <Config extends FinalConfig>(config: Config): Config => {
   globalThis.mschBuiltConfig = [config];
   return config;
 };
 
-/**
- * Clears the recorded config, so a later check does not see a stale one.
- * @internal
- */
+/** @internal */
 export const forgetBuilt = (): void => {
   globalThis.mschBuiltConfig = [];
 };
 
-/**
- * Returns the config msch built last, if any.
- * @internal
- */
+/** @internal */
 export const lastBuilt = (): Option.Option<FinalConfig> =>
   pipe(Option.fromUndefinedOr(globalThis.mschBuiltConfig), Option.flatMap(Arr.head));

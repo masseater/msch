@@ -2,26 +2,14 @@ import { Array as Arr, Option, pipe } from "effect";
 import { SymbolFlags } from "tsrs/sync";
 import type { NodeHandle, Project, Symbol as TypeSymbol } from "tsrs/sync";
 
-/**
- * Where a symbol is declared: in the project itself, in an installed package, or in the built-in
- * library.
- */
 export type Origin = "own" | "package" | "builtin";
 
-/**
- * Per-symbol cache of where each symbol is declared, since rules ask repeatedly about the same
- * symbols.
- * @hime5 msch.declared-outside.origins-cache
- */
+/** @hime5 msch.declared-outside.origins-cache Per-symbol cache of where each symbol is declared, since rules ask repeatedly about the same symbols. */
 const origins = new WeakMap<TypeSymbol, Origin>();
 
-/**
- * Per-project cache of the built-in readonly counterpart found for each type name.
- * @hime5 msch.declared-outside.readonly-forms-cache
- */
+/** @hime5 msch.declared-outside.readonly-forms-cache Per-project cache of the built-in readonly counterpart found for each type name. */
 const readonlyForms = new WeakMap<Project, Map<string, Option.Option<string>>>();
 
-/** Classifies a declaration by the metadata of its file as built-in library or external package. */
 const fileOrigin = (project: Project, handle: NodeHandle): Option.Option<Origin> =>
   pipe(
     Option.fromNullishOr(project.program.getSourceFileMetadataByPath(handle.path)),
@@ -36,10 +24,6 @@ const fileOrigin = (project: Project, handle: NodeHandle): Option.Option<Origin>
     }),
   );
 
-/**
- * Classifies one declaration, treating any declaration file as a package and everything else as the
- * project's own.
- */
 const declarationOrigin =
   (project: Project) =>
   (handle: NodeHandle): Origin =>
@@ -55,10 +39,6 @@ const declarationOrigin =
       Option.getOrElse((): Origin => "own"),
     );
 
-/**
- * Classifies a symbol as built-in, package or own, letting built-in win over package across its
- * declarations.
- */
 export const originOf =
   (project: Project) =>
   (symbol: TypeSymbol): Origin =>
@@ -73,7 +53,6 @@ export const originOf =
       return "own";
     });
 
-/** Resolves a type name and keeps it only when the built-in library declares it. */
 const builtinNamed =
   (project: Project) =>
   (name: string): Option.Option<string> =>
@@ -83,10 +62,6 @@ const builtinNamed =
       Option.as(name),
     );
 
-/**
- * Finds the built-in readonly counterpart of a type name, such as ReadonlyArray or ReadonlyMap, if
- * one exists.
- */
 export const readonlyFormOf =
   (project: Project) =>
   (name: string): Option.Option<string> =>

@@ -4,23 +4,12 @@ import { Array as Arr, Effect } from "effect";
 
 import { MSCH_CACHE } from "#/shared/lib/cache-directory.ts";
 
-/**
- * Path inside the msch cache where the pass records of changed-file runs are kept.
- * @hime5 msch.records.changed-records-path
- */
+/** @hime5 msch.records.changed-records-path Path inside the msch cache where the pass records of changed-file runs are kept. */
 const RECORDS = [...MSCH_CACHE, "changed"] as const;
 
-/**
- * NUL character joining a command's arguments before hashing, since no argument can contain it and
- * so different commands never collide.
- * @hime5 msch.records.argument-separator
- */
+/** @hime5 msch.records.argument-separator NUL character joining a command's arguments before hashing, since no argument can contain it and so different commands never collide. */
 const ARGUMENT_SEPARATOR = "\0";
 
-/**
- * Reads the pass records kept for a command, under a name hashed from its arguments, so each
- * command remembers which files already passed.
- */
 export const recordsOf = Effect.fn("recordsOf")(function* recordsOf(
   root: string,
   command: readonly string[],

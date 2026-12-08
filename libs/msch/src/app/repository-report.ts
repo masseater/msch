@@ -7,10 +7,7 @@ import { writeJsonProblems, writeProblems } from "#/shared/lib/output.ts";
 
 import { checkAll } from "./all-checks.ts";
 
-/**
- * Runs every check on the repository and prints the sorted findings as JSON.
- * @internal
- */
+/** @internal */
 export const writeJson: (
   root: string,
 ) => Effect.Effect<
@@ -22,11 +19,7 @@ export const writeJson: (
   return yield* writeJsonProblems(sortProblems(found));
 });
 
-/**
- * Runs every check on the repository, prints the sorted findings for people and returns how many
- * there were.
- * @internal
- */
+/** @internal */
 export const reportProblemCount: (
   root: string,
 ) => Effect.Effect<

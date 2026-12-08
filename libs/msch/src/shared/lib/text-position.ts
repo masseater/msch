@@ -2,19 +2,12 @@ import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/**
- * Offset where a source begins.
- * @hime5 msch.text-position.start
- */
+/** @hime5 msch.text-position.start Offset where a source begins. */
 const START = 0;
 
-/**
- * Columns are counted from one in findings.
- * @hime5 msch.text-position.first-column
- */
+/** @hime5 msch.text-position.first-column Columns are counted from one in findings. */
 const FIRST_COLUMN = 1;
 
-/** Turns an offset in a source into the line and column a finding shows. */
 export const positionOf =
   (source: string) =>
   (index: number): Pick<Problem, "line" | "column"> => {
@@ -28,7 +21,6 @@ export const positionOf =
     };
   };
 
-/** Builds a finding of a rule at an offset in a source. */
 export const problemAtIndex =
   (rule: RuleName) =>
   (file: string, source: string) =>

@@ -7,23 +7,12 @@ import { expect } from "vite-plus/test";
 
 import { checkVitePlus } from "./vite-plus-checks.ts";
 
-/**
- * Opening marker of the block Vite+ writes into agent docs, assembled so this file does not contain
- * it literally.
- * @hime5 msch.test.vite-plus-checks.block-start
- */
+/** @hime5 msch.test.vite-plus-checks.block-start Opening marker of the block Vite+ writes into agent docs, assembled so this file does not contain it literally. */
 const BLOCK_START = Arr.join(["<!--", "VITE PLUS START", "-->"], "");
 
-/**
- * Minimal pnpm workspace file that makes a fixture a monorepo with apps.
- * @hime5 msch.test.vite-plus-checks.workspace-file
- */
+/** @hime5 msch.test.vite-plus-checks.workspace-file Minimal pnpm workspace file that makes a fixture a monorepo with apps. */
 const WORKSPACE_FILE = "packages:\n  - apps/*\n";
 
-/**
- * Runs the Vite+ command checks on a fixture repository and lists its findings as file, line and
- * rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -39,11 +28,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that package.json scripts other than lifecycle hooks are flagged, since tasks belong in
- * Vite+.
- * @hime5 msch.test.vite-plus-checks.flags-non-lifecycle-scripts
- */
+/** @hime5 msch.test.vite-plus-checks.flags-non-lifecycle-scripts Checks that package.json scripts other than lifecycle hooks are flagged, since tasks belong in Vite+. */
 const flagsScriptsThatAreNotLifecycleScripts = Effect.gen(
   function* flagsScriptsThatAreNotLifecycleScripts() {
     const findings = yield* findingsFor({
@@ -60,11 +45,7 @@ const flagsScriptsThatAreNotLifecycleScripts = Effect.gen(
   },
 );
 
-/**
- * Checks that direct package manager calls are flagged in scripts, tasks, workflow steps, actions,
- * hooks and MCP commands.
- * @hime5 msch.test.vite-plus-checks.flags-package-managers-everywhere
- */
+/** @hime5 msch.test.vite-plus-checks.flags-package-managers-everywhere Checks that direct package manager calls are flagged in scripts, tasks, workflow steps, actions, hooks and MCP commands. */
 const flagsPackageManagersInEveryCommandSurface = Effect.gen(
   function* flagsPackageManagersInEveryCommandSurface() {
     const findings = yield* findingsFor({
@@ -98,10 +79,7 @@ const flagsPackageManagersInEveryCommandSurface = Effect.gen(
   },
 );
 
-/**
- * Checks that quoted text, Dockerfiles, prose and commands wrapped by vp pass.
- * @hime5 msch.test.vite-plus-checks.passes-package-manager-names
- */
+/** @hime5 msch.test.vite-plus-checks.passes-package-manager-names Checks that quoted text, Dockerfiles, prose and commands wrapped by vp pass. */
 const passesCommandsThatOnlyNameAPackageManager = Effect.gen(
   function* passesCommandsThatOnlyNameAPackageManager() {
     const findings = yield* findingsFor({
@@ -118,11 +96,7 @@ const passesCommandsThatOnlyNameAPackageManager = Effect.gen(
   },
 );
 
-/**
- * Checks that package manager commands in agent doc code are flagged, but not inline names or
- * READMEs.
- * @hime5 msch.test.vite-plus-checks.flags-package-managers-in-agent-docs
- */
+/** @hime5 msch.test.vite-plus-checks.flags-package-managers-in-agent-docs Checks that package manager commands in agent doc code are flagged, but not inline names or READMEs. */
 const flagsPackageManagersInAgentDocCode = Effect.gen(
   function* flagsPackageManagersInAgentDocCode() {
     const findings = yield* findingsFor({
@@ -141,10 +115,7 @@ const flagsPackageManagersInAgentDocCode = Effect.gen(
   },
 );
 
-/**
- * Checks that node -e, --print and -pe in commands are flagged while running a file passes.
- * @hime5 msch.test.vite-plus-checks.flags-inline-node-code
- */
+/** @hime5 msch.test.vite-plus-checks.flags-inline-node-code Checks that node -e, --print and -pe in commands are flagged while running a file passes. */
 const flagsInlineNodeCode = Effect.gen(function* flagsInlineNodeCode() {
   const findings = yield* findingsFor({
     "libs/a/package.json":
@@ -164,10 +135,7 @@ const flagsInlineNodeCode = Effect.gen(function* flagsInlineNodeCode() {
   ]);
 });
 
-/**
- * Checks that --no-verify, admin merges and tasks wrapping --filter or -r are flagged.
- * @hime5 msch.test.vite-plus-checks.flags-skipped-gates
- */
+/** @hime5 msch.test.vite-plus-checks.flags-skipped-gates Checks that --no-verify, admin merges and tasks wrapping --filter or -r are flagged. */
 const flagsSkippedGatesAndFilterTasks = Effect.gen(function* flagsSkippedGatesAndFilterTasks() {
   const findings = yield* findingsFor({
     "vite.config.ts":
@@ -184,10 +152,7 @@ const flagsSkippedGatesAndFilterTasks = Effect.gen(function* flagsSkippedGatesAn
   ]);
 });
 
-/**
- * Checks that the generated Vite+ block in an AGENTS.md is flagged but not in other docs.
- * @hime5 msch.test.vite-plus-checks.flags-vite-plus-block
- */
+/** @hime5 msch.test.vite-plus-checks.flags-vite-plus-block Checks that the generated Vite+ block in an AGENTS.md is flagged but not in other docs. */
 const flagsTheVitePlusBlockInAgentDocs = Effect.gen(function* flagsTheVitePlusBlockInAgentDocs() {
   const findings = yield* findingsFor({
     "AGENTS.md": `# AGENTS.md\n\n${BLOCK_START}\n\n# Using Vite+\n`,

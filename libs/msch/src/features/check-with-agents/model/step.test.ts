@@ -10,22 +10,13 @@ import { expect } from "vite-plus/test";
 import { Rebuttal } from "./answers.ts";
 import { runStep } from "./step.ts";
 
-/**
- * Stage name the test step runs under, looked for in the exported logs and spans.
- * @hime5 msch.test.step.stage
- */
+/** @hime5 msch.test.step.stage Stage name the test step runs under, looked for in the exported logs and spans. */
 const STAGE = "telemetry-rebut";
 
-/**
- * Model name the test step requests, expected on the agent query span.
- * @hime5 msch.test.step.model
- */
+/** @hime5 msch.test.step.model Model name the test step requests, expected on the agent query span. */
 const MODEL = "telemetry-model";
 
-/**
- * Agent step that asks one turn for a rebuttal and accepts any answer.
- * @hime5 msch.test.step.step
- */
+/** @hime5 msch.test.step.step Agent step that asks one turn for a rebuttal and accepts any answer. */
 const STEP = {
   stage: STAGE,
   request: {
@@ -41,29 +32,18 @@ const STEP = {
   verify: Effect.succeed,
 } as const;
 
-/** Fake agent query that always upholds the finding with a reason. */
 const answered: AgentQuery = () => Effect.succeed({ upheld: true, reason: "Checked." });
 
-/**
- * OTLP exporter layer that sends the step's telemetry as JSON to the test collector.
- * @hime5 msch.test.step.exporter
- */
+/** @hime5 msch.test.step.exporter OTLP exporter layer that sends the step's telemetry as JSON to the test collector. */
 const exported = Otlp.layerFromConfig({ resource: { serviceName: "msch-step-test" } }).pipe(
   Layer.provide(OtlpSerialization.layerJson),
   Layer.provide(FetchHttpClient.layer),
 );
 
-/**
- * Attributes every log and span of the step must carry to name its stage and attempt.
- * @hime5 msch.test.step.own-attributes
- */
+/** @hime5 msch.test.step.own-attributes Attributes every log and span of the step must carry to name its stage and attempt. */
 const ownAttributes = { "msch.agents.stage": STAGE, "msch.agents.attempt": 1 };
 
-/**
- * Checks that a running step logs its start and traces its agent query with stage, attempt and
- * model, so a stuck step can be identified.
- * @hime5 msch.test.step.names-the-step-in-flight
- */
+/** @hime5 msch.test.step.names-the-step-in-flight Checks that a running step logs its start and traces its agent query with stage, attempt and model, so a stuck step can be identified. */
 const namesTheStepInFlight = Effect.gen(function* namesTheStepInFlight() {
   const fixtures = yield* FixtureFiles;
   const stateDirectory = yield* fixtures.makeTempDirectory;

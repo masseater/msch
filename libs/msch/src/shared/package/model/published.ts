@@ -13,102 +13,67 @@ import {
   pipe,
 } from "effect";
 
-/**
- * Config file where a workspace sets how it is packed.
- * @hime5 msch.published.config-file
- */
+/** @hime5 msch.published.config-file Config file where a workspace sets how it is packed. */
 const CONFIG_FILE = "vite.config.ts";
 
-/**
- * Separates the parts of a path.
- * @hime5 msch.published.separator
- */
+/** @hime5 msch.published.separator Separates the parts of a path. */
 const SEPARATOR = "/";
 
-/**
- * How many workspace configs are read at once.
- * @hime5 msch.published.read-concurrency
- */
+/** @hime5 msch.published.read-concurrency How many workspace configs are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Extension of a TypeScript entry, dropped to name the entry.
- * @hime5 msch.published.source-extension
- */
+/** @hime5 msch.published.source-extension Extension of a TypeScript entry, dropped to name the entry. */
 const SOURCE_EXTENSION = /\.[cm]?tsx?$/u;
 
-/**
- * Bytes in a byte.
- * @hime5 msch.published.byte
- */
+/** @hime5 msch.published.byte Bytes in a byte. */
 const BYTE = 1;
 
-/**
- * Bytes in a kilobyte, as npm counts them.
- * @hime5 msch.published.kilobyte
- */
+/** @hime5 msch.published.kilobyte Bytes in a kilobyte, as npm counts them. */
 const KILOBYTE = 1000;
 
-/**
- * Bytes in a megabyte, as npm counts them.
- * @hime5 msch.published.megabyte
- */
+/** @hime5 msch.published.megabyte Bytes in a megabyte, as npm counts them. */
 const MEGABYTE = 1_000_000;
 
-/**
- * Size units an install budget may be written in, with their bytes.
- * @hime5 msch.published.unit-bytes
- */
+/** @hime5 msch.published.unit-bytes Size units an install budget may be written in, with their bytes. */
 const UNIT_BYTES = [
   ["B", BYTE],
   ["kB", KILOBYTE],
   ["MB", MEGABYTE],
 ] as const;
 
-/** Shape of an install budget written as an amount and a unit. */
 const SizeText = Schema.TemplateLiteralParser([
   Schema.Finite,
   " ",
   Schema.Literals(["B", "kB", "MB"]),
 ]);
 
-/** Shape of the entries a pack setting builds, as one path, a list or named paths. */
 export const PackEntry = Schema.Union([
   Schema.String,
   Schema.Array(Schema.String),
   Schema.Record(Schema.String, Schema.String),
 ]);
 
-/** Shape of a dependency pattern to bundle, as a name or a regular expression. */
 const BundledPattern = Schema.Union([Schema.String, Schema.instanceOf(RegExp)]);
 
-/** Shape of the dependencies a pack always bundles. */
 const AlwaysBundle = Schema.Union([BundledPattern, Schema.Array(BundledPattern)]);
 
-/** Shape of the dependency settings of a pack. */
 const PackDeps = Schema.Struct({ alwaysBundle: Schema.optional(AlwaysBundle) });
 
-/** Shape of one pack setting, read for its entries and bundled dependencies. */
 const PackSettings = Schema.Struct({
   entry: Schema.optional(PackEntry),
   deps: Schema.optional(PackDeps),
 });
 
-/** Shape of the pack setting, one or several. */
 const PackList = Schema.Union([PackSettings, Schema.Array(PackSettings)]);
 
-/** Tells whether pack entries are written as a list of paths. */
 const isEntryList = Schema.is(Schema.Array(Schema.String));
 
-/** Shape of a resolved Vite config, read for its pack setting. */
 const PackConfig = Schema.Struct({ pack: Schema.optional(PackList) });
 
-/** Shape of a resolved Vite config, read for its install size budget. */
 const BudgetConfig = Schema.Struct({
   msch: Schema.Struct({ publish: Schema.Struct({ installSize: SizeText }) }),
 });
 
-/** Base for errors that name the config file they are about. */
 const taggedError = Schema.TaggedError;
 
 class WorkspaceConfigUnreadable extends taggedError<
@@ -116,13 +81,11 @@ class WorkspaceConfigUnreadable extends taggedError<
   { readonly brand: unique symbol }
 >()("WorkspaceConfigUnreadable", { file: Schema.String }) {}
 
-/** One entry a package builds, with the name it is published under and its source. */
 export interface PackEntrySource {
   readonly name: string;
   readonly source: string;
 }
 
-/** A public workspace that packs itself, with its entries and bundled dependencies. */
 export interface PackedWorkspace {
   readonly directory: string;
   readonly configFile: string;
@@ -130,13 +93,11 @@ export interface PackedWorkspace {
   readonly alwaysBundle: readonly (string | RegExp)[];
 }
 
-/** A packed workspace with the install size it may reach. */
 export interface PublishedWorkspace extends PackedWorkspace {
   readonly installSize: string;
   readonly installBudget: number;
 }
 
-/** Bytes in a size unit. */
 const bytesPer = (unit: string): number =>
   pipe(
     UNIT_BYTES,
@@ -145,7 +106,6 @@ const bytesPer = (unit: string): number =>
     Option.getOrElse(() => Number.NaN),
   );
 
-/** Names a pack entry after its file. */
 const nameOf = (source: string): string =>
   pipe(
     Str.split(source, SEPARATOR),
@@ -154,7 +114,6 @@ const nameOf = (source: string): string =>
     Str.replace(SOURCE_EXTENSION, ""),
   );
 
-/** Lists the entries a pack setting builds, whichever form it is written in. */
 export const entriesOf = (entry: typeof PackEntry.Type): readonly PackEntrySource[] => {
   if (Predicate.isString(entry)) {
     return [{ name: nameOf(entry), source: entry }];
@@ -171,7 +130,6 @@ export const entriesOf = (entry: typeof PackEntry.Type): readonly PackEntrySourc
   );
 };
 
-/** Lists the pack settings of a config. */
 const packSettingsOf = (pack: typeof PackConfig.Type.pack): readonly (typeof PackSettings.Type)[] =>
   pipe(
     Option.fromUndefinedOr(pack),
@@ -179,7 +137,6 @@ const packSettingsOf = (pack: typeof PackConfig.Type.pack): readonly (typeof Pac
     Option.getOrElse((): readonly (typeof PackSettings.Type)[] => []),
   );
 
-/** Lists every entry the pack settings build. */
 const packEntriesOf = (pack: typeof PackConfig.Type.pack): readonly PackEntrySource[] =>
   pipe(
     packSettingsOf(pack),
@@ -191,7 +148,6 @@ const packEntriesOf = (pack: typeof PackConfig.Type.pack): readonly PackEntrySou
     ),
   );
 
-/** Lists the dependencies the pack settings always bundle. */
 const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly (string | RegExp)[] =>
   pipe(
     packSettingsOf(pack),
@@ -206,7 +162,6 @@ const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly (string | R
     Arr.dedupe,
   );
 
-/** Loads a workspace's Vite config with its shared settings applied. */
 const settingsIn = Effect.fn("settingsIn")(function* settingsIn(file: string) {
   const config = yield* Effect.tryPromise({
     try: () => resolvedConfig(file),
@@ -215,7 +170,6 @@ const settingsIn = Effect.fn("settingsIn")(function* settingsIn(file: string) {
   return config;
 });
 
-/** Tells whether a workspace's package is public. */
 const isPublicPackage = Effect.fn("isPublicPackage")(function* isPublicPackage(directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
@@ -226,7 +180,6 @@ const isPublicPackage = Effect.fn("isPublicPackage")(function* isPublicPackage(d
   );
 });
 
-/** Describes a packed workspace from its resolved config. */
 const packedWorkspaceOf =
   (directory: string, configFile: string, join: (source: string) => string) =>
   ({ pack }: typeof PackConfig.Type): PackedWorkspace => ({
@@ -239,7 +192,6 @@ const packedWorkspaceOf =
     alwaysBundle: alwaysBundleOf(pack),
   });
 
-/** Reads the install size budget of a workspace in bytes. */
 const budgetOf = ({
   msch,
 }: typeof BudgetConfig.Type): Pick<PublishedWorkspace, "installSize" | "installBudget"> => {
@@ -247,7 +199,6 @@ const budgetOf = ({
   return { installSize: `${amount} ${unit}`, installBudget: amount * bytesPer(unit) };
 };
 
-/** Reads a workspace's pack settings, if it is public. */
 const packedIn = Effect.fn("packedIn")(function* packedIn(root: string, configName: string) {
   const files = yield* RepositoryFiles;
   const configFile = files.join(root, configName);
@@ -271,10 +222,7 @@ const packedIn = Effect.fn("packedIn")(function* packedIn(root: string, configNa
   );
 });
 
-/**
- * Lists the Vite configs of the repository's workspaces.
- * @internal
- */
+/** @internal */
 export const workspaceConfigs = Effect.fn("workspaceConfigs")(function* workspaceConfigs(
   root: string,
 ) {
@@ -286,7 +234,6 @@ export const workspaceConfigs = Effect.fn("workspaceConfigs")(function* workspac
   );
 });
 
-/** Reads every public workspace that packs itself, with its resolved config. */
 const packedPairs = Effect.fn("packedPairs")(function* packedPairs(root: string) {
   const configs = yield* workspaceConfigs(root);
   const found = yield* Effect.forEach(configs, (name) => packedIn(root, name), {
@@ -295,10 +242,7 @@ const packedPairs = Effect.fn("packedPairs")(function* packedPairs(root: string)
   return Arr.getSomes(found);
 });
 
-/**
- * Lists every public workspace that packs itself.
- * @internal
- */
+/** @internal */
 export const packedWorkspaces = Effect.fn("packedWorkspaces")(function* packedWorkspaces(
   root: string,
 ) {
@@ -309,10 +253,7 @@ export const packedWorkspaces = Effect.fn("packedWorkspaces")(function* packedWo
   );
 });
 
-/**
- * Lists every packed workspace that sets an install size budget, which makes it published.
- * @internal
- */
+/** @internal */
 export const publishedWorkspaces = Effect.fn("publishedWorkspaces")(function* publishedWorkspaces(
   root: string,
 ) {

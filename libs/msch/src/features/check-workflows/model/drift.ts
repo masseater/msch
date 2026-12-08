@@ -2,37 +2,22 @@ import { Array as Arr, pipe } from "effect";
 
 import { refsIn, withoutRefs } from "./shared-actions.ts";
 
-/**
- * Number of distinct shared-action refs allowed before workflows count as pinned to different
- * versions.
- * @hime5 msch.drift.single-ref
- */
+/** @hime5 msch.drift.single-ref Number of distinct shared-action refs allowed before workflows count as pinned to different versions. */
 const SINGLE_REF = 1;
 
-/**
- * A workflow file that differs from what msch ci would write, and whether setup steps, refs or the
- * rest differ.
- * @internal
- */
+/** @internal */
 export interface CiDrift {
   readonly file: string;
   readonly reason: "setup" | "ref" | "workflow";
 }
 
-/**
- * A workflow file's text, read to find the shared-action refs it pins.
- * @internal
- */
+/** @internal */
 export interface Pinned {
   readonly file: string;
   readonly source: string;
 }
 
-/**
- * A workflow's text before, after the setup rewrite, and after the full rewrite, compared to tell
- * which stage changed it.
- * @internal
- */
+/** @internal */
 export interface Stages {
   readonly file: string;
   readonly previous: string;
@@ -40,10 +25,7 @@ export interface Stages {
   readonly source: string;
 }
 
-/**
- * Reports every pinning workflow when the repository pins shared actions at more than one ref.
- * @internal
- */
+/** @internal */
 export const refDrift = (sources: readonly Pinned[]): readonly CiDrift[] => {
   const pinned = pipe(
     sources,
@@ -64,10 +46,7 @@ export const refDrift = (sources: readonly Pinned[]): readonly CiDrift[] => {
   );
 };
 
-/**
- * Reports workflows whose setup steps or other content would change, ignoring ref differences.
- * @internal
- */
+/** @internal */
 export const changeDrift = (changes: readonly Stages[]): readonly CiDrift[] =>
   pipe(
     changes,

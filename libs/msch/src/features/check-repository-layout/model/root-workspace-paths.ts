@@ -7,48 +7,27 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { stringsIn, workspaceDirectories } from "#/shared/workspace/index.ts";
 import type { FoundString } from "#/shared/workspace/index.ts";
 
-/**
- * Rule that the root Vite config does not name workspace paths, which belong in each workspace's
- * own config.
- * @hime5 msch.root-workspace-paths.rule
- */
+/** @hime5 msch.root-workspace-paths.rule Rule that the root Vite config does not name workspace paths, which belong in each workspace's own config. */
 const RULE: RuleName = "root-workspace-path";
 
-/**
- * Root config file that is checked.
- * @hime5 msch.root-workspace-paths.config-file
- */
+/** @hime5 msch.root-workspace-paths.config-file Root config file that is checked. */
 const CONFIG_FILE = "vite.config.ts";
 
-/**
- * Characters that continue a path, so a match inside a longer path is not a mention.
- * @hime5 msch.root-workspace-paths.path-character
- */
+/** @hime5 msch.root-workspace-paths.path-character Characters that continue a path, so a match inside a longer path is not a mention. */
 const PATH_CHARACTER = /[\w.@/-]/u;
 
-/**
- * Characters that continue a name, so a longer directory name is not a mention.
- * @hime5 msch.root-workspace-paths.name-character
- */
+/** @hime5 msch.root-workspace-paths.name-character Characters that continue a name, so a longer directory name is not a mention. */
 const NAME_CHARACTER = /[\w.@-]/u;
 
-/**
- * Index of the character just after a match.
- * @hime5 msch.root-workspace-paths.first
- */
+/** @hime5 msch.root-workspace-paths.first Index of the character just after a match. */
 const FIRST = 0;
 
-/**
- * Skips the text before the first match.
- * @hime5 msch.root-workspace-paths.next
- */
+/** @hime5 msch.root-workspace-paths.next Skips the text before the first match. */
 const NEXT = 1;
 
-/** Tells whether a character ends a path or name. */
 const isBoundary = (character: string, allowed: RegExp): boolean =>
   character === "" || !allowed.test(character);
 
-/** Tells whether a text names a workspace directory as a whole path. */
 const mentions =
   (directory: string) =>
   (text: string): boolean => {
@@ -67,7 +46,6 @@ const mentions =
     );
   };
 
-/** Reports each workspace directory a string of the root config names. */
 const problemsIn =
   (file: string, source: string, directories: readonly string[]) =>
   (found: FoundString): readonly Problem[] =>
@@ -82,10 +60,7 @@ const problemsIn =
       })),
     );
 
-/**
- * Finds workspace paths written in the root Vite config.
- * @internal
- */
+/** @internal */
 export const checkRootWorkspacePaths = Effect.fn("checkRootWorkspacePaths")(
   function* checkRootWorkspacePaths(root: string) {
     const files = yield* RepositoryFiles;

@@ -1,7 +1,4 @@
-/**
- * Files that tools write, which no check should ask a person to change.
- * @hime5 msch.exempt.generated
- */
+/** @hime5 msch.exempt.generated Files that tools write, which no check should ask a person to change. */
 export const generated = [
   "**/routeTree.gen.ts",
   "**/generated/**",
@@ -16,20 +13,11 @@ export const generated = [
   "**/.claude-plugin/types/**",
 ];
 
-/**
- * Fixtures that tests feed to checks, which break the rules on purpose.
- * @hime5 msch.exempt.checker-inputs
- */
+/** @hime5 msch.exempt.checker-inputs Fixtures that tests feed to checks, which break the rules on purpose. */
 const checkerInputs = ["**/fixtures/**"];
 
-/**
- * Code copied from upstream, which follows its own rules.
- * @hime5 msch.exempt.vendored
- */
+/** @hime5 msch.exempt.vendored Code copied from upstream, which follows its own rules. */
 const vendored = ["**/upstream/**", "**/hooks/vendor/**"];
 
-/**
- * Every file the checks leave alone: generated, fixtures and vendored code.
- * @hime5 msch.exempt.exempt
- */
+/** @hime5 msch.exempt.exempt Every file the checks leave alone: generated, fixtures and vendored code. */
 export const exempt = [...generated, ...checkerInputs, ...vendored];

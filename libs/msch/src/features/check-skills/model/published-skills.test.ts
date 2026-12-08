@@ -8,10 +8,7 @@ import { expect } from "vite-plus/test";
 
 import { checkPublishedSkills } from "./published-skills.ts";
 
-/**
- * Valid agent skill file used as the skill a package ships.
- * @hime5 msch.test.published-skills.skill-file
- */
+/** @hime5 msch.test.published-skills.skill-file Valid agent skill file used as the skill a package ships. */
 const SKILL = Arr.join("\n")([
   "---",
   "name: run-checks",
@@ -24,10 +21,6 @@ const SKILL = Arr.join("\n")([
   "",
 ]);
 
-/**
- * Runs the published-skills check on a repository with the given files, where only kit may ship
- * skills.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -44,10 +37,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that a public package without skills is flagged while a private one is not.
- * @hime5 msch.test.published-skills.flags-missing-skills
- */
+/** @hime5 msch.test.published-skills.flags-missing-skills Checks that a public package without skills is flagged while a private one is not. */
 const flagsPublishedPackagesWithoutSkills = Effect.gen(
   function* flagsPublishedPackagesWithoutSkills() {
     const findings = yield* findingsFor({
@@ -61,10 +51,7 @@ const flagsPublishedPackagesWithoutSkills = Effect.gen(
   },
 );
 
-/**
- * Checks that skills missing the intent keyword or left out of files are flagged.
- * @hime5 msch.test.published-skills.flags-unshipped
- */
+/** @hime5 msch.test.published-skills.flags-unshipped Checks that skills missing the intent keyword or left out of files are flagged. */
 const flagsUnshippedSkills = Effect.gen(function* flagsUnshippedSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "files": ["dist"] }',
@@ -77,10 +64,7 @@ const flagsUnshippedSkills = Effect.gen(function* flagsUnshippedSkills() {
   ]);
 });
 
-/**
- * Checks that skills listed in files with the intent keyword pass.
- * @hime5 msch.test.published-skills.passes-shipped
- */
+/** @hime5 msch.test.published-skills.passes-shipped Checks that skills listed in files with the intent keyword pass. */
 const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json":
@@ -91,10 +75,7 @@ const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that a package missing from the workspace permissions may not ship skills.
- * @hime5 msch.test.published-skills.flags-unapproved
- */
+/** @hime5 msch.test.published-skills.flags-unapproved Checks that a package missing from the workspace permissions may not ship skills. */
 const flagsUnapprovedSkills = Effect.gen(function* flagsUnapprovedSkills() {
   const findings = yield* findingsFor({
     "libs/tool/package.json":
@@ -107,10 +88,7 @@ const flagsUnapprovedSkills = Effect.gen(function* flagsUnapprovedSkills() {
   ]);
 });
 
-/**
- * Checks that a skill that intent validate rejects is flagged.
- * @hime5 msch.test.published-skills.flags-invalid
- */
+/** @hime5 msch.test.published-skills.flags-invalid Checks that a skill that intent validate rejects is flagged. */
 const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "keywords": ["tanstack-intent"] }',

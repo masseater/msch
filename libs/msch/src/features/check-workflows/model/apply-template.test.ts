@@ -13,20 +13,12 @@ import {
 import { findCiDrift, syncCi } from "./sync-ci.ts";
 import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
 
-/**
- * Reference to the shared setup action at the current pinned sha.
- * @hime5 msch.test.apply-template.setup
- */
+/** @hime5 msch.test.apply-template.setup Reference to the shared setup action at the current pinned sha. */
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 
-/** Reference to a shared action at the current pinned sha. */
 const current = (name: string): string => `${actionPath(name)}@${ACTIONS_REF}`;
 
-/**
- * Local setup action that wraps the shared setup, marking a repository that uses the shared
- * actions.
- * @hime5 msch.test.apply-template.local-setup
- */
+/** @hime5 msch.test.apply-template.local-setup Local setup action that wraps the shared setup, marking a repository that uses the shared actions. */
 const LOCAL_SETUP = lines(
   "name: setup",
   "runs:",
@@ -35,10 +27,7 @@ const LOCAL_SETUP = lines(
   `    - uses: ${SETUP}`,
 );
 
-/**
- * Verify workflow of the fixture repository, which runs vp run verify on pull requests.
- * @hime5 msch.test.apply-template.verify
- */
+/** @hime5 msch.test.apply-template.verify Verify workflow of the fixture repository, which runs vp run verify on pull requests. */
 const VERIFY = lines(
   "name: verify",
   "on:",
@@ -52,7 +41,6 @@ const VERIFY = lines(
   "      - run: vp run verify",
 );
 
-/** Lines of an inline up-to-date job whose shared action references the pin function writes. */
 const upToDateJob = (pin: (name: string) => string): readonly string[] => [
   "  up-to-date:",
   "    runs-on: ubuntu-latest",
@@ -81,10 +69,7 @@ const upToDateJob = (pin: (name: string) => string): readonly string[] => [
   '        run: vp exec msch --message "$TITLE (#$NUMBER)"',
 ];
 
-/**
- * Triggers, permissions and env shared by the fixture's up-to-date workflow.
- * @hime5 msch.test.apply-template.up-to-date-head
- */
+/** @hime5 msch.test.apply-template.up-to-date-head Triggers, permissions and env shared by the fixture's up-to-date workflow. */
 const UP_TO_DATE_HEAD: readonly string[] = [
   "name: up-to-date",
   "",
@@ -100,11 +85,7 @@ const UP_TO_DATE_HEAD: readonly string[] = [
   "",
 ];
 
-/**
- * Up-to-date workflow of the konomi repository that runs its own job instead of calling the shared
- * workflow.
- * @hime5 msch.test.apply-template.konomi-up-to-date
- */
+/** @hime5 msch.test.apply-template.konomi-up-to-date Up-to-date workflow of the konomi repository that runs its own job instead of calling the shared workflow. */
 const KONOMI_UP_TO_DATE = lines(
   ...UP_TO_DATE_HEAD,
   "concurrency:",
@@ -115,11 +96,7 @@ const KONOMI_UP_TO_DATE = lines(
   ...upToDateJob(current),
 );
 
-/**
- * Update-branches workflow of the konomi repository with its own jobs instead of a call of the
- * shared workflow.
- * @hime5 msch.test.apply-template.konomi-update-branches
- */
+/** @hime5 msch.test.apply-template.konomi-update-branches Update-branches workflow of the konomi repository with its own jobs instead of a call of the shared workflow. */
 const KONOMI_UPDATE_BRANCHES = lines(
   "name: update-branches",
   "",
@@ -171,10 +148,8 @@ const KONOMI_UPDATE_BRANCHES = lines(
   `          github-token: \${{ github.token }}`,
 );
 
-/** Reference to a shared reusable workflow at the current pinned sha. */
 const workflowUse = (file: string): string => `${workflowPath(file)}@${ACTIONS_REF}`;
 
-/** Up-to-date workflow that calls the shared one, with a chosen full-check input. */
 const upToDateCaller = (fullCheck: boolean): string =>
   lines(
     "name: up-to-date",
@@ -198,16 +173,10 @@ const upToDateCaller = (fullCheck: boolean): string =>
     `      TAKUMI_GUARD_TOKEN: \${{ secrets.TAKUMI_GUARD_TOKEN }}`,
   );
 
-/**
- * Up-to-date workflow the template writes when the repository gives no inputs.
- * @hime5 msch.test.apply-template.expected-up-to-date
- */
+/** @hime5 msch.test.apply-template.expected-up-to-date Up-to-date workflow the template writes when the repository gives no inputs. */
 const EXPECTED_UP_TO_DATE = upToDateCaller(false);
 
-/**
- * Update-branches workflow the template writes, calling the shared one.
- * @hime5 msch.test.apply-template.expected-update-branches
- */
+/** @hime5 msch.test.apply-template.expected-update-branches Update-branches workflow the template writes, calling the shared one. */
 const EXPECTED_UPDATE_BRANCHES = lines(
   "name: update-branches",
   "",
@@ -225,10 +194,7 @@ const EXPECTED_UPDATE_BRANCHES = lines(
   `    uses: ${workflowUse("update-branches.yml")}`,
 );
 
-/**
- * Files of the konomi repository whose queue workflows drifted from the template.
- * @hime5 msch.test.apply-template.konomi
- */
+/** @hime5 msch.test.apply-template.konomi Files of the konomi repository whose queue workflows drifted from the template. */
 const KONOMI = {
   ".github/actions/setup/action.yml": LOCAL_SETUP,
   ".github/workflows/cache.yml": CACHE_WORKFLOW_SOURCE,
@@ -237,7 +203,6 @@ const KONOMI = {
   ".github/workflows/verify.yml": VERIFY,
 };
 
-/** Lists drift findings as sorted root-relative file and reason pairs. */
 const driftOf = (
   root: string,
   drift: readonly { readonly file: string; readonly reason: string }[],
@@ -250,10 +215,7 @@ const driftOf = (
     Str.Order,
   );
 
-/**
- * Checks that the drifted queue workflows of konomi are reported.
- * @hime5 msch.test.apply-template.reports-drift-of-konomi
- */
+/** @hime5 msch.test.apply-template.reports-drift-of-konomi Checks that the drifted queue workflows of konomi are reported. */
 const reportsTheDriftOfKonomi = Effect.gen(function* reportsKonomi() {
   const root = yield* directoryWith(KONOMI);
   const drift = yield* findCiDrift(root);
@@ -267,10 +229,7 @@ const reportsTheDriftOfKonomi = Effect.gen(function* reportsKonomi() {
   ]);
 });
 
-/**
- * Checks that syncing rewrites the konomi queue workflows to the template and leaves no drift.
- * @hime5 msch.test.apply-template.brings-konomi-back
- */
+/** @hime5 msch.test.apply-template.brings-konomi-back Checks that syncing rewrites the konomi queue workflows to the template and leaves no drift. */
 const bringsKonomiBackToTheTemplate = Effect.gen(function* bringsKonomiBack() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -288,10 +247,7 @@ const bringsKonomiBackToTheTemplate = Effect.gen(function* bringsKonomiBack() {
   deepStrictEqual(after, []);
 });
 
-/**
- * Checks that syncing keeps the inputs a repository passes to the shared up-to-date workflow.
- * @hime5 msch.test.apply-template.keeps-repository-inputs
- */
+/** @hime5 msch.test.apply-template.keeps-repository-inputs Checks that syncing keeps the inputs a repository passes to the shared up-to-date workflow. */
 const keepsTheInputsTheRepositoryGives = Effect.gen(function* keepsTheInputs() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -304,11 +260,7 @@ const keepsTheInputsTheRepositoryGives = Effect.gen(function* keepsTheInputs() {
   deepStrictEqual(upToDate, own);
 });
 
-/**
- * Checks that a repository without the shared setup gets only a setup finding and its queue
- * workflows are left alone.
- * @hime5 msch.test.apply-template.leaves-queue-without-shared-setup
- */
+/** @hime5 msch.test.apply-template.leaves-queue-without-shared-setup Checks that a repository without the shared setup gets only a setup finding and its queue workflows are left alone. */
 const leavesTheQueueAloneWithoutTheSharedSetup = Effect.gen(function* leavesTheQueueAlone() {
   const root = yield* directoryWith({
     ".github/workflows/update-branches.yml": KONOMI_UPDATE_BRANCHES,

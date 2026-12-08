@@ -6,22 +6,12 @@ import { expect } from "vite-plus/test";
 
 import { checkSourceAliases } from "./source-aliases.ts";
 
-/**
- * pnpm workspace manifest of the fixture repository, covering apps only.
- * @hime5 msch.test.source-aliases.workspace
- */
+/** @hime5 msch.test.source-aliases.workspace pnpm workspace manifest of the fixture repository, covering apps only. */
 const WORKSPACE = "packages:\n  - apps/*\n";
 
-/**
- * Minimal module text for the source files of the fixtures.
- * @hime5 msch.test.source-aliases.module
- */
+/** @hime5 msch.test.source-aliases.module Minimal module text for the source files of the fixtures. */
 const MODULE = "export const value = 1;\n";
 
-/**
- * Builds a git repository with the given files and lists the sorted source-alias findings by rule
- * and path.
- */
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   contents: Readonly<Record<string, string>>,
 ) {
@@ -35,10 +25,7 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/**
- * Checks that import aliases pointing into src/ under their own name are reported.
- * @hime5 msch.test.source-aliases.reports-folder-aliases
- */
+/** @hime5 msch.test.source-aliases.reports-folder-aliases Checks that import aliases pointing into src/ under their own name are reported. */
 const reportsFolderAliases = Effect.gen(function* reportsFolderAliases() {
   const found = yield* locationsIn({
     "apps/site/package.json": `{ "name": "site", "imports": { "#/*": "./src/*", "#site/*": "./src/app/site/*", "#names": { "types": "./src/shared/config/names.ts", "default": "./src/shared/config/names.ts" } } }`,
@@ -51,10 +38,7 @@ const reportsFolderAliases = Effect.gen(function* reportsFolderAliases() {
   ]);
 });
 
-/**
- * Checks that the src/ alias and aliases pointing outside src/ are accepted.
- * @hime5 msch.test.source-aliases.accepts-outside-aliases
- */
+/** @hime5 msch.test.source-aliases.accepts-outside-aliases Checks that the src/ alias and aliases pointing outside src/ are accepted. */
 const acceptsOutsideAliases = Effect.gen(function* acceptsOutsideAliases() {
   const found = yield* locationsIn({
     "apps/site/package.json": `{ "name": "site", "imports": { "#/*": "./src/*", "#package.json": "./package.json", "#upstream/*": "./upstream/*" } }`,

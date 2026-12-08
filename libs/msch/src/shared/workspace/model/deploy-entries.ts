@@ -4,73 +4,46 @@ import { parse } from "vite-plus";
 
 import { KeySchema, childrenOf, keyName, stringsIn } from "./config-literal.ts";
 
-/**
- * Property of an Alchemy resource that names the file it deploys.
- * @hime5 msch.deploy-entries.main-key
- */
+/** @hime5 msch.deploy-entries.main-key Property of an Alchemy resource that names the file it deploys. */
 const MAIN_KEY = "main";
 
-/**
- * Alchemy namespace of sites built by a framework, whose main is built rather than bundled.
- * @hime5 msch.deploy-entries.framework-sites
- */
+/** @hime5 msch.deploy-entries.framework-sites Alchemy namespace of sites built by a framework, whose main is built rather than bundled. */
 const FRAMEWORK_SITES = "Website";
 
-/**
- * How many stack files are read at once.
- * @hime5 msch.deploy-entries.read-concurrency
- */
+/** @hime5 msch.deploy-entries.read-concurrency How many stack files are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Recognizes TypeScript files, where stacks are written.
- * @hime5 msch.deploy-entries.script
- */
+/** @hime5 msch.deploy-entries.script Recognizes TypeScript files, where stacks are written. */
 const SCRIPT = /\.[cm]?tsx?$/u;
 
-/**
- * Recognizes tests and declaration files, which never declare stacks.
- * @hime5 msch.deploy-entries.skipped
- */
+/** @hime5 msch.deploy-entries.skipped Recognizes tests and declaration files, which never declare stacks. */
 const SKIPPED = /\.test\.|\.d\.[cm]?ts$/u;
 
-/**
- * Recognizes a file that imports Alchemy, so only stack files are parsed.
- * @hime5 msch.deploy-entries.alchemy-import
- */
+/** @hime5 msch.deploy-entries.alchemy-import Recognizes a file that imports Alchemy, so only stack files are parsed. */
 const ALCHEMY_IMPORT = /from\s+["'](?:alchemy|@alchemy\.run)(?:\/[^"']*)?["']/u;
 
-/**
- * Recognizes a file that names a main, so only stacks with deploy entries are parsed.
- * @hime5 msch.deploy-entries.main-property
- */
+/** @hime5 msch.deploy-entries.main-property Recognizes a file that names a main, so only stacks with deploy entries are parsed. */
 const MAIN_PROPERTY = /\bmain\s*:/u;
 
-/** Reads the key of an object property, whether written as a name or a string. */
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
-/** Shape of a reference to Alchemy's framework site namespace. */
 const SiteNamespace = Schema.Struct({
   type: Schema.Literal("Identifier"),
   name: Schema.Literal(FRAMEWORK_SITES),
 });
 
-/** Shape of a reference to a resource in the framework site namespace. */
 const SiteResource = Schema.Struct({
   type: Schema.Literal("MemberExpression"),
   object: SiteNamespace,
 });
 
-/** Shape of a call that creates a framework site. */
 const FrameworkSite = Schema.Struct({
   type: Schema.Literal("CallExpression"),
   callee: SiteResource,
 });
 
-/** Recognizes a call that creates a framework site. */
 const decodeFrameworkSite = Schema.decodeUnknownOption(FrameworkSite);
 
-/** Tells whether a syntax node is the main property of a resource. */
 const isMainProperty = (node: Readonly<Record<string, unknown>>): boolean =>
   node["type"] === "Property" &&
   pipe(
@@ -78,16 +51,12 @@ const isMainProperty = (node: Readonly<Record<string, unknown>>): boolean =>
     Option.exists((key) => keyName(key) === MAIN_KEY),
   );
 
-/** Decides which syntax nodes to leave out when looking for deploy entries. */
 type Skip = (node: unknown) => boolean;
 
-/** Looks at every resource when collecting deploy entries. */
 const skipNothing: Skip = () => false;
 
-/** Leaves out framework sites, whose entries the framework builds. */
 const isFrameworkSite: Skip = (node) => Option.isSome(decodeFrameworkSite(node));
 
-/** Collects the files that main properties name under a syntax node. */
 const mainTargetsIn = (skip: Skip): ((node: unknown) => readonly string[]) => {
   const visit = (node: unknown): readonly string[] => {
     if (skip(node)) {
@@ -106,14 +75,12 @@ const mainTargetsIn = (skip: Skip): ((node: unknown) => readonly string[]) => {
   return visit;
 };
 
-/** A stack file to read deploy entries from, with which resources to leave out. */
 interface Declaring {
   readonly root: string;
   readonly file: string;
   readonly skip: Skip;
 }
 
-/** Reads the deploy entries one stack file names. */
 const declaredIn = Effect.fn("declaredIn")(function* declaredIn({ root, file, skip }: Declaring) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
@@ -127,7 +94,6 @@ const declaredIn = Effect.fn("declaredIn")(function* declaredIn({ root, file, sk
   );
 });
 
-/** Collects the deploy entries of every stack, leaving out the resources the skip rule names. */
 const entriesOutside = Effect.fn("entriesOutside")(function* entriesOutside(
   root: string,
   skip: Skip,
@@ -148,12 +114,10 @@ const entriesOutside = Effect.fn("entriesOutside")(function* entriesOutside(
   );
 });
 
-/** Collects every file an Alchemy resource deploys, so tools treat them as entry points. */
 export const deployEntries = Effect.fn("deployEntries")(function* deployEntries(root: string) {
   return yield* entriesOutside(root, skipNothing);
 });
 
-/** Collects the files Alchemy bundles itself, leaving out framework sites. */
 export const bundledEntries = Effect.fn("bundledEntries")(function* bundledEntries(root: string) {
   return yield* entriesOutside(root, isFrameworkSite);
 });

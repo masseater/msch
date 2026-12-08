@@ -9,7 +9,6 @@ import { expect } from "vite-plus/test";
 import { missingVersions } from "./published-dependencies.ts";
 import type { Reach } from "./published-dependencies.ts";
 
-/** Writes dependencies as the members of a JSON object. */
 const dependencyLines = (dependencies: Readonly<Record<string, string>>): string =>
   pipe(
     Rec.toEntries(dependencies),
@@ -17,7 +16,6 @@ const dependencyLines = (dependencies: Readonly<Record<string, string>>): string
     Arr.join(","),
   );
 
-/** Writes a package.json with a name, a version and dependencies. */
 const manifest = (
   name: string,
   version: string,
@@ -25,16 +23,10 @@ const manifest = (
 ): string =>
   `{"name":"${name}","version":"${version}","dependencies":{${dependencyLines(dependencies)}}}\n`;
 
-/**
- * Configuration that makes HEAD the base the change is compared with.
- * @hime5 msch.published-dependencies.test.with-base
- */
+/** @hime5 msch.published-dependencies.test.with-base Configuration that makes HEAD the base the change is compared with. */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-/**
- * Versions that the fake registry has published for each package path.
- * @hime5 msch.published-dependencies.test.routes
- */
+/** @hime5 msch.published-dependencies.test.routes Versions that the fake registry has published for each package path. */
 const routes: Readonly<Record<string, readonly string[]>> = {
   "registry.npmjs.org/@example-org%2fok": ["1.0.0", "1.2.0"],
   "registry.npmjs.org/@example-org%2fzed": ["1.0.0"],
@@ -42,7 +34,6 @@ const routes: Readonly<Record<string, readonly string[]>> = {
   "registry.npmjs.org/@example-org%2fsibling": ["1.0.0"],
 };
 
-/** Writes versions in the shape of the versions field of a registry document. */
 const versionsOf = (found: readonly string[]): Readonly<Record<string, unknown>> =>
   Rec.fromEntries(
     pipe(
@@ -51,7 +42,6 @@ const versionsOf = (found: readonly string[]): Readonly<Record<string, unknown>>
     ),
   );
 
-/** Answers a registry request from the fake routes, or with not found. */
 const respond = (
   request: HttpClientRequest.HttpClientRequest,
 ): Effect.Effect<HttpClientResponse.HttpClientResponse> => {
@@ -68,23 +58,13 @@ const respond = (
   );
 };
 
-/**
- * Time a published workspace has to reach npm after it lands on main.
- * @hime5 msch.published-dependencies.test.publish-window
- */
+/** @hime5 msch.published-dependencies.test.publish-window Time a published workspace has to reach npm after it lands on main. */
 const PUBLISH_WINDOW_MS = 7_200_000;
 
-/**
- * One minute, the time that passes while a publish is still in flight.
- * @hime5 msch.published-dependencies.test.minute
- */
+/** @hime5 msch.published-dependencies.test.minute One minute, the time that passes while a publish is still in flight. */
 const MINUTE_MS = 60_000;
 
-/**
- * Repository where some dependency ranges are published, some are in flight and one is never
- * published.
- * @hime5 msch.published-dependencies.test.repository
- */
+/** @hime5 msch.published-dependencies.test.repository Repository where some dependency ranges are published, some are in flight and one is never published. */
 const repository = changedRepositoryWith(
   {
     "pnpm-workspace.yaml":
@@ -104,7 +84,6 @@ const repository = changedRepositoryWith(
   { "libs/bumped/package.json": manifest("@example-org/bumped", "1.1.0", {}) },
 );
 
-/** Runs the check at the given reach after the given time has passed since the commit. */
 const missingIn = Effect.fn("missingIn")(function* missingIn(reach: Reach, elapsed: number) {
   const root = yield* repository;
   const committed = yield* TestClock.withLive(Clock.currentTimeMillis);
@@ -119,16 +98,10 @@ const missingIn = Effect.fn("missingIn")(function* missingIn(reach: Reach, elaps
   );
 });
 
-/**
- * Time just past the publish window, when a missing version counts as overdue.
- * @hime5 msch.published-dependencies.test.overdue
- */
+/** @hime5 msch.published-dependencies.test.overdue Time just past the publish window, when a missing version counts as overdue. */
 const OVERDUE_MS = PUBLISH_WINDOW_MS + MINUTE_MS;
 
-/**
- * Case where a change is told about ranges it can fix, whether or not the window has passed.
- * @hime5 msch.published-dependencies.test.reports-change
- */
+/** @hime5 msch.published-dependencies.test.reports-change Case where a change is told about ranges it can fix, whether or not the window has passed. */
 const reportsWhatTheChangeCanFix = Effect.gen(function* reportsWhatTheChangeCanFix() {
   const inFlight = yield* missingIn("change", MINUTE_MS);
   const overdue = yield* missingIn("change", OVERDUE_MS);
@@ -139,10 +112,7 @@ const reportsWhatTheChangeCanFix = Effect.gen(function* reportsWhatTheChangeCanF
   ]);
 });
 
-/**
- * Case where landed versions are reported only once the publish window has passed.
- * @hime5 msch.published-dependencies.test.reports-landed
- */
+/** @hime5 msch.published-dependencies.test.reports-landed Case where landed versions are reported only once the publish window has passed. */
 const reportsLandedVersionsPublishNeverShipped = Effect.gen(function* reportsOverdue() {
   const inFlight = yield* missingIn("landed", MINUTE_MS);
   const overdue = yield* missingIn("landed", OVERDUE_MS);

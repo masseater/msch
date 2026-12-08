@@ -5,26 +5,17 @@ import { expect } from "vite-plus/test";
 
 import { bundledEntries, deployEntries } from "./deploy-entries.ts";
 
-/**
- * Empty default-exporting module used as the content of entry files.
- * @hime5 msch.test.deploy-entries.module
- */
+/** @hime5 msch.test.deploy-entries.module Empty default-exporting module used as the content of entry files. */
 const MODULE = "export default {};\n";
 
-/**
- * Alchemy stack whose Worker names its main file directly.
- * @hime5 msch.test.deploy-entries.stack
- */
+/** @hime5 msch.test.deploy-entries.stack Alchemy stack whose Worker names its main file directly. */
 const STACK = `import { Workers } from "@alchemy.run/cloudflare";
 import { Stack } from "alchemy";
 
 export default Stack.make("site", Workers.Worker("site", { main: "./src/app/site.ts" }));
 `;
 
-/**
- * Feature module declaring a Worker whose main is computed from a URL relative to it.
- * @hime5 msch.test.deploy-entries.nested-worker
- */
+/** @hime5 msch.test.deploy-entries.nested-worker Feature module declaring a Worker whose main is computed from a URL relative to it. */
 const NESTED = `import { Workers } from "@alchemy.run/cloudflare";
 
 export const guard = Workers.Worker("guard", {
@@ -32,10 +23,7 @@ export const guard = Workers.Worker("guard", {
 });
 `;
 
-/**
- * Stack with a Vite website, which its framework builds, beside a Worker that Alchemy bundles.
- * @hime5 msch.test.deploy-entries.framework-site
- */
+/** @hime5 msch.test.deploy-entries.framework-site Stack with a Vite website, which its framework builds, beside a Worker that Alchemy bundles. */
 const FRAMEWORK_SITE = `import { Website, Workers } from "@alchemy.run/cloudflare";
 
 export const web = Website.Vite("Web", { main: "src/app/server.ts" });
@@ -43,17 +31,10 @@ export const web = Website.Vite("Web", { main: "src/app/server.ts" });
 export const feed = Workers.Worker("feed", { main: "./src/app/feed.ts" });
 `;
 
-/**
- * Module with a main field that is not an Alchemy resource and must be ignored.
- * @hime5 msch.test.deploy-entries.unrelated
- */
+/** @hime5 msch.test.deploy-entries.unrelated Module with a main field that is not an Alchemy resource and must be ignored. */
 const UNRELATED = `export const manifest = { main: "./src/app/other.ts" };\n`;
 
-/**
- * Checks that main files named by Alchemy resources are found wherever they are declared, and other
- * objects are ignored.
- * @hime5 msch.test.deploy-entries.reads-main-of-resources
- */
+/** @hime5 msch.test.deploy-entries.reads-main-of-resources Checks that main files named by Alchemy resources are found wherever they are declared, and other objects are ignored. */
 const readsMainOfAlchemyResources = Effect.gen(function* readsMainOfAlchemyResources() {
   const root = yield* gitRepositoryWith({
     "apps/site/alchemy.run.ts": STACK,
@@ -71,10 +52,7 @@ const readsMainOfAlchemyResources = Effect.gen(function* readsMainOfAlchemyResou
   ]);
 });
 
-/**
- * Checks that a framework site's main is deployed but not among the entries Alchemy bundles.
- * @hime5 msch.test.deploy-entries.separates-framework-sites
- */
+/** @hime5 msch.test.deploy-entries.separates-framework-sites Checks that a framework site's main is deployed but not among the entries Alchemy bundles. */
 const separatesFrameworkSites = Effect.gen(function* separatesFrameworkSites() {
   const root = yield* gitRepositoryWith({
     "apps/web/alchemy.run.ts": FRAMEWORK_SITE,

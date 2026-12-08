@@ -4,60 +4,35 @@ import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import { INDEX_SKILL } from "#/shared/lib/index-skill.ts";
 
-/**
- * Matches agent instruction files at any depth, AGENTS.md or CLAUDE.md.
- * @hime5 msch.context.agent-doc-pattern
- */
+/** @hime5 msch.context.agent-doc-pattern Matches agent instruction files at any depth, AGENTS.md or CLAUDE.md. */
 const AGENT_DOC = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u;
 
-/**
- * Matches skill definition files at any depth of the repository.
- * @hime5 msch.context.skill-pattern
- */
+/** @hime5 msch.context.skill-pattern Matches skill definition files at any depth of the repository. */
 const SKILL = /(?:^|\/)SKILL\.md$/u;
 
-/**
- * Directory where installed external skills live, outside the tracked files.
- * @hime5 msch.context.installed-skills-dir
- */
+/** @hime5 msch.context.installed-skills-dir Directory where installed external skills live, outside the tracked files. */
 const INSTALLED_SKILLS = ".agents/skills";
 
-/**
- * File inside each installed skill directory that holds its definition.
- * @hime5 msch.context.skill-file
- */
+/** @hime5 msch.context.skill-file File inside each installed skill directory that holds its definition. */
 const SKILL_FILE = "SKILL.md";
 
-/**
- * How many repository documents are read at once while building agent context.
- * @hime5 msch.context.read-concurrency
- */
+/** @hime5 msch.context.read-concurrency How many repository documents are read at once while building agent context. */
 const READ_CONCURRENCY = 16;
 
-/**
- * A repository file given to agents verbatim, by path and text.
- * @internal
- */
+/** @internal */
 export interface Document {
   readonly name: string;
   readonly text: string;
 }
 
-/**
- * A skill as listed to agents, with its frontmatter description and whether it is the index skill.
- * @internal
- */
+/** @internal */
 export interface SkillSummary {
   readonly name: string;
   readonly description: string;
   readonly index: boolean;
 }
 
-/**
- * Everything agents are told about a repository: instruction files, index skills, the skill list
- * and recent history.
- * @internal
- */
+/** @internal */
 export interface RepositoryContext {
   readonly agentDocs: readonly Document[];
   readonly indexSkills: readonly Document[];
@@ -65,7 +40,6 @@ export interface RepositoryContext {
   readonly history: string;
 }
 
-/** Lists the paths of the skill files installed under the agent skills directory. */
 const installedSkills = (root: string): Effect.Effect<readonly string[], never, RepositoryFiles> =>
   Effect.gen(function* listing() {
     const files = yield* RepositoryFiles;
@@ -76,7 +50,6 @@ const installedSkills = (root: string): Effect.Effect<readonly string[], never, 
     );
   });
 
-/** Reads one repository file as a document, if it exists. */
 const readDocument =
   (root: string) =>
   (name: string): Effect.Effect<Option.Option<Document>, never, RepositoryFiles> =>
@@ -89,7 +62,6 @@ const readDocument =
       );
     });
 
-/** Takes the description field from skill frontmatter, empty when it is missing or not text. */
 const descriptionOf = (fields: Readonly<Record<string, unknown>>): string =>
   pipe(
     Option.fromUndefinedOr(fields["description"]),
@@ -97,7 +69,6 @@ const descriptionOf = (fields: Readonly<Record<string, unknown>>): string =>
     Option.getOrElse(() => ""),
   );
 
-/** Reduces a skill file to its description and whether it is the index skill. */
 const summaryOf = ({ name, text }: Document): SkillSummary =>
   pipe(
     splitFrontmatter(text),
@@ -111,7 +82,6 @@ const summaryOf = ({ name, text }: Document): SkillSummary =>
     }),
   );
 
-/** Reads the named files concurrently, skipping those that do not exist. */
 const readAll = (
   root: string,
   names: readonly string[],
@@ -120,7 +90,6 @@ const readAll = (
     Effect.map(Arr.getSomes),
   );
 
-/** Keeps the file paths a pattern matches. */
 const matching =
   (pattern: RegExp) =>
   (names: readonly string[]): readonly string[] =>
@@ -129,7 +98,6 @@ const matching =
       Arr.filter((name) => pattern.test(name)),
     );
 
-/** Picks the full documents of the skills marked as index skills. */
 const indexSkillsOf = (
   documents: readonly Document[],
   skills: readonly SkillSummary[],
@@ -140,10 +108,7 @@ const indexSkillsOf = (
     Arr.map(([document]) => document),
   );
 
-/**
- * Gathers the instruction files, skills and git history agents need to judge the repository.
- * @internal
- */
+/** @internal */
 export const repositoryContext = Effect.fn("repositoryContext")(function* gathering(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);

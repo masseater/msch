@@ -11,11 +11,7 @@ import {
   withoutOverride,
 } from "./override-resolution.ts";
 
-/**
- * Workspace file whose overrides section holds a version override and a removal, for reading key
- * positions.
- * @hime5 msch.test.override-resolution.manifest
- */
+/** @hime5 msch.test.override-resolution.manifest Workspace file whose overrides section holds a version override and a removal, for reading key positions. */
 const MANIFEST = `packages:
   - apps/*
 overrides:
@@ -25,48 +21,31 @@ catalog:
   zod: 4.6.7
 `;
 
-/**
- * Overrides of the fixture workspace as pnpm reads them.
- * @hime5 msch.test.override-resolution.overrides
- */
+/** @hime5 msch.test.override-resolution.overrides Overrides of the fixture workspace as pnpm reads them. */
 const OVERRIDES = {
   "sharp@<0.35.5": "^0.35.5",
   "steiger>@feature-sliced/steiger-plugin": "-",
 };
 
-/** Builds lockfile lines with a given sharp version and another snapshot. */
 const lockfileWith = (sharp: string, snapshot: string): readonly string[] => [
   `@img/sharp-linux-x64@${sharp}`,
   snapshot,
 ];
 
-/** Builds a pnpm peer dependency issue log line with the given parents. */
 const peerLog = (parents: string): string =>
   `{"name":"pnpm:peer-dependency-issues","issuesByProjects":{"apps/web":{"bad":{"typescript":[{"parents":[${parents}],"wantedRange":"^5","foundVersion":"7.1.0"}]},"missing":{},"conflicts":[]}}}`;
 
-/**
- * Manifest of a package that appears as a parent in peer issue logs.
- * @hime5 msch.test.override-resolution.elysia
- */
+/** @hime5 msch.test.override-resolution.elysia Manifest of a package that appears as a parent in peer issue logs. */
 const ELYSIA = '{"name":"elysia","version":"1.0.0"}';
 
-/**
- * Manifest of a second package that appears as a parent in peer issue logs.
- * @hime5 msch.test.override-resolution.eden
- */
+/** @hime5 msch.test.override-resolution.eden Manifest of a second package that appears as a parent in peer issue logs. */
 const EDEN = '{"name":"eden","version":"1.0.0"}';
 
-/**
- * Audit report with one sharp advisory, which an override can keep away.
- * @hime5 msch.test.override-resolution.audit
- */
+/** @hime5 msch.test.override-resolution.audit Audit report with one sharp advisory, which an override can keep away. */
 const AUDIT =
   '{"advisories":{"1":{"module_name":"sharp","github_advisory_id":"GHSA-rgj7-g3m4-5g8c"}}}';
 
-/**
- * Resolution findings with no peer issues and no advisories.
- * @hime5 msch.test.override-resolution.no-findings
- */
+/** @hime5 msch.test.override-resolution.no-findings Resolution findings with no peer issues and no advisories. */
 const NO_FINDINGS = { peerIssues: [], advisories: [] };
 
 it("reads the override keys and edits only the named one", () => {

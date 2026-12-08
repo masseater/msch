@@ -4,25 +4,16 @@ import { literalSettings } from "./workspace-config-source.ts";
 import type { WorkspaceSource } from "./workspace-config-source.ts";
 import { prefixed } from "./workspace-patterns.ts";
 
-/**
- * Path of the fallow settings in a workspace config.
- * @hime5 msch.workspace-fallow.msch-fallow
- */
+/** @hime5 msch.workspace-fallow.msch-fallow Path of the fallow settings in a workspace config. */
 const MSCH_FALLOW = ["msch", "fallow"] as const;
 
-/**
- * Fallow settings that hold paths, which are placed under the workspace directory.
- * @hime5 msch.workspace-fallow.fallow-paths
- */
+/** @hime5 msch.workspace-fallow.fallow-paths Fallow settings that hold paths, which are placed under the workspace directory. */
 const FALLOW_PATHS = ["entry", "dynamicallyLoaded", "ignorePatterns"] as const;
 
-/** Shape of an optional list of names or globs. */
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 
-/** Shape of the exports of one file that fallow should not report as unused. */
 const IgnoredExports = Schema.Struct({ file: Schema.String, exports: Schema.Array(Schema.String) });
 
-/** Shape of the fallow settings a workspace may write. */
 const WorkspaceFallowSettings = Schema.Struct({
   entry: Names,
   dynamicallyLoaded: Names,
@@ -32,10 +23,8 @@ const WorkspaceFallowSettings = Schema.Struct({
   allowImports: Names,
 });
 
-/** The fallow settings of one workspace, placed relative to the repository root. */
 export type WorkspaceFallow = Readonly<Record<string, unknown>>;
 
-/** Places a workspace's path settings under its directory. */
 const fallowPathsOf = (
   directory: string,
   settings: typeof WorkspaceFallowSettings.Type,
@@ -52,7 +41,6 @@ const fallowPathsOf = (
     Rec.fromEntries,
   );
 
-/** Places a workspace's ignored exports under its directory. */
 const fallowExportsOf = (
   directory: string,
   settings: typeof WorkspaceFallowSettings.Type,
@@ -70,7 +58,6 @@ const fallowExportsOf = (
     }),
   );
 
-/** Turns a workspace's ignored dependencies into fallow settings for its directory. */
 const fallowDependenciesOf = (
   directory: string,
   settings: typeof WorkspaceFallowSettings.Type,
@@ -85,7 +72,6 @@ const fallowDependenciesOf = (
     }),
   );
 
-/** Turns a workspace's allowed imports into fallow boundary settings for its directory. */
 const fallowBoundariesOf = (
   directory: string,
   settings: typeof WorkspaceFallowSettings.Type,
@@ -100,7 +86,6 @@ const fallowBoundariesOf = (
     }),
   );
 
-/** Reads a workspace's fallow settings and places them for the root fallow config. */
 export const fallowOf = Effect.fn("fallowOf")(function* fallowOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,

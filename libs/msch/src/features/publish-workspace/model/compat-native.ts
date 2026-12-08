@@ -7,13 +7,8 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { BUILT_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
-/** Package name paired with the path of its packed tarball. */
 type Entry = readonly [string, string];
 
-/**
- * Workspace, manifest, binary stem and host target of a native addon to build for the compatibility
- * check.
- */
 interface Built {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
@@ -22,16 +17,9 @@ interface Built {
   readonly executable: boolean | undefined;
 }
 
-/**
- * Platform and architecture prefix of native targets that this machine can build and load.
- * @hime5 msch.compat-native.host-prefix
- */
+/** @hime5 msch.compat-native.host-prefix Platform and architecture prefix of native targets that this machine can build and load. */
 const HOST_PREFIX = `${platform()}-${arch()}-`;
 
-/**
- * Finds the native target of a workspace that matches this host, if the workspace ships native
- * addons.
- */
 const builtOf = (directory: string, manifest: VersionedPackageJson): Option.Option<Built> =>
   pipe(
     Option.fromUndefinedOr(manifest.native),
@@ -44,7 +32,6 @@ const builtOf = (directory: string, manifest: VersionedPackageJson): Option.Opti
     ),
   );
 
-/** Builds the host's native addon, writes its per-platform package and packs it. */
 const packedNative = Effect.fn("compat.packedNative")(function* packedNative({
   directory,
   manifest,
@@ -63,11 +50,7 @@ const packedNative = Effect.fn("compat.packedNative")(function* packedNative({
   return entries;
 });
 
-/**
- * Tarballs of the per-platform addon packages a workspace needs on this host, empty when it has
- * none.
- * @internal
- */
+/** @internal */
 export const nativeTarballs = Effect.fn("compat.native")(function* nativeTarballs(
   directory: string,
   manifest: VersionedPackageJson,

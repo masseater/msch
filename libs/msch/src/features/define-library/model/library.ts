@@ -16,43 +16,25 @@ import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";
 import { packExportsOf } from "./published-exports.ts";
 
-/**
- * Build settings a library may set, leaving entries and exports to be derived from its manifest.
- */
 export type LibraryPack = Omit<PackUserConfig, "entry" | "exports">;
 
-/** Build settings applied to the subpaths built together in a separate bundle. */
 export interface LibraryGroup extends LibraryPack {
   readonly subpaths: readonly string[];
 }
 
-/**
- * Workspace directory, extra entries and grouped subpaths from which a library's builds are
- * derived.
- */
 export interface LibraryOptions extends LibraryPack {
   readonly directory: string;
   readonly groups?: readonly LibraryGroup[];
   readonly entry?: Readonly<Record<string, string>>;
 }
 
-/**
- * Suffix that makes a group subpath match every subpath starting with what comes before it.
- * @hime5 msch.library.wildcard
- */
+/** @hime5 msch.library.wildcard Suffix that makes a group subpath match every subpath starting with what comes before it. */
 const WILDCARD = "*";
 
-/**
- * Index of the first build, the only one that runs the package checks.
- * @hime5 msch.library.primary-pack
- */
+/** @hime5 msch.library.primary-pack Index of the first build, the only one that runs the package checks. */
 const PRIMARY = 0;
 
-/**
- * Settings every library build starts from: Node platform, source maps, tsrs declarations and
- * strict publint.
- * @hime5 msch.library.defaults
- */
+/** @hime5 msch.library.defaults Settings every library build starts from: Node platform, source maps, tsrs declarations and strict publint. */
 const DEFAULTS: LibraryPack = {
   platform: "node",
   fixedExtension: true,
@@ -63,7 +45,6 @@ const DEFAULTS: LibraryPack = {
   outputOptions: { comments: { jsdoc: false } },
 };
 
-/** Tells whether a subpath pattern, possibly ending in a wildcard, covers an export key. */
 const matches =
   (key: string) =>
   (pattern: string): boolean => {
@@ -73,13 +54,11 @@ const matches =
     return key === pattern;
   };
 
-/** Tells whether an entry belongs to a group by its subpaths. */
 const inGroup =
   (subpaths: readonly string[]) =>
   ({ key }: LibraryEntry): boolean =>
     pipe(subpaths, Arr.some(matches(key)));
 
-/** Turns entries into the name-to-source map the bundler takes. */
 const entryOf = (picked: readonly LibraryEntry[]): Record<string, string> =>
   pipe(
     picked,
@@ -87,7 +66,6 @@ const entryOf = (picked: readonly LibraryEntry[]): Record<string, string> =>
     Rec.fromEntries,
   );
 
-/** Turns off publint and attw on every build but the first, so the package is checked once. */
 const checkedOnce = (pack: PackUserConfig, index: number): PackUserConfig => {
   if (index === PRIMARY) {
     return pack;
@@ -95,7 +73,6 @@ const checkedOnce = (pack: PackUserConfig, index: number): PackUserConfig => {
   return { ...pack, publint: false, attw: false };
 };
 
-/** Builds the entries no group claims, or nothing when there are none. */
 const restPackOf = (
   rest: Readonly<Record<string, string>>,
   shared: LibraryPack,
@@ -107,7 +84,6 @@ const restPackOf = (
   return [{ ...DEFAULTS, ...shared, entry: { ...rest }, exports }];
 };
 
-/** Builds the entries of one group with its own settings. */
 const groupPackOf =
   (entries: readonly LibraryEntry[], shared: LibraryPack, exports: PackUserConfig["exports"]) =>
   ({ subpaths, ...settings }: LibraryGroup): PackUserConfig => {
@@ -115,7 +91,6 @@ const groupPackOf =
     return { ...DEFAULTS, ...shared, ...settings, entry: entryOf(picked), exports };
   };
 
-/** Splits a library's entries into the ungrouped build and one build per group. */
 const packsOf = (
   entries: readonly LibraryEntry[],
   { directory: _directory, groups = [], entry = {}, ...shared }: LibraryOptions,
@@ -133,7 +108,6 @@ const packsOf = (
   return pipe([...restPackOf(rest, shared, exports), ...groupPacks], Arr.map(checkedOnce));
 };
 
-/** Reads a workspace manifest and derives its builds, or none without a manifest. */
 const libraryPacks = Effect.fn("libraryPacks")(function* libraryPacks(options: LibraryOptions) {
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(options.directory);
@@ -148,6 +122,5 @@ const libraryPacks = Effect.fn("libraryPacks")(function* libraryPacks(options: L
   });
 });
 
-/** Derives the build configuration of a published library from its package.json exports. */
 export const library = (options: LibraryOptions): Promise<PackUserConfig[]> =>
   Effect.runPromise(libraryPacks(options).pipe(Effect.provide(nodeRepositoryFiles)));

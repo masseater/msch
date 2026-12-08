@@ -1,22 +1,12 @@
 import { Option, String as Str, pipe } from "effect";
 
-/**
- * Line separator counted to turn a character offset into a line number.
- * @hime5 msch.quote-line.line-break
- */
+/** @hime5 msch.quote-line.line-break Line separator counted to turn a character offset into a line number. */
 const LINE_BREAK = "\n";
 
-/**
- * Offset where the text before a quote begins.
- * @hime5 msch.quote-line.text-start
- */
+/** @hime5 msch.quote-line.text-start Offset where the text before a quote begins. */
 const START = 0;
 
-/**
- * Finds the one-based line where a quoted passage first appears in a file, so an agent finding can
- * point at it.
- * @internal
- */
+/** @internal */
 export const lineOfQuote = ({
   text,
   quote,

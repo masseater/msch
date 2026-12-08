@@ -10,41 +10,23 @@ import { expectationsIn, resolvedConfig } from "./check-expectations.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
-/**
- * Name under which msch reports rules turned off and checks configured outside the root config.
- * @hime5 msch.disabled-rules.rule
- */
+/** @hime5 msch.disabled-rules.rule Name under which msch reports rules turned off and checks configured outside the root config. */
 const RULE: RuleName = "disabled-rule";
 
-/**
- * Root config file where every check setting must live and whose weakenings are inspected.
- * @hime5 msch.disabled-rules.config-file
- */
+/** @hime5 msch.disabled-rules.config-file Root config file where every check setting must live and whose weakenings are inspected. */
 const CONFIG_FILE = "vite.config.ts";
 
-/**
- * Offset used when a problem has no better position than the start of the file.
- * @hime5 msch.disabled-rules.start
- */
+/** @hime5 msch.disabled-rules.start Offset used when a problem has no better position than the start of the file. */
 const START = 0;
 
-/**
- * Pattern of lint, format and dead-code config or ignore files that would configure a check where
- * msch cannot inspect it.
- * @hime5 msch.disabled-rules.side-config
- */
+/** @hime5 msch.disabled-rules.side-config Pattern of lint, format and dead-code config or ignore files that would configure a check where msch cannot inspect it. */
 const SIDE_CONFIG =
   /(?:^|\/)(?:\.oxlintrc(?:\.jsonc?)?|oxlint\.config\.[cm]?[jt]s|\.oxlintignore|\.eslintrc(?:\.\w+)?|eslint\.config\.[cm]?[jt]s|\.eslintignore|\.textlintrc(?:\.\w+)?|\.textlintignore|\.markdownlint(?:-cli2)?(?:\.\w+)?|\.markdownlintignore|\.prettierignore|\.oxfmtrc(?:\.jsonc?)?|knip\.jsonc?)$/u;
 
-/**
- * Explanation shown on a side config file, telling the author to delete it and keep the setting in
- * the root config.
- * @hime5 msch.disabled-rules.side-config-message
- */
+/** @hime5 msch.disabled-rules.side-config-message Explanation shown on a side config file, telling the author to delete it and keep the setting in the root config. */
 const SIDE_CONFIG_MESSAGE =
   "This file configures a check outside vite.config.ts, where msch cannot see whether it turns rules off. Delete it; msch builds every check setting in vite.config.ts.";
 
-/** Reports every tracked side config file that is not exempt. */
 const sideConfigs = Effect.fn("sideConfigs")(function* sideConfigs(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
@@ -56,10 +38,6 @@ const sideConfigs = Effect.fn("sideConfigs")(function* sideConfigs(root: string)
   );
 });
 
-/**
- * Reports each place where the resolved root config weakens an expected check setting, plus unused
- * proper nouns it declares.
- */
 const configWeakenings = Effect.fn("configWeakenings")(function* configWeakenings(
   root: string,
   source: string,
@@ -84,11 +62,7 @@ const configWeakenings = Effect.fn("configWeakenings")(function* configWeakening
   ];
 });
 
-/**
- * Reports rules or checks the root config turns off or weakens and config files kept beside it, or
- * that the config could not be loaded.
- * @internal
- */
+/** @internal */
 export const checkDisabledRules = Effect.fn("checkDisabledRules")(function* checkDisabledRules(
   root: string,
 ) {

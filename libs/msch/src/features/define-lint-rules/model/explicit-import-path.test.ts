@@ -4,48 +4,30 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
-/**
- * Directory of on-disk files the rule resolves import specifiers against.
- * @hime5 msch.test.explicit-import-path.fixtures
- */
+/** @hime5 msch.test.explicit-import-path.fixtures Directory of on-disk files the rule resolves import specifiers against. */
 const FIXTURES = new URL("./fixtures/explicit-import-path/", import.meta.url).pathname;
 
-/**
- * Fixture file name at the top of the fixture directory, used as the linted file of most cases.
- * @hime5 msch.test.explicit-import-path.top-level-file
- */
+/** @hime5 msch.test.explicit-import-path.top-level-file Fixture file name at the top of the fixture directory, used as the linted file of most cases. */
 const TYPESCRIPT = `${FIXTURES}test.ts`;
 
-/**
- * Fixture file deep inside a feature slice, used for parent-directory imports.
- * @hime5 msch.test.explicit-import-path.nested-file
- */
+/** @hime5 msch.test.explicit-import-path.nested-file Fixture file deep inside a feature slice, used for parent-directory imports. */
 const NESTED = `${FIXTURES}src/features/build-site/model.ts`;
 
-/**
- * Message the rule reports when an import omits its extension or index file.
- * @hime5 msch.test.explicit-import-path.message-id
- */
+/** @hime5 msch.test.explicit-import-path.message-id Message the rule reports when an import omits its extension or index file. */
 const MESSAGE_ID = "spellOut";
 
-/**
- * Lint rule under test, taken from the msch lint plugin.
- * @hime5 msch.test.explicit-import-path.rule
- */
+/** @hime5 msch.test.explicit-import-path.rule Lint rule under test, taken from the msch lint plugin. */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "explicit-import-path"),
   Option.getOrThrowWith(() => new Error("rule explicit-import-path is missing")),
 );
 
-/** Message data of a report: the specifier as written and the one the fix writes. */
 type Reported = Readonly<Record<"specifier" | "fixed", string>>;
 
-/** Builds valid cases that lint code as the given fixture file. */
 const acceptedIn =
   (filename: string) =>
   (code: string): RuleTester.ValidTestCase => ({ code, filename });
 
-/** Builds invalid cases for the given fixture file, with the fixed output and the report data. */
 const rejectedIn =
   (filename: string) =>
   (code: string, output: string, data: Reported): RuleTester.InvalidTestCase => ({
@@ -55,16 +37,12 @@ const rejectedIn =
     errors: [{ messageId: MESSAGE_ID, data }],
   });
 
-/** Valid case linted as the top-level fixture file. */
 const accepted = acceptedIn(TYPESCRIPT);
 
-/** Invalid case linted as the top-level fixture file. */
 const rejected = rejectedIn(TYPESCRIPT);
 
-/** Valid case linted as the nested fixture file. */
 const acceptedNested = acceptedIn(NESTED);
 
-/** Invalid case linted as the nested fixture file. */
 const rejectedNested = rejectedIn(NESTED);
 
 RuleTester.describe = (text, run): void => {
@@ -78,10 +56,7 @@ RuleTester.it = (text, run): void => {
   });
 };
 
-/**
- * Rule tester parsing TypeScript modules, shared by every case group of the file.
- * @hime5 msch.test.explicit-import-path.tester
- */
+/** @hime5 msch.test.explicit-import-path.tester Rule tester parsing TypeScript modules, shared by every case group of the file. */
 const tester = new RuleTester({
   languageOptions: { sourceType: "module", parserOptions: { lang: "ts" } },
 });

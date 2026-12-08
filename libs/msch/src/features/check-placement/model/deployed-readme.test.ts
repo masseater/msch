@@ -8,17 +8,13 @@ import { expect } from "vite-plus/test";
 
 import { checkDeployedReadme } from "./deployed-readme.ts";
 
-/**
- * Root files of a pnpm repository whose workspaces live under apps, shared by every fixture.
- * @hime5 msch.test.deployed-readme.workspaces
- */
+/** @hime5 msch.test.deployed-readme.workspaces Root files of a pnpm repository whose workspaces live under apps, shared by every fixture. */
 const WORKSPACES = {
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
   "package.json": '{ "name": "repo", "private": true }',
   "README.md": "# repo\n",
 };
 
-/** Runs the deployed README check on a fixture repository and lists the files it reports. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -31,11 +27,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that a workspace deploying a Worker to a domain without a README is reported, while one
- * with a README naming its URL passes.
- * @hime5 msch.test.deployed-readme.flags-missing-readme
- */
+/** @hime5 msch.test.deployed-readme.flags-missing-readme Checks that a workspace deploying a Worker to a domain without a README is reported, while one with a README naming its URL passes. */
 const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -52,10 +44,7 @@ const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
   expect(findings).toStrictEqual(["apps/site/README.md"]);
 });
 
-/**
- * Checks that a README is reported when its stack returns a url but the README gives no address.
- * @hime5 msch.test.deployed-readme.flags-readme-without-url
- */
+/** @hime5 msch.test.deployed-readme.flags-readme-without-url Checks that a README is reported when its stack returns a url but the README gives no address. */
 const flagsReadmeWithoutUrl = Effect.gen(function* flagsReadmeWithoutUrl() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -68,10 +57,7 @@ const flagsReadmeWithoutUrl = Effect.gen(function* flagsReadmeWithoutUrl() {
   expect(findings).toStrictEqual(["apps/site/README.md"]);
 });
 
-/**
- * Checks that cron-only Workers and Alchemy code outside stack files need no README.
- * @hime5 msch.test.deployed-readme.ignores-unserved-stacks
- */
+/** @hime5 msch.test.deployed-readme.ignores-unserved-stacks Checks that cron-only Workers and Alchemy code outside stack files need no README. */
 const ignoresUnservedStacks = Effect.gen(function* ignoresUnservedStacks() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -88,11 +74,7 @@ const ignoresUnservedStacks = Effect.gen(function* ignoresUnservedStacks() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that a single-package repository deploying to an address is reported when it lacks a root
- * README.
- * @hime5 msch.test.deployed-readme.flags-root-package
- */
+/** @hime5 msch.test.deployed-readme.flags-root-package Checks that a single-package repository deploying to an address is reported when it lacks a root README. */
 const flagsRootPackage = Effect.gen(function* flagsRootPackage() {
   const findings = yield* findingsFor({
     "package.json": '{ "name": "single", "private": true }',

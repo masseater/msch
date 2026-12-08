@@ -12,32 +12,18 @@ import type { DeviationEntry, Deviations, Section } from "./deviation-entries.ts
 import { describeCondition, exitTextOf, parseCondition } from "./exit-condition.ts";
 import type { Closed, Declares, ExitCondition, Published } from "./exit-condition.ts";
 
-/**
- * Base URL of the GitHub REST API for repositories, used to look up whether an issue is closed.
- * @hime5 msch.met-exits.github-repos-api
- */
+/** @hime5 msch.met-exits.github-repos-api Base URL of the GitHub REST API for repositories, used to look up whether an issue is closed. */
 const GITHUB = "https://api.github.com/repos/";
 
-/**
- * How many registry and issue lookups run at once when checking exit conditions.
- * @hime5 msch.met-exits.lookup-concurrency
- */
+/** @hime5 msch.met-exits.lookup-concurrency How many registry and issue lookups run at once when checking exit conditions. */
 const LOOKUP_CONCURRENCY = 4;
 
-/**
- * Semver comparison options that let prerelease versions count when matching ranges.
- * @hime5 msch.met-exits.range-options
- */
+/** @hime5 msch.met-exits.range-options Semver comparison options that let prerelease versions count when matching ranges. */
 const RANGE_OPTIONS = { includePrerelease: true } as const;
 
-/** Part of a GitHub issue response that tells whether the issue is open or closed. */
 const Issue = Schema.Struct({ state: Schema.String });
 
-/**
- * A deviation entry with the exit conditions written in its comment, which say when the deviation
- * can be removed.
- * @internal
- */
+/** @internal */
 export interface ExitEntry {
   readonly line: number;
   readonly section: Section;
@@ -45,26 +31,18 @@ export interface ExitEntry {
   readonly conditions: readonly ExitCondition[];
 }
 
-/**
- * A deviation exit condition that is now satisfied, or that could not be checked and needs a look.
- * @internal
- */
+/** @internal */
 export interface MetExit {
   readonly entry: ExitEntry;
   readonly condition: string;
   readonly outcome: "met" | "unchecked";
 }
 
-/** Fetches the registry release data a published or declares condition is judged against. */
 const releaseOf = (
   condition: Published | Declares,
 ): Effect.Effect<Release, LookupError, HttpClient.HttpClient> =>
   registryRelease(condition.registry, condition.name);
 
-/**
- * Tells whether the latest release's dependency declaration drops, allows or stays within the range
- * the condition asks for.
- */
 const declaresMet =
   (release: Release) =>
   (condition: Declares): boolean => {
@@ -83,11 +61,7 @@ const declaresMet =
     });
   };
 
-/**
- * Judges a release-based exit condition against registry data; unused and closed conditions are
- * never met here.
- * @internal
- */
+/** @internal */
 export const isMet =
   (release: Release) =>
   (condition: ExitCondition): boolean =>
@@ -104,7 +78,6 @@ export const isMet =
       }),
     );
 
-/** Asks GitHub whether the issue a closed condition names has been closed. */
 const issueClosed = Effect.fn("issueClosed")(function* lookupIssue(condition: Closed) {
   const token = yield* githubToken;
   const issue = yield* fetched(
@@ -116,7 +89,6 @@ const issueClosed = Effect.fn("issueClosed")(function* lookupIssue(condition: Cl
   return issue.state === "closed";
 });
 
-/** Checks one exit condition against GitHub or the package registry, whatever kind it is. */
 const conditionMet = (
   condition: ExitCondition,
 ): Effect.Effect<boolean, LookupError, HttpClient.HttpClient> =>
@@ -131,10 +103,7 @@ const conditionMet = (
     }),
   );
 
-/**
- * Collects the deviations whose comment carries a parsable exit condition.
- * @internal
- */
+/** @internal */
 export const exitEntries = (deviations: Deviations): readonly ExitEntry[] => {
   const comments = commentsByLine(deviations.comments);
   const entryOf = ({ line, section, key }: DeviationEntry): readonly ExitEntry[] =>
@@ -148,9 +117,6 @@ export const exitEntries = (deviations: Deviations): readonly ExitEntry[] => {
   return pipe(deviations.entries, Arr.flatMap(entryOf));
 };
 
-/**
- * Reports an exit condition when it is met, or as unchecked with the error when the lookup failed.
- */
 const metOf = (
   entry: ExitEntry,
   condition: ExitCondition,
@@ -170,11 +136,7 @@ const metOf = (
   );
 };
 
-/**
- * Checks every exit condition of the deviations concurrently and returns those met or not
- * checkable.
- * @internal
- */
+/** @internal */
 export const metExits = Effect.fn("metExits")(function* metExits(entries: readonly ExitEntry[]) {
   const checksOf = (entry: ExitEntry): readonly ReturnType<typeof metOf>[] =>
     pipe(

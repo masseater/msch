@@ -8,10 +8,7 @@ import { expect } from "vite-plus/test";
 
 import { structureOf } from "./structure.config.ts";
 
-/**
- * Structure config of a repository with a sliced app and a tool, each holding a Rust crate.
- * @hime5 msch.test.structure-config.config
- */
+/** @hime5 msch.test.structure-config.config Structure config of a repository with a sliced app and a tool, each holding a Rust crate. */
 const CONFIG = structureOf({
   members: ["apps/plugin", "tools/cli"],
   plugins: [],
@@ -19,7 +16,6 @@ const CONFIG = structureOf({
   ignorePatterns: [],
 });
 
-/** Writes the files into a temporary repository and lints them with the config, as rule and path pairs. */
 const lintTree = (
   tree: Readonly<Record<string, string>>,
 ): Effect.Effect<readonly string[], WismError | PlatformError, FileSystem.FileSystem | Path.Path> =>
@@ -48,10 +44,7 @@ const lintTree = (
     );
   }).pipe(Effect.scoped);
 
-/**
- * A sliced app whose Rust crate shares its src folder with the TypeScript slices.
- * @hime5 msch.test.structure-config.app-crate
- */
+/** @hime5 msch.test.structure-config.app-crate A sliced app whose Rust crate shares its src folder with the TypeScript slices. */
 const APP_CRATE = {
   "apps/plugin/package.json": `{ "name": "plugin" }`,
   "apps/plugin/Cargo.toml": `[package]\nname = "plugin"\n`,
@@ -60,10 +53,7 @@ const APP_CRATE = {
   "apps/plugin/src/app/mod.rs": "pub struct Plugin;\n",
 };
 
-/**
- * A tool whose Rust crate is laid out as a module tree.
- * @hime5 msch.test.structure-config.tool-crate
- */
+/** @hime5 msch.test.structure-config.tool-crate A tool whose Rust crate is laid out as a module tree. */
 const TOOL_CRATE = {
   "tools/cli/package.json": `{ "name": "cli" }`,
   "tools/cli/Cargo.toml": `[package]\nname = "cli"\n`,

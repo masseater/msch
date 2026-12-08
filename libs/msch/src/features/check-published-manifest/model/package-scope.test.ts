@@ -7,10 +7,6 @@ import { expect } from "vite-plus/test";
 
 import { checkPublishedManifests } from "./published-manifests.ts";
 
-/**
- * Runs the published-manifest checks over a fixture repository and keeps only the package-scope
- * findings as "file:line rule" strings.
- */
 const scopeFindings = Effect.fn("scopeFindings")(function* scopeFindings(
   files: Readonly<Record<string, string>>,
 ) {
@@ -27,11 +23,7 @@ const scopeFindings = Effect.fn("scopeFindings")(function* scopeFindings(
   );
 });
 
-/**
- * Checks that published packages without the scope most published packages share, or with another
- * scope, are reported while private ones are skipped.
- * @hime5 msch.test.package-scope.flags-published-packages-outside-the-scope
- */
+/** @hime5 msch.test.package-scope.flags-published-packages-outside-the-scope Checks that published packages without the scope most published packages share, or with another scope, are reported while private ones are skipped. */
 const flagsPublishedPackagesOutsideTheScope = Effect.gen(
   function* flagsPublishedPackagesOutsideTheScope() {
     const findings = yield* scopeFindings({
@@ -53,10 +45,7 @@ const flagsPublishedPackagesOutsideTheScope = Effect.gen(
   },
 );
 
-/**
- * Checks that no finding is raised when no published package has an npm scope to compare against.
- * @hime5 msch.test.package-scope.checks-nothing-without-a-scope
- */
+/** @hime5 msch.test.package-scope.checks-nothing-without-a-scope Checks that no finding is raised when no published package has an npm scope to compare against. */
 const checksNothingWithoutAScope = Effect.gen(function* checksNothingWithoutAScope() {
   const findings = yield* scopeFindings({
     "package.json": '{ "name": "root", "private": true }\n',

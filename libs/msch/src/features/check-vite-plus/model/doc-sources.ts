@@ -6,26 +6,18 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-sources.ts";
 
-/**
- * Matches a shell code block in Markdown, capturing its opening line and its body.
- * @hime5 msch.doc-sources.fence
- */
+/** @hime5 msch.doc-sources.fence Matches a shell code block in Markdown, capturing its opening line and its body. */
 const FENCE = /^(?<open>```(?:sh|bash|shell|console|zsh)?[ \t]*\n)(?<body>[\s\S]*?)^```[ \t]*$/gmu;
 
-/**
- * Matches a single-backtick code span in Markdown, capturing its opening backtick and its body.
- * @hime5 msch.doc-sources.inline-code
- */
+/** @hime5 msch.doc-sources.inline-code Matches a single-backtick code span in Markdown, capturing its opening backtick and its body. */
 const INLINE_CODE = /(?<open>(?<!`)`)(?<body>[^`\n]+)`(?!`)/gu;
 
-/** Code found in a document, with the offsets where its body starts and where the match ends. */
 interface CodeSpan {
   readonly text: string;
   readonly start: number;
   readonly end: number;
 }
 
-/** Finds every code body a pattern matches in a document, along with its offsets. */
 const codeIn =
   (pattern: RegExp) =>
   (source: string): readonly CodeSpan[] =>
@@ -49,10 +41,6 @@ const codeIn =
       ),
     );
 
-/**
- * Tells whether a code span starts outside every fenced block, so inline code inside a fence is not
- * counted twice.
- */
 const outside =
   (fences: readonly CodeSpan[]) =>
   (span: CodeSpan): boolean =>
@@ -61,10 +49,6 @@ const outside =
       Arr.some((fence) => span.start >= fence.start && span.start < fence.end),
     );
 
-/**
- * Collects the shell commands written in a document's fenced blocks and inline code, with their
- * positions, for the command checks.
- */
 export const docSources =
   (file: string) =>
   (source: string): readonly CommandSource[] => {

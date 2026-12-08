@@ -1,37 +1,22 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str } from "effect";
 
-/**
- * Glob characters where the literal part of a path ends.
- * @hime5 msch.path-existence.wildcard
- */
+/** @hime5 msch.path-existence.wildcard Glob characters where the literal part of a path ends. */
 const WILDCARD = /[*?[]/u;
 
-/**
- * Path separator trimmed from the end of a literal prefix.
- * @hime5 msch.path-existence.separator
- */
+/** @hime5 msch.path-existence.separator Path separator trimmed from the end of a literal prefix. */
 const SEPARATOR = "/";
 
-/**
- * Start index for slicing a prefix.
- * @hime5 msch.path-existence.first
- */
+/** @hime5 msch.path-existence.first Start index for slicing a prefix. */
 const FIRST = 0;
 
-/**
- * Tells whether a repository-relative path exists.
- * @internal
- */
+/** @internal */
 export const existsAt = Effect.fn("existsAt")(function* existsAt(root: string, path: string) {
   const files = yield* RepositoryFiles;
   return yield* files.exists(files.join(root, path));
 });
 
-/**
- * Tells whether a repository-relative path is a directory, treating unknown as no.
- * @internal
- */
+/** @internal */
 export const isDirectoryAt = Effect.fn("isDirectoryAt")(function* isDirectoryAt(
   root: string,
   path: string,
@@ -41,10 +26,7 @@ export const isDirectoryAt = Effect.fn("isDirectoryAt")(function* isDirectoryAt(
   return Option.getOrElse(directory, () => false);
 });
 
-/**
- * Literal part of a path before its first glob character, without a trailing separator.
- * @internal
- */
+/** @internal */
 export const staticPrefix = (path: string): string => {
   const prefix = Arr.headNonEmpty(Str.split(path, WILDCARD));
   if (Str.endsWith(SEPARATOR)(prefix)) {
@@ -53,10 +35,7 @@ export const staticPrefix = (path: string): string => {
   return prefix;
 };
 
-/**
- * Tells whether git ignores the literal part of a path, so a missing target there is expected.
- * @internal
- */
+/** @internal */
 export const isIgnored = Effect.fn("isIgnored")(function* isIgnored(root: string, path: string) {
   const prefix = staticPrefix(path);
   if (Str.isEmpty(prefix)) {

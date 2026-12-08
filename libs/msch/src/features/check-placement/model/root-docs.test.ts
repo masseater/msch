@@ -7,11 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkRootDocs } from "./root-docs.ts";
 
-/**
- * Case where markdown at the repository root other than the expected documents is reported, while
- * nested docs are left alone.
- * @hime5 msch.test.root-docs.flags-stray-root-docs
- */
+/** @hime5 msch.test.root-docs.flags-stray-root-docs Case where markdown at the repository root other than the expected documents is reported, while nested docs are left alone. */
 const flagsStrayRootDocs = Effect.gen(function* flagsStrayRootDocs() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

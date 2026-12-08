@@ -1,31 +1,19 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-/**
- * Recognizes a package manifest by its path.
- * @hime5 msch.manifest-texts.manifest
- */
+/** @hime5 msch.manifest-texts.manifest Recognizes a package manifest by its path. */
 const MANIFEST = /(?:^|\/)package\.json$/u;
 
-/**
- * How many package manifests are read at once.
- * @hime5 msch.manifest-texts.read-concurrency
- */
+/** @hime5 msch.manifest-texts.read-concurrency How many package manifests are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Raw text of one package manifest with the file it came from.
- * @internal
- */
+/** @internal */
 export interface ManifestText {
   readonly file: string;
   readonly text: string;
 }
 
-/**
- * Reads every package manifest tracked in the repository.
- * @internal
- */
+/** @internal */
 export const manifestTexts = Effect.fn("manifestTexts")(function* manifestTexts(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);

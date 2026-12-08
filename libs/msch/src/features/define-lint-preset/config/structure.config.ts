@@ -8,19 +8,11 @@ import {
 } from "@r_masseater/wism/presets";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 
-/**
- * Prefix that marks an ignore pattern as re-including files, which the structure check cannot use.
- * @hime5 msch.structure-config.negation
- */
+/** @hime5 msch.structure-config.negation Prefix that marks an ignore pattern as re-including files, which the structure check cannot use. */
 const NEGATION = "!";
 
-/** Keeps ignore patterns that exclude files and drops the negated ones. */
 const isIgnore = Predicate.not(Str.startsWith(NEGATION));
 
-/**
- * Workspaces, plugin directories, their declared kinds and ignore patterns of a repository, from
- * which its structure rules are built.
- */
 export interface StructureOptions {
   readonly members: readonly string[];
   readonly plugins: readonly string[];
@@ -28,29 +20,20 @@ export interface StructureOptions {
   readonly ignorePatterns: readonly string[];
 }
 
-/** Tells whether a workspace declares vertical slice architecture as its kind. */
 const isSliced =
   (kinds: Readonly<Record<string, string>>) =>
   (directory: string): boolean =>
     Option.contains(Rec.get(kinds, directory), VERTICAL_SLICE_ARCHITECTURE);
 
-/**
- * Repository root as a member directory, whose nested glob would match every file.
- * @hime5 msch.structure-config.root
- */
+/** @hime5 msch.structure-config.root Repository root as a member directory, whose nested glob would match every file. */
 const ROOT = ".";
 
-/** Globs for a member directory and everything below it, leaving out the root's nested glob. */
 const withNested = (directory: string): readonly string[] =>
   pipe(
     [directory, `${directory}/**`],
     Arr.filter((path) => path !== `${ROOT}/**`),
   );
 
-/**
- * Builds the wism structure config, applying vertical slices to sliced workspaces and module trees
- * to the rest, plugins and skills, and giving each Rust crate the kind of the workspace it sits in.
- */
 export const structureOf = ({
   members,
   plugins,

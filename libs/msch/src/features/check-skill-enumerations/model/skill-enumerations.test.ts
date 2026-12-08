@@ -6,14 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkSkillEnumerations } from "./skill-enumerations.ts";
 
-/** Writes a minimal SKILL.md with the given name. */
 const skill = (name: string): string =>
   `---\nname: ${name}\ndescription: Use it.\n---\n\n# ${name}\n`;
 
-/**
- * Plugin repository with four skills that documents may enumerate.
- * @hime5 msch.skill-enumerations.test.repository
- */
+/** @hime5 msch.skill-enumerations.test.repository Plugin repository with four skills that documents may enumerate. */
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -25,10 +21,7 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "plugins/sample/skills/delta-check/SKILL.md": skill("delta-check"),
 };
 
-/**
- * Case where a document lists four skills by hand, which the check reports.
- * @hime5 msch.skill-enumerations.test.flags-list
- */
+/** @hime5 msch.skill-enumerations.test.flags-list Case where a document lists four skills by hand, which the check reports. */
 const flagsAHandKeptList = Effect.gen(function* flagsAHandKeptList() {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

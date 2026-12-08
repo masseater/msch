@@ -4,76 +4,44 @@ import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 import { indexOfText } from "./path-mention.ts";
 import type { PathMention } from "./path-mention.ts";
 
-/**
- * Workspace keys of Cargo.toml that list member crate paths.
- * @hime5 msch.cargo-paths.member-lists
- */
+/** @hime5 msch.cargo-paths.member-lists Workspace keys of Cargo.toml that list member crate paths. */
 const MEMBER_LISTS = ["members", "exclude", "default-members"];
 
-/**
- * Cargo tables whose entries may point at a crate by path.
- * @hime5 msch.cargo-paths.dependency-tables
- */
+/** @hime5 msch.cargo-paths.dependency-tables Cargo tables whose entries may point at a crate by path. */
 const DEPENDENCY_TABLES = ["dependencies", "dev-dependencies", "build-dependencies"];
 
-/**
- * Cargo.toml table that holds the member lists.
- * @hime5 msch.cargo-paths.workspace-table
- */
+/** @hime5 msch.cargo-paths.workspace-table Cargo.toml table that holds the member lists. */
 const WORKSPACE = "workspace";
 
-/**
- * Cargo.toml table that overrides crates, possibly with local paths.
- * @hime5 msch.cargo-paths.patch-table
- */
+/** @hime5 msch.cargo-paths.patch-table Cargo.toml table that overrides crates, possibly with local paths. */
 const PATCH = "patch";
 
-/**
- * Nesting of a patched crate entry under the patch table and its registry.
- * @hime5 msch.cargo-paths.patch-depth
- */
+/** @hime5 msch.cargo-paths.patch-depth Nesting of a patched crate entry under the patch table and its registry. */
 const PATCH_DEPTH = 2;
 
-/**
- * Nesting of member lists directly under the workspace table.
- * @hime5 msch.cargo-paths.workspace-depth
- */
+/** @hime5 msch.cargo-paths.workspace-depth Nesting of member lists directly under the workspace table. */
 const WORKSPACE_DEPTH = 1;
 
-/**
- * Index of the top-level table in a key trail.
- * @hime5 msch.cargo-paths.start
- */
+/** @hime5 msch.cargo-paths.start Index of the top-level table in a key trail. */
 const START = 0;
 
-/**
- * Glob characters marking a member pattern that is not one path.
- * @hime5 msch.cargo-paths.wildcard
- */
+/** @hime5 msch.cargo-paths.wildcard Glob characters marking a member pattern that is not one path. */
 const WILDCARD = /[*?[]/u;
 
-/**
- * Joins table keys into the dotted field name a mention reports.
- * @hime5 msch.cargo-paths.key-separator
- */
+/** @hime5 msch.cargo-paths.key-separator Joins table keys into the dotted field name a mention reports. */
 const KEY_SEPARATOR = ".";
 
-/** Reads a TOML value as a table. */
 const decodeTable = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 
-/** Reads a TOML value as a list of strings. */
 const decodeStrings = Schema.decodeUnknownOption(Schema.Array(Schema.String));
 
-/** Reads a dependency entry that names a local path. */
 const decodePath = Schema.decodeUnknownOption(Schema.Struct({ path: Schema.String }));
 
-/** Path a manifest names, with the dotted field it appears under. */
 interface NamedPath {
   readonly field: string;
   readonly target: string;
 }
 
-/** Tells whether entries under a key trail are dependencies or patches that may name a path. */
 const declaresPath = (trail: readonly string[]): boolean =>
   pipe(
     Arr.last(trail),
@@ -82,13 +50,11 @@ const declaresPath = (trail: readonly string[]): boolean =>
   (trail.length === PATCH_DEPTH &&
     Arr.get(trail, START).pipe(Option.exists((name) => name === PATCH)));
 
-/** Tells whether a key is a member list of the workspace table. */
 const listsMembers = (trail: readonly string[], key: string): boolean =>
   trail.length === WORKSPACE_DEPTH &&
   Arr.get(trail, START).pipe(Option.exists((name) => name === WORKSPACE)) &&
   Arr.contains(MEMBER_LISTS, key);
 
-/** Paths named by one key: literal workspace members or a dependency's path. */
 const namedPaths = (
   trail: readonly string[],
   key: string,
@@ -113,7 +79,6 @@ const namedPaths = (
   return [];
 };
 
-/** Walks a TOML table recursively, collecting every path it names. */
 const pathsIn =
   (trail: readonly string[]) =>
   (value: unknown): readonly NamedPath[] =>
@@ -127,10 +92,7 @@ const pathsIn =
       ]),
     );
 
-/**
- * Paths a Cargo.toml points at, so the layout check can verify each one exists.
- * @internal
- */
+/** @internal */
 export const cargoMentions = (source: string): readonly PathMention[] =>
   pipe(
     Option.liftThrowable(() => getStaticTOMLValue(parseTOML(source)))(),

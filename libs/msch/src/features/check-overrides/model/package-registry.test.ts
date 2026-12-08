@@ -7,9 +7,6 @@ import { expect } from "vite-plus/test";
 
 import { checkPackageRegistry } from "./package-registry.ts";
 
-/**
- * Runs the registry check on a fixture repository and lists its findings as file, line and rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -25,11 +22,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that a pnpm workspace with no registry setting is flagged for not installing through
- * Takumi Guard.
- * @hime5 msch.test.package-registry.flags-workspace-without-guard
- */
+/** @hime5 msch.test.package-registry.flags-workspace-without-guard Checks that a pnpm workspace with no registry setting is flagged for not installing through Takumi Guard. */
 const flagsAWorkspaceWithoutTheGuard = Effect.gen(function* flagsAWorkspaceWithoutTheGuard() {
   const findings = yield* findingsFor({
     "package.json": '{ "private": true }\n',
@@ -39,11 +32,7 @@ const flagsAWorkspaceWithoutTheGuard = Effect.gen(function* flagsAWorkspaceWitho
   expect(findings).toStrictEqual(["pnpm-workspace.yaml:1 package-registry"]);
 });
 
-/**
- * Checks that registries other than the guard, in the workspace file or a workspace .npmrc, are
- * flagged while scoped ones are not.
- * @hime5 msch.test.package-registry.flags-another-registry
- */
+/** @hime5 msch.test.package-registry.flags-another-registry Checks that registries other than the guard, in the workspace file or a workspace .npmrc, are flagged while scoped ones are not. */
 const flagsAnotherRegistry = Effect.gen(function* flagsAnotherRegistry() {
   const findings = yield* findingsFor({
     "package.json": '{ "private": true }\n',
@@ -57,10 +46,7 @@ const flagsAnotherRegistry = Effect.gen(function* flagsAnotherRegistry() {
   ]);
 });
 
-/**
- * Checks that a repository installing through Takumi Guard has no findings.
- * @hime5 msch.test.package-registry.passes-guard
- */
+/** @hime5 msch.test.package-registry.passes-guard Checks that a repository installing through Takumi Guard has no findings. */
 const passesTheGuard = Effect.gen(function* passesTheGuard() {
   const findings = yield* findingsFor({
     "package.json": '{ "private": true }\n',
@@ -71,10 +57,7 @@ const passesTheGuard = Effect.gen(function* passesTheGuard() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that a repository without a pnpm workspace is not checked.
- * @hime5 msch.test.package-registry.skips-without-workspace
- */
+/** @hime5 msch.test.package-registry.skips-without-workspace Checks that a repository without a pnpm workspace is not checked. */
 const skipsRepositoriesWithoutAWorkspace = Effect.gen(
   function* skipsRepositoriesWithoutAWorkspace() {
     const findings = yield* findingsFor({ "README.md": "# none\n" });

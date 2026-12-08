@@ -10,99 +10,54 @@ import { abbreviatedLookup } from "#/shared/lib/package-routes.ts";
 
 import { declaredSymbols, grammarOf, supportedExtensions } from "./declared-symbols.ts";
 
-/**
- * Base of the GitHub REST API addresses for repositories and their contents.
- * @hime5 msch.resolve-reference.github-api
- */
+/** @hime5 msch.resolve-reference.github-api Base of the GitHub REST API addresses for repositories and their contents. */
 const GITHUB = "https://api.github.com/repos/";
 
-/**
- * Accept header that makes GitHub answer with a file's raw text, so its declared symbols can be
- * read.
- * @hime5 msch.resolve-reference.raw-media-type
- */
+/** @hime5 msch.resolve-reference.raw-media-type Accept header that makes GitHub answer with a file's raw text, so its declared symbols can be read. */
 const RAW = "application/vnd.github.raw+json";
 
-/**
- * HTTP status meaning the pointed-at repository, file or package does not exist.
- * @hime5 msch.resolve-reference.not-found
- */
+/** @hime5 msch.resolve-reference.not-found HTTP status meaning the pointed-at repository, file or package does not exist. */
 const NOT_FOUND = 404;
 
-/**
- * Lowest HTTP status that is not a success, from which a lookup counts as unanswered.
- * @hime5 msch.resolve-reference.multiple-choices
- */
+/** @hime5 msch.resolve-reference.multiple-choices Lowest HTTP status that is not a success, from which a lookup counts as unanswered. */
 const MULTIPLE_CHOICES = 300;
 
-/**
- * Character between segments of a file path, split so each segment is URL-encoded alone.
- * @hime5 msch.resolve-reference.separator
- */
+/** @hime5 msch.resolve-reference.separator Character between segments of a file path, split so each segment is URL-encoded alone. */
 const SEPARATOR = "/";
 
-/**
- * Dist-tag npm resolves when a reference names no version.
- * @hime5 msch.resolve-reference.latest
- */
+/** @hime5 msch.resolve-reference.latest Dist-tag npm resolves when a reference names no version. */
 const LATEST = "latest";
 
-/**
- * Verdict on one reference: it points at something real, it is broken with a reason, or it could
- * not be checked.
- * @internal
- */
+/** @internal */
 export type Outcome =
   | { readonly kind: "found" }
   | { readonly kind: "broken"; readonly reason: string }
   | { readonly kind: "unchecked"; readonly reason: string };
 
-/**
- * Verdict for a reference whose target exists and is current.
- * @hime5 msch.resolve-reference.found
- */
+/** @hime5 msch.resolve-reference.found Verdict for a reference whose target exists and is current. */
 const found: Outcome = { kind: "found" };
 
-/**
- * Verdict for a reference whose target is missing, moved, archived or deprecated, with advice for
- * fixing it.
- */
 const broken = (reason: string): Outcome => ({ kind: "broken", reason });
 
-/**
- * Verdict for a reference that could not be verified, such as when a lookup failed, with the cause.
- */
 const unchecked = (reason: string): Outcome => ({ kind: "unchecked", reason });
 
-/**
- * Fields of a GitHub repository needed to spot a rename, an archive and the branch to read files
- * from.
- */
 const Repository = Schema.Struct({
   full_name: Schema.String,
   archived: Schema.Boolean,
   default_branch: Schema.String,
 });
 
-/** Fields of one published npm version, of which only its deprecation message matters. */
 const Version = Schema.Struct({ deprecated: Schema.optional(Schema.String) });
 
-/** Fields of an npm package document: its dist-tags and the versions published. */
 const Packument = Schema.Struct({
   "dist-tags": Schema.Record(Schema.String, Schema.String),
   versions: Schema.Record(Schema.String, Version),
 });
 
-/** Ways a lookup can fail: the request itself, or a response that does not fit its schema. */
 type Failure = HttpClientError.HttpClientError | Schema.SchemaError;
 
-/** A lookup over HTTP that ends in a verdict or a failure. */
 type Lookups = Effect.Effect<Outcome, Failure, HttpClient.HttpClient>;
 
-/**
- * Sends a lookup and turns a 404 into a broken verdict and any other error status into an unchecked
- * one, before handing a success on.
- */
 const answered = (
   lookup: Lookup,
   missing: string,
@@ -118,16 +73,9 @@ const answered = (
     return next(response);
   });
 
-/**
- * URL-encodes each segment of a file path while keeping its slashes, for the GitHub contents API.
- */
 const encodedPath = (path: string): string =>
   pipe(Str.split(path, SEPARATOR), Arr.map(encodeURIComponent), Arr.join(SEPARATOR));
 
-/**
- * Judges a GitHub repository found by a reference, breaking it when the repository has moved or is
- * archived.
- */
 const repositoryOutcome = (
   { owner, repo }: GithubReference,
   repository: typeof Repository.Type,
@@ -143,10 +91,6 @@ const repositoryOutcome = (
   return found;
 };
 
-/**
- * Checks that the file a reference points at declares the symbol after its #, using the grammar of
- * the file's extension.
- */
 const symbolOutcome = Effect.fn("symbolOutcome")(function* symbolOutcome(
   { path }: GithubReference,
   symbol: string,
@@ -170,10 +114,6 @@ const symbolOutcome = Effect.fn("symbolOutcome")(function* symbolOutcome(
   });
 });
 
-/**
- * Checks the file and symbol a GitHub reference names on its ref or the default branch, once its
- * repository is current.
- */
 const repositoryContentsOutcome = (
   reference: GithubReference,
   repository: typeof Repository.Type,
@@ -195,7 +135,6 @@ const repositoryContentsOutcome = (
   });
 };
 
-/** Resolves a GitHub reference by looking up its repository, then the file and symbol it names. */
 const githubOutcome = Effect.fn("githubOutcome")(function* githubOutcome(
   reference: GithubReference,
 ) {
@@ -210,10 +149,6 @@ const githubOutcome = Effect.fn("githubOutcome")(function* githubOutcome(
   );
 });
 
-/**
- * Picks the version an npm reference asks for, through a dist-tag when it names one and the latest
- * tag when it names none.
- */
 const versionOf = (
   { "dist-tags": tags }: typeof Packument.Type,
   requested: Option.Option<string>,
@@ -227,10 +162,6 @@ const versionOf = (
       ),
   });
 
-/**
- * Judges an npm reference against its package document, breaking it when the version is unpublished
- * or deprecated.
- */
 const versionOutcome = (
   { name, version }: NpmReference,
   packument: typeof Packument.Type,
@@ -248,9 +179,6 @@ const versionOutcome = (
       }),
   });
 
-/**
- * Resolves an npm reference by fetching its package document and judging the version it asks for.
- */
 const npmOutcome = (reference: NpmReference): Lookups =>
   answered(
     abbreviatedLookup(reference.name),
@@ -262,11 +190,7 @@ const npmOutcome = (reference: NpmReference): Lookups =>
       ),
   );
 
-/**
- * Checks a GitHub or npm reference written in a document, and reports any lookup failure as
- * unchecked instead of failing.
- * @internal
- */
+/** @internal */
 export const resolveReference = (
   reference: Reference,
 ): Effect.Effect<Outcome, never, HttpClient.HttpClient> =>

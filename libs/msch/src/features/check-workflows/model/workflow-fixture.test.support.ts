@@ -2,17 +2,13 @@ import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "eff
 import type { Scope } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/**
- * Services that workflow fixtures need.
- * @internal
- */
+/** @internal */
 export type FixtureServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem
   | Path.Path
   | Scope.Scope;
 
-/** Writes fixture files under a directory. */
 const writeFiles = (
   root: string,
   files: Readonly<Record<string, string>>,
@@ -37,10 +33,7 @@ const writeFiles = (
     );
   });
 
-/**
- * Creates a temporary git repository holding the given files.
- * @internal
- */
+/** @internal */
 export const directoryWith = (
   files: Readonly<Record<string, string>>,
 ): Effect.Effect<string, never, FixtureServices> =>
@@ -55,8 +48,5 @@ export const directoryWith = (
     return root;
   });
 
-/**
- * Joins rows into a text that ends with a newline.
- * @internal
- */
+/** @internal */
 export const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;

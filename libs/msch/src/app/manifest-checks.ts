@@ -11,11 +11,7 @@ import { checkPlugins } from "./plugin-checks.ts";
 import { checkUpstream } from "./upstream-checks.ts";
 import { checkUsage } from "./usage-checks.ts";
 
-/**
- * Runs the checks on package manifests and workspace settings, such as Node version, published
- * fields, exact versions, upstream records and plugins, and merges their problems.
- * @internal
- */
+/** @internal */
 export const checkManifests = Effect.fn("checkManifests")(function* checkManifests(root: string) {
   const found = yield* Effect.all(
     [

@@ -11,10 +11,6 @@ import { DECISION_JUDGE } from "./model/decision-judge.ts";
 import { judgeRepository } from "./model/judge-repository.ts";
 import { JUDGE_RULES } from "./model/judge-rules.ts";
 
-/**
- * Judges the repository's documents with an agent, caching verdicts in a directory, and fails when
- * it reports violations.
- */
 const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
@@ -29,11 +25,7 @@ const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirector
   return yield* failWhenAny(problems.length);
 });
 
-/**
- * CLI command that judges documents against rules that need reading.
- * @internal
- * @hime5 msch.judge-command.command
- */
+/** @hime5 msch.judge-command.command CLI command that judges documents against rules that need reading. @internal */
 export const judgeCommand = Command.make(
   "judge",
   {

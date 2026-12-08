@@ -9,35 +9,18 @@ import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig } from "./config-sections.ts";
 import { BUILT_ALLOWANCES } from "./repository-text.ts";
 
-/**
- * Name under which a textlint allowlist entry that no checked file mentions is reported.
- * @hime5 msch.unused-proper-nouns.rule
- */
+/** @hime5 msch.unused-proper-nouns.rule Name under which a textlint allowlist entry that no checked file mentions is reported. */
 const RULE: RuleName = "unused-proper-noun";
 
-/**
- * Glob of the Markdown files textlint checks unless its ignores leave them out.
- * @hime5 msch.unused-proper-nouns.markdown-glob
- */
+/** @hime5 msch.unused-proper-nouns.markdown-glob Glob of the Markdown files textlint checks unless its ignores leave them out. */
 const MARKDOWN = "**/*.md";
 
-/**
- * Offset reported when the noun cannot be found in the config source, so the finding points at its
- * top.
- * @hime5 msch.unused-proper-nouns.start
- */
+/** @hime5 msch.unused-proper-nouns.start Offset reported when the noun cannot be found in the config source, so the finding points at its top. */
 const START = 0;
 
-/**
- * How many checked files are read at once while searching them for the allowed nouns.
- * @hime5 msch.unused-proper-nouns.read-concurrency
- */
+/** @hime5 msch.unused-proper-nouns.read-concurrency How many checked files are read at once while searching them for the allowed nouns. */
 const READ_CONCURRENCY = 16;
 
-/**
- * A repository's root config file together with its text and the configuration it built, as the
- * check reads it.
- */
 export interface ConfigFile {
   readonly root: string;
   readonly file: string;
@@ -45,10 +28,6 @@ export interface ConfigFile {
   readonly config: FinalConfig;
 }
 
-/**
- * Lists the proper nouns a repository added to the textlint allowlist, leaving out the patterns
- * msch itself allows.
- */
 const properNounsOf = (textlint: unknown): readonly string[] => {
   const filters = sectionOf(sectionOf(textlint)["filters"]);
   const allowlist = sectionOf(filters["allowlist"]);
@@ -59,10 +38,6 @@ const properNounsOf = (textlint: unknown): readonly string[] => {
   );
 };
 
-/**
- * Picks the tracked files textlint reads: Markdown outside its ignores, plus the files of each
- * extra source.
- */
 const checkedFiles = (textlint: unknown, listed: readonly string[]): readonly string[] => {
   const section = sectionOf(textlint);
   const ignored = matcher(pipe(listOf(section["ignores"]), Arr.filter(Predicate.isString)));
@@ -80,11 +55,7 @@ const checkedFiles = (textlint: unknown, listed: readonly string[]): readonly st
   );
 };
 
-/**
- * Reports every allowed proper noun that appears in none of the checked files, so stale allowlist
- * entries get removed.
- * @internal
- */
+/** @internal */
 export const unusedProperNouns = Effect.fn("unusedProperNouns")(function* unusedProperNouns({
   root,
   file,

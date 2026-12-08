@@ -17,24 +17,16 @@ import {
   judgesOf,
 } from "./judge-repository.test.support.ts";
 
-/**
- * Count of agent reads one judging run makes on the fixture repository.
- * @hime5 msch.test.judge-repository.agent-pairs
- */
+/** @hime5 msch.test.judge-repository.agent-pairs Count of agent reads one judging run makes on the fixture repository. */
 const AGENT_PAIRS = 2;
 
-/** Asserts the agent received both expected sets of context files. */
 const expectBothReads = (reads: readonly unknown[]): void => {
   expect(reads).toHaveLength(AGENT_PAIRS);
   expect(reads).toContainEqual(A_READS);
   expect(reads).toContainEqual(B_READS);
 };
 
-/**
- * Checks that verdicts and undecided targets become problem lines and context files reach the
- * agent.
- * @hime5 msch.test.judge-repository.reports-verdicts-as-problems
- */
+/** @hime5 msch.test.judge-repository.reports-verdicts-as-problems Checks that verdicts and undecided targets become problem lines and context files reach the agent. */
 const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -52,10 +44,7 @@ const reportsVerdictsAsProblems = Effect.gen(function* reportsVerdictsAsProblems
   expectBothReads(reads);
 });
 
-/**
- * Checks that a second run reuses cached verdicts instead of asking again.
- * @hime5 msch.test.judge-repository.skips-what-is-cached
- */
+/** @hime5 msch.test.judge-repository.skips-what-is-cached Checks that a second run reuses cached verdicts instead of asking again. */
 const skipsWhatIsCached = Effect.gen(function* skipsWhatIsCached() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -69,10 +58,7 @@ const skipsWhatIsCached = Effect.gen(function* skipsWhatIsCached() {
   expect(reads).toHaveLength(AGENT_PAIRS + AGENT_PAIRS);
 });
 
-/**
- * Checks that editing the judged text invalidates its cached verdict.
- * @hime5 msch.test.judge-repository.asks-again-when-text-changes
- */
+/** @hime5 msch.test.judge-repository.asks-again-when-text-changes Checks that editing the judged text invalidates its cached verdict. */
 const asksAgainWhenTheTextChanges = Effect.gen(function* asksAgainWhenTheTextChanges() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});
@@ -88,10 +74,7 @@ const asksAgainWhenTheTextChanges = Effect.gen(function* asksAgainWhenTheTextCha
   expect(decisions).toStrictEqual(["AGENTS.md", "AGENTS.md"]);
 });
 
-/**
- * Checks that editing a context file makes the agent read again.
- * @hime5 msch.test.judge-repository.asks-again-when-context-changes
- */
+/** @hime5 msch.test.judge-repository.asks-again-when-context-changes Checks that editing a context file makes the agent read again. */
 const asksAgainWhenAContextFileChanges = Effect.gen(function* asksAgainWhenAContextFileChanges() {
   const root = yield* gitRepositoryWith(REPOSITORY);
   const cache = yield* directoryWith({});

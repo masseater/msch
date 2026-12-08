@@ -7,168 +7,90 @@ import { splitFrontmatter } from "#/shared/lib/frontmatter.ts";
 import { pluginsIn } from "#/shared/workspace/index.ts";
 import type { Plugin } from "#/shared/workspace/index.ts";
 
-/**
- * Rule that checks Claude Code plugins against what claude.ai sync and the plugin loader accept.
- * @hime5 msch.plugin-layout.rule
- */
+/** @hime5 msch.plugin-layout.rule Rule that checks Claude Code plugins against what claude.ai sync and the plugin loader accept. */
 const RULE: RuleName = "plugin-layout";
 
-/**
- * Path of the single manifest inside a plugin directory.
- * @hime5 msch.plugin-layout.plugin-file
- */
+/** @hime5 msch.plugin-layout.plugin-file Path of the single manifest inside a plugin directory. */
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
-/**
- * Path whose presence marks a directory as a plugin marketplace.
- * @hime5 msch.plugin-layout.marketplace-file
- */
+/** @hime5 msch.plugin-layout.marketplace-file Path whose presence marks a directory as a plugin marketplace. */
 const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
 
-/**
- * File that defines one skill within a plugin.
- * @hime5 msch.plugin-layout.skill-file
- */
+/** @hime5 msch.plugin-layout.skill-file File that defines one skill within a plugin. */
 const SKILL_FILE = "SKILL.md";
 
-/**
- * Top-level directory that claude.ai sync refuses inside a plugin.
- * @hime5 msch.plugin-layout.bin-prefix
- */
+/** @hime5 msch.plugin-layout.bin-prefix Top-level directory that claude.ai sync refuses inside a plugin. */
 const BIN_PREFIX = "bin/";
 
-/**
- * Character splitting plugin-relative paths into parts.
- * @hime5 msch.plugin-layout.separator
- */
+/** @hime5 msch.plugin-layout.separator Character splitting plugin-relative paths into parts. */
 const SEPARATOR = "/";
 
-/**
- * Largest file count claude.ai sync accepts in one plugin.
- * @hime5 msch.plugin-layout.most-files
- */
+/** @hime5 msch.plugin-layout.most-files Largest file count claude.ai sync accepts in one plugin. */
 const MOST_FILES = 5000;
 
-/**
- * Longest relative path, in characters, that claude.ai sync accepts.
- * @hime5 msch.plugin-layout.longest-path
- */
+/** @hime5 msch.plugin-layout.longest-path Longest relative path, in characters, that claude.ai sync accepts. */
 const LONGEST_PATH = 472;
 
-/**
- * Deepest directory nesting that claude.ai sync accepts.
- * @hime5 msch.plugin-layout.most-depth
- */
+/** @hime5 msch.plugin-layout.most-depth Deepest directory nesting that claude.ai sync accepts. */
 const MOST_DEPTH = 12;
 
-/**
- * Longest single path segment that claude.ai sync accepts.
- * @hime5 msch.plugin-layout.longest-part
- */
+/** @hime5 msch.plugin-layout.longest-part Longest single path segment that claude.ai sync accepts. */
 const LONGEST_PART = 255;
 
-/**
- * Longest manifest description Claude Code accepts for a plugin.
- * @hime5 msch.plugin-layout.longest-description
- */
+/** @hime5 msch.plugin-layout.longest-description Longest manifest description Claude Code accepts for a plugin. */
 const LONGEST_DESCRIPTION = 500;
 
-/**
- * How many plugins and skill files are inspected at once.
- * @hime5 msch.plugin-layout.concurrency
- */
+/** @hime5 msch.plugin-layout.concurrency How many plugins and skill files are inspected at once. */
 const CONCURRENCY = 16;
 
-/**
- * Valid plugin identifier: one to 64 lowercase letters, digits or hyphens.
- * @hime5 msch.plugin-layout.plugin-name
- */
+/** @hime5 msch.plugin-layout.plugin-name Valid plugin identifier: one to 64 lowercase letters, digits or hyphens. */
 const PLUGIN_NAME = /^[\p{Ll}\p{Nd}-]{1,64}$/u;
 
-/**
- * Characters claude.ai sync permits in file paths.
- * @hime5 msch.plugin-layout.allowed-path
- */
+/** @hime5 msch.plugin-layout.allowed-path Characters claude.ai sync permits in file paths. */
 const ALLOWED_PATH = /^[A-Za-z0-9 _.\-/(),]+$/u;
 
-/**
- * Markup that claude.ai rejects in a skill's name or description.
- * @hime5 msch.plugin-layout.xml-tag
- */
+/** @hime5 msch.plugin-layout.xml-tag Markup that claude.ai rejects in a skill's name or description. */
 const XML_TAG = /<[A-Za-z][^>]*>/u;
 
-/**
- * Extension of archive files that claude.ai sync refuses.
- * @hime5 msch.plugin-layout.archive
- */
+/** @hime5 msch.plugin-layout.archive Extension of archive files that claude.ai sync refuses. */
 const ARCHIVE = ".zip";
 
-/**
- * Count above which a skill name is shared by several SKILL.md files.
- * @hime5 msch.plugin-layout.single
- */
+/** @hime5 msch.plugin-layout.single Count above which a skill name is shared by several SKILL.md files. */
 const SINGLE = 1;
 
-/** Frontmatter fields of a SKILL.md that the layout checks read. */
 const SkillFields = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
   description: Schema.optionalKey(Schema.String),
 });
 
-/**
- * Reads the skill name and description from parsed frontmatter, giving none for an unexpected
- * shape.
- */
 const decodeSkillFields = Schema.decodeUnknownOption(SkillFields);
 
-/** Builds a plugin layout finding for a file. */
 const problem = problemInFile(RULE);
 
-/**
- * A broken layout rule found at a path relative to the plugin, before it becomes a repository
- * finding.
- */
 interface Violation {
   readonly path: string;
   readonly message: string;
 }
 
-/** Pairs a plugin-relative path with the message explaining what is wrong there. */
 const violation = (path: string, message: string): Violation => ({ path, message });
 
-/** Yields the violation only when the condition is broken, so rules can be listed together. */
 const when = (path: string, message: string, broken: boolean): Option.Option<Violation> =>
   Option.liftPredicate(violation(path, message), () => broken);
 
-/**
- * Message for an unpublished plugin whose manifest pins a version, which keeps commits from
- * reaching installed copies.
- * @hime5 msch.plugin-layout.versioned-message
- */
+/** @hime5 msch.plugin-layout.versioned-message Message for an unpublished plugin whose manifest pins a version, which keeps commits from reaching installed copies. */
 const VERSIONED = "sets version. Leave it out so that every commit reaches installed copies.";
 
-/**
- * Message for a plugin published on npm whose manifest omits the version.
- * @hime5 msch.plugin-layout.unversioned-message
- */
+/** @hime5 msch.plugin-layout.unversioned-message Message for a plugin published on npm whose manifest omits the version. */
 const UNVERSIONED =
   "sets no version. A plugin installed from npm has the version unknown without it, so set the version of the package.";
 
-/**
- * Message for a manifest version that differs from package.json, which leaves installed copies
- * outdated.
- * @hime5 msch.plugin-layout.stale-version-message
- */
+/** @hime5 msch.plugin-layout.stale-version-message Message for a manifest version that differs from package.json, which leaves installed copies outdated. */
 const STALE_VERSION =
   "sets a version other than the one in package.json. Claude Code keeps installed copies on the manifest's version, so set the version of the package.";
 
-/**
- * Message for a manifest description past the accepted length.
- * @hime5 msch.plugin-layout.wordy-message
- */
+/** @hime5 msch.plugin-layout.wordy-message Message for a manifest description past the accepted length. */
 const WORDY = `has a description longer than ${String(LONGEST_DESCRIPTION)} characters.`;
 
-/** Checks a plugin manifest for version handling, a valid name and a short enough description. */
 const manifestViolations = (plugin: Plugin): readonly Violation[] => {
   const wordy = Option.exists(plugin.description, (text) => text.length > LONGEST_DESCRIPTION);
   const named = `names the plugin ${plugin.name}, which is not 1 to 64 lowercase letters, digits or hyphens.`;
@@ -188,7 +110,6 @@ const manifestViolations = (plugin: Plugin): readonly Violation[] => {
   );
 };
 
-/** Flags extra plugin manifests below the plugin root, since a plugin has exactly one. */
 const nestedManifests = (plugin: Plugin): readonly Violation[] =>
   pipe(
     plugin.files,
@@ -198,7 +119,6 @@ const nestedManifests = (plugin: Plugin): readonly Violation[] =>
     ),
   );
 
-/** Flags files under a top-level bin directory, which claude.ai sync rejects. */
 const binViolations = (plugin: Plugin): readonly Violation[] =>
   pipe(
     plugin.files,
@@ -206,37 +126,21 @@ const binViolations = (plugin: Plugin): readonly Violation[] =>
     Arr.map((file) => violation(file, "is under a top-level bin/, which claude.ai sync rejects.")),
   );
 
-/**
- * Message for a file path past the length claude.ai sync accepts.
- * @hime5 msch.plugin-layout.long-path-message
- */
+/** @hime5 msch.plugin-layout.long-path-message Message for a file path past the length claude.ai sync accepts. */
 const LONG_PATH = `has a path longer than ${String(LONGEST_PATH)} characters.`;
 
-/**
- * Message for a file nested deeper than claude.ai sync accepts.
- * @hime5 msch.plugin-layout.deep-path-message
- */
+/** @hime5 msch.plugin-layout.deep-path-message Message for a file nested deeper than claude.ai sync accepts. */
 const DEEP_PATH = `is nested deeper than ${String(MOST_DEPTH)} directories.`;
 
-/**
- * Message for a path segment past the length claude.ai sync accepts.
- * @hime5 msch.plugin-layout.wide-part-message
- */
+/** @hime5 msch.plugin-layout.wide-part-message Message for a path segment past the length claude.ai sync accepts. */
 const WIDE_PART = `has a path part longer than ${String(LONGEST_PART)} characters.`;
 
-/**
- * Message for a path with characters claude.ai sync refuses.
- * @hime5 msch.plugin-layout.bad-characters-message
- */
+/** @hime5 msch.plugin-layout.bad-characters-message Message for a path with characters claude.ai sync refuses. */
 const BAD_CHARACTERS = "has characters outside letters, digits, space and _ . - / ( ).";
 
-/**
- * Message for an archive file inside a plugin.
- * @hime5 msch.plugin-layout.archive-message
- */
+/** @hime5 msch.plugin-layout.archive-message Message for an archive file inside a plugin. */
 const ARCHIVE_MESSAGE = "is an archive, which claude.ai sync rejects.";
 
-/** Gives the first reason claude.ai sync would reject a file path, if any. */
 const pathViolation = (file: string): Option.Option<string> => {
   const parts = Str.split(SEPARATOR)(file);
   const wide = pipe(
@@ -256,7 +160,6 @@ const pathViolation = (file: string): Option.Option<string> => {
   );
 };
 
-/** Flags every plugin file whose path claude.ai sync would reject. */
 const pathViolations = (plugin: Plugin): readonly Violation[] =>
   pipe(
     plugin.files,
@@ -269,17 +172,12 @@ const pathViolations = (plugin: Plugin): readonly Violation[] =>
     ),
   );
 
-/**
- * Message for a plugin with more files than claude.ai sync accepts.
- * @hime5 msch.plugin-layout.too-many-message
- */
+/** @hime5 msch.plugin-layout.too-many-message Message for a plugin with more files than claude.ai sync accepts. */
 const TOO_MANY = `holds more than ${String(MOST_FILES)} files, which claude.ai sync rejects.`;
 
-/** Flags a plugin holding more files than claude.ai sync accepts. */
 const countViolations = (plugin: Plugin): readonly Violation[] =>
   pipe(when(PLUGIN_FILE, TOO_MANY, plugin.files.length > MOST_FILES), Option.toArray);
 
-/** Flags symbolic links inside a plugin, which claude.ai sync rejects. */
 const linkViolations = (
   plugin: Plugin,
   links: ReadonlySet<string>,
@@ -291,14 +189,12 @@ const linkViolations = (
     Arr.map((file) => violation(file, "is a symbolic link, which claude.ai sync rejects.")),
   );
 
-/** Name and description a SKILL.md declares, with the file they came from. */
 interface SkillText {
   readonly file: string;
   readonly name: string;
   readonly description: string;
 }
 
-/** Reads the frontmatter name and description of one skill file. */
 const skillTextOf = Effect.fn("skillTextOf")(function* skillTextOf(plugin: Plugin, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(plugin.directory, file));
@@ -314,10 +210,6 @@ const skillTextOf = Effect.fn("skillTextOf")(function* skillTextOf(plugin: Plugi
   );
 });
 
-/**
- * Flags skills missing a name or description, holding XML tags, or sharing a name with another
- * skill of the plugin.
- */
 const skillViolations = (skills: readonly SkillText[]): readonly Violation[] => {
   const counts = Arr.groupBy(skills, ({ name }) => name);
   return pipe(
@@ -344,14 +236,12 @@ const skillViolations = (skills: readonly SkillText[]): readonly Violation[] => 
   );
 };
 
-/** Lists the SKILL.md files anywhere inside a plugin. */
 const skillFilesOf = (plugin: Plugin): readonly string[] =>
   pipe(
     plugin.files,
     Arr.filter((file) => file === SKILL_FILE || Str.endsWith(`${SEPARATOR}${SKILL_FILE}`)(file)),
   );
 
-/** Gathers every manifest, path, link and skill violation of one plugin. */
 const violationsOf = Effect.fn("violationsOf")(function* violationsOf(
   root: string,
   plugin: Plugin,
@@ -373,10 +263,6 @@ const violationsOf = Effect.fn("violationsOf")(function* violationsOf(
   ];
 });
 
-/**
- * Flags a marketplace root that also has a plugin manifest, since a marketplace is not itself a
- * plugin.
- */
 const rootProblems = Effect.fn("rootProblems")(function* rootProblems(root: string) {
   const files = yield* RepositoryFiles;
   const marketplace = yield* files.exists(files.join(root, MARKETPLACE_FILE));
@@ -394,11 +280,7 @@ const rootProblems = Effect.fn("rootProblems")(function* rootProblems(root: stri
   );
 });
 
-/**
- * Reports every plugin layout that claude.ai sync or Claude Code would reject, across the
- * repository's plugins and marketplace.
- * @internal
- */
+/** @internal */
 export const checkPluginLayout = Effect.fn("checkPluginLayout")(function* checkPluginLayout(
   root: string,
 ) {

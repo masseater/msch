@@ -31,10 +31,8 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { descendantsOf, symbolAtLocation } from "@r_masseater/repo-kit/syntax";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
-/** A function that may only forward its parameters. */
 type Wrapper = FunctionDeclaration | ArrowFunction | FunctionExpression;
 
-/** A call or construction that a function returns, with what may change how it is called. */
 interface Forward {
   readonly node: Expression;
   readonly callee: Expression;
@@ -44,47 +42,29 @@ interface Forward {
   readonly optional: boolean;
 }
 
-/** A named function that may be a pass-through wrapper. */
 interface Candidate {
   readonly name: Identifier;
   readonly wrapper: Wrapper;
 }
 
-/**
- * Rule name under which a pass-through wrapper is reported.
- * @hime5 msch.pass-through-wrappers.rule
- */
+/** @hime5 msch.pass-through-wrappers.rule Rule name under which a pass-through wrapper is reported. */
 const RULE: RuleName = "pass-through-wrapper";
 
-/**
- * Number of statements a block body has when it only returns a call.
- * @hime5 msch.pass-through-wrappers.single-statement
- */
+/** @hime5 msch.pass-through-wrappers.single-statement Number of statements a block body has when it only returns a call. */
 const SINGLE_STATEMENT = 1;
 
-/**
- * Number of declarations a function has when it is not overloaded.
- * @hime5 msch.pass-through-wrappers.single-declaration
- */
+/** @hime5 msch.pass-through-wrappers.single-declaration Number of declarations a function has when it is not overloaded. */
 const SINGLE_DECLARATION = 1;
 
-/**
- * Name of the parameter that types this, which a caller does not pass.
- * @hime5 msch.pass-through-wrappers.this-parameter
- */
+/** @hime5 msch.pass-through-wrappers.this-parameter Name of the parameter that types this, which a caller does not pass. */
 const THIS_PARAMETER = "this";
 
-/**
- * Arguments of a construction written without parentheses.
- * @hime5 msch.pass-through-wrappers.no-arguments
- */
+/** @hime5 msch.pass-through-wrappers.no-arguments Arguments of a construction written without parentheses. */
 const NO_ARGUMENTS: readonly Expression[] = [];
 
-/** Explains that a function only forwards to its callee and should be replaced by it. */
 const messageOf = (callee: string): string =>
   `This function only passes its parameters to ${callee} unchanged. Call ${callee} directly and delete this function.`;
 
-/** Strips the parentheses around an expression. */
 const unwrapped = (expression: Expression): Expression => {
   if (isParenthesizedExpression(expression)) {
     return unwrapped(expression.expression);
@@ -92,13 +72,11 @@ const unwrapped = (expression: Expression): Expression => {
   return expression;
 };
 
-/** Tells whether an expression is an arrow function or a function expression. */
 const isWrapperExpression = (
   expression: Expression,
 ): expression is ArrowFunction | FunctionExpression =>
   isArrowFunction(expression) || isFunctionExpression(expression);
 
-/** Finds the name and function of a declaration that could be a wrapper. */
 const candidateOf = (node: Node): Option.Option<Candidate> => {
   if (isFunctionDeclaration(node)) {
     return pipe(
@@ -118,10 +96,6 @@ const candidateOf = (node: Node): Option.Option<Candidate> => {
   );
 };
 
-/**
- * Tells whether a function's form already changes the call, such as a generator or a type
- * predicate.
- */
 const changesTheCall = (wrapper: Wrapper): boolean =>
   Predicate.isNotUndefined(wrapper.asteriskToken) ||
   Option.exists(
@@ -133,7 +107,6 @@ const changesTheCall = (wrapper: Wrapper): boolean =>
     Arr.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword),
   );
 
-/** Reads the expression a function returns, when its body does nothing else. */
 const returnedExpression = (wrapper: Wrapper): Option.Option<Expression> => {
   const { body } = wrapper;
   if (Predicate.isUndefined(body)) {
@@ -152,7 +125,6 @@ const returnedExpression = (wrapper: Wrapper): Option.Option<Expression> => {
   );
 };
 
-/** Describes a call that a function returns. */
 const callForward = (call: CallExpression): Forward => ({
   node: call,
   callee: call.expression,
@@ -162,7 +134,6 @@ const callForward = (call: CallExpression): Forward => ({
   optional: Predicate.isNotUndefined(call.questionDotToken),
 });
 
-/** Describes the call or construction a function returns, if it returns one. */
 const forwardOf = (expression: Expression): Option.Option<Forward> => {
   const inner = unwrapped(expression);
   if (isCallExpression(inner)) {
@@ -181,7 +152,6 @@ const forwardOf = (expression: Expression): Option.Option<Forward> => {
   return Option.none();
 };
 
-/** Finds the identifier at the root of a callee such as a.b.c. */
 const rootOf = (callee: Expression): Option.Option<Identifier> => {
   if (isIdentifier(callee)) {
     return Option.some(callee);
@@ -196,7 +166,6 @@ const rootOf = (callee: Expression): Option.Option<Identifier> => {
   return Option.none();
 };
 
-/** Reads the name of a plain parameter, leaving out destructured, defaulted and this parameters. */
 const parameterName = (parameter: ParameterDeclaration): Option.Option<string> => {
   const { name } = parameter;
   if (
@@ -209,11 +178,9 @@ const parameterName = (parameter: ParameterDeclaration): Option.Option<string> =
   return Option.some(name.text);
 };
 
-/** Tells whether a parameter collects the rest of the arguments. */
 const isRest = (parameter: ParameterDeclaration): boolean =>
   Predicate.isNotUndefined(parameter.dotDotDotToken);
 
-/** Tells whether an argument passes its parameter on as it came in. */
 const forwardsParameter = ([parameter, name, argument]: readonly [
   ParameterDeclaration,
   string,
@@ -229,7 +196,6 @@ const forwardsParameter = ([parameter, name, argument]: readonly [
   );
 };
 
-/** Lists the parameters when every one of them is passed on in order. */
 const forwardedNames = (wrapper: Wrapper, forward: Forward): Option.Option<readonly string[]> => {
   const { parameters } = wrapper;
   const names = pipe(parameters, Arr.map(parameterName), Arr.getSomes);
@@ -247,10 +213,6 @@ const forwardedNames = (wrapper: Wrapper, forward: Forward): Option.Option<reado
   );
 };
 
-/**
- * Tells whether the callee takes exactly the given number of parameters, so no default is filled
- * in.
- */
 const calleeTakesExactly =
   (checker: Checker) =>
   (forward: Forward, count: number): boolean => {
@@ -272,7 +234,6 @@ const calleeTakesExactly =
     );
   };
 
-/** Tells whether a declared return type equals the type of the forwarded call. */
 const keepsTheReturnType =
   (checker: Checker) =>
   (wrapper: Wrapper, forward: Forward): boolean =>
@@ -282,7 +243,6 @@ const keepsTheReturnType =
         checker.getTypeAtLocation(type).id === checker.getTypeAtLocation(forward.node).id,
     });
 
-/** Tells whether a function has more than one declaration. */
 const isOverloaded =
   (checker: Checker) =>
   (name: Identifier): boolean =>
@@ -291,7 +251,6 @@ const isOverloaded =
       (symbol) => symbol.declarations.length > SINGLE_DECLARATION,
     );
 
-/** Tells whether the forwarded call goes to something other than the function or its parameters. */
 const callsAnotherFunction = (
   { name }: Candidate,
   forward: Forward,
@@ -302,7 +261,6 @@ const callsAnotherFunction = (
     (root) => root.text !== name.text && !names.includes(root.text),
   );
 
-/** Decides whether a function only forwards its parameters unchanged to another function. */
 const isPassThrough =
   (checker: Checker) =>
   (candidate: Candidate) =>
@@ -322,7 +280,6 @@ const isPassThrough =
     );
   };
 
-/** Reports a candidate function that is a pass-through wrapper. */
 const problemOf =
   (checker: Checker) =>
   (candidate: Candidate): Option.Option<Problem> => {
@@ -339,10 +296,6 @@ const problemOf =
     );
   };
 
-/**
- * Finds functions in a file that only pass their parameters on, so callers can call the target
- * directly.
- */
 export const passThroughWrappersIn =
   (checker: Checker) =>
   (sourceFile: SourceFile): readonly Problem[] =>

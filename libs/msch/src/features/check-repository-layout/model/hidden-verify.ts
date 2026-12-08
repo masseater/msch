@@ -9,31 +9,18 @@ import {
   hasVerifyTask,
 } from "#/shared/workspace/index.ts";
 
-/**
- * Rule name under which a verify task defined outside a workspace's config file is reported.
- * @hime5 msch.hidden-verify.rule
- */
+/** @hime5 msch.hidden-verify.rule Rule name under which a verify task defined outside a workspace's config file is reported. */
 const RULE: RuleName = "hidden-verify";
 
-/**
- * Workspace config file where the verify task must be written.
- * @hime5 msch.hidden-verify.config-file
- */
+/** @hime5 msch.hidden-verify.config-file Workspace config file where the verify task must be written. */
 const CONFIG_FILE = "vite.config.ts";
 
-/**
- * Line and column at which a hidden verify task is reported.
- * @hime5 msch.hidden-verify.first
- */
+/** @hime5 msch.hidden-verify.first Line and column at which a hidden verify task is reported. */
 const FIRST = 1;
 
-/**
- * How many workspace configs are read at once.
- * @hime5 msch.hidden-verify.read-concurrency
- */
+/** @hime5 msch.hidden-verify.read-concurrency How many workspace configs are read at once. */
 const READ_CONCURRENCY = 8;
 
-/** Reports a workspace whose verify task comes from code outside its config file. */
 const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, directory: string) {
   const config = yield* workspaceConfigOf(root, directory);
   if (Option.isNone(config)) {
@@ -53,11 +40,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, direc
   }).pipe(Option.filter(() => verified));
 });
 
-/**
- * Finds workspaces whose verify task the root verify cannot see, because it reads configs without
- * running them.
- * @internal
- */
+/** @internal */
 export const checkHiddenVerify = Effect.fn("checkHiddenVerify")(function* checkHiddenVerify(
   root: string,
 ) {

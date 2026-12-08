@@ -4,22 +4,13 @@ import { describe, it } from "vite-plus/test";
 
 import { mschPlugin } from "./oxlint-rule.ts";
 
-/**
- * Repository root the rule tester runs in.
- * @hime5 msch.test.oxlint-rule.cwd
- */
+/** @hime5 msch.test.oxlint-rule.cwd Repository root the rule tester runs in. */
 const CWD = "/repository";
 
-/**
- * File the recorded problem points at.
- * @hime5 msch.test.oxlint-rule.flagged-file
- */
+/** @hime5 msch.test.oxlint-rule.flagged-file File the recorded problem points at. */
 const FLAGGED = "/repository/src/flagged.ts";
 
-/**
- * msch finding the oxlint rule must report at its line and column.
- * @hime5 msch.test.oxlint-rule.problem
- */
+/** @hime5 msch.test.oxlint-rule.problem msch finding the oxlint rule must report at its line and column. */
 const problem: Problem = {
   file: FLAGGED,
   line: 2,

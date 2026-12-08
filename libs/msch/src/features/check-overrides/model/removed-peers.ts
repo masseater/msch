@@ -11,52 +11,30 @@ import { installedManifest, readManifest } from "#/shared/package/index.ts";
 import { overrideKeysOf, workspaceOverrides } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
-/**
- * Rule id for a pnpm override that removes a peer msch's dependencies require.
- * @hime5 msch.removed-peers.rule
- */
+/** @hime5 msch.removed-peers.rule Rule id for a pnpm override that removes a peer msch's dependencies require. */
 const RULE: RuleName = "removed-peer";
 
-/**
- * Workspace file whose overrides are checked and reported on.
- * @hime5 msch.removed-peers.workspace-file
- */
+/** @hime5 msch.removed-peers.workspace-file Workspace file whose overrides are checked and reported on. */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/**
- * Override value pnpm reads as removing a dependency.
- * @hime5 msch.removed-peers.removed
- */
+/** @hime5 msch.removed-peers.removed Override value pnpm reads as removing a dependency. */
 const REMOVED = "-";
 
-/**
- * Separator between a parent package and its dependency in an override key.
- * @hime5 msch.removed-peers.parent-separator
- */
+/** @hime5 msch.removed-peers.parent-separator Separator between a parent package and its dependency in an override key. */
 const PARENT_SEPARATOR = ">";
 
-/**
- * Separator between a package name and its version range in an override selector.
- * @hime5 msch.removed-peers.version-separator
- */
+/** @hime5 msch.removed-peers.version-separator Separator between a package name and its version range in an override selector. */
 const VERSION_SEPARATOR = "@";
 
-/**
- * Offset past a scope's leading at sign, so it is not taken for the version separator.
- * @hime5 msch.removed-peers.scoped-start
- */
+/** @hime5 msch.removed-peers.scoped-start Offset past a scope's leading at sign, so it is not taken for the version separator. */
 const SCOPED_START = 1;
 
-/**
- * A non-optional peer and the package of msch that needs it.
- * @internal
- */
+/** @internal */
 export interface RequiredPeer {
   readonly peer: string;
   readonly dependent: string;
 }
 
-/** Reads the package name from an override selector, dropping any version range. */
 const packageNameOf = (selector: string): string =>
   pipe(
     Str.indexOf(VERSION_SEPARATOR)(Str.slice(SCOPED_START)(selector)),
@@ -66,14 +44,12 @@ const packageNameOf = (selector: string): string =>
     }),
   );
 
-/** An override that removes a package, optionally only under one parent. */
 interface Removal {
   readonly key: string;
   readonly target: string;
   readonly parent: Option.Option<string>;
 }
 
-/** Reads which package an override key removes and under which parent. */
 const removalOf = (key: string): Option.Option<Removal> =>
   Arr.matchRight(Str.split(key, PARENT_SEPARATOR), {
     onEmpty: () => Option.none<Removal>(),
@@ -85,24 +61,20 @@ const removalOf = (key: string): Option.Option<Removal> =>
       }),
   });
 
-/** Tells whether a removal takes away a peer some dependency of msch needs. */
 const removesPeer =
   ({ target, parent }: Removal) =>
   ({ peer, dependent }: RequiredPeer): boolean =>
     peer === target &&
     Option.match(parent, { onNone: () => true, onSome: (name) => name === dependent });
 
-/** The workspace file, its text and the overrides it declares. */
 interface Removals {
   readonly file: string;
   readonly source: string;
   readonly overrides: Overrides;
 }
 
-/** Tells whether an override value removes its package. */
 const isRemoval = (value: string): boolean => value === REMOVED;
 
-/** Reports a removal override that breaks a peer msch relies on, at the key's position. */
 const problemAt =
   (file: string, { key, line, column }: OverrideKey) =>
   ({ peer, dependent }: RequiredPeer): Problem => ({
@@ -113,16 +85,13 @@ const problemAt =
     message: `msch runs ${dependent}, which needs ${peer} as a peer, so removing ${peer} with the override ${key} breaks msch. Remove the override.`,
   });
 
-/** Keeps only the overrides that remove packages. */
 const removalsIn = (overrides: Overrides): Overrides => pipe(overrides, Rec.filter(isRemoval));
 
-/** Finds the first needed peer that a removal takes away. */
 const firstRemovedPeer =
   (peers: readonly RequiredPeer[]) =>
   (removal: Removal): Option.Option<RequiredPeer> =>
     pipe(peers, Arr.findFirst(removesPeer(removal)));
 
-/** Reports every removal override that takes away a needed peer. */
 const removedPeerProblems =
   (peers: readonly RequiredPeer[]) =>
   ({ file, source, overrides }: Removals): readonly Problem[] =>
@@ -138,7 +107,6 @@ const removedPeerProblems =
       ),
     );
 
-/** Lists the non-optional peers a dependency's manifest declares. */
 const requiredPeersOf = (dependent: string, manifest: PackageJson): readonly RequiredPeer[] =>
   pipe(
     Rec.keys(manifest.peerDependencies ?? {}),
@@ -146,7 +114,6 @@ const requiredPeersOf = (dependent: string, manifest: PackageJson): readonly Req
     Arr.map((peer) => ({ peer, dependent })),
   );
 
-/** Collects the required peers of every installed dependency of msch. */
 const mschPeers = Effect.fn("mschPeers")(function* mschPeers() {
   const files = yield* RepositoryFiles;
   const own = findPackageJson(SELF_NAME, import.meta.url);
@@ -174,10 +141,7 @@ const mschPeers = Effect.fn("mschPeers")(function* mschPeers() {
   return Arr.flatten(found);
 });
 
-/**
- * Reports pnpm overrides in the workspace that remove peers msch needs to run.
- * @internal
- */
+/** @internal */
 export const checkRemovedPeers = Effect.fn("checkRemovedPeers")(function* checkRemovedPeers(
   root: string,
 ) {

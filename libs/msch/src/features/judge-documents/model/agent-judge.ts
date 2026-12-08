@@ -9,37 +9,21 @@ import type { Judge } from "./judge.ts";
 import { unknownBecause } from "./verdict.ts";
 import type { Verdict } from "./verdict.ts";
 
-/**
- * Claude model that judges a document rule, also recorded in the judge identity for caching.
- * @hime5 msch.agent-judge.agent-model
- */
+/** @hime5 msch.agent-judge.agent-model Claude model that judges a document rule, also recorded in the judge identity for caching. */
 const AGENT_MODEL = "claude-sonnet-5-5";
 
-/**
- * Reasoning effort requested from the judging agent.
- * @hime5 msch.agent-judge.agent-effort
- */
+/** @hime5 msch.agent-judge.agent-effort Reasoning effort requested from the judging agent. */
 const AGENT_EFFORT = "medium";
 
-/**
- * Read-only tools the judging agent may use inside its sandbox.
- * @hime5 msch.agent-judge.agent-tools
- */
+/** @hime5 msch.agent-judge.agent-tools Read-only tools the judging agent may use inside its sandbox. */
 const AGENT_TOOLS = ["Read", "Grep", "Glob"];
 
-/**
- * Cap on agent turns so one judgement cannot loop indefinitely.
- * @hime5 msch.agent-judge.agent-max-turns
- */
+/** @hime5 msch.agent-judge.agent-max-turns Cap on agent turns so one judgement cannot loop indefinitely. */
 const AGENT_MAX_TURNS = 50;
 
-/**
- * Time after which a judgement gives up and becomes unknown.
- * @hime5 msch.agent-judge.agent-timeout
- */
+/** @hime5 msch.agent-judge.agent-timeout Time after which a judgement gives up and becomes unknown. */
 const AGENT_TIMEOUT = "10 minutes";
 
-/** Writes the judged file and its context into a scoped temporary directory the agent works in. */
 const sandboxOf = Effect.fn("sandboxOf")(function* sandboxOf(files: readonly JudgedFile[]) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -57,10 +41,6 @@ const sandboxOf = Effect.fn("sandboxOf")(function* sandboxOf(files: readonly Jud
   return directory;
 });
 
-/**
- * Turns the agent's answer into a verdict, locating a violation's quote and downgrading to unknown
- * when it is absent.
- */
 const verdictOf = (target: JudgedFile, answer: typeof AgentAnswer.Type): Verdict => {
   if (answer.verdict === "pass") {
     return { status: "pass" };
@@ -79,7 +59,6 @@ const verdictOf = (target: JudgedFile, answer: typeof AgentAnswer.Type): Verdict
   });
 };
 
-/** Runs the agent on one rule and file in a sandbox and decodes its structured answer. */
 const judgeIn = Effect.fn("agentJudge")(function* judging(query: AgentQuery, input: AgentInput) {
   const directory = yield* sandboxOf([input.target, ...input.context]);
   const output = yield* query({
@@ -96,7 +75,6 @@ const judgeIn = Effect.fn("agentJudge")(function* judging(query: AgentQuery, inp
   return verdictOf(input.target, answer);
 });
 
-/** Reads a human-readable reason from whatever a failed judgement raised. */
 const reasonOf = (failure: unknown): string => {
   if (typeof failure === "string") {
     return failure;
@@ -107,10 +85,7 @@ const reasonOf = (failure: unknown): string => {
   return String(failure);
 };
 
-/**
- * Judge backed by a Claude agent that reads files, answering unknown on failure or timeout.
- * @internal
- */
+/** @internal */
 export const agentJudge = (
   query: AgentQuery,
 ): Judge<AgentInput, FileSystem.FileSystem | Path.Path> => ({

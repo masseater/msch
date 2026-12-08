@@ -7,43 +7,27 @@ import { REGISTRY_FLAGS } from "./dependencies.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
-/**
- * Placeholder version that is never a real release and so never gets a backfilled tag.
- * @hime5 msch.tags.unversioned
- */
+/** @hime5 msch.tags.unversioned Placeholder version that is never a real release and so never gets a backfilled tag. */
 const UNVERSIONED = "0.0.0";
 
-/**
- * How many tag lookups run at once while finding untagged versions.
- * @hime5 msch.tags.lookup-concurrency
- */
+/** @hime5 msch.tags.lookup-concurrency How many tag lookups run at once while finding untagged versions. */
 const LOOKUP_CONCURRENCY = 4;
 
-/** Decodes the JSON array of versions npm view prints for a package. */
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-/**
- * Workspace directory with its manifest, the unit whose release tags are backfilled.
- * @internal
- */
+/** @internal */
 export interface Workspace {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
 }
 
-/**
- * Git tag and the commit it should point to.
- * @internal
- */
+/** @internal */
 export interface Revision {
   readonly tag: string;
   readonly sha: string;
 }
 
-/**
- * Tells whether a git tag already exists in the GitHub repository.
- * @internal
- */
+/** @internal */
 export const tagged = Effect.fn("publish.tagged")(function* tagged(tag: string) {
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   return yield* succeeds({
@@ -52,11 +36,7 @@ export const tagged = Effect.fn("publish.tagged")(function* tagged(tag: string) 
   });
 });
 
-/**
- * Environment that passes the GitHub App token to gh when one is configured, so created tags can
- * trigger workflows.
- * @hime5 msch.tags.token-env
- */
+/** @hime5 msch.tags.token-env Environment that passes the GitHub App token to gh when one is configured, so created tags can trigger workflows. */
 const tokenEnv = Config.option(Config.String("GITHUB_APP_TOKEN")).pipe(
   Effect.map(
     Option.match({
@@ -66,10 +46,7 @@ const tokenEnv = Config.option(Config.String("GITHUB_APP_TOKEN")).pipe(
   ),
 );
 
-/**
- * Creates a git tag at a commit through the GitHub API.
- * @internal
- */
+/** @internal */
 export const createTag = Effect.fn("publish.createTag")(function* createTag({
   tag,
   sha,
@@ -93,11 +70,9 @@ export const createTag = Effect.fn("publish.createTag")(function* createTag({
   });
 });
 
-/** Tells whether a version is a real stable release rather than a placeholder or prerelease. */
 const isRelease = (version: string): boolean =>
   version !== UNVERSIONED && semver.valid(version) !== null && semver.prerelease(version) === null;
 
-/** Lists the stable versions of a package on npm other than the one in its manifest. */
 const publishedVersions = Effect.fn("publish.publishedVersions")(function* publishedVersions({
   directory,
   manifest,
@@ -119,10 +94,7 @@ const publishedVersions = Effect.fn("publish.publishedVersions")(function* publi
   );
 });
 
-/**
- * Lists the published versions of a workspace that have no git release tag yet.
- * @internal
- */
+/** @internal */
 export const untaggedVersions = Effect.fn("publish.untaggedVersions")(function* untaggedVersions(
   workspace: Workspace,
 ) {
@@ -137,7 +109,6 @@ export const untaggedVersions = Effect.fn("publish.untaggedVersions")(function* 
   );
 });
 
-/** Tags a published version at the commit its npm provenance names, warning when it has none. */
 const backfillVersion = Effect.fn("publish.backfillVersion")(function* backfillVersion(
   workspace: Workspace,
   version: string,
@@ -152,10 +123,7 @@ const backfillVersion = Effect.fn("publish.backfillVersion")(function* backfillV
   yield* createTag({ tag, sha: commit.value });
 });
 
-/**
- * Creates the missing release tags of every published version of a workspace.
- * @internal
- */
+/** @internal */
 export const backfillTags = Effect.fn("publish.backfillTags")(function* backfillTags(
   workspace: Workspace,
 ) {

@@ -1,34 +1,20 @@
 import { Option, String as Str, pipe } from "effect";
 
-/**
- * Finds the slashes at the end of a URL.
- * @hime5 msch.registries.trailing-slash
- */
+/** @hime5 msch.registries.trailing-slash Finds the slashes at the end of a URL. */
 const TRAILING_SLASH = /\/*$/u;
 
-/**
- * Separates the scope from the name of a package.
- * @hime5 msch.registries.scope-separator
- */
+/** @hime5 msch.registries.scope-separator Separates the scope from the name of a package. */
 const SCOPE_SEPARATOR = "/";
 
-/**
- * Public npm registry, where published versions are looked up.
- * @hime5 msch.registries.public-registry
- */
+/** @hime5 msch.registries.public-registry Public npm registry, where published versions are looked up. */
 export const PUBLIC_REGISTRY = "https://registry.npmjs.org/";
 
-/**
- * Registry the repositories install packages through instead of npm directly.
- * @hime5 msch.registries.install-registry
- */
+/** @hime5 msch.registries.install-registry Registry the repositories install packages through instead of npm directly. */
 export const INSTALL_REGISTRY = "https://npm.flatt.tech/";
 
-/** Ends a URL with exactly one slash, so paths can be appended. */
 export const withTrailingSlash = (url: string): string =>
   `${Str.replace(TRAILING_SLASH, "")(url)}/`;
 
-/** Reads the scope of a package name, including its slash. */
 export const scopeOfName = (name: string): Option.Option<string> =>
   pipe(
     Option.liftPredicate(name, Str.startsWith("@")),

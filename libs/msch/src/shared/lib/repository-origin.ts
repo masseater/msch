@@ -1,25 +1,16 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, pipe } from "effect";
 
-/**
- * Reads the owner and name of a repository from its remote URL, over SSH or HTTPS.
- * @hime5 msch.repository-origin.origin
- */
+/** @hime5 msch.repository-origin.origin Reads the owner and name of a repository from its remote URL, over SSH or HTTPS. */
 const ORIGIN = /[:/](?<owner>[^/:]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/u;
 
-/**
- * The GitHub owner and name of a repository.
- * @internal
- */
+/** @internal */
 export interface Origin {
   readonly owner: string;
   readonly name: string;
 }
 
-/**
- * Reads the owner and name from a remote URL.
- * @internal
- */
+/** @internal */
 export const originOf = (url: string): Option.Option<Origin> =>
   pipe(
     Option.fromNullishOr(ORIGIN.exec(url)),
@@ -29,10 +20,7 @@ export const originOf = (url: string): Option.Option<Origin> =>
     ),
   );
 
-/**
- * Reads the owner and name of a repository from its origin remote.
- * @internal
- */
+/** @internal */
 export const repositoryOrigin = Effect.fn("repositoryOrigin")(function* repositoryOrigin(
   root: string,
 ) {
@@ -41,8 +29,5 @@ export const repositoryOrigin = Effect.fn("repositoryOrigin")(function* reposito
   return pipe(url, Option.flatMap(originOf));
 });
 
-/**
- * Writes an origin as owner and name joined by a slash.
- * @internal
- */
+/** @internal */
 export const slugOf = ({ owner, name }: Origin): string => `${owner}/${name}`;

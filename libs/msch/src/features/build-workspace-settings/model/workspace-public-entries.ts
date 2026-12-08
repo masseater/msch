@@ -7,16 +7,11 @@ import { entriesOf, PackEntry, publicEntriesOf } from "#/shared/package/index.ts
 import type { EntryManifest, PackEntrySource } from "#/shared/package/index.ts";
 import { literalOf, nestedValues } from "#/shared/workspace/index.ts";
 
-/**
- * Path of the pack entry setting inside a workspace's vite config.
- * @hime5 msch.workspace-public-entries.pack-entry
- */
+/** @hime5 msch.workspace-public-entries.pack-entry Path of the pack entry setting inside a workspace's vite config. */
 const PACK_ENTRY = ["pack", "entry"] as const;
 
-/** Reads the pack entry setting when it has a shape the reader knows. */
 const decodePackEntry = Schema.decodeUnknownOption(PackEntry);
 
-/** Lists the entry sources that a vite config hands to the bundler. */
 const packEntriesIn = (program: unknown): readonly PackEntrySource[] =>
   pipe(
     nestedValues(PACK_ENTRY)(program),
@@ -30,15 +25,11 @@ const packEntriesIn = (program: unknown): readonly PackEntrySource[] =>
     ),
   );
 
-/** How to resolve paths of a workspace and which pack entries it declares. */
 interface EntryFilesRequest {
   readonly join: (target: string) => string;
   readonly packEntries: readonly PackEntrySource[];
 }
 
-/**
- * Lists the source files behind the public entries of a manifest, resolved inside its workspace.
- */
 const entryFilesOf =
   ({ join, packEntries }: EntryFilesRequest) =>
   (manifest: EntryManifest): readonly string[] => {
@@ -53,10 +44,6 @@ const entryFilesOf =
     );
   };
 
-/**
- * Reads the public entry files of a workspace from its package.json and pack config, the files
- * whose exports other packages may use.
- */
 export const publicEntryFiles = Effect.fn("publicEntryFiles")(function* publicEntryFiles(
   root: string,
   directory: string,

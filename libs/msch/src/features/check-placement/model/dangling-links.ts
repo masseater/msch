@@ -2,41 +2,24 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-/**
- * Rule id for a symlink pointing at a path where git tracks nothing.
- * @hime5 msch.dangling-links.rule
- */
+/** @hime5 msch.dangling-links.rule Rule id for a symlink pointing at a path where git tracks nothing. */
 const RULE: RuleName = "dangling-link";
 
-/**
- * Path separator used to tell whether a tracked file sits under a link target.
- * @hime5 msch.dangling-links.separator
- */
+/** @hime5 msch.dangling-links.separator Path separator used to tell whether a tracked file sits under a link target. */
 const SEPARATOR = "/";
 
-/**
- * Line and column reported for a dangling link, which has no text to point into.
- * @hime5 msch.dangling-links.first
- */
+/** @hime5 msch.dangling-links.first Line and column reported for a dangling link, which has no text to point into. */
 const FIRST = 1;
 
-/**
- * How many symlinks are read at once.
- * @hime5 msch.dangling-links.read-concurrency
- */
+/** @hime5 msch.dangling-links.read-concurrency How many symlinks are read at once. */
 const READ_CONCURRENCY = 16;
 
-/** Tells whether a tracked path is the target itself or lies inside it. */
 const holds =
   (target: string) =>
   (name: string): boolean =>
     name === target || Str.startsWith(`${target}${SEPARATOR}`)(name);
 
-/**
- * Reports tracked symlinks whose target is not tracked, since a fresh checkout would get a broken
- * link.
- * @internal
- */
+/** @internal */
 export const checkDanglingLinks = Effect.fn("checkDanglingLinks")(function* checkDanglingLinks(
   root: string,
 ) {

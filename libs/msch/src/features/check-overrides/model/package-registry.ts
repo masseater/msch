@@ -9,65 +9,39 @@ import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { workspaceManifest } from "#/shared/workspace/index.ts";
 
-/**
- * Name reported for installs that bypass the guarded registry.
- * @hime5 msch.package-registry.rule
- */
+/** @hime5 msch.package-registry.rule Name reported for installs that bypass the guarded registry. */
 const RULE: RuleName = "package-registry";
 
-/**
- * pnpm workspace file where the registry must be set.
- * @hime5 msch.package-registry.workspace-file
- */
+/** @hime5 msch.package-registry.workspace-file pnpm workspace file where the registry must be set. */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/**
- * Matches npmrc files at any depth, which can override the registry.
- * @hime5 msch.package-registry.npmrc
- */
+/** @hime5 msch.package-registry.npmrc Matches npmrc files at any depth, which can override the registry. */
 const NPMRC = /(?:^|\/)\.npmrc$/u;
 
-/**
- * Finds the registry line in the workspace file to place the report.
- * @hime5 msch.package-registry.workspace-registry
- */
+/** @hime5 msch.package-registry.workspace-registry Finds the registry line in the workspace file to place the report. */
 const WORKSPACE_REGISTRY = /^registry:/mu;
 
-/**
- * Finds every registry assignment in an npmrc and captures its value.
- * @hime5 msch.package-registry.npmrc-registry
- */
+/** @hime5 msch.package-registry.npmrc-registry Finds every registry assignment in an npmrc and captures its value. */
 const NPMRC_REGISTRY = /^[ \t]*registry[ \t]*=[ \t]*(?<value>\S*)/gmu;
 
-/**
- * Offset used when no line is found, and index of the whole match.
- * @hime5 msch.package-registry.start
- */
+/** @hime5 msch.package-registry.start Offset used when no line is found, and index of the whole match. */
 const START = 0;
 
-/**
- * Explanation shared by every report: installs go through Takumi Guard, which blocks
- * known-malicious packages.
- * @hime5 msch.package-registry.reason
- */
+/** @hime5 msch.package-registry.reason Explanation shared by every report: installs go through Takumi Guard, which blocks known-malicious packages. */
 const REASON = `Installs go through Takumi Guard (${INSTALL_REGISTRY}), which blocks known-malicious packages before they are installed.`;
 
-/** Reads the optional registry field of a workspace manifest. */
 const decodeRegistry = Schema.decodeUnknownOption(
   Schema.Struct({ registry: Schema.optional(Schema.String) }),
 );
 
-/** Gives the registry a workspace manifest sets, if any. */
 const registryOf = (manifest: unknown): Option.Option<string> =>
   pipe(
     decodeRegistry(manifest),
     Option.flatMap(({ registry }) => Option.fromUndefinedOr(registry)),
   );
 
-/** Tells whether a registry URL is the guarded install registry. */
 const isRequired = (found: string): boolean => withTrailingSlash(found) === INSTALL_REGISTRY;
 
-/** Gives where a regex match starts, or the start of the file when nothing matched. */
 const offsetIn = (found: RegExpExecArray | null): number =>
   pipe(
     Option.fromNullishOr(found),
@@ -75,7 +49,6 @@ const offsetIn = (found: RegExpExecArray | null): number =>
     Option.getOrElse(() => START),
   );
 
-/** Reports a workspace file whose registry is missing or points elsewhere. */
 const workspaceProblem = (
   { file, source }: { readonly file: string; readonly source: string },
   registry: Option.Option<string>,
@@ -89,7 +62,6 @@ const workspaceProblem = (
   }),
 });
 
-/** Reports every npmrc line that sets a registry other than the guarded one. */
 const npmrcProblems = (entry: Listed, source: string): readonly Problem[] =>
   pipe(
     Arr.fromIterable(Str.matchAll(NPMRC_REGISTRY)(source)),
@@ -102,7 +74,6 @@ const npmrcProblems = (entry: Listed, source: string): readonly Problem[] =>
     })),
   );
 
-/** Checks that the pnpm workspace file routes installs through the guarded registry. */
 const checkWorkspace = Effect.fn("checkWorkspace")(function* checkWorkspace(root: string) {
   const files = yield* RepositoryFiles;
   const manifest = yield* workspaceManifest(root);
@@ -120,10 +91,7 @@ const checkWorkspace = Effect.fn("checkWorkspace")(function* checkWorkspace(root
   return [workspaceProblem({ file, source }, registry)];
 });
 
-/**
- * Finds every place in a repository that lets installs skip the malicious-package guard.
- * @internal
- */
+/** @internal */
 export const checkPackageRegistry = Effect.fn("checkPackageRegistry")(
   function* checkPackageRegistry(root: string) {
     const listed = yield* listedFiles(root);

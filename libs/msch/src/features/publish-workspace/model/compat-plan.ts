@@ -9,15 +9,9 @@ import { compatCasesOf } from "./compat-manifest.ts";
 import { goesToNpm } from "./manifest.ts";
 import { graphTasks, workspacesOf } from "./plan.ts";
 
-/**
- * JSON list of workspace directories, written as a workflow output for the compatibility matrix.
- */
 const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-/**
- * Tells whether a workspace goes to npm and declares Node.js ranges to test compatibility against.
- * @internal
- */
+/** @internal */
 export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(directory: string) {
   const plain = yield* readPackageJson(directory);
   if (!goesToNpm(plain)) {
@@ -27,41 +21,27 @@ export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(direc
   return !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });
 
-/**
- * Matches a root file that every workspace's build reads, so changing it changes every workspace.
- * @hime5 msch.compat-plan.root-input
- */
+/** @hime5 msch.compat-plan.root-input Matches a root file that every workspace's build reads, so changing it changes every workspace. */
 const ROOT_INPUT =
   /^(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|\.npmrc|[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json)$/u;
 
-/**
- * Separator between a workspace directory and the paths inside it.
- * @hime5 msch.compat-plan.separator
- */
+/** @hime5 msch.compat-plan.separator Separator between a workspace directory and the paths inside it. */
 const SEPARATOR = "/";
 
-/**
- * A workspace together with the directories its build reads: itself and the workspaces it depends on.
- * @internal
- */
+/** @internal */
 export interface Reach {
   readonly workspace: string;
   readonly closure: readonly string[];
 }
 
-/** Tells whether any of the changed paths lies inside a directory. */
 const holdsAny =
   (paths: readonly string[]) =>
   (directory: string): boolean =>
     pipe(paths, Arr.some(Str.startsWith(`${directory}${SEPARATOR}`)));
 
-/** Directory of the workspace a reach belongs to. */
 const workspaceOf = ({ workspace }: Reach): string => workspace;
 
-/**
- * Workspaces whose reach holds a changed path, or every workspace when a root input changed.
- * @internal
- */
+/** @internal */
 export const touchedBy = (
   reaches: readonly Reach[],
   paths: readonly string[],
@@ -81,7 +61,6 @@ export const touchedBy = (
   );
 };
 
-/** Fetches a commit from origin when the shallow checkout does not hold it. */
 const fetchCommit = Effect.fn("compat.fetchCommit")(function* fetchCommit(commit: string) {
   const present = yield* succeeds({
     command: "git",
@@ -92,14 +71,12 @@ const fetchCommit = Effect.fn("compat.fetchCommit")(function* fetchCommit(commit
   }
 });
 
-/** Paths that changed between a commit and HEAD. */
 const changedPaths = Effect.fn("compat.changedPaths")(function* changedPaths(since: string) {
   yield* fetchCommit(since);
   const output = yield* outputOf({ command: "git", args: ["diff", "--name-only", since, "HEAD"] });
   return pipe(Str.split(output, "\n"), Arr.filter(Str.isNonEmpty));
 });
 
-/** Paths that changed since a commit, or none when the commit cannot be read. */
 const changedSince = (
   since: string,
 ): Effect.Effect<
@@ -108,7 +85,6 @@ const changedSince = (
   ChildProcessSpawner.ChildProcessSpawner
 > => changedPaths(since).pipe(Effect.option);
 
-/** Directories a workspace's build reads, relative to the repository root. */
 const reachOf = Effect.fn("compat.reachOf")(function* reachOf(workspace: string) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
@@ -120,7 +96,6 @@ const reachOf = Effect.fn("compat.reachOf")(function* reachOf(workspace: string)
   return { workspace, closure } satisfies Reach;
 });
 
-/** Workspaces that a change since a commit reaches, or all of them when the change is unknown. */
 const touchedSince = Effect.fn("compat.touchedSince")(function* touchedSince(
   workspaces: readonly string[],
   since: string,
@@ -133,10 +108,7 @@ const touchedSince = Effect.fn("compat.touchedSince")(function* touchedSince(
   return touchedBy(reaches, paths.value);
 });
 
-/**
- * Lists the workspaces whose compatibility is checked, only those a push changed when a base commit is given, and writes them as a workflow output.
- * @internal
- */
+/** @internal */
 export const writeCompatPlan = Effect.fn("publish.compatPlan")(function* writeCompatPlan(
   since: Option.Option<string>,
 ) {

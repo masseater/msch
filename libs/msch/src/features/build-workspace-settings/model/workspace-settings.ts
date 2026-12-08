@@ -41,43 +41,29 @@ import { sharedTestProject, testProjectOf, vitestProjectOf } from "./test-projec
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
 
-/**
- * Config file a workspace declares its settings in.
- * @hime5 msch.workspace-settings.config-file
- */
+/** @hime5 msch.workspace-settings.config-file Config file a workspace declares its settings in. */
 const CONFIG_FILE = "vite.config.ts";
 
-/**
- * How many workspace configs are read at once.
- * @hime5 msch.workspace-settings.read-concurrency
- */
+/** @hime5 msch.workspace-settings.read-concurrency How many workspace configs are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Path of the lint settings in a vite config.
- * @hime5 msch.workspace-settings.lint-path
- */
+/** @hime5 msch.workspace-settings.lint-path Path of the lint settings in a vite config. */
 const MSCH_LINT = ["msch", "lint"] as const;
 
-/** Reads the rules of a lint override, refusing any that weaken the preset. */
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 
-/** Optional list of path patterns. */
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 
-/** A lint override as a workspace writes it, with paths relative to the workspace. */
 const WorkspaceOverride = Schema.Struct({
   files: Schema.Array(Schema.String),
   excludeFiles: Names,
   rules: Schema.Record(Schema.String, Schema.Unknown),
 });
 
-/** Lint settings a workspace may declare. */
 const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
 });
 
-/** Lint settings gathered from every workspace, with paths relative to the repository. */
 export interface WorkspaceLint {
   readonly overrides: readonly OxlintOverride[];
   readonly shadcnUi: readonly string[];
@@ -86,7 +72,6 @@ export interface WorkspaceLint {
   readonly siteEntries: readonly string[];
 }
 
-/** Everything the repository-wide config needs to know about the workspaces. */
 export interface WorkspaceSettings {
   readonly lint: WorkspaceLint;
   readonly members: readonly string[];
@@ -101,12 +86,10 @@ export interface WorkspaceSettings {
   readonly kinds: Readonly<Record<string, WorkspaceKind>>;
 }
 
-/** Where the repository whose workspace settings are read is. */
 export interface SettingsOptions {
   readonly root: string;
 }
 
-/** Settings of one workspace, before they are merged with the others. */
 interface Workspace {
   readonly directory: string;
   readonly overrides: readonly OxlintOverride[];
@@ -120,7 +103,6 @@ interface Workspace {
   readonly kind: WorkspaceKind;
 }
 
-/** Turns a workspace's lint override into one whose paths are relative to the repository. */
 const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
   source: WorkspaceSource,
   override: typeof WorkspaceOverride.Type,
@@ -143,7 +125,6 @@ const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
   );
 });
 
-/** Reads the lint settings of a workspace config. */
 const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,
@@ -159,7 +140,6 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
   return { overrides };
 });
 
-/** Reads every setting of a workspace from its config and manifest. */
 const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: WorkspaceSource) {
   const lint = yield* lintOf(source);
   const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
@@ -180,7 +160,6 @@ const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: Workspac
   };
 });
 
-/** Builds the settings of a workspace that has no config file. */
 const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* unconfiguredWorkspace(
   root: string,
   directory: string,
@@ -203,7 +182,6 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   };
 });
 
-/** Reads the settings of the workspace in a directory, with or without a config. */
 const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
   options: SettingsOptions,
   directory: string,
@@ -224,7 +202,6 @@ const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
   };
 });
 
-/** Merges the tasks of the workspaces into one list per task kind. */
 const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): WorkspaceTasks => ({
   verify: pipe(
     found,
@@ -240,7 +217,6 @@ const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): Work
   ),
 });
 
-/** Merges the dependency allowances of the workspaces. */
 const mergedAllowances = (
   found: readonly Pick<Workspace, "devDependencies" | "dependencies">[],
 ): Pick<Workspace, "devDependencies" | "dependencies"> => ({
@@ -258,7 +234,6 @@ const mergedAllowances = (
   ),
 });
 
-/** Reads the settings of every workspace and merges them for the repository. */
 const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
   function* collectWorkspaceSettings(options: SettingsOptions) {
     yield* Effect.ignore(writeLockedClosures(options.root));
@@ -312,7 +287,6 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
   },
 );
 
-/** Reads the workspace settings of a repository for a vite config, which awaits a promise. */
 export const workspaceSettings = (options: SettingsOptions): Promise<WorkspaceSettings> =>
   Effect.runPromise(collectWorkspaceSettings(options).pipe(Effect.provide(nodeRepositoryFiles)));
 

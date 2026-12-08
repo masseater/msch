@@ -5,31 +5,18 @@ import { isScannedText, listedFiles, scanText } from "#/shared/lib/scanned-files
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
-/**
- * Name reported for generic restriction rules.
- * @hime5 msch.restricted-rules.rule
- */
+/** @hime5 msch.restricted-rules.rule Name reported for generic restriction rules. */
 const RULE: RuleName = "unnamed-restriction";
 
-/**
- * Index of the full rule name in a match and fallback offset.
- * @hime5 msch.restricted-rules.whole-match
- */
+/** @hime5 msch.restricted-rules.whole-match Index of the full rule name in a match and fallback offset. */
 const WHOLE_MATCH = 0;
 
-/**
- * Prefix shared by the generic no-restricted lint rules.
- * @hime5 msch.restricted-rules.restricted-prefix
- */
+/** @hime5 msch.restricted-rules.restricted-prefix Prefix shared by the generic no-restricted lint rules. */
 const RESTRICTED = "no-restricted-";
 
-/**
- * Matches any no-restricted rule name, with or without a plugin prefix.
- * @hime5 msch.restricted-rules.unnamed
- */
+/** @hime5 msch.restricted-rules.unnamed Matches any no-restricted rule name, with or without a plugin prefix. */
 const UNNAMED = new RegExp(`(?:[\\w@-]+/)?${RESTRICTED}[a-z]+(?:-[a-z]+)*\\b`, "gu");
 
-/** Reports each generic restriction rule named in a file. */
 const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
   pipe(
     Arr.fromIterable(Str.matchAll(UNNAMED)(source)),
@@ -41,11 +28,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
     })),
   );
 
-/**
- * Rejects generic restriction rules across scanned text, because their names hide what they
- * protect.
- * @internal
- */
+/** @internal */
 export const checkRestrictedRules = Effect.fn("checkRestrictedRules")(
   function* checkRestrictedRules(root: string) {
     const listed = yield* listedFiles(root);

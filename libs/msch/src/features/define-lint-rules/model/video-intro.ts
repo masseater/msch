@@ -15,10 +15,8 @@ import {
 } from "./video-script-ast.ts";
 import { checkValues } from "./video-values.ts";
 
-/** How a series wants its intro cut written, timed to beats or plain. */
 export type IntroRule = VideoIntro;
 
-/** Script, series name and intro style that the intro check works on. */
 export interface IntroCheck {
   readonly context: Context;
   readonly script: ObjectExpression;
@@ -26,44 +24,27 @@ export interface IntroCheck {
   readonly rule: IntroRule;
 }
 
-/**
- * Key holding a cut's identifier.
- * @hime5 msch.video-intro.id-key
- */
+/** @hime5 msch.video-intro.id-key Key holding a cut's identifier. */
 const ID = "id";
 
-/**
- * Key holding the beat timings of a cut.
- * @hime5 msch.video-intro.at-key
- */
+/** @hime5 msch.video-intro.at-key Key holding the beat timings of a cut. */
 const AT = "at";
 
-/**
- * Identifier that marks the intro cut.
- * @hime5 msch.video-intro.intro-id
- */
+/** @hime5 msch.video-intro.intro-id Identifier that marks the intro cut. */
 const INTRO = "intro";
 
-/**
- * Separator that splits a narration line into parts timed to beats.
- * @hime5 msch.video-intro.part-separator
- */
+/** @hime5 msch.video-intro.part-separator Separator that splits a narration line into parts timed to beats. */
 const PART = "|";
 
-/**
- * Step from the intro cut to the cut that follows it.
- * @hime5 msch.video-intro.next
- */
+/** @hime5 msch.video-intro.next Step from the intro cut to the cut that follows it. */
 const NEXT = 1;
 
-/** Tells whether a cut is the intro cut. */
 const isIntro = (cut: ObjectExpression): boolean =>
   pipe(
     propertyOf(ID)(cut),
     Option.exists(({ value }) => isStringLiteral(value) && value.value === INTRO),
   );
 
-/** Lists the narration lines of a cut that are split into beat-timed parts. */
 const partedLines = (cut: ObjectExpression): readonly StringLiteral[] =>
   pipe(
     propertyOf(SAY)(cut),
@@ -72,20 +53,12 @@ const partedLines = (cut: ObjectExpression): readonly StringLiteral[] =>
     Arr.filter(({ value }) => Str.includes(PART)(value)),
   );
 
-/**
- * Reports an intro cut that lacks beat timings or beat-split narration when the series times its
- * intro to beats.
- */
 const checkBeats = ({ context, name }: IntroCheck, cut: ObjectExpression): void => {
   if (Option.isNone(propertyOf(AT)(cut)) || Arr.isReadonlyArrayEmpty(partedLines(cut))) {
     context.report({ node: cut, messageId: "beats", data: { series: name } });
   }
 };
 
-/**
- * Reports beat timings and beat separators in an intro cut when the series wants it plain, with
- * fixes that remove them.
- */
 const checkPlain = ({ context, name }: IntroCheck, cut: ObjectExpression): void => {
   const data = { series: name };
   for (const property of Option.toArray(propertyOf(AT)(cut))) {
@@ -107,7 +80,6 @@ const checkPlain = ({ context, name }: IntroCheck, cut: ObjectExpression): void 
   }
 };
 
-/** Checks that a script has an intro cut written in the style its series asks for. */
 export const checkIntro = (check: IntroCheck): void => {
   const { context, script, name, rule } = check;
   const intro = Arr.findFirst(cutsOf({ context, script }), isIntro);
@@ -122,7 +94,6 @@ export const checkIntro = (check: IntroCheck): void => {
   checkPlain(check, intro.value);
 };
 
-/** Script, series name and required entries for checks on the intro cut or the cut after it. */
 export interface AfterIntroCheck {
   readonly context: Context;
   readonly script: ObjectExpression;
@@ -130,14 +101,12 @@ export interface AfterIntroCheck {
   readonly values: Readonly<Record<string, string>>;
 }
 
-/** Checks that the intro cut holds the entries its series requires. */
 export const checkIntroValues = ({ context, script, name, values }: AfterIntroCheck): void => {
   for (const cut of Option.toArray(Arr.findFirst(cutsOf({ context, script }), isIntro))) {
     checkValues({ context, object: cut, values, name, before: Option.none() });
   }
 };
 
-/** Checks that the cut following the intro holds the entries its series requires. */
 export const checkAfterIntro = ({ context, script, name, values }: AfterIntroCheck): void => {
   const cuts = cutsOf({ context, script });
   const next = pipe(

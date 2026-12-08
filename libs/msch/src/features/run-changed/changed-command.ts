@@ -6,40 +6,23 @@ import { ProblemsFound } from "#/shared/lib/output.ts";
 
 import { runChanged } from "./model/run.ts";
 
-/**
- * Exit code of a command that passed.
- * @hime5 msch.changed-command.success
- */
+/** @hime5 msch.changed-command.success Exit code of a command that passed. */
 const SUCCESS = 0;
 
-/**
- * Problem count reported when the command failed.
- * @hime5 msch.changed-command.one-failure
- */
+/** @hime5 msch.changed-command.one-failure Problem count reported when the command failed. */
 const ONE_FAILURE = 1;
 
-/**
- * Default batch size that runs all changed sources in one call.
- * @hime5 msch.changed-command.no-limit
- */
+/** @hime5 msch.changed-command.no-limit Default batch size that runs all changed sources in one call. */
 const NO_LIMIT = Number.POSITIVE_INFINITY;
 
-/**
- * Smallest batch size accepted, since a batch must hold at least one source file.
- * @hime5 msch.changed-command.smallest-limit
- */
+/** @hime5 msch.changed-command.smallest-limit Smallest batch size accepted, since a batch must hold at least one source file. */
 const SMALLEST_LIMIT = 1;
 
-/**
- * Check that rejects a batch size below one.
- * @hime5 msch.changed-command.at-least-one
- */
+/** @hime5 msch.changed-command.at-least-one Check that rejects a batch size below one. */
 const atLeastOne = Schema.isGreaterThanOrEqualTo(SMALLEST_LIMIT);
 
-/** Accepted values of the batch-sources flag: whole numbers of at least one. */
 const BatchSize = Schema.Int.check(atLeastOne);
 
-/** Runs the given command over the changed workspaces and fails when it exits with an error. */
 const changed = Effect.fn("changed")(function* changed(input: {
   readonly batchSources: number;
   readonly program: string;
@@ -56,12 +39,7 @@ const changed = Effect.fn("changed")(function* changed(input: {
   return yield* Effect.void;
 });
 
-/**
- * CLI subcommand that runs a command with the paths of the workspaces whose inputs changed since it
- * last passed.
- * @internal
- * @hime5 msch.changed-command.command
- */
+/** @hime5 msch.changed-command.command CLI subcommand that runs a command with the paths of the workspaces whose inputs changed since it last passed. @internal */
 export const changedCommand = Command.make(
   "changed",
   {

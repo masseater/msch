@@ -5,10 +5,7 @@ import type { WorkspaceSettings } from "#/features/build-workspace-settings/inde
 
 import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./repository-dependencies.ts";
 
-/**
- * Workspace settings with one app and one library, the base the dependency rule tests vary.
- * @hime5 msch.test.repository-dependencies.workspace
- */
+/** @hime5 msch.test.repository-dependencies.workspace Workspace settings with one app and one library, the base the dependency rule tests vary. */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [],

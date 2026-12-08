@@ -30,31 +30,17 @@ import { BIN_ARGUMENTS, CRASH, LOAD_FAILURE, loadsCleanly } from "./compat-start
 import { tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 
-/**
- * npm flags that skip the audit and funding notices during throwaway installs.
- * @hime5 msch.compat.install-flags
- */
+/** @hime5 msch.compat.install-flags npm flags that skip the audit and funding notices during throwaway installs. */
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
 
-/**
- * One permit, so only one workspace is built and packed at a time.
- * @hime5 msch.compat.single
- */
+/** @hime5 msch.compat.single One permit, so only one workspace is built and packed at a time. */
 const SINGLE = 1;
 
-/**
- * Inline module script that only imports the entry given on the command line, to prove it loads.
- * @hime5 msch.compat.import-only
- */
+/** @hime5 msch.compat.import-only Inline module script that only imports the entry given on the command line, to prove it loads. */
 const IMPORT_ONLY = "await import(process.argv[1])";
 
-/** JSON list of Node.js versions that npm reports as published. */
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-/**
- * Installs the newest Node.js release within a range into a directory and returns its version and
- * binary.
- */
 const installedNode = Effect.fn("compat.node")(function* installedNode(
   directory: string,
   range: string,
@@ -83,16 +69,11 @@ const installedNode = Effect.fn("compat.node")(function* installedNode(
   return { version, binary: path.join(directory, "node_modules", "node", "bin", "node") };
 });
 
-/** Peer dependencies and local tarballs a throwaway consumer project installs. */
 interface Consumer {
   readonly peers: Readonly<Record<string, string>>;
   readonly tarballs: Tarballs;
 }
 
-/**
- * Builds the package.json of a throwaway consumer that installs the peers and the local tarballs,
- * overriding siblings to those tarballs.
- */
 const consumerFields = ({ peers, tarballs }: Consumer): PackageJsonFields => ({
   private: true,
   type: "module",
@@ -106,10 +87,6 @@ const consumerFields = ({ peers, tarballs }: Consumer): PackageJsonFields => ({
   overrides: Rec.fromIterableWith(Rec.keys(tarballs), (sibling) => [sibling, `$${sibling}`]),
 });
 
-/**
- * Installs the vite package Vite+ aliases, so a consumer with Vite+ as a peer resolves vite like a
- * real project.
- */
 const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus(
   directory: string,
 ) {
@@ -129,7 +106,6 @@ const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus
   });
 });
 
-/** Creates and installs a throwaway consumer project for one compatibility case. */
 const installedConsumer = Effect.fn("compat.consumer")(function* installedConsumer(
   root: string,
   consumer: Consumer,
@@ -150,10 +126,6 @@ const installedConsumer = Effect.fn("compat.consumer")(function* installedConsum
   return directory;
 });
 
-/**
- * What a smoke run needs: the package, its compatibility case, the Node.js binary and the consumer
- * directory.
- */
 interface Smoke {
   readonly manifest: VersionedPackageJson;
   readonly compat: CompatCase;
@@ -161,7 +133,6 @@ interface Smoke {
   readonly consumer: string;
 }
 
-/** Entry points to import in a smoke run, none for the npx case that only runs binaries. */
 const importsOf = (manifest: VersionedPackageJson, compat: CompatCase): readonly string[] => {
   if (compat.label === "npx") {
     return [];
@@ -169,10 +140,6 @@ const importsOf = (manifest: VersionedPackageJson, compat: CompatCase): readonly
   return smokeTargetsOf(manifest).imports;
 };
 
-/**
- * Imports each entry and starts each binary of the package in the consumer, failing on a load error
- * or crash.
- */
 const smoke = Effect.fn("compat.smoke")(function* smoke({
   manifest,
   compat,
@@ -202,17 +169,12 @@ const smoke = Effect.fn("compat.smoke")(function* smoke({
   });
 });
 
-/** Package, local tarballs and compatibility case one check runs with. */
 interface Run {
   readonly manifest: VersionedPackageJson;
   readonly local: readonly LocalPackage[];
   readonly compat: CompatCase;
 }
 
-/**
- * Installs the Node.js release and consumer of one compatibility case in a temporary directory and
- * smoke tests the package there.
- */
 const runCase = Effect.fn("compat.case")(function* runCase({ manifest, local, compat }: Run) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -231,11 +193,7 @@ const runCase = Effect.fn("compat.case")(function* runCase({ manifest, local, co
   yield* smoke({ manifest, compat, runtime: runtime.binary, consumer });
 }, Effect.scoped);
 
-/**
- * Checks a workspace against every declared Node.js and peer range, packing under a shared
- * semaphore so parallel checks do not build at once.
- * @internal
- */
+/** @internal */
 export const checkCompatPacking = Effect.fn("publish.compat")(function* checkCompatPacking(
   directory: string,
   packing: Semaphore.Semaphore,
@@ -257,10 +215,7 @@ export const checkCompatPacking = Effect.fn("publish.compat")(function* checkCom
   return yield* checkPluginInstall(directory, manifest, tarballsFor({})(local));
 }, Effect.scoped);
 
-/**
- * Checks one workspace's compatibility with its own packing lock.
- * @internal
- */
+/** @internal */
 export const checkCompat = Effect.fn("publish.compatOne")(function* checkCompat(directory: string) {
   const packing = yield* Semaphore.make(SINGLE);
   return yield* checkCompatPacking(directory, packing);

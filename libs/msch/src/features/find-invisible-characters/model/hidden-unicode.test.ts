@@ -7,37 +7,21 @@ import { expect } from "vite-plus/test";
 
 import { checkHiddenUnicode } from "./hidden-unicode.ts";
 
-/**
- * Invisible mark some editors put at the start of a file.
- * @hime5 msch.test.hidden-unicode.byte-order-mark
- */
+/** @hime5 msch.test.hidden-unicode.byte-order-mark Invisible mark some editors put at the start of a file. */
 const BYTE_ORDER_MARK = "\uFEFF";
 
-/**
- * Invisible space that can split a word unseen.
- * @hime5 msch.test.hidden-unicode.zero-width-space
- */
+/** @hime5 msch.test.hidden-unicode.zero-width-space Invisible space that can split a word unseen. */
 const ZERO_WIDTH_SPACE = "\u200B";
 
-/**
- * Control character that reverses how code reads on screen.
- * @hime5 msch.test.hidden-unicode.right-to-left-override
- */
+/** @hime5 msch.test.hidden-unicode.right-to-left-override Control character that reverses how code reads on screen. */
 const RIGHT_TO_LEFT_OVERRIDE = "\u202E";
 
-/**
- * Invisible tag letter that can smuggle instructions to a model.
- * @hime5 msch.test.hidden-unicode.tag-letter-a
- */
+/** @hime5 msch.test.hidden-unicode.tag-letter-a Invisible tag letter that can smuggle instructions to a model. */
 const TAG_LETTER_A = "\u{E0041}";
 
-/**
- * Invisible joiner, legitimate inside emoji and suspicious elsewhere.
- * @hime5 msch.test.hidden-unicode.zero-width-joiner
- */
+/** @hime5 msch.test.hidden-unicode.zero-width-joiner Invisible joiner, legitimate inside emoji and suspicious elsewhere. */
 const ZERO_WIDTH_JOINER = "\u200D";
 
-/** Runs the invisible character check on fixture files and lists the findings. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -53,10 +37,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Expects a finding for each invisible character hidden in text.
- * @hime5 msch.test.hidden-unicode.flags-invisible-characters
- */
+/** @hime5 msch.test.hidden-unicode.flags-invisible-characters Expects a finding for each invisible character hidden in text. */
 const flagsInvisibleCharacters = Effect.gen(function* flagsInvisibleCharacters() {
   const findings = yield* findingsFor({
     "src/regex.ts": `const MARK = /^${BYTE_ORDER_MARK}/u;\n`,
@@ -75,10 +56,7 @@ const flagsInvisibleCharacters = Effect.gen(function* flagsInvisibleCharacters()
   ]);
 });
 
-/**
- * Expects no finding for escapes, emoji sequences, a leading mark in C# and binary files.
- * @hime5 msch.test.hidden-unicode.passes-visible-text-and-binaries
- */
+/** @hime5 msch.test.hidden-unicode.passes-visible-text-and-binaries Expects no finding for escapes, emoji sequences, a leading mark in C# and binary files. */
 const passesVisibleTextAndBinaries = Effect.gen(function* passesVisibleTextAndBinaries() {
   const findings = yield* findingsFor({
     "src/leading-bom.cs": `${BYTE_ORDER_MARK}namespace Mod;\n`,

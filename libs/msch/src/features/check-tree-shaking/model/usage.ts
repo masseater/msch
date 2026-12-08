@@ -7,7 +7,6 @@ import { always, keptIn } from "./consumer-bundle.ts";
 import type { BundleInput, BundleScope } from "./consumer-bundle.ts";
 import type { Declared } from "./manifest.ts";
 
-/** What one public entry's bundle imports, loads at startup and keeps as modules. */
 export interface Used {
   readonly entry: PublicEntry;
   readonly packages: readonly string[];
@@ -15,9 +14,6 @@ export interface Used {
   readonly modules: readonly string[];
 }
 
-/**
- * Bundles a program entry directly and a library entry through a consumer that imports all of it.
- */
 const inputOf = (entry: PublicEntry): BundleInput => {
   if (isBinEntry(entry)) {
     return { kind: "program", file: entry.source };
@@ -28,7 +24,6 @@ const inputOf = (entry: PublicEntry): BundleInput => {
   };
 };
 
-/** Bundles an entry assuming every module is effectful and records what it keeps. */
 export const usedBy = Effect.fn("usedBy")(function* usedBy(scope: BundleScope, entry: PublicEntry) {
   const kept = yield* keptIn(scope, inputOf(entry), always);
   return {
@@ -39,16 +34,11 @@ export const usedBy = Effect.fn("usedBy")(function* usedBy(scope: BundleScope, e
   } satisfies Used;
 });
 
-/** Entry usage with the sideEffects declaration, the input for choosing modules to scan. */
 export interface Scan {
   readonly used: readonly Used[];
   readonly declared: Declared;
 }
 
-/**
- * Modules kept by library entries that sideEffects does not list, where a top-level effect would be
- * dropped.
- */
 export const modulesToScan = ({ used, declared }: Scan): readonly string[] =>
   pipe(
     used,

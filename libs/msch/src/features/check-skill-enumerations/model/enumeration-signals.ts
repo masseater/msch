@@ -3,89 +3,52 @@ import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect
 
 import { SKILLS_END, SKILLS_START, namesSkill } from "#/shared/workspace/index.ts";
 
-/**
- * A line naming more skills than this reads as a hand-written list of them.
- * @hime5 msch.enumeration-signals.most-names-in-a-line
- */
+/** @hime5 msch.enumeration-signals.most-names-in-a-line A line naming more skills than this reads as a hand-written list of them. */
 const MOST_NAMES_IN_A_LINE = 3;
 
-/**
- * More consecutive list or table rows that each start with a skill than this read as a catalogue.
- * @hime5 msch.enumeration-signals.longest-row-run
- */
+/** @hime5 msch.enumeration-signals.longest-row-run More consecutive list or table rows that each start with a skill than this read as a catalogue. */
 const LONGEST_ROW_RUN = 4;
 
-/**
- * A flag shown with more values than this enumerates choices that belong to the command's help.
- * @hime5 msch.enumeration-signals.most-values-for-a-flag
- */
+/** @hime5 msch.enumeration-signals.most-values-for-a-flag A flag shown with more values than this enumerates choices that belong to the command's help. */
 const MOST_VALUES_FOR_A_FLAG = 2;
 
-/**
- * Lines are counted from one in findings while arrays count from zero.
- * @hime5 msch.enumeration-signals.first
- */
+/** @hime5 msch.enumeration-signals.first Lines are counted from one in findings while arrays count from zero. */
 const FIRST = 1;
 
-/**
- * Length of a run before any matching row.
- * @hime5 msch.enumeration-signals.none
- */
+/** @hime5 msch.enumeration-signals.none Length of a run before any matching row. */
 const NONE = 0;
 
-/**
- * Recognizes a line that opens or closes a fenced code block.
- * @hime5 msch.enumeration-signals.fence
- */
+/** @hime5 msch.enumeration-signals.fence Recognizes a line that opens or closes a fenced code block. */
 const FENCE = /^\s*```/u;
 
-/**
- * Reads the skill name at the start of a list item or table row.
- * @hime5 msch.enumeration-signals.row-start
- */
+/** @hime5 msch.enumeration-signals.row-start Reads the skill name at the start of a list item or table row. */
 const ROW_START = /^\s*(?:[-*]|\d+\.|\|)\s*`?\/?(?:[a-z0-9-]+:)?(?<name>[a-z0-9-]+)/u;
 
-/**
- * Finds a command-line flag followed by its value.
- * @hime5 msch.enumeration-signals.flag-with-value
- */
+/** @hime5 msch.enumeration-signals.flag-with-value Finds a command-line flag followed by its value. */
 const FLAG_WITH_VALUE = /(?<flag>--[a-z][a-z-]*)[ =](?<value>[^\s-]\S*)/gu;
 
-/**
- * Finds a flat bracketed list in text, such as an array literal.
- * @hime5 msch.enumeration-signals.array
- */
+/** @hime5 msch.enumeration-signals.array Finds a flat bracketed list in text, such as an array literal. */
 const ARRAY = /\[(?<elements>[^[\]{}]*)\]/gu;
 
-/**
- * Splits list elements at commas that are not inside parentheses.
- * @hime5 msch.enumeration-signals.element-separator
- */
+/** @hime5 msch.enumeration-signals.element-separator Splits list elements at commas that are not inside parentheses. */
 const ELEMENT_SEPARATOR = /,(?![^()]*\))/u;
 
-/**
- * Extension of documents whose prose is checked for lists of skills.
- * @hime5 msch.enumeration-signals.markdown
- */
+/** @hime5 msch.enumeration-signals.markdown Extension of documents whose prose is checked for lists of skills. */
 const MARKDOWN = ".md";
 
-/** A line that looks like it enumerates skills, with why it was flagged. */
 export interface Signal {
   readonly line: number;
   readonly reason: string;
 }
 
-/** Converts an array index into the line number a finding shows. */
 const lineNumberOf = (index: number): number => index + FIRST;
 
-/** Flips whether the reader is inside a code fence when a line is a fence marker. */
 const toggled = (open: boolean, line: string): boolean =>
   pipe(
     Option.liftPredicate(line, (text) => FENCE.test(text)),
     Option.match({ onNone: () => open, onSome: () => !open }),
   );
 
-/** Marks which lines belong to a fenced code block, whose content is code rather than prose. */
 const insideFence = (lines: readonly string[]): readonly boolean[] =>
   pipe(
     Arr.scan(lines, false, toggled),
@@ -93,7 +56,6 @@ const insideFence = (lines: readonly string[]): readonly boolean[] =>
     Arr.zipWith(lines, (open, line) => open || FENCE.test(line)),
   );
 
-/** Marks which lines sit in the generated skill list, which is allowed to enumerate. */
 const insideGenerated = (lines: readonly string[]): readonly boolean[] =>
   pipe(
     Arr.scan(lines, false, (open, line) => {
@@ -104,7 +66,6 @@ const insideGenerated = (lines: readonly string[]): readonly boolean[] =>
     Arr.zipWith(lines, (open, line) => open || Str.includes(SKILLS_END)(line)),
   );
 
-/** Flags lines that name too many skills. */
 const namesPerLine = (lines: readonly string[], entities: readonly string[]): readonly Signal[] =>
   pipe(
     lines,
@@ -124,14 +85,12 @@ const namesPerLine = (lines: readonly string[], entities: readonly string[]): re
     }),
   );
 
-/** Tells whether a list or table row begins with a skill name. */
 const startsWithEntity = (line: string, entities: readonly string[]): boolean =>
   pipe(
     groupOf("name")(ROW_START.exec(line)),
     Option.exists((name) => Arr.contains(entities, name)),
   );
 
-/** Flags runs of rows that each begin with a skill, which form a catalogue. */
 const rowRuns = (lines: readonly string[], entities: readonly string[]): readonly Signal[] => {
   const runs = pipe(
     lines,
@@ -158,7 +117,6 @@ const rowRuns = (lines: readonly string[], entities: readonly string[]): readonl
   );
 };
 
-/** Flags lines that show one flag with several values, which spell out choices by hand. */
 const repeatedFlags = (lines: readonly string[]): readonly Signal[] =>
   pipe(
     lines,
@@ -193,7 +151,6 @@ const repeatedFlags = (lines: readonly string[]): readonly Signal[] =>
     }),
   );
 
-/** Flags bracketed lists that name skills. */
 const namesInArrays = (text: string, entities: readonly string[]): readonly Signal[] =>
   pipe(
     Arr.fromIterable(Str.matchAll(ARRAY)(text)),
@@ -223,7 +180,6 @@ const namesInArrays = (text: string, entities: readonly string[]): readonly Sign
     }),
   );
 
-/** Blanks code fences and generated sections so only hand-written prose is checked. */
 const proseOf = (lines: readonly string[]): readonly string[] => {
   const fenced = insideFence(lines);
   const generated = insideGenerated(lines);
@@ -239,10 +195,7 @@ const proseOf = (lines: readonly string[]): readonly string[] => {
   );
 };
 
-/**
- * Finds the places in a document that list skills by hand, which go stale as skills change.
- * @internal
- */
+/** @internal */
 export const enumerationSignals =
   (entities: readonly string[]) =>
   (file: string, text: string): readonly Signal[] => {

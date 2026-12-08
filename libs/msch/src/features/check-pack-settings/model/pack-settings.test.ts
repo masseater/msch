@@ -7,15 +7,10 @@ import { expect } from "vite-plus/test";
 
 import { checkPackSettings } from "./pack-settings.ts";
 
-/** Writes the package.json of a public scoped package for a fixture workspace. */
 const published = (name: string): string =>
   `{ "name": "@r_masseater/${name}", "publishConfig": { "access": "public" } }\n`;
 
-/**
- * Checks that published packages whose pack runs publint loosely, not at all or has no pack are
- * reported, while strict ones, private and app workspaces pass.
- * @hime5 msch.test.pack-settings.flags-published-packages-without-strict-publint
- */
+/** @hime5 msch.test.pack-settings.flags-published-packages-without-strict-publint Checks that published packages whose pack runs publint loosely, not at all or has no pack are reported, while strict ones, private and app workspaces pass. */
 const flagsPublishedPackagesWithoutStrictPublint = Effect.gen(
   function* flagsPublishedPackagesWithoutStrictPublint() {
     const repositoryFiles = yield* RepositoryFiles;

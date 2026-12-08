@@ -2,43 +2,24 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
 
-/**
- * Rule reported for a license file found beside a skill definition.
- * @hime5 msch.skill-files.rule
- */
+/** @hime5 msch.skill-files.rule Rule reported for a license file found beside a skill definition. */
 const RULE: RuleName = "skill-file";
 
-/**
- * Matches the definition file of a skill anywhere in the repository.
- * @hime5 msch.skill-files.skill-file
- */
+/** @hime5 msch.skill-files.skill-file Matches the definition file of a skill anywhere in the repository. */
 const SKILL_FILE = /(?:^|\/)SKILL\.md$/u;
 
-/**
- * Matches skills installed into agent folders, which come from elsewhere and are not checked.
- * @hime5 msch.skill-files.installed
- */
+/** @hime5 msch.skill-files.installed Matches skills installed into agent folders, which come from elsewhere and are not checked. */
 const INSTALLED = /(?:^|\/)\.(?:agents|claude|codex)\/skills\//u;
 
-/**
- * Matches test fixture paths, whose skills are sample data and are not checked.
- * @hime5 msch.skill-files.fixture
- */
+/** @hime5 msch.skill-files.fixture Matches test fixture paths, whose skills are sample data and are not checked. */
 const FIXTURE = /(?:^|\/)fixtures\//u;
 
-/**
- * Matches a license file name in either spelling, with or without an extension.
- * @hime5 msch.skill-files.license-file
- */
+/** @hime5 msch.skill-files.license-file Matches a license file name in either spelling, with or without an extension. */
 const LICENSE_FILE = /^LICEN[CS]E(?:\.[^/]+)?$/iu;
 
-/**
- * First line and column, where a finding about a whole file points.
- * @hime5 msch.skill-files.first
- */
+/** @hime5 msch.skill-files.first First line and column, where a finding about a whole file points. */
 const FIRST = 1;
 
-/** Reports each license file in the same directory as a given skill definition. */
 const licensesIn =
   (root: string, listed: readonly string[], files: RepositoryFiles["Service"]) =>
   (name: string): readonly Problem[] => {
@@ -58,11 +39,7 @@ const licensesIn =
     );
   };
 
-/**
- * Finds the repository's own skills and reports any license file shipped inside them, since skills
- * here carry none.
- * @internal
- */
+/** @internal */
 export const checkSkillFiles = Effect.fn("checkSkillFiles")(function* checkSkillFiles(
   root: string,
 ) {

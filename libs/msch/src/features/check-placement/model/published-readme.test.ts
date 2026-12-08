@@ -8,10 +8,6 @@ import { expect } from "vite-plus/test";
 
 import { checkPublishedReadme } from "./published-readme.ts";
 
-/**
- * Runs the published README check on a fixture repository and lists its findings as file, line and
- * column.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -27,11 +23,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that Japanese in a published workspace README is flagged, while private workspaces and the
- * private root are not.
- * @hime5 msch.test.published-readme.flags-japanese-in-published
- */
+/** @hime5 msch.test.published-readme.flags-japanese-in-published Checks that Japanese in a published workspace README is flagged, while private workspaces and the private root are not. */
 const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPublishedReadmes() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
@@ -48,10 +40,7 @@ const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPubl
   expect(findings).toStrictEqual(["libs/kit/README.md:3:11"]);
 });
 
-/**
- * Checks that a published root package's README must be in English too.
- * @hime5 msch.test.published-readme.flags-published-root
- */
+/** @hime5 msch.test.published-readme.flags-published-root Checks that a published root package's README must be in English too. */
 const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage() {
   const findings = yield* findingsFor({
     "package.json": '{ "name": "single" }',
@@ -61,10 +50,7 @@ const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage
   expect(findings).toStrictEqual(["README.md:3:1"]);
 });
 
-/**
- * Checks that a published workspace without a README is flagged.
- * @hime5 msch.test.published-readme.flags-missing-readme
- */
+/** @hime5 msch.test.published-readme.flags-missing-readme Checks that a published workspace without a README is flagged. */
 const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",

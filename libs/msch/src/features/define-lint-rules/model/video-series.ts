@@ -18,10 +18,7 @@ import {
 } from "./video-script-ast.ts";
 import { checkValues, textOf } from "./video-values.ts";
 
-/**
- * Japanese report texts for the per-series video script checks, keyed by message id.
- * @hime5 msch.video-series.messages
- */
+/** @hime5 msch.video-series.messages Japanese report texts for the per-series video script checks, keyed by message id. */
 const MESSAGES = {
   unknown: "series「{{series}}」の決まりがない。{{known}} のどれかにする",
   value: "{{series}} の {{key}} は {{expected}} にする",
@@ -35,21 +32,12 @@ const MESSAGES = {
   beats: "{{series}} のイントロは「|」で句に分け、at で各句の頭を拍に置く",
 } as const;
 
-/**
- * Script property naming the series a video belongs to.
- * @hime5 msch.video-series.series-key
- */
+/** @hime5 msch.video-series.series-key Script property naming the series a video belongs to. */
 const SERIES = "series";
 
-/**
- * Script or cut property naming the speaker.
- * @hime5 msch.video-series.voice-key
- */
+/** @hime5 msch.video-series.voice-key Script or cut property naming the speaker. */
 const VOICE = "voice";
 
-/**
- * Settings of one series: required values, allowed speakers, who opens and closes, and intro style.
- */
 const SeriesSchema = Schema.Struct({
   values: Schema.optional(Texts),
   voices: Schema.String.pipe(Schema.Array, Schema.optional),
@@ -60,22 +48,17 @@ const SeriesSchema = Schema.Struct({
   afterIntro: Schema.optional(Texts),
 });
 
-/** Settings of one video series. */
 type Series = typeof SeriesSchema.Type;
 
-/** Rule options: settings per series and banned script keys with their reasons. */
 const OptionsSchema = Schema.Struct({
   series: Schema.Record(Schema.String, SeriesSchema),
   banned: Schema.optional(Texts),
 });
 
-/** Decoded rule options. */
 type Options = typeof OptionsSchema.Type;
 
-/** Decodes the rule options, falling back to no series. */
 const optionsOf = optionsWith({ schema: OptionsSchema, fallback: { series: {} } });
 
-/** A script under check together with its series name, settings and lint context. */
 interface Check {
   readonly context: Context;
   readonly script: ObjectExpression;
@@ -83,17 +66,14 @@ interface Check {
   readonly series: Series;
 }
 
-/** Reads the speaker an object sets, if any. */
 const voiceOf = (context: Context, object: ObjectExpression): Option.Option<string> =>
   Option.map(propertyOf(VOICE)(object), ({ value }) => textOf(context)(value));
 
-/** Gives the speaker of a cut, falling back to the script's speaker. */
 const speakerOf =
   ({ context, script }: Check) =>
   (cut: ObjectExpression): Option.Option<string> =>
     Option.orElse(voiceOf(context, cut), () => voiceOf(context, script));
 
-/** Reports cuts spoken by someone outside the series' cast. */
 const checkCast = (check: Check, cuts: readonly ObjectExpression[]): void => {
   const { context, name, series } = check;
   const voices = series.voices ?? [];
@@ -109,7 +89,6 @@ const checkCast = (check: Check, cuts: readonly ObjectExpression[]): void => {
   }
 };
 
-/** Reports when the first or last cut is not spoken by the speaker the series requires. */
 const checkEnds = (check: Check, cuts: readonly ObjectExpression[]): void => {
   const { context, name, series } = check;
   const ends = [
@@ -125,14 +104,12 @@ const checkEnds = (check: Check, cuts: readonly ObjectExpression[]): void => {
   }
 };
 
-/** Runs the cast and opening and closing speaker checks over a script's cuts. */
 const checkVoices = (check: Check): void => {
   const cuts = cutsOf({ context: check.context, script: check.script });
   checkCast(check, cuts);
   checkEnds(check, cuts);
 };
 
-/** Reports and removes properties whose keys are banned, giving the reason. */
 const checkBanned = (
   context: Context,
   {
@@ -155,7 +132,6 @@ const checkBanned = (
   }
 };
 
-/** Reads the series name a script declares as a string literal. */
 const seriesNameOf = (script: ObjectExpression): Option.Option<ESTree.StringLiteral> =>
   pipe(
     propertyOf(SERIES)(script),
@@ -163,7 +139,6 @@ const seriesNameOf = (script: ObjectExpression): Option.Option<ESTree.StringLite
     Option.filter(isStringLiteral),
   );
 
-/** Runs every check of a known series over a script. */
 const checkSeries = (check: Check): void => {
   const { context, script, name, series } = check;
   checkValues({
@@ -181,7 +156,6 @@ const checkSeries = (check: Check): void => {
   }
 };
 
-/** Checks a script against its series, reporting an unknown series name. */
 const checkScript = (
   context: Context,
   { script, options }: Readonly<{ script: ObjectExpression; options: Options }>,
@@ -201,10 +175,7 @@ const checkScript = (
   }
 };
 
-/**
- * Lint rule that holds each video script to the conventions of its series.
- * @hime5 msch.video-series.rule
- */
+/** @hime5 msch.video-series.rule Lint rule that holds each video script to the conventions of its series. */
 export const videoSeries: Rule = {
   meta: {
     type: "problem",

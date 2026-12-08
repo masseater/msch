@@ -4,24 +4,14 @@ import { describe, expect } from "vite-plus/test";
 
 import { commitOf } from "./provenance.ts";
 
-/**
- * Commit hash the fake provenance statement says the package was built from.
- * @hime5 msch.test.provenance.commit
- */
+/** @hime5 msch.test.provenance.commit Commit hash the fake provenance statement says the package was built from. */
 const COMMIT = "96fe341bd3d6424ab030d29e0df8ea94ff8d0e31";
 
-/**
- * Repository the publish runs in, whose built commit is the one to read.
- * @hime5 msch.test.provenance.this-repository
- */
+/** @hime5 msch.test.provenance.this-repository Repository the publish runs in, whose built commit is the one to read. */
 const THIS_REPOSITORY = "example-org/tools";
 
-/** Codec that turns the fake provenance statement into JSON text. */
 const Json = Schema.fromJsonString(Schema.Unknown);
 
-/**
- * Fake in-toto provenance statement saying the package was built from a repository's main branch.
- */
 const statementBuiltIn = (repository: string): unknown => ({
   predicate: {
     buildDefinition: {
@@ -35,7 +25,6 @@ const statementBuiltIn = (repository: string): unknown => ({
   },
 });
 
-/** Reads the built commit out of an encoded provenance statement for a given repository. */
 const commitBuiltIn = (
   repository: string,
 ): Effect.Effect<Option.Option<string>, Schema.SchemaError> =>
@@ -44,20 +33,14 @@ const commitBuiltIn = (
     Effect.flatMap(commitOf(THIS_REPOSITORY)),
   );
 
-/**
- * Checks that the commit is found when the package was built from this repository.
- * @hime5 msch.test.provenance.reads-own-commit
- */
+/** @hime5 msch.test.provenance.reads-own-commit Checks that the commit is found when the package was built from this repository. */
 const readsOwnCommit = Effect.gen(function* readsOwnCommit() {
   const found = yield* commitBuiltIn(THIS_REPOSITORY);
 
   expect(found).toStrictEqual(Option.some(COMMIT));
 });
 
-/**
- * Checks that no commit is found when the package was built from another repository.
- * @hime5 msch.test.provenance.ignores-other-repository
- */
+/** @hime5 msch.test.provenance.ignores-other-repository Checks that no commit is found when the package was built from another repository. */
 const ignoresOtherRepository = Effect.gen(function* ignoresOtherRepository() {
   const found = yield* commitBuiltIn("example-org/site");
 

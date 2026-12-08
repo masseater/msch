@@ -4,51 +4,28 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 import { listedFiles, presentFiles } from "#/shared/lib/scanned-files.ts";
 import type { Listed } from "#/shared/lib/scanned-files.ts";
 
-/**
- * Rule name findings about leftover files of replaced tools are reported under.
- * @hime5 msch.replaced-tools.rule
- */
+/** @hime5 msch.replaced-tools.rule Rule name findings about leftover files of replaced tools are reported under. */
 const RULE: RuleName = "replaced-tool";
 
-/**
- * Line and column findings are placed on, since they concern the whole file.
- * @hime5 msch.replaced-tools.first
- */
+/** @hime5 msch.replaced-tools.first Line and column findings are placed on, since they concern the whole file. */
 const FIRST = 1;
 
-/**
- * Where task runner configuration moved to, given in findings about Turborepo and Nx.
- * @hime5 msch.replaced-tools.tasks
- */
+/** @hime5 msch.replaced-tools.tasks Where task runner configuration moved to, given in findings about Turborepo and Nx. */
 const TASKS = "Vite+ tasks in run.tasks of vite.config.ts, run with `vp run`";
 
-/**
- * Where git hook configuration moved to, given in findings about husky and lefthook.
- * @hime5 msch.replaced-tools.hooks
- */
+/** @hime5 msch.replaced-tools.hooks Where git hook configuration moved to, given in findings about husky and lefthook. */
 const HOOKS = "the hooks in .vite-hooks/ that `vp config` installs";
 
-/**
- * Where infrastructure definitions moved to, given in findings about wrangler, Pulumi and
- * Terraform.
- * @hime5 msch.replaced-tools.alchemy
- */
+/** @hime5 msch.replaced-tools.alchemy Where infrastructure definitions moved to, given in findings about wrangler, Pulumi and Terraform. */
 const ALCHEMY = "the Alchemy stack in alchemy.run.ts";
 
-/**
- * A tool the repositories no longer use: how its files are recognized, its name, and what took its
- * place.
- */
 interface ReplacedTool {
   readonly pattern: RegExp;
   readonly tool: string;
   readonly replacement: string;
 }
 
-/**
- * Tools replaced by the standard toolchain, each with the files that betray it and its successor.
- * @hime5 msch.replaced-tools.replaced
- */
+/** @hime5 msch.replaced-tools.replaced Tools replaced by the standard toolchain, each with the files that betray it and its successor. */
 const REPLACED: readonly ReplacedTool[] = [
   { pattern: /(?:^|\/)turbo\.jsonc?$/u, tool: "Turborepo", replacement: TASKS },
   { pattern: /(?:^|\/)nx\.json$/u, tool: "Nx", replacement: TASKS },
@@ -94,7 +71,6 @@ const REPLACED: readonly ReplacedTool[] = [
   },
 ];
 
-/** Reports a file that belongs to a replaced tool, naming its successor. */
 const problemFor = ({ name, file }: Listed): Option.Option<Problem> =>
   pipe(
     REPLACED,
@@ -108,10 +84,7 @@ const problemFor = ({ name, file }: Listed): Option.Option<Problem> =>
     })),
   );
 
-/**
- * Finds files in a repository left over from tools that the standard toolchain replaced.
- * @internal
- */
+/** @internal */
 export const checkReplacedTools = Effect.fn("checkReplacedTools")(function* checkReplacedTools(
   root: string,
 ) {

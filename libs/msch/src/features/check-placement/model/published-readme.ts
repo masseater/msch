@@ -8,33 +8,20 @@ import type { WorkspaceProject } from "#/shared/workspace/index.ts";
 
 import { readReadme } from "./readme-file.ts";
 
-/**
- * Name reported for README problems of npm packages.
- * @hime5 msch.published-readme.rule
- */
+/** @hime5 msch.published-readme.rule Name reported for README problems of npm packages. */
 const RULE: RuleName = "published-readme";
 
-/**
- * How many package READMEs are read at once.
- * @hime5 msch.published-readme.read-concurrency
- */
+/** @hime5 msch.published-readme.read-concurrency How many package READMEs are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Report text for a README of an npm package that contains Japanese.
- * @hime5 msch.published-readme.message
- */
+/** @hime5 msch.published-readme.message Report text for a README of an npm package that contains Japanese. */
 const MESSAGE =
   "contains Japanese. This package is published to npm, so write its README in English.";
 
-/**
- * Report text for an npm package that has no README.
- * @hime5 msch.published-readme.missing-message
- */
+/** @hime5 msch.published-readme.missing-message Report text for an npm package that has no README. */
 const MISSING_MESSAGE =
   "is missing. This package is published to npm, so give it an English README.md.";
 
-/** Gives the problem with one package's README, if it is missing or contains Japanese. */
 const problemIn = Effect.fn("problemIn")(function* problemIn(
   root: string,
   { directory }: WorkspaceProject,
@@ -58,10 +45,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
   });
 });
 
-/**
- * Requires each npm package to ship an English README.
- * @internal
- */
+/** @internal */
 export const checkPublishedReadme = Effect.fn("checkPublishedReadme")(
   function* checkPublishedReadme(root: string) {
     const projects = yield* publishedProjects(root);

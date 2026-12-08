@@ -1,24 +1,6 @@
-import { CONCEPT_TAG } from "@r_masseater/hime5";
 import { Array as Arr, pipe } from "effect";
 
-/**
- * Patterns of comments that tools read as instructions, which the comment ban lets stay.
- * @hime5 msch.comment-directives.comment-directives
- */
-export const COMMENT_DIRECTIVES: readonly string[] = [
-  String.raw`\* @internal \*?$`,
-  String.raw`\* @${CONCEPT_TAG} \S+ \*?$`,
-  String.raw`\* @stability (?:experimental|unstable) \*?$`,
-  String.raw`shellcheck (?:source|shell)=`,
-  String.raw`exit: \S`,
-  "> statement-breakpoint$",
-  "/ <reference (?:types|path|lib)=",
-];
-
-/**
- * Linters, formatters and coverage tools whose disable comments are recognized.
- * @hime5 msch.comment-directives.suppressing-tools
- */
+/** @hime5 msch.comment-directives.suppressing-tools Linters, formatters and coverage tools whose disable comments are recognized. */
 const TOOLS = [
   "eslint",
   "oxlint",
@@ -42,10 +24,7 @@ const TOOLS = [
   "clippy",
 ];
 
-/**
- * Matches a comment that turns a check off for some code.
- * @hime5 msch.comment-directives.suppression
- */
+/** @hime5 msch.comment-directives.suppression Matches a comment that turns a check off for some code. */
 export const SUPPRESSION: RegExp = pipe(
   [
     String.raw`\b(?:${Arr.join(TOOLS, "|")})[- ](?:disable|enable|ignore)\b`,
@@ -63,9 +42,6 @@ export const SUPPRESSION: RegExp = pipe(
   (source) => new RegExp(source, "iu"),
 );
 
-/**
- * Finding text telling the author to fix the reported problem or the check instead of silencing it.
- * @hime5 msch.comment-directives.suppression-message
- */
+/** @hime5 msch.comment-directives.suppression-message Finding text telling the author to fix the reported problem or the check instead of silencing it. */
 export const SUPPRESSION_MESSAGE =
   "This comment turns a check off. Checks are not turned off in a repository that uses msch: fix what the check reports, or, when the check itself is wrong, fix the check in msch.";

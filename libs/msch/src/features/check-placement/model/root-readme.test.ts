@@ -7,13 +7,9 @@ import { expect } from "vite-plus/test";
 
 import { checkRootReadme } from "./root-readme.ts";
 
-/**
- * pnpm workspace file declaring the apps, libs and plugins directories of the fixtures.
- * @hime5 msch.test.root-readme.pnpm-workspace
- */
+/** @hime5 msch.test.root-readme.pnpm-workspace pnpm workspace file declaring the apps, libs and plugins directories of the fixtures. */
 const PNPM_WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n  - plugins/*\n";
 
-/** Runs the root README check on a fixture repository and lists findings with line and column. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -29,10 +25,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Manifests of the root and three workspaces whose names the root docs must not mention.
- * @hime5 msch.test.root-readme.workspaces
- */
+/** @hime5 msch.test.root-readme.workspaces Manifests of the root and three workspaces whose names the root docs must not mention. */
 const WORKSPACES = {
   "package.json": '{ "name": "repo" }',
   "apps/site/package.json": '{ "name": "@repo/site" }',
@@ -40,10 +33,7 @@ const WORKSPACES = {
   "libs/kit/package.json": '{ "name": "toolkit" }',
 } as const;
 
-/**
- * A workspace's directory, basename or package name in the root README is reported at each mention.
- * @hime5 msch.test.root-readme.flags-workspace-names
- */
+/** @hime5 msch.test.root-readme.flags-workspace-names A workspace's directory, basename or package name in the root README is reported at each mention. */
 const flagsWorkspaceNames = Effect.gen(function* flagsWorkspaceNames() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -65,10 +55,7 @@ const flagsWorkspaceNames = Effect.gen(function* flagsWorkspaceNames() {
   ]);
 });
 
-/**
- * A workspace named in the root AGENTS.md is reported while a workspace AGENTS.md may name it.
- * @hime5 msch.test.root-readme.flags-workspace-names-in-root-agent-docs
- */
+/** @hime5 msch.test.root-readme.flags-workspace-names-in-root-agent-docs A workspace named in the root AGENTS.md is reported while a workspace AGENTS.md may name it. */
 const flagsWorkspaceNamesInRootAgentDocs = Effect.gen(
   function* flagsWorkspaceNamesInRootAgentDocs() {
     const findings = yield* findingsFor({
@@ -82,10 +69,7 @@ const flagsWorkspaceNamesInRootAgentDocs = Effect.gen(
   },
 );
 
-/**
- * A root README about the whole repository and a workspace's own README get no findings.
- * @hime5 msch.test.root-readme.passes-repository-wide-readme
- */
+/** @hime5 msch.test.root-readme.passes-repository-wide-readme A root README about the whole repository and a workspace's own README get no findings. */
 const passesRepositoryWideReadme = Effect.gen(function* passesRepositoryWideReadme() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -97,10 +81,7 @@ const passesRepositoryWideReadme = Effect.gen(function* passesRepositoryWideRead
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Root docs naming msch as the home of every check get no findings.
- * @hime5 msch.test.root-readme.passes-the-check-policy
- */
+/** @hime5 msch.test.root-readme.passes-the-check-policy Root docs naming msch as the home of every check get no findings. */
 const passesTheCheckPolicy = Effect.gen(function* passesTheCheckPolicy() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -112,11 +93,7 @@ const passesTheCheckPolicy = Effect.gen(function* passesTheCheckPolicy() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Marketplace plugin names are allowed in the root README, but paths inside them and app package
- * names are reported.
- * @hime5 msch.test.root-readme.names-marketplace-plugins-but-not-their-paths
- */
+/** @hime5 msch.test.root-readme.names-marketplace-plugins-but-not-their-paths Marketplace plugin names are allowed in the root README, but paths inside them and app package names are reported. */
 const namesMarketplacePluginsButNotTheirPaths = Effect.gen(
   function* namesMarketplacePluginsButNotTheirPaths() {
     const findings = yield* findingsFor({

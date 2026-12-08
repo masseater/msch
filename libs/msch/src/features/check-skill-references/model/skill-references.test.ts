@@ -6,29 +6,22 @@ import { expect } from "vite-plus/test";
 
 import { checkSkillReferences } from "./skill-references.ts";
 
-/** Writes a skill file from frontmatter and body lines. */
 const skillFile = (frontmatter: readonly string[], body: readonly string[]): string =>
   pipe(["---", ...frontmatter, "---", "", ...body, ""], Arr.join("\n"));
 
-/** Writes a skill with a name and body. */
 const skill = (name: string, body: readonly string[] = []): string =>
   skillFile([`name: ${name}`, "description: Use it."], [`# ${name}`, ...body]);
 
-/** Writes the index skill of a plugin. */
 const hub = (name: string, body: readonly string[]): string =>
   skillFile([`name: ${name}`, "description: Use it."], [`# ${name}`, ...body]);
 
-/** Writes a skill only the owner can invoke. */
 const owner = (name: string, body: readonly string[]): string =>
   skillFile(
     [`name: ${name}`, "description: Do it.", "disable-model-invocation: true"],
     [`# ${name}`, ...body],
   );
 
-/**
- * Fixture plugin whose index skill names its two skills.
- * @hime5 msch.test.skill-references.base
- */
+/** @hime5 msch.test.skill-references.base Fixture plugin whose index skill names its two skills. */
 const BASE: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -42,7 +35,6 @@ const BASE: Readonly<Record<string, string>> = {
   ]),
 };
 
-/** Runs the skill reference check on the fixture with extra files and lists the findings. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   extra: Readonly<Record<string, string>>,
 ) {
@@ -59,20 +51,14 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Expects no finding for the base fixture.
- * @hime5 msch.test.skill-references.passes-the-base-layout
- */
+/** @hime5 msch.test.skill-references.passes-the-base-layout Expects no finding for the base fixture. */
 const passesTheBaseLayout = Effect.gen(function* passesTheBaseLayout() {
   const found = yield* findingsFor({});
 
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Expects a finding when one skill sends the reader to another.
- * @hime5 msch.test.skill-references.flags-a-skill-that-names-another
- */
+/** @hime5 msch.test.skill-references.flags-a-skill-that-names-another Expects a finding when one skill sends the reader to another. */
 const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAnother() {
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md": "Then run beta-check.\n",
@@ -81,10 +67,7 @@ const flagsASkillThatNamesAnother = Effect.gen(function* flagsASkillThatNamesAno
   expect(found).toStrictEqual(["plugins/sample/skills/alpha-check/usecases/run.md"]);
 });
 
-/**
- * Expects a finding when the index names a skill that does not exist.
- * @hime5 msch.test.skill-references.flags-the-hub-naming-a-missing-skill
- */
+/** @hime5 msch.test.skill-references.flags-the-hub-naming-a-missing-skill Expects a finding when the index names a skill that does not exist. */
 const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMissingSkill() {
   const found = yield* findingsFor({
     "plugins/sample/skills/sample/SKILL.md": hub("sample", ["Load `gone-check`."]),
@@ -93,10 +76,7 @@ const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMi
   expect(found).toStrictEqual(["plugins/sample/skills/sample/SKILL.md"]);
 });
 
-/**
- * Expects findings when an owner entry and the skill it opens disagree.
- * @hime5 msch.test.skill-references.flags-owner-entry-mismatch
- */
+/** @hime5 msch.test.skill-references.flags-owner-entry-mismatch Expects findings when an owner entry and the skill it opens disagree. */
 const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
   const found = yield* findingsFor({
     "plugins/sample/skills/do-open/SKILL.md": skill("do-open", ["開く。"]),
@@ -109,10 +89,7 @@ const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
   ]);
 });
 
-/**
- * Expects findings when an owner entry holds steps instead of naming skills.
- * @hime5 msch.test.skill-references.flags-owner-entry-that-is-a-procedure
- */
+/** @hime5 msch.test.skill-references.flags-owner-entry-that-is-a-procedure Expects findings when an owner entry holds steps instead of naming skills. */
 const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThatIsAProcedure() {
   const found = yield* findingsFor({
     "plugins/sample/skills/do-list/SKILL.md": owner("do-list", [
@@ -134,10 +111,7 @@ const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThat
   ]);
 });
 
-/**
- * Links into another skill's use case or SKILL.md are reported in the document that writes them.
- * @hime5 msch.test.skill-references.flags-a-link-into-another-skill
- */
+/** @hime5 msch.test.skill-references.flags-a-link-into-another-skill Links into another skill's use case or SKILL.md are reported in the document that writes them. */
 const flagsALinkIntoAnotherSkill = Effect.gen(function* flagsALinkIntoAnotherSkill() {
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md":
@@ -152,10 +126,7 @@ const flagsALinkIntoAnotherSkill = Effect.gen(function* flagsALinkIntoAnotherSki
   ]);
 });
 
-/**
- * Links to the skill's own files, to URLs and outside every skill are not reported.
- * @hime5 msch.test.skill-references.passes-links-that-stay-inside
- */
+/** @hime5 msch.test.skill-references.passes-links-that-stay-inside Links to the skill's own files, to URLs and outside every skill are not reported. */
 const passesLinksThatStayInside = Effect.gen(function* passesLinksThatStayInside() {
   const found = yield* findingsFor({
     "plugins/sample/skills/alpha-check/usecases/run.md": Arr.join(

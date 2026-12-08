@@ -4,35 +4,22 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { workspaceProjects } from "./workspace-projects.ts";
 import type { WorkspaceProject } from "./workspace-projects.ts";
 
-/**
- * Joins workspace names into one pattern.
- * @hime5 msch.workspace-names.alternative
- */
+/** @hime5 msch.workspace-names.alternative Joins workspace names into one pattern. */
 const ALTERNATIVE = "|";
 
-/**
- * Recognizes the scope of a package name, so a workspace is also known without it.
- * @hime5 msch.workspace-names.scope
- */
+/** @hime5 msch.workspace-names.scope Recognizes the scope of a package name, so a workspace is also known without it. */
 const SCOPE = /^@[^/]+\//u;
 
-/**
- * Finds characters that must be escaped to match a name literally.
- * @hime5 msch.workspace-names.special
- */
+/** @hime5 msch.workspace-names.special Finds characters that must be escaped to match a name literally. */
 const SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
 
-/** A workspace with every name it can be mentioned by. */
 export interface NamedWorkspace {
   readonly directory: string;
   readonly names: readonly string[];
   readonly packageName: Option.Option<string>;
 }
 
-/**
- * Builds a pattern that finds any of the names as a whole word.
- * @internal
- */
+/** @internal */
 export const patternOf = (names: readonly string[]): RegExp => {
   const alternatives = pipe(names, Arr.map(Str.replaceAll(SPECIAL, String.raw`\$&`)));
   return new RegExp(
@@ -41,7 +28,6 @@ export const patternOf = (names: readonly string[]): RegExp => {
   );
 };
 
-/** Lists every name a workspace can be mentioned by: its path, directory name and package names. */
 const namedIn =
   (basename: (directory: string) => string) =>
   ({ directory, packageName }: WorkspaceProject): NamedWorkspace => {
@@ -54,10 +40,7 @@ const namedIn =
     return { directory, names, packageName };
   };
 
-/**
- * Lists every workspace with the names it can be mentioned by.
- * @internal
- */
+/** @internal */
 export const namedWorkspaces = Effect.fn("namedWorkspaces")(function* namedWorkspaces(
   root: string,
 ) {

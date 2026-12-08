@@ -14,72 +14,40 @@ import {
 import { fileProblem } from "./member-sources.ts";
 import { readReadme } from "./readme-file.ts";
 
-/**
- * Name under which deployed workspaces lacking a README with their address are reported.
- * @hime5 msch.deployed-readme.rule
- */
+/** @hime5 msch.deployed-readme.rule Name under which deployed workspaces lacking a README with their address are reported. */
 const RULE: RuleName = "deployed-readme";
 
-/**
- * Directory used when an Alchemy stack belongs to no workspace, meaning the repository root.
- * @hime5 msch.deployed-readme.root-directory
- */
+/** @hime5 msch.deployed-readme.root-directory Directory used when an Alchemy stack belongs to no workspace, meaning the repository root. */
 const ROOT_DIRECTORY = "";
 
-/**
- * How many stack files and READMEs are read at once.
- * @hime5 msch.deployed-readme.read-concurrency
- */
+/** @hime5 msch.deployed-readme.read-concurrency How many stack files and READMEs are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Advice given when a workspace that serves an address has no README at all.
- * @hime5 msch.deployed-readme.missing-message
- */
+/** @hime5 msch.deployed-readme.missing-message Advice given when a workspace that serves an address has no README at all. */
 const MISSING_MESSAGE =
   "is missing. This workspace has an Alchemy stack that serves an address, so give it a README.md that says what it is and links its URL.";
 
-/**
- * Advice given when the README of a workspace that serves an address links no https URL.
- * @hime5 msch.deployed-readme.no-url-message
- */
+/** @hime5 msch.deployed-readme.no-url-message Advice given when the README of a workspace that serves an address links no https URL. */
 const NO_URL_MESSAGE =
   "has no https:// URL. This workspace has an Alchemy stack that serves an address, so link the URL it is served at.";
 
-/**
- * Property names in an Alchemy stack that give a resource a public address.
- * @hime5 msch.deployed-readme.address-keys
- */
+/** @hime5 msch.deployed-readme.address-keys Property names in an Alchemy stack that give a resource a public address. */
 const ADDRESS_KEYS = ["domain", "domains", "routes", "hostname"];
 
-/**
- * Property of a returned stack object that exposes where it is served.
- * @hime5 msch.deployed-readme.url-key
- */
+/** @hime5 msch.deployed-readme.url-key Property of a returned stack object that exposes where it is served. */
 const URL_KEY = "url";
 
-/**
- * Pattern of Alchemy stack files, leaving their tests out.
- * @hime5 msch.deployed-readme.stack-file
- */
+/** @hime5 msch.deployed-readme.stack-file Pattern of Alchemy stack files, leaving their tests out. */
 const STACK_FILE = /(?:^|\/)alchemy\.(?![^/]*\.test\.)[^/]+\.[cm]?ts$/u;
 
-/**
- * Pattern of an import from Alchemy, which a file must have before it is parsed as a stack.
- * @hime5 msch.deployed-readme.alchemy-import
- */
+/** @hime5 msch.deployed-readme.alchemy-import Pattern of an import from Alchemy, which a file must have before it is parsed as a stack. */
 const ALCHEMY_IMPORT = /from\s+["'](?:alchemy|@alchemy\.run)(?:\/[^"']*)?["']/u;
 
-/**
- * Pattern of an https link that a README must contain to say where the workspace is served.
- * @hime5 msch.deployed-readme.url-pattern
- */
+/** @hime5 msch.deployed-readme.url-pattern Pattern of an https link that a README must contain to say where the workspace is served. */
 const URL_PATTERN = /https:\/\/[^\s)>\]]+/u;
 
-/** Reads an object property key node of the parsed stack, if it is one. */
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
-/** Builds a test for object property nodes whose key is among the given names. */
 const propertyNamed =
   (names: readonly string[]) =>
   (node: unknown): boolean =>
@@ -90,15 +58,10 @@ const propertyNamed =
       Option.exists((key) => Arr.contains(names, keyName(key))),
     );
 
-/** Recognizes a stack property such as domain or routes that gives a public address. */
 const isAddressProperty = propertyNamed(ADDRESS_KEYS);
 
-/** Recognizes a url property in an object a stack returns. */
 const isUrlProperty = propertyNamed([URL_KEY]);
 
-/**
- * Shape of a return statement that hands back an object literal, as a stack does with its outputs.
- */
 const ReturnedObject = Schema.Struct({
   type: Schema.Literal("ReturnStatement"),
   argument: Schema.Struct({
@@ -107,21 +70,17 @@ const ReturnedObject = Schema.Struct({
   }),
 });
 
-/** Reads a syntax node as a return of an object literal, if it is one. */
 const decodeReturnedObject = Schema.decodeUnknownOption(ReturnedObject);
 
-/** Tells whether a node returns an object with a url property. */
 const returnsUrl = (node: unknown): boolean =>
   pipe(
     decodeReturnedObject(node),
     Option.exists(({ argument }) => pipe(argument.properties, Arr.some(isUrlProperty))),
   );
 
-/** Walks a syntax tree to see whether a stack gives anything a public address. */
 const servesAddress = (node: unknown): boolean =>
   isAddressProperty(node) || returnsUrl(node) || pipe(childrenOf(node), Arr.some(servesAddress));
 
-/** Reads and parses a stack file to decide whether it imports Alchemy and serves an address. */
 const deploysTo = Effect.fn("deploysTo")(function* deploysTo(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
@@ -132,7 +91,6 @@ const deploysTo = Effect.fn("deploysTo")(function* deploysTo(root: string, file:
   return servesAddress(parsed.program);
 });
 
-/** Reports a deploying workspace whose README is missing or links no https URL. */
 const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, directory: string) {
   const readme = yield* readReadme({
     root,
@@ -150,11 +108,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, direc
   });
 });
 
-/**
- * Finds every workspace with an Alchemy stack that serves an address and requires a README that
- * links where it runs.
- * @internal
- */
+/** @internal */
 export const checkDeployedReadme = Effect.fn("checkDeployedReadme")(function* checkDeployedReadme(
   root: string,
 ) {

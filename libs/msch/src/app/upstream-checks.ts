@@ -6,11 +6,7 @@ import {
 } from "#/features/check-upstream-exits/index.ts";
 import { checkUpstreamRecords } from "#/features/check-upstream-updates/index.ts";
 
-/**
- * Runs the checks that keep copied upstream code recorded and its deviations gathered in one place,
- * and merges their problems.
- * @internal
- */
+/** @internal */
 export const checkUpstream = Effect.fn("checkUpstream")(function* checkUpstream(root: string) {
   const found = yield* Effect.all(
     [checkUpstreamExits(root), checkScatteredDeviations(root), checkUpstreamRecords(root)],

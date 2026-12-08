@@ -8,28 +8,15 @@ import { surfaceProblems, textsUnder } from "#/features/check-surface-callers/in
 import { consumersOf, listRepositories, remoteOf } from "#/features/publish-workspace/index.ts";
 import { failWhenAny, reportProblems } from "#/shared/lib/output.ts";
 
-/**
- * Exit code of a download that finished without error.
- * @hime5 msch.callers-command.success-code
- */
+/** @hime5 msch.callers-command.success-code Exit code of a download that finished without error. */
 const SUCCESS = 0;
 
-/**
- * Program asked for the URL of the repository's origin remote.
- * @hime5 msch.callers-command.remote-program
- */
+/** @hime5 msch.callers-command.remote-program Program asked for the URL of the repository's origin remote. */
 const REMOTE = "git";
 
-/**
- * Arguments that print the URL of the origin remote.
- * @hime5 msch.callers-command.remote-args
- */
+/** @hime5 msch.callers-command.remote-args Arguments that print the URL of the origin remote. */
 const REMOTE_ARGS = ["remote", "get-url", "origin"];
 
-/**
- * Local alias for the schema class factory, used to declare the error raised when repositories
- * cannot be listed.
- */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -38,11 +25,7 @@ export class RepositoriesUnlisted extends taggedError<
   { readonly brand: unique symbol }
 >()("RepositoriesUnlisted", { message: Schema.String }) {}
 
-/**
- * Finds the owner/name of the current repository from the GitHub Actions variable or the origin
- * remote.
- * @internal
- */
+/** @internal */
 export const ownRepository = Effect.fn("ownRepository")(function* ownRepository() {
   const given = yield* Config.option(Config.String("GITHUB_REPOSITORY"));
   if (Option.isSome(given)) {
@@ -52,7 +35,6 @@ export const ownRepository = Effect.fn("ownRepository")(function* ownRepository(
   return remoteOf(Str.trim(remote.output));
 });
 
-/** Downloads another repository's tarball into a temporary directory and reads its source texts. */
 const textsOf = Effect.fn("textsOf")(function* textsOf(fullName: string) {
   const fs = yield* FileSystem.FileSystem;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-callers-" });
@@ -72,10 +54,6 @@ const textsOf = Effect.fn("textsOf")(function* textsOf(fullName: string) {
   return yield* textsUnder(directory, fullName);
 }, Effect.scoped);
 
-/**
- * Collects the source texts of every other repository of the owner that may call the published
- * packages.
- */
 const otherTexts = Effect.fn("otherTexts")(function* otherTexts() {
   const listed = yield* listRepositories(Option.none());
   const self = yield* ownRepository();
@@ -91,10 +69,6 @@ const otherTexts = Effect.fn("otherTexts")(function* otherTexts() {
   return Arr.flatten(texts);
 });
 
-/**
- * Command handler that reports published exports, commands or flags that no other repository of the
- * owner uses.
- */
 const callers = Effect.fn("callers")(function* callers() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
@@ -105,11 +79,7 @@ const callers = Effect.fn("callers")(function* callers() {
   return yield* failWhenAny(problems.length);
 });
 
-/**
- * CLI command that finds what a published package offers but no repository of the owner calls.
- * @internal
- * @hime5 msch.callers-command.command
- */
+/** @hime5 msch.callers-command.command CLI command that finds what a published package offers but no repository of the owner calls. @internal */
 export const callersCommand = Command.make("callers", {}, callers).pipe(
   Command.withDescription(
     "Reports what a published package exports or declares as a command or flag that no repository of the owner uses",

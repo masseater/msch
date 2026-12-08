@@ -5,17 +5,13 @@ import { defineConfig } from "vite-plus";
 
 import { ignoredDirectories } from "./src/shared/lib/ignored-directories.ts";
 
-/**
- * Files the cached tasks depend on: the locked inputs plus every ignored directory of the
- * repository.
- * @hime5 msch.vite-config.inputs
- */
+/** @hime5 msch.vite-config.inputs Files the cached tasks depend on: the locked inputs plus every ignored directory of the repository. */
 const inputs = [...LOCKED.input, ...(await ignoredDirectories(`${import.meta.dirname}/../..`))];
 
 export default defineConfig({
   msch: {
     kind: "vertical-slice-architecture",
-    fallow: { ignoreDependencies: ["eslint-plugin-jsdoc", "oxlint-plugin-eslint"] },
+    fallow: { ignoreDependencies: ["oxlint-plugin-eslint"] },
     publish: { installSize: "350 MB", anyOwner: true },
   },
   plugins: [otlp()],

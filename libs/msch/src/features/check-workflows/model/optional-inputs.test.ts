@@ -7,13 +7,9 @@ import { expect } from "vite-plus/test";
 
 import { checkOptionalInputs } from "./optional-inputs.ts";
 
-/** Joins lines into a file body ending with a newline. */
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
-/**
- * Composite action fixture with one required input and one input that only has a default.
- * @hime5 msch.test.optional-inputs.action
- */
+/** @hime5 msch.test.optional-inputs.action Composite action fixture with one required input and one input that only has a default. */
 const ACTION = lines([
   "name: setup",
   "inputs:",
@@ -26,11 +22,7 @@ const ACTION = lines([
   "  steps: []",
 ]);
 
-/**
- * Reusable workflow fixture with a required input, an input marked not required and a secret
- * without required.
- * @hime5 msch.test.optional-inputs.reusable
- */
+/** @hime5 msch.test.optional-inputs.reusable Reusable workflow fixture with a required input, an input marked not required and a secret without required. */
 const REUSABLE = lines([
   "on:",
   "  workflow_call:",
@@ -47,11 +39,7 @@ const REUSABLE = lines([
   "jobs: {}",
 ]);
 
-/**
- * Manually dispatched workflow fixture whose optional input must not be reported, since only
- * callable workflows are checked.
- * @hime5 msch.test.optional-inputs.dispatched
- */
+/** @hime5 msch.test.optional-inputs.dispatched Manually dispatched workflow fixture whose optional input must not be reported, since only callable workflows are checked. */
 const DISPATCHED = lines([
   "on:",
   "  workflow_dispatch:",
@@ -61,11 +49,7 @@ const DISPATCHED = lines([
   "jobs: {}",
 ]);
 
-/**
- * Checks that each input and secret of actions and reusable workflows lacking required true is
- * reported, but dispatch inputs are not.
- * @hime5 msch.test.optional-inputs.flags-every-input-that-is-not-required
- */
+/** @hime5 msch.test.optional-inputs.flags-every-input-that-is-not-required Checks that each input and secret of actions and reusable workflows lacking required true is reported, but dispatch inputs are not. */
 const flagsEveryInputThatIsNotRequired = Effect.gen(function* flagsEveryOptionalInput() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

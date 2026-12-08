@@ -7,10 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkTreeShaking } from "./tree-shaking.ts";
 
-/**
- * Fixture manifest of a tree-shakable package that bundles another workspace.
- * @hime5 msch.test.bundled-workspaces.package
- */
+/** @hime5 msch.test.bundled-workspaces.package Fixture manifest of a tree-shakable package that bundles another workspace. */
 const PACKAGE = `{
   "name": "pkg",
   "sideEffects": false,
@@ -18,13 +15,8 @@ const PACKAGE = `{
 }
 `;
 
-/** Builds the manifest of the bundled workspace with extra fields. */
 const hostManifest = (fields: string): string => `{ "name": "host", "private": true${fields} }\n`;
 
-/**
- * Runs the tree shaking check on a fixture where a package bundles the given workspace and lists
- * its findings.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(host: string) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
@@ -51,10 +43,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(host: string)
   );
 });
 
-/**
- * Checks that bundling a workspace without a sideEffects declaration is reported.
- * @hime5 msch.test.bundled-workspaces.flags-undeclared-workspace
- */
+/** @hime5 msch.test.bundled-workspaces.flags-undeclared-workspace Checks that bundling a workspace without a sideEffects declaration is reported. */
 const flagsUndeclaredWorkspace = Effect.gen(function* flagsUndeclaredWorkspace() {
   const findings = yield* findingsFor(hostManifest(""));
 
@@ -65,10 +54,7 @@ const flagsUndeclaredWorkspace = Effect.gen(function* flagsUndeclaredWorkspace()
   ]);
 });
 
-/**
- * Checks that bundling a workspace that declares no side effects passes.
- * @hime5 msch.test.bundled-workspaces.passes-declared-workspace
- */
+/** @hime5 msch.test.bundled-workspaces.passes-declared-workspace Checks that bundling a workspace that declares no side effects passes. */
 const passesDeclaredWorkspace = Effect.gen(function* passesDeclaredWorkspace() {
   const findings = yield* findingsFor(hostManifest(', "sideEffects": false'));
 

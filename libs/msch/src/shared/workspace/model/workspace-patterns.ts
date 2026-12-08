@@ -1,24 +1,14 @@
 import { String as Str } from "effect";
 
-/**
- * Separates the parts of a path.
- * @hime5 msch.workspace-patterns.separator
- */
+/** @hime5 msch.workspace-patterns.separator Separates the parts of a path. */
 const SEPARATOR = "/";
 
-/**
- * Prefix of a glob that excludes paths.
- * @hime5 msch.workspace-patterns.negation
- */
+/** @hime5 msch.workspace-patterns.negation Prefix of a glob that excludes paths. */
 const NEGATION = "!";
 
-/**
- * Prefix that marks a path as relative to the current directory.
- * @hime5 msch.workspace-patterns.relative
- */
+/** @hime5 msch.workspace-patterns.relative Prefix that marks a path as relative to the current directory. */
 const RELATIVE = "./";
 
-/** Drops a leading current-directory prefix from a path. */
 export const withoutRelative = (target: string): string => {
   if (Str.startsWith(RELATIVE)(target)) {
     return Str.slice(RELATIVE.length)(target);
@@ -26,7 +16,6 @@ export const withoutRelative = (target: string): string => {
   return target;
 };
 
-/** Places a workspace's glob under its directory, keeping an exclusion an exclusion. */
 export const prefixed =
   (directory: string) =>
   (pattern: string): string => {

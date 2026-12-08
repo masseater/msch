@@ -11,39 +11,24 @@ import { expect } from "vite-plus/test";
 
 import { checkOwnerNames } from "./owner-names.ts";
 
-/**
- * Git remote that makes example-org the repository owner.
- * @hime5 msch.test.owner-names.origin
- */
+/** @hime5 msch.test.owner-names.origin Git remote that makes example-org the repository owner. */
 const ORIGIN = "https://github.com/example-org/tools.git";
 
-/**
- * Workspace config that publishes the package for any owner, turning the owner-name check on.
- * @hime5 msch.test.owner-names.any-owner-config
- */
+/** @hime5 msch.test.owner-names.any-owner-config Workspace config that publishes the package for any owner, turning the owner-name check on. */
 const ANY_OWNER =
   'export default { msch: { publish: { installSize: "1 MB", anyOwner: true } } };\n';
 
-/**
- * Workspace config of a package published only for its owner, which the check skips.
- * @hime5 msch.test.owner-names.owned-config
- */
+/** @hime5 msch.test.owner-names.owned-config Workspace config of a package published only for its owner, which the check skips. */
 const OWNED = 'export default { msch: { publish: { installSize: "1 MB" } } };\n';
 
-/**
- * Package manifest whose own name and dependency carry the owner's scope, which is allowed.
- * @hime5 msch.test.owner-names.manifest
- */
+/** @hime5 msch.test.owner-names.manifest Package manifest whose own name and dependency carry the owner's scope, which is allowed. */
 const MANIFEST = `{
   "name": "@r_example-org/checker",
   "description": "A check policy",
   "dependencies": { "@r_example-org/kit": "1.0.0" }
 }\n`;
 
-/**
- * Source that names the owner in an allowed import and in strings the check must flag.
- * @hime5 msch.test.owner-names.named-source
- */
+/** @hime5 msch.test.owner-names.named-source Source that names the owner in an allowed import and in strings the check must flag. */
 const NAMED_SOURCE = Arr.join("\n")([
   'import { read } from "@r_example-org/kit/fs";',
   'export const SCOPE = "@example-org/";',
@@ -52,7 +37,6 @@ const NAMED_SOURCE = Arr.join("\n")([
   "",
 ]);
 
-/** Runs the owner-name check on a repository owned by example-org with the given files. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -72,11 +56,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that the owner's name is flagged in a README and strings but not in the package's own
- * scopes.
- * @hime5 msch.test.owner-names.flags-outside-scopes
- */
+/** @hime5 msch.test.owner-names.flags-outside-scopes Checks that the owner's name is flagged in a README and strings but not in the package's own scopes. */
 const flagsTheOwnerOutsideAllowedScopes = Effect.gen(function* flagsTheOwnerOutsideAllowedScopes() {
   const findings = yield* findingsFor({
     "libs/checker/package.json": MANIFEST,
@@ -92,10 +72,7 @@ const flagsTheOwnerOutsideAllowedScopes = Effect.gen(function* flagsTheOwnerOuts
   ]);
 });
 
-/**
- * Checks that the owner's name in the package description is flagged.
- * @hime5 msch.test.owner-names.flags-description
- */
+/** @hime5 msch.test.owner-names.flags-description Checks that the owner's name in the package description is flagged. */
 const flagsTheOwnerInTheDescription = Effect.gen(function* flagsTheOwnerInTheDescription() {
   const findings = yield* findingsFor({
     "libs/checker/package.json":
@@ -106,10 +83,7 @@ const flagsTheOwnerInTheDescription = Effect.gen(function* flagsTheOwnerInTheDes
   expect(findings).toStrictEqual(["libs/checker/package.json:1 owner-name"]);
 });
 
-/**
- * Checks that packages not published for any owner are not checked.
- * @hime5 msch.test.owner-names.leaves-owned-packages
- */
+/** @hime5 msch.test.owner-names.leaves-owned-packages Checks that packages not published for any owner are not checked. */
 const leavesPackagesOfTheOwnerAlone = Effect.gen(function* leavesPackagesOfTheOwnerAlone() {
   const findings = yield* findingsFor({
     "libs/checker/package.json": MANIFEST,

@@ -9,49 +9,28 @@ import type { LookupError } from "#/shared/lib/registry-releases.ts";
 
 import type { GithubSource, UpstreamSource } from "./upstream-source.ts";
 
-/**
- * Base URL of GitHub's REST API for repositories, where releases and tags are read.
- * @hime5 msch.released-versions.github-repos-api
- */
+/** @hime5 msch.released-versions.github-repos-api Base URL of GitHub's REST API for repositories, where releases and tags are read. */
 const GITHUB = "https://api.github.com/repos/";
 
-/**
- * Query asking GitHub for the largest page, so one request sees as many releases or tags as
- * possible.
- * @hime5 msch.released-versions.page-size-query
- */
+/** @hime5 msch.released-versions.page-size-query Query asking GitHub for the largest page, so one request sees as many releases or tags as possible. */
 const PAGE = "per_page=100";
 
-/**
- * Matches a semantic version at the end of a tag, so prefixes such as v or a package name are
- * dropped.
- * @hime5 msch.released-versions.version-at-end
- */
+/** @hime5 msch.released-versions.version-at-end Matches a semantic version at the end of a tag, so prefixes such as v or a package name are dropped. */
 const VERSION_AT_END = /(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/u;
 
-/** Shape of GitHub's release list, reading each tag and whether it is still a draft. */
 const Releases = Schema.Array(Schema.Struct({ tag_name: Schema.String, draft: Schema.Boolean }));
 
-/** Shape of GitHub's tag list, reading each tag name. */
 const Tags = Schema.Array(Schema.Struct({ name: Schema.String }));
 
-/**
- * Reads the semantic version at the end of a release or tag name, if there is one.
- * @internal
- */
+/** @internal */
 export const versionOfTag = (tag: string): Option.Option<string> =>
   pipe(Option.fromNullishOr(VERSION_AT_END.exec(tag)), Option.flatMap(groupOf("version")));
 
-/** Fetches a GitHub API URL with the token when one is available. */
 const githubLookup = Effect.fn("githubLookup")(function* githubLookup(url: string) {
   const token = yield* githubToken;
   return yield* fetched(jsonLookup({ url, token }));
 });
 
-/**
- * Versions a GitHub repository has published, from its non-draft releases or, when it has none,
- * from its tags.
- */
 const githubVersions = Effect.fn("githubVersions")(function* githubVersions({
   owner,
   repo,
@@ -77,10 +56,7 @@ const githubVersions = Effect.fn("githubVersions")(function* githubVersions({
   );
 });
 
-/**
- * Versions an upstream has published, from GitHub or from its package registry.
- * @internal
- */
+/** @internal */
 export const releasedVersions = (
   source: UpstreamSource,
 ): Effect.Effect<readonly string[], LookupError, HttpClient.HttpClient> => {

@@ -7,7 +7,6 @@ import { expect } from "vite-plus/test";
 
 import { checkRemovedPeers } from "./removed-peers.ts";
 
-/** Runs the removed-peer check on a repository whose workspace file has the given overrides. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(overrides: readonly string[]) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
@@ -27,10 +26,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(overrides: re
   );
 });
 
-/**
- * Checks that removing eslint, everywhere or under a plugin msch runs, is reported.
- * @hime5 msch.test.removed-peers.flags-removed-peer
- */
+/** @hime5 msch.test.removed-peers.flags-removed-peer Checks that removing eslint, everywhere or under a plugin msch runs, is reported. */
 const flagsRemovingAPeerMschNeeds = Effect.gen(function* flagsRemovingAPeerMschNeeds() {
   const everywhere = yield* findingsFor(['  eslint: "-"']);
   const underTheDependent = yield* findingsFor(['  "eslint-plugin-baseline-js>eslint": "-"']);
@@ -41,10 +37,7 @@ const flagsRemovingAPeerMschNeeds = Effect.gen(function* flagsRemovingAPeerMschN
   ]);
 });
 
-/**
- * Checks that removals under unrelated packages and version overrides are accepted.
- * @hime5 msch.test.removed-peers.passes-other-overrides
- */
+/** @hime5 msch.test.removed-peers.passes-other-overrides Checks that removals under unrelated packages and version overrides are accepted. */
 const passesOtherOverrides = Effect.gen(function* passesOtherOverrides() {
   const findings = yield* findingsFor([
     '  "example-parser>typescript": "-"',

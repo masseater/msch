@@ -29,20 +29,15 @@ import type {
   ToolsSection,
   UsageOptions,
 } from "./repository-tasks.ts";
-import { secretsOf, textlintOf } from "./repository-text.ts";
-import type { TextOptions } from "./repository-text.ts";
+import { commentsOf, secretsOf, textlintOf } from "./repository-text.ts";
+import type { CommentOptions, TextOptions } from "./repository-text.ts";
 
-/** Extra lint rules a repository applies to a set of files, optionally leaving some of them out. */
 export interface AddedOverride {
   readonly files: readonly string[];
   readonly excludeFiles?: readonly string[];
   readonly rules: AddedRulesValue;
 }
 
-/**
- * Settings a repository passes to repositoryConfig to adjust commits, lint, text, Markdown, tasks,
- * hooks and fallow.
- */
 export interface RepositoryOptions {
   readonly root: string;
   readonly commit?: CommitOptions;
@@ -57,19 +52,17 @@ export interface RepositoryOptions {
   readonly tools?: ToolsSection;
   readonly gitHooks?: GitHooksSection;
   readonly fallow?: FallowConfig;
+  readonly comments?: CommentOptions;
 }
 
-/** One entry of the oxlint overrides list in the Vite+ config. */
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
 
-/** Task cache settings that also keep script and task results in a remote cache. */
 interface SharedCache {
   readonly scripts: true;
   readonly tasks: true;
   readonly remote: { readonly url: string };
 }
 
-/** Chooses the run cache: local only, or shared through the remote cache URL when one is given. */
 const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
   pipe(
     Option.fromNullishOr(remoteCache),
@@ -79,17 +72,10 @@ const cacheOf = (remoteCache: string | undefined): SharedCache | true =>
     }),
   );
 
-/**
- * Formats every staged file before a commit, ignoring files the formatter does not handle.
- * @hime5 msch.repository-config.staged
- */
+/** @hime5 msch.repository-config.staged Formats every staged file before a commit, ignoring files the formatter does not handle. */
 const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
 
-/**
- * Formatter settings every repository shares: exempt paths skipped and imports, Tailwind classes
- * and package.json keys sorted.
- * @hime5 msch.repository-config.format
- */
+/** @hime5 msch.repository-config.format Formatter settings every repository shares: exempt paths skipped and imports, Tailwind classes and package.json keys sorted. */
 const FORMAT = {
   ignorePatterns: exempt,
   sortImports: true,
@@ -97,7 +83,6 @@ const FORMAT = {
   sortPackageJson: true,
 };
 
-/** Turns an extra override from the repository options into an oxlint override entry. */
 const added = ({ files, excludeFiles, rules }: AddedOverride): OxlintOverride =>
   pipe(
     Option.fromUndefinedOr(excludeFiles),
@@ -111,10 +96,6 @@ const added = ({ files, excludeFiles, rules }: AddedOverride): OxlintOverride =>
     }),
   );
 
-/**
- * Builds the lint section from the preset, the per-workspace overrides and the repository's own
- * additions.
- */
 const lintOf = ({
   workspace,
   overrides = [],
@@ -151,20 +132,13 @@ const lintOf = ({
   ],
 });
 
-/**
- * Repository options after the workspace settings and Cargo inputs have been read from disk.
- * @internal
- */
+/** @internal */
 export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
   readonly workspace: WorkspaceSettings;
   readonly cargo: Option.Option<CargoInputs>;
 }
 
-/**
- * Assembles the whole Vite+ config of a repository from its options and records it for later
- * checks.
- * @internal
- */
+/** @internal */
 export const configOf = (options: DerivedOptions): UserConfig => {
   const {
     workspace,
@@ -189,6 +163,7 @@ export const configOf = (options: DerivedOptions): UserConfig => {
       ignorePatterns: exempt,
     }),
     textlint: textlintOf(textlint),
+    comments: commentsOf(options.comments),
     y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
     fu4: fu4Of(),
     fallow: fallowOf([

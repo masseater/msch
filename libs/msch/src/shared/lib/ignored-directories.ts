@@ -1,73 +1,41 @@
 import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-/**
- * Selects every gitignore file in the repository.
- * @hime5 msch.ignored-directories.ignore-files
- */
+/** @hime5 msch.ignored-directories.ignore-files Selects every gitignore file in the repository. */
 const IGNORE_FILES = ":(glob)**/.gitignore";
 
-/**
- * Separates the parts of a path or glob.
- * @hime5 msch.ignored-directories.separator
- */
+/** @hime5 msch.ignored-directories.separator Separates the parts of a path or glob. */
 const SEPARATOR = "/";
 
-/**
- * Prefix that excludes a glob from a tool's inputs.
- * @hime5 msch.ignored-directories.negation
- */
+/** @hime5 msch.ignored-directories.negation Prefix that excludes a glob from a tool's inputs. */
 const NEGATION = "!";
 
-/**
- * Suffix that makes a directory glob cover everything inside it.
- * @hime5 msch.ignored-directories.contents
- */
+/** @hime5 msch.ignored-directories.contents Suffix that makes a directory glob cover everything inside it. */
 const CONTENTS = "/**";
 
-/**
- * Directory name of the repository root.
- * @hime5 msch.ignored-directories.root
- */
+/** @hime5 msch.ignored-directories.root Directory name of the repository root. */
 const ROOT = ".";
 
-/**
- * Prefix that makes a glob match at any depth, as a gitignore entry without a slash does.
- * @hime5 msch.ignored-directories.anywhere
- */
+/** @hime5 msch.ignored-directories.anywhere Prefix that makes a glob match at any depth, as a gitignore entry without a slash does. */
 const ANYWHERE = "**/";
 
-/**
- * How many gitignore files are read at once.
- * @hime5 msch.ignored-directories.read-concurrency
- */
+/** @hime5 msch.ignored-directories.read-concurrency How many gitignore files are read at once. */
 const READ_CONCURRENCY = 16;
 
-/**
- * Reads a gitignore line that ignores a directory, with whether it is anchored.
- * @hime5 msch.ignored-directories.directory-entry
- */
+/** @hime5 msch.ignored-directories.directory-entry Reads a gitignore line that ignores a directory, with whether it is anchored. */
 const DIRECTORY_ENTRY = /^(?<anchor>\/?)(?<name>[^!#/].*)\/$/u;
 
-/**
- * Cache directories that tools write inside node_modules and that no gitignore names.
- * @hime5 msch.ignored-directories.tool-directories
- */
+/** @hime5 msch.ignored-directories.tool-directories Cache directories that tools write inside node_modules and that no gitignore names. */
 const TOOL_DIRECTORIES = ["**/node_modules/.vite*"];
 
-/**
- * Recognizes a glob that contains wildcards and so cannot be placed by name.
- * @hime5 msch.ignored-directories.wildcard
- */
+/** @hime5 msch.ignored-directories.wildcard Recognizes a glob that contains wildcards and so cannot be placed by name. */
 const WILDCARD = /[*?[]/u;
 
-/** An exclusion pattern handed to a tool, relative to each workspace. */
 export interface IgnoredDirectory {
   readonly pattern: string;
   readonly base: "workspace";
 }
 
-/** Turns a gitignore directory name into a glob that matches where git would. */
 const scopedName = (anchor: string, name: string): string => {
   if (anchor === SEPARATOR || Str.includes(SEPARATOR)(name)) {
     return name;
@@ -75,7 +43,6 @@ const scopedName = (anchor: string, name: string): string => {
   return `${ANYWHERE}${name}`;
 };
 
-/** Places a glob under the directory of the gitignore that holds it. */
 const inDirectory =
   (directory: string) =>
   (glob: string): string => {
@@ -85,7 +52,6 @@ const inDirectory =
     return `${directory}${SEPARATOR}${glob}`;
   };
 
-/** Turns one gitignore line into a directory glob, if the line ignores a directory. */
 const globOf =
   (directory: string) =>
   (line: string): Option.Option<string> => {
@@ -100,20 +66,14 @@ const globOf =
     );
   };
 
-/** Builds a pathspec for everything inside a directory glob. */
 const contentsOf = (glob: string): string => `:(glob)${glob}${CONTENTS}`;
 
-/**
- * Keeps a glob only when it covers no tracked file, so excluding it hides nothing the repository
- * owns.
- */
 const keptGlob = Effect.fn("keptGlob")(function* keptGlob(root: string, glob: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.trackedFiles(root, [contentsOf(glob)]);
   return Option.some(glob).pipe(Option.filter(() => Arr.isReadonlyArrayEmpty(listed)));
 });
 
-/** Keeps the globs that cover no tracked file, checking them all in one call when possible. */
 const keptGlobs = Effect.fn("keptGlobs")(function* keptGlobs(
   root: string,
   candidates: readonly string[],
@@ -129,7 +89,6 @@ const keptGlobs = Effect.fn("keptGlobs")(function* keptGlobs(
   return Arr.getSomes(kept);
 });
 
-/** Reads the directory globs of one gitignore file. */
 const globsIn = Effect.fn("globsIn")(function* globsIn(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
@@ -142,7 +101,6 @@ const globsIn = Effect.fn("globsIn")(function* globsIn(root: string, file: strin
   );
 });
 
-/** Collects the ignored directories of the repository that hold no tracked files. */
 const ignoredGlobs = Effect.fn("ignoredGlobs")(function* ignoredGlobs(root: string) {
   const files = yield* RepositoryFiles;
   const ignoreFiles = yield* files.trackedFiles(root, [IGNORE_FILES]);
@@ -153,7 +111,6 @@ const ignoredGlobs = Effect.fn("ignoredGlobs")(function* ignoredGlobs(root: stri
   return Arr.dedupe([...kept, ...TOOL_DIRECTORIES]);
 });
 
-/** Turns directory globs into exclusions of the directory and everything inside it. */
 const exclusionsOf = (globs: readonly string[]): readonly IgnoredDirectory[] =>
   pipe(
     globs,
@@ -163,13 +120,11 @@ const exclusionsOf = (globs: readonly string[]): readonly IgnoredDirectory[] =>
     ]),
   );
 
-/** The parent path and name of a directory glob that matches at any depth. */
 interface Placement {
   readonly parent: readonly string[];
   readonly name: string;
 }
 
-/** Splits a glob that matches at any depth into its parent path and name. */
 const placementOf = (glob: string): Option.Option<Placement> =>
   pipe(
     Option.liftPredicate(glob, Str.startsWith(ANYWHERE)),
@@ -188,7 +143,6 @@ const placementOf = (glob: string): Option.Option<Placement> =>
     ),
   );
 
-/** Lists the places in a tracked file's path where a parent path occurs. */
 const placesOf =
   (parent: readonly string[]) =>
   (file: string): readonly string[] => {
@@ -205,10 +159,6 @@ const placesOf =
     );
   };
 
-/**
- * Replaces globs that match at any depth with the exact places they occur, for tools that do not
- * expand them.
- */
 const placedGlobs = Effect.fn("placedGlobs")(function* placedGlobs(
   root: string,
   globs: readonly string[],
@@ -237,7 +187,6 @@ const placedGlobs = Effect.fn("placedGlobs")(function* placedGlobs(
   );
 });
 
-/** Collects exclusions for every ignored directory, so tools skip what git skips. */
 export const collectIgnoredDirectories = Effect.fn("collectIgnoredDirectories")(
   function* collectIgnoredDirectories(root: string) {
     const globs = yield* ignoredGlobs(root);
@@ -245,7 +194,6 @@ export const collectIgnoredDirectories = Effect.fn("collectIgnoredDirectories")(
   },
 );
 
-/** Collects exclusions for every ignored directory at the exact places it occurs. */
 export const collectPlacedIgnoredDirectories = Effect.fn("collectPlacedIgnoredDirectories")(
   function* collectPlacedIgnoredDirectories(root: string) {
     const globs = yield* ignoredGlobs(root);
@@ -254,6 +202,5 @@ export const collectPlacedIgnoredDirectories = Effect.fn("collectPlacedIgnoredDi
   },
 );
 
-/** Collects exclusions for ignored directories for a config file that runs outside Effect. */
 export const ignoredDirectories = (root: string): Promise<readonly IgnoredDirectory[]> =>
   Effect.runPromise(collectIgnoredDirectories(root).pipe(Effect.provide(nodeRepositoryFiles)));

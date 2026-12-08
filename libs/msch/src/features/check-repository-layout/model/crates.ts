@@ -13,55 +13,30 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { Crate } from "#/shared/workspace/index.ts";
 
-/**
- * Rule that reports a Rust crate no verify task checks.
- * @hime5 msch.crates.unverified-rule
- */
+/** @hime5 msch.crates.unverified-rule Rule that reports a Rust crate no verify task checks. */
 const RULE: RuleName = "unverified-crate";
 
-/**
- * Rule that reports an app crate whose version differs from its package.json.
- * @hime5 msch.crates.version-rule
- */
+/** @hime5 msch.crates.version-rule Rule that reports an app crate whose version differs from its package.json. */
 const VERSION_RULE: RuleName = "release-version";
 
-/**
- * Places inside a workspace where an app's crate sits: the workspace itself or its Tauri directory.
- * @hime5 msch.crates.app-directories
- */
+/** @hime5 msch.crates.app-directories Places inside a workspace where an app's crate sits: the workspace itself or its Tauri directory. */
 const APP_DIRECTORIES: readonly string[] = ["", "src-tauri"];
 
-/**
- * Root manifest whose presence means the repository has Rust crates.
- * @hime5 msch.crates.cargo-file
- */
+/** @hime5 msch.crates.cargo-file Root manifest whose presence means the repository has Rust crates. */
 const CARGO_FILE = "Cargo.toml";
 
-/**
- * Workspace config that must declare a verify task for its crates.
- * @hime5 msch.crates.config-file
- */
+/** @hime5 msch.crates.config-file Workspace config that must declare a verify task for its crates. */
 const CONFIG_FILE = "vite.config.ts";
 
-/**
- * Joins a workspace directory and its inner app directory.
- * @hime5 msch.crates.separator
- */
+/** @hime5 msch.crates.separator Joins a workspace directory and its inner app directory. */
 const SEPARATOR = "/";
 
-/**
- * Line and column findings on a crate manifest point at.
- * @hime5 msch.crates.first
- */
+/** @hime5 msch.crates.first Line and column findings on a crate manifest point at. */
 const FIRST = 1;
 
-/**
- * How many crates are checked at once.
- * @hime5 msch.crates.read-concurrency
- */
+/** @hime5 msch.crates.read-concurrency How many crates are checked at once. */
 const READ_CONCURRENCY = 8;
 
-/** Finding on a crate manifest that says why verify never checks the crate. */
 const problemFor = (crate: Crate, message: string): Problem => ({
   file: crate.manifest,
   line: FIRST,
@@ -70,7 +45,6 @@ const problemFor = (crate: Crate, message: string): Problem => ({
   message: `crate ${crate.name} ${message}, so vp run verify never checks it.`,
 });
 
-/** Reports a crate that lies outside every workspace or whose workspace has no verify task. */
 const problemIn = Effect.fn("problemIn")(function* problemIn(
   root: string,
   directories: readonly string[],
@@ -92,10 +66,6 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
   );
 });
 
-/**
- * Reports an app crate whose version differs from its workspace's package.json, since publishing
- * releases the package.json version.
- */
 const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemIn(
   root: string,
   directories: readonly string[],
@@ -136,15 +106,10 @@ const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemI
   });
 });
 
-/** Tells whether crates are checked per workspace, because the root config has no cargo task. */
 const lintedPerWorkspace = (config: string): Effect.Effect<boolean> =>
   Effect.map(hasCargoTask(config), (atRoot) => !atRoot);
 
-/**
- * Reports Rust crates that verify never checks and app crates whose version drifts from the
- * package.
- * @internal
- */
+/** @internal */
 export const checkCrates = Effect.fn("checkCrates")(function* checkCrates(root: string) {
   const files = yield* RepositoryFiles;
   const cargo = yield* files.exists(files.join(root, CARGO_FILE));

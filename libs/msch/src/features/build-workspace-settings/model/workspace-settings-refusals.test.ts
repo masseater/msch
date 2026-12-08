@@ -5,11 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { settingsOf } from "./workspace-settings.test.support.ts";
 
-/**
- * Case where a lint override takes its rules from an import, which the literal-only settings reader
- * must refuse.
- * @hime5 msch.workspace-settings.test.rejects-running-code
- */
+/** @hime5 msch.workspace-settings.test.rejects-running-code Case where a lint override takes its rules from an import, which the literal-only settings reader must refuse. */
 const rejectsRunningCode = Effect.gen(function* rejectsRunningCode() {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
@@ -22,10 +18,7 @@ export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } }
   expect(String(failure)).toContain("literal values");
 });
 
-/**
- * Case where a dev dependency allowance names a set that does not exist.
- * @hime5 msch.workspace-settings.test.rejects-unknown-sets
- */
+/** @hime5 msch.workspace-settings.test.rejects-unknown-sets Case where a dev dependency allowance names a set that does not exist. */
 const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
@@ -36,9 +29,6 @@ const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   expect(String(failure)).toContain("missing");
 });
 
-/**
- * Checks that a lint setting which weakens the preset is refused with the path of its config file.
- */
 const rejectsWeakening = Effect.fn("rejectsWeakening")(function* rejectsWeakening(lint: string) {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
@@ -48,10 +38,6 @@ const rejectsWeakening = Effect.fn("rejectsWeakening")(function* rejectsWeakenin
   expect(String(failure)).toContain("libs/core/vite.config.ts");
 });
 
-/**
- * Checks that an architecture kind a directory may not declare is refused with the path of its
- * config file.
- */
 const rejectsKind = Effect.fn("rejectsKind")(function* rejectsKind(
   directory: string,
   kind: string,

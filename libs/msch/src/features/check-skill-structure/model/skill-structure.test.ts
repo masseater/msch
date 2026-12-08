@@ -6,16 +6,10 @@ import { expect } from "vite-plus/test";
 
 import { checkSkillStructure } from "./skill-structure.ts";
 
-/**
- * Minimal SKILL.md with a name, a description and a heading.
- * @hime5 msch.test.skill-structure.skill
- */
+/** @hime5 msch.test.skill-structure.skill Minimal SKILL.md with a name, a description and a heading. */
 const SKILL = "---\nname: build\ndescription: Build it.\n---\n\n# build\n";
 
-/**
- * Fixture repository with one Claude Code plugin holding one skill, which each case adds files to.
- * @hime5 msch.test.skill-structure.base-repository
- */
+/** @hime5 msch.test.skill-structure.base-repository Fixture repository with one Claude Code plugin holding one skill, which each case adds files to. */
 const BASE: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -24,10 +18,6 @@ const BASE: Readonly<Record<string, string>> = {
   "plugins/sample/skills/build/SKILL.md": SKILL,
 };
 
-/**
- * Runs the skill structure check over the base fixture plus extra files and returns the sorted
- * reported paths.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   extra: Readonly<Record<string, string>>,
 ) {
@@ -43,11 +33,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that build configs, preview sources, scripts writing next to themselves and maintenance
- * use cases inside a skill are reported.
- * @hime5 msch.test.skill-structure.flags-maintainer-context
- */
+/** @hime5 msch.test.skill-structure.flags-maintainer-context Checks that build configs, preview sources, scripts writing next to themselves and maintenance use cases inside a skill are reported. */
 const flagsMaintainerContext = Effect.gen(function* flagsMaintainerContext() {
   const found = yield* findingsFor({
     "plugins/sample/skills/build/scripts/vite.config.ts": "export default {};\n",
@@ -65,11 +51,7 @@ const flagsMaintainerContext = Effect.gen(function* flagsMaintainerContext() {
   ]);
 });
 
-/**
- * Checks that scripts taking their output path as an argument, tests, use cases and plugin-level
- * notes raise nothing.
- * @hime5 msch.test.skill-structure.passes-consumer-files
- */
+/** @hime5 msch.test.skill-structure.passes-consumer-files Checks that scripts taking their output path as an argument, tests, use cases and plugin-level notes raise nothing. */
 const passesConsumerFiles = Effect.gen(function* passesConsumerFiles() {
   const found = yield* findingsFor({
     "plugins/sample/skills/build/scripts/build.ts":

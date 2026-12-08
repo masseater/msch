@@ -7,10 +7,6 @@ import { expect } from "vite-plus/test";
 
 import { checkReplacedTools } from "./replaced-tools.ts";
 
-/**
- * Builds a git repository from the given files, runs the replaced-tools check on it and lists each
- * finding as path, line and rule.
- */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -26,11 +22,7 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/**
- * Checks that config files of turbo, husky, lefthook, knip, jscpd, ESLint, Prettier, Jest,
- * wrangler, Terraform, Claude rules and skills-lock are each reported.
- * @hime5 msch.test.replaced-tools.flags-settings-of-replaced-tools
- */
+/** @hime5 msch.test.replaced-tools.flags-settings-of-replaced-tools Checks that config files of turbo, husky, lefthook, knip, jscpd, ESLint, Prettier, Jest, wrangler, Terraform, Claude rules and skills-lock are each reported. */
 const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplacedTools() {
   const findings = yield* findingsFor({
     "turbo.json": "{}\n",
@@ -65,11 +57,7 @@ const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplace
   ]);
 });
 
-/**
- * Checks that Vite+, its hooks, fallow and Alchemy files, plus source and docs that only mention an
- * old tool's name, produce no finding.
- * @hime5 msch.test.replaced-tools.passes-the-tools-in-use
- */
+/** @hime5 msch.test.replaced-tools.passes-the-tools-in-use Checks that Vite+, its hooks, fallow and Alchemy files, plus source and docs that only mention an old tool's name, produce no finding. */
 const passesTheToolsInUse = Effect.gen(function* passesTheToolsInUse() {
   const findings = yield* findingsFor({
     "vite.config.ts": "export default {};\n",

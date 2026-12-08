@@ -4,13 +4,9 @@ import { expect, it } from "vite-plus/test";
 import { batchesOf } from "./batches.ts";
 import type { Unit } from "./units.ts";
 
-/**
- * Source count that one batch may hold in every batching case.
- * @hime5 msch.test.batches.limit
- */
+/** @hime5 msch.test.batches.limit Source count that one batch may hold in every batching case. */
 const LIMIT = 10;
 
-/** Builds a unit from its name and source count for a batching case. */
 const unitOf = ([name, sources]: readonly [string, number]): Unit => ({
   name,
   paths: [name],
@@ -18,13 +14,10 @@ const unitOf = ([name, sources]: readonly [string, number]): Unit => ({
   sources,
 });
 
-/** Reads the name of a unit so batches can be compared by names. */
 const nameOf = ({ name }: Unit): string => name;
 
-/** Turns a batch of units into their names. */
 const namesIn = Arr.map(nameOf);
 
-/** Batches units of the given source counts under a limit and returns the names in each batch. */
 const batchesFor = (
   sizes: Readonly<Record<string, number>>,
   limit: number,
@@ -33,28 +26,16 @@ const batchesFor = (
   return pipe(batchesOf(units, limit), Arr.map(namesIn));
 };
 
-/**
- * Units whose sources together fit the limit, so they share one batch.
- * @hime5 msch.test.batches.fitting
- */
+/** @hime5 msch.test.batches.fitting Units whose sources together fit the limit, so they share one batch. */
 const FITTING = { alpha: 3, bravo: 4 };
 
-/**
- * Units of varied sizes that must fill the earliest batch with room, largest first.
- * @hime5 msch.test.batches.mixed
- */
+/** @hime5 msch.test.batches.mixed Units of varied sizes that must fill the earliest batch with room, largest first. */
 const MIXED = { alpha: 2, bravo: 7, charlie: 5, delta: 4, echo: 3 };
 
-/**
- * Units including one larger than the limit, which must get a batch of its own.
- * @hime5 msch.test.batches.oversized
- */
+/** @hime5 msch.test.batches.oversized Units including one larger than the limit, which must get a batch of its own. */
 const OVERSIZED = { big: 50, alpha: 2, bravo: 3 };
 
-/**
- * Units of equal size that must be ordered by name.
- * @hime5 msch.test.batches.tied
- */
+/** @hime5 msch.test.batches.tied Units of equal size that must be ordered by name. */
 const TIED = { bravo: 5, alpha: 5, charlie: 5 };
 
 it("keeps units in one batch while they fit the limit", () => {

@@ -6,28 +6,16 @@ import { expect } from "vite-plus/test";
 
 import { checkSurfaceCallers, surfaceProblems } from "./surface-callers.ts";
 
-/**
- * Fixture pnpm workspace file that lists libs and tools as workspaces.
- * @hime5 msch.test.surface-callers.workspace
- */
+/** @hime5 msch.test.surface-callers.workspace Fixture pnpm workspace file that lists libs and tools as workspaces. */
 const WORKSPACE = "packages:\n  - libs/*\n  - tools/*\n";
 
-/**
- * Fixture manifest of a private library with a root export, a subpath export and its package.json.
- * @hime5 msch.test.surface-callers.kit
- */
+/** @hime5 msch.test.surface-callers.kit Fixture manifest of a private library with a root export, a subpath export and its package.json. */
 const KIT = `{ "name": "@fixture/kit", "private": true, "exports": { ".": "./src/index.ts", "./colors": "./src/colors.ts", "./package.json": "./package.json" } }`;
 
-/**
- * Fixture manifest of a private tool that ships a command.
- * @hime5 msch.test.surface-callers.tool
- */
+/** @hime5 msch.test.surface-callers.tool Fixture manifest of a private tool that ships a command. */
 const TOOL = `{ "name": "@fixture/tool", "private": true, "bin": { "tool": "./bin/tool.ts" } }`;
 
-/**
- * Fixture CLI with a build command taking two flags and a clean command.
- * @hime5 msch.test.surface-callers.commands
- */
+/** @hime5 msch.test.surface-callers.commands Fixture CLI with a build command taking two flags and a clean command. */
 const COMMANDS = Arr.join(
   [
     'import { Command, Flag } from "effect/cli";',
@@ -39,9 +27,6 @@ const COMMANDS = Arr.join(
   "\n",
 );
 
-/**
- * Runs the surface caller check on a fixture repository and lists its findings by rule and place.
- */
 const foundIn = Effect.fn("foundIn")(function* foundIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
@@ -56,10 +41,7 @@ const foundIn = Effect.fn("foundIn")(function* foundIn(contents: Readonly<Record
   return Arr.sort(found, Str.Order);
 });
 
-/**
- * Checks that a private export only a README, a test or a dependency entry names is reported.
- * @hime5 msch.test.surface-callers.reports-exports-nobody-imports
- */
+/** @hime5 msch.test.surface-callers.reports-exports-nobody-imports Checks that a private export only a README, a test or a dependency entry names is reported. */
 const reportsExportsNobodyImports = Effect.gen(function* reportsExportsNobodyImports() {
   const found = yield* foundIn({
     "libs/kit/package.json": KIT,
@@ -74,10 +56,7 @@ const reportsExportsNobodyImports = Effect.gen(function* reportsExportsNobodyImp
   ]);
 });
 
-/**
- * Checks that exports that code or a stylesheet imports are not reported.
- * @hime5 msch.test.surface-callers.accepts-imported-exports
- */
+/** @hime5 msch.test.surface-callers.accepts-imported-exports Checks that exports that code or a stylesheet imports are not reported. */
 const acceptsImportedExports = Effect.gen(function* acceptsImportedExports() {
   const found = yield* foundIn({
     "libs/kit/package.json": KIT,
@@ -89,10 +68,7 @@ const acceptsImportedExports = Effect.gen(function* acceptsImportedExports() {
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that exports of a published package are not reported from callers in the repository alone.
- * @hime5 msch.test.surface-callers.leaves-published-exports-alone
- */
+/** @hime5 msch.test.surface-callers.leaves-published-exports-alone Checks that exports of a published package are not reported from callers in the repository alone. */
 const leavesPublishedExportsAlone = Effect.gen(function* leavesPublishedExportsAlone() {
   const found = yield* foundIn({
     "libs/kit/package.json": `{ "name": "@fixture/kit", "exports": { "./colors": "./src/colors.ts" } }`,
@@ -101,11 +77,7 @@ const leavesPublishedExportsAlone = Effect.gen(function* leavesPublishedExportsA
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that a command and a flag run only by tests or docs are reported while ones a task runs
- * pass.
- * @hime5 msch.test.surface-callers.reports-commands-and-flags-nobody-uses
- */
+/** @hime5 msch.test.surface-callers.reports-commands-and-flags-nobody-uses Checks that a command and a flag run only by tests or docs are reported while ones a task runs pass. */
 const reportsCommandsAndFlagsNobodyUses = Effect.gen(function* reportsCommandsAndFlagsNobodyUses() {
   const found = yield* foundIn({
     "tools/tool/package.json": TOOL,
@@ -122,10 +94,7 @@ const reportsCommandsAndFlagsNobodyUses = Effect.gen(function* reportsCommandsAn
   ]);
 });
 
-/**
- * Checks that commands declared inside a test file are not checked.
- * @hime5 msch.test.surface-callers.ignores-commands-declared-in-tests
- */
+/** @hime5 msch.test.surface-callers.ignores-commands-declared-in-tests Checks that commands declared inside a test file are not checked. */
 const ignoresCommandsDeclaredInTests = Effect.gen(function* ignoresCommandsDeclaredInTests() {
   const found = yield* foundIn({
     "tools/tool/package.json": TOOL,
@@ -135,10 +104,7 @@ const ignoresCommandsDeclaredInTests = Effect.gen(function* ignoresCommandsDecla
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that commands run from a task, a workflow or a skill count as used.
- * @hime5 msch.test.surface-callers.accepts-commands-run-by-tasks-workflows-and-skills
- */
+/** @hime5 msch.test.surface-callers.accepts-commands-run-by-tasks-workflows-and-skills Checks that commands run from a task, a workflow or a skill count as used. */
 const acceptsCommandsRunByTasksWorkflowsAndSkills = Effect.gen(
   function* acceptsCommandsRunByTasksWorkflowsAndSkills() {
     const found = yield* foundIn({
@@ -154,10 +120,7 @@ const acceptsCommandsRunByTasksWorkflowsAndSkills = Effect.gen(
   },
 );
 
-/**
- * Checks that a bin script runs its command, so only the flag no task passes is reported.
- * @hime5 msch.test.surface-callers.reads-command-files-as-commands
- */
+/** @hime5 msch.test.surface-callers.reads-command-files-as-commands Checks that a bin script runs its command, so only the flag no task passes is reported. */
 const readsCommandFilesAsCommands = Effect.gen(function* readsCommandFilesAsCommands() {
   const found = yield* foundIn({
     "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true }`,
@@ -171,15 +134,9 @@ const readsCommandFilesAsCommands = Effect.gen(function* readsCommandFilesAsComm
   expect(found).toStrictEqual(["uncalled-flag tools/tool/src/app/cli.ts:1 The flag --warm"]);
 });
 
-/**
- * Fixture manifest of a published tool with a command and a subpath export.
- * @hime5 msch.test.surface-callers.published-tool
- */
+/** @hime5 msch.test.surface-callers.published-tool Fixture manifest of a published tool with a command and a subpath export. */
 const PUBLISHED_TOOL = `{ "name": "@fixture/tool", "bin": { "tool": "./bin/tool.ts" }, "exports": { "./colors": "./src/colors.ts" } }`;
 
-/**
- * Runs the published reach check on the fixture tool with given callers from other repositories.
- */
 const publishedFoundWith = Effect.fn("publishedFoundWith")(function* publishedFoundWith(
   callers: readonly { readonly file: string; readonly text: string }[],
 ) {
@@ -197,10 +154,7 @@ const publishedFoundWith = Effect.fn("publishedFoundWith")(function* publishedFo
   return Arr.sort(found, Str.Order);
 });
 
-/**
- * Checks that a published surface used from other repositories is not reported.
- * @hime5 msch.test.surface-callers.looks-up-published-callers-elsewhere
- */
+/** @hime5 msch.test.surface-callers.looks-up-published-callers-elsewhere Checks that a published surface used from other repositories is not reported. */
 const looksUpPublishedCallersElsewhere = Effect.gen(function* looksUpPublishedCallersElsewhere() {
   const found = yield* publishedFoundWith([
     { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist --watch"\n' },
@@ -211,10 +165,7 @@ const looksUpPublishedCallersElsewhere = Effect.gen(function* looksUpPublishedCa
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that published commands, flags and exports no outside caller uses are reported.
- * @hime5 msch.test.surface-callers.reports-published-surface-nobody-uses
- */
+/** @hime5 msch.test.surface-callers.reports-published-surface-nobody-uses Checks that published commands, flags and exports no outside caller uses are reported. */
 const reportsPublishedSurfaceNobodyUses = Effect.gen(function* reportsPublishedSurfaceNobodyUses() {
   const found = yield* publishedFoundWith([
     { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist"\n' },
@@ -227,10 +178,7 @@ const reportsPublishedSurfaceNobodyUses = Effect.gen(function* reportsPublishedS
   ]);
 });
 
-/**
- * Fixture module whose single command runs directly as the program.
- * @hime5 msch.test.surface-callers.root-command
- */
+/** @hime5 msch.test.surface-callers.root-command Fixture module whose single command runs directly as the program. */
 const ROOT_COMMAND = Arr.join(
   [
     'import { Command, Flag } from "effect/cli";',
@@ -241,11 +189,7 @@ const ROOT_COMMAND = Arr.join(
   "\n",
 );
 
-/**
- * Checks that a command handed to Command.run is invoked as the bin itself, so its flags count as
- * used.
- * @hime5 msch.test.surface-callers.takes-a-run-command-as-the-program-itself
- */
+/** @hime5 msch.test.surface-callers.takes-a-run-command-as-the-program-itself Checks that a command handed to Command.run is invoked as the bin itself, so its flags count as used. */
 const takesARunCommandAsTheProgramItself = Effect.gen(
   function* takesARunCommandAsTheProgramItself() {
     const found = yield* foundIn({
@@ -261,19 +205,13 @@ const takesARunCommandAsTheProgramItself = Effect.gen(
   },
 );
 
-/**
- * Same fixture module with the command run through pipe instead of a direct call.
- * @hime5 msch.test.surface-callers.piped-root-command
- */
+/** @hime5 msch.test.surface-callers.piped-root-command Same fixture module with the command run through pipe instead of a direct call. */
 const PIPED_ROOT_COMMAND = Str.replace(
   "Command.run(command, { version: VERSION })",
   "command.pipe(Command.run({ version: VERSION }))",
 )(ROOT_COMMAND);
 
-/**
- * Checks that a command run through pipe is also invoked as the bin itself.
- * @hime5 msch.test.surface-callers.takes-a-piped-run-command-as-the-program-itself
- */
+/** @hime5 msch.test.surface-callers.takes-a-piped-run-command-as-the-program-itself Checks that a command run through pipe is also invoked as the bin itself. */
 const takesAPipedRunCommandAsTheProgramItself = Effect.gen(
   function* takesAPipedRunCommandAsTheProgramItself() {
     const found = yield* foundIn({
@@ -289,10 +227,7 @@ const takesAPipedRunCommandAsTheProgramItself = Effect.gen(
   },
 );
 
-/**
- * Checks that skills installed under an ignored folder still count as callers.
- * @hime5 msch.test.surface-callers.reads-installed-skills
- */
+/** @hime5 msch.test.surface-callers.reads-installed-skills Checks that skills installed under an ignored folder still count as callers. */
 const readsInstalledSkills = Effect.gen(function* readsInstalledSkills() {
   const found = yield* foundIn({
     ".gitignore": ".agents/skills/*\n",
@@ -304,10 +239,7 @@ const readsInstalledSkills = Effect.gen(function* readsInstalledSkills() {
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Checks that a package with no bin is not checked for unused commands.
- * @hime5 msch.test.surface-callers.skips-packages-without-a-command
- */
+/** @hime5 msch.test.surface-callers.skips-packages-without-a-command Checks that a package with no bin is not checked for unused commands. */
 const skipsPackagesWithoutACommand = Effect.gen(function* skipsPackagesWithoutACommand() {
   const found = yield* foundIn({
     "libs/kit/package.json": `{ "name": "@fixture/kit" }`,

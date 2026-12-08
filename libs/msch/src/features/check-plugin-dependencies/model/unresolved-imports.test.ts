@@ -6,10 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { unresolvedFrom } from "./unresolved-imports.ts";
 
-/**
- * Plugin hooks and installed packages, some of whose imports cannot be resolved.
- * @hime5 msch.unresolved-imports.test.files
- */
+/** @hime5 msch.unresolved-imports.test.files Plugin hooks and installed packages, some of whose imports cannot be resolved. */
 const FILES = {
   "hooks/start.ts": `import { loaded } from "dep";\nimport { readFileSync } from "node:fs";\nimport { helper } from "./lib.ts";\n\nconsole.log(loaded, helper, readFileSync);\n`,
   "hooks/lib.ts": "export const helper = 1;\n",
@@ -26,10 +23,7 @@ const FILES = {
   "hooks/lazy.ts": `import { negotiate } from "lazy";\n\nconsole.log(negotiate);\n`,
 };
 
-/**
- * Case where the hooks import a missing scoped package and a package with a missing peer.
- * @hime5 msch.unresolved-imports.test.names-missing
- */
+/** @hime5 msch.unresolved-imports.test.names-missing Case where the hooks import a missing scoped package and a package with a missing peer. */
 const namesThePackagesThatCannotBeResolved = Effect.gen(
   function* namesThePackagesThatCannotBeResolved() {
     const files = yield* RepositoryFiles;
@@ -43,10 +37,7 @@ const namesThePackagesThatCannotBeResolved = Effect.gen(
   },
 );
 
-/**
- * Case where every import of the hook resolves.
- * @hime5 msch.unresolved-imports.test.passes-resolved
- */
+/** @hime5 msch.unresolved-imports.test.passes-resolved Case where every import of the hook resolves. */
 const passesWhenEveryImportResolves = Effect.gen(function* passesWhenEveryImportResolves() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith(FILES);
@@ -55,10 +46,7 @@ const passesWhenEveryImportResolves = Effect.gen(function* passesWhenEveryImport
   expect(missing).toStrictEqual([]);
 });
 
-/**
- * Case where a missing package is only imported dynamically inside a function.
- * @hime5 msch.unresolved-imports.test.leaves-out-lazy
- */
+/** @hime5 msch.unresolved-imports.test.leaves-out-lazy Case where a missing package is only imported dynamically inside a function. */
 const leavesOutImportsMadeOnlyWhenCalled = Effect.gen(
   function* leavesOutImportsMadeOnlyWhenCalled() {
     const files = yield* RepositoryFiles;

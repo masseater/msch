@@ -6,31 +6,17 @@ import { expect } from "vite-plus/test";
 
 import { checkUnlockedTasks } from "./unlocked-tasks.ts";
 
-/**
- * pnpm workspace manifest of the fixture, declaring the libs directory as workspaces.
- * @hime5 msch.test.unlocked-tasks.workspace-manifest
- */
+/** @hime5 msch.test.unlocked-tasks.workspace-manifest pnpm workspace manifest of the fixture, declaring the libs directory as workspaces. */
 const WORKSPACE = "packages:\n  - libs/*\n";
 
-/**
- * Writes a vite.config.ts whose run tasks are the given source text, with an empty LOCKED list in
- * scope.
- */
 const configWith = (tasks: string): string =>
   `const LOCKED = [];\nexport default { run: { tasks: { ${tasks} } } };\n`;
 
-/**
- * Fixture files of one libs workspace: its package.json and a vite.config.ts with the given tasks.
- */
 const workspace = (name: string, tasks: string): Readonly<Record<string, string>> => ({
   [`libs/${name}/package.json`]: `{ "name": "${name}" }`,
   [`libs/${name}/vite.config.ts`]: configWith(tasks),
 });
 
-/**
- * Runs the unlocked task check over a fixture repository and returns sorted "rule file:line:column"
- * strings.
- */
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   contents: Readonly<Record<string, string>>,
 ) {
@@ -46,11 +32,7 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/**
- * Checks that test and build tasks as plain strings, objects, command chains or literal cache
- * inputs are each reported.
- * @hime5 msch.test.unlocked-tasks.reports-hand-written-inputs
- */
+/** @hime5 msch.test.unlocked-tasks.reports-hand-written-inputs Checks that test and build tasks as plain strings, objects, command chains or literal cache inputs are each reported. */
 const reportsHandWrittenInputs = Effect.gen(function* reportsHandWrittenInputs() {
   const found = yield* locationsIn({
     ...workspace("plain", `test: "vp test run"`),
@@ -70,11 +52,7 @@ const reportsHandWrittenInputs = Effect.gen(function* reportsHandWrittenInputs()
   ]);
 });
 
-/**
- * Checks that tasks with derived inputs, uncached tasks, unrelated tasks and spread task records
- * raise nothing.
- * @hime5 msch.test.unlocked-tasks.accepts-locked-uncached-and-other-tasks
- */
+/** @hime5 msch.test.unlocked-tasks.accepts-locked-uncached-and-other-tasks Checks that tasks with derived inputs, uncached tasks, unrelated tasks and spread task records raise nothing. */
 const acceptsLockedUncachedAndOtherTasks = Effect.gen(
   function* acceptsLockedUncachedAndOtherTasks() {
     const found = yield* locationsIn({

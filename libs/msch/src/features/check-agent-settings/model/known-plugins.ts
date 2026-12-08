@@ -5,71 +5,46 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effec
 
 import { repositoryOrigin, slugOf } from "#/shared/lib/repository-origin.ts";
 
-/**
- * Rule reported when the Claude Code settings trust the repository's own marketplace but leave one
- * of its plugins off.
- * @hime5 msch.known-plugins.rule
- */
+/** @hime5 msch.known-plugins.rule Rule reported when the Claude Code settings trust the repository's own marketplace but leave one of its plugins off. */
 const RULE: RuleName = "known-plugins";
 
-/**
- * Project Claude Code settings that list known marketplaces and enabled plugins.
- * @hime5 msch.known-plugins.settings-file
- */
+/** @hime5 msch.known-plugins.settings-file Project Claude Code settings that list known marketplaces and enabled plugins. */
 const SETTINGS_FILE = ".claude/settings.json";
 
-/**
- * Marketplace manifest that lists the plugins the repository publishes.
- * @hime5 msch.known-plugins.marketplace-file
- */
+/** @hime5 msch.known-plugins.marketplace-file Marketplace manifest that lists the plugins the repository publishes. */
 const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
 
-/**
- * Marketplace source kind that points at a GitHub repository.
- * @hime5 msch.known-plugins.github
- */
+/** @hime5 msch.known-plugins.github Marketplace source kind that points at a GitHub repository. */
 const GITHUB = "github";
 
-/** Where a known marketplace is fetched from, with the repository slug for GitHub sources. */
 const Source = Schema.Struct({ source: Schema.String, repo: Schema.optionalKey(Schema.String) });
 
-/** Marketplace entry of the settings' extra known marketplaces. */
 const KnownMarketplace = Schema.Struct({ source: Source });
 
-/** Extra known marketplaces of the settings, keyed by marketplace name. */
 const Marketplaces = Schema.Record(Schema.String, KnownMarketplace);
 
-/** Plugins of the settings mapped to whether they are turned on. */
 const Plugins = Schema.Record(Schema.String, Schema.Boolean);
 
-/** Part of the Claude Code project settings this check reads. */
 const SettingsSchema = Schema.Struct({
   extraKnownMarketplaces: Schema.optionalKey(Marketplaces),
   enabledPlugins: Schema.optionalKey(Plugins),
 });
 
-/** Parses the settings text, giving nothing when it is not valid. */
 const decodeSettings = Schema.decodeUnknownOption(Schema.fromJsonString(SettingsSchema));
 
-/** Part of the repository's marketplace manifest this check reads: its name and plugin names. */
 const MarketplaceSchema = Schema.Struct({
   name: Schema.String,
   plugins: Schema.Array(Schema.Struct({ name: Schema.String })),
 });
 
-/** Parses the marketplace manifest text, giving nothing when it is not valid. */
 const decodeMarketplace = Schema.decodeUnknownOption(Schema.fromJsonString(MarketplaceSchema));
 
-/** Decoded Claude Code project settings. */
 type Settings = typeof SettingsSchema.Type;
 
-/** Decoded marketplace that the repository itself publishes. */
 type OwnMarketplace = typeof MarketplaceSchema.Type;
 
-/** Builds a finding of this rule in a given file. */
 const problem = problemInFile(RULE);
 
-/** Tells whether the settings register the repository's own marketplace from its GitHub origin. */
 const knownFrom = (repository: string, marketplace: OwnMarketplace, settings: Settings): boolean =>
   pipe(
     Option.fromUndefinedOr(settings.extraKnownMarketplaces),
@@ -77,7 +52,6 @@ const knownFrom = (repository: string, marketplace: OwnMarketplace, settings: Se
     Option.exists(({ source }) => source.source === GITHUB && source.repo === repository),
   );
 
-/** Tells whether the settings turn a plugin on, counting an absent entry as off. */
 const pluginEnabled =
   (settings: Settings) =>
   (plugin: string): boolean =>
@@ -87,7 +61,6 @@ const pluginEnabled =
       Option.getOrElse(() => false),
     );
 
-/** Reports each plugin of the repository's own marketplace that the settings leave off. */
 const pluginProblems = (
   marketplace: OwnMarketplace,
   file: string,
@@ -107,11 +80,7 @@ const pluginProblems = (
   );
 };
 
-/**
- * Makes sessions in a repository that publishes plugins get all of them, by reporting plugins its
- * settings do not enable.
- * @internal
- */
+/** @internal */
 export const checkKnownPlugins = Effect.fn("checkKnownPlugins")(function* checkKnownPlugins(
   root: string,
 ) {

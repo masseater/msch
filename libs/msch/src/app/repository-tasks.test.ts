@@ -8,10 +8,7 @@ import type { WorkspaceSettings } from "#/features/build-workspace-settings/inde
 
 import { GIT_HOOKS, MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./repository-tasks.ts";
 
-/**
- * Minimal settings of a repository with one workspace and no extra tasks.
- * @hime5 msch.test.repository-tasks.workspace
- */
+/** @hime5 msch.test.repository-tasks.workspace Minimal settings of a repository with one workspace and no extra tasks. */
 const WORKSPACE: WorkspaceSettings = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
   members: ["libs/kit"],
@@ -26,10 +23,7 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-/**
- * Usage-meter endpoint that turns on metering of the checks.
- * @hime5 msch.test.repository-tasks.usage
- */
+/** @hime5 msch.test.repository-tasks.usage Usage-meter endpoint that turns on metering of the checks. */
 const USAGE = { endpoint: "https://usage.example" };
 
 describe("compat", () => {
@@ -133,54 +127,31 @@ describe("usage", () => {
   });
 });
 
-/**
- * Exit status of a successful audit task.
- * @hime5 msch.test.repository-tasks.passed
- */
+/** @hime5 msch.test.repository-tasks.passed Exit status of a successful audit task. */
 const PASSED = 0;
 
-/**
- * Exit status of an audit task that found new overrides.
- * @hime5 msch.test.repository-tasks.failed
- */
+/** @hime5 msch.test.repository-tasks.failed Exit status of an audit task that found new overrides. */
 const FAILED = 1;
 
-/**
- * Workspace manifest with an existing override that has an exit condition.
- * @hime5 msch.test.repository-tasks.audit-workspace
- */
+/** @hime5 msch.test.repository-tasks.audit-workspace Workspace manifest with an existing override that has an exit condition. */
 const AUDIT_WORKSPACE = "overrides:\n  glob@<14.0.6: ^14.0.6 # exit: unused\n";
 
-/**
- * Security override line that the fake audit appends.
- * @hime5 msch.test.repository-tasks.added
- */
+/** @hime5 msch.test.repository-tasks.added Security override line that the fake audit appends. */
 const ADDED = "  ws@>=8.0.0 <8.23.0: ^8.23.0";
 
-/**
- * Appended override line with its newline.
- * @hime5 msch.test.repository-tasks.added-line
- */
+/** @hime5 msch.test.repository-tasks.added-line Appended override line with its newline. */
 const ADDED_LINE = `${ADDED}\n`;
 
-/**
- * Time limit for an audit run in a real shell.
- * @hime5 msch.test.repository-tasks.audit-timeout
- */
+/** @hime5 msch.test.repository-tasks.audit-timeout Time limit for an audit run in a real shell. */
 const AUDIT_TIMEOUT = 30_000;
 
-/** Decodes a byte stream into a string. */
 const textOf = <Failure>(
   stream: Stream.Stream<Uint8Array, Failure>,
 ): Effect.Effect<string, Failure> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-/** Shell script standing in for vp that appends the given text to the workspace manifest. */
 const fakeVp = (added: string): string =>
   `#!/bin/sh\nprintf '%s' '${added}' >> pnpm-workspace.yaml\n`;
 
-/**
- * Creates a temporary repository and a bin folder holding a fake vp that adds the given overrides.
- */
 const fixtureWith = Effect.fn("fixtureWith")(function* fixtureWith(added: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -203,10 +174,6 @@ const fixtureWith = Effect.fn("fixtureWith")(function* fixtureWith(added: string
   return { bin, repository };
 });
 
-/**
- * Runs the audit command in a fixture repository and returns its stderr, exit status and resulting
- * manifest.
- */
 const auditWith = Effect.fn("auditWith")(function* auditWith(added: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -224,21 +191,14 @@ const auditWith = Effect.fn("auditWith")(function* auditWith(added: string) {
   return { stderr, status: Number(status), workspace };
 }, Effect.scoped);
 
-/**
- * Verifies that the audit task passes and leaves the manifest as is when audit adds no override.
- * @hime5 msch.test.repository-tasks.passes-when-audit-adds-nothing
- */
+/** @hime5 msch.test.repository-tasks.passes-when-audit-adds-nothing Verifies that the audit task passes and leaves the manifest as is when audit adds no override. */
 const passesWhenAuditAddsNothing = Effect.gen(function* passesWhenAuditAddsNothing() {
   const run = yield* auditWith("");
 
   expect(run).toStrictEqual({ stderr: "", status: PASSED, workspace: AUDIT_WORKSPACE });
 });
 
-/**
- * Verifies that the audit task fails, prints added overrides with an exit condition and restores
- * the manifest.
- * @hime5 msch.test.repository-tasks.reports-overrides-with-exit-conditions
- */
+/** @hime5 msch.test.repository-tasks.reports-overrides-with-exit-conditions Verifies that the audit task fails, prints added overrides with an exit condition and restores the manifest. */
 const reportsOverridesWithExitConditions = Effect.gen(
   function* reportsOverridesWithExitConditions() {
     const run = yield* auditWith(ADDED_LINE);
@@ -262,16 +222,10 @@ layer(nodeServicesLayer)("audit task", (audit) => {
   );
 });
 
-/**
- * Assertion count of the test for hooks that reinstall dependencies.
- * @hime5 msch.test.repository-tasks.one
- */
+/** @hime5 msch.test.repository-tasks.one Assertion count of the test for hooks that reinstall dependencies. */
 const ONE = 1;
 
-/**
- * Assertion count of the test for replacing only named hooks.
- * @hime5 msch.test.repository-tasks.two
- */
+/** @hime5 msch.test.repository-tasks.two Assertion count of the test for replacing only named hooks. */
 const TWO = 2;
 
 describe(gitHooksOf, () => {

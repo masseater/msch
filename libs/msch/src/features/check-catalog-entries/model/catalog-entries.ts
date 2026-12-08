@@ -8,34 +8,19 @@ import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 
-/**
- * pnpm settings file where the prune settings belong.
- * @hime5 msch.catalog-entries.workspace-file
- */
+/** @hime5 msch.catalog-entries.workspace-file pnpm settings file where the prune settings belong. */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/**
- * Line reported when a missing setting has no line of its own.
- * @hime5 msch.catalog-entries.first-line
- */
+/** @hime5 msch.catalog-entries.first-line Line reported when a missing setting has no line of its own. */
 const FIRST_LINE = 1;
 
-/**
- * Column at which a prune setting finding is reported.
- * @hime5 msch.catalog-entries.first-column
- */
+/** @hime5 msch.catalog-entries.first-column Column at which a prune setting finding is reported. */
 const FIRST_COLUMN = 1;
 
-/**
- * Rule name under which a pnpm prune setting left off is reported.
- * @hime5 msch.catalog-entries.rule
- */
+/** @hime5 msch.catalog-entries.rule Rule name under which a pnpm prune setting left off is reported. */
 const RULE: RuleName = "prune-setting-off";
 
-/**
- * pnpm settings that must be on, each with what it removes so the message can explain it.
- * @hime5 msch.catalog-entries.prune-settings
- */
+/** @hime5 msch.catalog-entries.prune-settings pnpm settings that must be on, each with what it removes so the message can explain it. */
 const PRUNE_SETTINGS: readonly [string, string][] = [
   [
     "catalogPrune",
@@ -47,10 +32,8 @@ const PRUNE_SETTINGS: readonly [string, string][] = [
   ],
 ];
 
-/** Tells whether a setting value is exactly true. */
 const decodeTrue = Schema.decodeUnknownOption(Schema.Literal(true));
 
-/** Finds the line of pnpm-workspace.yaml where a setting is written. */
 const lineOf =
   (source: string) =>
   (setting: string): number =>
@@ -60,7 +43,6 @@ const lineOf =
       Option.match({ onNone: () => FIRST_LINE, onSome: (index) => index + FIRST_LINE }),
     );
 
-/** Reports each prune setting that is not turned on. */
 const pruneProblems = Effect.fn("pruneProblems")(function* pruneProblems(
   file: string,
   settings: Fields,
@@ -81,11 +63,7 @@ const pruneProblems = Effect.fn("pruneProblems")(function* pruneProblems(
   );
 });
 
-/**
- * Checks that pnpm prunes unused catalog and release-age entries and that versions go through the
- * catalog.
- * @internal
- */
+/** @internal */
 export const checkCatalogEntries = Effect.fn("checkCatalogEntries")(function* checkCatalogEntries(
   root: string,
 ) {

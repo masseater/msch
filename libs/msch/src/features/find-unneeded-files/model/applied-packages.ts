@@ -12,60 +12,33 @@ import { positionOf } from "#/shared/lib/text-position.ts";
 import { installedManifest, readManifest } from "#/shared/package/index.ts";
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
-/** A package msch installs and runs for its consumers, with the commands it provides. */
 export interface AppliedPackage {
   readonly name: string;
   readonly bins: readonly string[];
 }
 
-/**
- * npm scope of msch's own name, which marks the packages it may apply.
- * @hime5 msch.applied-packages.scope
- */
+/** @hime5 msch.applied-packages.scope npm scope of msch's own name, which marks the packages it may apply. */
 const SCOPE = Option.getOrElse(scopeOfName(SELF_NAME), () => SELF_NAME);
 
-/**
- * Package keywords marking lint plugins and rules that msch loads itself.
- * @hime5 msch.applied-packages.plugin-keywords
- */
+/** @hime5 msch.applied-packages.plugin-keywords Package keywords marking lint plugins and rules that msch loads itself. */
 const PLUGIN_KEYWORDS = ["oxlint-plugin", "textlint-rule"] as const;
 
-/**
- * Scoped packages msch depends on that consumers still import themselves, so they are never treated
- * as applied.
- * @hime5 msch.applied-packages.consumer-libraries
- */
+/** @hime5 msch.applied-packages.consumer-libraries Scoped packages msch depends on that consumers still import themselves, so they are never treated as applied. */
 const CONSUMER_LIBRARIES = ["@r_masseater/agent-effect-plugins"] as const;
 
-/**
- * Rule name under which direct uses of packages msch already applies are reported.
- * @hime5 msch.applied-packages.rule
- */
+/** @hime5 msch.applied-packages.rule Rule name under which direct uses of packages msch already applies are reported. */
 const RULE: RuleName = "applied-package";
 
-/**
- * pnpm workspace manifest, which is not scanned for package uses.
- * @hime5 msch.applied-packages.workspace-file
- */
+/** @hime5 msch.applied-packages.workspace-file pnpm workspace manifest, which is not scanned for package uses. */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
-/**
- * Offset used when a match has no index.
- * @hime5 msch.applied-packages.not-found
- */
+/** @hime5 msch.applied-packages.not-found Offset used when a match has no index. */
 const NOT_FOUND = -1;
 
-/**
- * Path separator between a workspace directory and its files.
- * @hime5 msch.applied-packages.separator
- */
+/** @hime5 msch.applied-packages.separator Path separator between a workspace directory and its files. */
 const SEPARATOR = "/";
 
-/**
- * Tells whether msch applies a package, because it provides commands or is a lint plugin, and
- * consumers need not use it.
- * @internal
- */
+/** @internal */
 export const isApplied = ({
   name,
   bins,
@@ -82,18 +55,14 @@ export const isApplied = ({
       Arr.some((keyword) => Arr.contains(PLUGIN_KEYWORDS, keyword)),
     ));
 
-/** Orders directory paths by length, to pick the innermost workspace that owns a file. */
 const BY_LENGTH = Order.mapInput(Order.Number, (text: string) => text.length);
 
-/** Escapes regex metacharacters so a package or command name matches literally. */
 const escaped = (text: string): string =>
   Str.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)(text);
 
-/** Lists the packages a manifest depends on, including dev and peer dependencies. */
 const declaredNames = (manifest: PackageJson): readonly string[] =>
   namesIn(manifest, ["dependencies", "devDependencies", "peerDependencies"]);
 
-/** Reads an installed package and keeps it when msch applies it. */
 const installedPackage = Effect.fn("installedPackage")(function* installedPackage(name: string) {
   const manifest = yield* installedManifest(name, import.meta.url);
   return pipe(
@@ -111,7 +80,6 @@ const installedPackage = Effect.fn("installedPackage")(function* installedPackag
   );
 });
 
-/** Lists the scoped packages msch depends on and applies for its consumers. */
 const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
   const manifest = yield* installedManifest(SELF_NAME, import.meta.url);
   const names = pipe(
@@ -127,7 +95,6 @@ const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
   return Arr.getSomes(found);
 });
 
-/** Reports a use of a package that msch already applies. */
 const problemAt =
   (file: string, source: string) =>
   (index: number, name: string): Problem => ({
@@ -137,15 +104,12 @@ const problemAt =
     message: `msch applies ${name}. Remove this use and let msch apply it.`,
   });
 
-/** Matches a package name used as a quoted import specifier. */
 const specifierPattern = ({ name }: AppliedPackage): RegExp =>
   new RegExp(`["'\`]${escaped(name)}(?=["'\`/])`, "gu");
 
-/** Matches a package command written as a standalone word in a script. */
 const binPattern = (bin: string): RegExp =>
   new RegExp(`(?<![\\w./@:-])${escaped(bin)}(?=[ \\t"'\`]|$)`, "gmu");
 
-/** Reports each import or command of an applied package in a source file. */
 const usesIn =
   (applied: readonly AppliedPackage[]) =>
   ({ file }: Listed, source: string): readonly Problem[] =>
@@ -160,7 +124,6 @@ const usesIn =
       ),
     );
 
-/** Finds the innermost workspace directory that holds a file. */
 const ownerOf =
   (directories: readonly string[]) =>
   (name: string): string =>
@@ -172,15 +135,11 @@ const ownerOf =
       Arr.match({ onEmpty: () => "", onNonEmpty: Arr.max(BY_LENGTH) }),
     );
 
-/**
- * Tells whether a listed file is scanned for uses, leaving out manifests and the workspace file.
- */
 const isScannedSource = (entry: Listed): boolean =>
   isScannedText(entry) &&
   !Str.endsWith(PACKAGE_JSON_FILE)(entry.name) &&
   entry.name !== WORKSPACE_FILE;
 
-/** Finds the workspaces that depend on msch. */
 const consumersIn = Effect.fn("consumersIn")(function* consumersIn(
   root: string,
   directories: readonly string[],
@@ -201,7 +160,6 @@ const consumersIn = Effect.fn("consumersIn")(function* consumersIn(
   );
 });
 
-/** Reports dependencies on applied packages in a consumer's manifest. */
 const manifestUses = Effect.fn("manifestUses")(function* manifestUses(
   root: string,
   appliedNames: readonly string[],
@@ -231,10 +189,6 @@ const manifestUses = Effect.fn("manifestUses")(function* manifestUses(
   );
 });
 
-/**
- * What the source scan needs: the root, the applied packages, the workspaces and which of them
- * consume msch.
- */
 interface Scope {
   readonly root: string;
   readonly applied: readonly AppliedPackage[];
@@ -242,7 +196,6 @@ interface Scope {
   readonly consumers: readonly string[];
 }
 
-/** Reports imports and commands of applied packages in the files of consuming workspaces. */
 const sourceUses = Effect.fn("sourceUses")(function* sourceUses({
   root,
   applied,
@@ -258,10 +211,7 @@ const sourceUses = Effect.fn("sourceUses")(function* sourceUses({
   return yield* scanText(sources, usesIn(applied));
 });
 
-/**
- * Reports where consumers of msch declare or use a package that msch already applies.
- * @internal
- */
+/** @internal */
 export const appliedPackageProblems = Effect.fn("appliedPackageProblems")(
   function* appliedPackageProblems(root: string, applied: readonly AppliedPackage[]) {
     if (!Arr.isReadonlyArrayNonEmpty(applied)) {
@@ -286,10 +236,7 @@ export const appliedPackageProblems = Effect.fn("appliedPackageProblems")(
   },
 );
 
-/**
- * Reports consumer dependencies and uses that duplicate packages msch applies.
- * @internal
- */
+/** @internal */
 export const checkAppliedPackages = Effect.fn("checkAppliedPackages")(
   function* checkAppliedPackages(root: string) {
     const applied = yield* appliedByMsch();

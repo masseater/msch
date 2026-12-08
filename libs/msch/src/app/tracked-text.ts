@@ -27,11 +27,7 @@ import {
 import { checkDocuments } from "./document-checks.ts";
 import { checkManifests } from "./manifest-checks.ts";
 
-/**
- * Runs the checks that read the repository's committed text files, such as documents, manifests,
- * skills, comments and version settings, and merges their problems.
- * @internal
- */
+/** @internal */
 export const checkTrackedText = Effect.fn("checkTrackedText")(function* checkTrackedText(
   root: string,
 ) {

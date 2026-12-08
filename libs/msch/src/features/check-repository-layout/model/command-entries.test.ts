@@ -6,22 +6,14 @@ import { expect } from "vite-plus/test";
 
 import { checkCommandEntries } from "./command-entries.ts";
 
-/**
- * Workspace manifest of the fixture, with tools.
- * @hime5 msch.test.command-entries.workspace
- */
+/** @hime5 msch.test.command-entries.workspace Workspace manifest of the fixture, with tools. */
 const WORKSPACE = "packages:\n  - tools/*\n";
 
-/**
- * Body of a fixture command file.
- * @hime5 msch.test.command-entries.command
- */
+/** @hime5 msch.test.command-entries.command Body of a fixture command file. */
 const COMMAND = "export {};\n";
 
-/** Writes a Vite config with the given tasks. */
 const configWith = (tasks: string): string => `export default { run: { tasks: { ${tasks} } } };\n`;
 
-/** Runs the command entry check on fixture files and lists where it reports. */
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   contents: Readonly<Record<string, string>>,
 ) {
@@ -37,10 +29,7 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/**
- * Expects findings for commands that tasks run from outside bin.
- * @hime5 msch.test.command-entries.reports-commands-outside-bin
- */
+/** @hime5 msch.test.command-entries.reports-commands-outside-bin Expects findings for commands that tasks run from outside bin. */
 const reportsCommandsOutsideBin = Effect.gen(function* reportsCommandsOutsideBin() {
   const found = yield* locationsIn({
     "tools/measure/package.json": `{ "name": "measure" }`,
@@ -58,10 +47,7 @@ const reportsCommandsOutsideBin = Effect.gen(function* reportsCommandsOutsideBin
   ]);
 });
 
-/**
- * Expects no finding for commands in bin and entries the manifest declares.
- * @hime5 msch.test.command-entries.accepts-bin-and-declared-entries
- */
+/** @hime5 msch.test.command-entries.accepts-bin-and-declared-entries Expects no finding for commands in bin and entries the manifest declares. */
 const acceptsBinAndDeclaredEntries = Effect.gen(function* acceptsBinAndDeclaredEntries() {
   const found = yield* locationsIn({
     "tools/measure/package.json": `{ "name": "measure", "main": "src/main.ts", "bin": { "share": "./bin/share.ts" } }`,
@@ -79,10 +65,7 @@ const acceptsBinAndDeclaredEntries = Effect.gen(function* acceptsBinAndDeclaredE
   expect(found).toStrictEqual([]);
 });
 
-/**
- * Expects a finding for a command in bin that no task runs.
- * @hime5 msch.test.command-entries.reports-unrun-commands
- */
+/** @hime5 msch.test.command-entries.reports-unrun-commands Expects a finding for a command in bin that no task runs. */
 const reportsUnrunCommands = Effect.gen(function* reportsUnrunCommands() {
   const found = yield* locationsIn({
     "tools/measure/package.json": `{ "name": "measure" }`,
@@ -93,10 +76,7 @@ const reportsUnrunCommands = Effect.gen(function* reportsUnrunCommands() {
   expect(found).toStrictEqual(["unrun-command tools/measure/bin/forgotten.ts:1:1"]);
 });
 
-/**
- * Expects findings for shared code and scripts kept in bin.
- * @hime5 msch.test.command-entries.reports-code-in-bin
- */
+/** @hime5 msch.test.command-entries.reports-code-in-bin Expects findings for shared code and scripts kept in bin. */
 const reportsCodeInBin = Effect.gen(function* reportsCodeInBin() {
   const found = yield* locationsIn({
     "tools/measure/package.json": `{ "name": "measure" }`,

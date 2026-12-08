@@ -14,11 +14,7 @@ import {
   manifest,
 } from "./tree-shaking.test.support.ts";
 
-/**
- * Checks that a package without a sideEffects field is reported when importing one export also
- * bundles unused modules and packages.
- * @hime5 msch.test.tree-shaking.flags-missing-side-effects
- */
+/** @hime5 msch.test.tree-shaking.flags-missing-side-effects Checks that a package without a sideEffects field is reported when importing one export also bundles unused modules and packages. */
 const flagsMissingSideEffects = Effect.gen(function* flagsMissingSideEffects() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
@@ -35,11 +31,7 @@ const flagsMissingSideEffects = Effect.gen(function* flagsMissingSideEffects() {
   );
 });
 
-/**
- * Checks that a package declaring sideEffects false with an optional peer for its extra entry
- * passes.
- * @hime5 msch.test.tree-shaking.passes-declared-package
- */
+/** @hime5 msch.test.tree-shaking.passes-declared-package Checks that a package declaring sideEffects false with an optional peer for its extra entry passes. */
 const passesDeclaredPackage = Effect.gen(function* passesDeclaredPackage() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest(['"sideEffects": false', EXPORTS, DEPENDENCIES, EXTRA_PEER]),
@@ -48,11 +40,7 @@ const passesDeclaredPackage = Effect.gen(function* passesDeclaredPackage() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that a dependency used only by one entry must be an optional peer instead of a regular
- * dependency.
- * @hime5 msch.test.tree-shaking.flags-dependency-of-some-entries
- */
+/** @hime5 msch.test.tree-shaking.flags-dependency-of-some-entries Checks that a dependency used only by one entry must be an optional peer instead of a regular dependency. */
 const flagsDependencyOfSomeEntries = Effect.gen(function* flagsDependencyOfSomeEntries() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
@@ -67,10 +55,7 @@ const flagsDependencyOfSomeEntries = Effect.gen(function* flagsDependencyOfSomeE
   ]);
 });
 
-/**
- * Checks that a dependency needed only by the command-line entry may stay a regular dependency.
- * @hime5 msch.test.tree-shaking.keeps-dependency-of-bin
- */
+/** @hime5 msch.test.tree-shaking.keeps-dependency-of-bin Checks that a dependency needed only by the command-line entry may stay a regular dependency. */
 const keepsDependencyOfBin = Effect.gen(function* keepsDependencyOfBin() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
@@ -85,10 +70,7 @@ const keepsDependencyOfBin = Effect.gen(function* keepsDependencyOfBin() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that an entry listed in sideEffects is not reported, because it exists to run on import.
- * @hime5 msch.test.tree-shaking.keeps-entries-listed-as-side-effects
- */
+/** @hime5 msch.test.tree-shaking.keeps-entries-listed-as-side-effects Checks that an entry listed in sideEffects is not reported, because it exists to run on import. */
 const keepsEntriesListedAsSideEffects = Effect.gen(function* keepsEntriesListedAsSideEffects() {
   const findings = yield* findingsFor({
     "libs/pkg/vite.config.ts": config(
@@ -107,11 +89,7 @@ const keepsEntriesListedAsSideEffects = Effect.gen(function* keepsEntriesListedA
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that a bare import and a top-level call are reported when sideEffects false would let a
- * bundler drop them.
- * @hime5 msch.test.tree-shaking.flags-effects-that-side-effects-drops
- */
+/** @hime5 msch.test.tree-shaking.flags-effects-that-side-effects-drops Checks that a bare import and a top-level call are reported when sideEffects false would let a bundler drop them. */
 const flagsEffectsThatSideEffectsDrops = Effect.gen(function* flagsEffectsThatSideEffectsDrops() {
   const findings = yield* findingsFor({
     "libs/pkg/src/first.ts":
@@ -125,10 +103,7 @@ const flagsEffectsThatSideEffectsDrops = Effect.gen(function* flagsEffectsThatSi
   ]);
 });
 
-/**
- * Checks that a private package is not analyzed, since it is never published.
- * @hime5 msch.test.tree-shaking.skips-private-packages
- */
+/** @hime5 msch.test.tree-shaking.skips-private-packages Checks that a private package is not analyzed, since it is never published. */
 const skipsPrivatePackages = Effect.gen(function* skipsPrivatePackages() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json":
@@ -138,10 +113,7 @@ const skipsPrivatePackages = Effect.gen(function* skipsPrivatePackages() {
   expect(findings).toStrictEqual([]);
 });
 
-/**
- * Checks that the dependencies of a workspace package the pack always bundles count as used.
- * @hime5 msch.test.tree-shaking.bundles-private-workspace-packages
- */
+/** @hime5 msch.test.tree-shaking.bundles-private-workspace-packages Checks that the dependencies of a workspace package the pack always bundles count as used. */
 const bundlesPrivateWorkspacePackages = Effect.gen(function* bundlesPrivateWorkspacePackages() {
   const findings = yield* findingsFor({
     "libs/pkg/vite.config.ts": config(PACK_ENTRIES, ', deps: { alwaysBundle: ["host"] }'),

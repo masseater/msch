@@ -3,19 +3,14 @@ import type { ResolvedDependencies } from "@r_masseater/node-repo/kestrion/pnpm"
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-/**
- * Prefix of a lockfile version that links a workspace instead of installing it.
- * @hime5 msch.locked-links.link
- */
+/** @hime5 msch.locked-links.link Prefix of a lockfile version that links a workspace instead of installing it. */
 const LINK = "link:";
 
-/** A workspace that links another workspace through the lockfile. */
 export interface WorkspaceLink {
   readonly from: string;
   readonly to: string;
 }
 
-/** Lists the linked paths among resolved dependencies. */
 export const linkedPaths = (
   sections: readonly (ResolvedDependencies | undefined)[],
 ): readonly string[] =>
@@ -26,10 +21,7 @@ export const linkedPaths = (
     Arr.map((reference) => Str.slice(LINK.length)(reference)),
   );
 
-/**
- * Lists which workspace links which, as the lockfile records it.
- * @internal
- */
+/** @internal */
 export const workspaceLinks = Effect.fn("workspaceLinks")(function* workspaceLinks(root: string) {
   const files = yield* RepositoryFiles;
   const lockfile = yield* readWantedLockfile(root);

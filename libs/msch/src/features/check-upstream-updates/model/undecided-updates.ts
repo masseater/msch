@@ -6,16 +6,10 @@ import { releasedVersions } from "./released-versions.ts";
 import { upstreamRecords } from "./upstream-record.ts";
 import type { UpstreamRecord } from "./upstream-record.ts";
 
-/**
- * How many upstreams are looked up at once, to stay gentle on registries and the GitHub API.
- * @hime5 msch.undecided-updates.lookup-concurrency
- */
+/** @hime5 msch.undecided-updates.lookup-concurrency How many upstreams are looked up at once, to stay gentle on registries and the GitHub API. */
 const LOOKUP_CONCURRENCY = 4;
 
-/**
- * Upstream record that has newer releases than the one last reviewed, or that could not be checked.
- * @internal
- */
+/** @internal */
 export interface UndecidedUpdate {
   readonly file: string;
   readonly line: number;
@@ -25,14 +19,9 @@ export interface UndecidedUpdate {
   readonly detail: string;
 }
 
-/** Summarizes how many releases are newer and which is the latest. */
 const releasesText = (count: number, latest: string): string =>
   `${String(count)} newer, the latest is ${latest}`;
 
-/**
- * Checks one upstream record for releases newer than the reviewed one, reporting a failed lookup as
- * unchecked.
- */
 const updateOf = (
   record: UpstreamRecord,
 ): Effect.Effect<Option.Option<UndecidedUpdate>, never, HttpClient.HttpClient> => {
@@ -61,10 +50,7 @@ const updateOf = (
   );
 };
 
-/**
- * Lists every upstream record in a repository whose newer releases still await a decision.
- * @internal
- */
+/** @internal */
 export const undecidedUpdates = Effect.fn("undecidedUpdates")(function* undecidedUpdates(
   root: string,
 ) {

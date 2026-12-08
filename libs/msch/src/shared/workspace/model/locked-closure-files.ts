@@ -5,19 +5,12 @@ import { CLOSURE_FILE, FINGERPRINT_FILE, LOCK_FILE } from "#/shared/lib/locked-c
 
 import { lockedClosures } from "./locked-closures.ts";
 
-/**
- * Separates entries in the closure and fingerprint files.
- * @hime5 msch.locked-closure-files.line
- */
+/** @hime5 msch.locked-closure-files.line Separates entries in the closure and fingerprint files. */
 const LINE = "\n";
 
-/**
- * How many closure files are written at once.
- * @hime5 msch.locked-closure-files.file-concurrency
- */
+/** @hime5 msch.locked-closure-files.file-concurrency How many closure files are written at once. */
 const FILE_CONCURRENCY = 16;
 
-/** Writes a file only when its text changes, so unchanged files keep their timestamps. */
 const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: string, text: string) {
   const files = yield* RepositoryFiles;
   const written = yield* files.readFile(file);
@@ -26,7 +19,6 @@ const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: stri
   }
 });
 
-/** Tells whether the closure files already match the current lockfile. */
 const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const recorded = yield* files.readFile(files.join(root, FINGERPRINT_FILE));
@@ -45,9 +37,6 @@ const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, finge
   return pipe(present, Arr.every(Boolean));
 });
 
-/**
- * Writes the locked dependency closure of every workspace and records the lockfile they came from.
- */
 const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const closures = yield* lockedClosures(root);
@@ -71,11 +60,7 @@ const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerpr
   );
 });
 
-/**
- * Writes each workspace's locked dependency closure when the lockfile changed, so caches key on
- * what a workspace really installs.
- * @internal
- */
+/** @internal */
 export const writeLockedClosures = Effect.fn("writeLockedClosures")(function* writeLockedClosures(
   root: string,
 ) {

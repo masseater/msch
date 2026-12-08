@@ -3,31 +3,17 @@ import { Option, String as Str, pipe } from "effect";
 
 import { agentDocProblems } from "#/shared/lib/agent-docs.ts";
 
-/**
- * Longest agent instructions file Claude Code recommends, beyond which context is wasted and rules
- * are followed less.
- * @hime5 msch.agent-docs-length.recommended-lines
- */
+/** @hime5 msch.agent-docs-length.recommended-lines Longest agent instructions file Claude Code recommends, beyond which context is wasted and rules are followed less. */
 const RECOMMENDED_LINES = 200;
 
-/**
- * One-based offset that turns counts into line and column positions.
- * @hime5 msch.agent-docs-length.first
- */
+/** @hime5 msch.agent-docs-length.first One-based offset that turns counts into line and column positions. */
 const FIRST = 1;
 
-/**
- * Rule that flags agent instructions files longer than recommended.
- * @hime5 msch.agent-docs-length.rule
- */
+/** @hime5 msch.agent-docs-length.rule Rule that flags agent instructions files longer than recommended. */
 const RULE: RuleName = "agent-docs-length";
 
-/** Counts lines of a document, ignoring trailing blank lines. */
 const lineCount = (source: string): number => pipe(Str.trimEnd(source), Str.split("\n")).length;
 
-/**
- * Reports a too-long agent document at the first line past the limit, with advice on what to cut.
- */
 const problemFor =
   (file: string) =>
   (lines: number): Option.Option<Problem> => {
@@ -43,9 +29,6 @@ const problemFor =
     });
   };
 
-/**
- * Flags every AGENTS.md or CLAUDE.md of the repository that runs past the recommended length.
- * @internal
- */
+/** @internal */
 export const checkAgentDocsLength = (root: string): ReturnType<typeof agentDocProblems> =>
   agentDocProblems(root, (file) => (source) => problemFor(file)(lineCount(source)));

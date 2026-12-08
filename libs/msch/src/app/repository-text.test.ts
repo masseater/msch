@@ -10,31 +10,18 @@ import { textlintFilters, textlintPresets } from "#/features/define-lint-preset/
 
 import { secretsOf, textlintOf } from "./repository-text.ts";
 
-/**
- * Glob of Zenn article files the textlint sources are checked against.
- * @hime5 msch.test.repository-text.articles
- */
+/** @hime5 msch.test.repository-text.articles Glob of Zenn article files the textlint sources are checked against. */
 const ARTICLES = "apps/zenn/articles/**/*.md";
 
-/**
- * Japanese technical-writing textlint preset the tests lint with.
- * @hime5 msch.test.repository-text.preset
- */
+/** @hime5 msch.test.repository-text.preset Japanese technical-writing textlint preset the tests lint with. */
 const PRESET = "preset-ja-technical-writing";
 
-/**
- * Preset rules the tests turn on, enough to show what the allowlist lets through.
- * @hime5 msch.test.repository-text.rules
- */
+/** @hime5 msch.test.repository-text.rules Preset rules the tests turn on, enough to show what the allowlist lets through. */
 const RULES = ["no-exclamation-question-mark", "ja-no-successive-word"];
 
-/**
- * Textlint filter that lets proper nouns and quoted speech through.
- * @hime5 msch.test.repository-text.allowlist
- */
+/** @hime5 msch.test.repository-text.allowlist Textlint filter that lets proper nouns and quoted speech through. */
 const ALLOWLIST = "allowlist";
 
-/** Looks up a preset rule by id as a kernel rule entry, or none when absent. */
 const ruleIn =
   (rules: Readonly<Record<string, TextlintRuleModule>>) =>
   (ruleId: string): readonly TextlintKernelRule[] =>
@@ -44,11 +31,9 @@ const ruleIn =
       Option.toArray,
     );
 
-/** Runs an effect and applies assertions to its value. */
 const check = <Value>(found: Effect.Effect<Value>, assert: (value: Value) => void): Promise<void> =>
   Effect.runPromise(found.pipe(Effect.map(assert)));
 
-/** Lints Markdown with the preset rules and the repository's allowlist and lists the messages. */
 const messagesIn = (
   text: string,
   properNouns: readonly string[] = [],
@@ -149,11 +134,7 @@ describe("quotations", () => {
     }));
 });
 
-/**
- * Path pattern the secret scan must skip: checker fixtures, upstream code and code vendored into
- * mods.
- * @hime5 msch.test.repository-text.exempt-paths
- */
+/** @hime5 msch.test.repository-text.exempt-paths Path pattern the secret scan must skip: checker fixtures, upstream code and code vendored into mods. */
 const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`;
 
 describe("secret scan", () => {

@@ -1,25 +1,13 @@
-/**
- * Rule that UI state lives only in effect-atom.
- * @hime5 msch.required-stack.ui-state
- */
+/** @hime5 msch.required-stack.ui-state Rule that UI state lives only in effect-atom. */
 const UI_STATE = "UI 状態は effect-atom だけで扱う";
 
-/**
- * Rule that instrumentation uses only Effect tracing.
- * @hime5 msch.required-stack.instrumentation
- */
+/** @hime5 msch.required-stack.instrumentation Rule that instrumentation uses only Effect tracing. */
 export const INSTRUMENTATION = "計装は Effect のトレーシングだけで扱う";
 
-/**
- * Rule that infrastructure is written only as Alchemy code on Cloudflare, without wrangler.
- * @hime5 msch.required-stack.infrastructure
- */
+/** @hime5 msch.required-stack.infrastructure Rule that infrastructure is written only as Alchemy code on Cloudflare, without wrangler. */
 const INFRASTRUCTURE = "インフラは Alchemy の IaC と Cloudflare だけで扱い、wrangler は使わない";
 
-/**
- * Packages that replace each part of the chosen stack and are refused, by the rule they break.
- * @hime5 msch.required-stack.required-stack
- */
+/** @hime5 msch.required-stack.required-stack Packages that replace each part of the chosen stack and are refused, by the rule they break. */
 export const requiredStack: Readonly<Record<string, readonly string[]>> = {
   [UI_STATE]: [
     "zustand",

@@ -22,55 +22,34 @@ import type { Rewritten } from "./rewrite-document.ts";
 import { MAINTAIN_WORKFLOW_FILE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 
-/**
- * Directory of a repository's GitHub workflows.
- * @hime5 msch.sync-ci.workflows
- */
+/** @hime5 msch.sync-ci.workflows Directory of a repository's GitHub workflows. */
 const WORKFLOWS = ".github/workflows";
 
-/**
- * Directory of a repository's local composite actions.
- * @hime5 msch.sync-ci.actions
- */
+/** @hime5 msch.sync-ci.actions Directory of a repository's local composite actions. */
 const ACTIONS = ".github/actions";
 
-/**
- * Matches YAML files among workflow directory entries.
- * @hime5 msch.sync-ci.yaml-file
- */
+/** @hime5 msch.sync-ci.yaml-file Matches YAML files among workflow directory entries. */
 const YAML_FILE = /\.ya?ml$/u;
 
-/**
- * File names GitHub accepts as a composite action definition.
- * @hime5 msch.sync-ci.action-files
- */
+/** @hime5 msch.sync-ci.action-files File names GitHub accepts as a composite action definition. */
 const ACTION_FILES: readonly string[] = ["action.yml", "action.yaml"];
 
-/**
- * Option running file reads and writes one at a time.
- * @hime5 msch.sync-ci.sequential
- */
+/** @hime5 msch.sync-ci.sequential Option running file reads and writes one at a time. */
 const SEQUENTIAL = { concurrency: 1 } as const;
 
-/** A workflow or action file with its name and text. */
 interface Source {
   readonly file: string;
   readonly name: string;
   readonly source: string;
 }
 
-/** A workflow or action together with how it is rewritten. */
 interface Result extends Source {
   readonly rewritten: Rewritten;
 }
 
-/**
- * Platform services CI syncing needs to read and write files.
- * @internal
- */
+/** @internal */
 export type Services = FileSystem.FileSystem | Path.Path;
 
-/** Lists a directory's entries in order, or none when it is missing. */
 const entriesOf = (
   directory: string,
 ): Effect.Effect<readonly string[], never, FileSystem.FileSystem> =>
@@ -80,7 +59,6 @@ const entriesOf = (
     Effect.orElseSucceed((): readonly string[] => []),
   );
 
-/** Reads a workflow or action file into its name and text. */
 const readSource = (
   file: string,
   name: string,
@@ -91,7 +69,6 @@ const readSource = (
     Effect.orDie,
   );
 
-/** Reads every YAML workflow of the repository. */
 const workflowSources = (root: string): Effect.Effect<readonly Source[], never, Services> =>
   Effect.gen(function* readWorkflows() {
     const path = yield* Path.Path;
@@ -107,7 +84,6 @@ const workflowSources = (root: string): Effect.Effect<readonly Source[], never, 
     );
   });
 
-/** Reads a local action's definition file when one exists. */
 const actionFile = (
   directory: string,
   name: string,
@@ -128,7 +104,6 @@ const actionFile = (
     });
   });
 
-/** Reads every local composite action of the repository. */
 const actionSources = (root: string): Effect.Effect<readonly Source[], never, Services> =>
   Effect.gen(function* readActions() {
     const path = yield* Path.Path;
@@ -138,7 +113,6 @@ const actionSources = (root: string): Effect.Effect<readonly Source[], never, Se
     return Arr.getSomes(found);
   });
 
-/** Finds, by repeating to a fixed point, the local actions that end up calling the shared setup. */
 const settle = (actions: readonly Source[], known: ReadonlySet<string>): ReadonlySet<string> => {
   const next = new Set(
     pipe(
@@ -153,7 +127,6 @@ const settle = (actions: readonly Source[], known: ReadonlySet<string>): Readonl
   return settle(actions, next);
 };
 
-/** Rewrites each file to use the shared actions, given which local actions already set up. */
 const rewriteAll = (
   sources: readonly Source[],
   localSetups: ReadonlySet<string>,
@@ -166,7 +139,6 @@ const rewriteAll = (
     })),
   );
 
-/** Adds the finish job to each rewritten workflow. */
 const finishedOnce = (results: readonly Result[]): readonly Result[] =>
   pipe(
     results,
@@ -176,7 +148,6 @@ const finishedOnce = (results: readonly Result[]): readonly Result[] =>
     })),
   );
 
-/** Writes one changed file and prints which file was updated. */
 const write = (
   root: string,
   { file, source }: Change,
@@ -192,13 +163,9 @@ const write = (
     );
   });
 
-/**
- * Empty plan for the ecosystems repository, whose CI defines the shared actions itself.
- * @hime5 msch.sync-ci.own-ci
- */
+/** @hime5 msch.sync-ci.own-ci Empty plan for the ecosystems repository, whose CI defines the shared actions itself. */
 const OWN_CI: Planned = { changes: [], sources: [] };
 
-/** Tells whether the repository hosts the shared workflows, so its CI must not be rewritten. */
 const isHost = (root: string): Effect.Effect<boolean, never, Services> =>
   Effect.gen(function* findMaintainWorkflow() {
     const fs = yield* FileSystem.FileSystem;
@@ -208,10 +175,6 @@ const isHost = (root: string): Effect.Effect<boolean, never, Services> =>
       .pipe(Effect.orElseSucceed(() => false));
   });
 
-/**
- * Works out every file change that brings workflows and actions onto the shared CI, including files
- * to add.
- */
 const planRewrites = (
   root: string,
   workflows: readonly Source[],
@@ -255,7 +218,6 @@ const planRewrites = (
     return { changes, sources: [...actions, ...workflows] };
   });
 
-/** Plans the CI changes of a repository, or none for the host repository. */
 const planned = (root: string): Effect.Effect<Planned, never, Services> =>
   Effect.gen(function* plan() {
     if (yield* isHost(root)) {
@@ -266,25 +228,18 @@ const planned = (root: string): Effect.Effect<Planned, never, Services> =>
     return yield* planRewrites(root, workflows, actions);
   });
 
-/** The file changes CI syncing would make and the sources they came from. */
 interface Planned {
   readonly changes: readonly Change[];
   readonly sources: readonly Source[];
 }
 
-/**
- * Lists how a repository's CI differs from what syncing would write and from the pinned commit.
- * @internal
- */
+/** @internal */
 export const findCiDrift = (root: string): Effect.Effect<readonly CiDrift[], never, Services> =>
   planned(root).pipe(
     Effect.map(({ changes, sources }) => [...changeDrift(changes), ...refDrift(sources)]),
   );
 
-/**
- * Writes every planned CI change into the repository.
- * @internal
- */
+/** @internal */
 export const syncCi = (
   root: string,
 ): Effect.Effect<void, PlatformError.PlatformError, Services | Stdio.Stdio> =>

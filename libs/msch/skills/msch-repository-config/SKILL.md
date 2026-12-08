@@ -23,8 +23,8 @@ The root `vite.config.ts` builds the whole configuration with `repositoryConfig`
        root: import.meta.dirname,
        textlint: { properNouns: ["個人情報保護法"] },
        run: { tasks: { "db-check-all": "vp run -r db:check" } },
+       comments: { allow: ["> statement-breakpoint$"] },
      })),
-     msch: { comments: { allow: [] } },
    });
    ```
 
@@ -40,6 +40,10 @@ Its `gitHooks` section makes `vp install` write the git hooks to `.vite-hooks/`:
 `msch --pre-push` merges new commits of the default branch and the pushed branch from `origin` and stops the push, so the next push checks the merged tree.
 The `gitHooks` option replaces the commands of the hooks it names.
 The hooks are generated, so the repository does not commit them.
+The `comments` section is all the comment check allows; it bans every other comment.
+`tags` lists the JSDoc tags a comment may consist of, and `allow` lists patterns that a comment's text may start with.
+msch puts `hime5`, `internal` and `stability` in `tags`, and the interpreter line of a script, the version after a pinned sha and the `exit:` condition of an upstream deviation in `allow`.
+The `comments` option adds a repository's own entries to both, and the check reports an entry of the option that no comment uses.
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.
