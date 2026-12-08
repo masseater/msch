@@ -107,6 +107,11 @@ const PRESET: FallowConfig = {
       ],
     },
     {
+      name: "agent-effect-plugins",
+      enablers: ["@r_masseater/agent-effect-plugins"],
+      entryPoints: ["plugin.ts"],
+    },
+    {
       name: "oxlint-plugin-decision",
       enablers: ["@r_masseater/msch"],
       entryPoints: ["decision-rules.ts"],
