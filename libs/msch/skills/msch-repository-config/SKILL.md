@@ -43,7 +43,7 @@ The hooks are generated, so the repository does not commit them.
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.
-Every workspace under `apps/` uses `vertical-slice-architecture`, and every other workspace and every Rust crate uses `module-tree`, unless its own `vite.config.ts` raises it with `msch.kind`.
+Every workspace under `apps/` uses `vertical-slice-architecture`, and every other workspace uses `module-tree`, unless its own `vite.config.ts` raises it with `msch.kind`. A Rust crate takes the kind of the workspace it sits in.
 The root tasks `y8`, `wism` and `fu4` run those tools on the `y8`, `wism` and `fu4` sections, and `verify` depends on them.
 A Claude Code plugin, a workspace with `.claude-plugin/plugin.json`, is a `module-tree` rooted at the plugin directory instead of `src/`, because Claude Code fixes where its hooks, skills and commands go.
 

@@ -35,8 +35,21 @@ const isSliced =
     Option.contains(Rec.get(kinds, directory), VERTICAL_SLICE_ARCHITECTURE);
 
 /**
+ * Repository root as a member directory, whose nested glob would match every file.
+ * @hime5 msch.structure-config.root
+ */
+const ROOT = ".";
+
+/** Globs for a member directory and everything below it, leaving out the root's nested glob. */
+const withNested = (directory: string): readonly string[] =>
+  pipe(
+    [directory, `${directory}/**`],
+    Arr.filter((path) => path !== `${ROOT}/**`),
+  );
+
+/**
  * Builds the wism structure config, applying vertical slices to sliced workspaces and module trees
- * to the rest, plugins, Rust and skills.
+ * to the rest, plugins and skills, and giving each Rust crate the kind of the workspace it sits in.
  */
 export const structureOf = ({
   members,
@@ -47,12 +60,15 @@ export const structureOf = ({
   const sliced = isSliced(kinds);
   const slices = pipe(members, Arr.filter(sliced));
   const trees = pipe(members, Arr.filter(Predicate.not(sliced)));
+  const sliceCrates = pipe(slices, Arr.flatMap(withNested));
+  const treeCrates = pipe(trees, Arr.flatMap(withNested));
   return structure({
     kinds: [
       verticalSliceArchitecture({ paths: slices }),
+      verticalSliceArchitecture({ paths: sliceCrates, language: "rust" }),
       moduleTree({ paths: trees }),
       moduleTree({ paths: plugins, dir: "" }),
-      moduleTree({ language: "rust" }),
+      moduleTree({ paths: treeCrates, language: "rust" }),
       skill(),
     ],
     ignores: pipe(ignorePatterns, Arr.filter(isIgnore)),
