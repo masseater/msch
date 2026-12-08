@@ -40,7 +40,12 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
 /** @hime5 msch.test.applied-packages.flags-direct-use */
 const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch() {
   const findings = yield* findingsFor({
-    "package.json": `{\n  "name": "fixture",\n  "devDependencies": {\n    "${MSCH}": "catalog:",\n    "${ADOPT}": "catalog:"\n  }\n}\n`,
+    "package.json": `{\n  "name": "fixture",\n  "scripts": { "adopt": "vpa --all" },\n  "devDependencies": {\n    "${MSCH}": "catalog:",\n    "${ADOPT}": "catalog:"\n  }\n}\n`,
+    "tsconfig.json": `{ "compilerOptions": { "plugins": [{ "allowedDuplicatedPackages": ["${ADOPT}"] }] } }\n`,
+    ".github/workflows/ci.yml":
+      "jobs:\n  a:\n    steps:\n      - run: vp exec vpa --all\n      - run: echo vpa-free\n",
+    "scripts/tasks.ts": 'export const TASK = "vp exec vpa --fix";\n',
+    "docs/use.md": `Run vpa from ${ADOPT}.\n`,
     "pnpm-workspace.yaml": `packages:\n  - libs/*\ncatalog:\n  "${ADOPT}": 0.6.0\n`,
     "vite.config.ts": `import fsd from "${ADOPT}/fsd";\nconst rules = "${RULES}";\nexport default { fsd, rules };\n`,
     ".vite-hooks/pre-commit": "vp exec vpa --staged\n",
@@ -51,8 +56,11 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
   });
 
   expect(findings).toStrictEqual([
+    ".github/workflows/ci.yml:4 applied-package",
     ".vite-hooks/pre-commit:1 applied-package",
-    "package.json:5 applied-package",
+    "package.json:3 applied-package",
+    "package.json:6 applied-package",
+    "scripts/tasks.ts:1 applied-package",
     "vite.config.ts:1 applied-package",
     "vite.config.ts:2 applied-package",
   ]);
@@ -70,7 +78,7 @@ const passesWithoutMsch = Effect.gen(function* passesWithoutMsch() {
 
 layer(fixtureLayer)("applied packages", (it) => {
   it.effect(
-    "reports direct uses of a package msch applies in a workspace with msch",
+    "reports imports, configured names and commands of a package msch applies, not names listed as data",
     () => flagsDirectUseBesideMsch,
   );
 
