@@ -70,6 +70,9 @@ const directoryOf = (file: string): string =>
     Option.getOrElse(() => ROOT),
   );
 
+/** @internal */
+export const isShipped = (file: string): boolean => !UNSHIPPED.test(file);
+
 const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
   pipe(
     decodeVersionedPackageJson(text),
@@ -143,7 +146,7 @@ const shippedIn =
     pipe(
       Str.split(files, "\n"),
       Arr.map(Str.trim),
-      Arr.some((file) => Str.isNonEmpty(file) && under(paths)(file) && !UNSHIPPED.test(file)),
+      Arr.some((file) => Str.isNonEmpty(file) && under(paths)(file) && isShipped(file)),
     );
 
 /** @internal */
@@ -207,7 +210,11 @@ const raiseOf = Effect.fn("publish.raiseOf")(function* raiseOf(
 
 /** @internal */
 export const raisesAt = Effect.fn("publish.raisesAt")(function* raisesAt(head: string) {
-  const manifests = yield* manifestTexts(ROOT);
+  const listed = yield* manifestTexts(ROOT);
+  const manifests = pipe(
+    listed,
+    Arr.filter(({ file }) => isShipped(file)),
+  );
   const hidden: HiddenPackages = new Map(
     pipe(
       manifests,

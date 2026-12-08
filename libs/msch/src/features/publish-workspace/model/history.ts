@@ -32,7 +32,7 @@ export const tagCommit = Effect.fn("publish.tagCommit")(function* tagCommit(tag:
 });
 
 const isMissing = (sha: string): ReturnType<typeof succeeds> =>
-  succeeds({ command: "git", args: ["cat-file", "-e", `${sha}^{commit}`] }).pipe(
+  succeeds({ command: "git", args: ["rev-parse", "--quiet", "--verify", `${sha}^{commit}`] }).pipe(
     Effect.map((found) => !found),
   );
 

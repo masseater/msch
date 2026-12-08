@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { describeRaises } from "./propose.ts";
-import { shippedMessages, withVersion } from "./release-changes.ts";
+import { isShipped, shippedMessages, withVersion } from "./release-changes.ts";
 
 const record = (message: string, files: readonly string[]): string =>
   `\u001E${message}\n\u001F\n\n${Arr.join(files, "\n")}\n`;
@@ -21,6 +21,13 @@ describe("shippedMessages", () => {
       "feat(msch): add a check",
       "fix(shared): bundled part",
     ]);
+  });
+});
+
+describe("isShipped", () => {
+  test("leaves out a package that only a test fixture holds", () => {
+    expect(isShipped("libs/mdlct/fixtures/intent/input/package.json")).toBe(false);
+    expect(isShipped("libs/mdlct/package.json")).toBe(true);
   });
 });
 
