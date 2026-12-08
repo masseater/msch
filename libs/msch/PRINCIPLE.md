@@ -21,4 +21,3 @@
   - `# exit: <外す条件>`
     - ルートの pnpm-workspace.yaml の overrides・patchedDependencies・packageExtensions の各行末
     - ルートの Cargo.toml の [patch] の各行末
-- 1 つの宣言に付ける @hime5・@internal・@stability は 1 つの JSDoc ブロックにまとめ、1 行に 1 タグずつ書く。タグが 1 つなら 1 行のブロックにする。
