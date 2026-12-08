@@ -7,12 +7,18 @@ import type { Lookup } from "./lookup.ts";
 import { manifestTexts } from "./manifest-texts.ts";
 import { PUBLIC_REGISTRY, scopeOfName } from "./registries.ts";
 
-/** @internal */
+/**
+ * Scopes the repository publishes under, which are looked up on the public registry only.
+ * @internal
+ */
 export interface PackageRoutes {
   readonly ownScopes: readonly string[];
 }
 
-/** @internal */
+/**
+ * Collects the scopes of the packages this repository holds.
+ * @internal
+ */
 export const packageRoutes = Effect.fn("packageRoutes")(function* packageRoutes(root: string) {
   const manifests = yield* manifestTexts(root);
   const ownScopes = Arr.dedupe(
@@ -32,25 +38,41 @@ export const packageRoutes = Effect.fn("packageRoutes")(function* packageRoutes(
   return routes;
 });
 
-/** @internal */
+/**
+ * Tells whether a package belongs to one of the repository's own scopes.
+ * @internal
+ */
 export const isOwnPackage =
   ({ ownScopes }: PackageRoutes) =>
   (name: string): boolean =>
     Option.exists(scopeOfName(name), (scope) => Arr.contains(ownScopes, scope));
 
-/** @internal */
+/**
+ * Request for a package's full metadata from the public npm registry.
+ * @internal
+ */
 export const packageLookup = (name: string): Lookup =>
   jsonLookup({ url: `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(name)}`, token: Option.none() });
 
+/**
+ * Media type that asks npm for the short install metadata of a package.
+ * @hime5 msch.package-routes.abbreviated-media-type
+ */
 const ABBREVIATED = "application/vnd.npm.install-v1+json";
 
-/** @internal */
+/**
+ * Request for the short install metadata of a package, which is smaller than the full document.
+ * @internal
+ */
 export const abbreviatedLookup = (name: string): Lookup => ({
   ...packageLookup(name),
   accept: ABBREVIATED,
 });
 
-/** @internal */
+/**
+ * Fetches the short install metadata of a package from npm.
+ * @internal
+ */
 export const abbreviatedPackument = (
   name: string,
 ): Effect.Effect<

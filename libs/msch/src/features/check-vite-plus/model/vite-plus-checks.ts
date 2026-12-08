@@ -5,7 +5,10 @@ import { commandSources } from "./command-sources.ts";
 import { packageScriptProblems } from "./package-scripts.ts";
 import { checkVitePlusBlock } from "./vite-plus-block.ts";
 
-/** @internal */
+/**
+ * Gathers problems with package scripts, commands and the Vite+ config block of a repository.
+ * @internal
+ */
 export const checkVitePlus = Effect.fn("checkVitePlus")(function* checkVitePlus(root: string) {
   const [sources, blocks] = yield* Effect.all([commandSources(root), checkVitePlusBlock(root)], {
     concurrency: "unbounded",

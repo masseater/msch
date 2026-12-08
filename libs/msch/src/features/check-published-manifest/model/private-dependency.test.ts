@@ -1,13 +1,17 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPublishedManifests } from "./published-manifests.ts";
 
+/**
+ * Case where a published package depends on a private workspace, which cannot be installed from
+ * npm.
+ * @hime5 msch.private-dependency.test.flags-private
+ */
 const flagsPrivateWorkspaceDependencies = Effect.gen(function* flagsPrivateWorkspaceDependencies() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

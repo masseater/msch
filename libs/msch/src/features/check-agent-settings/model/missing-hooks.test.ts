@@ -1,22 +1,33 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkMissingHooks } from "./missing-hooks.ts";
 
+/**
+ * Variable Claude Code sets to the project root, which project hook commands start from.
+ * @hime5 msch.test.missing-hooks.project
+ */
 const PROJECT = "CLAUDE_PROJECT_DIR";
+
+/**
+ * Variable Claude Code sets to a plugin's root, which plugin hook commands start from.
+ * @hime5 msch.test.missing-hooks.plugin
+ */
 const PLUGIN = "CLAUDE_PLUGIN_ROOT";
 
+/** Hook settings JSON with the given commands under the Stop event. */
 const hooksWith = (lines: readonly string[]): string =>
   `{\n  "hooks": {\n    "Stop": [\n      {\n        "hooks": [\n${Arr.join(lines, ",\n")}\n        ]\n      }\n    ]\n  }\n}\n`;
 
+/** Hook command that runs a script file with Node.js. */
 const nodeHook = (argument: string): string =>
   `          { "type": "command", "command": "node", "args": ["${argument}"] }`;
 
+/** Runs the hook check on a fixture repository and returns each finding as file, line and rule. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -32,6 +43,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Case where project and plugin hooks run scripts that are not in the repository, which the check
+ * reports.
+ * @hime5 msch.test.missing-hooks.flags-hooks-that-run-missing-files
+ */
 const flagsHooksThatRunMissingFiles = Effect.gen(function* flagsHooksThatRunMissingFiles() {
   const findings = yield* findingsFor({
     ".claude/settings.json": hooksWith([
@@ -54,6 +70,11 @@ const flagsHooksThatRunMissingFiles = Effect.gen(function* flagsHooksThatRunMiss
   ]);
 });
 
+/**
+ * Case where optional env files, ignored build outputs and JSON outside hook settings must not be
+ * reported.
+ * @hime5 msch.test.missing-hooks.passes-optional-files-and-other-settings
+ */
 const passesOptionalFilesAndOtherSettings = Effect.gen(
   function* passesOptionalFilesAndOtherSettings() {
     const findings = yield* findingsFor({

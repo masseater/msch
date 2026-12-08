@@ -1,24 +1,48 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkAgentDocsLength } from "./agent-docs-length.ts";
 
+/**
+ * Longest an agent doc may be before it is reported.
+ * @hime5 msch.test.agent-docs-length.recommended-lines
+ */
 const RECOMMENDED_LINES = 200;
+
+/**
+ * Single extra line that pushes a doc just past the limit.
+ * @hime5 msch.test.agent-docs-length.one-more
+ */
 const ONE_MORE = 1;
+
+/**
+ * Length just above the limit, which must be reported.
+ * @hime5 msch.test.agent-docs-length.over
+ */
 const OVER = RECOMMENDED_LINES + ONE_MORE;
+
+/**
+ * Length well above the limit, given to a doc that is not an agent doc and so must pass.
+ * @hime5 msch.test.agent-docs-length.far-over
+ */
 const FAR_OVER = RECOMMENDED_LINES + RECOMMENDED_LINES;
 
+/** Writes a Markdown list with the given number of lines. */
 const linesOf = (count: number): string =>
   `${pipe(
     Arr.makeBy(count, (index) => `- rule ${String(index)}`),
     Arr.join("\n"),
   )}\n`;
 
+/**
+ * Checks that only the root AGENTS.md past the limit is reported, at its first extra line, while a
+ * doc at the limit and other Markdown pass.
+ * @hime5 msch.test.agent-docs-length.flags-long-agent-docs
+ */
 const flagsLongAgentDocs = Effect.gen(function* flagsLongAgentDocs() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

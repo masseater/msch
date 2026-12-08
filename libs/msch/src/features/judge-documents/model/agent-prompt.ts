@@ -2,19 +2,32 @@ import { Array as Arr, Schema, pipe } from "effect";
 
 import type { AgentInput } from "./judge-input.ts";
 
-/** @internal */
+/**
+ * Structured reply the judging agent must give: verdict, exact quote and one-sentence reason.
+ * @internal
+ */
 export const AgentAnswer = Schema.Struct({
   verdict: Schema.Literals(["violation", "pass", "unknown"]),
   quote: Schema.String,
   reason: Schema.String,
 });
 
-/** @internal */
+/**
+ * JSON schema handed to the agent so its output follows the expected answer shape.
+ * @internal
+ * @hime5 msch.agent-prompt.agent-schema
+ */
 export const AGENT_SCHEMA = Schema.toJsonSchemaDocument(AgentAnswer).schema;
 
-/** @internal */
+/**
+ * Revision of the judging prompt, part of the judge identity so cached verdicts expire when it
+ * changes.
+ * @internal
+ * @hime5 msch.agent-prompt.agent-prompt-version
+ */
 export const AGENT_PROMPT_VERSION = 1;
 
+/** Formats names as a markdown bullet list. */
 const listOf = (names: readonly string[]): string =>
   pipe(
     names,
@@ -22,13 +35,17 @@ const listOf = (names: readonly string[]): string =>
     Arr.join("\n"),
   );
 
+/** Names of the context files the agent may consult. */
 const readableNames = (context: AgentInput["context"]): readonly string[] =>
   pipe(
     context,
     Arr.map(({ name }) => name),
   );
 
-/** @internal */
+/**
+ * Writes the instructions asking the agent to judge one rule against one file.
+ * @internal
+ */
 export const promptOf = ({ rule, target, context }: AgentInput): string =>
   pipe(
     [

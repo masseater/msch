@@ -11,16 +11,26 @@ import type { DerivedOptions } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
 import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
 
+/**
+ * Absent Rust crate inputs, so the tested configs are built for a repository without Rust.
+ * @hime5 msch.test.repository-config.no-cargo
+ */
 const NO_CARGO = Option.none<CargoInputs>();
 
+/** Builds a repository config for the sample workspace from the given options. */
 const builtWith = (options: Omit<DerivedOptions, "workspace" | "cargo">): UserConfig =>
   configOf({ ...options, workspace: WORKSPACE, cargo: NO_CARGO });
 
+/**
+ * Reference config with proper nouns and an extra database check task, which most tests inspect.
+ * @hime5 msch.test.repository-config.config
+ */
 const config = builtWith({
   textlint: { properNouns: ["個人情報保護法", "超かぐや姫!"] },
   run: { tasks: { "db-check-all": "vp run -r db:check" } },
 });
 
+/** Finds the wism placement rule inside the built config, if any. */
 const placementRule = (): Option.Option<Rule> =>
   pipe(
     Option.fromNullishOr(config.wism),
@@ -30,6 +40,7 @@ const placementRule = (): Option.Option<Rule> =>
     Option.flatMap(Rec.get("placement")),
   );
 
+/** Runs the placement rule on a file list and collects the paths it reports. */
 const reportedByPlacement = (files: readonly string[]): readonly string[] => {
   const reportedBy = ({ check }: Rule): readonly string[] => {
     const found: string[] = [];
@@ -133,6 +144,10 @@ describe("repositoryConfig compat task", () => {
   });
 });
 
+/**
+ * Every root task verify must depend on, with test left out.
+ * @hime5 msch.test.repository-config.verify-dependencies
+ */
 const VERIFY_DEPENDENCIES = [
   "web#verify",
   "db-check-all",

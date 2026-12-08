@@ -1,12 +1,15 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { writePluginDefinitions } from "./plugin-definition.ts";
 
+/**
+ * Plugin definition with one stop hook, as a plugin writes it in TypeScript.
+ * @hime5 msch.test.plugin-definition.definition
+ */
 const DEFINITION = `export const plugin = {
   entry: import.meta.url,
   hooks: [{ entry: new URL("./hooks/stop.ts", import.meta.url).href, on: { Stop: {} }, run: () => 0 }],
@@ -14,6 +17,10 @@ const DEFINITION = `export const plugin = {
 };
 `;
 
+/**
+ * Plugin manifest expected from the definition.
+ * @hime5 msch.test.plugin-definition.plugin-json
+ */
 const PLUGIN_JSON = `{
   "name": "guard",
   "description": "Guards the session.",
@@ -21,6 +28,10 @@ const PLUGIN_JSON = `{
 }
 `;
 
+/**
+ * Claude Code hooks config expected from the definition.
+ * @hime5 msch.test.plugin-definition.hooks-json
+ */
 const HOOKS_JSON = `{
   "hooks": {
     "Stop": [
@@ -38,6 +49,10 @@ const HOOKS_JSON = `{
 }
 `;
 
+/**
+ * Antigravity hooks config expected from the definition.
+ * @hime5 msch.test.plugin-definition.antigravity-hooks-json
+ */
 const ANTIGRAVITY_HOOKS_JSON = `{
   "hooks/stop": {
     "Stop": [
@@ -50,6 +65,10 @@ const ANTIGRAVITY_HOOKS_JSON = `{
 }
 `;
 
+/**
+ * Fixture repository with one plugin that has a definition and one that has none.
+ * @hime5 msch.test.plugin-definition.repository
+ */
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
   "package.json": '{ "name": "example", "private": true }\n',
@@ -59,6 +78,10 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "plugins/plain/package.json": '{ "name": "plain", "private": true }\n',
 };
 
+/**
+ * Expects the manifest and hooks files written from a definition, and nothing more on a second run.
+ * @hime5 msch.test.plugin-definition.writes-the-files-of-each-definition
+ */
 const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEachDefinition() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith(REPOSITORY);
@@ -93,6 +116,10 @@ const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEach
   expect(second).toStrictEqual([]);
 });
 
+/**
+ * Expects a finding for a definition that lacks what a plugin needs.
+ * @hime5 msch.test.plugin-definition.reports-a-definition-it-cannot-load
+ */
 const reportsADefinitionItCannotLoad = Effect.gen(function* reportsADefinitionItCannotLoad() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith({

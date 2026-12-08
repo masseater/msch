@@ -1,9 +1,25 @@
 import { MODEL_CALL_RULES } from "./model-call-rules.ts";
 import { testNamedRule } from "./selector-rule.test.support.ts";
 
+/**
+ * Workers AI call made through the shared runner with the options it supplies, which every model
+ * call rule accepts.
+ * @hime5 msch.test.model-call-rules.runner-call
+ */
 const RUNNER_CALL = "runWorkersAi({ call: (options) => env.AI.run(MODEL, input, options) });\n";
+
+/**
+ * Direct REST request to Workers AI carrying both gateway headers, which the request rules accept.
+ * @hime5 msch.test.model-call-rules.gateway-headers
+ */
 const GATEWAY_HEADERS =
   'fetch(`BASE/accounts/account/ai/run/MODEL`, { headers: { "cf-aig-gateway-id": gateway, "cf-aig-metadata": metadata } });\n';
+
+/**
+ * AI Gateway declaration with logs, a spend limit and a cache TTL, which every gateway setting rule
+ * accepts.
+ * @hime5 msch.test.model-call-rules.full-gateway
+ */
 const FULL_GATEWAY =
   'AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: true }, cacheTtl: 3600 });\n';
 

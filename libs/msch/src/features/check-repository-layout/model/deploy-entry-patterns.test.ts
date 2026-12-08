@@ -1,19 +1,36 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkDeployEntryPatterns } from "./deploy-entry-patterns.ts";
 
+/**
+ * Workspace layout of the deploy entry fixtures.
+ * @hime5 msch.deploy-entry-patterns.test.workspace
+ */
 const WORKSPACE = "packages:\n  - apps/*\n";
+
+/**
+ * Empty module that stands for every source file of the fixture site.
+ * @hime5 msch.deploy-entry-patterns.test.module
+ */
 const MODULE = "export default {};\n";
+
+/**
+ * Alchemy stack of the fixture site, naming its worker entry.
+ * @hime5 msch.deploy-entry-patterns.test.stack
+ */
 const STACK = `import { Stack } from "alchemy";
 
 export default Stack.make("site", { main: "./src/app/site.worker.ts" });
 `;
 
+/**
+ * Files of the fixture site with its worker, router and server feature.
+ * @hime5 msch.deploy-entry-patterns.test.site
+ */
 const SITE: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": WORKSPACE,
   "apps/site/package.json": `{ "name": "site" }`,
@@ -23,6 +40,9 @@ const SITE: Readonly<Record<string, string>> = {
   "apps/site/src/features/edit-page/index.server.ts": MODULE,
 };
 
+/**
+ * Adds config files to the fixture site and lists the deploy entry findings as rule and position.
+ */
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   contents: Readonly<Record<string, string>>,
 ) {
@@ -38,6 +58,10 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
+/**
+ * Case where fallow and lint patterns select only the deploy entries, which the check reports.
+ * @hime5 msch.deploy-entry-patterns.test.reports-entry-only
+ */
 const reportsPatternsThatSelectOnlyDeployEntries = Effect.gen(
   function* reportsPatternsThatSelectOnlyDeployEntries() {
     const found = yield* locationsIn({
@@ -52,6 +76,10 @@ const reportsPatternsThatSelectOnlyDeployEntries = Effect.gen(
   },
 );
 
+/**
+ * Case where the patterns also select ordinary files, so nothing is reported.
+ * @hime5 msch.deploy-entry-patterns.test.accepts-others
+ */
 const acceptsPatternsThatSelectOtherFiles = Effect.gen(
   function* acceptsPatternsThatSelectOtherFiles() {
     const found = yield* locationsIn({

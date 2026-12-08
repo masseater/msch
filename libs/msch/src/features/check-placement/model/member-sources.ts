@@ -1,11 +1,21 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { workspaceDirectories } from "#/shared/workspace/index.ts";
 
+/**
+ * Directory of the repository root workspace, left out of the member list.
+ * @hime5 msch.member-sources.root-workspace
+ */
 const ROOT_WORKSPACE = ".";
+
+/**
+ * First line and column, where file-wide problems are reported.
+ * @hime5 msch.member-sources.first
+ */
 const FIRST = 1;
 
+/** Workspace directories declared in the repository, apart from the root. */
 export const memberWorkspaces = Effect.fn("memberWorkspaces")(function* memberWorkspaces(
   root: string,
 ) {
@@ -16,6 +26,7 @@ export const memberWorkspaces = Effect.fn("memberWorkspaces")(function* memberWo
   );
 });
 
+/** Problem about a whole file, reported at its first line and column. */
 export const fileProblem = ({
   file,
   rule,

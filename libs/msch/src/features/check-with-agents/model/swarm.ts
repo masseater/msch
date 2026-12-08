@@ -1,9 +1,9 @@
+import { problemAtPosition } from "@r_masseater/repo-kit/problem";
+import type { Problem } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { problemAtPosition } from "#/shared/lib/problem.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
 import { lineOfQuote } from "#/shared/lib/quote-line.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { Investigation, Plan, Rebuttal } from "./answers.ts";
 import type { AgentFinding, Hypothesis } from "./answers.ts";
@@ -13,13 +13,52 @@ import { runStep } from "./step.ts";
 import type { StepFailed, StepRequest, StepSetup } from "./step.ts";
 import type { Viewpoint } from "./viewpoints.ts";
 
+/**
+ * Stronger model that plans hypotheses and rebuts findings.
+ * @hime5 msch.swarm.lead-model
+ */
 const LEAD_MODEL = "claude-opus-5-5";
+
+/**
+ * Cheaper model that investigates each hypothesis in parallel.
+ * @hime5 msch.swarm.investigator-model
+ */
 const INVESTIGATOR_MODEL = "claude-sonnet-5-5";
+
+/**
+ * Upper bound on turns an agent may take in one step, so a confused agent cannot run forever.
+ * @hime5 msch.swarm.max-turns
+ */
 const MAX_TURNS = 200;
+
+/**
+ * How many investigations or rebuttals run at once.
+ * @hime5 msch.swarm.agent-concurrency
+ */
 const AGENT_CONCURRENCY = 4;
+
+/**
+ * Processes quoted findings and reported problems one at a time.
+ * @hime5 msch.swarm.sequential
+ */
 const SEQUENTIAL = 1;
+
+/**
+ * Position used for a problem's column, and for its line when the quote cannot be found.
+ * @hime5 msch.swarm.first-column
+ */
 const FIRST_COLUMN = 1;
+
+/**
+ * Tools an agent can see: reading, searching and shell.
+ * @hime5 msch.swarm.tools
+ */
 const TOOLS = ["Read", "Grep", "Glob", "Bash"];
+
+/**
+ * Read-only subset agents may use without asking, limiting shell use to git history commands.
+ * @hime5 msch.swarm.allowed-tools
+ */
 const ALLOWED = [
   "Read",
   "Grep",
@@ -29,20 +68,29 @@ const ALLOWED = [
   "Bash(git blame:*)",
 ];
 
-/** @internal */
+/**
+ * Repository root, its gathered context and the step runner shared by every stage of a review.
+ * @internal
+ */
 export interface AgentCheckSetup {
   readonly root: string;
   readonly context: RepositoryContext;
   readonly step: StepSetup;
 }
 
+/** Effect of a review stage that may fail as a step and reads repository files. */
 type Found<Value> = Effect.Effect<Value, StepFailed, RepositoryFiles>;
 
+/**
+ * Hypotheses already asked and findings already upheld, carried from one planning round to the
+ * next.
+ */
 interface Round {
   readonly asked: readonly Hypothesis[];
   readonly found: readonly AgentFinding[];
 }
 
+/** Builds an agent request with the shared tools, effort and turn limit for a prompt and model. */
 const requestOf = (
   root: string,
   { prompt, model }: { readonly prompt: string; readonly model: string },
@@ -56,6 +104,7 @@ const requestOf = (
   maxTurns: MAX_TURNS,
 });
 
+/** Finds the line in the repository file where a finding's quoted text appears. */
 const quotedLine =
   (root: string) =>
   (finding: AgentFinding): Effect.Effect<Option.Option<number>, never, RepositoryFiles> =>
@@ -68,6 +117,10 @@ const quotedLine =
       );
     });
 
+/**
+ * Rejects an investigation whose quotes are not in the named files, telling the agent how to
+ * correct them.
+ */
 const verifyQuotes =
   (root: string) =>
   (
@@ -90,8 +143,13 @@ const verifyQuotes =
       return answer;
     });
 
+/** Verifier that takes any answer as it is. */
 const accept = <Answer>(answer: Answer): Effect.Effect<Answer> => Effect.succeed(answer);
 
+/**
+ * Asks the lead model for hypotheses worth investigating from a viewpoint, given what was already
+ * asked and found.
+ */
 const plan = (
   setup: AgentCheckSetup,
   input: { readonly viewpoint: Viewpoint } & Round,
@@ -106,6 +164,7 @@ const plan = (
     verify: accept,
   });
 
+/** Has an investigator agent examine one hypothesis and report findings with verified quotes. */
 const investigate =
   (setup: AgentCheckSetup, viewpoint: Viewpoint) =>
   (hypothesis: Hypothesis): Found<typeof Investigation.Type> =>
@@ -119,6 +178,7 @@ const investigate =
       verify: verifyQuotes(setup.root),
     });
 
+/** Asks the lead model to rebut a finding and keeps it only when it is upheld. */
 const survives =
   (setup: AgentCheckSetup, viewpoint: Viewpoint) =>
   (finding: AgentFinding): Found<boolean> =>
@@ -132,8 +192,10 @@ const survives =
       verify: accept,
     }).pipe(Effect.map(({ upheld }) => upheld));
 
+/** Identity of a finding by file and quote, used to drop duplicates. */
 const findingKey = ({ file, quote }: AgentFinding): string => `${file}\0${quote}`;
 
+/** Hypotheses from a plan that were not asked in an earlier round. */
 const newQuestions = (
   planned: readonly Hypothesis[],
   asked: readonly Hypothesis[],
@@ -149,6 +211,7 @@ const newQuestions = (
     ),
   );
 
+/** Findings from investigations that are neither repeated nor already known. */
 const newFindings = (
   investigations: readonly (typeof Investigation.Type)[],
   found: readonly AgentFinding[],
@@ -162,6 +225,9 @@ const newFindings = (
   );
 };
 
+/**
+ * Plans, investigates and rebuts repeatedly until a round brings no new question or upheld finding.
+ */
 const nextRound =
   (setup: AgentCheckSetup, viewpoint: Viewpoint) =>
   ({ asked, found }: Round): Found<readonly AgentFinding[]> =>
@@ -191,6 +257,10 @@ const nextRound =
       });
     });
 
+/**
+ * Problem text for a finding, followed by its fix and the static check that could catch it, when
+ * given.
+ */
 const messageOf = ({ problem, fix, check }: AgentFinding): string =>
   pipe(
     [
@@ -205,6 +275,7 @@ const messageOf = ({ problem, fix, check }: AgentFinding): string =>
     Arr.join(" "),
   );
 
+/** Reports a finding as a problem at the line of its quote under the viewpoint's rule. */
 const problemOf =
   (setup: AgentCheckSetup, viewpoint: Viewpoint) =>
   (finding: AgentFinding): Effect.Effect<Problem, never, RepositoryFiles> =>
@@ -218,7 +289,10 @@ const problemOf =
       );
     });
 
-/** @internal */
+/**
+ * Runs the whole plan, investigate and rebut loop for one viewpoint and reports what survives.
+ * @internal
+ */
 export const investigateViewpoint =
   (viewpoint: Viewpoint) =>
   (setup: AgentCheckSetup): Effect.Effect<readonly Problem[], StepFailed, RepositoryFiles> =>

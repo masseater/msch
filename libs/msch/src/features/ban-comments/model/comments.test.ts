@@ -1,15 +1,22 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkComments } from "./comments.ts";
 
+/**
+ * Commit pin in a sample workflow, whose version comment must still be flagged.
+ * @hime5 msch.test.comments.sha
+ */
 const SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1";
 
+/**
+ * Checks the comments of a scratch repository holding the given files and lists the findings as
+ * text.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -25,6 +32,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Plain comments are flagged in code, markup, shell, configuration and SQL, while strings and
+ * allowed prefixes pass.
+ * @hime5 msch.test.comments.flags-comments-in-every-language
+ */
 const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLanguage() {
   const findings = yield* findingsFor({
     "src/main.ts": 'const URL_TEXT = "https://example.com";\n// says what the code says\n',
@@ -64,10 +76,14 @@ const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLa
   ]);
 });
 
+/**
+ * Tool directives, shebangs, generated, vendored and fixture files produce no finding.
+ * @hime5 msch.test.comments.passes-directives-and-skipped-files
+ */
 const passesDirectivesAndSkippedFiles = Effect.gen(function* passesDirectivesAndSkippedFiles() {
   const findings = yield* findingsFor({
     "src/main.ts":
-      "/** @internal */\nconst A = 1;\n/** @msch status */\nconst B = 2;\n/** @stability experimental */\nconst E = 5;\n",
+      "/** @internal */\nconst A = 1;\n/** @hime5 status */\nconst B = 2;\n/** @stability experimental */\nconst E = 5;\n",
     "src/cli.ts": "#!/usr/bin/env node\nconst C = 3;\n",
     "src/env.d.ts": '/// <reference types="vite/client" />\n',
     "scripts/lint.sh": "# shellcheck source=./env.sh\necho $A\n",
@@ -80,6 +96,23 @@ const passesDirectivesAndSkippedFiles = Effect.gen(function* passesDirectivesAnd
   expect(findings).toStrictEqual([]);
 });
 
+/**
+ * Doc comments above definitions pass, while one above a plain call is flagged.
+ * @hime5 msch.test.comments.passes-docs-of-definitions
+ */
+const passesDocsOfDefinitions = Effect.gen(function* passesDocsOfDefinitions() {
+  const findings = yield* findingsFor({
+    "src/main.ts":
+      "/**\n * The greeting the page opens with.\n */\nexport const GREETING = 'hi';\n/** A reader of greetings. */\nexport interface Reader {\n  readonly text: string;\n}\n/** Reads the greeting aloud. */\nexport async function read() {}\n/** Says hello. */\nrun();\n",
+  });
+
+  expect(findings).toStrictEqual(["src/main.ts:11:1 comment"]);
+});
+
+/**
+ * Every comment that turns a check off is flagged, even when the allow list matches it.
+ * @hime5 msch.test.comments.flags-suppressions
+ */
 const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
   const findings = yield* findingsFor({
     "src/main.ts":
@@ -107,6 +140,10 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
   ]);
 });
 
+/**
+ * Directives no repository uses, such as coverage pragmas and test environment pragmas, are flagged.
+ * @hime5 msch.test.comments.flags-directives-that-nothing-uses
+ */
 const flagsDirectivesThatNothingUses = Effect.gen(function* flagsDirectivesThatNothingUses() {
   const findings = yield* findingsFor({
     "src/fetch.ts": "/* v8 ignore start */\nrun();\n",
@@ -116,6 +153,10 @@ const flagsDirectivesThatNothingUses = Effect.gen(function* flagsDirectivesThatN
   expect(findings).toStrictEqual(["src/fetch.test.ts:1:1 comment", "src/fetch.ts:1:1 suppression"]);
 });
 
+/**
+ * An allowed comment prefix that no comment uses is reported as unused.
+ * @hime5 msch.test.comments.flags-allowances-that-nothing-matches
+ */
 const flagsAllowancesThatNothingMatches = Effect.gen(function* flagsAllowancesThatNothingMatches() {
   const findings = yield* findingsFor({
     "src/main.ts": "// note: kept by the allow list\nconst A = 1;\n",
@@ -135,6 +176,8 @@ layer(fixtureLayer)("comments", (it) => {
     "passes tool directives, generated files, and files the lint ignores",
     () => passesDirectivesAndSkippedFiles,
   );
+
+  it.effect("passes a doc comment right above a definition", () => passesDocsOfDefinitions);
 
   it.effect("flags directives that no repository uses", () => flagsDirectivesThatNothingUses);
 

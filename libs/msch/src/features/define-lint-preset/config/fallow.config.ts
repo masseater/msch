@@ -7,8 +7,17 @@ import {
   pipe,
 } from "effect";
 
+/**
+ * Settings object in the shape of a fallow configuration file, kept open so presets and repository
+ * additions can carry any key fallow reads.
+ */
 export type FallowConfig = Readonly<Record<string, unknown>>;
 
+/**
+ * Baseline fallow settings every repository starts from: entry points, type-aware analysis, the
+ * security categories it audits and the framework rules it raises as errors.
+ * @hime5 msch.fallow-config.preset
+ */
 const PRESET: FallowConfig = {
   entry: ["*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
@@ -183,9 +192,14 @@ const PRESET: FallowConfig = {
   },
 };
 
+/** Tells a plain object apart from an array, so merging recurses only into nested settings maps. */
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   Predicate.isReadonlyObject(value) && !Arr.isArray(value);
 
+/**
+ * Combines a preset setting with a repository's own: lists are concatenated, nested maps merge key
+ * by key and anything else takes the repository's value.
+ */
 const mergeValue = (base: unknown, own: unknown): unknown => {
   if (Arr.isArray(base) && Arr.isArray(own)) {
     return [...base, ...own];
@@ -196,8 +210,17 @@ const mergeValue = (base: unknown, own: unknown): unknown => {
   return own;
 };
 
+/**
+ * Boundary zone covering test files, listed first so tests may import across every other zone.
+ * @hime5 msch.fallow-config.tests-zone
+ */
 const TESTS = { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] };
 
+/**
+ * Which top-level workspace groups each group may import from, such as apps reaching libs and infra
+ * but libs reaching nothing.
+ * @hime5 msch.fallow-config.allowed-imports
+ */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   apps: ["libs", "infra"],
   libs: [],
@@ -206,8 +229,17 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   plugins: [],
 };
 
+/**
+ * Workspace groups whose members are told apart as their own zones, so one app or tool cannot
+ * import another.
+ * @hime5 msch.fallow-config.separate-groups
+ */
 const SEPARATE: readonly string[] = ["apps", "tools", "infra", "plugins"];
 
+/**
+ * Builds the fallow zone for a workspace group, discovering one zone per member for the groups kept
+ * separate.
+ */
 const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({
   name: group,
   patterns: [`${group}/**`],
@@ -217,8 +249,13 @@ const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({
   }),
 });
 
+/** Top-level directory of a workspace path, such as libs for libs/msch. */
 const groupOf = (directory: string): string => Arr.headNonEmpty(Str.split(directory, "/"));
 
+/**
+ * Derives fallow's import boundary zones and rules from the workspace directories a repository
+ * actually has, leaving out groups it lacks.
+ */
 export const boundariesOf = (directories: readonly string[]): FallowConfig => {
   const groups = pipe(
     directories,
@@ -244,5 +281,9 @@ export const boundariesOf = (directories: readonly string[]): FallowConfig => {
   };
 };
 
+/**
+ * Final fallow configuration: the preset with each repository-supplied addition merged on top in
+ * order.
+ */
 export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>
   Arr.reduce(owns, PRESET, (merged, own) => Rec.union(merged, own, mergeValue));

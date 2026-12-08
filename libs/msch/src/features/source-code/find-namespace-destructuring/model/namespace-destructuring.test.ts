@@ -1,15 +1,18 @@
 import { layer } from "@effect/vitest";
+import { typeScriptCompiler, withProject } from "@r_masseater/repo-kit/project";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-import { typeScriptCompiler, withProject } from "#/shared/project/index.ts";
-
 import { namespaceDestructuringIn } from "./namespace-destructuring.ts";
 
+/** Serializes a fixture value to JSON text. */
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
+/**
+ * Writes a source into a fixture project and returns the namespace destructuring findings in it.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: string) {
   const files = yield* RepositoryFiles;
   const tsconfig = yield* stringifyUnknown({
@@ -42,6 +45,10 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: strin
   return Option.getOrElse(found, (): readonly string[] => []);
 }, Effect.scoped);
 
+/**
+ * Case where namespaces imported from packages are destructured, which the check reports.
+ * @hime5 msch.namespace-destructuring.test.reports-packages
+ */
 const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructuredPackageImports() {
   const findings = yield* findingsFor(
     pipe(
@@ -60,6 +67,10 @@ const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructur
   expect(findings).toStrictEqual(["src/use.ts:3", "src/use.ts:4"]);
 });
 
+/**
+ * Case with member access, type imports and local objects, none of which the check reports.
+ * @hime5 msch.namespace-destructuring.test.keeps-local
+ */
 const keepsMemberAccessAndLocalObjects = Effect.gen(function* keepsMemberAccessAndLocalObjects() {
   const findings = yield* findingsFor(
     pipe(

@@ -4,12 +4,32 @@ import { Array as Arr, Option, pipe } from "effect";
 
 import { keyNodeOf, rootOf, valuesNamed } from "./yaml.ts";
 
+/**
+ * Workflow key that holds a concurrency group, where the queue setting is looked for.
+ * @hime5 msch.workflow-queue.concurrency-key
+ */
 const CONCURRENCY_KEY = "concurrency";
+
+/**
+ * Concurrency setting that makes runs wait in line instead of replacing each other.
+ * @hime5 msch.workflow-queue.queue-key
+ */
 const QUEUE_KEY = "queue";
+
+/**
+ * Explains that queued runs hold back the newest commit and which cancellation setting to use
+ * instead.
+ * @hime5 msch.workflow-queue.message
+ */
 const MESSAGE =
   "queues runs with `queue`. A queued group runs every old push one by one, so a long run holds back the newest commit for hours. Drop `queue`: a job that later pushes redo gets `cancel-in-progress: true`, and a deploy or release job keeps the default, which lets the running one finish and replaces the waiting one with the newest run.";
 
-/** @internal */
+/**
+ * Lint rule that reports queued concurrency groups, because they delay the newest commit behind
+ * every older push.
+ * @internal
+ * @hime5 msch.workflow-queue.rule
+ */
 export const workflowQueue = defineRule({
   meta: {
     description:

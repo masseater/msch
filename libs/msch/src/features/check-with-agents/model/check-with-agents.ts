@@ -1,22 +1,32 @@
 import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
-
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { AGENT_CHECKS, runAgentCheck } from "./agent-checks.ts";
 import type { AgentCheck } from "./agent-checks.ts";
 import { repositoryContext } from "./context.ts";
 
+/**
+ * Runs the agent checks one after another so their costs and logs do not interleave.
+ * @hime5 msch.check-with-agents.sequential
+ */
 const SEQUENTIAL = 1;
 
-/** @internal */
+/**
+ * Agent runner, folder where finished steps are kept for resuming, and optionally which checks to
+ * run.
+ * @internal
+ */
 export interface CheckWithAgentsSetup {
   readonly query: AgentQuery;
   readonly stateDirectory: string;
   readonly checks?: readonly AgentCheck[];
 }
 
-/** @internal */
+/**
+ * Runs every agent-driven review over a repository and gathers their problems into one list.
+ * @internal
+ */
 export const checkWithAgents = Effect.fn("checkWithAgents")(function* checkWithAgents(
   root: string,
   { query, stateDirectory, checks = AGENT_CHECKS }: CheckWithAgentsSetup,

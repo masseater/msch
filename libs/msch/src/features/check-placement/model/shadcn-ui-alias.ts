@@ -1,13 +1,26 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { shadcnUiOf } from "#/shared/workspace/index.ts";
 import type { ShadcnUi } from "#/shared/workspace/index.ts";
 
+/**
+ * Rule reported when the shadcn ui alias does not reach a directory.
+ * @hime5 msch.shadcn-ui-alias.rule
+ */
 const RULE: RuleName = "shadcn-ui-alias";
+
+/**
+ * First line and column, where the components.json problem is reported.
+ * @hime5 msch.shadcn-ui-alias.first
+ */
 const FIRST = 1;
 
+/**
+ * Explains that the shadcn ui alias does not resolve through package imports and how to point it at
+ * a "#/" import.
+ */
 const problemOf = (directory: string, { file, alias }: ShadcnUi): Problem => ({
   file,
   line: FIRST,
@@ -16,7 +29,11 @@ const problemOf = (directory: string, { file, alias }: ShadcnUi): Problem => ({
   message: `aliases.ui "${alias}" in ${directory}/components.json does not resolve to a directory through the imports of ${directory}/package.json. shadcn lint and msch then cannot tell which files are the design-system components. Point the alias at a "#/" import, such as "#/shared/ui", and map "#/*" to "./src/*".`,
 });
 
-/** @internal */
+/**
+ * Reports a workspace whose shadcn ui alias does not resolve to a directory, since checks then
+ * cannot find the design-system components.
+ * @internal
+ */
 export const shadcnAliasProblems = Effect.fn("shadcnAliasProblems")(function* shadcnAliasProblems(
   root: string,
   directory: string,

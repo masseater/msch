@@ -1,12 +1,19 @@
-import type { RuleName } from "#/shared/lib/problem.ts";
+import type { RuleName } from "@r_masseater/repo-kit/problem";
 
-/** @internal */
+/**
+ * One angle agents review a repository from, with the rule name its findings are reported under.
+ * @internal
+ */
 export interface Viewpoint {
   readonly id: RuleName;
   readonly focus: string;
 }
 
-/** @internal */
+/**
+ * Angles the agent review runs, each a separate investigation for gaps the static checks miss.
+ * @internal
+ * @hime5 msch.viewpoints.review-viewpoints
+ */
 export const VIEWPOINTS: readonly Viewpoint[] = [
   {
     id: "ideal-gap",

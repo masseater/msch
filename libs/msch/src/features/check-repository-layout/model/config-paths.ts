@@ -1,8 +1,8 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import { existsAt, isIgnored } from "#/shared/lib/path-existence.ts";
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { unmatchedWorkspacePatterns } from "#/shared/workspace/index.ts";
 
@@ -11,13 +11,46 @@ import { indexOfText } from "./path-mention.ts";
 import type { PathMention } from "./path-mention.ts";
 import { tsconfigMentions } from "./tsconfig-paths.ts";
 
+/**
+ * Rule name under which config entries naming missing paths are reported.
+ * @hime5 msch.config-paths.rule
+ */
 const RULE: RuleName = "config-path";
+
+/**
+ * pnpm workspace manifest whose package patterns must each match a package.
+ * @hime5 msch.config-paths.workspace-file
+ */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
+
+/**
+ * Matches Rust manifests, whose path entries are checked.
+ * @hime5 msch.config-paths.cargo-manifest
+ */
 const CARGO_MANIFEST = /(?:^|\/)Cargo\.toml$/u;
+
+/**
+ * Matches TypeScript configs, including suffixed variants, whose path entries are checked.
+ * @hime5 msch.config-paths.tsconfig
+ */
 const TSCONFIG = /(?:^|\/)tsconfig(?:\.[\w-]+)?\.json$/u;
+
+/**
+ * Leading path segment of a target outside the repository, which the check cannot verify.
+ * @hime5 msch.config-paths.outside
+ */
 const OUTSIDE = "..";
+
+/**
+ * How many files or path lookups run at once.
+ * @hime5 msch.config-paths.read-concurrency
+ */
 const READ_CONCURRENCY = 8;
 
+/**
+ * Tells whether a path written in a config resolves to nothing in the repository and is not merely
+ * git-ignored output.
+ */
 const isMissing = Effect.fn("isMissing")(function* isMissing(
   root: string,
   file: string,
@@ -44,8 +77,10 @@ const isMissing = Effect.fn("isMissing")(function* isMissing(
   return !pipe(ignored, Arr.some(Boolean));
 });
 
+/** Orders path mentions by their offset in the file, so problems are reported top to bottom. */
 const byIndex = Order.mapInput(Order.Number, ({ index }: PathMention) => index);
 
+/** Reports a config entry that names a path missing from the repository. */
 const problemOf =
   (file: string, source: string) =>
   (mention: PathMention): Problem => ({
@@ -55,6 +90,7 @@ const problemOf =
     message: `${mention.field} names ${mention.text}, which does not exist in this repository. Point it at a path that exists or remove the entry.`,
   });
 
+/** Collects the path entries of a Cargo manifest or a tsconfig. */
 const mentionsIn = Effect.fn("mentionsIn")(function* mentionsIn(file: string, source: string) {
   if (CARGO_MANIFEST.test(file)) {
     return cargoMentions(source);
@@ -62,6 +98,7 @@ const mentionsIn = Effect.fn("mentionsIn")(function* mentionsIn(file: string, so
   return yield* tsconfigMentions(file, source);
 });
 
+/** Reports the entries of one config file that name missing paths. */
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, name: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, name);
@@ -76,6 +113,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, na
   return pipe(Arr.sort(missing, byIndex), Arr.map(problemOf(file, source.value)));
 });
 
+/** Reports pnpm workspace package patterns that match no package directory. */
 const unmatchedPatterns = Effect.fn("unmatchedPatterns")(function* unmatchedPatterns(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, WORKSPACE_FILE);
@@ -95,7 +133,10 @@ const unmatchedPatterns = Effect.fn("unmatchedPatterns")(function* unmatchedPatt
   );
 });
 
-/** @internal */
+/**
+ * Reports config files and workspace patterns that point at paths absent from the repository.
+ * @internal
+ */
 export const checkConfigPaths = Effect.fn("checkConfigPaths")(function* checkConfigPaths(
   root: string,
 ) {

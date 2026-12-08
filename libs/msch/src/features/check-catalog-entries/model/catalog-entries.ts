@@ -1,17 +1,41 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { fieldsOf } from "#/shared/package/index.ts";
 import type { Fields } from "#/shared/package/index.ts";
 import { workspaceManifest } from "#/shared/workspace/index.ts";
 
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 
+/**
+ * pnpm settings file where the prune settings belong.
+ * @hime5 msch.catalog-entries.workspace-file
+ */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
+
+/**
+ * Line reported when a missing setting has no line of its own.
+ * @hime5 msch.catalog-entries.first-line
+ */
 const FIRST_LINE = 1;
+
+/**
+ * Column at which a prune setting finding is reported.
+ * @hime5 msch.catalog-entries.first-column
+ */
 const FIRST_COLUMN = 1;
+
+/**
+ * Rule name under which a pnpm prune setting left off is reported.
+ * @hime5 msch.catalog-entries.rule
+ */
 const RULE: RuleName = "prune-setting-off";
+
+/**
+ * pnpm settings that must be on, each with what it removes so the message can explain it.
+ * @hime5 msch.catalog-entries.prune-settings
+ */
 const PRUNE_SETTINGS: readonly [string, string][] = [
   [
     "catalogPrune",
@@ -23,8 +47,10 @@ const PRUNE_SETTINGS: readonly [string, string][] = [
   ],
 ];
 
+/** Tells whether a setting value is exactly true. */
 const decodeTrue = Schema.decodeUnknownOption(Schema.Literal(true));
 
+/** Finds the line of pnpm-workspace.yaml where a setting is written. */
 const lineOf =
   (source: string) =>
   (setting: string): number =>
@@ -34,6 +60,7 @@ const lineOf =
       Option.match({ onNone: () => FIRST_LINE, onSome: (index) => index + FIRST_LINE }),
     );
 
+/** Reports each prune setting that is not turned on. */
 const pruneProblems = Effect.fn("pruneProblems")(function* pruneProblems(
   file: string,
   settings: Fields,
@@ -54,7 +81,11 @@ const pruneProblems = Effect.fn("pruneProblems")(function* pruneProblems(
   );
 });
 
-/** @internal */
+/**
+ * Checks that pnpm prunes unused catalog and release-age entries and that versions go through the
+ * catalog.
+ * @internal
+ */
 export const checkCatalogEntries = Effect.fn("checkCatalogEntries")(function* checkCatalogEntries(
   root: string,
 ) {

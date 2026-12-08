@@ -9,7 +9,10 @@ import { checkPublicEntries } from "./public-entries.ts";
 import { checkRustTests } from "./rust-tests.ts";
 import { checkSourceAliases } from "./source-aliases.ts";
 
-/** @internal */
+/**
+ * Runs every file placement check on a repository at once and gathers their findings.
+ * @internal
+ */
 export const checkPlacement = Effect.fn("checkPlacement")(function* checkPlacement(root: string) {
   const found = yield* Effect.all(
     [

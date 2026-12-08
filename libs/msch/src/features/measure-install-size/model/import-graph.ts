@@ -1,6 +1,14 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import {
+  SyntaxKind,
+  isExportDeclaration,
+  isImportDeclaration,
+} from "@r_masseater/repo-kit/compiler";
+import type { API, Node } from "@r_masseater/repo-kit/compiler";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { moduleSpecifierOf } from "@r_masseater/repo-kit/syntax";
+import {
   Array as Arr,
   Effect,
   HashSet,
@@ -12,33 +20,70 @@ import {
   pipe,
 } from "effect";
 
-import { SyntaxKind, isExportDeclaration, isImportDeclaration } from "#/shared/lib/compiler.ts";
-import type { API, Node } from "#/shared/lib/compiler.ts";
 import { packageNameOf } from "#/shared/lib/package-name.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { moduleSpecifierOf } from "#/shared/lib/syntax.ts";
 
+/**
+ * Matches a specifier that points at a file next to the importer, starting with ./ or ../, so the
+ * walk follows it into the workspace.
+ * @hime5 msch.import-graph.relative-specifier
+ */
 const RELATIVE = /^\.\.?(?:\/|$)/u;
+
+/**
+ * Prefix of a package.json subpath import, which resolves through the workspace's own import map
+ * rather than to another package.
+ * @hime5 msch.import-graph.subpath-import-prefix
+ */
 const SUBPATH_IMPORT = "#";
+
+/**
+ * Placeholder in an import map pattern that stands for the rest of the specifier.
+ * @hime5 msch.import-graph.import-map-wildcard
+ */
 const WILDCARD = "*";
+
+/**
+ * Endings tried in order when resolving an extensionless local specifier to a real source file.
+ * @hime5 msch.import-graph.source-suffixes
+ */
 const SOURCE_SUFFIXES = ["", ".ts", ".tsx", "/index.ts"] as const;
 
+/**
+ * Recognizes a package.json imports field whose targets are plain strings, the only form the walk
+ * can follow.
+ */
 const isImportMap = Schema.is(Schema.Record(Schema.String, Schema.String));
 
+/**
+ * What resolving one workspace's imports needs: the compiler API, the workspace directory and its
+ * import map.
+ */
 interface Graph {
   readonly api: API;
   readonly directory: string;
   readonly imports: Readonly<Record<string, string>>;
 }
 
+/**
+ * State of the traversal over local files: files still to read, files already read, and the
+ * packages found so far.
+ */
 interface Walk {
   readonly pending: readonly string[];
   readonly visited: HashSet.HashSet<string>;
   readonly packages: HashSet.HashSet<string>;
 }
 
+/**
+ * Where an import leads: a local source file on success, or the name of an external package on
+ * failure.
+ */
 type Reference = Result.Result<string, string>;
 
+/**
+ * Tells whether an import or export statement is erased at runtime, so it adds no installed
+ * dependency.
+ */
 const isTypeOnly = (statement: Node): boolean => {
   if (isImportDeclaration(statement)) {
     return pipe(
@@ -49,9 +94,14 @@ const isTypeOnly = (statement: Node): boolean => {
   return isExportDeclaration(statement) && statement.isTypeOnly;
 };
 
+/**
+ * Module specifier of a statement that survives compilation, skipping imports and exports only of
+ * types.
+ */
 const runtimeSpecifierOf = (statement: Node): Option.Option<string> =>
   Option.filter(moduleSpecifierOf(statement), () => !isTypeOnly(statement));
 
+/** Parses a source file and lists the module specifiers it loads at runtime. */
 const specifiersIn = (api: API, file: string, text: string): readonly string[] => {
   const retained = api.createSourceFile(file, text);
   const found = pipe(retained.sourceFile.statements, Arr.fromIterable, Arr.map(runtimeSpecifierOf));
@@ -59,6 +109,10 @@ const specifiersIn = (api: API, file: string, text: string): readonly string[] =
   return Arr.getSomes(found);
 };
 
+/**
+ * Resolves a subpath specifier against the import map, expanding a wildcard pattern into its target
+ * path.
+ */
 const subpathTarget = (
   imports: Readonly<Record<string, string>>,
   specifier: string,
@@ -77,6 +131,7 @@ const subpathTarget = (
     }),
   );
 
+/** Finds the first suffixed candidate for a path that exists as a file, if any. */
 const existingSource = Effect.fn("existingSource")(function* existingSource(base: string) {
   const files = yield* RepositoryFiles;
   const found = yield* Effect.forEach(
@@ -98,6 +153,7 @@ const existingSource = Effect.fn("existingSource")(function* existingSource(base
   return Arr.head(Arr.getSomes(found));
 });
 
+/** Resolves a relative or subpath specifier to the source file it names inside the workspace. */
 const localFile = Effect.fn("localFile")(function* localFile(
   { directory, imports }: Graph,
   from: string,
@@ -114,6 +170,7 @@ const localFile = Effect.fn("localFile")(function* localFile(
   return yield* existingSource(files.resolve(directory, target.value));
 });
 
+/** Classifies one specifier as a local file to follow or an external package the entry pulls in. */
 const referenceOf = (
   graph: Graph,
   from: string,
@@ -126,6 +183,10 @@ const referenceOf = (
   return Effect.succeedSome(Result.fail(name));
 };
 
+/**
+ * Reads one file and splits its runtime imports into external packages and local files to visit
+ * next.
+ */
 const referencesIn = Effect.fn("referencesIn")(function* referencesIn(graph: Graph, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
@@ -142,6 +203,10 @@ const referencesIn = Effect.fn("referencesIn")(function* referencesIn(graph: Gra
   return { packages: Arr.getFailures(found), sources: Arr.getSuccesses(found) };
 });
 
+/**
+ * Walks local files breadth-first from the pending ones and collects every external package they
+ * reach.
+ */
 const packagesFrom = (
   graph: Graph,
   walk: Walk,
@@ -164,7 +229,11 @@ const packagesFrom = (
     },
   });
 
-/** @internal */
+/**
+ * Lists, for each entry file of a workspace, the external packages its runtime import graph
+ * reaches, so install size can be measured per entry.
+ * @internal
+ */
 export const packagesByEntry = Effect.fn("packagesByEntry")(function* packagesByEntry(
   api: API,
   directory: string,

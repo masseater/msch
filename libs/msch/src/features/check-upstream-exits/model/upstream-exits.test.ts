@@ -1,14 +1,17 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
-
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
 
 import { checkScatteredDeviations } from "./scattered-deviations.ts";
 import { checkUpstreamExits } from "./upstream-exits.ts";
 
+/**
+ * Builds a git repository from the given files and lists the sorted upstream-exit and
+ * scattered-deviation findings as path, line and rule.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -25,6 +28,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * A pnpm workspace manifest mixing overrides, extensions and patches whose exit comments are valid,
+ * missing or unparseable.
+ * @hime5 msch.test.upstream-exits.workspace-manifest
+ */
 const WORKSPACE = Arr.join(
   [
     "packages:",
@@ -46,6 +54,10 @@ const WORKSPACE = Arr.join(
   "\n",
 );
 
+/**
+ * A Cargo manifest with one crates.io patch that names its exit condition and one that does not.
+ * @hime5 msch.test.upstream-exits.cargo-manifest
+ */
 const CARGO = Arr.join(
   [
     "[workspace]",
@@ -58,6 +70,11 @@ const CARGO = Arr.join(
   "\n",
 );
 
+/**
+ * Checks that each override, extension or patch without a parseable exit comment is reported on its
+ * own line.
+ * @hime5 msch.test.upstream-exits.flags-missing-and-invalid-exits
+ */
 const flagsMissingAndInvalidExits = Effect.gen(function* flagsMissingAndInvalidExits() {
   const findings = yield* findingsFor({ "pnpm-workspace.yaml": WORKSPACE, "Cargo.toml": CARGO });
 
@@ -70,6 +87,11 @@ const flagsMissingAndInvalidExits = Effect.gen(function* flagsMissingAndInvalidE
   ]);
 });
 
+/**
+ * Checks that overrides, resolutions and patches written in nested manifests or the root
+ * package.json are reported as misplaced.
+ * @hime5 msch.test.upstream-exits.flags-deviations-outside-the-root
+ */
 const flagsDeviationsOutsideTheRoot = Effect.gen(function* flagsDeviationsOutsideTheRoot() {
   const findings = yield* findingsFor({
     "package.json":

@@ -1,19 +1,52 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkUnneededFiles } from "./unneeded-files.ts";
 
+/**
+ * Rust toolchain installer command that fixtures write into workflows and scripts.
+ * @hime5 msch.test.unneeded-files.installer
+ */
 const INSTALLER = "rustup";
+
+/**
+ * Cargo command used in fixtures to fetch or install crates by hand.
+ * @hime5 msch.test.unneeded-files.fetcher
+ */
 const FETCHER = "cargo";
+
+/**
+ * GitHub Action reference that installs Rust in a fixture workflow.
+ * @hime5 msch.test.unneeded-files.setup-action
+ */
 const SETUP_ACTION = "dtolnay/rust-toolchain@stable";
+
+/**
+ * Workspace manifest that lets pnpm manage Cargo crates.
+ * @hime5 msch.test.unneeded-files.pnpm-cargo
+ */
 const PNPM_CARGO = "packages:\n  - tools/*\ncargo:\n  enabled: true\n";
+
+/**
+ * Workspace manifest that lists packages but leaves Cargo outside pnpm.
+ * @hime5 msch.test.unneeded-files.pnpm-only
+ */
 const PNPM_ONLY = "packages:\n  - tools/*\n";
+
+/**
+ * Root Cargo.toml declaring a Cargo workspace with one member crate.
+ * @hime5 msch.test.unneeded-files.root-manifest
+ */
 const ROOT_MANIFEST = '[workspace]\nmembers = ["tools/mosaic"]\n';
+
+/**
+ * Lines pnpm writes into .cargo/config.toml to include its managed crate sources.
+ * @hime5 msch.test.unneeded-files.pnpm-block
+ */
 const PNPM_BLOCK = [
   "# >>> pnpm-managed cargo sources >>>",
   "[[include]]",
@@ -22,9 +55,23 @@ const PNPM_BLOCK = [
   "# <<< pnpm-managed cargo sources <<<",
   "",
 ];
+
+/**
+ * Cargo.toml of a member crate inside the workspace.
+ * @hime5 msch.test.unneeded-files.member-manifest
+ */
 const MEMBER_MANIFEST = '[package]\nname = "mosaic"\n';
+
+/**
+ * Cargo.toml of a crate that is its own nested Cargo workspace.
+ * @hime5 msch.test.unneeded-files.tools-manifest
+ */
 const TOOLS_MANIFEST = '[package]\nname = "cargo-tools"\n\n[workspace]\n';
 
+/**
+ * Builds a git repository from the given files, runs the unneeded-files check on it and lists each
+ * finding as path, line and rule.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -40,6 +87,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that npm, yarn and bun lockfiles, member Cargo.lock files, .cargo/config, a pnpm-only
+ * .cargo/config.toml and .pnpm are reported while a nested workspace keeps its lockfile.
+ * @hime5 msch.test.unneeded-files.flags-files-pnpm-replaces
+ */
 const flagsFilesPnpmReplaces = Effect.gen(function* flagsFilesPnpmReplaces() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": PNPM_CARGO,
@@ -71,6 +123,11 @@ const flagsFilesPnpmReplaces = Effect.gen(function* flagsFilesPnpmReplaces() {
   ]);
 });
 
+/**
+ * Checks that the bun.lock Claude Code installs a plugin from survives while other plugin lockfiles
+ * are reported.
+ * @hime5 msch.test.unneeded-files.keeps-lockfiles-of-plugins
+ */
 const keepsLockfilesOfPlugins = Effect.gen(function* keepsLockfilesOfPlugins() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": PNPM_ONLY,
@@ -86,6 +143,11 @@ const keepsLockfilesOfPlugins = Effect.gen(function* keepsLockfilesOfPlugins() {
   ]);
 });
 
+/**
+ * Checks that toolchain installs, crate fetches, cargo installs and mise Rust tools are reported
+ * once pnpm manages Cargo.
+ * @hime5 msch.test.unneeded-files.flags-toolchain-setup
+ */
 const flagsToolchainSetup = Effect.gen(function* flagsToolchainSetup() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": PNPM_CARGO,
@@ -121,6 +183,10 @@ const flagsToolchainSetup = Effect.gen(function* flagsToolchainSetup() {
   ]);
 });
 
+/**
+ * Checks that a root Cargo workspace is reported when pnpm does not enable Cargo.
+ * @hime5 msch.test.unneeded-files.flags-crates-outside-pnpm
+ */
 const flagsCratesOutsidePnpm = Effect.gen(function* flagsCratesOutsidePnpm() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": PNPM_ONLY,
@@ -133,6 +199,11 @@ const flagsCratesOutsidePnpm = Effect.gen(function* flagsCratesOutsidePnpm() {
   expect(findings).toStrictEqual(["Cargo.toml:1 cargo-outside-pnpm"]);
 });
 
+/**
+ * Checks that a Cargo workspace below the root keeps its Cargo.lock and that its .pnpm crate config
+ * is reported once.
+ * @hime5 msch.test.unneeded-files.keeps-lockfiles-of-nested-workspaces
+ */
 const keepsLockfilesOfNestedWorkspaces = Effect.gen(function* keepsLockfilesOfNestedWorkspaces() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": PNPM_CARGO,
@@ -150,6 +221,11 @@ const keepsLockfilesOfNestedWorkspaces = Effect.gen(function* keepsLockfilesOfNe
   ]);
 });
 
+/**
+ * Checks that repositories lacking a pnpm workspace or lacking crates get no finding, even with
+ * other lockfiles or toolchain commands.
+ * @hime5 msch.test.unneeded-files.passes-repositories-without-pnpm-or-cargo
+ */
 const passesRepositoriesWithoutPnpmOrCargo = Effect.gen(
   function* passesRepositoriesWithoutPnpmOrCargo() {
     const withoutPnpm = yield* findingsFor({

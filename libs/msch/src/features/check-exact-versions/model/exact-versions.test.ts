@@ -1,15 +1,20 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkExactVersions, isRange } from "./exact-versions.ts";
 
+/** Joins lines into a text ending with a newline. */
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
+/**
+ * Workspace and manifest where catalogs, overrides, dependencies and peers use both exact versions
+ * and ranges.
+ * @hime5 msch.test.exact-versions.fixture
+ */
 const FIXTURE = {
   "pnpm-workspace.yaml": lines([
     "catalog:",
@@ -31,6 +36,11 @@ const FIXTURE = {
   ]),
 };
 
+/**
+ * Checks that ranges in catalogs and dependencies are reported, while overrides, peers and
+ * protocols are not.
+ * @hime5 msch.test.exact-versions.flags-ranges
+ */
 const flagsRanges = Effect.gen(function* flagsRanges() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);

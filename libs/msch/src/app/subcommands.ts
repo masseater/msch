@@ -8,7 +8,11 @@ import { changedCommand } from "#/features/run-changed/index.ts";
 
 import { NETWORK_COMMANDS } from "./network-commands.ts";
 
-/** @internal */
+/**
+ * Every msch subcommand besides the default check, registered on the root command.
+ * @internal
+ * @hime5 msch.subcommands.all
+ */
 export const SUBCOMMANDS = [
   agentsCommand,
   changedCommand,

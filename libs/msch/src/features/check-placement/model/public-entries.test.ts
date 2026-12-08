@@ -1,15 +1,27 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPublicEntries } from "./public-entries.ts";
 
+/**
+ * pnpm workspace manifest of the fixture repository, covering apps and libs.
+ * @hime5 msch.test.public-entries.workspace
+ */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
+
+/**
+ * Minimal module text used for every entry file of the fixtures.
+ * @hime5 msch.test.public-entries.module
+ */
 const MODULE = "export const value = 1;\n";
 
+/**
+ * Builds a git repository with the given files and lists the sorted public-entry findings by rule
+ * and path.
+ */
 const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   contents: Readonly<Record<string, string>>,
 ) {
@@ -23,6 +35,11 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
+/**
+ * Checks that index entries, bin scripts and an app entry of a vertical-slice workspace are
+ * accepted.
+ * @hime5 msch.test.public-entries.accepts-entries-of-each-kind
+ */
 const acceptsEntriesOfEachKind = Effect.gen(function* acceptsEntriesOfEachKind() {
   const found = yield* locationsIn({
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts", "./run": "./src/run/index.ts" }, "bin": { "kit": "./bin/kit.ts" } }`,
@@ -41,6 +58,10 @@ const acceptsEntriesOfEachKind = Effect.gen(function* acceptsEntriesOfEachKind()
   expect(found).toStrictEqual([]);
 });
 
+/**
+ * Checks that a package entry pointing inside a slice or module segment is reported.
+ * @hime5 msch.test.public-entries.reports-entries-inside-modules
+ */
 const reportsEntriesInsideModules = Effect.gen(function* reportsEntriesInsideModules() {
   const found = yield* locationsIn({
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/run/model/run.ts" } }`,

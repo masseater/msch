@@ -1,12 +1,15 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { unresolvedFrom } from "./unresolved-imports.ts";
 
+/**
+ * Plugin hooks and installed packages, some of whose imports cannot be resolved.
+ * @hime5 msch.unresolved-imports.test.files
+ */
 const FILES = {
   "hooks/start.ts": `import { loaded } from "dep";\nimport { readFileSync } from "node:fs";\nimport { helper } from "./lib.ts";\n\nconsole.log(loaded, helper, readFileSync);\n`,
   "hooks/lib.ts": "export const helper = 1;\n",
@@ -23,6 +26,10 @@ const FILES = {
   "hooks/lazy.ts": `import { negotiate } from "lazy";\n\nconsole.log(negotiate);\n`,
 };
 
+/**
+ * Case where the hooks import a missing scoped package and a package with a missing peer.
+ * @hime5 msch.unresolved-imports.test.names-missing
+ */
 const namesThePackagesThatCannotBeResolved = Effect.gen(
   function* namesThePackagesThatCannotBeResolved() {
     const files = yield* RepositoryFiles;
@@ -36,6 +43,10 @@ const namesThePackagesThatCannotBeResolved = Effect.gen(
   },
 );
 
+/**
+ * Case where every import of the hook resolves.
+ * @hime5 msch.unresolved-imports.test.passes-resolved
+ */
 const passesWhenEveryImportResolves = Effect.gen(function* passesWhenEveryImportResolves() {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith(FILES);
@@ -44,6 +55,10 @@ const passesWhenEveryImportResolves = Effect.gen(function* passesWhenEveryImport
   expect(missing).toStrictEqual([]);
 });
 
+/**
+ * Case where a missing package is only imported dynamically inside a function.
+ * @hime5 msch.unresolved-imports.test.leaves-out-lazy
+ */
 const leavesOutImportsMadeOnlyWhenCalled = Effect.gen(
   function* leavesOutImportsMadeOnlyWhenCalled() {
     const files = yield* RepositoryFiles;

@@ -1,18 +1,47 @@
 import type { Restriction } from "./selector-rule.ts";
 
+/**
+ * Shared reason, in Japanese, why a model call must pass through AI Gateway: otherwise no daily
+ * spend limit applies.
+ * @hime5 msch.model-call-rules.ungated-message
+ */
 const UNGATED =
   "モデルの呼び出しは AI Gateway を通す。通らない呼び出しには日ごとの費用の上限が掛からず、無料枠を超えた分がそのまま請求される";
 
+/**
+ * Selector for a call to AI.run, directly or on an env binding, that every model-call rule starts
+ * from.
+ * @hime5 msch.model-call-rules.model-run-selector
+ */
 const MODEL_RUN =
   'CallExpression[callee.property.name="run"]:matches([callee.object.name="AI"], [callee.object.property.name="AI"])';
 
+/**
+ * Selector for a string or template literal holding the Workers AI REST path /ai/run.
+ * @hime5 msch.model-call-rules.ai-run-url-selector
+ */
 const AI_RUN_URL =
   ":matches(Literal[value=/ai.run/], TemplateLiteral:has(TemplateElement[value.raw=/ai.run/]))";
 
+/**
+ * Selector for a fetch-like call whose argument is the Workers AI REST URL, so its headers can be
+ * checked for a gateway id.
+ * @hime5 msch.model-call-rules.ai-run-request-selector
+ */
 const AI_RUN_REQUEST = `CallExpression:has(> ${AI_RUN_URL})`;
 
+/**
+ * Selector for an AI.Gateway resource declaration in an Alchemy stack, whose options the gateway
+ * rules inspect.
+ * @hime5 msch.model-call-rules.gateway-selector
+ */
 const GATEWAY = 'CallExpression[callee.object.name="AI"][callee.property.name="Gateway"]';
 
+/**
+ * Selector rules that make every Workers AI call go through a logged, cached and spend-limited AI
+ * Gateway and carry its caller in metadata.
+ * @hime5 msch.model-call-rules.rules
+ */
 export const MODEL_CALL_RULES: Readonly<Record<string, Restriction>> = {
   "attributed-model-call": {
     message:

@@ -1,3 +1,7 @@
+/**
+ * Memoizes asynchronous starts by key, so a runtime or grammar is loaded once however many callers
+ * ask.
+ */
 export const startedOnce = <Value>(): ((
   key: string,
   start: () => Promise<Value>,

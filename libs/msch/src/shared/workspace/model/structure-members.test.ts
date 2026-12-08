@@ -1,11 +1,15 @@
 import { layer } from "@effect/vitest";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { pluginWorkspaces, sourcePlugins, structureMembers } from "./structure-members.ts";
 
+/**
+ * Case where the root and Claude Code plugins are left out of the workspaces whose structure is
+ * checked.
+ * @hime5 msch.test.structure-members.keeps-workspaces
+ */
 const keepsWorkspaces = Effect.gen(function* keepsWorkspaces() {
   const root = yield* directoryWith({
     "apps/web/package.json": `{ "name": "web" }`,
@@ -17,6 +21,10 @@ const keepsWorkspaces = Effect.gen(function* keepsWorkspaces() {
   expect(members).toStrictEqual(["apps/web"]);
 });
 
+/**
+ * Case where only workspaces with a Claude Code plugin manifest are listed as plugins.
+ * @hime5 msch.test.structure-members.finds-plugins
+ */
 const findsPlugins = Effect.gen(function* findsPlugins() {
   const root = yield* directoryWith({
     "apps/web/package.json": `{ "name": "web" }`,
@@ -28,6 +36,11 @@ const findsPlugins = Effect.gen(function* findsPlugins() {
   expect(plugins).toStrictEqual(["plugins/sample"]);
 });
 
+/**
+ * Case where only private plugins, which Claude Code installs from the repository, are listed,
+ * while published ones are left out.
+ * @hime5 msch.test.structure-members.finds-source-plugins
+ */
 const findsSourcePlugins = Effect.gen(function* findsSourcePlugins() {
   const root = yield* directoryWith({
     "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",

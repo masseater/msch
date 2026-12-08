@@ -1,16 +1,20 @@
 import { sdkAgentQuery } from "@r_masseater/node-repo/agent-query";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, reportProblems } from "#/shared/lib/output.ts";
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { agentJudge } from "./model/agent-judge.ts";
 import { DECISION_JUDGE } from "./model/decision-judge.ts";
 import { judgeRepository } from "./model/judge-repository.ts";
 import { JUDGE_RULES } from "./model/judge-rules.ts";
 
+/**
+ * Judges the repository's documents with an agent, caching verdicts in a directory, and fails when
+ * it reports violations.
+ */
 const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
@@ -25,7 +29,11 @@ const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirector
   return yield* failWhenAny(problems.length);
 });
 
-/** @internal */
+/**
+ * CLI command that judges documents against rules that need reading.
+ * @internal
+ * @hime5 msch.judge-command.command
+ */
 export const judgeCommand = Command.make(
   "judge",
   {

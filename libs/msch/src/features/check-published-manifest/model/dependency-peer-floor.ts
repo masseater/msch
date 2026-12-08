@@ -1,22 +1,35 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import semver from "semver";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { PublishedFile } from "#/shared/package/index.ts";
 
 import { quotedNameIndex } from "./private-dependency.ts";
 
+/**
+ * Rule name under which a dependency that needs a newer peer is reported.
+ * @hime5 msch.dependency-peer-floor.rule
+ */
 const RULE: RuleName = "dependency-peer-floor";
+
+/**
+ * Directory where installed packages sit.
+ * @hime5 msch.dependency-peer-floor.node-modules
+ */
 const NODE_MODULES = "node_modules";
 
+/** Peer ranges keyed by package name. */
 type Peers = Readonly<Record<string, string>>;
 
-/** @internal */
+/**
+ * A peer range that a listed dependency, directly or through one of its peers, needs.
+ * @internal
+ */
 export interface Requirement {
   readonly listed: string;
   readonly via: Option.Option<string>;
@@ -24,10 +37,12 @@ export interface Requirement {
   readonly needs: string;
 }
 
+/** A requirement that the package's own peer range does not satisfy. */
 interface Mismatch extends Requirement {
   readonly accepts: string;
 }
 
+/** Lists the package names of a manifest section. */
 const namesOf = (section: Readonly<Record<string, string>> | undefined): readonly string[] =>
   pipe(
     Option.fromUndefinedOr(section),
@@ -35,6 +50,7 @@ const namesOf = (section: Readonly<Record<string, string>> | undefined): readonl
     Option.getOrElse((): readonly string[] => []),
   );
 
+/** Tells whether a manifest marks a peer as optional. */
 const isOptional = (manifest: PackageJson, peer: string): boolean =>
   pipe(
     Option.fromUndefinedOr(manifest.peerDependenciesMeta),
@@ -42,6 +58,7 @@ const isOptional = (manifest: PackageJson, peer: string): boolean =>
     Option.exists((meta) => meta.optional === true),
   );
 
+/** Reads the peers a manifest requires, leaving out optional ones. */
 const requiredPeersOf = (manifest: PackageJson): Peers =>
   pipe(
     Option.fromUndefinedOr(manifest.peerDependencies),
@@ -49,6 +66,7 @@ const requiredPeersOf = (manifest: PackageJson): Peers =>
     Rec.filter((_range, peer) => !isOptional(manifest, peer)),
   );
 
+/** Reads the first package.json found among the directories. */
 const firstManifest = Effect.fn("firstManifest")(function* firstManifest(
   directories: readonly string[],
 ) {
@@ -61,6 +79,7 @@ const firstManifest = Effect.fn("firstManifest")(function* firstManifest(
   return pipe(Arr.getSomes(texts), Arr.head, Option.flatMap(decodePackageJson));
 });
 
+/** Lists where a dependency's peer may be installed, nearest first. */
 const nearDirectories = Effect.fn("nearDirectories")(function* nearDirectories(
   listedDirectory: string,
   listed: string,
@@ -76,6 +95,7 @@ const nearDirectories = Effect.fn("nearDirectories")(function* nearDirectories(
   return [files.join(real, NODE_MODULES, name), files.join(store, name)];
 });
 
+/** Turns the required peers of an installed manifest into requirements. */
 const requirementsFrom = (
   manifest: Option.Option<PackageJson>,
   listed: string,
@@ -89,6 +109,7 @@ const requirementsFrom = (
     Arr.map(([peer, needs]): Requirement => ({ listed, via, peer, needs })),
   );
 
+/** Collects the requirements that the peers of a dependency bring in. */
 const transitiveRequirements = Effect.fn("transitiveRequirements")(function* transitive(
   directory: string,
   listed: string,
@@ -116,6 +137,7 @@ const transitiveRequirements = Effect.fn("transitiveRequirements")(function* tra
   return { manifest, nested: Arr.flatten(nested) };
 });
 
+/** Collects the peer requirements of every dependency and peer a published package lists. */
 const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
   found: Pick<PublishedFile, "entry" | "manifest">,
 ) {
@@ -144,7 +166,10 @@ const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
   return [found.entry.file, Arr.flatten(listed)] as const;
 });
 
-/** @internal */
+/**
+ * Reads the peer requirements of the installed dependencies of each published package.
+ * @internal
+ */
 export const installedPeersOf = Effect.fn("installedPeersOf")(function* installedPeersOf(
   found: readonly Pick<PublishedFile, "entry" | "manifest">[],
 ) {
@@ -152,6 +177,7 @@ export const installedPeersOf = Effect.fn("installedPeersOf")(function* installe
   return new Map(entries);
 });
 
+/** Tells whether the lowest version a range accepts satisfies what a dependency needs. */
 const acceptsFloor = (needs: string, accepts: string): boolean =>
   pipe(
     Option.fromNullishOr(semver.minVersion(accepts)),
@@ -161,6 +187,7 @@ const acceptsFloor = (needs: string, accepts: string): boolean =>
     }),
   );
 
+/** Reports a requirement when the package's own range for that peer accepts too old a version. */
 const mismatchOf =
   (own: Peers) =>
   (requirement: Requirement): readonly Mismatch[] =>
@@ -171,6 +198,7 @@ const mismatchOf =
       Option.toArray,
     );
 
+/** Explains how a too-low peer floor breaks a consumer's install and how to fix the manifest. */
 const messageFor = ({ listed, via, peer, needs, accepts }: Mismatch): string =>
   Option.match(via, {
     onNone: () =>
@@ -179,9 +207,13 @@ const messageFor = ({ listed, via, peer, needs, accepts }: Mismatch): string =>
       `lists "${listed}", which needs the peer "${required}", and "${required}" needs ${peer}@${needs} while this package accepts ${peer}@${accepts}. npm installs the newest "${required}" for a consumer on an older ${peer} and fails to resolve the tree. Add "${required}" to peerDependencies with the range this package gives ${peer} and keep it in devDependencies.`,
   });
 
+/** Reads the peers a published package requires. */
 const ownPeers = ({ manifest }: PublishedFile): Peers => requiredPeersOf(manifest);
 
-/** @internal */
+/**
+ * Reports dependencies of a published package that need a newer peer than the package accepts.
+ * @internal
+ */
 export const dependencyPeerFloorProblems =
   (installed: ReadonlyMap<string, readonly Requirement[]>) =>
   (found: PublishedFile): readonly Problem[] => {

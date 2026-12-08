@@ -2,6 +2,11 @@ import { Option } from "effect";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 
+/**
+ * Settings of a sample repository with a web app and a library, shared by tests of the repository
+ * config.
+ * @hime5 msch.test.repository-config.workspace
+ */
 export const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [],

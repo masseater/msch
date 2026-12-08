@@ -5,6 +5,7 @@ import { expect, test } from "vite-plus/test";
 
 import { isChecked, touchedBy } from "./compat-plan.ts";
 
+/** Creates a temporary workspace directory holding the given package manifest. */
 const workspaceWith = Effect.fn("workspaceWith")(function* workspaceWith(manifest: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -24,12 +25,20 @@ layer(nodeServicesLayer)("isChecked", (it) => {
   );
 });
 
+/**
+ * Three workspaces where msch depends on node-repo and msch-extra stands alone.
+ * @hime5 msch.test.compat-plan.reaches
+ */
 const REACHES = [
   { workspace: "libs/msch", closure: ["libs/msch", "libs/node-repo"] },
   { workspace: "libs/msch-extra", closure: ["libs/msch-extra"] },
   { workspace: "libs/node-repo", closure: ["libs/node-repo"] },
 ];
 
+/**
+ * Every workspace of the reach fixture.
+ * @hime5 msch.test.compat-plan.all
+ */
 const ALL = ["libs/msch", "libs/msch-extra", "libs/node-repo"];
 
 test("lists only the workspaces that hold a changed file", () => {

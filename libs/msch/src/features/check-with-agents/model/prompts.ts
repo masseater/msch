@@ -4,8 +4,10 @@ import type { AgentFinding, Hypothesis } from "./answers.ts";
 import type { Document, RepositoryContext, SkillSummary } from "./context.ts";
 import type { Viewpoint } from "./viewpoints.ts";
 
+/** Joins prompt parts with newlines. */
 const lines = (parts: readonly string[]): string => Arr.join(parts, "\n");
 
+/** Formats names as a Markdown bullet list. */
 const listOf = (names: readonly string[]): string =>
   pipe(
     names,
@@ -13,12 +15,15 @@ const listOf = (names: readonly string[]): string =>
     lines,
   );
 
+/** Wraps a file's text in a tag carrying its path for the agent prompt. */
 const documentOf = ({ name, text }: Document): string =>
   lines([`<file path="${name}">`, text, "</file>"]);
 
+/** Formats several files as tagged blocks for the agent prompt. */
 const documentsOf = (documents: readonly Document[]): string =>
   pipe(documents, Arr.map(documentOf), lines);
 
+/** Lists skills with their descriptions for the agent prompt. */
 const skillsOf = (skills: readonly SkillSummary[]): string =>
   pipe(
     skills,
@@ -26,6 +31,7 @@ const skillsOf = (skills: readonly SkillSummary[]): string =>
     lines,
   );
 
+/** Prompt section that tells agents about the repository, its instructions and skills. */
 const contextOf = (context: RepositoryContext): string =>
   lines([
     "The working directory is the root of a git repository. Read any file you need; git log, git show and git blame give its history.",
@@ -37,6 +43,7 @@ const contextOf = (context: RepositoryContext): string =>
     skillsOf(context.skills),
   ]);
 
+/** Lists already found problems by file so the planner can follow them up. */
 const findingList = (findings: readonly AgentFinding[]): string =>
   pipe(
     findings,
@@ -44,6 +51,7 @@ const findingList = (findings: readonly AgentFinding[]): string =>
     lines,
   );
 
+/** Lists already asked questions so the planner does not repeat them. */
 const hypothesisList = (hypotheses: readonly Hypothesis[]): string =>
   pipe(
     hypotheses,
@@ -51,7 +59,11 @@ const hypothesisList = (hypotheses: readonly Hypothesis[]): string =>
     lines,
   );
 
-/** @internal */
+/**
+ * Asks the planning agent for new questions under one viewpoint, given what was already asked and
+ * found.
+ * @internal
+ */
 export const planPrompt = (input: {
   readonly context: RepositoryContext;
   readonly viewpoint: Viewpoint;
@@ -74,7 +86,10 @@ export const planPrompt = (input: {
     "Do not repeat a question already investigated. Return no questions when nothing worth investigating is left.",
   ]);
 
-/** @internal */
+/**
+ * Asks an investigator agent to confirm or dismiss one suspected problem with quoted evidence.
+ * @internal
+ */
 export const investigatePrompt = (input: {
   readonly context: RepositoryContext;
   readonly viewpoint: Viewpoint;
@@ -93,7 +108,10 @@ export const investigatePrompt = (input: {
     "Return no findings when the suspicion turned out wrong.",
   ]);
 
-/** @internal */
+/**
+ * Asks an agent to refute a reported problem, so only findings that survive are kept.
+ * @internal
+ */
 export const rebutPrompt = (input: {
   readonly context: RepositoryContext;
   readonly finding: AgentFinding;

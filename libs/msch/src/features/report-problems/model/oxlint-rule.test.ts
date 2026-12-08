@@ -1,13 +1,25 @@
+import type { Problem } from "@r_masseater/repo-kit/problem";
 import { RuleTester } from "vite-plus/lint/plugins-dev";
 import { describe, it } from "vite-plus/test";
 
-import type { Problem } from "#/shared/lib/problem.ts";
-
 import { mschPlugin } from "./oxlint-rule.ts";
 
+/**
+ * Repository root the rule tester runs in.
+ * @hime5 msch.test.oxlint-rule.cwd
+ */
 const CWD = "/repository";
+
+/**
+ * File the recorded problem points at.
+ * @hime5 msch.test.oxlint-rule.flagged-file
+ */
 const FLAGGED = "/repository/src/flagged.ts";
 
+/**
+ * msch finding the oxlint rule must report at its line and column.
+ * @hime5 msch.test.oxlint-rule.problem
+ */
 const problem: Problem = {
   file: FLAGGED,
   line: 2,

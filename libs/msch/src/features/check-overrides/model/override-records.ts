@@ -1,13 +1,26 @@
+import { contentKey, keepOnly, recordsIn } from "@r_masseater/repo-kit/pass-records";
+import type { Problem } from "@r_masseater/repo-kit/problem";
+import { implementationFingerprint } from "@r_masseater/repo-kit/project";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
 
-import { contentKey, keepOnly, recordsIn } from "#/shared/lib/pass-records.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
-import { MSCH_CACHE, RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { implementationFingerprint } from "#/shared/project/index.ts";
+import { MSCH_CACHE } from "#/shared/lib/cache-directory.ts";
 
+/**
+ * Path inside the msch cache where passing override checks are recorded.
+ * @hime5 msch.override-records.records-path
+ */
 const RECORDS = [...MSCH_CACHE, "overrides"] as const;
+
+/**
+ * Result returned when the same inputs already passed, skipping the check.
+ * @hime5 msch.override-records.no-problems
+ */
 const NO_PROBLEMS: readonly Problem[] = [];
 
+/**
+ * Content key of the check implementation and its input files, which changes whenever either does.
+ */
 const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly string[]) {
   const files = yield* RepositoryFiles;
   const implementation = yield* implementationFingerprint(import.meta.dirname);
@@ -20,6 +33,10 @@ const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly 
   );
 });
 
+/**
+ * Runs a check only when its inputs and implementation changed since it last passed, recording the
+ * pass when it finds nothing.
+ */
 export const unlessPassed = Effect.fn("unlessPassed")(function* unlessPassed<Failure, Services>(
   root: string,
   inputs: readonly string[],

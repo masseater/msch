@@ -1,16 +1,20 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkLegacyWeb } from "./legacy-web.ts";
 
+/**
+ * Header of a function returning a reversed array, shared by the legacy and modern fixtures.
+ * @hime5 msch.test.legacy-web.reversed-header
+ */
 const REVERSED = "export const reversed = (items: readonly number[]): number[] =>";
 
+/** Runs the legacy web check on a fixture repository and lists its findings as text. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -29,6 +33,10 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Copying and reversing an array in TypeScript is reported with the modern toReversed replacement.
+ * @hime5 msch.test.legacy-web.flags-legacy-script
+ */
 const flagsLegacyScript = Effect.gen(function* flagsLegacyScript() {
   const findings = yield* findingsFor({
     "src/order.ts": `${REVERSED}\n  items.slice().reverse();\n`,
@@ -41,6 +49,10 @@ const flagsLegacyScript = Effect.gen(function* flagsLegacyScript() {
   ]);
 });
 
+/**
+ * Legacy array copying inside an inline HTML script is reported at its line.
+ * @hime5 msch.test.legacy-web.flags-legacy-inline-script
+ */
 const flagsLegacyInlineScript = Effect.gen(function* flagsLegacyInlineScript() {
   const findings = yield* findingsFor({
     "public/page.html":
@@ -52,6 +64,10 @@ const flagsLegacyInlineScript = Effect.gen(function* flagsLegacyInlineScript() {
   ]);
 });
 
+/**
+ * Code already using toReversed gets no findings.
+ * @hime5 msch.test.legacy-web.passes-modern-code
+ */
 const passesModernCode = Effect.gen(function* passesModernCode() {
   const findings = yield* findingsFor({
     "src/order.ts": `${REVERSED}\n  items.toReversed();\n`,

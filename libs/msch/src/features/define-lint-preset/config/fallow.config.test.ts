@@ -1,5 +1,6 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import {
   Array as Arr,
   Effect,
@@ -14,15 +15,23 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect, test } from "vite-plus/test";
 
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { boundariesOf, fallowOf } from "./fallow.config.ts";
 
+/** Writes the package.json of a private module workspace exporting its source index. */
 const workspacePackage = (name: string): string =>
   `{ "name": "${name}", "private": true, "type": "module", "exports": { ".": "./src/index.ts" } }`;
 
+/**
+ * Minimal module source given to each sample workspace.
+ * @hime5 msch.test.fallow-config.sample-source
+ */
 const SAMPLE_SOURCE = "export const sample = 1;\n";
 
+/**
+ * Repository with one workspace per group and a library whose code is partly used only by tests or
+ * pulls from test support.
+ * @hime5 msch.test.fallow-config.fixture
+ */
 const FIXTURE: Readonly<Record<string, string>> = {
   "package.json": '{ "name": "fixture-root", "private": true, "type": "module" }',
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n  - libs/*\n  - tools/*\n  - infra/*\n",
@@ -42,11 +51,19 @@ const FIXTURE: Readonly<Record<string, string>> = {
     'import { onlyForTests } from "./values.ts";\nimport { testHelper } from "./helper.ts";\nexport const sum = onlyForTests + testHelper;\n',
 };
 
+/**
+ * Fallow settings of the fixture repository: production mode with boundaries for its workspaces.
+ * @hime5 msch.test.fallow-config.repository-fallow
+ */
 const REPOSITORY_FALLOW = {
   production: true,
   ...boundariesOf(["apps/sample", "tools/sample", "infra/sample", "libs/fixture"]),
 };
 
+/**
+ * Writes the fallow preset built from the fixture's settings into the repository and returns its
+ * path.
+ */
 const writeConfig = Effect.fn("writeConfig")(function* writeConfig(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -58,6 +75,10 @@ const writeConfig = Effect.fn("writeConfig")(function* writeConfig(root: string)
   return config;
 });
 
+/**
+ * Runs the installed fallow on a repository with the preset config and returns its compact output
+ * lines.
+ */
 const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
   root: string,
   args: readonly string[],
@@ -80,6 +101,11 @@ const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
   return Str.split(output, "\n");
 });
 
+/**
+ * Checks that production analysis reports files and exports only tests use, and that a library
+ * importing test support breaks the tests boundary.
+ * @hime5 msch.test.fallow-config.flags-code-only-tests-use
+ */
 const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   const root = yield* directoryWith(FIXTURE);
   const production = yield* findingsOf(root, ["dead-code"]);
@@ -99,6 +125,11 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   ]);
 });
 
+/**
+ * Time allowed for the test that spawns the real fallow binary, which is slower than the default
+ * limit.
+ * @hime5 msch.test.fallow-config.fallow-timeout
+ */
 const FALLOW_TIMEOUT = 60_000;
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {

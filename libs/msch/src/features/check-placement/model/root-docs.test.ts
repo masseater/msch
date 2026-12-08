@@ -1,13 +1,17 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkRootDocs } from "./root-docs.ts";
 
+/**
+ * Case where markdown at the repository root other than the expected documents is reported, while
+ * nested docs are left alone.
+ * @hime5 msch.test.root-docs.flags-stray-root-docs
+ */
 const flagsStrayRootDocs = Effect.gen(function* flagsStrayRootDocs() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

@@ -1,6 +1,6 @@
 # @r_masseater/msch
 
-This workspace is `msch`, the owner's check policy. It finds problems in a repository (for example, the same set of values written twice) and provides the shared oxlint settings.
+This workspace is `msch`, the owner's check policy. It finds problems in a repository, runs the concept check hime5, and provides the shared oxlint settings.
 
 Some packages are useful on their own in repositories that do not use msch: vite-plus-adopt, the lint rule packages (oxlint-typed-rules and oxlint-plugin-decision) and the textlint rule preset. Keep publishing them to npm as separate packages.
 
@@ -17,4 +17,4 @@ Decide where a check or setting goes by its reason, the sentence its message giv
 - In neither: a check that only one repository needs goes in that repository and runs from its `verify`. The owner's own environment (broker defaults, the marketplace copy, the default skills repository) goes in the owner's repositories, in their vite.config.ts. Claude hooks and skills go in the owner's skills repository, and Cloudflare resources in the repository that deploys the owner's services.
 
 - A rule that needs other files to judge goes to the Claude Agent SDK, and a rule that one file decides goes to the decision model. Neither runs in CI, a hook or `verify`, because verdicts vary.
-- Every module-level constant carries `/** @msch <concept-id> */`, and declaring one concept ID twice is an error. Every definition carries a prose JSDoc that explains its concept, which `no-comments` allows. Judge duplicates by concept ID, never by value, and pick a concept by its meaning.
+- The concept check is hime5 (`libs/hime5`), and msch only runs it. Every definition carries a prose JSDoc that explains its concept: the lint preset requires it through eslint-plugin-jsdoc, and `no-comments` allows a JSDoc right above a definition.

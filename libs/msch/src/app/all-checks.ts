@@ -1,17 +1,21 @@
+import type { Problem } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect } from "effect";
 
 import { checkOverrides } from "#/features/check-overrides/index.ts";
 import { checkPlacement } from "#/features/check-placement/index.ts";
 import { checkWorkspaces } from "#/features/check-repository-layout/index.ts";
 import { checkPublishedPackages } from "#/features/measure-install-size/index.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
 
 import { checkBuilds } from "./build-checks.ts";
 import { checkSources } from "./source-checks.ts";
 import { checkToolUse } from "./tool-use.ts";
 import { checkTrackedText } from "./tracked-text.ts";
 
-/** @internal */
+/**
+ * Runs every repository check msch performs on a root at once and gathers their problems into one
+ * list.
+ * @internal
+ */
 export const checkAll: (
   root: string,
 ) => Effect.Effect<

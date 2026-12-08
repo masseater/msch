@@ -1,6 +1,6 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 import {
   keyName,
@@ -14,16 +14,42 @@ import {
 } from "#/shared/workspace/index.ts";
 import type { FoundString, RunTask } from "#/shared/workspace/index.ts";
 
+/**
+ * Rule reported when a workspace's verify task reaches tests, which belong in the test tasks that
+ * CI runs.
+ * @hime5 msch.tested-verify.rule
+ */
 const RULE: RuleName = "tested-verify";
+
+/**
+ * How many workspace configs are read at once while looking for verify tasks that run tests.
+ * @hime5 msch.tested-verify.read-concurrency
+ */
 const READ_CONCURRENCY = 8;
+
+/**
+ * Task names that run tests by definition, so a verify task depending on one of them runs tests.
+ * @hime5 msch.tested-verify.test-tasks
+ */
 const TESTS: ReadonlySet<string> = new Set(TEST_TASK_NAMES);
+
+/**
+ * Recognizes a command line that starts Vitest or cargo tests, marking its task as one that runs
+ * tests.
+ * @hime5 msch.tested-verify.runs-tests
+ */
 const RUNS_TESTS = /\b(?:vp|cargo) test\b/u;
 
+/**
+ * A dependsOn reference from one task to another, kept with where it is written so a problem can
+ * point at it.
+ */
 interface Edge {
   readonly to: string;
   readonly at: FoundString;
 }
 
+/** Lists the tasks a task depends on, each with the position of its name in the config. */
 const edgesOf = (task: RunTask): readonly Edge[] =>
   pipe(
     Option.toArray(propertyValue("dependsOn")(task.value)),
@@ -31,6 +57,10 @@ const edgesOf = (task: RunTask): readonly Edge[] =>
     Arr.map((at) => ({ to: at.text, at })),
   );
 
+/**
+ * Tells whether a task runs tests, either by being a test task or by having a command that starts a
+ * test runner.
+ */
 const runsTests = (task: RunTask): boolean =>
   TESTS.has(keyName(task.key)) ||
   pipe(
@@ -40,6 +70,7 @@ const runsTests = (task: RunTask): boolean =>
     Arr.some(({ text }) => RUNS_TESTS.test(text)),
   );
 
+/** Tells whether following a dependency leads straight into a task that runs tests. */
 const testsThrough =
   (byName: ReadonlyMap<string, RunTask>) =>
   (edge: Edge): boolean =>
@@ -49,6 +80,10 @@ const testsThrough =
       Option.exists((target) => runsTests(target)),
     );
 
+/**
+ * Walks the dependencies reachable from a task and returns the ones that run tests, visiting each
+ * task once.
+ */
 const edgesFrom =
   (byName: ReadonlyMap<string, RunTask>, seen: ReadonlySet<string>) =>
   (name: string): readonly Edge[] =>
@@ -73,13 +108,19 @@ const edgesFrom =
       }),
     );
 
+/** Pairs a task with its key so tasks can be looked up when walking dependencies. */
 const named = (task: RunTask): readonly [string, RunTask] => [keyName(task.key), task];
 
+/** Finds every dependency through which the verify task ends up running tests. */
 const testedEdges = (tasks: readonly RunTask[]): readonly Edge[] => {
   const byName = new Map(pipe(tasks, Arr.map(named)));
   return edgesFrom(byName, new Set())(TASK_NAMES.verify);
 };
 
+/**
+ * Reports each place in one workspace's config where verify reaches tests, with advice to move them
+ * to the test task.
+ */
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, directory: string) {
   const config = yield* workspaceConfigOf(root, directory);
   return pipe(
@@ -98,7 +139,11 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, di
   );
 });
 
-/** @internal */
+/**
+ * Checks every workspace so that verify, which the pre-push hook runs, never runs tests that CI
+ * already runs.
+ * @internal
+ */
 export const checkTestedVerify = Effect.fn("checkTestedVerify")(function* checkTestedVerify(
   root: string,
 ) {

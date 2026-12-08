@@ -10,7 +10,10 @@ import { checkPublishedTests } from "./published-tests.ts";
 import { checkRootDocs } from "./root-docs.ts";
 import { checkRootReadme } from "./root-readme.ts";
 
-/** @internal */
+/**
+ * Runs every documentation placement and link check concurrently and merges their findings.
+ * @internal
+ */
 export const checkDocPlacement = Effect.fn("checkDocPlacement")(function* checkDocPlacement(
   root: string,
 ) {

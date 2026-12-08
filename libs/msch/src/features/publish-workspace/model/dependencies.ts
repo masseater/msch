@@ -7,23 +7,47 @@ import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
 
 import { goesToNpm } from "./manifest.ts";
 
+/**
+ * Version prefix pnpm uses for dependencies on sibling workspaces.
+ * @hime5 msch.dependencies.workspace-protocol
+ */
 const WORKSPACE_PROTOCOL = "workspace:";
+
+/**
+ * How many sibling manifests and npm lookups run at once while checking dependencies.
+ * @hime5 msch.dependencies.read-concurrency
+ */
 const READ_CONCURRENCY = 8;
 
-/** @internal */
+/**
+ * npm arguments that point a command at the public registry regardless of local configuration.
+ * @internal
+ * @hime5 msch.dependencies.registry-flags
+ */
 export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 
-/** @internal */
+/**
+ * npm publish arguments that attach provenance and make a scoped package public on the public
+ * registry.
+ * @internal
+ * @hime5 msch.dependencies.publish-flags
+ */
 export const PUBLISH_FLAGS = ["--provenance", "--access", "public", ...REGISTRY_FLAGS] as const;
 
-/** @internal */
+/**
+ * Workspace directory and the package name and version expected on npm.
+ * @internal
+ */
 export interface Published {
   readonly directory: string;
   readonly name: string;
   readonly version: string;
 }
 
-/** @internal */
+/**
+ * Asks the public registry whether a given package version has already been published.
+ * @internal
+ */
 export const onNpm = Effect.fn("publish.onNpm")(function* onNpm({
   directory,
   name,
@@ -36,6 +60,10 @@ export const onNpm = Effect.fn("publish.onNpm")(function* onNpm({
   });
 });
 
+/**
+ * Local alias of the Schema tagged error constructor used to declare the unpublished-dependencies
+ * failure.
+ */
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -44,7 +72,11 @@ export class UnpublishedDependencies extends taggedError<
   { readonly brand: unique symbol }
 >()("UnpublishedDependencies", { message: Schema.String }) {}
 
-/** @internal */
+/**
+ * Lists the runtime dependencies a manifest takes from sibling workspaces through the workspace
+ * protocol.
+ * @internal
+ */
 export const workspaceDependencies = (manifest: VersionedPackageJson): readonly string[] =>
   pipe(
     Option.fromUndefinedOr(manifest.dependencies),
@@ -54,6 +86,10 @@ export const workspaceDependencies = (manifest: VersionedPackageJson): readonly 
     Option.getOrElse((): readonly string[] => []),
   );
 
+/**
+ * Fails with a message naming every sibling version that is not on npm yet, and succeeds when none
+ * is missing.
+ */
 const failWhenMissing = (
   missing: readonly Published[],
   manifest: VersionedPackageJson,
@@ -73,12 +109,20 @@ const failWhenMissing = (
   );
 };
 
-/** @internal */
+/**
+ * Manifest about to be published together with the workspace directories its dependencies may come
+ * from.
+ * @internal
+ */
 export interface Dependent {
   readonly manifest: VersionedPackageJson;
   readonly workspaces: readonly string[];
 }
 
+/**
+ * Reads the sibling workspaces a manifest depends on and fails when any of their npm-bound versions
+ * is not published yet.
+ */
 const missingDependencies = Effect.fn("publish.missingDependencies")(function* missingDependencies({
   manifest,
   workspaces,
@@ -102,5 +146,9 @@ const missingDependencies = Effect.fn("publish.missingDependencies")(function* m
   yield* failWhenMissing(missing, manifest);
 });
 
-/** @internal */
+/**
+ * Guard run before publishing so a package never reaches npm ahead of the sibling versions it
+ * depends on.
+ * @internal
+ */
 export const requirePublishedDependencies = missingDependencies;

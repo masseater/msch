@@ -5,6 +5,10 @@ import { SKILLS_END, SKILLS_START } from "#/shared/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
 
+/**
+ * Skill and plugin names that the enumeration fixtures list.
+ * @hime5 msch.enumeration-signals.test.entities
+ */
 const ENTITIES = [
   "alpha-check",
   "beta-check",
@@ -14,10 +18,26 @@ const ENTITIES = [
   "cogload",
   "house-skills",
 ];
+
+/**
+ * Number of entities a table fixture lists.
+ * @hime5 msch.enumeration-signals.test.table-rows
+ */
 const FIVE = 5;
+
+/**
+ * Number of entities a short list fixture lists.
+ * @hime5 msch.enumeration-signals.test.short-list
+ */
 const TWO = 2;
+
+/**
+ * Line separator of the fixture documents.
+ * @hime5 msch.enumeration-signals.test.newline
+ */
 const NEWLINE = "\n";
 
+/** Writes Markdown table rows that name the first entities. */
 const rowsFor = (): readonly string[] =>
   pipe(
     ENTITIES,
@@ -25,6 +45,7 @@ const rowsFor = (): readonly string[] =>
     Arr.map((entity) => `| \`/p:${entity}\` | text |`),
   );
 
+/** Writes Markdown list items that name the given number of entities. */
 const itemsFor = (count: number): readonly string[] =>
   pipe(
     ENTITIES,
@@ -32,6 +53,7 @@ const itemsFor = (count: number): readonly string[] =>
     Arr.map((entity) => `- ${entity}: text`),
   );
 
+/** Reads the enumeration signals of a fixture document. */
 const signals = (file: string, text: string): readonly unknown[] =>
   enumerationSignals(ENTITIES)(file, text);
 

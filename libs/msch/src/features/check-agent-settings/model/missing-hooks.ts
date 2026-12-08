@@ -1,20 +1,60 @@
 import { groupOf } from "@r_masseater/node-repo/text";
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 
+/**
+ * Rule reported when a hook command points at a file that does not exist.
+ * @hime5 msch.missing-hooks.rule
+ */
 const RULE: RuleName = "missing-hook";
+
+/**
+ * Matches the project Claude Code settings, whose hook paths are relative to the project directory.
+ * @hime5 msch.missing-hooks.settings-file
+ */
 const SETTINGS_FILE = /^\.claude\/settings\.json$/u;
+
+/**
+ * Matches a plugin's hook settings, whose paths are relative to the plugin root.
+ * @hime5 msch.missing-hooks.plugin-hooks-file
+ */
 const PLUGIN_HOOKS_FILE = /(?:^|\/)hooks\/hooks\.json$/u;
+
+/**
+ * Finds paths under the project directory variable in hook commands, marking those passed as
+ * optional env files.
+ * @hime5 msch.missing-hooks.project-path
+ */
 const PROJECT_PATH =
   /(?<optional>--env-file-if-exists=)?\$\{?CLAUDE_PROJECT_DIR\}?(?:\\")?\/(?<path>[\w.@/-]+)/gu;
+
+/**
+ * Finds paths under the plugin root variable in hook commands, marking those passed as optional env
+ * files.
+ * @hime5 msch.missing-hooks.plugin-path
+ */
 const PLUGIN_PATH =
   /(?<optional>--env-file-if-exists=)?\$\{?CLAUDE_PLUGIN_ROOT\}?(?:\\")?\/(?<path>[\w.@/-]+)/gu;
+
+/**
+ * Relative step from a plugin's hooks directory up to the plugin root.
+ * @hime5 msch.missing-hooks.plugin-root
+ */
 const PLUGIN_ROOT = "..";
+
+/**
+ * How many hook settings files are read at once.
+ * @hime5 msch.missing-hooks.read-concurrency
+ */
 const READ_CONCURRENCY = 16;
 
+/**
+ * Hook settings file to check, with the directory its paths resolve against and the pattern that
+ * finds them.
+ */
 interface HookFile {
   readonly root: string;
   readonly file: string;
@@ -22,13 +62,22 @@ interface HookFile {
   readonly pattern: RegExp;
 }
 
+/** Path a hook command runs and where it appears in the file. */
 interface Reference {
   readonly path: string;
   readonly index: number;
 }
 
+/**
+ * Offset used when a match carries no position.
+ * @hime5 msch.missing-hooks.start
+ */
 const START = 0;
 
+/**
+ * Takes the referenced path from a match, skipping optional env files that may legitimately be
+ * absent.
+ */
 const referenceOf = (found: RegExpMatchArray): readonly Reference[] =>
   pipe(
     groupOf("path")(found),
@@ -37,9 +86,11 @@ const referenceOf = (found: RegExpMatchArray): readonly Reference[] =>
     Option.toArray,
   );
 
+/** Collects every required path that hook commands in a file reference. */
 const referencesIn = (pattern: RegExp, source: string): readonly Reference[] =>
   pipe(Arr.fromIterable(Str.matchAll(pattern)(source)), Arr.flatMap(referenceOf));
 
+/** Reports referenced paths that neither exist nor are ignored build outputs. */
 const problemsIn = Effect.fn("problemsIn")(function* problemsIn({
   root,
   file,
@@ -72,7 +123,11 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn({
   );
 });
 
-/** @internal */
+/**
+ * Catches hooks that would fail every time they fire, by checking the files their commands run in
+ * settings and plugin hook files.
+ * @internal
+ */
 export const checkMissingHooks = Effect.fn("checkMissingHooks")(function* checkMissingHooks(
   root: string,
 ) {

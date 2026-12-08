@@ -2,9 +2,19 @@ import { Option } from "effect";
 
 import type { Intent } from "./intent-rule.ts";
 
+/**
+ * Explains that Effects must be run through the workers-otel runner so their spans reach the
+ * Workers trace.
+ * @hime5 msch.intents.run-message
+ */
 const RUN_MESSAGE =
   "Run Effects with run or runner from @r_masseater/workers-otel/workers-tracing/effect, so their spans reach the Workers trace.";
 
+/**
+ * Effect and ManagedRuntime entry points that start an Effect outside the traced runner, banned
+ * both as imports and as member calls.
+ * @hime5 msch.intents.run-functions
+ */
 const RUN_FUNCTIONS: readonly string[] = [
   "runPromise",
   "runPromiseExit",
@@ -20,9 +30,19 @@ const RUN_FUNCTIONS: readonly string[] = [
   "runSyncExitWith",
 ];
 
+/**
+ * Explains that queries come from the Drizzle query builder so columns and types follow the schema,
+ * instead of raw sql.
+ * @hime5 msch.intents.hand-written-sql-message
+ */
 const HAND_WRITTEN_SQL =
   "Build queries with the Drizzle query builder, so that their columns and types come from the schema. Do not write SQL by hand with sql.";
 
+/**
+ * Every import and member ban the lint preset enforces, keyed by rule name, each with the message
+ * telling the author what to use instead.
+ * @hime5 msch.intents.intents
+ */
 export const INTENTS: Readonly<Record<string, Intent>> = {
   "ui-state-in-atoms": {
     message:

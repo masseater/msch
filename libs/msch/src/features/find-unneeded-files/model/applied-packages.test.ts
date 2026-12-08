@@ -1,22 +1,43 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { appliedPackageProblems, isApplied } from "./applied-packages.ts";
 
+/**
+ * Package msch applies that ships a command, used directly in the fixture.
+ * @hime5 msch.test.applied-packages.adopt
+ */
 const ADOPT = "@r_masseater/vite-plus-adopt";
+
+/**
+ * Package msch hands to the linter, without a command.
+ * @hime5 msch.test.applied-packages.rules
+ */
 const RULES = "@r_masseater/oxlint-typed-rules";
+
+/**
+ * Package whose presence makes a direct use of an applied package redundant.
+ * @hime5 msch.test.applied-packages.msch
+ */
 const MSCH = "@r_masseater/msch";
 
+/**
+ * Packages the fixture treats as applied by msch, with the commands they install.
+ * @hime5 msch.test.applied-packages.applied
+ */
 const APPLIED = [
   { name: ADOPT, bins: ["vpa"] },
   { name: RULES, bins: [] },
 ] as const;
 
+/**
+ * Runs the applied package check on a fixture repository and lists each finding as file, line and
+ * rule.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -32,6 +53,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that hooks, root manifests and config files using an applied package beside msch are
+ * reported, while docs and other workspaces are not.
+ * @hime5 msch.test.applied-packages.flags-direct-use
+ */
 const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch() {
   const findings = yield* findingsFor({
     "package.json": `{\n  "name": "fixture",\n  "devDependencies": {\n    "${MSCH}": "catalog:",\n    "${ADOPT}": "catalog:"\n  }\n}\n`,
@@ -52,6 +78,10 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
   ]);
 });
 
+/**
+ * Checks that a repository without msch may use the applied packages directly.
+ * @hime5 msch.test.applied-packages.passes-without-msch
+ */
 const passesWithoutMsch = Effect.gen(function* passesWithoutMsch() {
   const findings = yield* findingsFor({
     "package.json": `{ "name": "fixture", "devDependencies": { "${ADOPT}": "catalog:" } }`,

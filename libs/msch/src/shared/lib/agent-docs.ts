@@ -1,11 +1,23 @@
+import type { Problem } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { Problem } from "./problem.ts";
-import { RepositoryFiles } from "./repository-files.ts";
-
+/**
+ * Matches agent instruction files, AGENTS.md and CLAUDE.md, anywhere in a repository.
+ * @hime5 msch.agent-docs.agent-doc
+ */
 const AGENT_DOC = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u;
+
+/**
+ * How many agent instruction files are read at once.
+ * @hime5 msch.agent-docs.read-concurrency
+ */
 const READ_CONCURRENCY = 16;
 
+/**
+ * Reads every agent instruction file in a repository and collects the finding a given check reports
+ * for each.
+ */
 export const agentDocProblems = Effect.fn("agentDocProblems")(function* agentDocProblems(
   root: string,
   problemIn: (file: string) => (source: string) => Option.Option<Problem>,

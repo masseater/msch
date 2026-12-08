@@ -1,17 +1,25 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, Result, pipe } from "effect";
-
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { fileProblem } from "./member-sources.ts";
 
+/**
+ * File name a workspace's description is read from.
+ * @hime5 msch.readme-file.name
+ */
 const README_FILE = "README.md";
 
+/** A workspace description file that was found, with its path and text. */
 interface Readme {
   readonly file: string;
   readonly source: string;
 }
 
+/**
+ * Reads a workspace's README, or yields a finding with the given rule and message when it is
+ * absent.
+ */
 export const readReadme = Effect.fn("readReadme")(function* readReadme({
   root,
   directory,

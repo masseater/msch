@@ -1,9 +1,8 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Effect, Exit, Layer } from "effect";
 import { describe, expect, test } from "vite-plus/test";
-
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
 
 import { checkExportTargets, exportTargetsOf } from "./export-targets.ts";
 
@@ -41,9 +40,17 @@ describe("export targets", () => {
   });
 });
 
+/**
+ * Manifest whose publish exports name d.ts and js files rather than the mts and mjs a build writes.
+ * @hime5 msch.test.export-targets.published
+ */
 const PUBLISHED =
   '{"name":"x","exports":{".":"./src/app/index.ts"},"publishConfig":{"exports":{".":{"types":"./dist/index.d.ts","default":"./dist/index.js"}}}}';
 
+/**
+ * Checks that the check fails and lists the missing files when the build wrote different names.
+ * @hime5 msch.test.export-targets.fails-when-names-differ
+ */
 const failsWhenTheBuildWroteOtherNames = Effect.gen(function* failsWhenTheBuildWroteOtherNames() {
   const directory = yield* directoryWith({
     "package.json": PUBLISHED,
@@ -56,6 +63,10 @@ const failsWhenTheBuildWroteOtherNames = Effect.gen(function* failsWhenTheBuildW
   expect(String(exit)).toContain("./dist/index.d.ts, ./dist/index.js");
 });
 
+/**
+ * Checks that the check passes when every published file is present.
+ * @hime5 msch.test.export-targets.passes-when-targets-exist
+ */
 const passesWhenEveryTargetExists = Effect.gen(function* passesWhenEveryTargetExists() {
   const directory = yield* directoryWith({
     "package.json": PUBLISHED,

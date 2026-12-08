@@ -6,8 +6,13 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { textlintPresets } from "./textlint-presets.config.ts";
 
+/**
+ * textlint rule that the case runs.
+ * @hime5 msch.textlint-presets.test.rule
+ */
 const RULE = "no-exclamation-question-mark";
 
+/** Runs one rule of the Japanese technical writing preset on a text and returns its messages. */
 const messagesIn = (text: string): Effect.Effect<readonly string[]> =>
   Effect.gen(function* lintedMessages() {
     const rule = yield* pipe(
@@ -31,6 +36,7 @@ const messagesIn = (text: string): Effect.Effect<readonly string[]> =>
     );
   });
 
+/** Runs an Effect that yields a value and asserts on that value inside a test. */
 const check = <Value>(found: Effect.Effect<Value>, assert: (value: Value) => void): Promise<void> =>
   Effect.runPromise(found.pipe(Effect.map(assert)));
 

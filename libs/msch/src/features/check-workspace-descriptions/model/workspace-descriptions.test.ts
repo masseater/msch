@@ -1,12 +1,16 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkWorkspaceDescriptions } from "./workspace-descriptions.ts";
 
+/**
+ * Case where workspaces with a missing or empty description are reported and the described one
+ * passes.
+ * @hime5 msch.workspace-descriptions.test.flags-missing
+ */
 const flagsWorkspacesWithoutDescriptions = Effect.gen(
   function* flagsWorkspacesWithoutDescriptions() {
     const files = yield* RepositoryFiles;

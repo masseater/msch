@@ -16,10 +16,29 @@ import { findCiDrift, syncCi } from "./sync-ci.ts";
 import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
 import type { FixtureServices } from "./workflow-fixture.test.support.ts";
 
+/**
+ * Reference to the shared setup action at the commit msch pins.
+ * @hime5 msch.test.shared-copies.setup-reference
+ */
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
+
+/**
+ * Outdated commit the fixtures pin shared actions to, which the sync must replace.
+ * @hime5 msch.test.shared-copies.old-ref
+ */
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
+
+/**
+ * Empty set of local setup actions.
+ * @hime5 msch.test.shared-copies.no-local-setups
+ */
 const NONE: ReadonlySet<string> = new Set();
 
+/**
+ * Workflow with its own wake and ci-telemetry jobs that the sync replaces with the shared
+ * workflows.
+ * @hime5 msch.test.shared-copies.cache-workflow
+ */
 const CACHE_WORKFLOW = lines(
   "name: cache",
   "on:",
@@ -41,6 +60,10 @@ const CACHE_WORKFLOW = lines(
   `      - uses: ${actionPath("ci-telemetry")}@${OLD_REF}`,
 );
 
+/**
+ * Plain verify workflow without shared actions, which needs no rewrite.
+ * @hime5 msch.test.shared-copies.plain-jobs
+ */
 const JOBS = lines(
   "jobs:",
   "  bare:",
@@ -49,11 +72,13 @@ const JOBS = lines(
   "      - run: vp run build",
 );
 
+/** Fixture repository after the sync, with a way to read its files. */
 interface Repository {
   readonly root: string;
   readonly read: (file: string) => Effect.Effect<string, never, FileSystem.FileSystem>;
 }
 
+/** Creates a repository with the given files and runs the CI sync in it. */
 const repositoryWith = (
   files: Readonly<Record<string, string>>,
 ): Effect.Effect<Repository, never, FixtureServices | Stdio.Stdio> =>
@@ -67,6 +92,10 @@ const repositoryWith = (
     return { root, read };
   });
 
+/**
+ * Workflow that still passes a github-token input to shared actions that no longer take it.
+ * @hime5 msch.test.shared-copies.token-inputs
+ */
 const TOKEN_INPUTS = lines(
   "jobs:",
   "  verify:",
@@ -84,6 +113,7 @@ const TOKEN_INPUTS = lines(
   `          github-token: \${{ github.token }}`,
 );
 
+/** Checks that the rewrite removes the github-token input and repins the actions. */
 const dropsTheTokenInput = (): void => {
   const { source } = rewriteDocument({ source: TOKEN_INPUTS, localSetups: NONE });
   deepStrictEqual(
@@ -102,6 +132,11 @@ const dropsTheTokenInput = (): void => {
   );
 };
 
+/**
+ * Checks that the wake and telemetry jobs become calls of the cache and finished workflows with no
+ * drift left.
+ * @hime5 msch.test.shared-copies.replaces-finish-jobs
+ */
 const replacesTheFinishJobsWithTheFinishedWorkflow = Effect.gen(function* replacesTheFinishJobs() {
   const { root, read } = yield* repositoryWith({
     ".github/workflows/cache.yml": CACHE_WORKFLOW,
@@ -144,6 +179,10 @@ const replacesTheFinishJobsWithTheFinishedWorkflow = Effect.gen(function* replac
   deepStrictEqual(drift, []);
 });
 
+/**
+ * Local copy of the setup action that wraps the shared one with fixed inputs.
+ * @hime5 msch.test.shared-copies.native-wrapper
+ */
 const NATIVE_WRAPPER = lines(
   "inputs:",
   "  native:",
@@ -159,6 +198,10 @@ const NATIVE_WRAPPER = lines(
   '        session-path: "true"',
 );
 
+/**
+ * Verify workflow that uses the local setup and telemetry copies.
+ * @hime5 msch.test.shared-copies.native-verify
+ */
 const NATIVE_VERIFY = lines(
   "name: verify",
   "jobs:",
@@ -173,6 +216,10 @@ const NATIVE_VERIFY = lines(
   "        uses: $/.github/actions/telemetry-files",
 );
 
+/**
+ * Publish workflow that still runs the plan with the local setup copy.
+ * @hime5 msch.test.shared-copies.old-publish
+ */
 const OLD_PUBLISH = lines(
   "name: publish",
   "jobs:",
@@ -184,6 +231,11 @@ const OLD_PUBLISH = lines(
   "      - run: vp exec msch publish plan",
 );
 
+/**
+ * Checks that local setup, telemetry and publish copies are replaced by the shared ones, keeping
+ * the apt package list.
+ * @hime5 msch.test.shared-copies.moves-copies
+ */
 const movesTheCopiesToTheSharedOnes = Effect.gen(function* movesTheCopies() {
   const { read } = yield* repositoryWith({
     ".github/actions/setup/action.yml": NATIVE_WRAPPER,

@@ -1,18 +1,38 @@
 import { layer } from "@effect/vitest";
+import { fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { findingsFor } from "./findings.test.support.ts";
 
+/**
+ * Opening of a GitHub Actions expression, kept apart so the template literal does not interpolate
+ * it.
+ * @hime5 msch.test.policy.expression-start
+ */
 const EXPRESSION_START = "${{";
+
+/**
+ * Rules that keep workflows from naming one workspace.
+ * @hime5 msch.test.policy.scale-rules
+ */
 const SCALE_RULES = ["workflow-package", "workflow-path-filter"];
+
+/**
+ * Minimal composite action with no steps.
+ * @hime5 msch.test.policy.composite-action
+ */
 const COMPOSITE = "runs:\n  using: composite\n  steps: []\n";
 
+/** Builds a workflow with one verify job running the given step lines. */
 const workflowWith = (steps: readonly string[]): string =>
   pipe(["jobs:", "  verify:", "    steps:", ...steps, ""], Arr.join("\n"));
 
+/**
+ * Workflow that names existing and missing paths in filters, defaults, actions, scripts, cache keys
+ * and directories.
+ * @hime5 msch.test.policy.workflow-paths
+ */
 const WORKFLOW_PATHS = `on:
   push:
     paths:
@@ -52,6 +72,10 @@ jobs:
         working-directory: tools/.cache
 `;
 
+/**
+ * Workflow that targets one workspace through path filters, filters, job names and scripts.
+ * @hime5 msch.test.policy.scoped-workflow
+ */
 const SCOPED = `name: web
 on:
   push:
@@ -71,6 +95,10 @@ jobs:
       - run: node apps/mosaic/scripts/plan.ts
 `;
 
+/**
+ * Workflow that runs the same tasks in every workspace or one chosen at run time.
+ * @hime5 msch.test.policy.generic-workflow
+ */
 const GENERIC = `name: verify
 on:
   push:
@@ -84,6 +112,10 @@ jobs:
       - run: vp run --filter "./$DIRECTORY" release:linux
 `;
 
+/**
+ * Repository files of a pnpm workspace with web and mosaic apps.
+ * @hime5 msch.test.policy.workspace-files
+ */
 const WORKSPACE_FILES = {
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
   "apps/mosaic/package.json": '{"name":"@scope/mosaic"}',
@@ -92,6 +124,11 @@ const WORKSPACE_FILES = {
   "package.json": "{}",
 };
 
+/**
+ * Checks that run steps chaining, piping or listing several commands are reported, while folded
+ * commands and composite actions are not.
+ * @hime5 msch.test.policy.flags-multi-command-steps
+ */
 const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMoreThanOneCommand() {
   const found = yield* findingsFor(
     {
@@ -123,6 +160,11 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
   ]);
 });
 
+/**
+ * Checks that workflow paths, actions, directories, scripts and hashFiles patterns naming nothing
+ * are reported.
+ * @hime5 msch.test.policy.reports-missing-paths
+ */
 const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   const found = yield* findingsFor(
     {
@@ -148,6 +190,10 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   ]);
 });
 
+/**
+ * Checks that a workflow whose paths all exist, including ignored generated ones, gets no finding.
+ * @hime5 msch.test.policy.accepts-existing-paths
+ */
 const acceptsExistingPaths = Effect.gen(function* acceptsExistingPaths() {
   const found = yield* findingsFor(
     {
@@ -174,6 +220,10 @@ jobs:
   expect(found).toStrictEqual([]);
 });
 
+/**
+ * Checks that path filters, jobs, actions and steps naming a single workspace are reported.
+ * @hime5 msch.test.policy.reports-scoped-workflows
+ */
 const reportsScopedWorkflows = Effect.gen(function* reportsScopedWorkflows() {
   const found = yield* findingsFor(
     {
@@ -198,6 +248,10 @@ const reportsScopedWorkflows = Effect.gen(function* reportsScopedWorkflows() {
   ]);
 });
 
+/**
+ * Checks that a workflow running the same task across workspaces gets no finding.
+ * @hime5 msch.test.policy.accepts-generic-workflows
+ */
 const acceptsGenericWorkflows = Effect.gen(function* acceptsGenericWorkflows() {
   const found = yield* findingsFor(
     {
@@ -211,6 +265,10 @@ const acceptsGenericWorkflows = Effect.gen(function* acceptsGenericWorkflows() {
   expect(found).toStrictEqual([]);
 });
 
+/**
+ * Checks that a workflow pushing to git or using an auto-commit action is reported.
+ * @hime5 msch.test.policy.reports-git-writes
+ */
 const reportsGitWrites = Effect.gen(function* reportsGitWrites() {
   const found = yield* findingsFor(
     {

@@ -4,14 +4,38 @@ import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "eff
 import { nativeFields, nativeFileOf, nativeReadme } from "./platforms.ts";
 import type { NativePackage } from "./platforms.ts";
 
+/**
+ * Folder of a workspace where per-platform native packages are assembled before publishing.
+ * @hime5 msch.native-package.npm-dir
+ */
 const NPM_DIR = "npm";
-/** @internal */
+/**
+ * Folder where a workspace's native build places its compiled addons.
+ * @internal
+ * @hime5 msch.native-package.built-dir
+ */
 export const BUILT_DIR = "native";
-/** @internal */
+/**
+ * Folder where release builds of native addons are placed.
+ * @internal
+ * @hime5 msch.native-package.release-dir
+ */
 export const RELEASE_DIR = "native/release";
+
+/**
+ * File permission that lets everyone run a shipped program while only the owner may change it.
+ * @hime5 msch.native-package.executable-mode
+ */
 const EXECUTABLE_MODE = 0o755;
+
+/**
+ * Manifest fields copied from the main package into each platform package so they share license and
+ * links.
+ * @hime5 msch.native-package.kept-fields
+ */
 const KEPT_FIELDS: readonly string[] = ["license", "repository", "homepage", "bugs", "engines"];
 
+/** Reads the main package manifest and keeps only the fields shared with its platform packages. */
 const keptFields = Effect.fn("keptFields")(function* keptFields(directory: string) {
   const fields = yield* readRawPackageJson(directory);
   return pipe(
@@ -20,6 +44,7 @@ const keptFields = Effect.fn("keptFields")(function* keptFields(directory: strin
   );
 });
 
+/** Copies a built binary into its platform package and marks it runnable when it is a program. */
 const copyNative = Effect.fn("publish.copyNative")(function* copyNative(
   from: string,
   to: string,
@@ -32,7 +57,10 @@ const copyNative = Effect.fn("publish.copyNative")(function* copyNative(
     .pipe(Effect.when(Effect.sync(() => native.executable === true)));
 });
 
-/** @internal */
+/**
+ * Assembles one platform package with its binary, manifest and README, ready to publish.
+ * @internal
+ */
 export const writeNative = Effect.fn("publish.writeNative")(function* writeNative(
   directory: string,
   native: NativePackage,

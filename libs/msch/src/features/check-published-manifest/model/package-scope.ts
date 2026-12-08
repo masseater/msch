@@ -1,14 +1,29 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { scopeOfName } from "#/shared/lib/registries.ts";
 import { problemAtIndex } from "#/shared/lib/text-position.ts";
 import type { PublishedFile } from "#/shared/package/index.ts";
 
+/**
+ * Rule that keeps every published package of a repository under one npm scope.
+ * @hime5 msch.package-scope.rule
+ */
 const RULE: RuleName = "package-scope";
+
+/**
+ * Manifest key a scope finding points at.
+ * @hime5 msch.package-scope.name-key
+ */
 const NAME_KEY = '"name"';
+
+/**
+ * Offset used when the manifest has no name key.
+ * @hime5 msch.package-scope.start
+ */
 const START = 0;
 
+/** Finds the name of a published package that lies outside the repository's scope. */
 const unscopedName =
   (scope: string) =>
   ({ manifest }: PublishedFile): Option.Option<string> =>
@@ -17,18 +32,23 @@ const unscopedName =
       Option.filter((name) => !Str.startsWith(scope)(name)),
     );
 
+/** Finds where the name is written in a manifest. */
 const nameIndex = (source: string): number =>
   pipe(
     Str.indexOf(NAME_KEY)(source),
     Option.getOrElse(() => START),
   );
 
+/** Orders scopes by how many packages use them. */
 const BY_COUNT = Order.mapInput(
   Order.Number,
   ([, names]: readonly [string, readonly string[]]) => names.length,
 );
 
-/** @internal */
+/**
+ * Finds the scope most published packages use, which the rest should follow.
+ * @internal
+ */
 export const sharedScope = (names: readonly string[]): Option.Option<string> =>
   pipe(
     names,
@@ -42,10 +62,14 @@ export const sharedScope = (names: readonly string[]): Option.Option<string> =>
     }),
   );
 
+/** Explains why a package should move into the shared scope and what to rename it to. */
 const messageFor = (scope: string, name: string): string =>
   `Most packages of this repository are published under the ${scope} scope, and one scope tells whose packages they are. Rename "${name}" to "${scope}${Str.replace(/^@[^/]+\//u, "")(name)}".`;
 
-/** @internal */
+/**
+ * Reports a published package that lies outside the repository's scope.
+ * @internal
+ */
 export const scopeProblems =
   (scope: string) =>
   (found: PublishedFile): readonly Problem[] =>

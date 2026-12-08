@@ -7,9 +7,23 @@ import { CACHE_WORKFLOW_SOURCE, ACTIONS_REF, actionPath } from "./shared-actions
 import { findCiDrift, syncCi } from "./sync-ci.ts";
 import { directoryWith, lines } from "./workflow-fixture.test.support.ts";
 
+/**
+ * Commit that differs from the current shared actions ref, used to pin a second job elsewhere.
+ * @hime5 msch.test.find-drift.other-ref
+ */
 const OTHER_REF = "1111111111111111111111111111111111111111";
+
+/**
+ * Path by which a workflow calls the shared verify action.
+ * @hime5 msch.test.find-drift.verify-use
+ */
 const VERIFY_USE = actionPath("verify");
 
+/**
+ * Workflow written by hand with checkout, cache and a vp run step instead of the shared setup
+ * actions.
+ * @hime5 msch.test.find-drift.hand-written-workflow
+ */
 const HAND_WRITTEN = lines(
   "jobs:",
   "  verify:",
@@ -21,6 +35,10 @@ const HAND_WRITTEN = lines(
   "      - run: vp run verify",
 );
 
+/**
+ * Workflow whose two jobs pin the shared verify action to different commits.
+ * @hime5 msch.test.find-drift.two-refs-workflow
+ */
 const TWO_REFS = lines(
   "jobs:",
   "  a:",
@@ -31,6 +49,7 @@ const TWO_REFS = lines(
   `      - uses: ${VERIFY_USE}@${OTHER_REF}`,
 );
 
+/** Lists the files reported for one drift reason, relative to the fixture root and sorted. */
 const relativeFiles = (
   root: string,
   drift: readonly { readonly file: string; readonly reason: string }[],
@@ -45,6 +64,11 @@ const relativeFiles = (
     Str.Order,
   );
 
+/**
+ * Checks that a hand-written workflow is reported as needing setup and that nothing is reported
+ * after the sync ran.
+ * @hime5 msch.test.find-drift.reports-ci-changes
+ */
 const reportsWhatVpaCiWouldChange = Effect.gen(function* reportsDrift() {
   const root = yield* directoryWith({ ".github/workflows/verify.yml": HAND_WRITTEN });
   const before = yield* findCiDrift(root);
@@ -58,6 +82,10 @@ const reportsWhatVpaCiWouldChange = Effect.gen(function* reportsDrift() {
   deepStrictEqual(after, []);
 });
 
+/**
+ * Checks that files pinning the shared actions to different commits are reported for their ref.
+ * @hime5 msch.test.find-drift.reports-different-refs
+ */
 const reportsFilesPinnedToDifferentRefs = Effect.gen(function* reportsRefs() {
   const root = yield* directoryWith({
     ".github/workflows/cache.yml": CACHE_WORKFLOW_SOURCE,
@@ -70,12 +98,20 @@ const reportsFilesPinnedToDifferentRefs = Effect.gen(function* reportsRefs() {
   ]);
 });
 
+/**
+ * Checks that a repository without workflows has no drift.
+ * @hime5 msch.test.find-drift.reports-nothing-without-ci
+ */
 const reportsNothingWithoutCi = Effect.gen(function* reportsNothing() {
   const root = yield* directoryWith({ "README.md": "# none\n" });
   const drift = yield* findCiDrift(root);
   deepStrictEqual(drift, []);
 });
 
+/**
+ * Checks that workflows whose jobs never run vp have no drift.
+ * @hime5 msch.test.find-drift.reports-nothing-without-vp
+ */
 const reportsNothingWhenNoJobRunsVp = Effect.gen(function* reportsNoVp() {
   const root = yield* directoryWith({
     ".github/workflows/hello.yml": lines(
@@ -89,6 +125,10 @@ const reportsNothingWhenNoJobRunsVp = Effect.gen(function* reportsNoVp() {
   deepStrictEqual(drift, []);
 });
 
+/**
+ * Checks that the repository hosting the shared actions is left alone both before and after a sync.
+ * @hime5 msch.test.find-drift.reports-nothing-in-host
+ */
 const reportsNothingInTheHost = Effect.gen(function* reportsNothingInHost() {
   const root = yield* directoryWith({
     ".github/workflows/maintain-caches.yml": lines("on:", "  workflow_call:"),

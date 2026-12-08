@@ -1,11 +1,11 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { isPublicEntry, moduleTree, verticalSliceArchitecture } from "@r_masseater/wism/presets";
 import type { Kind } from "@r_masseater/wism/presets";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 import { publicEntriesOf } from "#/shared/package/index.ts";
 import type { PublicEntry } from "#/shared/package/index.ts";
 import { workspaceKind } from "#/shared/workspace/index.ts";
@@ -13,12 +13,25 @@ import type { WorkspaceKind } from "#/shared/workspace/index.ts";
 
 import { fileProblem as problemAt, memberWorkspaces } from "./member-sources.ts";
 
+/**
+ * Rule id for a package export or bin that points inside a slice or module.
+ * @hime5 msch.check-public-entries.rule
+ */
 const ENTRY_RULE: RuleName = "public-entry";
+
+/**
+ * Module architecture used to judge entry points for each workspace kind.
+ * @hime5 msch.check-public-entries.kinds
+ */
 const KINDS: Readonly<Record<WorkspaceKind, Kind>> = {
   "vertical-slice-architecture": verticalSliceArchitecture(),
   "module-tree": moduleTree(),
 };
 
+/**
+ * Explanation and allowed entry locations for each workspace kind.
+ * @hime5 msch.check-public-entries.message
+ */
 const ENTRY_MESSAGE: Readonly<Record<WorkspaceKind, string>> = {
   "vertical-slice-architecture":
     "is a package entry that points inside a slice. Point exports and bin at bin/<name>.ts, src/app/<entry>.ts or a slice's index.ts.",
@@ -26,6 +39,10 @@ const ENTRY_MESSAGE: Readonly<Record<WorkspaceKind, string>> = {
     "is a package entry that points inside a module. Point exports and bin at bin/<name>.ts, a file directly in src/ or a module's src/<module>/index.ts.",
 };
 
+/**
+ * Reports the package entries of one workspace that point at files its architecture does not allow
+ * as entries.
+ */
 const entryProblems = Effect.fn("entryProblems")(function* entryProblems(
   root: string,
   workspace: string,
@@ -48,7 +65,10 @@ const entryProblems = Effect.fn("entryProblems")(function* entryProblems(
   );
 });
 
-/** @internal */
+/**
+ * Reports misplaced package entries across all member workspaces.
+ * @internal
+ */
 export const checkPublicEntries = Effect.fn("checkPublicEntries")(function* checkPublicEntries(
   root: string,
 ) {

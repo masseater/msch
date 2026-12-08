@@ -1,14 +1,14 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPublishedTests } from "./published-tests.ts";
 
+/** Runs the published tests check on a fixture repository and lists the files it reports. */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -21,6 +21,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that a published workspace without test files is reported even when a sibling with a
+ * similar name has tests.
+ * @hime5 msch.test.published-tests.flags-untested-published-packages
+ */
 const flagsUntestedPublishedPackages = Effect.gen(function* flagsUntestedPublishedPackages() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",

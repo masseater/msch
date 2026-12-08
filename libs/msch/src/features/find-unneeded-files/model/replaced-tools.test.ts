@@ -1,13 +1,16 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkReplacedTools } from "./replaced-tools.ts";
 
+/**
+ * Builds a git repository from the given files, runs the replaced-tools check on it and lists each
+ * finding as path, line and rule.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -23,6 +26,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that config files of turbo, husky, lefthook, knip, jscpd, ESLint, Prettier, Jest,
+ * wrangler, Terraform, Claude rules and skills-lock are each reported.
+ * @hime5 msch.test.replaced-tools.flags-settings-of-replaced-tools
+ */
 const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplacedTools() {
   const findings = yield* findingsFor({
     "turbo.json": "{}\n",
@@ -57,6 +65,11 @@ const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplace
   ]);
 });
 
+/**
+ * Checks that Vite+, its hooks, fallow and Alchemy files, plus source and docs that only mention an
+ * old tool's name, produce no finding.
+ * @hime5 msch.test.replaced-tools.passes-the-tools-in-use
+ */
 const passesTheToolsInUse = Effect.gen(function* passesTheToolsInUse() {
   const findings = yield* findingsFor({
     "vite.config.ts": "export default {};\n",

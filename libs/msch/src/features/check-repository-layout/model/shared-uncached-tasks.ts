@@ -1,23 +1,47 @@
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
 import { positionOf } from "#/shared/lib/text-position.ts";
 import { keyName, literalOf, runTasksOf, workspaceDirectories } from "#/shared/workspace/index.ts";
 import type { RunTask } from "#/shared/workspace/index.ts";
 
+/**
+ * Rule name under which an uncached task copied between workspaces is reported.
+ * @hime5 msch.shared-uncached-tasks.rule
+ */
 const RULE: RuleName = "shared-uncached-task";
+
+/**
+ * How many workspace configs are read at once.
+ * @hime5 msch.shared-uncached-tasks.read-concurrency
+ */
 const READ_CONCURRENCY = 8;
+
+/**
+ * Number of workspaces from which a task counts as copied.
+ * @hime5 msch.shared-uncached-tasks.shared
+ */
 const SHARED = 2;
+
+/**
+ * Command that runs a program of the workspace itself rather than a shared tool.
+ * @hime5 msch.shared-uncached-tasks.own-program
+ */
 const OWN_PROGRAM = /^(?:node|vpx|bun|deno|tsx)$|\//u;
 
+/** Shape of a task that turns caching off. */
 const UncachedTask = Schema.Struct({
   cache: Schema.Literal(false),
   command: Schema.Union([Schema.String, Schema.NonEmptyArray(Schema.String)]),
 });
 
+/** Reads a task value when it is an uncached task. */
 const decodeUncachedTask = Schema.decodeUnknownOption(UncachedTask);
+
+/** Writes a task value as JSON so that equal definitions compare equal. */
 const encodeDefinition = Schema.encodeOption(Schema.fromJsonString(Schema.Unknown));
 
+/** An uncached task of a workspace, with where it is written and what it runs. */
 interface UncachedDefinition {
   readonly directory: string;
   readonly file: string;
@@ -27,9 +51,11 @@ interface UncachedDefinition {
   readonly definition: string;
 }
 
+/** Writes a task command as one shell line. */
 const commandText = (command: typeof UncachedTask.Type.command): string =>
   Arr.join(Arr.ensure(command), " && ");
 
+/** Tells whether a command runs a program of the workspace rather than a shared tool. */
 const runsOwnProgram = (command: string): boolean =>
   pipe(
     Str.trim(command),
@@ -38,12 +64,14 @@ const runsOwnProgram = (command: string): boolean =>
     Option.exists((program) => OWN_PROGRAM.test(program)),
   );
 
+/** A workspace config and its text. */
 interface ConfigFile {
   readonly directory: string;
   readonly file: string;
   readonly source: string;
 }
 
+/** Reads an uncached task that runs a shared tool out of a config. */
 const definitionOf =
   ({ directory, file, source }: ConfigFile) =>
   (task: RunTask): Option.Option<UncachedDefinition> =>
@@ -65,6 +93,7 @@ const definitionOf =
       };
     });
 
+/** Lists the uncached tasks a workspace defines. */
 const definitionsIn = Effect.fn("definitionsIn")(function* definitionsIn(
   root: string,
   directory: string,
@@ -80,6 +109,7 @@ const definitionsIn = Effect.fn("definitionsIn")(function* definitionsIn(
   );
 });
 
+/** Reports a task definition that several workspaces copy. */
 const problemsOf = (definitions: readonly UncachedDefinition[]): readonly Problem[] => {
   const directories = pipe(
     definitions,
@@ -100,7 +130,10 @@ const problemsOf = (definitions: readonly UncachedDefinition[]): readonly Proble
   );
 };
 
-/** @internal */
+/**
+ * Reports uncached tasks that several workspaces copy instead of sharing.
+ * @internal
+ */
 export const checkSharedUncachedTasks = Effect.fn("checkSharedUncachedTasks")(
   function* checkSharedUncachedTasks(root: string) {
     const directories = yield* workspaceDirectories(root);

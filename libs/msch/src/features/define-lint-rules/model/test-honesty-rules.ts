@@ -1,5 +1,10 @@
 import type { Restriction } from "./selector-rule.ts";
 
+/**
+ * Selector rules that keep tests honest by banning vi.mock style test doubles and retries that hide
+ * flaky tests.
+ * @hime5 msch.test-honesty-rules.rules
+ */
 export const TEST_HONESTY_RULES: Readonly<Record<string, Restriction>> = {
   "no-test-doubles": {
     message: "依存の振る舞いを差し替えない。Effect の Layer を差し替えるか、本物の実装を使う",

@@ -1,13 +1,15 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkColocatedTests } from "./colocated-tests.ts";
 
+/**
+ * Runs the colocation check on a fixture repository and lists each finding as its file and rule.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -20,6 +22,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that tests in separate test directories, or that refer only to other tests beside them,
+ * are reported.
+ * @hime5 msch.test.colocated-tests.flags-distant-tests
+ */
 const flagsDistantTests = Effect.gen(function* flagsDistantTests() {
   const findings = yield* findingsFor({
     "apps/site/src/app/translate.test.ts": 'import { TranslatorPage } from "#/pages/translator";\n',
@@ -43,6 +50,11 @@ const flagsDistantTests = Effect.gen(function* flagsDistantTests() {
   ]);
 });
 
+/**
+ * Checks that tests importing, naming or reaching through package exports a file beside them pass,
+ * along with vendored files and Rust integration tests.
+ * @hime5 msch.test.colocated-tests.passes-colocated-tests
+ */
 const passesColocatedTests = Effect.gen(function* passesColocatedTests() {
   const findings = yield* findingsFor({
     ".gitattributes": "upstream/** linguist-vendored\n",

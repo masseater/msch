@@ -1,14 +1,17 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPublishedReadme } from "./published-readme.ts";
 
+/**
+ * Runs the published README check on a fixture repository and lists its findings as file, line and
+ * column.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -24,6 +27,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that Japanese in a published workspace README is flagged, while private workspaces and the
+ * private root are not.
+ * @hime5 msch.test.published-readme.flags-japanese-in-published
+ */
 const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPublishedReadmes() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
@@ -40,6 +48,10 @@ const flagsJapaneseInPublishedReadmes = Effect.gen(function* flagsJapaneseInPubl
   expect(findings).toStrictEqual(["libs/kit/README.md:3:11"]);
 });
 
+/**
+ * Checks that a published root package's README must be in English too.
+ * @hime5 msch.test.published-readme.flags-published-root
+ */
 const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage() {
   const findings = yield* findingsFor({
     "package.json": '{ "name": "single" }',
@@ -49,6 +61,10 @@ const flagsPublishedRootPackage = Effect.gen(function* flagsPublishedRootPackage
   expect(findings).toStrictEqual(["README.md:3:1"]);
 });
 
+/**
+ * Checks that a published workspace without a README is flagged.
+ * @hime5 msch.test.published-readme.flags-missing-readme
+ */
 const flagsMissingReadme = Effect.gen(function* flagsMissingReadme() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\n",

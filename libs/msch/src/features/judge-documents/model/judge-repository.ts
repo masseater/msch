@@ -1,8 +1,7 @@
+import { problemAtPosition, problemInFile } from "@r_masseater/repo-kit/problem";
+import type { Problem } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-
-import { problemAtPosition, problemInFile } from "#/shared/lib/problem.ts";
-import type { Problem } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { cacheKeyOf, readCached, writeCached } from "./judge-cache.ts";
 import { isAgentInput, isDecisionInput } from "./judge-input.ts";
@@ -12,14 +11,46 @@ import type { JudgeRule } from "./judge-rule.ts";
 import type { Judge } from "./judge.ts";
 import type { Verdict } from "./verdict.ts";
 
+/**
+ * How many agent judgments run at once, kept low to limit load on the model.
+ * @hime5 msch.judge-repository.agent-concurrency
+ */
 const AGENT_CONCURRENCY = 4;
+
+/**
+ * Runs decision judgments one after another.
+ * @hime5 msch.judge-repository.sequential
+ */
 const SEQUENTIAL = 1;
+
+/**
+ * Column a violation is reported at, since a verdict names only its line.
+ * @hime5 msch.judge-repository.first-column
+ */
 const FIRST_COLUMN = 1;
+
+/**
+ * Offset the quoted text of a violation is cut from.
+ * @hime5 msch.judge-repository.quote-start
+ */
 const QUOTE_START = 0;
+
+/**
+ * Longest quote shown in a finding, so a long passage stays readable on one line.
+ * @hime5 msch.judge-repository.quote-limit
+ */
 const QUOTE_LIMIT = 160;
+
+/**
+ * Runs of spaces and line breaks collapsed into one space when a quote is shown.
+ * @hime5 msch.judge-repository.whitespace
+ */
 const WHITESPACE = /\s+/gu;
 
-/** @internal */
+/**
+ * What judging a repository needs: the cache folder, the rules, and the decision and agent judges.
+ * @internal
+ */
 export interface JudgeSetup<Requirements> {
   readonly cacheDirectory: string;
   readonly rules: readonly JudgeRule[];
@@ -27,9 +58,14 @@ export interface JudgeSetup<Requirements> {
   readonly agent: Judge<AgentInput, Requirements>;
 }
 
+/** Collapses a quoted passage into a single short line for a finding message. */
 const oneLine = (text: string): string =>
   pipe(text, Str.replaceAll(WHITESPACE, " "), Str.trim, Str.slice(QUOTE_START, QUOTE_LIMIT));
 
+/**
+ * Wraps a judge so a verdict already cached for the same input and identity is reused instead of
+ * asking the model again.
+ */
 const cachedBy =
   <Input extends JudgeInput, Requirements>(directory: string, judge: Judge<Input, Requirements>) =>
   (input: Input): Effect.Effect<Verdict, never, Requirements | RepositoryFiles> =>
@@ -44,6 +80,10 @@ const cachedBy =
       return verdict;
     });
 
+/**
+ * Turns a verdict into a finding: none for a pass, a file finding when undecided, and a positioned
+ * finding with the quote for a violation.
+ */
 const problemOf = (
   file: string,
   { input, verdict }: { readonly input: JudgeInput; readonly verdict: Verdict },
@@ -66,7 +106,10 @@ const problemOf = (
   );
 };
 
-/** @internal */
+/**
+ * Judges every file against the document rules, reusing cached verdicts, and returns the findings.
+ * @internal
+ */
 export const judgeRepository = Effect.fn("judgeRepository")(function* judgeRepository<Requirements>(
   root: string,
   setup: JudgeSetup<Requirements>,

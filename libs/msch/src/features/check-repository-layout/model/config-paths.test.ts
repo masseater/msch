@@ -1,13 +1,22 @@
 import { layer } from "@effect/vitest";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkConfigPaths } from "./config-paths.ts";
 
+/**
+ * Length of the slash between the fixture root and a file, skipped to print repository-relative
+ * paths.
+ * @hime5 msch.test.config-paths.separator-length
+ */
 const SEPARATOR_LENGTH = 1;
 
+/**
+ * Cargo workspace manifest whose members, excludes, dependency paths and patches name both existing
+ * and missing directories.
+ * @hime5 msch.test.config-paths.cargo
+ */
 const CARGO = `[workspace]
 members = ["crates/app", "crates/gone", "crates/*"]
 exclude = ["patches/absent", "patches/present"]
@@ -20,6 +29,11 @@ fork = { path = "patches/present" }
 absent-fork = { path = "patches/absent-fork" }
 `;
 
+/**
+ * Tsconfig with comments and trailing commas whose extends, include and references name both
+ * existing and missing paths.
+ * @hime5 msch.test.config-paths.tsconfig
+ */
 const TSCONFIG = `{
   // comments and trailing commas are valid in tsconfig
   "extends": ["../base", "../absent-base.json", "@tsconfig/node"],
@@ -28,6 +42,10 @@ const TSCONFIG = `{
 }
 `;
 
+/**
+ * Runs the config path check on a fixture repository and lists each problem as file, line and the
+ * field it names.
+ */
 const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -42,6 +60,11 @@ const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
   );
 });
 
+/**
+ * Checks that Cargo, tsconfig and pnpm workspace entries naming nothing on disk are each reported
+ * at their line.
+ * @hime5 msch.test.config-paths.reports-missing-paths
+ */
 const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   const found = yield* problemsFor({
     "Cargo.toml": CARGO,
@@ -69,6 +92,10 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   ]);
 });
 
+/**
+ * Checks that configs whose paths and patterns all resolve produce no problems.
+ * @hime5 msch.test.config-paths.accepts-existing-paths
+ */
 const acceptsExistingPaths = Effect.gen(function* acceptsExistingPaths() {
   const found = yield* problemsFor({
     "Cargo.toml": '[workspace]\nmembers = ["crates/*", "crates/app"]\n',

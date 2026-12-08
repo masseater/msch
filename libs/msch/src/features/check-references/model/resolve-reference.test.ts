@@ -8,10 +8,19 @@ import { expect } from "vite-plus/test";
 import { resolveReference } from "./resolve-reference.ts";
 import type { Outcome } from "./resolve-reference.ts";
 
+/**
+ * Outcome text of a reference whose target exists.
+ * @hime5 msch.test.resolve-reference.found
+ */
 const FOUND = "found";
 
+/** Joins lines into the text of a fixture file. */
 const lines = (parts: readonly string[]): string => Arr.join(parts, "\n");
 
+/**
+ * TypeScript file served by the fake GitHub, declaring an interface with a field and a function.
+ * @hime5 msch.test.resolve-reference.source
+ */
 const SOURCE = lines([
   "export interface Config {",
   "  readonly name: string;",
@@ -19,6 +28,11 @@ const SOURCE = lines([
   "export const runCli = () => 1;",
   "",
 ]);
+
+/**
+ * Rust file served by the fake GitHub, declaring a struct with a method.
+ * @hime5 msch.test.resolve-reference.rust
+ */
 const RUST = lines([
   "pub struct Config;",
   "impl Config {",
@@ -27,10 +41,18 @@ const RUST = lines([
   "",
 ]);
 
+/** Answers a fake request with a JSON body. */
 const json = (body: unknown): Response => Response.json(body);
+
+/** Answer of the fake GitHub API describing a repository, optionally archived. */
 const repository = (fullName: string, archived = false): Response =>
   json({ full_name: fullName, archived, default_branch: "main" });
 
+/**
+ * Fake answers of GitHub and npm registries, keyed by host and path, that the references resolve
+ * against.
+ * @hime5 msch.test.resolve-reference.routes
+ */
 const routes: Readonly<Record<string, () => Response>> = {
   "api.github.com/repos/o/r": () => repository("o/r"),
   "api.github.com/repos/o/renamed": () => repository("o/new-name"),
@@ -55,6 +77,7 @@ const routes: Readonly<Record<string, () => Response>> = {
     }),
 };
 
+/** Fake HTTP client that answers from the route table and returns 404 for anything else. */
 const respond = (
   request: HttpClientRequest.HttpClientRequest,
 ): Effect.Effect<HttpClientResponse.HttpClientResponse> => {
@@ -73,6 +96,7 @@ const respond = (
   );
 };
 
+/** Turns a resolution outcome into text that assertions compare. */
 const describe = (outcome: Outcome): string => {
   if (outcome.kind === "found") {
     return FOUND;
@@ -80,6 +104,7 @@ const describe = (outcome: Outcome): string => {
   return `${outcome.kind}: ${outcome.reason}`;
 };
 
+/** Resolves one link destination against the fake registries and describes the outcome. */
 const outcomeOf = (destination: string): Effect.Effect<string> =>
   Option.match(referenceOf(destination), {
     onNone: () => Effect.succeed("not a reference"),
@@ -90,6 +115,7 @@ const outcomeOf = (destination: string): Effect.Effect<string> =>
       ),
   });
 
+/** Resolves several link destinations in order and describes each outcome. */
 const resolved = (destinations: readonly string[]): Effect.Effect<readonly string[]> =>
   Effect.forEach(destinations, (destination) => outcomeOf(destination), { concurrency: 1 });
 

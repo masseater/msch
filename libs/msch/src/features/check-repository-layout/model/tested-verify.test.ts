@@ -1,14 +1,22 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkTestedVerify } from "./tested-verify.ts";
 
+/**
+ * pnpm workspace manifest of the fixture, declaring the libs directory as workspaces.
+ * @hime5 msch.test.tested-verify.workspace-manifest
+ */
 const WORKSPACE = "packages:\n  - libs/*\n";
 
+/**
+ * Checks that verify reaching the test task or a cargo test command is reported, while tests kept
+ * under test are not.
+ * @hime5 msch.test.tested-verify.reports-verify-that-runs-tests
+ */
 const reportsVerifyThatRunsTests = Effect.gen(function* reportsVerifyThatRunsTests() {
   const root = yield* gitRepositoryWith({
     "pnpm-workspace.yaml": WORKSPACE,

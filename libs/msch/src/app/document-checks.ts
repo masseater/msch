@@ -4,7 +4,11 @@ import { checkMarkdownDirectives } from "#/features/check-markdown-directives/in
 import { checkOwnerNames } from "#/features/check-owner-names/index.ts";
 import { checkHiddenUnicode } from "#/features/find-invisible-characters/index.ts";
 
-/** @internal */
+/**
+ * Runs the checks on documents for hidden Unicode, Markdown directives and owner names, and merges
+ * their problems.
+ * @internal
+ */
 export const checkDocuments = Effect.fn("checkDocuments")(function* checkDocuments(root: string) {
   const found = yield* Effect.all(
     [checkHiddenUnicode(root), checkMarkdownDirectives(root), checkOwnerNames(root)],

@@ -14,10 +14,19 @@ RuleTester.it = (text, run): void => {
   });
 };
 
+/**
+ * Rule runner parsing TypeScript sources for the ecosystem-readers rule cases.
+ * @hime5 msch.test.ecosystem-readers.tester
+ */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
+/**
+ * Every invalid snippet is expected to produce exactly one report.
+ * @hime5 msch.test.ecosystem-readers.one-error
+ */
 const ONE_ERROR = 1;
 
+/** Wraps a snippet as an invalid case expecting a single report. */
 const reported = (code: string): { readonly code: string; readonly errors: number } => ({
   code,
   errors: ONE_ERROR,

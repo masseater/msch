@@ -11,8 +11,16 @@ import { workflowPath } from "./workflow-path.ts";
 import { workflowQueue } from "./workflow-queue.ts";
 import { workflowScript } from "./workflow-script.ts";
 
+/**
+ * Plugin prefix under which the workflow guard rules are registered.
+ * @hime5 msch.policy.plugin-name
+ */
 const NAME = "msch";
 
+/**
+ * fu4 plugin bundling msch's own checks of GitHub workflows.
+ * @hime5 msch.policy.workflow-plugin
+ */
 const plugin = definePlugin({
   rules: {
     "publish-trigger": publishTrigger,
@@ -27,7 +35,11 @@ const plugin = definePlugin({
   },
 });
 
-/** @internal */
+/**
+ * fu4 configuration that loads the workflow guard plugin and turns every one of its rules on as an
+ * error.
+ * @internal
+ */
 export const workflowPolicy = (): Fu4Config => ({
   plugins: Rec.singleton(NAME, plugin),
   rules: pipe(

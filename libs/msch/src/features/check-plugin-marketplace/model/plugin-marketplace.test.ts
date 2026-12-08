@@ -1,12 +1,15 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPluginMarketplace } from "./plugin-marketplace.ts";
 
+/**
+ * Marketplace file that the check should write from the workspaces.
+ * @hime5 msch.plugin-marketplace.test.marketplace
+ */
 const MARKETPLACE = `{
   "name": "example-dev",
   "owner": {
@@ -34,6 +37,10 @@ const MARKETPLACE = `{
 }
 `;
 
+/**
+ * Repository with a local plugin and a plugin shipped on npm.
+ * @hime5 msch.plugin-marketplace.test.repository
+ */
 const REPOSITORY: Readonly<Record<string, string>> = {
   "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
   "package.json":
@@ -47,6 +54,10 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "libs/plain/package.json": '{ "name": "plain", "private": true, "description": "No plugin." }\n',
 };
 
+/**
+ * Case where the marketplace is written once and a second run finds it current.
+ * @hime5 msch.plugin-marketplace.test.writes
+ */
 const writesTheMarketplaceFromWorkspaces = Effect.gen(
   function* writesTheMarketplaceFromWorkspaces() {
     const files = yield* RepositoryFiles;
@@ -66,6 +77,10 @@ const writesTheMarketplaceFromWorkspaces = Effect.gen(
   },
 );
 
+/**
+ * Case where the root manifest has no author, so the check asks for the owner.
+ * @hime5 msch.plugin-marketplace.test.asks-owner
+ */
 const asksForTheOwner = Effect.gen(function* asksForTheOwner() {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

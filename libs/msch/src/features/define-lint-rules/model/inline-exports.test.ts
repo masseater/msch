@@ -4,19 +4,29 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
+/**
+ * Japanese report text expected when exports are gathered in a list at the end of a file.
+ * @hime5 msch.test.inline-exports.message
+ */
 const MESSAGE =
   "export は宣言に付ける（export const・export function など）。ファイルの末尾で export { … } にまとめない。";
 
+/**
+ * Rule under test, taken from the msch lint plugin.
+ * @hime5 msch.test.inline-exports.rule
+ */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "inline-exports"),
   Option.getOrThrowWith(() => new Error("rule inline-exports is missing")),
 );
 
+/** One invalid case for the rule tester with the single report it must produce. */
 interface Expected {
   readonly code: string;
   readonly errors: [{ readonly message: string }];
 }
 
+/** Builds an invalid case that expects one report with the inline-exports message. */
 const invalid = (code: string): Expected => ({ code, errors: [{ message: MESSAGE }] });
 
 RuleTester.describe = (text, run): void => {

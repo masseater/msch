@@ -1,4 +1,5 @@
 import { lockedPackageIds, updateWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import type { Problem } from "@r_masseater/repo-kit/problem";
 import {
   Array as Arr,
   Effect,
@@ -13,8 +14,6 @@ import {
 import type { PlatformError } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
-
-import type { Problem } from "#/shared/lib/problem.ts";
 
 import { overrideProblem } from "./override-findings.ts";
 import { unlessPassed } from "./override-records.ts";
@@ -31,12 +30,38 @@ import {
 } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
+/**
+ * pnpm workspace manifest, where overrides are declared and findings point.
+ * @hime5 msch.overrides.workspace-file
+ */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
+
+/**
+ * pnpm lockfile that dependency resolution rewrites.
+ * @hime5 msch.overrides.lockfile
+ */
 const LOCKFILE = "pnpm-lock.yaml";
+
+/**
+ * Tracked files that affect dependency resolution, copied into a scratch directory to resolve
+ * without each override.
+ * @hime5 msch.overrides.resolution-files
+ */
 const RESOLUTION_FILES = ["*package.json", WORKSPACE_FILE, LOCKFILE, ".npmrc", "patches/*"];
+
+/**
+ * How many trial resolutions run at once, kept low because each runs a full lockfile install.
+ * @hime5 msch.overrides.resolution-concurrency
+ */
 const RESOLUTION_CONCURRENCY = 2;
+
+/**
+ * Exit code of an install that resolved.
+ * @hime5 msch.overrides.succeeded
+ */
 const SUCCEEDED = 0;
 
+/** Schema constructor for the tagged failure raised when a trial resolution fails. */
 const taggedError = Schema.TaggedError;
 
 class OverrideResolutionFailed extends taggedError<
@@ -44,22 +69,28 @@ class OverrideResolutionFailed extends taggedError<
   { readonly brand: unique symbol }
 >()("OverrideResolutionFailed", { override: Schema.String, output: Schema.String }) {}
 
+/** Ways resolving the dependencies without one override can fail. */
 type CandidateFailure = OverrideResolutionFailed | PlatformError.PlatformError;
+
+/** Services needed to resolve the dependencies in a scratch copy. */
 type CandidateServices =
   | FileSystem.FileSystem
   | Path.Path
   | ChildProcessSpawner.ChildProcessSpawner;
 
+/** Repository root, its resolution files and the overrides it declares. */
 interface Workspace {
   readonly root: string;
   readonly files: readonly string[];
   readonly overrides: Overrides;
 }
 
+/** Decodes a process output stream into one string. */
 const textOf = <Failure>(
   stream: Stream.Stream<Uint8Array, Failure>,
 ): Effect.Effect<string, Failure> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
+/** Resolves the lockfile only in a directory and fails with the output when install fails. */
 const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, override: string) {
   const handle = yield* ChildProcess.make(
     "vp",
@@ -82,6 +113,7 @@ const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, 
   return output;
 });
 
+/** Runs a security audit in a directory and reads its advisories. */
 const auditIn = Effect.fn("auditIn")(function* auditIn(directory: string) {
   const handle = yield* ChildProcess.make("vp", ["pm", "audit", "--json"], {
     cwd: directory,
@@ -94,6 +126,7 @@ const auditIn = Effect.fn("auditIn")(function* auditIn(directory: string) {
   return advisoriesIn(report);
 }, Effect.scoped);
 
+/** Lists the git-tracked files that influence dependency resolution. */
 const trackedResolutionFiles = Effect.fn("trackedResolutionFiles")(function* trackedFiles(
   root: string,
 ) {
@@ -104,6 +137,7 @@ const trackedResolutionFiles = Effect.fn("trackedResolutionFiles")(function* tra
   return pipe(Str.split(listed, "\0"), Arr.filter(Str.isNonEmpty));
 }, Effect.scoped);
 
+/** Copies the resolution files of the repository into a scratch directory. */
 const copyFiles = Effect.fn("copyFiles")(function* copyFiles(
   workspace: Workspace,
   directory: string,
@@ -122,6 +156,7 @@ const copyFiles = Effect.fn("copyFiles")(function* copyFiles(
   yield* Effect.forEach(workspace.files, copyOne, { concurrency: 1, discard: true });
 });
 
+/** Reads the locked package ids from the lockfile in a directory. */
 const depPathsIn = (
   directory: string,
   override: string,
@@ -133,6 +168,10 @@ const depPathsIn = (
     }),
   );
 
+/**
+ * Resolves dependencies with a given set of overrides in a scratch copy and records peer issues,
+ * advisories and locked packages.
+ */
 const resolutionWith = Effect.fn("resolutionWith")(function* resolutionWith(
   workspace: Workspace,
   override: string,
@@ -151,6 +190,10 @@ const resolutionWith = Effect.fn("resolutionWith")(function* resolutionWith(
   return resolutionOf({ peerIssues: peerIssuesIn(output), advisories })(depPaths);
 }, Effect.scoped);
 
+/**
+ * Compares each override's removal against the baseline and reports overrides that no longer change
+ * anything.
+ */
 const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
   workspace: Workspace,
   keys: readonly OverrideKey[],
@@ -174,7 +217,10 @@ const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
   return Arr.getSomes(problems);
 });
 
-/** @internal */
+/**
+ * Reports pnpm overrides that can be removed because resolving without them yields the same result.
+ * @internal
+ */
 export const checkOverrides = Effect.fn("checkOverrides")(function* checkOverrides(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

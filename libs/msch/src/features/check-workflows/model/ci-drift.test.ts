@@ -1,15 +1,19 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles, nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles, nodeServicesLayer } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkCiDrift } from "./ci-drift.ts";
 
+/** Joins lines into file text ending with a newline. */
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
+/**
+ * Workflow whose job runs vp after a plain checkout instead of the shared setup action.
+ * @hime5 msch.test.ci-drift.hand-written
+ */
 const HAND_WRITTEN = lines([
   "jobs:",
   "  verify:",
@@ -19,6 +23,11 @@ const HAND_WRITTEN = lines([
   "      - run: vp run verify",
 ]);
 
+/**
+ * Checks that a job running vp without the shared setup is flagged, along with the missing cache
+ * and Renovate workflows.
+ * @hime5 msch.test.ci-drift.flags-job-without-shared-setup
+ */
 const flagsAJobThatRunsVpWithoutTheSharedSetup = Effect.gen(
   function* flagsAJobThatRunsVpWithoutTheSharedSetup() {
     const repositoryFiles = yield* RepositoryFiles;
@@ -38,6 +47,10 @@ const flagsAJobThatRunsVpWithoutTheSharedSetup = Effect.gen(
   },
 );
 
+/**
+ * Branch-updating workflow that no longer matches the template msch generates.
+ * @hime5 msch.test.ci-drift.stale-queue
+ */
 const STALE_QUEUE = lines([
   "name: update-branches",
   "on:",
@@ -50,6 +63,10 @@ const STALE_QUEUE = lines([
   "      - uses: example-org/tools/.github/shared-actions/update-branches@5e76f3a93f86e75256944671d89b5d0bca0ed0fd",
 ]);
 
+/**
+ * Checks that a queue workflow differing from its template is reported.
+ * @hime5 msch.test.ci-drift.flags-drifted-queue-workflow
+ */
 const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
   function* flagsAQueueWorkflowThatDriftedFromTheTemplate() {
     const repositoryFiles = yield* RepositoryFiles;
@@ -69,6 +86,10 @@ const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
   },
 );
 
+/**
+ * Checks that a repository whose workflows never run vp gets no findings.
+ * @hime5 msch.test.ci-drift.ignores-repository-without-vp
+ */
 const ignoresARepositoryWhereNoJobRunsVp = Effect.gen(
   function* ignoresARepositoryWhereNoJobRunsVp() {
     const root = yield* gitRepositoryWith({

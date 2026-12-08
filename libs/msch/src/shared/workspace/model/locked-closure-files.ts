@@ -1,13 +1,23 @@
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { CLOSURE_FILE, FINGERPRINT_FILE, LOCK_FILE } from "#/shared/lib/locked-closure-paths.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { lockedClosures } from "./locked-closures.ts";
 
+/**
+ * Separates entries in the closure and fingerprint files.
+ * @hime5 msch.locked-closure-files.line
+ */
 const LINE = "\n";
+
+/**
+ * How many closure files are written at once.
+ * @hime5 msch.locked-closure-files.file-concurrency
+ */
 const FILE_CONCURRENCY = 16;
 
+/** Writes a file only when its text changes, so unchanged files keep their timestamps. */
 const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: string, text: string) {
   const files = yield* RepositoryFiles;
   const written = yield* files.readFile(file);
@@ -16,6 +26,7 @@ const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: stri
   }
 });
 
+/** Tells whether the closure files already match the current lockfile. */
 const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const recorded = yield* files.readFile(files.join(root, FINGERPRINT_FILE));
@@ -34,6 +45,9 @@ const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, finge
   return pipe(present, Arr.every(Boolean));
 });
 
+/**
+ * Writes the locked dependency closure of every workspace and records the lockfile they came from.
+ */
 const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const closures = yield* lockedClosures(root);
@@ -57,7 +71,11 @@ const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerpr
   );
 });
 
-/** @internal */
+/**
+ * Writes each workspace's locked dependency closure when the lockfile changed, so caches key on
+ * what a workspace really installs.
+ * @internal
+ */
 export const writeLockedClosures = Effect.fn("writeLockedClosures")(function* writeLockedClosures(
   root: string,
 ) {

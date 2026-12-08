@@ -1,7 +1,13 @@
 import type { UserConfig } from "vite-plus";
 
+/** Shape of the rules map in a Vite+ lint config. */
 type LintRules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 
+/**
+ * Vitest rule settings of the preset, widening assertion helpers and turning off style rules that
+ * fight the repository's test conventions.
+ * @hime5 msch.test-rules.vitest-rules
+ */
 export const testRules = {
   "vitest/expect-expect": [
     "error",
@@ -29,6 +35,10 @@ export const testRules = {
   "vitest/max-expects": "off",
 } satisfies LintRules;
 
+/**
+ * Rules applied to tests that forbid test doubles and hiding flaky results.
+ * @hime5 msch.test-rules.honesty-rules
+ */
 export const testHonestyRules = {
   "msch-lint/no-test-doubles": "error",
   "msch-lint/no-flake-masking": "error",

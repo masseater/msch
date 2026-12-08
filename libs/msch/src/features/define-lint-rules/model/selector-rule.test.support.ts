@@ -16,8 +16,13 @@ RuleTester.it = (text, run): void => {
   });
 };
 
+/**
+ * Runs lint rule cases on TypeScript code.
+ * @hime5 msch.test.selector-rule.tester
+ */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
+/** Code a restriction must accept and code it must flag once or twice. */
 export interface RestrictionCases {
   readonly name: string;
   readonly restriction: Restriction;
@@ -26,14 +31,25 @@ export interface RestrictionCases {
   readonly flaggedTwice?: readonly string[];
 }
 
+/**
+ * Expects a single finding in a flagged snippet.
+ * @hime5 msch.test.selector-rule.once
+ */
 const ONCE = 1;
+
+/**
+ * Expects two findings in a flagged snippet.
+ * @hime5 msch.test.selector-rule.twice
+ */
 const TWICE = 2;
 
+/** A flagged snippet with the findings it should produce. */
 interface Flagged {
   readonly code: string;
   readonly errors: { readonly message: string }[];
 }
 
+/** Pairs a snippet with the message expected the given number of times. */
 const expecting =
   (message: string, times: number) =>
   (code: string): Flagged => ({
@@ -41,6 +57,7 @@ const expecting =
     errors: Arr.replicate({ message }, times),
   });
 
+/** Runs a restriction against the snippets it must accept and flag. */
 export const testRestriction = (cases: RestrictionCases): void => {
   const { message } = cases.restriction;
   const once = pipe(cases.flaggedOnce, Arr.map(expecting(message, ONCE)));
@@ -51,6 +68,7 @@ export const testRestriction = (cases: RestrictionCases): void => {
   });
 };
 
+/** Snippets for one restriction picked by name from a rule set. */
 export interface NamedRuleCases {
   readonly rules: Readonly<Record<string, Restriction>>;
   readonly name: string;
@@ -59,6 +77,7 @@ export interface NamedRuleCases {
   readonly flaggedTwice?: readonly string[];
 }
 
+/** Runs the restriction a rule set names against its snippets, failing when the name is missing. */
 export const testNamedRule = (cases: NamedRuleCases): void => {
   testRestriction({
     ...cases,

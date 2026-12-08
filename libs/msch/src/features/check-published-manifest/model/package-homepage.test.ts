@@ -1,22 +1,34 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPublishedManifests } from "./published-manifests.ts";
 
+/** Writes a published package.json with the given extra fields. */
 const manifest = (fields: string): string =>
   `{ "name": "@r_masseater/x", "publishConfig": { "access": "public" }${fields} }\n`;
 
+/**
+ * Repository URL that the fixture manifests point at.
+ * @hime5 msch.package-homepage.test.url
+ */
 const URL = "git+https://github.com/owner/repo.git";
+
+/** Writes the repository field for a workspace directory. */
 const repository = (directory: string): string =>
   `, "repository": { "type": "git", "url": "${URL}", "directory": "${directory}" }`;
+
+/** Writes the homepage field that points at a workspace's README. */
 const homepage = (directory: string): string =>
   `, "homepage": "https://github.com/owner/repo/tree/main/${directory}#readme"`;
 
+/**
+ * Case where published packages lack a homepage or repository directory of their own.
+ * @hime5 msch.package-homepage.test.flags-root
+ */
 const flagsPublishedPackagesThatPointAtTheRoot = Effect.gen(
   function* flagsPublishedPackagesThatPointAtTheRoot() {
     const repositoryFiles = yield* RepositoryFiles;

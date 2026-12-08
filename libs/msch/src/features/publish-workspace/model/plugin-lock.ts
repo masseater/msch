@@ -13,26 +13,66 @@ import {
 
 import { PUBLIC_REGISTRY } from "#/shared/lib/registries.ts";
 
+/**
+ * Manifest whose presence marks a workspace as a Claude Code plugin that ships a lock file.
+ * @hime5 msch.plugin-lock.plugin-file
+ */
 const PLUGIN_FILE = ".claude-plugin/plugin.json";
+
+/**
+ * Folder npm pack puts the package contents in inside a tarball.
+ * @hime5 msch.plugin-lock.packed-root
+ */
 const PACKED_ROOT = "package";
+
+/**
+ * Lock file npm writes when installing with only the lock.
+ * @hime5 msch.plugin-lock.npm-lock
+ */
 const NPM_LOCK = "package-lock.json";
+
+/**
+ * Days a dependency version must have been out before the plugin lock takes it, to avoid freshly
+ * published releases.
+ * @hime5 msch.plugin-lock.minimum-release-age-days
+ */
 const MINIMUM_RELEASE_AGE_DAYS = 1;
+
+/**
+ * Pattern that takes the npm scope from a package name, so the plugin's own scope is exempt from
+ * the age limit.
+ * @hime5 msch.plugin-lock.scope-pattern
+ */
 const SCOPE = /^@[^/]+\//u;
 
-/** @internal */
+/**
+ * Lock file shipped in a published plugin, which npm honors on install unlike a package lock.
+ * @internal
+ * @hime5 msch.plugin-lock.plugin-lock
+ */
 export const PLUGIN_LOCK = "npm-shrinkwrap.json";
 
-/** @internal */
+/**
+ * npm flags that skip install scripts, audits and funding notices while writing the lock.
+ * @internal
+ * @hime5 msch.plugin-lock.npm-quiet
+ */
 export const NPM_QUIET = ["--ignore-scripts", "--no-audit", "--no-fund"];
 
-/** @internal */
+/**
+ * Tells whether a workspace is a Claude Code plugin by its plugin manifest.
+ * @internal
+ */
 export const isPlugin = Effect.fn("publish.isPlugin")(function* isPlugin(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   return yield* fileSystem.exists(path.join(directory, PLUGIN_FILE));
 });
 
-/** @internal */
+/**
+ * Extracts a packed tarball into a folder and returns the package root inside it.
+ * @internal
+ */
 export const unpacked = Effect.fn("publish.unpacked")(function* unpacked(
   tarball: string,
   directory: string,
@@ -44,7 +84,10 @@ export const unpacked = Effect.fn("publish.unpacked")(function* unpacked(
   return path.join(directory, PACKED_ROOT);
 });
 
-/** @internal */
+/**
+ * Tells whether a package declares runtime dependencies, which a plugin lock is needed for.
+ * @internal
+ */
 export const installsDependencies = Effect.fn("publish.installsDependencies")(
   function* installsDependencies(root: string) {
     const { dependencies } = yield* readVersionedPackageJson(root);
@@ -55,13 +98,20 @@ export const installsDependencies = Effect.fn("publish.installsDependencies")(
   },
 );
 
-/** @internal */
+/**
+ * Package name and direct dependencies the plugin lock is written for.
+ * @internal
+ */
 export interface Locked {
   readonly name: string;
   readonly direct: readonly string[];
 }
 
-/** @internal */
+/**
+ * npm flags requiring a day-old release, exempting the package's own scope and its direct
+ * dependencies.
+ * @internal
+ */
 export const agedFlags = ({ name, direct }: Locked): readonly string[] =>
   pipe(
     Option.fromNullishOr(SCOPE.exec(name)),
@@ -72,6 +122,7 @@ export const agedFlags = ({ name, direct }: Locked): readonly string[] =>
     Arr.prepend(`--min-release-age=${String(MINIMUM_RELEASE_AGE_DAYS)}`),
   );
 
+/** Writes a package lock against the public registry without installing anything. */
 const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof mustSucceed> =>
   mustSucceed({
     command: "npm",
@@ -85,6 +136,7 @@ const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof must
     cwd: root,
   });
 
+/** Package name and direct dependencies of a package, or none when it has no dependencies. */
 const lockedOf = Effect.fn("publish.lockedOf")(function* lockedOf(root: string) {
   const { name, dependencies } = yield* readVersionedPackageJson(root);
   const direct = Rec.keys(dependencies ?? {});
@@ -94,6 +146,10 @@ const lockedOf = Effect.fn("publish.lockedOf")(function* lockedOf(root: string) 
   return Option.some<Locked>({ name, direct });
 });
 
+/**
+ * Writes the lock with the release age limit, retrying without it when no dependency set is old
+ * enough.
+ */
 const writeLock = (root: string, locked: Locked): ReturnType<typeof npmLock> =>
   npmLock(root, agedFlags(locked)).pipe(
     Effect.matchEffect({
@@ -105,7 +161,10 @@ const writeLock = (root: string, locked: Locked): ReturnType<typeof npmLock> =>
     }),
   );
 
-/** @internal */
+/**
+ * Unpacks a plugin tarball, adds a shrinkwrap of its dependencies and packs it again.
+ * @internal
+ */
 export const lockPlugin = Effect.fn("publish.lockPlugin")(function* lockPlugin(
   tarball: string,
   temporary: string,

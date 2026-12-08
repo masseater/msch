@@ -5,6 +5,10 @@ import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { describeRaises } from "./propose.ts";
 import { shippedMessages, withVersion } from "./release-changes.ts";
 
+/**
+ * Builds one commit entry in the git log format the release reads, with its message and changed
+ * files.
+ */
 const record = (message: string, files: readonly string[]): string =>
   `\u001E${message}\n\u001F\n\n${Arr.join(files, "\n")}\n`;
 

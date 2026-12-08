@@ -1,17 +1,22 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkDocsMirror } from "./docs-mirror.ts";
 
+/** Joins lines into a file text ending with a newline. */
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
+/** Writes a package.json with only a package name. */
 const manifest = (name: string): string => lines([`{ "name": "${name}" }`]);
 
+/**
+ * Only a document listing three or more other workspaces is reported, not partial name matches.
+ * @hime5 msch.test.docs-mirror.flags-mirrored-lists
+ */
 const flagsMirroredLists = Effect.gen(function* flagsMirroredLists() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

@@ -6,17 +6,72 @@ import { cargoInputsOf } from "./cargo-inputs.ts";
 import type { CargoInput } from "./cargo-inputs.ts";
 import { CargoWorkspaceSchema } from "./cargo-metadata.ts";
 
+/**
+ * Workspace root of the fixture Cargo workspace.
+ * @hime5 msch.test.cargo-inputs.root
+ */
 const ROOT = "/repo";
+
+/**
+ * Source id of crates.io that marks registry crates in the fixture.
+ * @hime5 msch.test.cargo-inputs.registry
+ */
 const REGISTRY = "registry+https://github.com/rust-lang/crates.io-index";
+
+/**
+ * Package id of a local library crate that depends on serde.
+ * @hime5 msch.test.cargo-inputs.shell
+ */
 const SHELL = `path+file://${ROOT}/libs/shell#shell@0.0.0`;
+
+/**
+ * Package id of a local library crate that depends on the shell crate.
+ * @hime5 msch.test.cargo-inputs.notes
+ */
 const NOTES = `path+file://${ROOT}/libs/notes#notes@0.0.0`;
+
+/**
+ * Package id of the Tauri app crate under an app directory.
+ * @hime5 msch.test.cargo-inputs.app
+ */
 const APP = `path+file://${ROOT}/apps/app/src-tauri#app@0.0.0`;
+
+/**
+ * Package id of the serde registry crate.
+ * @hime5 msch.test.cargo-inputs.serde
+ */
 const SERDE = `${REGISTRY}#serde@1.0.0`;
+
+/**
+ * Package id of the tauri registry crate.
+ * @hime5 msch.test.cargo-inputs.tauri
+ */
 const TAURI = `${REGISTRY}#tauri@2.0.0`;
+
+/**
+ * Root manifest as JSON with workspace members and per-package dev profile overrides.
+ * @hime5 msch.test.cargo-inputs.manifest
+ */
 const MANIFEST = `{"workspace":{"resolver":"3","members":["libs/shell"],"exclude":["patches"]},"profile":{"dev":{"debug":0,"package":{"serde":{"opt-level":3},"tauri@2.0.0":{"opt-level":3},"*":{"debug":1}}}}}`;
+
+/**
+ * Manifest as JSON whose dev profile overrides only serde, for checking how overrides enter the
+ * closure key.
+ * @hime5 msch.test.cargo-inputs.notes-manifest
+ */
 const NOTES_MANIFEST = `{"workspace":{"resolver":"3"},"profile":{"dev":{"debug":0,"package":{"serde":{"opt-level":3},"*":{"debug":1}}}}}`;
+
+/**
+ * Manifest without settings, which appears in the closure key when nothing is overridden.
+ * @hime5 msch.test.cargo-inputs.empty-manifest
+ */
 const EMPTY_MANIFEST = "{}";
 
+/**
+ * Cached workspace description with metadata, dependency graph and ignored directories that every
+ * case derives inputs from.
+ * @hime5 msch.test.cargo-inputs.fixture
+ */
 const FIXTURE = `{
   "metadata": {
     "packages": [
@@ -48,8 +103,10 @@ const FIXTURE = `{
   ]
 }`;
 
+/** Parses the cached workspace JSON into its schema. */
 const decodeWorkspace = Schema.decodeUnknownEffect(Schema.fromJsonString(CargoWorkspaceSchema));
 
+/** Keeps only the glob patterns of the derived task inputs. */
 const patternsOf = (inputs: readonly CargoInput[]): readonly string[] =>
   pipe(
     inputs,
@@ -60,6 +117,7 @@ const patternsOf = (inputs: readonly CargoInput[]): readonly string[] =>
     Arr.filter(Predicate.isString),
   );
 
+/** Derives the task inputs of a directory in the fixture workspace with extra patterns. */
 const derive = Effect.fn("derive")(function* derive(directory: string, extras: readonly string[]) {
   const workspace = yield* decodeWorkspace(FIXTURE);
   return cargoInputsOf({ workspace, directory: `${ROOT}/${directory}`, extras });

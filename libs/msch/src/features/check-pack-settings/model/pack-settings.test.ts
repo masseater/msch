@@ -1,16 +1,21 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPackSettings } from "./pack-settings.ts";
 
+/** Writes the package.json of a public scoped package for a fixture workspace. */
 const published = (name: string): string =>
   `{ "name": "@r_masseater/${name}", "publishConfig": { "access": "public" } }\n`;
 
+/**
+ * Checks that published packages whose pack runs publint loosely, not at all or has no pack are
+ * reported, while strict ones, private and app workspaces pass.
+ * @hime5 msch.test.pack-settings.flags-published-packages-without-strict-publint
+ */
 const flagsPublishedPackagesWithoutStrictPublint = Effect.gen(
   function* flagsPublishedPackagesWithoutStrictPublint() {
     const repositoryFiles = yield* RepositoryFiles;

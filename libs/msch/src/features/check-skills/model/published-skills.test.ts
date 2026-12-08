@@ -1,14 +1,17 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkPublishedSkills } from "./published-skills.ts";
 
+/**
+ * Valid agent skill file used as the skill a package ships.
+ * @hime5 msch.test.published-skills.skill-file
+ */
 const SKILL = Arr.join("\n")([
   "---",
   "name: run-checks",
@@ -21,6 +24,10 @@ const SKILL = Arr.join("\n")([
   "",
 ]);
 
+/**
+ * Runs the published-skills check on a repository with the given files, where only kit may ship
+ * skills.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -37,6 +44,10 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that a public package without skills is flagged while a private one is not.
+ * @hime5 msch.test.published-skills.flags-missing-skills
+ */
 const flagsPublishedPackagesWithoutSkills = Effect.gen(
   function* flagsPublishedPackagesWithoutSkills() {
     const findings = yield* findingsFor({
@@ -50,6 +61,10 @@ const flagsPublishedPackagesWithoutSkills = Effect.gen(
   },
 );
 
+/**
+ * Checks that skills missing the intent keyword or left out of files are flagged.
+ * @hime5 msch.test.published-skills.flags-unshipped
+ */
 const flagsUnshippedSkills = Effect.gen(function* flagsUnshippedSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "files": ["dist"] }',
@@ -62,6 +77,10 @@ const flagsUnshippedSkills = Effect.gen(function* flagsUnshippedSkills() {
   ]);
 });
 
+/**
+ * Checks that skills listed in files with the intent keyword pass.
+ * @hime5 msch.test.published-skills.passes-shipped
+ */
 const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json":
@@ -72,6 +91,10 @@ const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
   expect(findings).toStrictEqual([]);
 });
 
+/**
+ * Checks that a package missing from the workspace permissions may not ship skills.
+ * @hime5 msch.test.published-skills.flags-unapproved
+ */
 const flagsUnapprovedSkills = Effect.gen(function* flagsUnapprovedSkills() {
   const findings = yield* findingsFor({
     "libs/tool/package.json":
@@ -84,6 +107,10 @@ const flagsUnapprovedSkills = Effect.gen(function* flagsUnapprovedSkills() {
   ]);
 });
 
+/**
+ * Checks that a skill that intent validate rejects is flagged.
+ * @hime5 msch.test.published-skills.flags-invalid
+ */
 const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "keywords": ["tanstack-intent"] }',

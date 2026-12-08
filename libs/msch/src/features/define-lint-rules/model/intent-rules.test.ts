@@ -6,18 +6,21 @@ import { describe, it } from "vite-plus/test";
 import { INTENTS } from "./intents.ts";
 import { mschLintPlugin } from "./plugin.ts";
 
+/** Looks up a rule of the msch lint plugin, failing loudly when it is missing. */
 const ruleNamed = (name: string): Rule =>
   pipe(
     Record.get(mschLintPlugin.rules, name),
     Option.getOrThrowWith(() => new Error(`rule ${name} is missing`)),
   );
 
+/** Reads the message an intent reports, so expected errors follow the intent table. */
 const messageOf = (name: string): string =>
   pipe(
     Record.get(INTENTS, name),
     Option.getOrThrowWith(() => new Error(`intent ${name} is missing`)),
   ).message;
 
+/** Builds an invalid case that expects the intent's own message once. */
 const failing = (
   name: string,
   code: string,
@@ -37,6 +40,10 @@ RuleTester.it = (text, run): void => {
   });
 };
 
+/**
+ * Rule tester that parses cases as TypeScript for the intent rules.
+ * @hime5 msch.test.intent-rules.tester
+ */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
 tester.run("ui-state-in-atoms", ruleNamed("ui-state-in-atoms"), {

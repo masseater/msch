@@ -4,6 +4,11 @@ import { expect, it } from "vite-plus/test";
 import type { TextFile } from "./caller-texts.ts";
 import { exportProblems } from "./export-callers.ts";
 
+/**
+ * Fixture package whose exports include a stylesheet, a jsx runtime, a test helper and a
+ * conditional entry, so each way of calling a subpath can be tried.
+ * @hime5 msch.test.export-callers.kit
+ */
 const KIT = {
   directory: "libs/kit",
   manifest: {
@@ -18,8 +23,12 @@ const KIT = {
   },
 };
 
+/** Joins path segments with slashes, standing in for the platform path joiner. */
 const JOIN = Arr.join("/");
 
+/**
+ * Lists, sorted, the export subpaths of the fixture package that nothing in a given corpus calls.
+ */
 const uncalled = (corpus: readonly TextFile[]): readonly string[] =>
   Arr.sort(
     pipe(

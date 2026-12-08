@@ -16,7 +16,11 @@ import {
   checkReleasePlease,
 } from "#/features/check-workflows/index.ts";
 
-/** @internal */
+/**
+ * Runs the checks on how the repository uses its tools, covering agent settings, scripts,
+ * workflows, Vite+ setup and lint overrides, and merges their problems.
+ * @internal
+ */
 export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(root: string) {
   const found = yield* Effect.all(
     [

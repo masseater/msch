@@ -1,13 +1,16 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkColocatedGitPatterns } from "./colocated-git-patterns.ts";
 
+/**
+ * Runs the colocation check over a fixture repository and returns each problem as a sorted
+ * "file:line message" string.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -23,6 +26,11 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Fixture repository with apps, libs and a .claude workspace, which the pattern files of each case
+ * are added to.
+ * @hime5 msch.test.colocated-git-patterns.workspaces
+ */
 const WORKSPACES = {
   "package.json": '{ "name": "repo" }',
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n  - libs/*\n  - .claude\n",
@@ -32,6 +40,11 @@ const WORKSPACES = {
   ".claude/package.json": '{ "name": "hooks" }',
 } as const;
 
+/**
+ * Checks that root .gitignore entries matching paths of a single workspace, or of several
+ * workspaces at one level, are reported with where to move them.
+ * @hime5 msch.test.colocated-git-patterns.flags-entries-inside-a-workspace
+ */
 const flagsEntriesInsideAWorkspace = Effect.gen(function* flagsEntriesInsideAWorkspace() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -57,6 +70,11 @@ const flagsEntriesInsideAWorkspace = Effect.gen(function* flagsEntriesInsideAWor
   ]);
 });
 
+/**
+ * Checks that a workspace .gitignore entry already applied by the root .gitignore is reported for
+ * deletion.
+ * @hime5 msch.test.colocated-git-patterns.flags-repeated-entries
+ */
 const flagsRepeatedEntries = Effect.gen(function* flagsRepeatedEntries() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -72,6 +90,11 @@ const flagsRepeatedEntries = Effect.gen(function* flagsRepeatedEntries() {
   ]);
 });
 
+/**
+ * Checks that repository-wide entries at the root and workspace entries kept in their own workspace
+ * raise nothing.
+ * @hime5 msch.test.colocated-git-patterns.passes-colocated-entries
+ */
 const passesColocatedEntries = Effect.gen(function* passesColocatedEntries() {
   const findings = yield* findingsFor({
     ...WORKSPACES,
@@ -83,6 +106,11 @@ const passesColocatedEntries = Effect.gen(function* passesColocatedEntries() {
   expect(findings).toStrictEqual([]);
 });
 
+/**
+ * Checks that .gitattributes entries are held to the same rules: one placed for a single workspace
+ * and one repeated from the root are both reported.
+ * @hime5 msch.test.colocated-git-patterns.flags-attributes
+ */
 const flagsAttributes = Effect.gen(function* flagsAttributes() {
   const findings = yield* findingsFor({
     ...WORKSPACES,

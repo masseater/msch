@@ -5,23 +5,68 @@ import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { typedRuleOf } from "./typed-rule.ts";
 
+/**
+ * Message id for a relative import that omits its file extension or index file.
+ * @hime5 msch.explicit-import-path.message-id
+ */
 const MESSAGE_ID = "spellOut";
+
+/**
+ * Report text explaining that Node ESM and nodenext resolution need the full file path.
+ * @hime5 msch.explicit-import-path.message
+ */
 const MESSAGE =
   "`{{specifier}}` does not name a file. Write `{{fixed}}`: Node ESM and TypeScript nodenext resolve neither a missing extension nor a directory index, so spelling out the file works under every resolver.";
 
+/**
+ * Recognizes a relative specifier starting with one or two dots.
+ * @hime5 msch.explicit-import-path.relative-specifier
+ */
 const RELATIVE = /^\.{1,2}(?:\/|$)/u;
+
+/**
+ * Splits a specifier into its path and any query suffix.
+ * @hime5 msch.explicit-import-path.specifier-parts
+ */
 const PARTS = /^(?<path>[^?]*)(?<query>.*)$/su;
+
+/**
+ * Finds trailing slashes to drop before completing a path.
+ * @hime5 msch.explicit-import-path.trailing-separators
+ */
 const TRAILING_SEPARATORS = /\/+$/u;
+
+/**
+ * Specifier endings that name the current or parent directory.
+ * @hime5 msch.explicit-import-path.directory-names
+ */
 const DIRECTORY_NAMES: readonly string[] = [".", ".."];
+
+/**
+ * File name prefix of a directory's index module.
+ * @hime5 msch.explicit-import-path.index-prefix
+ */
 const INDEX = "index.";
+
+/**
+ * Quote used in the fix when the original quote cannot be read.
+ * @hime5 msch.explicit-import-path.default-quote
+ */
 const DEFAULT_QUOTE = '"';
+
+/**
+ * Position of the opening quote in a raw string literal.
+ * @hime5 msch.explicit-import-path.first-character
+ */
 const FIRST = 0;
 
+/** A specifier split into its path and query suffix. */
 interface Parts {
   readonly path: string;
   readonly query: string;
 }
 
+/** Splits a specifier into path and query. */
 const partsOf = (specifier: string): Option.Option<Parts> =>
   pipe(
     Str.match(PARTS)(specifier),
@@ -29,6 +74,7 @@ const partsOf = (specifier: string): Option.Option<Parts> =>
     Option.map((groups) => ({ path: groups["path"] ?? "", query: groups["query"] ?? "" })),
   );
 
+/** Works out what to append to a written path so it names the resolved file exactly. */
 const completionOf = (resolved: string, path: string): Option.Option<string> => {
   const file = baseName(resolved);
   const name = baseName(path);
@@ -42,6 +88,7 @@ const completionOf = (resolved: string, path: string): Option.Option<string> => 
   return Option.liftPredicate(`/${file}`, () => index && baseName(parent(resolved)) === name);
 };
 
+/** Asks the type checker which file a specifier resolves to. */
 const resolvedFileOf = (
   services: ParserServices,
   source: ESTree.StringLiteral,
@@ -52,6 +99,9 @@ const resolvedFileOf = (
     Option.map((declaration) => declaration.getSourceFile().fileName),
   );
 
+/**
+ * Gives the fully spelled-out form of a relative specifier, when it differs from what is written.
+ */
 const fixedOf = (services: ParserServices, source: ESTree.StringLiteral): Option.Option<string> =>
   pipe(
     partsOf(source.value),
@@ -69,6 +119,7 @@ const fixedOf = (services: ParserServices, source: ESTree.StringLiteral): Option
     ),
   );
 
+/** Reads the quote character a literal was written with. */
 const quoteOf = (source: ESTree.StringLiteral): string =>
   pipe(
     Option.fromNullishOr(source.raw),
@@ -76,9 +127,11 @@ const quoteOf = (source: ESTree.StringLiteral): string =>
     Option.getOrElse(() => DEFAULT_QUOTE),
   );
 
+/** Narrows a node to a string literal. */
 const isStringLiteral = (node: ESTree.Node | null): node is ESTree.StringLiteral =>
   Predicate.isNotNull(node) && node.type === "Literal" && Predicate.isString(node.value);
 
+/** Checks the source of every import, re-export and dynamic import. */
 const visitorOf = (context: TypedContext, services: ParserServices): Visitor => {
   const check = (source: ESTree.Node | null): void => {
     if (!isStringLiteral(source)) {
@@ -111,6 +164,11 @@ const visitorOf = (context: TypedContext, services: ParserServices): Visitor => 
   };
 };
 
+/**
+ * Lint rule that rewrites relative imports to name the file they resolve to, with extension and
+ * index.
+ * @hime5 msch.explicit-import-path.rule
+ */
 export const explicitImportPath: Rule = typedRuleOf({
   meta: { type: "suggestion", fixable: "code", messages: { [MESSAGE_ID]: MESSAGE } },
   visitorOf,

@@ -5,6 +5,7 @@ import { lookupReport } from "#/shared/lib/lookup-report.ts";
 import { missingVersions } from "./model/published-dependencies.ts";
 import type { Reach } from "./model/published-dependencies.ts";
 
+/** One dependency range that no npm version satisfies, with where it is declared and why. */
 interface RowType {
   readonly file: string;
   readonly line: number;
@@ -12,6 +13,10 @@ interface RowType {
   readonly reason: string;
 }
 
+/**
+ * Chooses whether to look at sibling versions already on the base branch or those the change
+ * introduces.
+ */
 const reachOf = (landed: boolean): Reach => {
   if (landed) {
     return "landed";
@@ -19,10 +24,16 @@ const reachOf = (landed: boolean): Reach => {
   return "change";
 };
 
+/** Formats a missing version as a line of the report. */
 const describeRow = (row: RowType): string =>
   `${row.file}:${String(row.line)} ${row.dependency} ${row.reason}`;
 
-/** @internal */
+/**
+ * CLI subcommand that reports dependency ranges no version on npm satisfies, optionally limited to
+ * versions that already reached the base.
+ * @internal
+ * @hime5 msch.published-command.command
+ */
 export const publishedCommand = Command.make(
   "published",
   {

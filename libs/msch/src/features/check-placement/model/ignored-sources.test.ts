@@ -1,12 +1,16 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkIgnoredSources } from "./ignored-sources.ts";
 
+/**
+ * Checks that a file under src hidden by .gitignore is reported, while build output and
+ * node_modules are not.
+ * @hime5 msch.test.ignored-sources.flags-ignored-sources
+ */
 const flagsIgnoredSources = Effect.gen(function* flagsIgnoredSources() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({

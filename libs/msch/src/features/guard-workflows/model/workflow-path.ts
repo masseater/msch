@@ -1,15 +1,23 @@
 import { defineRule } from "@r_masseater/fu4";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { existsAt, isDirectoryAt, isIgnored, staticPrefix } from "#/shared/lib/path-existence.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
 
 import { inRepository } from "./repository-services.ts";
 import { ACTION_DEFINITIONS, producedPaths, workflowReferences } from "./workflow-references.ts";
 import type { ReferenceKind, WorkflowReference } from "./workflow-references.ts";
 
+/**
+ * Path segment separator used to build and compare repository paths.
+ * @hime5 msch.workflow-path.separator
+ */
 const SEPARATOR = "/";
 
+/**
+ * What each kind of workflow reference should point at, worded for the finding.
+ * @hime5 msch.workflow-path.expected
+ */
 const EXPECTED: Readonly<Record<ReferenceKind, string>> = {
   action: "a directory with action.yml",
   directory: "a directory",
@@ -18,8 +26,10 @@ const EXPECTED: Readonly<Record<ReferenceKind, string>> = {
   script: "a file",
 };
 
+/** Checks in the repository whether a referenced path exists as its kind requires. */
 type Resolver = (root: string, path: string) => Effect.Effect<boolean, never, RepositoryFiles>;
 
+/** Tells whether any tracked file matches the given git pathspecs. */
 const matchesAny = Effect.fn("matchesAny")(function* matchesAny(
   root: string,
   pathspecs: readonly string[],
@@ -29,8 +39,10 @@ const matchesAny = Effect.fn("matchesAny")(function* matchesAny(
   return Arr.isReadonlyArrayNonEmpty(matched);
 });
 
+/** Tells whether a glob reference matches a tracked file. */
 const matchesGlob: Resolver = (root, path) => matchesAny(root, [`:(glob)${path}`]);
 
+/** Tells whether a directory holds an action definition file. */
 const hasAction: Resolver = Effect.fn("hasAction")(function* hasAction(root: string, path: string) {
   const found = yield* Effect.forEach(
     ACTION_DEFINITIONS,
@@ -40,11 +52,16 @@ const hasAction: Resolver = Effect.fn("hasAction")(function* hasAction(root: str
   return pipe(found, Arr.some(Boolean));
 });
 
+/** Glob that finds a script path from one segment onward anywhere in the repository. */
 const suffixAt =
   (segments: readonly string[]) =>
   (index: number): string =>
     `:(glob)**/${pipe(segments, Arr.drop(index), Arr.join(SEPARATOR))}`;
 
+/**
+ * Tells whether a script exists at its path or under any directory that ends with its trailing
+ * segments, since steps may run from a working directory.
+ */
 const findsScript: Resolver = Effect.fn("findsScript")(function* findsScript(
   root: string,
   path: string,
@@ -56,6 +73,10 @@ const findsScript: Resolver = Effect.fn("findsScript")(function* findsScript(
   return yield* matchesAny(root, Arr.makeBy(segments.length, suffixAt(segments)));
 });
 
+/**
+ * Existence check used for each kind of workflow reference.
+ * @hime5 msch.workflow-path.resolvers
+ */
 const RESOLVERS: Readonly<Record<ReferenceKind, Resolver>> = {
   action: hasAction,
   directory: isDirectoryAt,
@@ -64,6 +85,10 @@ const RESOLVERS: Readonly<Record<ReferenceKind, Resolver>> = {
   script: findsScript,
 };
 
+/**
+ * Tells whether a referenced path is produced by the workflow itself, as the same path, a parent or
+ * a child.
+ */
 const overlaps =
   (path: string) =>
   (produced: string): boolean =>
@@ -71,6 +96,10 @@ const overlaps =
     Str.startsWith(`${path}${SEPARATOR}`)(produced) ||
     Str.startsWith(`${produced}${SEPARATOR}`)(path);
 
+/**
+ * Tells whether a reference is neither produced by the workflow, present in the repository nor
+ * ignored by git.
+ */
 const isMissing = Effect.fn("isMissing")(function* isMissing(
   root: string,
   produced: readonly string[],
@@ -86,6 +115,11 @@ const isMissing = Effect.fn("isMissing")(function* isMissing(
   return !(yield* isIgnored(root, found.path));
 });
 
+/**
+ * Rule that reports paths a workflow names but the repository lacks, so stale references fail
+ * before CI runs.
+ * @hime5 msch.workflow-path.rule
+ */
 export const workflowPath = defineRule({
   meta: {
     description: "Reports a path that a workflow names and the repository does not have",

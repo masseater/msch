@@ -2,25 +2,47 @@ import { fileURLToPath } from "node:url";
 
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { lint } from "./preset.ts";
 
+/**
+ * Path to the installed oxlint executable that the fixture repository is linted with.
+ * @hime5 msch.test.shadcn-theme.oxlint-bin
+ */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
+
+/**
+ * Shadcn rule that rejects colors outside the theme, the only one the fixture enables.
+ * @hime5 msch.test.shadcn-theme.rule
+ */
 const RULE = "shadcn/no-raw-colors";
+
+/**
+ * Resolved path of the shadcn lint plugin loaded as a JS plugin in the fixture config.
+ * @hime5 msch.test.shadcn-theme.shadcn-plugin
+ */
 const SHADCN = fileURLToPath(import.meta.resolve("@shadcn/lint"));
 
+/** Encodes the fixture oxlint configuration as JSON text. */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
+/**
+ * Stylesheet of a design-system package that defines a muted foreground color token.
+ * @hime5 msch.test.shadcn-theme.design-system
+ */
 const DESIGN_SYSTEM = `@theme inline {
   --color-muted-foreground: var(--muted-foreground);
 }
 `;
 
+/**
+ * App stylesheet importing Tailwind and the design-system theme and adding its own highlight color.
+ * @hime5 msch.test.shadcn-theme.app-theme
+ */
 const APP_THEME = `@import "tailwindcss";
 @import "@acme/ui/theme.css";
 
@@ -29,6 +51,10 @@ const APP_THEME = `@import "tailwindcss";
 }
 `;
 
+/**
+ * Lints a component using a given class in a fixture app and returns the raw-color findings oxlint
+ * prints.
+ */
 const findingsIn = Effect.fn("findingsIn")(function* findingsIn(className: string) {
   const config = yield* Schema.encodeEffect(Config)({
     jsPlugins: [{ name: "shadcn", specifier: SHADCN }],
@@ -62,12 +88,20 @@ const findingsIn = Effect.fn("findingsIn")(function* findingsIn(className: strin
   return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("no-raw-colors")));
 }, Effect.scoped);
 
+/**
+ * Checks that a color defined by an imported design-system stylesheet is accepted.
+ * @hime5 msch.test.shadcn-theme.counts-design-system-tokens
+ */
 const countsDesignSystemTokens = Effect.gen(function* countsDesignSystemTokens() {
   const findings = yield* findingsIn("text-muted-foreground");
 
   expect(findings).toStrictEqual([]);
 });
 
+/**
+ * Checks that a Tailwind palette color is still reported even with package theme imports enabled.
+ * @hime5 msch.test.shadcn-theme.still-rejects-palette
+ */
 const stillRejectsPalette = Effect.gen(function* stillRejectsPalette() {
   const findings = yield* findingsIn("text-red-500");
 

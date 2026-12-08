@@ -1,13 +1,20 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import {
+  FixtureFiles,
+  directoryWith,
+  fixtureLayer,
+} from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { FixtureFiles, directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { checkClaudeLinks } from "./claude-link.ts";
 
+/**
+ * Builds a fixture repository with files and symbolic links, then lists the CLAUDE.md link
+ * findings.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
   links: Readonly<Record<string, string>>,
@@ -28,8 +35,16 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Content of the agent instructions file the fixtures share.
+ * @hime5 msch.test.claude-link.agents-content
+ */
 const AGENTS = "# repo\n";
 
+/**
+ * A CLAUDE.md that is a plain file or links to another file is reported.
+ * @hime5 msch.test.claude-link.flags-copies-and-other-targets
+ */
 const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTargets() {
   const findings = yield* findingsFor(
     { "AGENTS.md": AGENTS, "CLAUDE.md": "@AGENTS.md\n", "apps/site/README.md": "# site\n" },
@@ -42,6 +57,10 @@ const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTarge
   ]);
 });
 
+/**
+ * A CLAUDE.md linking to the AGENTS.md beside it gets no findings.
+ * @hime5 msch.test.claude-link.passes-links-to-agents
+ */
 const passesLinksToAgents = Effect.gen(function* passesLinksToAgents() {
   const findings = yield* findingsFor(
     { "AGENTS.md": AGENTS, "apps/site/AGENTS.md": "# site\n" },

@@ -4,6 +4,7 @@ import { expect, it } from "vite-plus/test";
 import type { FinishedRun } from "./dispatch.ts";
 import { onlyUnacquired, stepsOf } from "./dispatch.ts";
 
+/** Builds a package manifest at version 1.0.0 with the given dependencies for a publish fixture. */
 const workspace = (
   name: string,
   dependencies: Readonly<Record<string, string>>,
@@ -35,9 +36,19 @@ it("waits only for due dependencies whose new version goes to npm", () => {
   ]);
 });
 
+/**
+ * Runner id GitHub gives a job that was never picked up by a runner.
+ * @hime5 msch.test.dispatch.no-runner
+ */
 const NO_RUNNER = 0;
+
+/**
+ * Runner id of a job that did start on a runner.
+ * @hime5 msch.test.dispatch.runner
+ */
 const RUNNER = 7;
 
+/** Builds a finished job with its conclusion and the runner it ran on. */
 const job = (conclusion: string, runner: number): FinishedRun["jobs"][number] => ({
   conclusion,
   runner_id: runner,

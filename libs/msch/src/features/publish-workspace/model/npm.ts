@@ -10,6 +10,10 @@ import { checkExportTargets } from "./export-targets.ts";
 import { RELEASE_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
+/**
+ * Runs the build, tests and size limit and checks export targets and compatibility before anything
+ * is published.
+ */
 const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
   directory: string,
   manifest: VersionedPackageJson,
@@ -29,6 +33,9 @@ const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
   yield* checkCompat(directory);
 });
 
+/**
+ * Publishes one platform binary package unless that version is already on npm, returning its name.
+ */
 const publishNative = Effect.fn("publish.publishNative")(function* publishNative(target: string) {
   const { name, version } = yield* readVersionedPackageJson(target);
   if (yield* onNpm({ directory: target, name, version })) {
@@ -43,6 +50,10 @@ const publishNative = Effect.fn("publish.publishNative")(function* publishNative
   return name;
 });
 
+/**
+ * Lists the published platform packages as optional dependencies, so installing the main package
+ * fetches only the binary for the current platform.
+ */
 const addOptionalDependencies = (
   directory: string,
   names: readonly string[],
@@ -56,6 +67,10 @@ const addOptionalDependencies = (
     ),
   }).pipe(Effect.withSpan("publish.optionalDependencies"));
 
+/**
+ * Writes and publishes a package per native target and links them from the main package before it
+ * is packed.
+ */
 const publishNatives = Effect.fn("publish.publishNatives")(function* publishNatives(
   directory: string,
   manifest: VersionedPackageJson,
@@ -80,7 +95,11 @@ const publishNatives = Effect.fn("publish.publishNatives")(function* publishNati
   yield* addOptionalDependencies(directory, names, manifest.version);
 });
 
-/** @internal */
+/**
+ * Verifies and publishes a workspace and its native binaries to npm, doing nothing when that
+ * version is already published.
+ * @internal
+ */
 export const publishToNpm = Effect.fn("publish.npm")(function* publishToNpm(directory: string) {
   const manifest = yield* readVersionedPackageJson(directory);
   if (yield* onNpm({ directory, ...manifest })) {

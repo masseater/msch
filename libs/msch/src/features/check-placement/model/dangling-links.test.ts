@@ -1,13 +1,20 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import {
+  FixtureFiles,
+  directoryWith,
+  fixtureLayer,
+} from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { FixtureFiles, directoryWith, fixtureLayer } from "#/shared/lib/repository.test.support.ts";
-
 import { checkDanglingLinks } from "./dangling-links.ts";
 
+/**
+ * Builds a committed repository with the given files and symlinks and lists the dangling-link
+ * findings in it.
+ */
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
   links: Readonly<Record<string, string>>,
@@ -31,6 +38,10 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
+/**
+ * Checks that symlinks whose target holds no tracked file, or does not exist, are reported.
+ * @hime5 msch.test.dangling-links.flags-untracked-targets
+ */
 const flagsLinksToUntrackedTargets = Effect.gen(function* flagsLinksToUntrackedTargets() {
   const findings = yield* findingsFor(
     { ".gitignore": ".agents/skills/*\n", ".agents/skills/vite-plus/SKILL.md": "# vite-plus\n" },
@@ -43,6 +54,10 @@ const flagsLinksToUntrackedTargets = Effect.gen(function* flagsLinksToUntrackedT
   ]);
 });
 
+/**
+ * Checks that symlinks to a tracked file or a directory with a tracked file pass.
+ * @hime5 msch.test.dangling-links.passes-tracked-targets
+ */
 const passesLinksToTrackedTargets = Effect.gen(function* passesLinksToTrackedTargets() {
   const findings = yield* findingsFor(
     {

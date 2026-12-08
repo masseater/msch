@@ -1,12 +1,14 @@
 import type { NodeServices } from "@effect/platform-node/NodeServices";
 import { runMainWith } from "@r_masseater/node-repo/node-main";
+import { nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import type { Effect } from "effect";
 import type { HttpClient } from "effect/http";
 
-import { nodeRepositoryFiles } from "#/shared/lib/repository-files.ts";
-import type { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-
-/** @internal */
+/**
+ * Runs an msch command with Node services, repository files and tracing under the command's name.
+ * @internal
+ */
 export const runCli =
   (name: string) =>
   <Value, Failure>(

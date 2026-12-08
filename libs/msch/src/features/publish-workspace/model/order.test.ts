@@ -3,11 +3,13 @@ import { Array as Arr, Effect, Exit, Ref } from "effect";
 
 import { inDependencyOrder } from "./order.ts";
 
+/** Fake publish step that records which workspaces started. */
 interface Recorder {
   readonly started: Ref.Ref<readonly string[]>;
   readonly run: (directory: string) => Effect.Effect<boolean>;
 }
 
+/** Creates a fake publish step that fails for the listed workspaces. */
 const record = (failing: readonly string[]): Effect.Effect<Recorder> =>
   Effect.gen(function* recorder() {
     const started = yield* Ref.make<readonly string[]>([]);

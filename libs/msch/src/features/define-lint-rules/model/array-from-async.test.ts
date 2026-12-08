@@ -4,14 +4,23 @@ import { describe, it } from "vite-plus/test";
 
 import { mschLintPlugin } from "./plugin.ts";
 
+/**
+ * Report expected when items of an async iterable are pushed one by one in a for await loop.
+ * @hime5 msch.test.array-from-async.message
+ */
 const MESSAGE =
   "Collect an async iterable with Array.fromAsync, passing the mapping as its second argument. Do not push each item from a for await loop.";
 
+/**
+ * Lint rule under test, taken from the msch lint plugin.
+ * @hime5 msch.test.array-from-async.rule
+ */
 const rule = pipe(
   Record.get(mschLintPlugin.rules, "array-from-async"),
   Option.getOrThrowWith(() => new Error("rule array-from-async is missing")),
 );
 
+/** Case of code the rule must report once with its message. */
 const invalid = (
   code: string,
 ): { readonly code: string; readonly errors: [{ readonly message: string }] } => ({

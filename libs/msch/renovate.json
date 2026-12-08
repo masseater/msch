@@ -54,7 +54,8 @@
         "@r_masseater/textlint-rule-preset-ja",
         "@r_masseater/vite-plus-adopt",
         "@r_masseater/wism",
-        "@r_masseater/y8"
+        "@r_masseater/y8",
+        "@r_masseater/hime5"
       ],
       "groupName": "msch",
       "automerge": false

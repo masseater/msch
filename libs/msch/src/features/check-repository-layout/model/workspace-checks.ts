@@ -8,7 +8,10 @@ import { checkFallowEntries } from "./fallow-entries.ts";
 import { checkRootWorkspacePaths } from "./root-workspace-paths.ts";
 import { checkTasks } from "./task-checks.ts";
 
-/** @internal */
+/**
+ * Runs every check of workspace layout and config paths at once and gathers their problems.
+ * @internal
+ */
 export const checkWorkspaces = Effect.fn("checkWorkspaces")(function* checkWorkspaces(
   root: string,
 ) {

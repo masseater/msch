@@ -1,15 +1,19 @@
 import { layer } from "@effect/vitest";
+import { sortProblems } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { sortProblems } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkTypescriptGeneration } from "./typescript-generation.ts";
 
+/** Joins lines into file text that ends with a newline. */
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
+/**
+ * Repository whose lockfile pins an old TypeScript under a linter, the situation the check reports.
+ * @hime5 msch.typescript-generation.test.fixture
+ */
 const FIXTURE = {
   "package.json": '{ "devDependencies": { "typescript": "7.1.0-beta", "linter": "1.0.0" } }\n',
   "pnpm-lock.yaml": lines([
@@ -62,6 +66,10 @@ const FIXTURE = {
   ]),
 };
 
+/**
+ * Case where an installed TypeScript older than the wanted generation is reported.
+ * @hime5 msch.typescript-generation.test.flags-old-compilers
+ */
 const flagsOldCompilers = Effect.gen(function* flagsOldCompilers() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);

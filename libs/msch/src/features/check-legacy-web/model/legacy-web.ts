@@ -1,13 +1,26 @@
 import { fileURLToPath } from "node:url";
 
+import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-import type { Problem, RuleName } from "#/shared/lib/problem.ts";
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-
+/**
+ * Rule name under which outdated web platform usage is reported.
+ * @hime5 msch.legacy-web.rule
+ */
 const RULE: RuleName = "legacy-web";
+
+/**
+ * Column reported for findings, since the scanner gives only lines.
+ * @hime5 msch.legacy-web.first-column
+ */
 const FIRST_COLUMN = 1;
+
+/**
+ * Script of modern-web-guidance that scans a repository for legacy web code.
+ * @hime5 msch.legacy-web.scanner
+ */
 const SCANNER = fileURLToPath(
   new URL(
     "./skills/modern-web-guidance/modern-web.mjs",
@@ -15,14 +28,19 @@ const SCANNER = fileURLToPath(
   ),
 );
 
+/** One place the scanner flagged, with its file, line and message. */
 const Finding = Schema.Struct({ file: Schema.String, line: Schema.Int, message: Schema.String });
 
+/** Findings of one scanner rule. */
 const Rule = Schema.Struct({ ruleId: Schema.String, findings: Schema.Array(Finding) });
 
+/** Rules of one modern-web guide and their findings. */
 const Guide = Schema.Struct({ guideId: Schema.String, rules: Schema.Array(Rule) });
 
+/** Decoder of the JSON the scanner prints. */
 const Scan = Schema.fromJsonString(Schema.Struct({ guides: Schema.Array(Guide) }));
 
+/** Runs the legacy scan in a repository and returns its JSON output. */
 const scanOutput = Effect.fn("scanOutput")(function* scanOutput(root: string) {
   const handle = yield* ChildProcess.make("node", [SCANNER, "legacy-scan", ".", "--json"], {
     cwd: root,
@@ -33,7 +51,11 @@ const scanOutput = Effect.fn("scanOutput")(function* scanOutput(root: string) {
   return yield* handle.stdout.pipe(Stream.decodeText(), Stream.mkString);
 }, Effect.scoped);
 
-/** @internal */
+/**
+ * Reports every legacy web finding as a problem that points to the guide that explains the modern
+ * way.
+ * @internal
+ */
 export const checkLegacyWeb = Effect.fn("checkLegacyWeb")(function* checkLegacyWeb(root: string) {
   const files = yield* RepositoryFiles;
   const output = yield* scanOutput(root).pipe(Effect.orDie);

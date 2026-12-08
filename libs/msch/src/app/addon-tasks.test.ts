@@ -2,8 +2,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { ADDON_TEST, addonTasksOf } from "./addon-tasks.ts";
 
+/**
+ * Source globs of the addon's core crate that its native build must track as cache inputs.
+ * @hime5 msch.test.addon-tasks.inputs
+ */
 const INPUTS = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
 
+/**
+ * Native addon declaration of a lint crate with its build command and inputs, from which the
+ * generated tasks are checked.
+ * @hime5 msch.test.addon-tasks.addon
+ */
 const ADDON = { crate: "lint", command: "node bin/build-native.ts", inputs: INPUTS } as const;
 
 describe("addon tasks", () => {

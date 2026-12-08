@@ -8,7 +8,11 @@ import { checkWorkerBundles } from "#/features/check-worker-bundles/index.ts";
 
 import { checkDisabledRules } from "./disabled-rules.ts";
 
-/** @internal */
+/**
+ * Runs the checks that concern builds and generated output, such as worker bundles, tree shaking,
+ * migration order and disabled lint rules, and merges their problems.
+ * @internal
+ */
 export const checkBuilds = Effect.fn("checkBuilds")(function* checkBuilds(root: string) {
   const found = yield* Effect.all(
     [

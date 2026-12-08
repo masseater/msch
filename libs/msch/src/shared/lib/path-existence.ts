@@ -1,18 +1,37 @@
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str } from "effect";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-
+/**
+ * Glob characters where the literal part of a path ends.
+ * @hime5 msch.path-existence.wildcard
+ */
 const WILDCARD = /[*?[]/u;
+
+/**
+ * Path separator trimmed from the end of a literal prefix.
+ * @hime5 msch.path-existence.separator
+ */
 const SEPARATOR = "/";
+
+/**
+ * Start index for slicing a prefix.
+ * @hime5 msch.path-existence.first
+ */
 const FIRST = 0;
 
-/** @internal */
+/**
+ * Tells whether a repository-relative path exists.
+ * @internal
+ */
 export const existsAt = Effect.fn("existsAt")(function* existsAt(root: string, path: string) {
   const files = yield* RepositoryFiles;
   return yield* files.exists(files.join(root, path));
 });
 
-/** @internal */
+/**
+ * Tells whether a repository-relative path is a directory, treating unknown as no.
+ * @internal
+ */
 export const isDirectoryAt = Effect.fn("isDirectoryAt")(function* isDirectoryAt(
   root: string,
   path: string,
@@ -22,7 +41,10 @@ export const isDirectoryAt = Effect.fn("isDirectoryAt")(function* isDirectoryAt(
   return Option.getOrElse(directory, () => false);
 });
 
-/** @internal */
+/**
+ * Literal part of a path before its first glob character, without a trailing separator.
+ * @internal
+ */
 export const staticPrefix = (path: string): string => {
   const prefix = Arr.headNonEmpty(Str.split(path, WILDCARD));
   if (Str.endsWith(SEPARATOR)(prefix)) {
@@ -31,7 +53,10 @@ export const staticPrefix = (path: string): string => {
   return prefix;
 };
 
-/** @internal */
+/**
+ * Tells whether git ignores the literal part of a path, so a missing target there is expected.
+ * @internal
+ */
 export const isIgnored = Effect.fn("isIgnored")(function* isIgnored(root: string, path: string) {
   const prefix = staticPrefix(path);
   if (Str.isEmpty(prefix)) {

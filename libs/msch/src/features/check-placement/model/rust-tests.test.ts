@@ -1,14 +1,22 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RepositoryFiles } from "#/shared/lib/repository-files.ts";
-import { fixtureLayer, gitRepositoryWith } from "#/shared/lib/repository.test.support.ts";
-
 import { checkRustTests } from "./rust-tests.ts";
 
+/**
+ * Minimal Cargo manifest of the fixture crate.
+ * @hime5 msch.test.rust-tests.crate-manifest
+ */
 const CRATE = '[package]\nname = "kit"\n';
 
+/**
+ * Checks that a test binary under tests/ is reported as a separate test while one that replaces the
+ * global allocator is left alone.
+ * @hime5 msch.test.rust-tests.reports-separate-tests
+ */
 const reportsSeparateTests = Effect.gen(function* reportsSeparateTests() {
   const root = yield* gitRepositoryWith({
     "kit/Cargo.toml": CRATE,
