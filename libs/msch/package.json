@@ -27,7 +27,7 @@
     "skills/msch-publishing",
     "skills/msch-repository-config",
     "skills/msch-workspace-settings",
-    "src/app/vite.d.ts"
+    "src/vite.d.ts"
   ],
   "type": "module",
   "sideEffects": [
@@ -41,17 +41,17 @@
   },
   "exports": {
     "./cli": "./bin/msch.ts",
-    "./addon-tasks": "./src/app/addon-tasks.ts",
-    "./cargo-inputs": "./src/features/derive-cargo-inputs/index.ts",
-    "./library": "./src/features/define-library/index.ts",
-    "./locked-inputs": "./src/shared/lib/locked-inputs.ts",
-    "./config": "./src/app/config.ts",
-    "./decision-rules": "./src/app/decision-rules.ts",
-    "./baseline-rules": "./src/app/baseline-rules.ts",
-    "./lint-rules": "./src/features/define-lint-rules/index.ts",
-    "./oxlint": "./src/app/oxlint.ts",
+    "./addon-tasks": "./src/addon-tasks.ts",
+    "./cargo-inputs": "./src/derive-cargo-inputs/index.ts",
+    "./library": "./src/define-library/index.ts",
+    "./locked-inputs": "./src/locked-inputs.ts",
+    "./config": "./src/config.ts",
+    "./decision-rules": "./src/decision-rules.ts",
+    "./baseline-rules": "./src/baseline-rules.ts",
+    "./lint-rules": "./src/define-lint-rules/index.ts",
+    "./oxlint": "./src/oxlint.ts",
     "./vite": {
-      "types": "./src/app/vite.d.ts"
+      "types": "./src/vite.d.ts"
     },
     "./package.json": "./package.json"
   },
@@ -71,7 +71,7 @@
       "./lint-rules": "./dist/lint-rules.mjs",
       "./oxlint": "./dist/oxlint.mjs",
       "./vite": {
-        "types": "./src/app/vite.d.ts"
+        "types": "./src/vite.d.ts"
       },
       "./package.json": "./package.json"
     },

@@ -24,9 +24,7 @@ export default defineConfig({
   msch: {
     publish: { installSize: "16.5 MB" },
     lint: {
-      overrides: [
-        { files: ["src/app/db/**"], rules: { "msch-lint/db-writes-in-writers": "error" } },
-      ],
+      overrides: [{ files: ["src/db/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
     },
     devDependencies: {
       "Workers spans are tested by running the Worker in Miniflare": {
@@ -106,4 +104,4 @@ The root `ci` task runs the workspace's `test` and `cargo-test` in CI, while `ve
 
 Pass repository-wide settings such as the allowed comments to `repositoryConfig` in the root `vite.config.ts`.
 
-This skill describes [`src/app/vite.d.ts`](../../src/app/vite.d.ts), [`src/features/build-workspace-settings`](../../src/features/build-workspace-settings), [`src/shared/lib/locked-inputs.ts`](../../src/shared/lib/locked-inputs.ts), [`src/features/define-library`](../../src/features/define-library) and [`src/shared/workspace`](../../src/shared/workspace/index.ts).
+This skill describes [`src/vite.d.ts`](../../src/vite.d.ts), [`src/build-workspace-settings`](../../src/build-workspace-settings), [`src/locked-inputs.ts`](../../src/locked-inputs.ts), [`src/define-library`](../../src/define-library) and [`src/workspace`](../../src/workspace/index.ts).

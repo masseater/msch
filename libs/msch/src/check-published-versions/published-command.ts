@@ -1,0 +1,41 @@
+import { Command, Flag } from "effect/cli";
+
+import { lookupReport } from "#/lookup-report.ts";
+
+import { missingVersions } from "./published-dependencies.ts";
+import type { Reach } from "./published-dependencies.ts";
+
+interface RowType {
+  readonly file: string;
+  readonly line: number;
+  readonly dependency: string;
+  readonly reason: string;
+}
+
+const reachOf = (landed: boolean): Reach => {
+  if (landed) {
+    return "landed";
+  }
+  return "change";
+};
+
+const describeRow = (row: RowType): string =>
+  `${row.file}:${String(row.line)} ${row.dependency} ${row.reason}`;
+
+/** @hime5 msch.published-command.command @internal */
+export const publishedCommand = Command.make(
+  "published",
+  {
+    landed: Flag.Boolean("landed").pipe(
+      Flag.withDescription(
+        "Reports instead the sibling versions that reached the base and are still not on npm",
+      ),
+      Flag.withDefault(false),
+    ),
+  },
+  ({ landed }) =>
+    lookupReport({
+      rows: (root) => missingVersions(root, reachOf(landed)),
+      describe: describeRow,
+    }),
+).pipe(Command.withDescription("Reports a dependency range that no version on npm satisfies"));

@@ -1,0 +1,133 @@
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
+import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import {
+  Array as Arr,
+  Console,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Record as Rec,
+  pipe,
+} from "effect";
+
+import { PUBLIC_REGISTRY } from "#/registries.ts";
+
+/** @hime5 msch.plugin-lock.plugin-file */
+const PLUGIN_FILE = ".claude-plugin/plugin.json";
+
+/** @hime5 msch.plugin-lock.packed-root */
+const PACKED_ROOT = "package";
+
+/** @hime5 msch.plugin-lock.npm-lock */
+const NPM_LOCK = "package-lock.json";
+
+/** @hime5 msch.plugin-lock.minimum-release-age-days */
+const MINIMUM_RELEASE_AGE_DAYS = 1;
+
+/** @hime5 msch.plugin-lock.scope-pattern */
+const SCOPE = /^@[^/]+\//u;
+
+/** @hime5 msch.plugin-lock.plugin-lock @internal */
+export const PLUGIN_LOCK = "npm-shrinkwrap.json";
+
+/** @hime5 msch.plugin-lock.npm-quiet @internal */
+export const NPM_QUIET = ["--ignore-scripts", "--no-audit", "--no-fund"];
+
+/** @internal */
+export const isPlugin = Effect.fn("publish.isPlugin")(function* isPlugin(directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fileSystem.exists(path.join(directory, PLUGIN_FILE));
+});
+
+/** @internal */
+export const unpacked = Effect.fn("publish.unpacked")(function* unpacked(
+  tarball: string,
+  directory: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fileSystem.makeDirectory(directory, { recursive: true });
+  yield* mustSucceed({ command: "tar", args: ["-xzf", tarball, "-C", directory] });
+  return path.join(directory, PACKED_ROOT);
+});
+
+/** @internal */
+export const installsDependencies = Effect.fn("publish.installsDependencies")(
+  function* installsDependencies(root: string) {
+    const { dependencies } = yield* readVersionedPackageJson(root);
+    return pipe(
+      Option.fromUndefinedOr(dependencies),
+      Option.exists((held) => !Rec.isEmptyRecord(held)),
+    );
+  },
+);
+
+/** @internal */
+export interface Locked {
+  readonly name: string;
+  readonly direct: readonly string[];
+}
+
+/** @internal */
+export const agedFlags = ({ name, direct }: Locked): readonly string[] =>
+  pipe(
+    Option.fromNullishOr(SCOPE.exec(name)),
+    Option.map(([scope]) => `${scope}*`),
+    Option.toArray,
+    Arr.appendAll(direct),
+    Arr.map((excluded) => `--min-release-age-exclude=${excluded}`),
+    Arr.prepend(`--min-release-age=${String(MINIMUM_RELEASE_AGE_DAYS)}`),
+  );
+
+const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof mustSucceed> =>
+  mustSucceed({
+    command: "npm",
+    args: [
+      "install",
+      "--package-lock-only",
+      `--registry=${PUBLIC_REGISTRY}`,
+      ...flags,
+      ...NPM_QUIET,
+    ],
+    cwd: root,
+  });
+
+const lockedOf = Effect.fn("publish.lockedOf")(function* lockedOf(root: string) {
+  const { name, dependencies } = yield* readVersionedPackageJson(root);
+  const direct = Rec.keys(dependencies ?? {});
+  if (Arr.isReadonlyArrayEmpty(direct)) {
+    return Option.none<Locked>();
+  }
+  return Option.some<Locked>({ name, direct });
+});
+
+const writeLock = (root: string, locked: Locked): ReturnType<typeof npmLock> =>
+  npmLock(root, agedFlags(locked)).pipe(
+    Effect.matchEffect({
+      onFailure: () =>
+        Console.warn(
+          `${locked.name}: no dependency set is a day old, so the lock takes newer versions`,
+        ).pipe(Effect.andThen(npmLock(root, []))),
+      onSuccess: () => Effect.void,
+    }),
+  );
+
+/** @internal */
+export const lockPlugin = Effect.fn("publish.lockPlugin")(function* lockPlugin(
+  tarball: string,
+  temporary: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const unpackedTo = path.join(temporary, "locked");
+  const root = yield* unpacked(tarball, unpackedTo);
+  const locked = yield* lockedOf(root);
+  if (Option.isNone(locked)) {
+    return;
+  }
+  yield* writeLock(root, locked.value);
+  yield* fileSystem.rename(path.join(root, NPM_LOCK), path.join(root, PLUGIN_LOCK));
+  yield* mustSucceed({ command: "tar", args: ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT] });
+});

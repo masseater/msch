@@ -3,14 +3,13 @@ import { LOCKED } from "@r_masseater/msch/locked-inputs";
 import { otlp } from "@r_masseater/workers-otel/vitest-otlp";
 import { defineConfig } from "vite-plus";
 
-import { ignoredDirectories } from "./src/shared/lib/ignored-directories.ts";
+import { ignoredDirectories } from "./src/ignored-directories.ts";
 
 /** @hime5 msch.vite-config.inputs */
 const inputs = [...LOCKED.input, ...(await ignoredDirectories(`${import.meta.dirname}/../..`))];
 
 export default defineConfig({
   msch: {
-    kind: "vertical-slice-architecture",
     fallow: { ignoreDependencies: ["oxlint-plugin-eslint"] },
     publish: { installSize: "350 MB", anyOwner: true },
   },

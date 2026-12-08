@@ -38,7 +38,7 @@ Run it from a cloud session as a step of the daily audit, not in `verify`, a hoo
 
 A rule that reads one file goes to the Cloudflare decision model and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. A rule that must read other files goes to a Claude Agent SDK query in a temporary folder that holds only the target file and the declared context files, with read-only tools. The SDK is an optional peer dependency: add `@anthropic-ai/claude-agent-sdk` to the devDependencies of the repository root. It runs on the logged-in subscription or `CLAUDE_CODE_OAUTH_TOKEN`, so no API key is needed. A violation must quote the offending text exactly. A verdict whose quote is not in the file is discarded as `judge-unknown`, as is a pair that could not be decided, and neither is cached, so the next run asks again.
 
-To add a rule, add it to `JUDGE_RULES` in `src/features/judge-documents/model/judge-rules.ts` in msch's own repository, which the `repository` field of its `package.json` names, with its file globs, an English question that tells the model when to answer no, and a message that names the fix and its reason.
+To add a rule, add it to `JUDGE_RULES` in `src/judge-documents/judge-rules.ts` in msch's own repository, which the `repository` field of its `package.json` names, with its file globs, an English question that tells the model when to answer no, and a message that names the fix and its reason.
 
 ## Agent swarm
 
@@ -89,4 +89,4 @@ Each finding names the file, the rule and the fix. Apply the fix the message giv
 
 Never silence a finding with an ignore list, a disable directive or an override. When a finding is wrong, fix the check in msch.
 
-This skill describes [`bin/msch.ts`](../../bin/msch.ts), [`src/app`](../../src/app), [`src/features/check-upstream-exits/exits-command.ts`](../../src/features/check-upstream-exits/exits-command.ts), [`src/features/judge-documents/judge-command.ts`](../../src/features/judge-documents/judge-command.ts) and [`src/features/check-upstream-updates/upstream-command.ts`](../../src/features/check-upstream-updates/upstream-command.ts).
+This skill describes [`bin/msch.ts`](../../bin/msch.ts), [`src`](../../src), [`src/check-upstream-exits/exits-command.ts`](../../src/check-upstream-exits/exits-command.ts), [`src/judge-documents/judge-command.ts`](../../src/judge-documents/judge-command.ts) and [`src/check-upstream-updates/upstream-command.ts`](../../src/check-upstream-updates/upstream-command.ts).

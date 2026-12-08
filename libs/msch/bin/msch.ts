@@ -1,4 +1,4 @@
 #!/usr/bin/env node
-import { runMsch } from "#/app/cli.ts";
+import { runMsch } from "#/cli.ts";
 
 runMsch();

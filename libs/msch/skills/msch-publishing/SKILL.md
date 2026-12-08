@@ -60,4 +60,4 @@ The `compat` task of `vp run verify`, which the pre-push hook and the stop hook 
 
 The `publish` workflow runs `msch publish plan`, the builds and checks the plan lists, `msch publish npm` in the `npm` environment, and `msch publish release`, which tags the commit and uploads `release-assets/`. Runs for the same workspace are serialized and never cancelled; different workspaces publish independently.
 
-This skill describes [`src/features/publish-workspace/publish-command.ts`](../../src/features/publish-workspace/publish-command.ts) and [`src/features/publish-workspace`](../../src/features/publish-workspace).
+This skill describes [`src/publish-workspace/publish-command.ts`](../../src/publish-workspace/publish-command.ts) and [`src/publish-workspace`](../../src/publish-workspace).
