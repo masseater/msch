@@ -171,7 +171,6 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     wism: structureOf({
       members: workspace.members,
       plugins: workspace.plugins,
-      kinds: workspace.kinds,
       ignorePatterns: exempt,
     }),
     textlint: textlintOf(textlint),

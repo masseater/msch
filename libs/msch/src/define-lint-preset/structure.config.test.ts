@@ -12,7 +12,6 @@ import { structureOf } from "./structure.config.ts";
 const CONFIG = structureOf({
   members: ["apps/plugin", "tools/cli"],
   plugins: [],
-  kinds: { "apps/plugin": "vertical-slice-architecture" },
   ignorePatterns: [],
 });
 
@@ -48,9 +47,9 @@ const lintTree = (
 const APP_CRATE = {
   "apps/plugin/package.json": `{ "name": "plugin" }`,
   "apps/plugin/Cargo.toml": `[package]\nname = "plugin"\n`,
-  "apps/plugin/src/app/build-command.ts": "export const build = 1;\n",
-  "apps/plugin/src/lib.rs": "mod app;\n",
-  "apps/plugin/src/app/mod.rs": "pub struct Plugin;\n",
+  "apps/plugin/src/build-command/index.ts": "export const build = 1;\n",
+  "apps/plugin/src/lib.rs": "mod plugin;\n",
+  "apps/plugin/src/plugin/mod.rs": "pub struct Plugin;\n",
 };
 
 /** @hime5 msch.test.structure-config.tool-crate */
@@ -59,10 +58,12 @@ const TOOL_CRATE = {
   "tools/cli/Cargo.toml": `[package]\nname = "cli"\n`,
   "tools/cli/src/main.rs": "mod app;\n",
   "tools/cli/src/app/mod.rs": "pub fn run() {}\n",
+  "apps/plugin/package.json": `{ "name": "plugin" }`,
+  "apps/plugin/src/features/run/index.ts": "export const run = 1;\n",
 };
 
 layer(nodeServices)("structureOf", (it) => {
-  it.effect("lays out a crate inside an app in the same layers as the app's TypeScript", () =>
+  it.effect("lays out an app and the crate inside it as module trees", () =>
     Effect.gen(function* appCrate() {
       const found = yield* lintTree(APP_CRATE);
 
@@ -70,11 +71,14 @@ layer(nodeServices)("structureOf", (it) => {
     }),
   );
 
-  it.effect("keeps a crate outside the apps a module tree", () =>
+  it.effect("reports a layer in an app and in a crate", () =>
     Effect.gen(function* toolCrate() {
       const found = yield* lintTree(TOOL_CRATE);
 
-      expect(found).toContain("structure/layered-tree tools/cli/src/app");
+      expect(found).toStrictEqual([
+        "structure/layered-tree apps/plugin/src/features",
+        "structure/layered-tree tools/cli/src/app",
+      ]);
     }),
   );
 });

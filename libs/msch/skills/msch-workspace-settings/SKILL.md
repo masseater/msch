@@ -2,7 +2,7 @@
 name: msch-workspace-settings
 description: >
   Use when one workspace of a repository that uses @r_masseater/msch needs its own lint override,
-  module architecture (msch.kind), ignore pattern, test-only dependency, install size limit, extra verify step, or a test or build
+  ignore pattern, test-only dependency, install size limit, extra verify step, or a test or build
   task: the msch block and run.tasks of that workspace's vite.config.ts. Also use when msch reports
   that such a setting is not literal, names an unknown set, or reports unlocked-task.
 ---
@@ -42,7 +42,6 @@ export default defineConfig({
 | `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use: ["instrumentation"]` adds the packages that record telemetry                                                                                                                                                                                                                                  |
 | `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                                                                                                                                                                                                          |
 | `fallow`              | fallow settings that only this workspace needs: `entry`, `dynamicallyLoaded`, `ignorePatterns` and the `file` of `ignoreExports` relative to the workspace, `ignoreDependencies`, and `allowImports`, the boundary zones this workspace may import from, which becomes a `boundaries` rule whose `from` is this workspace. `repositoryConfig` adds them to the root `fallow` section |
-| `kind`                | `"vertical-slice-architecture"` raises a workspace outside `apps/` from the default `module-tree` to vertical slices, for a workspace with many independent features. A workspace under `apps/` always uses vertical slices, so `kind` there fails msch, and so does `"module-tree"`, the default                                                                                    |
 | `publish.installSize` | The largest install size a published package may reach                                                                                                                                                                                                                                                                                                                               |
 | `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                                                                                                                                                                                           |
 

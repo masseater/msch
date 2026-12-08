@@ -25,20 +25,17 @@ const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
   return Arr.sort(locations, Str.Order);
 });
 
-/** @hime5 msch.test.public-entries.accepts-entries-of-each-kind */
-const acceptsEntriesOfEachKind = Effect.gen(function* acceptsEntriesOfEachKind() {
+/** @hime5 msch.test.public-entries.accepts-module-entries */
+const acceptsModuleEntries = Effect.gen(function* acceptsModuleEntries() {
   const found = yield* locationsIn({
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts", "./run": "./src/run/index.ts" }, "bin": { "kit": "./bin/kit.ts" } }`,
     "libs/kit/bin/kit.ts": MODULE,
     "libs/kit/src/index.ts": MODULE,
     "libs/kit/src/run/index.ts": MODULE,
-    "apps/web/package.json": `{ "name": "web", "exports": { ".": "./src/app/index.ts", "./run": "./src/features/run-web/index.ts" }, "bin": { "seed": "./bin/seed.ts" } }`,
+    "apps/web/package.json": `{ "name": "web", "exports": { ".": "./src/server.ts", "./run": "./src/run-web/index.ts" }, "bin": { "seed": "./bin/seed.ts" } }`,
     "apps/web/bin/seed.ts": MODULE,
-    "apps/web/src/app/index.ts": MODULE,
-    "apps/web/src/features/run-web/index.ts": MODULE,
-    "libs/big/package.json": `{ "name": "big", "exports": { ".": "./src/app/index.ts" } }`,
-    "libs/big/vite.config.ts": `export default { msch: { kind: "vertical-slice-architecture" } };\n`,
-    "libs/big/src/app/index.ts": MODULE,
+    "apps/web/src/server.ts": MODULE,
+    "apps/web/src/run-web/index.ts": MODULE,
   });
 
   expect(found).toStrictEqual([]);
@@ -49,21 +46,21 @@ const reportsEntriesInsideModules = Effect.gen(function* reportsEntriesInsideMod
   const found = yield* locationsIn({
     "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/run/model/run.ts" } }`,
     "libs/kit/src/run/model/run.ts": MODULE,
-    "apps/web/package.json": `{ "name": "web", "exports": { ".": "./src/features/run-web/run.ts" } }`,
-    "apps/web/src/features/run-web/run.ts": MODULE,
+    "apps/web/package.json": `{ "name": "web", "exports": { ".": "./src/run-web/run.ts" } }`,
+    "apps/web/src/run-web/run.ts": MODULE,
   });
 
   expect(found).toStrictEqual([
-    "public-entry apps/web/src/features/run-web/run.ts",
+    "public-entry apps/web/src/run-web/run.ts",
     "public-entry libs/kit/src/run/model/run.ts",
   ]);
 });
 
 layer(fixtureLayer)("public entries", (it) => {
-  it.effect("accepts the entries each kind allows, bin/ included", () => acceptsEntriesOfEachKind);
+  it.effect("accepts module entries, bin/ included", () => acceptsModuleEntries);
 
   it.effect(
-    "reports a package entry that points inside a slice or module",
+    "reports a package entry that points inside a module",
     () => reportsEntriesInsideModules,
   );
 });

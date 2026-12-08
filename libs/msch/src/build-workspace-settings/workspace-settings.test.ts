@@ -67,7 +67,6 @@ const LITERAL_SETTINGS = {
   },
   indexSkill: Option.none(),
   fallow: [],
-  kinds: { "apps/web": "vertical-slice-architecture", "libs/own": "module-tree" },
 };
 
 /** @hime5 msch.workspace-settings.test.reads-literal */
@@ -210,28 +209,7 @@ const leavesOutClaudeCodePlugins = Effect.gen(function* leavesOutClaudeCodePlugi
   expect(settings.members).toStrictEqual(["apps/web"]);
 });
 
-/** @hime5 msch.workspace-settings.test.derives-kinds */
-const derivesKinds = Effect.gen(function* derivesKinds() {
-  const settings = yield* settingsOf({
-    "apps/web/package.json": MANIFEST,
-    "libs/big/package.json": `{ "name": "big" }`,
-    "libs/big/vite.config.ts": `export default { msch: { kind: "vertical-slice-architecture" } };\n`,
-    "libs/small/package.json": `{ "name": "small" }`,
-  });
-
-  expect(settings.kinds).toStrictEqual({
-    "apps/web": "vertical-slice-architecture",
-    "libs/big": "vertical-slice-architecture",
-    "libs/small": "module-tree",
-  });
-});
-
 layer(fixtureLayer)("workspace settings", (it) => {
-  it.effect(
-    "lays out apps as vertical slices and every other workspace as a module tree unless it raises itself",
-    () => derivesKinds,
-  );
-
   it.effect(
     "lists the member workspaces and the directories .gitignore hides",
     () => listsMembersAndIgnoredDirectories,

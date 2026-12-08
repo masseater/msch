@@ -91,7 +91,6 @@ const rules = {
   "msch-lint/ecosystem-readers": "error",
   "msch-lint/explicit-import-path": "error",
   "msch-lint/get-or-insert": "error",
-  "msch-lint/mcp-tool-layer": "error",
   "msch-lint/namespace-as-value": "error",
   "msch-lint/main-through-node-main": "error",
   "msch-lint/inline-exports": "error",

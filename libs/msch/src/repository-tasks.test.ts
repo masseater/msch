@@ -13,7 +13,6 @@ const WORKSPACE: WorkspaceSettings = {
   lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
   members: ["libs/kit"],
   plugins: [],
-  kinds: {},
   ignoredDirectories: [],
   testProjects: ["libs/kit"],
   tasks: { verify: [], test: [], native: [] },

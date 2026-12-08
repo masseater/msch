@@ -1,5 +1,5 @@
 import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import type { OxlintOverride } from "vite-plus/lint";
 
 import { AddedRules } from "#/build-workspace-settings/added-rules.ts";
@@ -8,9 +8,7 @@ import type { IgnoredDirectory } from "#/ignored-directories.ts";
 import { readManifest } from "#/package/index.ts";
 import {
   fallowOf,
-  defaultKind,
   indexSkillIn,
-  kindOf,
   literalSettings,
   modDirectories,
   merged,
@@ -27,7 +25,7 @@ import {
   tasksOf,
   testsItself,
 } from "#/workspace/index.ts";
-import type { WorkspaceKind, WorkspaceSource, WorkspaceTasks } from "#/workspace/index.ts";
+import type { WorkspaceSource, WorkspaceTasks } from "#/workspace/index.ts";
 
 import {
   MSCH_DEPENDENCIES,
@@ -82,7 +80,6 @@ export interface WorkspaceSettings {
   readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
-  readonly kinds: Readonly<Record<string, WorkspaceKind>>;
 }
 
 export interface SettingsOptions {
@@ -99,7 +96,6 @@ interface Workspace {
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
-  readonly kind: WorkspaceKind;
 }
 
 const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
@@ -177,7 +173,6 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
     testProject: sharedTestProject(manifest)({ directory, config: false, mods }),
     tasks: NO_TASKS,
     publicEntries,
-    kind: defaultKind(directory),
   };
 });
 
@@ -197,7 +192,6 @@ const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
     ...(yield* settingsOf(source)),
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
     fallow: yield* fallowOf(source),
-    kind: yield* kindOf(source),
   };
 });
 
@@ -279,12 +273,6 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
       fallow: pipe(
         found,
         Arr.flatMap(({ fallow }) => fallow),
-      ),
-      kinds: Rec.fromEntries(
-        pipe(
-          found,
-          Arr.map(({ directory, kind }) => [directory, kind] as const),
-        ),
       ),
     };
   },
