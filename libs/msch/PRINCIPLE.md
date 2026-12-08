@@ -6,10 +6,18 @@
 
 - 思想と技術スタックは持ち主に特化してよい。
 - 使う人が誰かは固定しない。名前、npm スコープ、リポジトリ、URL、パスは msch が動くリポジトリから読む。
-
-## NG 例
-
-- パッケージのスコープが持ち主のスコープでないと検査が落ちる。
-- パスが持ち主の名前で固定されている。
-- 既定のスキルの取得元や broker の URL が、持ち主のリポジトリやドメインを指している。
-- 持ち主の名前やメールアドレスが、検査のメッセージや既定値に埋め込まれている。
+- コメントは既定で次だけを許す。
+  - `/** @hime5 <id> <説明> */`
+    - TypeScript のファイルで値を持つ const の直上
+    - TypeScript のファイルで値から導けない type・interface の直上
+  - `/** @internal */`
+    - TypeScript のファイルでパッケージ内部向けの export の直上
+  - `/** @stability experimental */`、`/** @stability unstable */`
+    - TypeScript のファイルで公開 export の直上
+  - シバン（`#!`）
+    - 実行するスクリプトの 1 行目
+  - `# v<版>`
+    - GitHub Actions のワークフローと action で sha に固定した `uses:` の行末
+  - `# exit: <外す条件>`
+    - ルートの pnpm-workspace.yaml の overrides・patchedDependencies・packageExtensions の各行末
+    - ルートの Cargo.toml の [patch] の各行末
