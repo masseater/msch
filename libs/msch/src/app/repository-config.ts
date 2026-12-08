@@ -26,6 +26,7 @@ import { gitHooksOf, tasksOf, toolsOf } from "./repository-tasks.ts";
 import type {
   CargoInputs,
   GitHooksSection,
+  TaskOptions,
   ToolsSection,
   UsageOptions,
 } from "./repository-tasks.ts";
@@ -136,21 +137,29 @@ const lintOf = ({
 export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
   readonly workspace: WorkspaceSettings;
   readonly cargo: Option.Option<CargoInputs>;
+  readonly units: TaskOptions["units"];
 }
+
+const runOf = ({
+  workspace,
+  run = {},
+  usage,
+  cargo,
+  units,
+}: DerivedOptions): NonNullable<UserConfig["run"]> => ({
+  cache: cacheOf(run.remoteCache),
+  tasks: tasksOf({
+    workspace,
+    commands: run.tasks ?? {},
+    usage: Option.fromUndefinedOr(usage),
+    cargo,
+    units,
+  }),
+});
 
 /** @internal */
 export const configOf = (options: DerivedOptions): UserConfig => {
-  const {
-    workspace,
-    commit,
-    textlint = {},
-    markdown = {},
-    run = {},
-    usage,
-    cargo,
-    gitHooks,
-    fallow,
-  } = options;
+  const { workspace, commit, textlint = {}, markdown = {}, gitHooks, fallow } = options;
   const ownFallow = Option.toArray(Option.fromUndefinedOr(fallow));
   return recordBuilt({
     commitlint: commitlintOf(commit),
@@ -178,14 +187,6 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     gitHooks: gitHooksOf(gitHooks),
     fmt: FORMAT,
     lint: lintOf(options),
-    run: {
-      cache: cacheOf(run.remoteCache),
-      tasks: tasksOf({
-        workspace,
-        commands: run.tasks ?? {},
-        usage: Option.fromUndefinedOr(usage),
-        cargo,
-      }),
-    },
+    run: runOf(options),
   });
 };

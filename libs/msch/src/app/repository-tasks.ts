@@ -1,16 +1,21 @@
 import type { ToolSections, GitHooksSection } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Option, Record as Rec } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import type { CargoInput } from "#/features/derive-cargo-inputs/index.ts";
+import type { UnitPaths } from "#/features/run-changed/index.ts";
 import { USAGE_SPOOL } from "#/shared/config/index.ts";
 import { TOOL_BINS } from "#/shared/lib/tool-bins.ts";
-import { TASK_NAMES } from "#/shared/workspace/index.ts";
+import { ENTRIES_FILE, TASK_NAMES } from "#/shared/workspace/index.ts";
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 
 type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
+
+type Task = Extract<Tasks[string], { readonly command: unknown }>;
+
+type TaskInputs = NonNullable<Extract<NonNullable<Task["cache"]>, object>["input"]>;
 
 export interface UsageOptions {
   readonly endpoint: string;
@@ -21,6 +26,7 @@ export interface TaskOptions {
   readonly commands: Readonly<Record<string, string>>;
   readonly usage: Option.Option<UsageOptions>;
   readonly cargo: Option.Option<CargoInputs>;
+  readonly units: readonly UnitPaths[];
 }
 
 export type CargoInputs = readonly CargoInput[];
@@ -55,11 +61,15 @@ const UNTRACKED_ENV = [
 /** @hime5 msch.repository-tasks.msch-command Shell command running the msch repository checks with the tsrs type-aware backend. */
 const MSCH = "FALLOW_TYPE_AWARE_BACKEND=tsrs msch";
 
-/** @hime5 msch.repository-tasks.check-batch-sources How many changed source files go to one vp check run, keeping each run within memory. */
-const CHECK_BATCH_SOURCES = 1000;
+/** @hime5 msch.repository-tasks.check-command Shell command that runs format, lint and type checks on the paths appended to it without stopping at the first error. */
+const CHECK =
+  "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern";
 
-/** @hime5 msch.repository-tasks.check-command Shell command that runs format, lint and type checks on the changed files in batches without stopping at the first error. */
-const CHECK = `TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources ${String(CHECK_BATCH_SOURCES)} -- vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern`;
+/** @hime5 msch.repository-tasks.entries-task Task that finds the deploy and site entries before the checks whose config lists them, so that loading the config reads one file instead of every source. */
+const ENTRIES_TASK = "entries";
+
+/** @hime5 msch.repository-tasks.check-unit-prefix Prefix of the task that checks one unit, a workspace or the files outside every workspace, so that the task cache and the remote cache keep each unit's pass apart. */
+const CHECK_UNIT = "check:";
 
 /** @hime5 msch.repository-tasks.compat-command Shell command checking publish compatibility of the workspaces a change touched. */
 const COMPAT = "msch changed -- msch publish compat-changed";
@@ -161,20 +171,47 @@ const usageTasks = (usage: Option.Option<UsageOptions>): Tasks =>
     }),
   });
 
+/** @hime5 msch.repository-tasks.quote Single quote that wraps a path in a shell command. */
+const QUOTE = "'";
+
+const quoted = (path: string): string =>
+  `${QUOTE}${Str.replaceAll(QUOTE, `${QUOTE}\\${QUOTE}${QUOTE}`)(path)}${QUOTE}`;
+
+const checkUnitsOf = (
+  units: readonly UnitPaths[],
+  run: (command: string) => string,
+  inputs: Readonly<TaskInputs>,
+): Tasks =>
+  pipe(
+    units,
+    Arr.filter(({ paths }) => Arr.isReadonlyArrayNonEmpty(paths)),
+    Arr.map(({ name, paths }): readonly [string, Task] => {
+      const command = Arr.join([CHECK, ...pipe(paths, Arr.map(quoted))], " ");
+      return [
+        `${CHECK_UNIT}${name}`,
+        {
+          command: run(command),
+          dependsOn: [ENTRIES_TASK],
+          cache: { input: [...inputs], untrackedEnv: UNTRACKED_ENV },
+        },
+      ];
+    }),
+    Rec.fromEntries,
+  );
+
 export const tasksOf = ({
   workspace,
   commands,
   usage,
   cargo,
+  units,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
-  const inputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
+  const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
   const run = commandOf(usage);
+  const checkUnits = checkUnitsOf(units, run, inputs);
   const checks: Tasks = {
     ...commands,
-    check: {
-      command: run(CHECK),
-      cache: { input: inputs, untrackedEnv: UNTRACKED_ENV },
-    },
+    check: { command: [], dependsOn: Rec.keys(checkUnits) },
     msch: {
       command: run(MSCH_VERIFY_COMMANDS.msch),
       dependsOn: ["check", ...workspace.tasks.native],
@@ -190,6 +227,11 @@ export const tasksOf = ({
     ...usageTasks(usage),
   };
   return {
+    [ENTRIES_TASK]: {
+      command: "msch entries",
+      cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
+    },
+    ...checkUnits,
     ...checks,
     test: {
       command: TEST,

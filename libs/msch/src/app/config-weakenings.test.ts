@@ -16,6 +16,9 @@ import { GIT_HOOKS } from "./repository-tasks.ts";
 /** @hime5 msch.test.config-weakenings.no-cargo Absent Rust crate inputs, so the reference config is built for a repository without Rust. */
 const NO_CARGO = Option.none<CargoInputs>();
 
+/** @hime5 msch.test.config-weakenings.units Units of a repository with only files outside every workspace. */
+const UNITS = [{ name: ".", paths: ["README.md"] }];
+
 /** @hime5 msch.test.config-weakenings.workspace A sample repository layout with a web app and a library that the reference config is built from. */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
@@ -40,6 +43,7 @@ const WORKSPACE: WorkspaceSettings = {
 /** @hime5 msch.test.config-weakenings.built Reference config as repositoryConfig makes it, which each test alters to see what gets reported. */
 const built = configOf({
   cargo: NO_CARGO,
+  units: UNITS,
   workspace: WORKSPACE,
   overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
   textlint: { properNouns: ["超かぐや姫!"], rules: { prh: { rulePaths: ["./prh.yml"] } } },
@@ -119,7 +123,12 @@ const appended = (rules: object): FinalConfig =>
   withLint({ overrides: [...presetOverrides, { files: ["**/*.ts"], rules }] });
 
 const withOverride = (rules: AddedRulesValue): FinalConfig =>
-  configOf({ cargo: NO_CARGO, workspace: WORKSPACE, overrides: [{ files: ["**/*.ts"], rules }] });
+  configOf({
+    cargo: NO_CARGO,
+    units: UNITS,
+    workspace: WORKSPACE,
+    overrides: [{ files: ["**/*.ts"], rules }],
+  });
 
 /** @hime5 msch.test.config-weakenings.not-built Findings for a config checked when vite.config.ts never called repositoryConfig. */
 const notBuilt = weakeningsOf({ ...EXPECTED, built: Option.none() })(built);
@@ -264,16 +273,23 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
       ownAnchorsOf(
         configOf({
           cargo: NO_CARGO,
+          units: UNITS,
           workspace: WORKSPACE,
           usage: { endpoint: "https://usage.example" },
         }),
       ),
       ownAnchorsOf(
-        configOf({ cargo: NO_CARGO, workspace: WORKSPACE, commit: { subjectScripts: ["Han"] } }),
+        configOf({
+          cargo: NO_CARGO,
+          units: UNITS,
+          workspace: WORKSPACE,
+          commit: { subjectScripts: ["Han"] },
+        }),
       ),
       ownAnchorsOf(
         configOf({
           cargo: NO_CARGO,
+          units: UNITS,
           workspace: WORKSPACE,
           textlint: { sources: [{ files: ["apps/zenn/articles/**/*.md"], plugins: {} }] },
         }),
@@ -288,6 +304,7 @@ describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
       ownAnchorsOf(
         configOf({
           cargo: NO_CARGO,
+          units: UNITS,
           workspace: WORKSPACE,
           gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
         }),
@@ -300,6 +317,7 @@ describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
       ownAnchorsOf(
         configOf({
           cargo: NO_CARGO,
+          units: UNITS,
           workspace: WORKSPACE,
           gitHooks: {
             "pre-commit": [

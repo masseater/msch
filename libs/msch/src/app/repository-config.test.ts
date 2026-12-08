@@ -14,8 +14,11 @@ import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
 /** @hime5 msch.test.repository-config.no-cargo Absent Rust crate inputs, so the tested configs are built for a repository without Rust. */
 const NO_CARGO = Option.none<CargoInputs>();
 
-const builtWith = (options: Omit<DerivedOptions, "workspace" | "cargo">): UserConfig =>
-  configOf({ ...options, workspace: WORKSPACE, cargo: NO_CARGO });
+/** @hime5 msch.test.repository-config.units Units of a repository with only files outside every workspace. */
+const UNITS = [{ name: ".", paths: ["README.md"] }];
+
+const builtWith = (options: Omit<DerivedOptions, "workspace" | "cargo" | "units">): UserConfig =>
+  configOf({ ...options, workspace: WORKSPACE, cargo: NO_CARGO, units: UNITS });
 
 /** @hime5 msch.test.repository-config.config Reference config with proper nouns and an extra database check task, which most tests inspect. */
 const config = builtWith({
@@ -76,14 +79,14 @@ describe("repositoryConfig task cache", () => {
 describe("repositoryConfig check", () => {
   it("runs vp check directly on the tsrs that Vite+ bundles", () => {
     expect(config).toHaveProperty(
-      ["run", "tasks", "check", "command"],
-      "TSRS_LINT_RUN_EXTERNAL_CODE=1 msch changed --batch-sources 1000 -- vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern",
+      ["run", "tasks", "check:.", "command"],
+      "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern 'README.md'",
     );
   });
 
-  it("passes a changed batch that holds only files vp lint does not read, such as Markdown", () => {
+  it("passes a unit that holds only files vp lint does not read, such as Markdown", () => {
     expect(config).toHaveProperty(
-      ["run", "tasks", "check", "command"],
+      ["run", "tasks", "check:.", "command"],
       expect.stringContaining("--no-error-on-unmatched-pattern"),
     );
   });
@@ -113,6 +116,7 @@ describe("repositoryConfig daily", () => {
   it("builds the native addons first, because msch refs reads Markdown through y8", () => {
     const native = configOf({
       cargo: NO_CARGO,
+      units: UNITS,
       workspace: {
         ...WORKSPACE,
         tasks: { verify: [], test: [], native: ["@r_masseater/y8#native"] },

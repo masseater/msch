@@ -7,7 +7,6 @@ import { collectIgnoredDirectories } from "#/shared/lib/ignored-directories.ts";
 import type { IgnoredDirectory } from "#/shared/lib/ignored-directories.ts";
 import { readManifest } from "#/shared/package/index.ts";
 import {
-  deployEntries,
   fallowOf,
   defaultKind,
   indexSkillIn,
@@ -18,12 +17,12 @@ import {
   sourcePlugins,
   programOf,
   settingsInvalid,
-  siteEntries,
   structureMembers,
   workspaceDirectories,
   writeLockedClosures,
   prefixed,
   shadcnUiIn,
+  recordedEntries,
   NO_TASKS,
   tasksOf,
   testsItself,
@@ -234,6 +233,11 @@ const mergedAllowances = (
   ),
 });
 
+const entryLists = Effect.fn("entryLists")(function* entryLists(root: string) {
+  const { deploy, site } = yield* recordedEntries(root);
+  return { deployEntries: deploy, siteEntries: site };
+});
+
 const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
   function* collectWorkspaceSettings(options: SettingsOptions) {
     yield* Effect.ignore(writeLockedClosures(options.root));
@@ -262,8 +266,7 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
           found,
           Arr.flatMap(({ publicEntries }) => publicEntries),
         ),
-        deployEntries: yield* deployEntries(options.root),
-        siteEntries: yield* siteEntries(options.root),
+        ...(yield* entryLists(options.root)),
       },
       testProjects: pipe(
         found,

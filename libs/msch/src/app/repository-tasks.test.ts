@@ -23,8 +23,50 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
+/** @hime5 msch.test.repository-tasks.units Units of a repository with one workspace and a file outside it, one of whose paths needs quoting. */
+const UNITS = [
+  { name: ".", paths: ["README.md", "it's.md"] },
+  { name: "libs/app", paths: ["libs/app"] },
+];
+
 /** @hime5 msch.test.repository-tasks.usage Usage-meter endpoint that turns on metering of the checks. */
 const USAGE = { endpoint: "https://usage.example" };
+
+describe("check", () => {
+  it("checks each unit in a task of its own, which check waits for", () => {
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+      units: UNITS,
+    });
+
+    expect(tasks).toHaveProperty("check.dependsOn", ["check:.", "check:libs/app"]);
+    expect(tasks).toHaveProperty(["check:libs/app", "dependsOn"], ["entries"]);
+    expect(tasks).toHaveProperty("entries.cache.output", ["node_modules/.msch/entries.json"]);
+    expect(tasks).toHaveProperty(
+      ["check:libs/app", "command"],
+      "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern 'libs/app'",
+    );
+    expect(tasks).toHaveProperty(
+      ["check:.", "command"],
+      expect.stringMatching(/ 'README\.md' 'it'\\''s\.md'$/u),
+    );
+  });
+
+  it("adds no task for a unit without paths", () => {
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+      units: [{ name: ".", paths: [] }],
+    });
+
+    expect(tasks).toHaveProperty("check.dependsOn", []);
+  });
+});
 
 describe("compat", () => {
   it("packs the workspaces only after msch, so the heaviest tasks never share memory", () => {
@@ -33,6 +75,7 @@ describe("compat", () => {
       commands: {},
       usage: Option.none(),
       cargo: Option.none(),
+      units: UNITS,
     });
 
     expect(tasks).toHaveProperty("compat.dependsOn", ["msch"]);
@@ -46,6 +89,7 @@ describe("daily", () => {
       commands: {},
       usage: Option.none(),
       cargo: Option.none(),
+      units: UNITS,
     });
 
     expect(tasks).toHaveProperty("daily.command", expect.not.stringContaining("msch callers"));
@@ -59,6 +103,7 @@ describe("cargo", () => {
       commands: {},
       usage: Option.none(),
       cargo: Option.none(),
+      units: UNITS,
     });
 
     expect(tasks).not.toHaveProperty("cargo");
@@ -71,6 +116,7 @@ describe("cargo", () => {
       commands: {},
       usage: Option.none(),
       cargo: Option.some(inputs),
+      units: UNITS,
     });
 
     expect(tasks).toHaveProperty(
@@ -89,6 +135,7 @@ describe("usage", () => {
       commands: {},
       usage: Option.none(),
       cargo: Option.none(),
+      units: UNITS,
     });
 
     expect(tasks).not.toHaveProperty("usage");
@@ -101,6 +148,7 @@ describe("usage", () => {
       commands: {},
       usage: Option.some(USAGE),
       cargo: Option.none(),
+      units: UNITS,
     });
 
     expect(tasks).toHaveProperty(
@@ -121,6 +169,7 @@ describe("usage", () => {
       commands: {},
       usage: Option.some({ endpoint: "https://usage.example" }),
       cargo: Option.none(),
+      units: UNITS,
     });
 
     expect(tasks).toHaveProperty("usage.command", "msch usage --endpoint https://usage.example");

@@ -56,12 +56,13 @@ A task added to `run.tasks` is therefore verified without listing it anywhere.
 The pre-push hook runs `verify`, so it runs no tests.
 The `ci` task depends on `verify`, the root `test` and every workspace's `test` and `cargo-test`, and the verify workflow of GitHub Actions runs it.
 A test failure is therefore caught in CI on the default branch, not before a push.
-The root `check` and `test` tasks run through `msch changed`.
-It passes them only the workspaces whose files, dependencies or installed packages changed since the last pass.
-The `check` task passes `--batch-sources 1000` and runs the command once per batch of at most 1000 source files.
-The peak memory of the type-aware lint then follows the largest batch, not the size of the repository.
-A batch that passes is recorded on its own, so a later run repeats only the batches that failed.
-It records passes under `node_modules/.cache/msch/changed`; delete that directory to check everything again.
+The root `check` task depends on one `check:<workspace>` task for each workspace and one `check:.` task for the files outside every workspace.
+Each runs `vp check` on its own paths and is cached on the files it reads, so the task cache and the remote cache keep each workspace's pass apart, and a session reuses the passes that CI stored for the default branch.
+Every `check:*` task runs after the `entries` task, which writes the deploy and site entries to `node_modules/.msch/entries.json`.
+The config reads that file instead of the sources, so a change to one source does not count as a change to every task that loads the config.
+The root `test` task runs through `msch changed`.
+It passes it only the workspaces whose files, dependencies or installed packages changed since the last pass.
+It records passes under `node_modules/.cache/msch/changed`; delete that directory to test everything again.
 `msch` checks the pnpm overrides again only when a file that pnpm resolves from changed since they last passed.
 It records that pass under `node_modules/.cache/msch/overrides`; delete that directory to check them again.
 The lint overrides already relax the rules for shadcn/ui components, public entries and deploy entries.

@@ -48,7 +48,7 @@ export type { WorkspaceTasks } from "./model/workspace-tasks.ts";
 export { namedWorkspaces, patternOf } from "./model/workspace-names.ts";
 export type { NamedWorkspace } from "./model/workspace-names.ts";
 export { bundledEntries, deployEntries } from "./model/deploy-entries.ts";
-export { siteEntries } from "./model/site-entries.ts";
+export { ENTRIES_FILE, recordedEntries, writeEntries } from "./model/recorded-entries.ts";
 export { writeLockedClosures } from "./model/locked-closure-files.ts";
 export { workspaceLinks } from "./model/locked-links.ts";
 export type { WorkspaceLink } from "./model/locked-links.ts";

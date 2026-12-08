@@ -28,6 +28,11 @@ const SHARED_CONFIG = /^(?:[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json|
 /** @hime5 msch.units.root-unit Name of the unit holding the files outside every workspace. */
 export const ROOT_UNIT = ".";
 
+export interface UnitPaths {
+  readonly name: string;
+  readonly paths: readonly string[];
+}
+
 export interface Unit {
   readonly name: string;
   readonly paths: readonly string[];
@@ -201,4 +206,22 @@ export const unitsOf = Effect.fn("unitsOf")(function* unitsOf(root: string) {
   const shared = yield* sharedKey(listing, members);
   const units = yield* Effect.forEach(members, memberUnit(shared, members), { concurrency: 1 });
   return [yield* rootUnit(listing, shared), ...units];
+});
+
+/** @internal */
+export const unitPathsOf = Effect.fn("unitPathsOf")(function* unitPathsOf(root: string) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const names = yield* workspaceDirectories(root);
+  const entries = pipe(
+    listed,
+    Arr.map((file): Entry => [file, EMPTY]),
+  );
+  const owned = Arr.groupBy(entries, ([file]) => memberOf(names)(file));
+  const listing: Listing = { root, names, owned };
+  const members = pipe(
+    names,
+    Arr.map((name): UnitPaths => ({ name, paths: [name] })),
+  );
+  return [{ name: ROOT_UNIT, paths: rootPaths(listing) } satisfies UnitPaths, ...members];
 });

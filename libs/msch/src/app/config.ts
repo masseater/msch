@@ -4,6 +4,7 @@ import type { UserConfig } from "vite-plus";
 
 import { workspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import { cargoInputs } from "#/features/derive-cargo-inputs/index.ts";
+import { unitPathsOf } from "#/features/run-changed/index.ts";
 
 import { configOf } from "./repository-config.ts";
 import type { RepositoryOptions } from "./repository-config.ts";
@@ -67,7 +68,8 @@ const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig({
   const workspace = yield* Effect.promise(() => workspaceSettings({ root }));
   const cargo = yield* derivedCargo(root);
   const derived = yield* derivedRun(root, run);
-  return configOf({ ...options, run: derived, workspace, cargo });
+  const units = yield* unitPathsOf(root);
+  return configOf({ ...options, run: derived, workspace, cargo, units });
 });
 
 export const repositoryConfig = (options: RepositoryOptions): Promise<UserConfig> =>

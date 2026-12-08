@@ -40,6 +40,7 @@ const findsUnused = Effect.gen(function* findsUnused() {
   });
   const config = configOf({
     cargo: NO_CARGO,
+    units: [],
     workspace: WORKSPACE,
     textlint: {
       properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"],
