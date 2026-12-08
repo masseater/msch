@@ -115,8 +115,40 @@ const reportsADefinitionItCannotLoad = Effect.gen(function* reportsADefinitionIt
   ).toStrictEqual(["plugins/guard/plugin.ts"]);
 });
 
+/** @hime5 msch.test.plugin-definition.published-plugin-json Plugin manifest expected from the definition when the package is published at 1.2.0. */
+const PUBLISHED_PLUGIN_JSON = `{
+  "name": "guard",
+  "description": "Guards the session.",
+  "version": "1.2.0",
+  "license": "MIT"
+}
+`;
+
+/** @hime5 msch.test.plugin-definition.writes-the-version-of-a-published-package Expects the package version in the manifest of a plugin that is published on npm. */
+const writesTheVersionOfAPublishedPackage = Effect.gen(
+  function* writesTheVersionOfAPublishedPackage() {
+    const files = yield* RepositoryFiles;
+    const root = yield* directoryWith({
+      ...REPOSITORY,
+      "plugins/guard/package.json":
+        '{ "name": "@scope/guard", "version": "1.2.0", "description": "Guards the session." }\n',
+    });
+    yield* writePluginDefinitions(root);
+    const written = yield* files.readFile(
+      files.join(root, "plugins/guard/.claude-plugin/plugin.json"),
+    );
+
+    expect(Option.getOrNull(written)).toStrictEqual(PUBLISHED_PLUGIN_JSON);
+  },
+);
+
 layer(fixtureLayer)("plugin.json and the hooks file follow plugin.ts", (it) => {
   it.effect("writes the files of each plugin definition", () => writesTheFilesOfEachDefinition);
 
   it.effect("reports a definition it cannot load", () => reportsADefinitionItCannotLoad);
+
+  it.effect(
+    "writes the package version into a published plugin's manifest",
+    () => writesTheVersionOfAPublishedPackage,
+  );
 });

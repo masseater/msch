@@ -5,7 +5,7 @@ import type { PluginFile } from "@r_masseater/agent-effect-plugins";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Result } from "effect";
+import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
 import { workspaceProjects } from "#/shared/workspace/index.ts";
 import type { WorkspaceProject } from "#/shared/workspace/index.ts";
@@ -59,12 +59,17 @@ const filesOf = (
       Effect.mapError(() => `${project.directory}/package.json has no name for plugin.json.`),
     );
     const loaded = yield* load(definition);
+    const version = pipe(
+      project.version,
+      Option.filter(() => project.published),
+    );
     return yield* moduleFiles(loaded, {
       name: pluginNameOf(name),
       ...Option.match(project.description, {
         onNone: () => ({}),
         onSome: (description) => ({ description }),
       }),
+      ...Option.match(version, { onNone: () => ({}), onSome: (shipped) => ({ version: shipped }) }),
     }).pipe(Effect.mapError(reasonOf));
   });
 

@@ -14,6 +14,7 @@ export interface WorkspaceProject {
   readonly directory: string;
   readonly packageName: Option.Option<string>;
   readonly description: Option.Option<string>;
+  readonly version: Option.Option<string>;
   readonly published: boolean;
   readonly keywords: readonly string[];
   readonly files: Option.Option<readonly string[]>;
@@ -52,6 +53,7 @@ export const workspaceProjects = Effect.fn("workspaceProjects")(function* worksp
       directory: files.relative(root, rootDir),
       packageName: Option.fromUndefinedOr(own.name),
       description: Option.filter(Option.fromUndefinedOr(own.description), Str.isNonEmpty),
+      version: Option.fromUndefinedOr(own.version),
       published: own.private !== true,
       keywords: Option.getOrElse(Option.fromUndefinedOr(own.keywords), () => []),
       files: Option.fromUndefinedOr(own.files),
@@ -83,6 +85,7 @@ const rootProject = Effect.fn("rootProject")(function* rootProject(root: string)
       directory: ROOT_DIRECTORY,
       packageName: Option.fromUndefinedOr(own.name),
       description: Option.filter(Option.fromUndefinedOr(own.description), Str.isNonEmpty),
+      version: Option.fromUndefinedOr(own.version),
       published: own.private !== true,
       keywords: own.keywords ?? [],
       files: Option.fromUndefinedOr(own.files),
