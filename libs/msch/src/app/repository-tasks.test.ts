@@ -29,6 +29,18 @@ const UNITS = [
   { name: "libs/app", paths: ["libs/app"] },
 ];
 
+/** @hime5 msch.test.repository-tasks.no-compat No workspace to check for publish compatibility, outside CI. */
+const NO_COMPAT = { workspaces: [], inCi: false };
+
+/** @hime5 msch.test.repository-tasks.compat Two workspaces to check for publish compatibility, outside CI. */
+const COMPAT = {
+  workspaces: [
+    { directory: "libs/app", unrelated: [] },
+    { directory: "libs/kit", unrelated: ["libs/app"] },
+  ],
+  inCi: false,
+};
+
 /** @hime5 msch.test.repository-tasks.usage Usage-meter endpoint that turns on metering of the checks. */
 const USAGE = { endpoint: "https://usage.example" };
 
@@ -40,6 +52,7 @@ describe("check", () => {
       usage: Option.none(),
       cargo: Option.none(),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).toHaveProperty("check.dependsOn", ["check:.", "check:libs/app"]);
@@ -62,6 +75,7 @@ describe("check", () => {
       usage: Option.none(),
       cargo: Option.none(),
       units: [{ name: ".", paths: [] }],
+      compat: NO_COMPAT,
     });
 
     expect(tasks).toHaveProperty("check.dependsOn", []);
@@ -69,16 +83,38 @@ describe("check", () => {
 });
 
 describe("compat", () => {
-  it("packs the workspaces only after msch, so the heaviest tasks never share memory", () => {
+  it("checks each workspace in a task of its own, one after another and only after msch, so the heaviest tasks never share memory, keyed on no workspace outside what it packs", () => {
     const tasks = tasksOf({
       workspace: WORKSPACE,
       commands: {},
       usage: Option.none(),
       cargo: Option.none(),
       units: UNITS,
+      compat: COMPAT,
     });
 
-    expect(tasks).toHaveProperty("compat.dependsOn", ["msch"]);
+    expect(tasks).toHaveProperty("compat.dependsOn", ["compat:libs/app", "compat:libs/kit"]);
+    expect(tasks).toHaveProperty(["compat:libs/app", "dependsOn"], ["msch"]);
+    expect(tasks).toHaveProperty(["compat:libs/kit", "dependsOn"], ["compat:libs/app"]);
+    expect(tasks).toHaveProperty(["compat:libs/kit", "command"], "msch publish compat 'libs/kit'");
+    expect(tasks).toHaveProperty(
+      ["compat:libs/kit", "cache", "input"],
+      expect.arrayContaining(["!libs/app/**", "pnpm-lock.yaml"]),
+    );
+  });
+
+  it("leaves the workspace tasks out of compat in CI, where the compat jobs run them", () => {
+    const tasks = tasksOf({
+      workspace: WORKSPACE,
+      commands: {},
+      usage: Option.none(),
+      cargo: Option.none(),
+      units: UNITS,
+      compat: { ...COMPAT, inCi: true },
+    });
+
+    expect(tasks).toHaveProperty("compat.dependsOn", []);
+    expect(tasks).toHaveProperty(["compat:libs/kit", "command"], "msch publish compat 'libs/kit'");
   });
 });
 
@@ -90,6 +126,7 @@ describe("daily", () => {
       usage: Option.none(),
       cargo: Option.none(),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).toHaveProperty("daily.command", expect.not.stringContaining("msch callers"));
@@ -104,6 +141,7 @@ describe("cargo", () => {
       usage: Option.none(),
       cargo: Option.none(),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).not.toHaveProperty("cargo");
@@ -117,6 +155,7 @@ describe("cargo", () => {
       usage: Option.none(),
       cargo: Option.some(inputs),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).toHaveProperty(
@@ -136,6 +175,7 @@ describe("usage", () => {
       usage: Option.none(),
       cargo: Option.none(),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).not.toHaveProperty("usage");
@@ -149,6 +189,7 @@ describe("usage", () => {
       usage: Option.some(USAGE),
       cargo: Option.none(),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).toHaveProperty(
@@ -170,6 +211,7 @@ describe("usage", () => {
       usage: Option.some({ endpoint: "https://usage.example" }),
       cargo: Option.none(),
       units: UNITS,
+      compat: NO_COMPAT,
     });
 
     expect(tasks).toHaveProperty("usage.command", "msch usage --endpoint https://usage.example");

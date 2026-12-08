@@ -1,7 +1,6 @@
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import { checkChangedCompat } from "./model/compat-changed.ts";
 import { writeCompatPlan } from "./model/compat-plan.ts";
 import { checkCompat } from "./model/compat.ts";
 import { publishToNpm } from "./model/npm.ts";
@@ -48,18 +47,6 @@ const compatPlan = Command.make(
   (input) => writeCompatPlan(input.since),
 ).pipe(Command.withDescription("Lists the workspaces whose compatibility is checked"));
 
-/** @hime5 msch.publish-command.compat-changed Subcommand that runs the compatibility check only on the workspaces a change touched. */
-const compatChanged = Command.make(
-  "compat-changed",
-  {
-    directories: Argument.String("directory").pipe(
-      Argument.withDescription("The workspace directories that changed"),
-      Argument.variadic(),
-    ),
-  },
-  (input) => checkChangedCompat(input.directories),
-).pipe(Command.withDescription("Checks the compatibility of the workspaces that changed"));
-
 /** @hime5 msch.publish-command.dispatch Subcommand that starts the publish workflow from a ref for every workspace version not yet released. */
 const dispatch = Command.make(
   "dispatch",
@@ -83,14 +70,5 @@ const propose = Command.make(
 /** @hime5 msch.publish-command.publish Entry of the release path, grouping every planning, npm, GitHub Release, compatibility, dispatch and proposal subcommand. @internal */
 export const publishCommand = Command.make("publish").pipe(
   Command.withDescription("Plans and publishes a workspace to npm and GitHub Releases"),
-  Command.withSubcommands([
-    plan,
-    npm,
-    release,
-    compat,
-    compatPlan,
-    compatChanged,
-    dispatch,
-    propose,
-  ]),
+  Command.withSubcommands([plan, npm, release, compat, compatPlan, dispatch, propose]),
 );

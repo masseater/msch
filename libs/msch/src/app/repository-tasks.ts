@@ -27,6 +27,17 @@ export interface TaskOptions {
   readonly usage: Option.Option<UsageOptions>;
   readonly cargo: Option.Option<CargoInputs>;
   readonly units: readonly UnitPaths[];
+  readonly compat: CompatUnits;
+}
+
+export interface CompatWorkspace {
+  readonly directory: string;
+  readonly unrelated: readonly string[];
+}
+
+export interface CompatUnits {
+  readonly workspaces: readonly CompatWorkspace[];
+  readonly inCi: boolean;
 }
 
 export type CargoInputs = readonly CargoInput[];
@@ -71,8 +82,14 @@ const ENTRIES_TASK = "entries";
 /** @hime5 msch.repository-tasks.check-unit-prefix Prefix of the task that checks one unit, a workspace or the files outside every workspace, so that the task cache and the remote cache keep each unit's pass apart. */
 const CHECK_UNIT = "check:";
 
-/** @hime5 msch.repository-tasks.compat-command Shell command checking publish compatibility of the workspaces a change touched. */
-const COMPAT = "msch changed -- msch publish compat-changed";
+/** @hime5 msch.repository-tasks.compat-command Shell command checking the publish compatibility of the workspace appended to it. */
+const COMPAT = "msch publish compat";
+
+/** @hime5 msch.repository-tasks.compat-unit-prefix Prefix of the task that checks the publish compatibility of one workspace, so that the compat jobs of CI fill the remote cache that a push reads. */
+const COMPAT_UNIT = "compat:";
+
+/** @hime5 msch.repository-tasks.compat-root-inputs Root files that every compat task reads, since a change to the dependencies or the workspace list can break a package without touching its files. */
+const COMPAT_ROOT_INPUTS = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
 
 /** @hime5 msch.repository-tasks.y8-command Shell command running the y8 linter from its installed bin. */
 const Y8 = `node ${TOOL_BINS.y8}`;
@@ -131,7 +148,6 @@ export const MSCH_VERIFY_COMMANDS = {
   msch: MSCH,
   audit: AUDIT,
   published: "msch published",
-  compat: COMPAT,
   y8: Y8,
   wism: WISM,
   fu4: FU4,
@@ -199,16 +215,55 @@ const checkUnitsOf = (
     Rec.fromEntries,
   );
 
+const compatUnitOf = (workspace: string): string => `${COMPAT_UNIT}${workspace}`;
+
+const notUnder = (directory: string): string => `!${directory}/**`;
+
+const compatUnitsOf = (
+  workspaces: readonly CompatWorkspace[],
+  inputs: Readonly<TaskInputs>,
+): Tasks => {
+  const names = pipe(
+    workspaces,
+    Arr.map(({ directory }) => compatUnitOf(directory)),
+  );
+  return pipe(
+    Arr.zip(names, ["msch", ...names]),
+    Arr.zip(workspaces),
+    Arr.map(([[name, before], { directory, unrelated }]): readonly [string, Task] => [
+      name,
+      {
+        command: `${COMPAT} ${quoted(directory)}`,
+        dependsOn: [before],
+        cache: {
+          input: [...inputs, ...pipe(unrelated, Arr.map(notUnder)), ...COMPAT_ROOT_INPUTS],
+          untrackedEnv: UNTRACKED_ENV,
+        },
+      },
+    ]),
+    Rec.fromEntries,
+  );
+};
+
+const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
+  if (inCi) {
+    return { command: [], dependsOn: [] };
+  }
+  return { command: [], dependsOn: Rec.keys(units) };
+};
+
 export const tasksOf = ({
   workspace,
   commands,
   usage,
   cargo,
   units,
+  compat,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
   const run = commandOf(usage);
   const checkUnits = checkUnitsOf(units, run, inputs);
+  const compatUnits = compatUnitsOf(compat.workspaces, inputs);
   const checks: Tasks = {
     ...commands,
     check: { command: [], dependsOn: Rec.keys(checkUnits) },
@@ -222,7 +277,7 @@ export const tasksOf = ({
     wism: { command: run(WISM), dependsOn: [...workspace.tasks.native], cache: false },
     fu4: { command: run(FU4), dependsOn: [...workspace.tasks.native], cache: false },
     published: { command: MSCH_TASK_COMMANDS.published, cache: false },
-    compat: { command: COMPAT, dependsOn: ["msch"], cache: false },
+    compat: compatOf(compat, compatUnits),
     ...cargoTasks(cargo),
     ...usageTasks(usage),
   };
@@ -232,6 +287,7 @@ export const tasksOf = ({
       cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
     },
     ...checkUnits,
+    ...compatUnits,
     ...checks,
     test: {
       command: TEST,

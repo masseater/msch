@@ -7,6 +7,9 @@ import { configOf } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
+/** @hime5 msch.test.unused-proper-nouns.no-compat No workspace to check for publish compatibility, outside CI. */
+const NO_COMPAT = { workspaces: [], inCi: false };
+
 /** @hime5 msch.test.unused-proper-nouns.no-cargo Config input for a repository without a Rust workspace. */
 const NO_CARGO = Option.none<CargoInputs>();
 
@@ -41,6 +44,7 @@ const findsUnused = Effect.gen(function* findsUnused() {
   const config = configOf({
     cargo: NO_CARGO,
     units: [],
+    compat: NO_COMPAT,
     workspace: WORKSPACE,
     textlint: {
       properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"],

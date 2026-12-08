@@ -1,14 +1,17 @@
+import { workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Effect, Option, Schema, String as Str } from "effect";
+import { Array as Arr, Config, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { workspaceSettings } from "#/features/build-workspace-settings/index.ts";
 import { cargoInputs } from "#/features/derive-cargo-inputs/index.ts";
+import { isChecked } from "#/features/publish-workspace/index.ts";
 import { unitPathsOf } from "#/features/run-changed/index.ts";
+import type { UnitPaths } from "#/features/run-changed/index.ts";
 
 import { configOf } from "./repository-config.ts";
 import type { RepositoryOptions } from "./repository-config.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
+import type { CargoInputs, CompatUnits, CompatWorkspace } from "./repository-tasks.ts";
 
 export type { AddedOverride, RepositoryOptions } from "./repository-config.ts";
 
@@ -60,6 +63,51 @@ const derivedRun = (
     }),
   );
 
+/** @hime5 msch.config.root-unit Name of the unit that holds the files outside every workspace, which has no package to check for compatibility. */
+const ROOT_UNIT = ".";
+
+const unrelatedTo = Effect.fn("unrelatedTo")(function* unrelatedTo(
+  root: string,
+  members: readonly string[],
+  directory: string,
+) {
+  const files = yield* RepositoryFiles;
+  const closure = yield* workspaceClosure(files.join(root, directory));
+  const related = pipe(
+    closure,
+    Arr.map((reached) => files.relative(root, reached)),
+  );
+  const unrelated = pipe(
+    members,
+    Arr.filter((member) => !Arr.contains(related, member)),
+  );
+  return { directory, unrelated } satisfies CompatWorkspace;
+});
+
+const derivedCompat = Effect.fn("derivedCompat")(function* derivedCompat(
+  root: string,
+  units: readonly UnitPaths[],
+) {
+  const files = yield* RepositoryFiles;
+  const members = pipe(
+    units,
+    Arr.map(({ name }) => name),
+    Arr.filter((name) => name !== ROOT_UNIT),
+  );
+  const checked = yield* Effect.filter(
+    members,
+    (name) => isChecked(files.join(root, name)).pipe(Effect.orElseSucceed(() => false)),
+    { concurrency: 1 },
+  );
+  const workspaces = yield* Effect.forEach(
+    checked,
+    (directory) => unrelatedTo(root, members, directory),
+    { concurrency: 1 },
+  );
+  const inCi = yield* Config.Boolean("GITHUB_ACTIONS").pipe(Config.withDefault(false));
+  return { workspaces, inCi } satisfies CompatUnits;
+});
+
 const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig({
   root,
   run = {},
@@ -69,7 +117,8 @@ const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig({
   const cargo = yield* derivedCargo(root);
   const derived = yield* derivedRun(root, run);
   const units = yield* unitPathsOf(root);
-  return configOf({ ...options, run: derived, workspace, cargo, units });
+  const compat = yield* derivedCompat(root, units);
+  return configOf({ ...options, run: derived, workspace, cargo, units, compat });
 });
 
 export const repositoryConfig = (options: RepositoryOptions): Promise<UserConfig> =>

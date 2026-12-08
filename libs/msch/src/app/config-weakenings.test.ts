@@ -19,6 +19,9 @@ const NO_CARGO = Option.none<CargoInputs>();
 /** @hime5 msch.test.config-weakenings.units Units of a repository with only files outside every workspace. */
 const UNITS = [{ name: ".", paths: ["README.md"] }];
 
+/** @hime5 msch.test.config-weakenings.no-compat No workspace to check for publish compatibility, outside CI. */
+const NO_COMPAT = { workspaces: [], inCi: false };
+
 /** @hime5 msch.test.config-weakenings.workspace A sample repository layout with a web app and a library that the reference config is built from. */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
@@ -44,6 +47,7 @@ const WORKSPACE: WorkspaceSettings = {
 const built = configOf({
   cargo: NO_CARGO,
   units: UNITS,
+  compat: NO_COMPAT,
   workspace: WORKSPACE,
   overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
   textlint: { properNouns: ["超かぐや姫!"], rules: { prh: { rulePaths: ["./prh.yml"] } } },
@@ -126,6 +130,7 @@ const withOverride = (rules: AddedRulesValue): FinalConfig =>
   configOf({
     cargo: NO_CARGO,
     units: UNITS,
+    compat: NO_COMPAT,
     workspace: WORKSPACE,
     overrides: [{ files: ["**/*.ts"], rules }],
   });
@@ -274,6 +279,7 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
         configOf({
           cargo: NO_CARGO,
           units: UNITS,
+          compat: NO_COMPAT,
           workspace: WORKSPACE,
           usage: { endpoint: "https://usage.example" },
         }),
@@ -282,6 +288,7 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
         configOf({
           cargo: NO_CARGO,
           units: UNITS,
+          compat: NO_COMPAT,
           workspace: WORKSPACE,
           commit: { subjectScripts: ["Han"] },
         }),
@@ -290,6 +297,7 @@ describe("weakeningsOf on the options of repositoryConfig", () => {
         configOf({
           cargo: NO_CARGO,
           units: UNITS,
+          compat: NO_COMPAT,
           workspace: WORKSPACE,
           textlint: { sources: [{ files: ["apps/zenn/articles/**/*.md"], plugins: {} }] },
         }),
@@ -305,6 +313,7 @@ describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
         configOf({
           cargo: NO_CARGO,
           units: UNITS,
+          compat: NO_COMPAT,
           workspace: WORKSPACE,
           gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
         }),
@@ -318,6 +327,7 @@ describe("weakeningsOf on the git hooks repositoryConfig builds", () => {
         configOf({
           cargo: NO_CARGO,
           units: UNITS,
+          compat: NO_COMPAT,
           workspace: WORKSPACE,
           gitHooks: {
             "pre-commit": [
