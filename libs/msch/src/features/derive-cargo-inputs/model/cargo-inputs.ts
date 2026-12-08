@@ -42,6 +42,12 @@ const WORKSPACE_FILES = ["rust-toolchain.toml", ".cargo/**"] as const;
 /** @hime5 msch.cargo-inputs.generated Build output and installed package folders excluded from each walked crate directory. */
 const GENERATED = ["node_modules", "dist"] as const;
 
+/** @hime5 msch.cargo-inputs.script-sources JavaScript and TypeScript sources excluded from each walked crate directory, since Cargo never reads them and a crate directory is often also a Node workspace. */
+const SCRIPT_SOURCES = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"] as const;
+
+/** @hime5 msch.cargo-inputs.workspace-documents Files a Node workspace keeps at its root that Cargo never reads, excluded when a crate directory is also that workspace. */
+const WORKSPACE_DOCUMENTS = ["AGENTS.md", "tsconfig*.json"] as const;
+
 export type CargoInput =
   | { readonly pattern: string; readonly base: "workspace" }
   | { readonly auto: true };
@@ -117,16 +123,23 @@ const excludedFrom = (
     }),
   );
 
-const generatedIn = (walked: readonly string[]): readonly string[] =>
-  pipe(
-    walked,
-    Arr.flatMap((dir) =>
-      pipe(
-        GENERATED,
-        Arr.map((name) => `${NEGATION}${dir}${SEPARATOR}${ANYWHERE}${name}${CONTENTS}`),
-      ),
-    ),
-  );
+const notCrateFilesIn = (dir: string): readonly string[] => [
+  ...pipe(
+    GENERATED,
+    Arr.map((name) => `${NEGATION}${dir}${SEPARATOR}${ANYWHERE}${name}${CONTENTS}`),
+  ),
+  ...pipe(
+    SCRIPT_SOURCES,
+    Arr.map((extension) => `${NEGATION}${dir}${SEPARATOR}${ANYWHERE}*.${extension}`),
+  ),
+  ...pipe(
+    WORKSPACE_DOCUMENTS,
+    Arr.map((name) => `${NEGATION}${dir}${SEPARATOR}${name}`),
+  ),
+];
+
+const notCrateFilesOf = (walked: readonly string[]): readonly string[] =>
+  pipe(walked, Arr.flatMap(notCrateFilesIn));
 
 const externalIds = (closure: readonly CargoPackage[]): readonly string[] =>
   pipe(
@@ -180,7 +193,7 @@ export const cargoInputsOf = ({
       workspaceInput(closureFile),
       ...pipe(WORKSPACE_FILES, Arr.map(workspaceInput)),
       ...excludedFrom(workspace, walked, kept),
-      ...pipe(generatedIn(walked), Arr.map(workspaceInput)),
+      ...pipe(notCrateFilesOf(walked), Arr.map(workspaceInput)),
       ...pipe(added, Arr.map(workspaceInput)),
     ],
     closureFile,

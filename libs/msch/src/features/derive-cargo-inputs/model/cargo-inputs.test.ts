@@ -98,10 +98,41 @@ it.effect("keys a crate on its own path dependencies and the ids of its registry
       "!libs/notes/reference",
       "!libs/notes/**/node_modules/**",
       "!libs/notes/**/dist/**",
+      "!libs/notes/**/*.ts",
+      "!libs/notes/**/*.tsx",
+      "!libs/notes/**/*.mts",
+      "!libs/notes/**/*.cts",
+      "!libs/notes/**/*.js",
+      "!libs/notes/**/*.jsx",
+      "!libs/notes/**/*.mjs",
+      "!libs/notes/**/*.cjs",
+      "!libs/notes/AGENTS.md",
+      "!libs/notes/tsconfig*.json",
       "!libs/shell/**/node_modules/**",
       "!libs/shell/**/dist/**",
+      "!libs/shell/**/*.ts",
+      "!libs/shell/**/*.tsx",
+      "!libs/shell/**/*.mts",
+      "!libs/shell/**/*.cts",
+      "!libs/shell/**/*.js",
+      "!libs/shell/**/*.jsx",
+      "!libs/shell/**/*.mjs",
+      "!libs/shell/**/*.cjs",
+      "!libs/shell/AGENTS.md",
+      "!libs/shell/tsconfig*.json",
     ]);
     expect(derived.closure).toBe(`${SERDE}\n${EMPTY_MANIFEST}`);
+  }),
+);
+
+it.effect("leaves the Node workspace files of a crate directory out of its inputs", () =>
+  Effect.gen(function* leavesOutNodeFiles() {
+    const derived = yield* derive("libs/notes", []);
+    const patterns = patternsOf(derived.inputs);
+
+    expect(patterns).toContain("!libs/shell/**/*.ts");
+    expect(patterns).toContain("!libs/shell/AGENTS.md");
+    expect(patterns).not.toContain("!libs/shell/**/*.md");
   }),
 );
 
