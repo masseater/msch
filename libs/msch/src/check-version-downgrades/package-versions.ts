@@ -20,6 +20,12 @@ const FIRST_COLUMN = 1;
 /** @hime5 msch.package-versions.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.package-versions.release-prefix */
+const RELEASE_PREFIX = "chore(release):";
+
+/** @hime5 msch.package-versions.head-revision */
+const HEAD_REVISION = "HEAD";
+
 /** @hime5 msch.package-versions.package */
 interface Package {
   readonly file: string;
@@ -27,6 +33,21 @@ interface Package {
   readonly version: string;
   readonly text: string;
 }
+
+const isReleaseOnly = (messages: readonly string[]): boolean => {
+  const nonEmpty = pipe(messages, Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
+  return (
+    Arr.isReadonlyArrayNonEmpty(nonEmpty) &&
+    pipe(nonEmpty, Arr.every(Str.startsWith(RELEASE_PREFIX)))
+  );
+};
+
+const compareRevision = (base: string, messages: readonly string[]): string => {
+  if (isReleaseOnly(messages)) {
+    return HEAD_REVISION;
+  }
+  return base;
+};
 
 const packageAt = (file: string, text: string): Option.Option<Package> =>
   pipe(
@@ -72,11 +93,13 @@ export const checkPackageVersions = Effect.fn("checkPackageVersions")(
     if (Option.isNone(base)) {
       return [];
     }
+    const messages = yield* files.commitMessages(root, base.value);
+    const compareTo = compareRevision(base.value, messages);
     const packages = yield* packagesIn(root);
     const found = yield* Effect.forEach(
       packages,
       (pack) =>
-        Effect.map(files.readAtRevision(root, base.value, pack.file), (before) =>
+        Effect.map(files.readAtRevision(root, compareTo, pack.file), (before) =>
           pipe(
             releasedAt(pack.name, before),
             Option.filter((version) => version !== pack.version),

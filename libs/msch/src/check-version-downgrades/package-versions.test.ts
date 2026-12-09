@@ -47,9 +47,59 @@ const flagsVersionsSetByHand = Effect.gen(function* flagsVersionsSetByHand() {
   ).toStrictEqual(["libs/bumped/package.json:3 hand-set-version"]);
 });
 
+/** @hime5 msch.test.package-versions.with-parent */
+const withParent = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD~1" });
+
+/** @hime5 msch.test.package-versions.allows-release-commit */
+const allowsReleaseCommit = Effect.gen(function* allowsReleaseCommit() {
+  const repositoryFiles = yield* RepositoryFiles;
+  const root = yield* changedRepositoryWith(
+    { "libs/bumped/package.json": manifest("bumped", "1.0.0") },
+    { "libs/bumped/package.json": manifest("bumped", "1.1.0") },
+  );
+  yield* repositoryFiles.gitOutput(root, ["add", "-A"]);
+  yield* repositoryFiles.gitOutput(root, [
+    "-c",
+    "user.name=msch",
+    "-c",
+    "user.email=msch@example.com",
+    "commit",
+    "-qm",
+    "chore(release): 公開する版を上げる (#1)",
+  ]);
+  const cleanProblems = yield* checkPackageVersions(root).pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, withParent),
+  );
+
+  expect(cleanProblems).toStrictEqual([]);
+
+  yield* repositoryFiles.writeFile(
+    repositoryFiles.join(root, "libs/bumped/package.json"),
+    manifest("bumped", "1.2.0"),
+  );
+  const handEdited = yield* checkPackageVersions(root).pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, withParent),
+  );
+
+  expect(
+    pipe(
+      sortProblems(handEdited),
+      Arr.map(
+        (problem) =>
+          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
+      ),
+    ),
+  ).toStrictEqual(["libs/bumped/package.json:3 hand-set-version"]);
+});
+
 layer(fixtureLayer)("package versions", (it) => {
   it.effect(
     "flags a published version changed by hand, but not a first version or a private package",
     () => flagsVersionsSetByHand,
+  );
+
+  it.effect(
+    "allows version bumps committed by chore(release): while still flagging hand edits on top",
+    () => allowsReleaseCommit,
   );
 });
