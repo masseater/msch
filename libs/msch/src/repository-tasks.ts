@@ -209,7 +209,6 @@ export const gitHooksOf = (hooks: GitHooksSection = {}): GitHooksSection => ({
   ...hooks,
 });
 
-/** @hime5 msch.repository-tasks.tools-section */
 export type ToolsSection = NonNullable<ToolSections["tools"]>;
 
 export const toolsOf = (tools: ToolsSection = {}): ToolsSection => ({

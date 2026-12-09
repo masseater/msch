@@ -7,10 +7,16 @@ import { SELF_HOMEPAGE } from "#/config/index.ts";
 /** @hime5 msch.lookup.user-agent */
 const USER_AGENT = `msch (${SELF_HOMEPAGE})`;
 
-/** @hime5 msch.lookup.json-accept @internal */
+/**
+ * @hime5 msch.lookup.json-accept
+ * @internal
+ */
 export const JSON_ACCEPT = "application/json";
 
-/** @hime5 msch.lookup.lookup @internal */
+/**
+ * @hime5 msch.lookup.lookup
+ * @internal
+ */
 export interface Lookup {
   readonly url: string;
   readonly token: Option.Option<string>;
@@ -62,7 +68,10 @@ export const jsonLookup = ({
 /** @internal */
 export const publicLookup = (url: string): Lookup => jsonLookup({ url, token: Option.none() });
 
-/** @hime5 msch.lookup.github-token @internal */
+/**
+ * @hime5 msch.lookup.github-token
+ * @internal
+ */
 export const githubToken: Effect.Effect<Option.Option<string>> = Config.option(
   Config.String("GH_TOKEN").pipe(Config.orElse(() => Config.String("GITHUB_TOKEN"))),
 ).pipe(Effect.orElseSucceed(() => Option.none<string>()));

@@ -21,13 +21,19 @@ const CALLER_CONTEXT = /\$\{\{[^}]*\b(?:inputs|matrix|needs|steps|strategy)\./u;
 const SINGLE = 1;
 const target = groupOf("target");
 
-/** @hime5 msch.served-inputs.declared @internal */
+/**
+ * @hime5 msch.served-inputs.declared
+ * @internal
+ */
 export interface Declared {
   readonly inputs: readonly string[];
   readonly secrets: readonly string[];
 }
 
-/** @hime5 msch.served-inputs.call @internal */
+/**
+ * @hime5 msch.served-inputs.call
+ * @internal
+ */
 export interface Call {
   readonly target: string;
   readonly pinned: boolean;
@@ -39,22 +45,34 @@ export interface Call {
   readonly secrets: Readonly<Record<string, string>>;
 }
 
-/** @hime5 msch.served-inputs.named @internal */
+/**
+ * @hime5 msch.served-inputs.named
+ * @internal
+ */
 export interface Named {
   readonly name: string;
   readonly source: string;
 }
 
-/** @hime5 msch.served-inputs.agreed @internal */
+/**
+ * @hime5 msch.served-inputs.agreed
+ * @internal
+ */
 export type Agreed = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
-/** @hime5 msch.served-inputs.served @internal */
+/**
+ * @hime5 msch.served-inputs.served
+ * @internal
+ */
 export interface Served {
   readonly declared: Declared;
   readonly values: Readonly<Record<string, string>>;
 }
 
-/** @hime5 msch.served-inputs.catalog @internal */
+/**
+ * @hime5 msch.served-inputs.catalog
+ * @internal
+ */
 export type Catalog = Readonly<Record<string, Served>>;
 
 /** @hime5 msch.served-inputs.given */

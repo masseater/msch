@@ -68,7 +68,10 @@ const posted = Effect.fn("posted")(function* posted(input: {
   return yield* client.execute(request);
 });
 
-/** @hime5 msch.usage-command.target @internal */
+/**
+ * @hime5 msch.usage-command.target
+ * @internal
+ */
 export interface Target {
   readonly endpoint: string;
 }
@@ -149,7 +152,10 @@ const usage = Effect.fn("usage")(function* usage(target: Target) {
   return yield* sendUsage(repository.resolve("."), target);
 });
 
-/** @hime5 msch.usage-command.command @internal */
+/**
+ * @hime5 msch.usage-command.command
+ * @internal
+ */
 export const usageCommand = Command.make(
   "usage",
   {

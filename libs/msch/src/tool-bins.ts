@@ -7,7 +7,10 @@ import y8 from "@r_masseater/y8/package.json" with { type: "json" };
 const binOf = (bin: string, manifest: string): string =>
   fileURLToPath(new URL(bin, import.meta.resolve(manifest)));
 
-/** @hime5 msch.tool-bins.tool-bins @internal */
+/**
+ * @hime5 msch.tool-bins.tool-bins
+ * @internal
+ */
 export const TOOL_BINS = {
   y8: binOf(y8.bin.y8, "@r_masseater/y8/package.json"),
   wism: binOf(wism.bin.wism, "@r_masseater/wism/package.json"),

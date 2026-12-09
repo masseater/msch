@@ -88,8 +88,10 @@ const SETUP_RULE: RuleName = "unneeded-setup";
 /** @hime5 msch.unneeded-files.cargo-rule */
 const CARGO_RULE: RuleName = "cargo-outside-pnpm";
 
+/** @hime5 msch.unneeded-files.cargo-settings */
 const CargoSettings = Schema.Struct({ enabled: Schema.optionalKey(Schema.Boolean) });
 
+/** @hime5 msch.unneeded-files.workspace-file-schema */
 const WorkspaceFile = Schema.Struct({ cargo: Schema.optionalKey(CargoSettings) });
 
 const decodeWorkspaceFile = Schema.decodeUnknownOption(WorkspaceFile);

@@ -13,13 +13,22 @@ const WORKSPACE_PROTOCOL = "workspace:";
 /** @hime5 msch.dependencies.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.dependencies.registry-flags @internal */
+/**
+ * @hime5 msch.dependencies.registry-flags
+ * @internal
+ */
 export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 
-/** @hime5 msch.dependencies.publish-flags @internal */
+/**
+ * @hime5 msch.dependencies.publish-flags
+ * @internal
+ */
 export const PUBLISH_FLAGS = ["--provenance", "--access", "public", ...REGISTRY_FLAGS] as const;
 
-/** @hime5 msch.dependencies.published @internal */
+/**
+ * @hime5 msch.dependencies.published
+ * @internal
+ */
 export interface Published {
   readonly directory: string;
   readonly name: string;
@@ -76,7 +85,10 @@ const failWhenMissing = (
   );
 };
 
-/** @hime5 msch.dependencies.dependent @internal */
+/**
+ * @hime5 msch.dependencies.dependent
+ * @internal
+ */
 export interface Dependent {
   readonly manifest: VersionedPackageJson;
   readonly workspaces: readonly string[];

@@ -7,7 +7,10 @@ import type { Lookup } from "./lookup.ts";
 import { manifestTexts } from "./manifest-texts.ts";
 import { PUBLIC_REGISTRY, scopeOfName } from "./registries.ts";
 
-/** @hime5 msch.package-routes.package-routes @internal */
+/**
+ * @hime5 msch.package-routes.package-routes
+ * @internal
+ */
 export interface PackageRoutes {
   readonly ownScopes: readonly string[];
 }

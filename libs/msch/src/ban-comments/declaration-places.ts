@@ -12,10 +12,8 @@ export interface PlacedStatement {
   readonly places: readonly Place[];
 }
 
-/** @hime5 msch.declaration-places.statement */
 type Statement = ESTree.Program["body"][number];
 
-/** @hime5 msch.declaration-places.declaration */
 type Declaration = NonNullable<ESTree.ExportNamedDeclaration["declaration"]>;
 
 /** @hime5 msch.declaration-places.callable-values */
@@ -125,8 +123,14 @@ export const placedStatements = (program: ESTree.Program): readonly PlacedStatem
     Arr.map((node) => ({ start: node.start, places: statementPlaces(node) })),
   );
 
-/** @hime5 msch.declaration-places.next-line */
-const NEXT_LINE = /^[ \t]*\r?\n[ \t]*$/u;
+/** @hime5 msch.declaration-places.line-break */
+const LINE_BREAK = "\n";
+
+/** @hime5 msch.declaration-places.next-line-parts */
+const NEXT_LINE_PARTS = 2;
+
+const isNextLine = (between: string): boolean =>
+  Str.isEmpty(Str.trim(between)) && Str.split(between, LINE_BREAK).length === NEXT_LINE_PARTS;
 
 export const placesBelow =
   (statements: readonly PlacedStatement[], source: string) =>
@@ -134,6 +138,6 @@ export const placesBelow =
     pipe(
       statements,
       Arr.findFirst(({ start }) => start >= commentEnd),
-      Option.filter(({ start }) => NEXT_LINE.test(Str.slice(commentEnd, start)(source))),
+      Option.filter(({ start }) => isNextLine(Str.slice(commentEnd, start)(source))),
       Option.match({ onNone: () => NONE, onSome: ({ places }) => places }),
     );

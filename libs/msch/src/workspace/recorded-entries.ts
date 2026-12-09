@@ -7,6 +7,7 @@ import { siteEntries } from "./site-entries.ts";
 /** @hime5 msch.recorded-entries.file */
 export const ENTRIES_FILE = "node_modules/.msch/entries.json";
 
+/** @hime5 msch.recorded-entries.entries-schema */
 const EntriesSchema = Schema.Struct({
   deploy: Schema.Array(Schema.String),
   site: Schema.Array(Schema.String),
@@ -14,6 +15,7 @@ const EntriesSchema = Schema.Struct({
 
 export type Entries = typeof EntriesSchema.Type;
 
+/** @hime5 msch.recorded-entries.entries-json */
 const EntriesJson = Schema.fromJsonString(EntriesSchema);
 
 const decodeEntries = Schema.decodeUnknownOption(EntriesJson);

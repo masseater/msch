@@ -20,7 +20,10 @@ const UNVERSIONED = "0.0.0";
 /** @hime5 msch.compat-manifest.vite */
 const VITE = "vite";
 
-/** @hime5 msch.compat-manifest.vite-plus @internal */
+/**
+ * @hime5 msch.compat-manifest.vite-plus
+ * @internal
+ */
 export const VITE_PLUS = "vite-plus";
 
 /** @hime5 msch.compat-manifest.module-extensions */
@@ -34,14 +37,20 @@ export class IncompatiblePackage extends taggedError<
   { readonly brand: unique symbol }
 >()("IncompatiblePackage", { message: Schema.String }) {}
 
-/** @hime5 msch.compat-manifest.compat-case @internal */
+/**
+ * @hime5 msch.compat-manifest.compat-case
+ * @internal
+ */
 export interface CompatCase {
   readonly label: "floor" | "latest" | "npx";
   readonly node: string;
   readonly peers: Readonly<Record<string, string>>;
 }
 
-/** @hime5 msch.compat-manifest.smoke-targets @internal */
+/**
+ * @hime5 msch.compat-manifest.smoke-targets
+ * @internal
+ */
 export interface SmokeTargets {
   readonly imports: readonly string[];
   readonly bins: readonly string[];

@@ -31,16 +31,20 @@ const VALUE = 1;
 /** @hime5 msch.get-or-insert-ast.single-statement-count */
 const ONE = 1;
 
+/** @hime5 msch.get-or-insert-ast.range-schema */
 const RangeSchema = Schema.Tuple([Schema.Finite, Schema.Finite]);
 
+/** @hime5 msch.get-or-insert-ast.ranged-schema */
 const RangedSchema = Schema.Struct({ range: RangeSchema });
 
 type Ranged = typeof RangedSchema.Type;
 
 const decodeRanged = Schema.decodeUnknownOption(RangedSchema);
 
+/** @hime5 msch.get-or-insert-ast.identifier-schema */
 const IdentifierSchema = Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String });
 
+/** @hime5 msch.get-or-insert-ast.member-schema */
 const MemberSchema = Schema.Struct({
   type: Schema.Literal("MemberExpression"),
   computed: Schema.Literal(false),
@@ -48,6 +52,7 @@ const MemberSchema = Schema.Struct({
   property: IdentifierSchema,
 });
 
+/** @hime5 msch.get-or-insert-ast.member-call-schema */
 const MemberCallSchema = Schema.Struct({
   type: Schema.Literal("CallExpression"),
   callee: MemberSchema,

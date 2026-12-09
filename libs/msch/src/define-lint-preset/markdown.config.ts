@@ -7,7 +7,6 @@ import { Option } from "effect";
 
 import { exempt } from "#/config/index.ts";
 
-/** @hime5 msch.markdown-config.skill-names */
 type SkillNames = NonNullable<NonNullable<MdlctOptions["skills"]>["skillNames"]>;
 
 const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
@@ -35,7 +34,6 @@ export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE
 /** @hime5 msch.markdown-config.rules */
 export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
-/** @hime5 msch.markdown-config.markdown-docs */
 export interface MarkdownDocs extends RecommendedOptions, MdlctOptions {}
 
 /** @hime5 msch.markdown-config.markdown-options */

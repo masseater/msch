@@ -15,7 +15,10 @@ const VERDICTS: Readonly<Record<UndecidedUpdate["outcome"], string>> = {
 const describeRow = (row: UndecidedUpdate): string =>
   `${row.file}:${String(row.line)} upstream ${row.upstream} after ${row.reviewed}: ${row.detail}. It ${VERDICTS[row.outcome]}`;
 
-/** @hime5 msch.upstream-command.command @internal */
+/**
+ * @hime5 msch.upstream-command.command
+ * @internal
+ */
 export const upstreamCommand = Command.make("upstream", {}, () =>
   lookupReport({
     rows: undecidedUpdates,

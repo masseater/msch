@@ -10,10 +10,13 @@ const MSCH_FALLOW = ["msch", "fallow"] as const;
 /** @hime5 msch.workspace-fallow.fallow-paths */
 const FALLOW_PATHS = ["entry", "dynamicallyLoaded", "ignorePatterns"] as const;
 
+/** @hime5 msch.workspace-fallow.names */
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 
+/** @hime5 msch.workspace-fallow.ignored-exports */
 const IgnoredExports = Schema.Struct({ file: Schema.String, exports: Schema.Array(Schema.String) });
 
+/** @hime5 msch.workspace-fallow.workspace-fallow-settings */
 const WorkspaceFallowSettings = Schema.Struct({
   entry: Names,
   dynamicallyLoaded: Names,

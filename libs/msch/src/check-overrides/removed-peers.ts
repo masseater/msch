@@ -29,7 +29,10 @@ const VERSION_SEPARATOR = "@";
 /** @hime5 msch.removed-peers.scoped-start */
 const SCOPED_START = 1;
 
-/** @hime5 msch.removed-peers.required-peer @internal */
+/**
+ * @hime5 msch.removed-peers.required-peer
+ * @internal
+ */
 export interface RequiredPeer {
   readonly peer: string;
   readonly dependent: string;

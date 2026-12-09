@@ -5,7 +5,6 @@ import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 const MESSAGE =
   "Import the members by name. A namespace import is only for code that uses the whole module as one value, such as Object.values(namespace).";
 
-/** @hime5 msch.namespace-as-value.reference */
 type Reference = ReturnType<
   Context["sourceCode"]["getDeclaredVariables"]
 >[number]["references"][number];

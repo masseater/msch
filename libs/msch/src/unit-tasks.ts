@@ -3,13 +3,10 @@ import type { UserConfig } from "vite-plus";
 
 import type { UnitPaths } from "#/run-changed/index.ts";
 
-/** @hime5 msch.unit-tasks.tasks */
 export type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
-/** @hime5 msch.unit-tasks.task */
 export type Task = Extract<Tasks[string], { readonly command: unknown }>;
 
-/** @hime5 msch.unit-tasks.task-inputs */
 export type TaskInputs = NonNullable<Extract<NonNullable<Task["cache"]>, object>["input"]>;
 
 /** @hime5 msch.unit-tasks.package-unit */

@@ -28,10 +28,16 @@ const MINIMUM_RELEASE_AGE_DAYS = 1;
 /** @hime5 msch.plugin-lock.scope-pattern */
 const SCOPE = /^@[^/]+\//u;
 
-/** @hime5 msch.plugin-lock.plugin-lock @internal */
+/**
+ * @hime5 msch.plugin-lock.plugin-lock
+ * @internal
+ */
 export const PLUGIN_LOCK = "npm-shrinkwrap.json";
 
-/** @hime5 msch.plugin-lock.npm-quiet @internal */
+/**
+ * @hime5 msch.plugin-lock.npm-quiet
+ * @internal
+ */
 export const NPM_QUIET = ["--ignore-scripts", "--no-audit", "--no-fund"];
 
 /** @internal */
@@ -64,7 +70,10 @@ export const installsDependencies = Effect.fn("publish.installsDependencies")(
   },
 );
 
-/** @hime5 msch.plugin-lock.locked @internal */
+/**
+ * @hime5 msch.plugin-lock.locked
+ * @internal
+ */
 export interface Locked {
   readonly name: string;
   readonly direct: readonly string[];

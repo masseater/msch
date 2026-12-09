@@ -18,6 +18,7 @@ const PLUGIN = fileURLToPath(new URL("./baseline-rules.ts", import.meta.url));
 /** @hime5 msch.test.baseline-rules.rule */
 const RULE = "baseline-js/use-baseline";
 
+/** @hime5 msch.test.baseline-rules.config */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
 const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {

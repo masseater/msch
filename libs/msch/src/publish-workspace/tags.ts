@@ -13,15 +13,22 @@ const UNVERSIONED = "0.0.0";
 /** @hime5 msch.tags.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
+/** @hime5 msch.tags.versions */
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-/** @hime5 msch.tags.workspace @internal */
+/**
+ * @hime5 msch.tags.workspace
+ * @internal
+ */
 export interface Workspace {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
 }
 
-/** @hime5 msch.tags.revision @internal */
+/**
+ * @hime5 msch.tags.revision
+ * @internal
+ */
 export interface Revision {
   readonly tag: string;
   readonly sha: string;

@@ -28,7 +28,10 @@ const runsMoreThanOneCommand = (text: string): boolean => {
   return lines.length > ONE_COMMAND || pipe(lines, Arr.some(chainsCommands));
 };
 
-/** @hime5 msch.workflow-script.rule @internal */
+/**
+ * @hime5 msch.workflow-script.rule
+ * @internal
+ */
 export const workflowScript = workflowRule({
   description: "Reports a run step with more than one command, because the logic belongs in a task",
   visitor: (fail): Visitor => ({

@@ -18,6 +18,7 @@ const RULE = "shadcn/no-raw-colors";
 /** @hime5 msch.test.shadcn-theme.shadcn-plugin */
 const SHADCN = fileURLToPath(import.meta.resolve("@shadcn/lint"));
 
+/** @hime5 msch.test.shadcn-theme.config */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
 /** @hime5 msch.test.shadcn-theme.design-system */

@@ -14,6 +14,7 @@ const WILDCARD = "*";
 /** @hime5 msch.shadcn-ui.everything */
 const EVERYTHING = "/**";
 
+/** @hime5 msch.shadcn-ui.shadcn-config */
 const ShadcnConfig = Schema.Struct({ aliases: Schema.Struct({ ui: Schema.String }) });
 
 const decodeImports = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.String));

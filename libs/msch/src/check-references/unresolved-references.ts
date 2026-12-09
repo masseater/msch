@@ -10,7 +10,10 @@ import type { Outcome } from "./resolve-reference.ts";
 /** @hime5 msch.unresolved-references.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @hime5 msch.unresolved-references.unresolved-reference @internal */
+/**
+ * @hime5 msch.unresolved-references.unresolved-reference
+ * @internal
+ */
 export interface UnresolvedReference {
   readonly file: string;
   readonly line: number;

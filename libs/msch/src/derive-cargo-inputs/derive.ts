@@ -43,6 +43,7 @@ const KEYS = [LOCK_FILE, MANIFEST_FILE] as const;
 /** @hime5 msch.derive.metadata-args */
 const METADATA_ARGS = ["metadata", "--format-version", "1", "--offline", "--locked"];
 
+/** @hime5 msch.derive.cached-source */
 const CachedSource = Schema.fromJsonString(
   Schema.Struct({
     fingerprint: Schema.String,

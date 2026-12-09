@@ -35,6 +35,7 @@ class ManifestUnreadable extends taggedError<
   { readonly brand: unique symbol }
 >()("ManifestUnreadable", { file: Schema.String }) {}
 
+/** @hime5 msch.root-manifest.manifest-json */
 const ManifestJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 
 const decodeManifest = Schema.decodeUnknownOption(ManifestJson);

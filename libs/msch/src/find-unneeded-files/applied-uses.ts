@@ -112,7 +112,6 @@ const commandUses =
   (command: LocatedText): readonly Use[] =>
     pipe(shellWordsIn(bash)(command), Arr.flatMap(usesBy(applied, runsBin)));
 
-/** @hime5 msch.applied-uses.string-literal */
 type StringLiteral = Pick<ESTree.StringLiteral, "type" | "value" | "start">;
 
 const isStringLiteral = (value: unknown): value is StringLiteral =>

@@ -44,7 +44,10 @@ const ALLOWED = [
   "Bash(git blame:*)",
 ];
 
-/** @hime5 msch.swarm.agent-check-setup @internal */
+/**
+ * @hime5 msch.swarm.agent-check-setup
+ * @internal
+ */
 export interface AgentCheckSetup {
   readonly root: string;
   readonly context: RepositoryContext;

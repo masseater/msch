@@ -27,16 +27,19 @@ const MAIN_PROPERTY = /\bmain\s*:/u;
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
+/** @hime5 msch.deploy-entries.site-namespace */
 const SiteNamespace = Schema.Struct({
   type: Schema.Literal("Identifier"),
   name: Schema.Literal(FRAMEWORK_SITES),
 });
 
+/** @hime5 msch.deploy-entries.site-resource */
 const SiteResource = Schema.Struct({
   type: Schema.Literal("MemberExpression"),
   object: SiteNamespace,
 });
 
+/** @hime5 msch.deploy-entries.framework-site */
 const FrameworkSite = Schema.Struct({
   type: Schema.Literal("CallExpression"),
   callee: SiteResource,

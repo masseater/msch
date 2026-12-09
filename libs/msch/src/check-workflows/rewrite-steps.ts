@@ -45,7 +45,10 @@ const INDENT = "  ";
 /** @hime5 msch.rewrite-steps.first */
 const FIRST = 0;
 
-/** @hime5 msch.rewrite-steps.rewrite @internal */
+/**
+ * @hime5 msch.rewrite-steps.rewrite
+ * @internal
+ */
 export interface Rewrite {
   readonly steps: unknown;
   readonly source: string;

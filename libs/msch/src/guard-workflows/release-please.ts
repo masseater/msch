@@ -8,7 +8,10 @@ const RELEASE_PLEASE = /^googleapis\/release-please-action(?:@|$)/u;
 const RELEASE_PLEASE_MESSAGE =
   "releases with release-please. `msch publish propose` opens the pull request that raises the versions, and `msch publish dispatch` publishes them once it merges.";
 
-/** @hime5 msch.guard-release-please.rule @internal */
+/**
+ * @hime5 msch.guard-release-please.rule
+ * @internal
+ */
 export const releasePlease = workflowRule({
   description:
     "Reports the release-please action, because msch publish proposes and publishes the releases",
@@ -36,7 +39,10 @@ const PROPOSE = /\bmsch\s+publish\s+propose\b/u;
 const PROPOSAL_MESSAGE =
   "publishes with `msch publish dispatch` but never runs `msch publish propose`. Changes keep the versions main holds, and `msch publish propose` opens the pull request that raises them, so without it a change is never published. Run it after the dispatch.";
 
-/** @hime5 msch.guard-release-please.proposal-rule @internal */
+/**
+ * @hime5 msch.guard-release-please.proposal-rule
+ * @internal
+ */
 export const releaseProposal = workflowRule({
   description:
     "Reports a workflow that runs msch publish dispatch without msch publish propose, which raises the versions",

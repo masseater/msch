@@ -23,7 +23,7 @@ The root `vite.config.ts` builds the whole configuration with `repositoryConfig`
        root: import.meta.dirname,
        textlint: { properNouns: ["個人情報保護法"] },
        run: { tasks: { "db-check-all": "vp run -r db:check" } },
-       comments: { allow: ["> statement-breakpoint$"] },
+       comments: { allow: [{ files: ["**/migrations/*.sql"], text: "> statement-breakpoint" }] },
      })),
    });
    ```
@@ -41,9 +41,12 @@ Its `gitHooks` section makes `vp install` write the git hooks to `.vite-hooks/`:
 The `gitHooks` option replaces the commands of the hooks it names.
 The hooks are generated, so the repository does not commit them.
 The `comments` section is all the comment check allows; it bans every other comment.
-`tags` lists the JSDoc tags a comment may consist of, and `allow` lists patterns that a comment's text may start with.
-msch puts `hime5`, `internal` and `stability` in `tags`, and the interpreter line of a script, the version after a pinned sha and the `exit:` condition of an upstream deviation in `allow`.
-The `comments` option adds a repository's own entries to both, and the check reports an entry of the option that no comment uses.
+Each entry of `allow` names its `files`, may name a place, and names one kind of content, all read with parsers rather than patterns.
+The place is `above` a value const, an underived type or an export of TypeScript, or `after` a key or `within` top-level sections of a YAML or TOML file, on the line of that entry.
+The content is a JSDoc tag and its value (`tag`, with `value` set to `"id"` or a list of words, or left out for a bare tag), the exact text of a comment without its delimiters (`text`), a `key: value` field (`field`), a version (`version: true`) or the hashbang (`hashbang: true`).
+A JSDoc block passes when it has no description and each of its tags, one per line and each at most once, matches an entry, so several tags share one block.
+msch allows `@hime5 <id>` above value consts and underived types, `@internal` and `@stability experimental|unstable` above exports, the hashbang, a version after a sha-pinned `uses`, and an `exit:` field within the deviation sections of `pnpm-workspace.yaml` and the `patch` tables of `Cargo.toml`.
+The `comments` option adds a repository's own entries after these, and the check reports an entry of the option that no comment uses.
 The `wism` section declares the layout of workspaces, crates and skills.
 
 wism checks the layout and imports of every member workspace, Rust crate and skill.

@@ -58,15 +58,16 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
 
 /** @hime5 msch.test.cli.duplicated-sets */
 const DUPLICATED_SETS: Readonly<Record<string, string>> = {
-  "src/a.ts": 'export type Mode = "light" | "dark";\n',
-  "src/b.ts": 'export type Theme = "dark" | "light";\n',
+  "src/a.ts": '/** @hime5 fixture.mode */\nexport type Mode = "light" | "dark";\n',
+  "src/b.ts": '/** @hime5 fixture.theme */\nexport type Theme = "dark" | "light";\n',
 };
 
 /** @hime5 msch.test.cli.clean-source */
 const CLEAN_SOURCE: Readonly<Record<string, string>> = {
-  "src/a.ts": "export type Answer = 42;\n",
+  "src/a.ts": "/** @hime5 fixture.answer */\nexport type Answer = 42;\n",
 };
 
+/** @hime5 msch.test.cli.reported-problems */
 const ReportedProblems = Schema.Struct({ rule: Schema.String }).pipe(
   Schema.Array,
   Schema.fromJsonString,

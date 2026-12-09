@@ -1,3 +1,4 @@
+import { YAML_KIND } from "@r_masseater/fu4";
 import type { RuleContext, YamlNode } from "@r_masseater/fu4";
 import { pairsOf, valueAt } from "@r_masseater/fu4/rules";
 import { Array as Arr, Option, pipe } from "effect";
@@ -57,7 +58,7 @@ export const entriesOf = (
   );
 
 export const scalarsIn = (node: YamlNode): readonly Located[] => {
-  if (node.kind === "scalar") {
+  if (node.kind === YAML_KIND.scalar) {
     return [{ text: node.value, line: node.line, column: node.column }];
   }
   return pipe(
@@ -67,7 +68,7 @@ export const scalarsIn = (node: YamlNode): readonly Located[] => {
 };
 
 const ownValuesNamed = (name: string, node: YamlNode): readonly YamlNode[] => {
-  if (node.kind !== "mapping") {
+  if (node.kind !== YAML_KIND.mapping) {
     return [];
   }
   return pipe(

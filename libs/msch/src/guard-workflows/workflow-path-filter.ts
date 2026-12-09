@@ -13,7 +13,10 @@ const PATHS_FILTER_ACTION = /(?:^|\/)paths-filter@/u;
 const MESSAGE =
   "A workflow that reacts to changes under listed paths needs a new entry for every package and drifts from the packages it is meant to cover. Run the generic pipeline on every push and let it decide from the workspace what changed.";
 
-/** @hime5 msch.workflow-path-filter.rule @internal */
+/**
+ * @hime5 msch.workflow-path-filter.rule
+ * @internal
+ */
 export const workflowPathFilter = defineRule({
   meta: {
     description: "Reports paths and paths-ignore triggers and the paths-filter action",

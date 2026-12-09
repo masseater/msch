@@ -23,7 +23,10 @@ const reachOf = (landed: boolean): Reach => {
 const describeRow = (row: RowType): string =>
   `${row.file}:${String(row.line)} ${row.dependency} ${row.reason}`;
 
-/** @hime5 msch.published-command.command @internal */
+/**
+ * @hime5 msch.published-command.command
+ * @internal
+ */
 export const publishedCommand = Command.make(
   "published",
   {

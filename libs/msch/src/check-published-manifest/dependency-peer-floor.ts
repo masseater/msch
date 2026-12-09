@@ -20,7 +20,10 @@ const NODE_MODULES = "node_modules";
 /** @hime5 msch.dependency-peer-floor.peers */
 type Peers = Readonly<Record<string, string>>;
 
-/** @hime5 msch.dependency-peer-floor.requirement @internal */
+/**
+ * @hime5 msch.dependency-peer-floor.requirement
+ * @internal
+ */
 export interface Requirement {
   readonly listed: string;
   readonly via: Option.Option<string>;

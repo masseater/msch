@@ -12,13 +12,16 @@ export interface LiteralObject {
 /** @hime5 msch.config-literal.wrappers */
 const WRAPPERS = ["TSAsExpression", "TSSatisfiesExpression", "ParenthesizedExpression"] as const;
 
+/** @hime5 msch.config-literal.key-schema */
 export const KeySchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String }),
   Schema.Struct({ type: Schema.Literal("Literal"), value: Schema.String }),
 ]);
 
+/** @hime5 msch.config-literal.quasi */
 const Quasi = Schema.Struct({ value: Schema.Struct({ cooked: Schema.String }) });
 
+/** @hime5 msch.config-literal.property-node */
 const PropertyNode = Schema.Struct({
   type: Schema.Literal("Property"),
   computed: Schema.Literal(false),
@@ -26,8 +29,10 @@ const PropertyNode = Schema.Struct({
   value: Schema.Unknown,
 });
 
+/** @hime5 msch.config-literal.wrapped-node */
 const WrappedNode = Schema.Struct({ type: Schema.Literals(WRAPPERS), expression: Schema.Unknown });
 
+/** @hime5 msch.config-literal.value-node */
 const ValueNode = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("Literal"),
@@ -159,6 +164,7 @@ export const nestedValues =
     return [...own, ...pipe(childrenOf(node), Arr.flatMap(nestedValues(path)))];
   };
 
+/** @hime5 msch.config-literal.string-node */
 const StringNode = Schema.Union([
   Schema.Struct({
     type: Schema.Literal<ESTree.StringLiteral["type"]>("Literal"),

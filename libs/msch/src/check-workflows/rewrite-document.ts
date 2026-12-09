@@ -13,7 +13,10 @@ import type { Edit } from "./yaml-nodes.ts";
 /** @hime5 msch.rewrite-document.after-ref */
 const AFTER_REF = /@.*$/u;
 
-/** @hime5 msch.rewrite-document.rewritten @internal */
+/**
+ * @hime5 msch.rewrite-document.rewritten
+ * @internal
+ */
 export interface Rewritten {
   readonly source: string;
   readonly includesSetup: boolean;
@@ -21,7 +24,10 @@ export interface Rewritten {
   readonly jobs: readonly string[];
 }
 
-/** @hime5 msch.rewrite-document.original @internal */
+/**
+ * @hime5 msch.rewrite-document.original
+ * @internal
+ */
 export interface Original {
   readonly source: string;
   readonly localSetups: ReadonlySet<string>;

@@ -52,7 +52,10 @@ interface Result extends Source {
   readonly rewritten: Rewritten;
 }
 
-/** @hime5 msch.sync-ci.services @internal */
+/**
+ * @hime5 msch.sync-ci.services
+ * @internal
+ */
 export type Services = PinnedServices;
 
 const entriesOf = (

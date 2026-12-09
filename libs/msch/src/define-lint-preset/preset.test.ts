@@ -15,6 +15,7 @@ const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint
 /** @hime5 msch.test.preset.unassigned-import-rule */
 const RULE = "import/no-unassigned-import";
 
+/** @hime5 msch.test.preset.config */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
 const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {

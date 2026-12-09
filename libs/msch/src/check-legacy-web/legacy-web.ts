@@ -19,12 +19,16 @@ const SCANNER = fileURLToPath(
   ),
 );
 
+/** @hime5 msch.legacy-web.finding */
 const Finding = Schema.Struct({ file: Schema.String, line: Schema.Int, message: Schema.String });
 
+/** @hime5 msch.legacy-web.rule-schema */
 const Rule = Schema.Struct({ ruleId: Schema.String, findings: Schema.Array(Finding) });
 
+/** @hime5 msch.legacy-web.guide */
 const Guide = Schema.Struct({ guideId: Schema.String, rules: Schema.Array(Rule) });
 
+/** @hime5 msch.legacy-web.scan */
 const Scan = Schema.fromJsonString(Schema.Struct({ guides: Schema.Array(Guide) }));
 
 const scanOutput = Effect.fn("scanOutput")(function* scanOutput(root: string) {

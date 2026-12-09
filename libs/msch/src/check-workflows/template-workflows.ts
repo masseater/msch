@@ -2,7 +2,10 @@ import { Array as Arr } from "effect";
 
 import { REGISTRY_ACCESS, pinned, workflowPath } from "./shared-actions.ts";
 
-/** @hime5 msch.template-workflows.template-workflow @internal */
+/**
+ * @hime5 msch.template-workflows.template-workflow
+ * @internal
+ */
 export interface TemplateWorkflow {
   readonly name: string;
   readonly source: string;
@@ -117,7 +120,10 @@ const PUBLISH_SOURCE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.template-workflows.template-workflows @internal */
+/**
+ * @hime5 msch.template-workflows.template-workflows
+ * @internal
+ */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
   { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE, ownInputs: ["up-to-date"] },
   { name: VERIFY_RENOVATE_WORKFLOW, source: VERIFY_RENOVATE_SOURCE, ownInputs: [] },

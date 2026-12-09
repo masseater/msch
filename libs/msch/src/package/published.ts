@@ -41,35 +41,44 @@ const UNIT_BYTES = [
   ["MB", MEGABYTE],
 ] as const;
 
+/** @hime5 msch.published.size-text */
 const SizeText = Schema.TemplateLiteralParser([
   Schema.Finite,
   " ",
   Schema.Literals(["B", "kB", "MB"]),
 ]);
 
+/** @hime5 msch.published.pack-entry */
 export const PackEntry = Schema.Union([
   Schema.String,
   Schema.Array(Schema.String),
   Schema.Record(Schema.String, Schema.String),
 ]);
 
+/** @hime5 msch.published.bundled-pattern */
 const BundledPattern = Schema.Union([Schema.String, Schema.instanceOf(RegExp)]);
 
+/** @hime5 msch.published.always-bundle */
 const AlwaysBundle = Schema.Union([BundledPattern, Schema.Array(BundledPattern)]);
 
+/** @hime5 msch.published.pack-deps */
 const PackDeps = Schema.Struct({ alwaysBundle: Schema.optional(AlwaysBundle) });
 
+/** @hime5 msch.published.pack-settings */
 const PackSettings = Schema.Struct({
   entry: Schema.optional(PackEntry),
   deps: Schema.optional(PackDeps),
 });
 
+/** @hime5 msch.published.pack-list */
 const PackList = Schema.Union([PackSettings, Schema.Array(PackSettings)]);
 
 const isEntryList = Schema.is(Schema.Array(Schema.String));
 
+/** @hime5 msch.published.pack-config */
 const PackConfig = Schema.Struct({ pack: Schema.optional(PackList) });
 
+/** @hime5 msch.published.budget-config */
 const BudgetConfig = Schema.Struct({
   msch: Schema.Struct({ publish: Schema.Struct({ installSize: SizeText }) }),
 });

@@ -62,6 +62,7 @@ const isAddressProperty = propertyNamed(ADDRESS_KEYS);
 
 const isUrlProperty = propertyNamed([URL_KEY]);
 
+/** @hime5 msch.deployed-readme.returned-object */
 const ReturnedObject = Schema.Struct({
   type: Schema.Literal("ReturnStatement"),
   argument: Schema.Struct({

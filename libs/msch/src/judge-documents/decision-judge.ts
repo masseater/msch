@@ -33,7 +33,10 @@ const judgeDecision = ({ rule, target: { text } }: DecisionInput): Effect.Effect
     return unknownBecause(judged.reason);
   });
 
-/** @hime5 msch.decision-judge.judge @internal */
+/**
+ * @hime5 msch.decision-judge.judge
+ * @internal
+ */
 export const DECISION_JUDGE: Judge<DecisionInput, never> = {
   identity: { model: DECISION_MODEL, promptVersion: 1 },
   judge: judgeDecision,

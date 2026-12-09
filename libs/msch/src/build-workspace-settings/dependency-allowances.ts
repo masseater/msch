@@ -25,10 +25,13 @@ export const MSCH_DEV_DEPENDENCIES = ["msch", "devDependencies"] as const;
 /** @hime5 msch.dependency-allowances.runtime-path */
 export const MSCH_DEPENDENCIES = ["msch", "dependencies"] as const;
 
+/** @hime5 msch.dependency-allowances.names */
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 
+/** @hime5 msch.dependency-allowances.dependency-settings */
 const DependencySettings = Schema.Struct({ use: Names, dependencies: Names });
 
+/** @hime5 msch.dependency-allowances.workspace-dependency-allowances */
 const WorkspaceDependencyAllowances = Schema.Record(Schema.String, DependencySettings);
 
 const allowanceOf = Effect.fn("allowanceOf")(function* allowanceOf(

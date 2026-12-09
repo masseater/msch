@@ -8,15 +8,25 @@ import {
   tomlSourceComments,
   yamlSourceComments,
 } from "#/config-comments.ts";
+import type { SourceComment } from "#/config-comments.ts";
 
 import { commentsFrom, unplaced } from "./found-comment.ts";
+import type { FoundComment } from "./found-comment.ts";
 
 /** @hime5 msch.config-comments.next */
 const NEXT = 1;
 
-export const yamlComments = commentsFrom("yaml")(unplaced(yamlSourceComments));
+const keyed =
+  (read: (source: string) => readonly SourceComment[]) =>
+  (source: string): readonly FoundComment[] =>
+    pipe(
+      read(source),
+      Arr.map((comment): FoundComment => ({ ...comment, places: [], hashbang: false })),
+    );
 
-export const tomlComments = commentsFrom("toml")(unplaced(tomlSourceComments));
+export const yamlComments = commentsFrom("yaml")(keyed(yamlSourceComments));
+
+export const tomlComments = commentsFrom("toml")(keyed(tomlSourceComments));
 
 /** @hime5 msch.config-comments.sql-comment */
 interface SqlComment {

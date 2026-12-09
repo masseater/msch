@@ -5,7 +5,6 @@ import { DERIVATION_READS, cargoInputs } from "#/derive-cargo-inputs/index.ts";
 import type { CargoInput } from "#/derive-cargo-inputs/index.ts";
 import { LOCKED } from "#/locked-inputs.ts";
 
-/** @hime5 msch.addon-tasks.addon-tasks */
 export type AddonTasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
 /** @hime5 msch.addon-tasks.addon-task-options */
@@ -17,7 +16,10 @@ export interface AddonTaskOptions {
   readonly untrackedEnv?: readonly string[];
 }
 
-/** @hime5 msch.addon-tasks.addon-task-source @internal */
+/**
+ * @hime5 msch.addon-tasks.addon-task-source
+ * @internal
+ */
 export interface AddonTaskSource extends Omit<AddonTaskOptions, "directory"> {
   readonly inputs: readonly CargoInput[];
 }

@@ -1,6 +1,7 @@
 import type { Problem } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, pipe } from "effect";
 
+import { VerdictSchema } from "./override-resolution.ts";
 import type { OverrideKey, OverrideReport } from "./override-resolution.ts";
 
 const describeVersions = (versions: readonly string[]): string =>
@@ -30,14 +31,14 @@ export const overrideProblem =
   (located: LocatedOverride) =>
   (report: OverrideReport): Option.Option<Problem> => {
     const at = { file: located.file, line: located.line, column: located.column };
-    if (report.verdict === "unused") {
+    if (report.verdict === VerdictSchema.enums.unused) {
       return Option.some({
         ...at,
         rule: "unused-override",
         message: `Every package resolves the same way without the override ${report.key}. Remove it.`,
       });
     }
-    if (report.verdict === "verify") {
+    if (report.verdict === VerdictSchema.enums.verify) {
       return Option.some({
         ...at,
         rule: "removable-override",

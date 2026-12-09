@@ -25,7 +25,6 @@ export interface PublicEntry {
   readonly source: string;
 }
 
-/** @hime5 msch.public-entries.entry-manifest */
 export type EntryManifest = Pick<PackageJson, "name" | "exports" | "bin">;
 
 /** @hime5 msch.public-entries.entry-lookup */

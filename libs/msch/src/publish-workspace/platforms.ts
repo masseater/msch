@@ -32,13 +32,19 @@ const CPU_INDEX = 1;
 /** @hime5 msch.platforms.abi-index */
 const ABI_INDEX = 2;
 
-/** @hime5 msch.platforms.runner @internal */
+/**
+ * @hime5 msch.platforms.runner
+ * @internal
+ */
 export interface Runner {
   readonly os: string;
   readonly runner: string;
 }
 
-/** @hime5 msch.platforms.native-target @internal */
+/**
+ * @hime5 msch.platforms.native-target
+ * @internal
+ */
 export interface NativeTarget {
   readonly target: string;
   readonly runner: string;
@@ -74,7 +80,10 @@ export const nativeTargetsOf = (targets: readonly string[]): readonly NativeTarg
     ),
   );
 
-/** @hime5 msch.platforms.native-package @internal */
+/**
+ * @hime5 msch.platforms.native-package
+ * @internal
+ */
 export interface NativePackage {
   readonly name: string;
   readonly version: string;

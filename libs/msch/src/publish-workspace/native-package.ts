@@ -6,9 +6,15 @@ import type { NativePackage } from "./platforms.ts";
 
 /** @hime5 msch.native-package.npm-dir */
 const NPM_DIR = "npm";
-/** @hime5 msch.native-package.built-dir @internal */
+/**
+ * @hime5 msch.native-package.built-dir
+ * @internal
+ */
 export const BUILT_DIR = "native";
-/** @hime5 msch.native-package.release-dir @internal */
+/**
+ * @hime5 msch.native-package.release-dir
+ * @internal
+ */
 export const RELEASE_DIR = "native/release";
 
 /** @hime5 msch.native-package.executable-mode */

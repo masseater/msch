@@ -28,7 +28,10 @@ const SEPARATOR = "/";
 /** @hime5 msch.resolve-reference.latest */
 const LATEST = "latest";
 
-/** @hime5 msch.resolve-reference.outcome @internal */
+/**
+ * @hime5 msch.resolve-reference.outcome
+ * @internal
+ */
 export type Outcome =
   | { readonly kind: "found" }
   | { readonly kind: "broken"; readonly reason: string }
@@ -41,14 +44,17 @@ const broken = (reason: string): Outcome => ({ kind: "broken", reason });
 
 const unchecked = (reason: string): Outcome => ({ kind: "unchecked", reason });
 
+/** @hime5 msch.resolve-reference.repository */
 const Repository = Schema.Struct({
   full_name: Schema.String,
   archived: Schema.Boolean,
   default_branch: Schema.String,
 });
 
+/** @hime5 msch.resolve-reference.version */
 const Version = Schema.Struct({ deprecated: Schema.optional(Schema.String) });
 
+/** @hime5 msch.resolve-reference.packument */
 const Packument = Schema.Struct({
   "dist-tags": Schema.Record(Schema.String, Schema.String),
   versions: Schema.Record(Schema.String, Version),

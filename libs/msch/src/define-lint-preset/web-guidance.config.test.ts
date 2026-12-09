@@ -12,6 +12,7 @@ import { webGuidanceRules } from "./web-guidance.config.ts";
 /** @hime5 msch.test.web-guidance-config.oxlint */
 const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
 
+/** @hime5 msch.test.web-guidance-config.config */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
 const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {

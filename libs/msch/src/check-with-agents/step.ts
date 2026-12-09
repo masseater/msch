@@ -16,13 +16,16 @@ export class StepFailed extends taggedError<StepFailed, { readonly brand: unique
   { message: Schema.String },
 ) {}
 
-/** @hime5 msch.step.step-setup @internal */
+/**
+ * @hime5 msch.step.step-setup
+ * @internal
+ */
 export interface StepSetup {
   readonly query: AgentQuery;
   readonly stateDirectory: string;
 }
 
-/** @hime5 msch.step.step-request @internal */
+/** @internal */
 export type StepRequest = Omit<AgentRequest, "schema">;
 
 /** @internal */

@@ -22,7 +22,10 @@ const agents = Effect.fn("agents")(function* investigating(input: {
   return yield* failWhenAny(problems.length);
 });
 
-/** @hime5 msch.agents-command.agents-command @internal */
+/**
+ * @hime5 msch.agents-command.agents-command
+ * @internal
+ */
 export const agentsCommand = Command.make(
   "agents",
   {

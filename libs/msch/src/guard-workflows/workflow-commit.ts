@@ -12,7 +12,10 @@ const COMMIT_ACTION = /^[^@/]+\/[^@]*(?:commit|push)[^@]*(?:@|$)/iu;
 const MESSAGE =
   "commits or pushes from a workflow. A bot commit leaves generated files out of review and races the next push. Regenerate the files in a commit hook (for example `.vite-hooks/pre-commit`) so they land in the author's commit, and let CI only check that they are current.";
 
-/** @hime5 msch.workflow-commit.rule @internal */
+/**
+ * @hime5 msch.workflow-commit.rule
+ * @internal
+ */
 export const workflowCommit = workflowRule({
   description: "Reports git commit, git push and commit actions in a workflow",
   visitor: (fail): Visitor => ({

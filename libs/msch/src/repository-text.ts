@@ -1,17 +1,15 @@
 import type { H56mConfig } from "@r_masseater/h56m";
 import { betterleaks } from "@r_masseater/h56m/presets";
-import { CONCEPT_TAG } from "@r_masseater/hime5";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, pipe } from "effect";
 
+import { DEFAULT_ALLOWANCES } from "#/ban-comments/index.ts";
 import type { Allowance } from "#/ban-comments/index.ts";
 import { exempt } from "#/config/index.ts";
 import { textlintFilters, textlintPresets } from "#/define-lint-preset/index.ts";
 
-/** @hime5 msch.repository-text.textlint-section */
 export type TextlintSection = NonNullable<ToolSections["textlint"]>;
 
-/** @hime5 msch.repository-text.source */
 type Source = NonNullable<TextlintSection["sources"]>[number];
 
 /** @hime5 msch.repository-text.style */
@@ -50,7 +48,10 @@ const SPEAKER = String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`;
 /** @hime5 msch.repository-text.ellipsis */
 const ELLIPSIS = "…";
 
-/** @hime5 msch.repository-text.built-allowances @internal */
+/**
+ * @hime5 msch.repository-text.built-allowances
+ * @internal
+ */
 export const BUILT_ALLOWANCES: readonly string[] = [QUOTATION, SPEAKER];
 
 const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, object | boolean>> => ({
@@ -141,38 +142,6 @@ export const secretsOf = (): H56mConfig => ({
   ),
 });
 
-/** @hime5 msch.repository-text.typescript-files */
-const TYPESCRIPT = ["**/*.{ts,tsx,mts,cts}"];
-
-/** @hime5 msch.repository-text.stability-tag */
-const STABILITY_TAG = String.raw`@stability (?:experimental|unstable)`;
-
-/** @hime5 msch.repository-text.concept-comment */
-const CONCEPT_COMMENT = String.raw`/\*\* @${CONCEPT_TAG} [^\s@]\S*(?: @internal)?(?: ${STABILITY_TAG})? \*/`;
-
-/** @hime5 msch.repository-text.exit-comment */
-const EXIT_COMMENT = String.raw`# exit: \S.*`;
-
-/** @hime5 msch.repository-text.allow */
-const ALLOW: readonly Allowance[] = [
-  { files: TYPESCRIPT, above: "value-const", text: CONCEPT_COMMENT },
-  { files: TYPESCRIPT, above: "underived-type", text: CONCEPT_COMMENT },
-  { files: TYPESCRIPT, above: "export", text: String.raw`/\*\* @internal \*/` },
-  { files: TYPESCRIPT, above: "export", text: String.raw`/\*\* ${STABILITY_TAG} \*/` },
-  { files: ["**/*"], line: 1, text: String.raw`#!\S.*` },
-  {
-    files: [".github/**/*.{yml,yaml}"],
-    after: String.raw`(?:- )?uses: \S+@[0-9a-f]{40}`,
-    text: String.raw`# v\d[\w.+-]*`,
-  },
-  {
-    files: ["pnpm-workspace.yaml"],
-    within: ["overrides", "patchedDependencies", "packageExtensions"],
-    text: EXIT_COMMENT,
-  },
-  { files: ["Cargo.toml"], within: ["patch"], text: EXIT_COMMENT },
-];
-
 /** @hime5 msch.repository-text.comment-options */
 export interface CommentOptions {
   readonly allow?: readonly Allowance[];
@@ -180,5 +149,5 @@ export interface CommentOptions {
 
 /** @internal */
 export const commentsOf = ({ allow = [] }: CommentOptions = {}): Required<CommentOptions> => ({
-  allow: [...ALLOW, ...allow],
+  allow: [...DEFAULT_ALLOWANCES, ...allow],
 });

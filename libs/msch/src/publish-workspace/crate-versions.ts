@@ -25,19 +25,28 @@ const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 /** @hime5 msch.crate-versions.read-concurrency */
 const READ_CONCURRENCY = 4;
 
-/** @hime5 msch.crate-versions.edit @internal */
+/**
+ * @hime5 msch.crate-versions.edit
+ * @internal
+ */
 export interface Edit {
   readonly path: string;
   readonly text: string;
 }
 
-/** @hime5 msch.crate-versions.move @internal */
+/**
+ * @hime5 msch.crate-versions.move
+ * @internal
+ */
 export interface Move {
   readonly from: string;
   readonly to: string;
 }
 
-/** @hime5 msch.crate-versions.moved @internal */
+/**
+ * @hime5 msch.crate-versions.moved
+ * @internal
+ */
 export interface Moved extends Move {
   readonly directory: string;
 }

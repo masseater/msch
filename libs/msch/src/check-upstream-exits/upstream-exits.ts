@@ -4,7 +4,12 @@ import { Array as Arr, Effect, HashMap, HashSet, Option, pipe } from "effect";
 
 import { problemAtIndex } from "#/text-position.ts";
 
-import { cargoDeviations, commentsByLine, workspaceDeviations } from "./deviation-entries.ts";
+import {
+  WORKSPACE_SECTION,
+  cargoDeviations,
+  commentsByLine,
+  workspaceDeviations,
+} from "./deviation-entries.ts";
 import type { DeviationEntry, Deviations } from "./deviation-entries.ts";
 import { GRAMMAR, exitTextOf, isUnused, parseCondition } from "./exit-condition.ts";
 import { exitEntries, metExits } from "./met-exits.ts";
@@ -49,7 +54,7 @@ const messageFor = (
       `The exit condition \`${exitText.value}\` of ${entry.key} is not one msch exits can check. Write ${GRAMMAR}.`,
     );
   }
-  if (entry.section !== "overrides" && pipe(conditions.value, Arr.some(isUnused))) {
+  if (entry.section !== WORKSPACE_SECTION.overrides && pipe(conditions.value, Arr.some(isUnused))) {
     return Option.some(
       `\`unused\` is checked only for overrides, by the unused-override and removable-override checks. Give ${entry.key} a condition on a release or an issue.`,
     );
@@ -119,7 +124,10 @@ export const checkUpstreamExits = Effect.fn("checkUpstreamExits")(function* chec
   );
 });
 
-/** @hime5 msch.upstream-exits.file-exit @internal */
+/**
+ * @hime5 msch.upstream-exits.file-exit
+ * @internal
+ */
 export interface FileExit {
   readonly file: string;
   readonly met: MetExit;

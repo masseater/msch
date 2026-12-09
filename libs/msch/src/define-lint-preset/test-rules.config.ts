@@ -1,6 +1,5 @@
 import type { UserConfig } from "vite-plus";
 
-/** @hime5 msch.test-rules.lint-rules */
 type LintRules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
 
 /** @hime5 msch.test-rules.vitest-rules */

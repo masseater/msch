@@ -17,14 +17,19 @@ const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";
 /** @hime5 msch.known-plugins.github */
 const GITHUB = "github";
 
+/** @hime5 msch.known-plugins.source */
 const Source = Schema.Struct({ source: Schema.String, repo: Schema.optionalKey(Schema.String) });
 
+/** @hime5 msch.known-plugins.known-marketplace */
 const KnownMarketplace = Schema.Struct({ source: Source });
 
+/** @hime5 msch.known-plugins.marketplaces */
 const Marketplaces = Schema.Record(Schema.String, KnownMarketplace);
 
+/** @hime5 msch.known-plugins.plugins */
 const Plugins = Schema.Record(Schema.String, Schema.Boolean);
 
+/** @hime5 msch.known-plugins.settings-schema */
 const SettingsSchema = Schema.Struct({
   extraKnownMarketplaces: Schema.optionalKey(Marketplaces),
   enabledPlugins: Schema.optionalKey(Plugins),
@@ -32,6 +37,7 @@ const SettingsSchema = Schema.Struct({
 
 const decodeSettings = Schema.decodeUnknownOption(Schema.fromJsonString(SettingsSchema));
 
+/** @hime5 msch.known-plugins.marketplace-schema */
 const MarketplaceSchema = Schema.Struct({
   name: Schema.String,
   plugins: Schema.Array(Schema.Struct({ name: Schema.String })),

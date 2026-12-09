@@ -9,6 +9,7 @@ import { compatCasesOf } from "./compat-manifest.ts";
 import { goesToNpm } from "./manifest.ts";
 import { graphTasks, workspacesOf } from "./plan.ts";
 
+/** @hime5 msch.compat-plan.directories */
 const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 /** @internal */
@@ -28,7 +29,10 @@ const ROOT_INPUT =
 /** @hime5 msch.compat-plan.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.compat-plan.reach @internal */
+/**
+ * @hime5 msch.compat-plan.reach
+ * @internal
+ */
 export interface Reach {
   readonly workspace: string;
   readonly closure: readonly string[];

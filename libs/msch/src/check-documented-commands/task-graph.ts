@@ -4,10 +4,13 @@ import { ChildProcess } from "effect/process";
 /** @hime5 msch.task-graph.success */
 const SUCCESS = 0;
 
+/** @hime5 msch.task-graph.package-schema */
 const PackageSchema = Schema.Struct({ name: Schema.optional(Schema.String) });
 
+/** @hime5 msch.task-graph.task-schema */
 const TaskSchema = Schema.Struct({ package: Schema.String, name: Schema.String });
 
+/** @hime5 msch.task-graph.task-graph-schema */
 const TaskGraphSchema = Schema.Struct({
   packages: Schema.Record(Schema.String, PackageSchema),
   tasks: Schema.Record(Schema.String, TaskSchema),
@@ -37,6 +40,7 @@ export const listedTasks = Effect.fn("listedTasks")(
   Effect.orElseSucceed(() => Option.none<TaskGraph>()),
 );
 
+/** @hime5 msch.task-graph.given-task-graph */
 export const GivenTaskGraph = Context.Reference<Option.Option<TaskGraph>>("msch/GivenTaskGraph", {
   defaultValue: () => Option.none(),
 });

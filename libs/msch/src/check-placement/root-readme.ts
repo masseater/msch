@@ -27,11 +27,13 @@ const MARKETPLACE = ".claude-plugin/marketplace.json";
 /** @hime5 msch.root-readme.relative */
 const RELATIVE = /^\.\//u;
 
+/** @hime5 msch.root-readme.marketplace-plugin */
 const MarketplacePlugin = Schema.Struct({
   name: Schema.optional(Schema.String),
   source: Schema.Unknown,
 });
 
+/** @hime5 msch.root-readme.marketplace-schema */
 const Marketplace = Schema.fromJsonString(
   Schema.Struct({ plugins: Schema.Array(MarketplacePlugin) }),
 );

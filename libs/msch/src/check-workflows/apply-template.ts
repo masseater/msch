@@ -18,7 +18,10 @@ interface Span {
   readonly end: number;
 }
 
-/** @hime5 msch.apply-template.workflow @internal */
+/**
+ * @hime5 msch.apply-template.workflow
+ * @internal
+ */
 export interface Workflow {
   readonly templates: readonly TemplateWorkflow[];
   readonly name: string;

@@ -76,6 +76,7 @@ const FIRST = 1;
 /** @hime5 msch.command-sources.line */
 const LINE = "\n";
 
+/** @hime5 msch.command-sources.command-text */
 const CommandText = Schema.Union([Schema.String, Schema.Array(Schema.String)]);
 
 const decodeCommandText = Schema.decodeUnknownOption(CommandText);

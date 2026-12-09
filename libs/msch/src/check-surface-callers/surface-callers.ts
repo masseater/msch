@@ -75,7 +75,10 @@ interface Workspace {
   readonly manifest: PackageJson;
 }
 
-/** @hime5 msch.surface-callers.reach @internal */
+/**
+ * @hime5 msch.surface-callers.reach
+ * @internal
+ */
 export type Reach = "repository" | "published";
 
 const reachOf = ({ manifest }: Workspace): Reach => {

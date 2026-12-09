@@ -33,6 +33,7 @@ export const resolvedConfig = (
     ),
   );
 
+/** @hime5 msch.check-expectations.printed-config */
 const PrintedConfig = Schema.fromJsonString(
   Schema.Struct({ rules: Schema.Record(Schema.String, Schema.Unknown) }),
 );

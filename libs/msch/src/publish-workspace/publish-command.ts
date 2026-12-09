@@ -67,7 +67,10 @@ const propose = Command.make(
   ),
 );
 
-/** @hime5 msch.publish-command.publish @internal */
+/**
+ * @hime5 msch.publish-command.publish
+ * @internal
+ */
 export const publishCommand = Command.make("publish").pipe(
   Command.withDescription("Plans and publishes a workspace to npm and GitHub Releases"),
   Command.withSubcommands([plan, npm, release, compat, compatPlan, dispatch, propose]),

@@ -1,6 +1,7 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, pipe } from "effect";
 
+import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
 
 /** @hime5 msch.package-scripts.rule */
@@ -37,6 +38,6 @@ const problemOf = ({ file, position, name }: CommandSource): Problem => ({
 export const packageScriptProblems = (sources: readonly CommandSource[]): readonly Problem[] =>
   pipe(
     sources,
-    Arr.filter(({ kind, name }) => kind === "script" && !Arr.contains(LIFECYCLE, name)),
+    Arr.filter(({ kind, name }) => kind === COMMAND_KIND.script && !Arr.contains(LIFECYCLE, name)),
     Arr.map(problemOf),
   );

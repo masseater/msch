@@ -1,3 +1,4 @@
+import { YAML_KIND } from "@r_masseater/fu4";
 import type { YamlNode } from "@r_masseater/fu4";
 import { NOOP, keysOf, runOf, workflowRule } from "@r_masseater/fu4/rules";
 import type { Visitor } from "@r_masseater/fu4/rules";
@@ -25,10 +26,10 @@ const MESSAGE =
   "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps, or the call of the shared publish workflow, in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`. A reusable workflow may also take `workflow_call`, because its callers meet the same rule.";
 
 const triggersOf = (node: YamlNode): readonly string[] => {
-  if (node.kind === "scalar") {
+  if (node.kind === YAML_KIND.scalar) {
     return [node.value];
   }
-  if (node.kind === "sequence") {
+  if (node.kind === YAML_KIND.sequence) {
     return pipe(
       node.children,
       Arr.map(({ value }) => value),
@@ -37,7 +38,10 @@ const triggersOf = (node: YamlNode): readonly string[] => {
   return keysOf(node);
 };
 
-/** @hime5 msch.publish-trigger.rule @internal */
+/**
+ * @hime5 msch.publish-trigger.rule
+ * @internal
+ */
 export const publishTrigger = workflowRule({
   description:
     "Reports msch publish steps, or a call of the shared publish workflow, in a workflow that something other than workflow_dispatch starts",

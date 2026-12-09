@@ -24,15 +24,19 @@ const EXCLUDED: readonly string[] = [
 /** @hime5 msch.effect-diagnostics.start */
 const START = 0;
 
+/** @hime5 msch.effect-diagnostics.plugin-schema */
 const Plugin = Schema.Struct({
   name: Schema.optional(Schema.String),
   diagnostics: Schema.optional(Schema.Unknown),
 });
 
+/** @hime5 msch.effect-diagnostics.plugins */
 const Plugins = Schema.Array(Plugin);
 
+/** @hime5 msch.effect-diagnostics.compiler-options */
 const CompilerOptions = Schema.Struct({ plugins: Schema.optional(Plugins) });
 
+/** @hime5 msch.effect-diagnostics.config */
 const Config = Schema.Struct({ compilerOptions: Schema.optional(CompilerOptions) });
 
 const decodeConfig = Schema.decodeUnknownOption(Schema.fromJsonString(Config));

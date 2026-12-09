@@ -26,6 +26,7 @@ const derivedCargo = Effect.fn("derivedCargo")(function* derivedCargo(root: stri
   return Option.some(inputs);
 });
 
+/** @hime5 msch.config.manifest */
 const Manifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }));
 
 const repositoryName = Effect.fn("repositoryName")(function* repositoryName(root: string) {
@@ -47,7 +48,6 @@ const remoteCacheOf = Effect.fn("remoteCacheOf")(function* remoteCacheOf(
   return `${Str.replace(/\/+$/u, "")(base)}/${encodeURIComponent(name)}`;
 });
 
-/** @hime5 msch.config.run-options */
 type RunOptions = NonNullable<RepositoryOptions["run"]>;
 
 const derivedRun = (

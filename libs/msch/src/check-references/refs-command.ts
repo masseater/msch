@@ -14,7 +14,10 @@ const VERDICTS: Readonly<Record<UnresolvedReference["outcome"], string>> = {
 const describeRow = (row: UnresolvedReference): string =>
   `${row.file}:${String(row.line)} ${row.reference} ${VERDICTS[row.outcome]} ${row.reason}`;
 
-/** @hime5 msch.refs-command.command @internal */
+/**
+ * @hime5 msch.refs-command.command
+ * @internal
+ */
 export const refsCommand = Command.make("refs", {}, () =>
   lookupReport({
     rows: unresolvedReferences,

@@ -32,21 +32,26 @@ const RULE: RuleName = "shell-script";
 const MESSAGE =
   "is a shell script. Do the work in TypeScript as a Vite+ task in vite.config.ts, a test, or the tool's own hook, and delete this file. Only a SessionStart hook in .claude/settings.json, which installs the toolchain, and a script that a plugin's hooks/hooks.json runs to provide the plugin's dependencies before its TypeScript can load stay shell scripts.";
 
+/** @hime5 msch.shell-scripts.hook-schema */
 const HookSchema = Schema.Struct({
   command: Schema.optional(Schema.String),
   args: Schema.String.pipe(Schema.Array, Schema.optional),
 });
 
+/** @hime5 msch.shell-scripts.matcher-schema */
 const MatcherSchema = Schema.Struct({ hooks: Schema.Array(HookSchema) });
 
+/** @hime5 msch.shell-scripts.hooks-schema */
 const HooksSchema = Schema.Struct({
   SessionStart: MatcherSchema.pipe(Schema.Array, Schema.optional),
 });
 
+/** @hime5 msch.shell-scripts.settings-schema */
 const SettingsSchema = Schema.Struct({ hooks: Schema.optional(HooksSchema) });
 
 const decodeSettings = Schema.decodeOption(Schema.fromJsonString(SettingsSchema));
 
+/** @hime5 msch.shell-scripts.plugin-hooks-schema */
 const PluginHooksSchema = Schema.Struct({
   hooks: Schema.Record(Schema.String, Schema.Array(MatcherSchema)),
 });

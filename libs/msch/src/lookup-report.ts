@@ -12,7 +12,10 @@ const LINE_BREAK = "\n";
 
 const byPlace = Order.Struct({ file: Order.String, line: Order.Number });
 
-/** @hime5 msch.lookup-report.place @internal */
+/**
+ * @hime5 msch.lookup-report.place
+ * @internal
+ */
 export interface Place {
   readonly file: string;
   readonly line: number;

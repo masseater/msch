@@ -2,17 +2,26 @@ import { Array as Arr, Schema, pipe } from "effect";
 
 import type { AgentInput } from "./judge-input.ts";
 
-/** @internal */
+/**
+ * @hime5 msch.agent-prompt.agent-answer
+ * @internal
+ */
 export const AgentAnswer = Schema.Struct({
   verdict: Schema.Literals(["violation", "pass", "unknown"]),
   quote: Schema.String,
   reason: Schema.String,
 });
 
-/** @hime5 msch.agent-prompt.agent-schema @internal */
+/**
+ * @hime5 msch.agent-prompt.agent-schema
+ * @internal
+ */
 export const AGENT_SCHEMA = Schema.toJsonSchemaDocument(AgentAnswer).schema;
 
-/** @hime5 msch.agent-prompt.agent-prompt-version @internal */
+/**
+ * @hime5 msch.agent-prompt.agent-prompt-version
+ * @internal
+ */
 export const AGENT_PROMPT_VERSION = 1;
 
 const listOf = (names: readonly string[]): string =>

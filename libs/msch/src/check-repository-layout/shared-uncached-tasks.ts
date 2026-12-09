@@ -17,6 +17,7 @@ const SHARED = 2;
 /** @hime5 msch.shared-uncached-tasks.own-program */
 const OWN_PROGRAM = /^(?:node|vpx|bun|deno|tsx)$|\//u;
 
+/** @hime5 msch.shared-uncached-tasks.uncached-task */
 const UncachedTask = Schema.Struct({
   cache: Schema.Literal(false),
   command: Schema.Union([Schema.String, Schema.NonEmptyArray(Schema.String)]),

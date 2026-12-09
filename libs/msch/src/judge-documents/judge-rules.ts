@@ -3,7 +3,10 @@ import type { JudgeRule } from "./judge-rule.ts";
 /** @hime5 msch.judge-rules.decision-cutoff */
 const DECISION_CUTOFF = 0.8;
 
-/** @hime5 msch.judge-rules.rules @internal */
+/**
+ * @hime5 msch.judge-rules.rules
+ * @internal
+ */
 export const JUDGE_RULES: readonly JudgeRule[] = [
   {
     kind: "decision",

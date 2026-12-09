@@ -19,20 +19,29 @@ const SKILL_FILE = "SKILL.md";
 /** @hime5 msch.context.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.context.document @internal */
+/**
+ * @hime5 msch.context.document
+ * @internal
+ */
 export interface Document {
   readonly name: string;
   readonly text: string;
 }
 
-/** @hime5 msch.context.skill-summary @internal */
+/**
+ * @hime5 msch.context.skill-summary
+ * @internal
+ */
 export interface SkillSummary {
   readonly name: string;
   readonly description: string;
   readonly index: boolean;
 }
 
-/** @hime5 msch.context.repository-context @internal */
+/**
+ * @hime5 msch.context.repository-context
+ * @internal
+ */
 export interface RepositoryContext {
   readonly agentDocs: readonly Document[];
   readonly indexSkills: readonly Document[];

@@ -22,10 +22,13 @@ const MARKETPLACE_FILE = `${PLUGIN_DIRECTORY}/marketplace.json`;
 /** @hime5 msch.plugin-marketplace.indent */
 const INDENT = 2;
 
+/** @hime5 msch.plugin-marketplace.owner-schema */
 const OwnerSchema = Schema.Struct({ name: Schema.String, url: Schema.optionalKey(Schema.String) });
 
+/** @hime5 msch.plugin-marketplace.person */
 const Person = Schema.Union([Schema.String, OwnerSchema]);
 
+/** @hime5 msch.plugin-marketplace.root-manifest */
 const RootManifest = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.String,
@@ -34,18 +37,23 @@ const RootManifest = Schema.fromJsonString(
   }),
 );
 
+/** @hime5 msch.plugin-marketplace.plugin-manifest */
 const PluginManifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }));
 
+/** @hime5 msch.plugin-marketplace.npm-source */
 const NpmSource = Schema.Struct({ source: Schema.Literal("npm"), package: Schema.String });
 
+/** @hime5 msch.plugin-marketplace.plugin-schema */
 const PluginSchema = Schema.Struct({
   name: Schema.String,
   source: Schema.Union([Schema.String, NpmSource]),
   description: Schema.String,
 });
 
+/** @hime5 msch.plugin-marketplace.metadata-schema */
 const MetadataSchema = Schema.Struct({ description: Schema.String });
 
+/** @hime5 msch.plugin-marketplace.marketplace */
 const Marketplace = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.String,

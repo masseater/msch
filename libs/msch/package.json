@@ -102,6 +102,7 @@
     "@tanstack/intent": "catalog:",
     "@textlint-ja/textlint-rule-preset-ai-writing": "catalog:",
     "@vscode/tree-sitter-wasm": "catalog:",
+    "comment-parser": "catalog:",
     "dockerfile-ast": "catalog:",
     "domhandler": "catalog:",
     "eslint-plugin-baseline-js": "catalog:",

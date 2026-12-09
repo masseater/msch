@@ -21,6 +21,7 @@ const CONCURRENCY = 16;
 /** @hime5 msch.plugins.separator */
 const SEPARATOR = "/";
 
+/** @hime5 msch.plugins.plugin-manifest */
 const PluginManifest = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.String,
@@ -34,6 +35,7 @@ const decodeManifest = Schema.decodeUnknownOption(PluginManifest);
 /** @hime5 msch.plugins.package-file */
 const PACKAGE_FILE = "package.json";
 
+/** @hime5 msch.plugins.package-version */
 const PackageVersion = Schema.fromJsonString(
   Schema.Struct({ version: Schema.optionalKey(Schema.String) }),
 );

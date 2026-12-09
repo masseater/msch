@@ -13,8 +13,10 @@ const CRATES = "https://crates.io/api/v1/crates/";
 /** @hime5 msch.registry-releases.declaring-sections */
 const DECLARING_SECTIONS = Arr.reverse(RUNTIME_SECTIONS);
 
+/** @hime5 msch.registry-releases.dependencies */
 const Dependencies = Schema.Record(Schema.String, Schema.String);
 
+/** @hime5 msch.registry-releases.npm-version */
 const NpmVersion = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeDependencies = Schema.decodeUnknownOption(Dependencies);
@@ -25,6 +27,7 @@ const NOT_FOUND = 404;
 /** @hime5 msch.registry-releases.not-published */
 const NOT_PUBLISHED: Release = { versions: [], latestDependencies: {} };
 
+/** @hime5 msch.registry-releases.npm-packument */
 const NpmPackument = Schema.Struct({
   "dist-tags": Schema.StructWithRest(Schema.Struct({ latest: Schema.String }), [
     Schema.Record(Schema.String, Schema.String),
@@ -32,6 +35,7 @@ const NpmPackument = Schema.Struct({
   versions: Schema.Record(Schema.String, NpmVersion),
 });
 
+/** @hime5 msch.registry-releases.crate */
 const Crate = Schema.Struct({
   crate: Schema.Struct({
     max_stable_version: Schema.NullOr(Schema.String),
@@ -40,19 +44,29 @@ const Crate = Schema.Struct({
   versions: Schema.Array(Schema.Struct({ num: Schema.String, yanked: Schema.Boolean })),
 });
 
+/** @hime5 msch.registry-releases.crate-dependencies */
 const CrateDependencies = Schema.Struct({
   dependencies: Schema.Array(Schema.Struct({ crate_id: Schema.String, req: Schema.String })),
 });
 
 type NpmVersionType = typeof NpmVersion.Type;
 
-/** @hime5 msch.registry-releases.lookup-error @internal */
+/**
+ * @hime5 msch.registry-releases.lookup-error
+ * @internal
+ */
 export type LookupError = HttpClientError.HttpClientError | Schema.SchemaError;
 
-/** @hime5 msch.registry-releases.registry @internal */
+/**
+ * @hime5 msch.registry-releases.registry
+ * @internal
+ */
 export type Registry = "npm" | "crate";
 
-/** @hime5 msch.registry-releases.release @internal */
+/**
+ * @hime5 msch.registry-releases.release
+ * @internal
+ */
 export interface Release {
   readonly versions: readonly string[];
   readonly latestDependencies: Readonly<Record<string, string>>;

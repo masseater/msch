@@ -18,8 +18,10 @@ const PAGE = "per_page=100";
 /** @hime5 msch.released-versions.version-at-end */
 const VERSION_AT_END = /(?<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/u;
 
+/** @hime5 msch.released-versions.releases */
 const Releases = Schema.Array(Schema.Struct({ tag_name: Schema.String, draft: Schema.Boolean }));
 
+/** @hime5 msch.released-versions.tags */
 const Tags = Schema.Array(Schema.Struct({ name: Schema.String }));
 
 /** @internal */

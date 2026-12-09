@@ -32,5 +32,8 @@ export const SELF_REPOSITORY = pipe(
 /** @hime5 msch.self.renovate-preset */
 export const RENOVATE_PRESET = `github>${SELF_REPOSITORY}//${SELF_DIRECTORY}/renovate`;
 
-/** @hime5 msch.self.renovate-preset-settings @internal */
+/**
+ * @hime5 msch.self.renovate-preset-settings
+ * @internal
+ */
 export const RENOVATE_PRESET_SETTINGS: Readonly<Record<string, unknown>> = renovatePreset;

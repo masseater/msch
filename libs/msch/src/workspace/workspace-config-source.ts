@@ -108,7 +108,10 @@ export const programOf = Effect.fn("programOf")(function* programOf(file: string
   return program;
 });
 
-/** @hime5 msch.workspace-config-source.workspace-config @internal */
+/**
+ * @hime5 msch.workspace-config-source.workspace-config
+ * @internal
+ */
 export interface WorkspaceConfig {
   readonly file: string;
   readonly source: string;

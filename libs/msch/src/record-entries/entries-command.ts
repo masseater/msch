@@ -9,7 +9,10 @@ const entries = Effect.fn("entries")(function* entries() {
   yield* writeEntries(files.resolve("."));
 });
 
-/** @hime5 msch.entries-command.command @internal */
+/**
+ * @hime5 msch.entries-command.command
+ * @internal
+ */
 export const entriesCommand = Command.make("entries", {}, entries).pipe(
   Command.withDescription(
     "Finds the deploy and site entries in the sources and writes them where the config reads them",

@@ -25,7 +25,6 @@ import {
 } from "./lint.config.ts";
 import { testHonestyRules, testRules } from "./test-rules.config.ts";
 
-/** @hime5 msch.preset.lint-config */
 type LintConfig = NonNullable<UserConfig["lint"]>;
 
 /** @hime5 msch.preset.package-stylesheets-but-tailwind */

@@ -3,14 +3,20 @@ import { Array as Arr, Effect, FileSystem, Layer, Path, Record as Rec, pipe } fr
 import type { Scope } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/** @hime5 msch.test.workflow-fixture.fixture-services @internal */
+/**
+ * @hime5 msch.test.workflow-fixture.fixture-services
+ * @internal
+ */
 export type FixtureServices =
   | ChildProcessSpawner.ChildProcessSpawner
   | FileSystem.FileSystem
   | Path.Path
   | Scope.Scope;
 
-/** @hime5 msch.test.workflow-fixture.layer @internal */
+/**
+ * @hime5 msch.test.workflow-fixture.layer
+ * @internal
+ */
 export const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 const writeFiles = (

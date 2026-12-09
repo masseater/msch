@@ -6,11 +6,18 @@ import { tomlSourceComments, yamlSourceComments } from "#/config-comments.ts";
 import type { SourceComment } from "#/config-comments.ts";
 import { positionOf } from "#/text-position.ts";
 
+/** @hime5 msch.deviation-entries.workspace-section-by-name */
+export const WORKSPACE_SECTION = {
+  overrides: "overrides",
+  patchedDependencies: "patchedDependencies",
+  packageExtensions: "packageExtensions",
+} as const;
+
 /** @hime5 msch.deviation-entries.workspace-sections */
 export const WORKSPACE_SECTIONS = [
-  "overrides",
-  "patchedDependencies",
-  "packageExtensions",
+  WORKSPACE_SECTION.overrides,
+  WORKSPACE_SECTION.patchedDependencies,
+  WORKSPACE_SECTION.packageExtensions,
 ] as const;
 
 /** @hime5 msch.deviation-entries.cargo-patch */
@@ -49,14 +56,19 @@ export interface Deviations {
 /** @hime5 msch.deviation-entries.none */
 const NONE: Deviations = { entries: [], comments: [] };
 
+/** @hime5 msch.deviation-entries.key-value */
 const KeyValue = Schema.Union([Schema.String, Schema.Finite]);
 
+/** @hime5 msch.deviation-entries.positions */
 const Positions = Schema.Array(Schema.Finite);
 
+/** @hime5 msch.deviation-entries.yaml-key */
 const YamlKey = Schema.Struct({ value: KeyValue, range: Positions });
 
+/** @hime5 msch.deviation-entries.yaml-map */
 const YamlMap = Schema.Struct({ items: Schema.Array(Schema.Struct({ key: YamlKey })) });
 
+/** @hime5 msch.deviation-entries.key-part */
 const KeyPart = Schema.Union([
   Schema.Struct({ type: Schema.Literal("TOMLBare"), name: Schema.String }),
   Schema.Struct({ type: Schema.Literal("TOMLQuoted"), value: Schema.String }),
@@ -68,12 +80,14 @@ const Located = {
   loc: Schema.Struct({ start: Schema.Struct({ line: Schema.Finite }) }),
 };
 
+/** @hime5 msch.deviation-entries.toml-key-value */
 const TomlKeyValue = Schema.Struct({
   ...Located,
   type: Schema.Literal("TOMLKeyValue"),
   key: Schema.Struct({ keys: Schema.Array(KeyPart) }),
 });
 
+/** @hime5 msch.deviation-entries.toml-table */
 const TomlTable = Schema.Struct({
   ...Located,
   type: Schema.Literal("TOMLTable"),
@@ -81,8 +95,10 @@ const TomlTable = Schema.Struct({
   body: Schema.Array(TomlKeyValue),
 });
 
+/** @hime5 msch.deviation-entries.toml-node */
 const TomlNode = Schema.Union([TomlTable, TomlKeyValue]);
 
+/** @hime5 msch.deviation-entries.toml-top */
 const TomlTop = Schema.Array(Schema.Struct({ body: Schema.Array(TomlNode) }));
 
 type TomlTableType = typeof TomlTable.Type;

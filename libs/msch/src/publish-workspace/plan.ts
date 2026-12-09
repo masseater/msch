@@ -31,16 +31,21 @@ const NONE = 0;
 /** @hime5 msch.plan.trailing-slash */
 const TRAILING_SLASH = /\/$/u;
 
+/** @hime5 msch.plan.task */
 const Task = Schema.Struct({ package: Schema.String, name: Schema.String });
 
+/** @hime5 msch.plan.task-graph */
 const TaskGraph = Schema.fromJsonString(
   Schema.Struct({ workspaceRoot: Schema.String, tasks: Schema.Record(Schema.String, Task) }),
 );
 
+/** @hime5 msch.plan.runner */
 const Runner = Schema.Struct({ os: Schema.String, runner: Schema.String });
 
+/** @hime5 msch.plan.native-target */
 const NativeTarget = Schema.Struct({ target: Schema.String, runner: Schema.String });
 
+/** @hime5 msch.plan.plan-schema */
 const PlanSchema = Schema.Struct({
   directory: Schema.String,
   name: Schema.String,
@@ -59,9 +64,13 @@ const PlanSchema = Schema.Struct({
 /** @internal */
 export type Plan = typeof PlanSchema.Type;
 
+/** @hime5 msch.plan.asset-count */
 const AssetCount = Schema.fromJsonString(Schema.Finite);
 
-/** @hime5 msch.plan.graph-tasks @internal */
+/**
+ * @hime5 msch.plan.graph-tasks
+ * @internal
+ */
 export const graphTasks = outputOf({ command: "vp", args: ["run", "--json"] }).pipe(
   Effect.flatMap(Schema.decodeEffect(TaskGraph)),
   Effect.map(({ tasks }) => Rec.values(tasks)),

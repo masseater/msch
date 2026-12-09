@@ -41,6 +41,7 @@ const RELATIVE_PREFIX = ".";
 /** @hime5 msch.consumer-bundle.namespace */
 const NAMESPACE = "namespace";
 
+/** @hime5 msch.consumer-bundle.quoted */
 const Quoted = Schema.fromJsonString(Schema.String);
 
 const quote = (text: string): string =>

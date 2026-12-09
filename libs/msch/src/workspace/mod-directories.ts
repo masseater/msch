@@ -4,8 +4,10 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 /** @hime5 msch.mod-directories.hooks-file */
 const HOOKS_FILE = "hooks/hooks.json";
 
+/** @hime5 msch.mod-directories.modules */
 const Modules = Schema.String.pipe(Schema.Array, Schema.optional);
 
+/** @hime5 msch.mod-directories.hooks-file-schema */
 const HooksFile = Schema.fromJsonString(Schema.Struct({ modules: Modules }));
 
 const decodeHooks = Schema.decodeUnknownOption(HooksFile);

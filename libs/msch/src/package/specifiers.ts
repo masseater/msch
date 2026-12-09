@@ -4,9 +4,13 @@ import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from
 /** @hime5 msch.specifiers.start */
 const START = 0;
 
-/** @hime5 msch.specifiers.fields @internal */
+/**
+ * @hime5 msch.specifiers.fields
+ * @internal
+ */
 export type Fields = Readonly<Record<string, unknown>>;
 
+/** @hime5 msch.specifiers.fields-schema */
 const FieldsSchema = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeFields = Schema.decodeUnknownOption(FieldsSchema);
@@ -21,7 +25,10 @@ export const fieldsOf = (value: unknown): Fields =>
 export const namedCatalogsOf = (settings: Fields): readonly (readonly [string, unknown])[] =>
   Rec.toEntries(fieldsOf(settings["catalogs"]));
 
-/** @hime5 msch.specifiers.specified @internal */
+/**
+ * @hime5 msch.specifiers.specified
+ * @internal
+ */
 export interface Specified {
   readonly name: string;
   readonly specifier: string;

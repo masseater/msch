@@ -6,6 +6,7 @@ const LINE_BREAK = "\n";
 /** @hime5 msch.verdict.first-line */
 const FIRST_LINE = 1;
 
+/** @hime5 msch.verdict.violation */
 const Violation = Schema.Struct({
   status: Schema.Literal("violation"),
   line: Schema.Int,
@@ -13,11 +14,16 @@ const Violation = Schema.Struct({
   reason: Schema.String,
 });
 
+/** @hime5 msch.verdict.pass */
 const Pass = Schema.Struct({ status: Schema.Literal("pass") });
 
+/** @hime5 msch.verdict.unknown */
 const Unknown = Schema.Struct({ status: Schema.Literal("unknown"), reason: Schema.String });
 
-/** @internal */
+/**
+ * @hime5 msch.verdict.decided-verdict-schema
+ * @internal
+ */
 export const DecidedVerdictSchema = Schema.Union([Violation, Pass]);
 
 /** @internal */

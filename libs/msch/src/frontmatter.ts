@@ -8,6 +8,7 @@ export const FRONTMATTER = /^---\n(?<yaml>[\s\S]*?)\n---\n/u;
 /** @hime5 msch.frontmatter.start */
 const START = 0;
 
+/** @hime5 msch.frontmatter.fields */
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeFields = Schema.decodeUnknownOption(Fields);

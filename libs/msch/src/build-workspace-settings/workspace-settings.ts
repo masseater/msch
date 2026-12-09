@@ -49,14 +49,17 @@ const MSCH_LINT = ["msch", "lint"] as const;
 
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 
+/** @hime5 msch.workspace-settings.names */
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 
+/** @hime5 msch.workspace-settings.workspace-override */
 const WorkspaceOverride = Schema.Struct({
   files: Schema.Array(Schema.String),
   excludeFiles: Names,
   rules: Schema.Record(Schema.String, Schema.Unknown),
 });
 
+/** @hime5 msch.workspace-settings.workspace-lint-settings */
 const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
 });

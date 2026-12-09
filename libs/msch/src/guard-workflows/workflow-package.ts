@@ -94,7 +94,6 @@ const findingFor = (
     Option.toArray,
   );
 
-/** @hime5 msch.workflow-package.finding */
 type Finding = Pick<Report, "line" | "column" | "message">;
 
 const namesIn = (stem: string, root: Option.Option<YamlNode>): readonly Located[] => [

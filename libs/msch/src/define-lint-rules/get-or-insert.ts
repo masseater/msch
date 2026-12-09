@@ -53,6 +53,7 @@ const decodeNot = Schema.decodeUnknownOption(
   }),
 );
 
+/** @hime5 msch.get-or-insert.declarator-schema */
 const DeclaratorSchema = Schema.Struct({
   id: Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String }),
   init: Schema.Unknown,

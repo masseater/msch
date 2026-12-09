@@ -10,7 +10,10 @@ import { changedCommand } from "#/run-changed/index.ts";
 
 import { NETWORK_COMMANDS } from "./network-commands.ts";
 
-/** @hime5 msch.subcommands.all @internal */
+/**
+ * @hime5 msch.subcommands.all
+ * @internal
+ */
 export const SUBCOMMANDS = [
   agentsCommand,
   changedCommand,

@@ -27,11 +27,13 @@ const LOCAL_PREFIX = "./";
 /** @hime5 msch.skill-entry.regex-special */
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/gu;
 
+/** @hime5 msch.skill-entry.source */
 const Source = Schema.Struct({
   commit: Schema.optional(Schema.String),
   skills: Schema.Union([Schema.Literal("all"), Schema.Array(Schema.String)]),
 });
 
+/** @hime5 msch.skill-entry.skills-config */
 const SkillsConfig = Schema.Struct({
   skills: Schema.Record(Schema.String, Source),
 });

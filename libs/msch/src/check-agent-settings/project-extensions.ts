@@ -27,6 +27,7 @@ const EXTENSION_DIRECTORIES = [
 const REASON =
   "A Claude Code hook, skill, agent, command, rule or output style kept in one repository is copied into the next repository that needs it, and the copies drift apart. Put it in a plugin, enable the plugin in .claude/settings.json, and keep only the settings and the SessionStart environment setup in the repository.";
 
+/** @hime5 msch.project-extensions.settings */
 const Settings = Schema.Struct({
   hooks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
 });

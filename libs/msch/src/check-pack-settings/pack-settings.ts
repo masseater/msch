@@ -28,10 +28,12 @@ const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-generated)",
 ];
 
+/** @hime5 msch.pack-settings.strict-pack */
 const StrictPack = Schema.Struct({ publint: Schema.Struct({ strict: Schema.Literal(true) }) });
 
 const isStrict = Schema.is(StrictPack);
 
+/** @hime5 msch.pack-settings.pack-config */
 const PackConfig = Schema.Struct({ pack: Schema.optional(Schema.Unknown) });
 
 const decodePackConfig = Schema.decodeUnknownOption(PackConfig);

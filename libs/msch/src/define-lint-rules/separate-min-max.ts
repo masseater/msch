@@ -10,6 +10,7 @@ const AGGREGATES = ["min", "max"] as const;
 
 type Aggregate = (typeof AGGREGATES)[number];
 
+/** @hime5 msch.separate-min-max.aggregate-call-schema */
 const AggregateCallSchema = Schema.Struct({
   type: Schema.Literal("CallExpression"),
   callee: Schema.Struct({
@@ -18,11 +19,13 @@ const AggregateCallSchema = Schema.Struct({
   }),
 });
 
+/** @hime5 msch.separate-min-max.property-schema */
 const PropertySchema = Schema.Struct({
   type: Schema.Literal("Property"),
   value: Schema.Unknown,
 });
 
+/** @hime5 msch.separate-min-max.select-member-schema */
 const SelectMemberSchema = Schema.Struct({
   type: Schema.Literal("MemberExpression"),
   computed: Schema.Literal(false),

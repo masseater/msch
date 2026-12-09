@@ -10,7 +10,10 @@ const FIXTURE = /(?:^|\/)fixtures\//u;
 /** @hime5 msch.markdown-texts.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.markdown-texts.markdown-text @internal */
+/**
+ * @hime5 msch.markdown-texts.markdown-text
+ * @internal
+ */
 export interface MarkdownText {
   readonly file: string;
   readonly source: string;

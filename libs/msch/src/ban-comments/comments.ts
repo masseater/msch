@@ -37,7 +37,7 @@ const scanFile =
     const usedBy = (comment: FoundComment): readonly number[] =>
       Bool.match(isSuppression(comment), {
         onTrue: () => [],
-        onFalse: () => matched(allowances, { name, source, comment }),
+        onFalse: () => matched(allowances, { name, comment }),
       });
     return Option.match(readerOf(name)(source), {
       onNone: () => Effect.succeed(NOTHING),

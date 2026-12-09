@@ -12,14 +12,21 @@ import {
 import { positionOf } from "#/text-position.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
-const VerdictSchema = Schema.Literals(["unused", "keep", "verify"]);
+/** @hime5 msch.override-resolution.verdict-schema */
+export const VerdictSchema = Schema.Enum({
+  unused: "unused",
+  keep: "keep",
+  verify: "verify",
+} as const);
 
+/** @hime5 msch.override-resolution.package-change-schema */
 const PackageChangeSchema = Schema.Struct({
   name: Schema.String,
   before: Schema.Array(Schema.String),
   after: Schema.Array(Schema.String),
 });
 
+/** @hime5 msch.override-resolution.override-report-schema */
 const OverrideReportSchema = Schema.Struct({
   key: Schema.String,
   verdict: VerdictSchema,
@@ -33,8 +40,10 @@ export type OverrideReport = typeof OverrideReportSchema.Type;
 
 type PackageChange = typeof PackageChangeSchema.Type;
 
+/** @hime5 msch.override-resolution.peer-parent-schema */
 const PeerParentSchema = Schema.Struct({ name: Schema.String, version: Schema.String });
 
+/** @hime5 msch.override-resolution.peer-issue-schema */
 const PeerIssueSchema = Schema.Struct({
   parents: Schema.Array(PeerParentSchema),
   wantedRange: Schema.String,
@@ -43,6 +52,7 @@ const PeerIssueSchema = Schema.Struct({
 
 type PeerIssue = typeof PeerIssueSchema.Type;
 
+/** @hime5 msch.override-resolution.project-peer-issues-schema */
 const ProjectPeerIssuesSchema = Schema.Struct({
   bad: Schema.Record(Schema.String, Schema.Array(PeerIssueSchema)),
   missing: Schema.Record(Schema.String, Schema.Array(PeerIssueSchema)),
@@ -51,6 +61,7 @@ const ProjectPeerIssuesSchema = Schema.Struct({
 
 type ProjectPeerIssues = typeof ProjectPeerIssuesSchema.Type;
 
+/** @hime5 msch.override-resolution.peer-issues-log */
 const PeerIssuesLog = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.Literal("pnpm:peer-dependency-issues"),
@@ -70,11 +81,13 @@ export interface Resolution extends Findings {
   readonly snapshots: readonly string[];
 }
 
+/** @hime5 msch.override-resolution.advisory-schema */
 const AdvisorySchema = Schema.Struct({
   module_name: Schema.String,
   github_advisory_id: Schema.String,
 });
 
+/** @hime5 msch.override-resolution.audit-report */
 const AuditReport = Schema.fromJsonString(
   Schema.Struct({ advisories: Schema.Record(Schema.String, AdvisorySchema) }),
 );
@@ -222,12 +235,12 @@ export const judge =
       Arr.join(baseline.snapshots, " ") !== Arr.join(candidate.snapshots, " ");
     const found = { key, changes, peerContextsChanged, peerIssues, advisories };
     if (!Arr.isReadonlyArrayNonEmpty(changes) && !peerContextsChanged) {
-      return { ...found, verdict: "unused" };
+      return { ...found, verdict: VerdictSchema.enums.unused };
     }
     if (needsTheOverride(found)) {
-      return { ...found, verdict: "keep" };
+      return { ...found, verdict: VerdictSchema.enums.keep };
     }
-    return { ...found, verdict: "verify" };
+    return { ...found, verdict: VerdictSchema.enums.verify };
   };
 
 /** @hime5 msch.override-resolution.baseline-probe */

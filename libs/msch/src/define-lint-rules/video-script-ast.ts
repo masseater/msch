@@ -124,7 +124,6 @@ export const removedRange = ({
   );
 };
 
-/** @hime5 msch.video-script-ast.top-level */
 type TopLevel = ESTree.Program["body"][number];
 
 const declaratorsOf = (statement: TopLevel): readonly ESTree.VariableDeclarator[] => {
@@ -181,6 +180,7 @@ export const cutsOf = ({
     Option.getOrElse(() => []),
   );
 
+/** @hime5 msch.video-script-ast.texts */
 export const Texts = Schema.Record(Schema.String, Schema.String);
 
 export const optionsWith =

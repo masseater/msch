@@ -4,7 +4,10 @@ import { Effect, Option, pipe } from "effect";
 /** @hime5 msch.repository-origin.origin */
 const ORIGIN = /[:/](?<owner>[^/:]+)\/(?<name>[^/]+?)(?:\.git)?\/?$/u;
 
-/** @hime5 msch.repository-origin.origin-type @internal */
+/**
+ * @hime5 msch.repository-origin.origin-type
+ * @internal
+ */
 export interface Origin {
   readonly owner: string;
   readonly name: string;

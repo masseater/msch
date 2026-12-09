@@ -1,6 +1,7 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandKind, CommandSource } from "./command-kinds.ts";
 import { simpleCommands } from "./command-words.ts";
 import type { CommandWords } from "./command-words.ts";
@@ -33,13 +34,13 @@ const BYPASS_RULESET = "--admin";
 const FILTER = /^(?:--filter(?:=.*)?|-F)$/u;
 
 /** @hime5 msch.command-problems.task-kinds */
-const TASK_KINDS: readonly CommandKind[] = ["script", "task"];
+const TASK_KINDS: readonly CommandKind[] = [COMMAND_KIND.script, COMMAND_KIND.task];
 
 /** @hime5 msch.command-problems.second */
 const SECOND = 1;
 
 /** @hime5 msch.command-problems.doc-kind */
-const DOC_KIND: CommandKind = "doc";
+const DOC_KIND: CommandKind = COMMAND_KIND.doc;
 
 /** @hime5 msch.command-problems.node */
 const NODE = "node";

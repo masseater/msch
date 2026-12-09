@@ -43,7 +43,10 @@ const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
   );
 });
 
-/** @hime5 msch.exits-command.command @internal */
+/**
+ * @hime5 msch.exits-command.command
+ * @internal
+ */
 export const exitsCommand = Command.make("exits", {}, () =>
   lookupReport({
     rows: rowsIn,

@@ -61,7 +61,10 @@ interface Hidden {
 /** @hime5 msch.release-changes.hidden-packages */
 type HiddenPackages = ReadonlyMap<string, Hidden>;
 
-/** @hime5 msch.release-changes.raise @internal */
+/**
+ * @hime5 msch.release-changes.raise
+ * @internal
+ */
 export interface Raise extends Moved {
   readonly name: string;
   readonly manifest: Edit;

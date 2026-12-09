@@ -15,7 +15,10 @@ export const releaseName = ({ name }: Pick<VersionedPackageJson, "name">): strin
 /** @internal */
 export const isRoot = (directory: string): boolean => directory === ROOT;
 
-/** @hime5 msch.manifest.tagged @internal */
+/**
+ * @hime5 msch.manifest.tagged
+ * @internal
+ */
 export interface Tagged extends Pick<VersionedPackageJson, "name" | "version"> {
   readonly directory: string;
 }

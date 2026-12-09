@@ -15,7 +15,10 @@ const WORKFLOWS = ".github/workflows";
 /** @hime5 msch.added-files.actions-dir */
 const ACTIONS = ".github/actions";
 
-/** @hime5 msch.added-files.planned @internal */
+/**
+ * @hime5 msch.added-files.planned
+ * @internal
+ */
 export interface Planned {
   readonly file: string;
   readonly name: string;
@@ -23,7 +26,10 @@ export interface Planned {
   readonly rewritten: Rewritten;
 }
 
-/** @hime5 msch.added-files.change @internal */
+/**
+ * @hime5 msch.added-files.change
+ * @internal
+ */
 export interface Change {
   readonly file: string;
   readonly previous: string;
@@ -63,7 +69,10 @@ export const packagesChange = (
     });
   });
 
-/** @hime5 msch.added-files.outline @internal */
+/**
+ * @hime5 msch.added-files.outline
+ * @internal
+ */
 export interface Outline {
   readonly root: string;
   readonly workflows: readonly Planned[];

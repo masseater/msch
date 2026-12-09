@@ -74,6 +74,7 @@ const MISSING_MESSAGE = `is missing, so Renovate does not run msch's preset \`${
 const adopterMessage = (preset: string): string =>
   `does not extend \`${preset}\` after \`${RENOVATE_PRESET}\`, so Renovate never updates the commits and versions in the skills and tools sections of vite.config.ts, and the package groups it waits for go out apart. Add it to \`extends\` after msch's preset.`;
 
+/** @hime5 msch.renovate-settings.settings */
 const Settings = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 
 const decodeSettings = Schema.decodeUnknownOption(Settings);
@@ -166,8 +167,10 @@ const overridesIn = (settings: Readonly<Record<string, unknown>>): readonly Over
   ),
 ];
 
+/** @hime5 msch.renovate-settings.presets */
 const Presets = Schema.Unknown.pipe(Schema.Array, Schema.optional);
 
+/** @hime5 msch.renovate-settings.extends */
 const Extends = Schema.fromJsonString(Schema.Struct({ extends: Presets }));
 
 const decodeExtends = Schema.decodeUnknownOption(Extends);

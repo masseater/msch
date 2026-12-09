@@ -55,6 +55,7 @@ const isShipped =
   (skill: string): boolean =>
     Arr.contains(listed, SKILLS) || Arr.contains(listed, skill);
 
+/** @hime5 msch.published-skills.permissions */
 const Permissions = Schema.Struct({
   permissions: Schema.Record(Schema.String, Schema.Unknown),
 });

@@ -20,6 +20,7 @@ const START = 0;
 /** @hime5 msch.package-homepage.keys */
 const KEYS = ['"homepage"', '"repository"', '"name"'] as const;
 
+/** @hime5 msch.package-homepage.repository-object */
 const RepositoryObject = Schema.Struct({
   url: Schema.String,
   directory: Schema.optional(Schema.String),

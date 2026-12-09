@@ -37,6 +37,7 @@ export interface WorkspaceTasks {
 /** @hime5 msch.workspace-tasks.no-tasks */
 export const NO_TASKS: WorkspaceTasks = { verify: [], test: [], native: [] };
 
+/** @hime5 msch.workspace-tasks.tasks */
 const Tasks = Schema.Struct({ verify: Schema.Unknown });
 
 const isVerified = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: Tasks }) }));
@@ -60,6 +61,7 @@ const testsInVerify = (program: unknown): readonly FoundString[] =>
 export const testsItself = (program: unknown): boolean =>
   definesTask(TEST_TASK)(program) || Arr.isReadonlyArrayNonEmpty(testsInVerify(program));
 
+/** @hime5 msch.workspace-tasks.cargo-tasks */
 const CargoTasks = Schema.Struct({ cargo: Schema.Unknown });
 
 const checksCargo = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: CargoTasks }) }));

@@ -3,6 +3,7 @@ import { Effect, Option, Schema, pipe } from "effect";
 
 import { originOf, slugOf } from "#/repository-origin.ts";
 
+/** @hime5 msch.renovate-preset.repository-field */
 const RepositoryField = Schema.Struct({ url: Schema.String, directory: Schema.String });
 
 const decodeRepository = Schema.decodeUnknownOption(RepositoryField);

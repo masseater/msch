@@ -1,12 +1,18 @@
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 
-/** @hime5 msch.viewpoints.viewpoint @internal */
+/**
+ * @hime5 msch.viewpoints.viewpoint
+ * @internal
+ */
 export interface Viewpoint {
   readonly id: RuleName;
   readonly focus: string;
 }
 
-/** @hime5 msch.viewpoints.review-viewpoints @internal */
+/**
+ * @hime5 msch.viewpoints.review-viewpoints
+ * @internal
+ */
 export const VIEWPOINTS: readonly Viewpoint[] = [
   {
     id: "ideal-gap",

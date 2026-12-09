@@ -23,10 +23,16 @@ interface Workspace {
   readonly manifest: VersionedPackageJson;
 }
 
-/** @hime5 msch.compat-workspace.tarballs @internal */
+/**
+ * @hime5 msch.compat-workspace.tarballs
+ * @internal
+ */
 export type Tarballs = Readonly<Record<string, string>>;
 
-/** @hime5 msch.compat-workspace.local-package @internal */
+/**
+ * @hime5 msch.compat-workspace.local-package
+ * @internal
+ */
 export interface LocalPackage {
   readonly name: string;
   readonly version: string;

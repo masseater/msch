@@ -7,10 +7,13 @@ const SEPARATOR = "/";
 /** @hime5 msch.cargo-crates.success */
 const SUCCESS = 0;
 
+/** @hime5 msch.cargo-crates.crate-target */
 const CrateTarget = Schema.Struct({ kind: Schema.Array(Schema.String) });
 
+/** @hime5 msch.cargo-crates.crate-dependency */
 const CrateDependency = Schema.Struct({ path: Schema.optional(Schema.String) });
 
+/** @hime5 msch.cargo-crates.crate-entry */
 const CrateEntry = Schema.Struct({
   name: Schema.String,
   version: Schema.String,
@@ -19,6 +22,7 @@ const CrateEntry = Schema.Struct({
   dependencies: Schema.Array(CrateDependency),
 });
 
+/** @hime5 msch.cargo-crates.crate-list */
 const CrateList = Schema.fromJsonString(Schema.Struct({ packages: Schema.Array(CrateEntry) }));
 
 const decodeCrateList = Schema.decodeUnknownEffect(CrateList);

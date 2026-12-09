@@ -38,6 +38,7 @@ const SERIES = "series";
 /** @hime5 msch.video-series.voice-key */
 const VOICE = "voice";
 
+/** @hime5 msch.video-series.series-schema */
 const SeriesSchema = Schema.Struct({
   values: Schema.optional(Texts),
   voices: Schema.String.pipe(Schema.Array, Schema.optional),
@@ -50,6 +51,7 @@ const SeriesSchema = Schema.Struct({
 
 type Series = typeof SeriesSchema.Type;
 
+/** @hime5 msch.video-series.options-schema */
 const OptionsSchema = Schema.Struct({
   series: Schema.Record(Schema.String, SeriesSchema),
   banned: Schema.optional(Texts),

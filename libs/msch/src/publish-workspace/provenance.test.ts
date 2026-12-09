@@ -10,6 +10,7 @@ const COMMIT = "96fe341bd3d6424ab030d29e0df8ea94ff8d0e31";
 /** @hime5 msch.test.provenance.this-repository */
 const THIS_REPOSITORY = "example-org/tools";
 
+/** @hime5 msch.test.provenance.json */
 const Json = Schema.fromJsonString(Schema.Unknown);
 
 const statementBuiltIn = (repository: string): unknown => ({

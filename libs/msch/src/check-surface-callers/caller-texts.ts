@@ -19,7 +19,10 @@ const TEST = /\.test(?:\.support)?\.[cm]?[jt]sx?$/u;
 /** @hime5 msch.caller-texts.text-file */
 const TEXT_FILE =
   /(?:\.(?:[cm]?[jt]sx?|jsonc?|ya?ml|toml|sh|mdx?|css|html|rs)|(?:^|\/)\.vite-hooks\/[^/.]+)$/u;
-/** @hime5 msch.caller-texts.text-file-type @internal */
+/**
+ * @hime5 msch.caller-texts.text-file-type
+ * @internal
+ */
 export interface TextFile {
   readonly file: string;
   readonly text: string;

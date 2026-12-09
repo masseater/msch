@@ -10,6 +10,7 @@ const MESSAGE =
 /** @hime5 msch.array-from-async.one */
 const ONE = 1;
 
+/** @hime5 msch.array-from-async.declaration-schema */
 const DeclarationSchema = Schema.Struct({
   type: Schema.Literal("VariableDeclaration"),
   declarations: Schema.Array(Schema.Unknown),
@@ -24,17 +25,20 @@ const decodeLoop = Schema.decodeUnknownOption(
   }),
 );
 
+/** @hime5 msch.array-from-async.push-name-schema */
 const PushNameSchema = Schema.Struct({
   type: Schema.Literal("Identifier"),
   name: Schema.Literal("push"),
 });
 
+/** @hime5 msch.array-from-async.push-callee-schema */
 const PushCalleeSchema = Schema.Struct({
   type: Schema.Literal("MemberExpression"),
   computed: Schema.Literal(false),
   property: PushNameSchema,
 });
 
+/** @hime5 msch.array-from-async.argument-schema */
 const ArgumentSchema = Schema.Struct({ type: Schema.String });
 
 const decodePush = Schema.decodeUnknownOption(

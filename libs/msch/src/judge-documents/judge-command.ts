@@ -25,7 +25,10 @@ const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirector
   return yield* failWhenAny(problems.length);
 });
 
-/** @hime5 msch.judge-command.command @internal */
+/**
+ * @hime5 msch.judge-command.command
+ * @internal
+ */
 export const judgeCommand = Command.make(
   "judge",
   {

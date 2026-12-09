@@ -6,10 +6,8 @@ import type { UserConfig } from "vite-plus";
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { requiredStack } from "#/config/index.ts";
 
-/** @hime5 msch.repository-dependencies.dependency-rules */
 export type DependencyRules = NonNullable<UserConfig["dependencyRules"]>;
 
-/** @hime5 msch.repository-dependencies.allowed */
 type Allowed = NonNullable<DependencyRules["allowed"]>;
 
 const allowedIn = (

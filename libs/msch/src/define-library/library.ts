@@ -16,7 +16,6 @@ import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";
 import { packExportsOf } from "./published-exports.ts";
 
-/** @hime5 msch.library.library-pack */
 export type LibraryPack = Omit<PackUserConfig, "entry" | "exports">;
 
 /** @hime5 msch.library.library-group */

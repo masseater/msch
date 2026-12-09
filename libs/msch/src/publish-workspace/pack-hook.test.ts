@@ -11,6 +11,7 @@ type BeforePacking = (manifest: Readonly<Record<string, unknown>>) => unknown;
 
 const isBeforePacking = (value: unknown): value is BeforePacking => typeof value === "function";
 
+/** @hime5 msch.test.pack-hook.hook-module */
 const HookModule = Schema.Struct({
   hooks: Schema.Struct({ beforePacking: Schema.declare(isBeforePacking) }),
 });

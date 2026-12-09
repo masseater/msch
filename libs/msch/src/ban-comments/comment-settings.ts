@@ -1,17 +1,23 @@
 import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, HashSet, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, HashSet, Option, Schema, pipe } from "effect";
+import { parse } from "rolldown/utils";
+import type { ESTree } from "rolldown/utils";
 
+import { collectNodes, isRecord } from "#/config-comments.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
-import { CommentAllowance } from "./comment-allowances.ts";
+import { CommentAllowance, describeAllowance } from "./comment-allowances.ts";
+import { DEFAULT_ALLOWANCES } from "./default-allowances.ts";
 
 /** @hime5 msch.comments.config-file */
 export const CONFIG_FILE = "vite.config.ts";
 
+/** @hime5 msch.comments.comment-settings */
 const CommentSettings = Schema.Struct({ allow: Schema.Array(CommentAllowance) });
 
+/** @hime5 msch.comments.root-config */
 const RootConfig = Schema.Struct({ comments: Schema.optional(CommentSettings) });
 
 type RootConfigType = typeof RootConfig.Type;
@@ -19,7 +25,7 @@ type RootConfigType = typeof RootConfig.Type;
 export type RootSettings = typeof CommentSettings.Type;
 
 /** @hime5 msch.comments.no-settings */
-const NO_SETTINGS: RootSettings = { allow: [] };
+const NO_SETTINGS: RootSettings = { allow: DEFAULT_ALLOWANCES };
 
 const taggedError = Schema.TaggedError;
 
@@ -49,14 +55,59 @@ export const rootSettings = Effect.fn("rootSettings")(function* rootSettings(roo
   );
 });
 
+/** @hime5 msch.comments.comments-key */
+const COMMENTS_KEY = "comments";
+
+/** @hime5 msch.comments.allow-key */
+const ALLOW_KEY = "allow";
+
 /** @hime5 msch.comments.unused-rule */
 const UNUSED_RULE: RuleName = "unused-comment-allowance";
 
 const unusedMessage = (entry: string): string =>
-  `allows the comment \`${entry}\`, but no comment in the repository matches it in the files and place the entry names. Delete the entry and add it back when a comment needs it.`;
+  `allows ${entry}, but no comment in the repository matches it in the files and place the entry names. Delete the entry and add it back when a comment needs it.`;
 
-const entryOffset = (source: string, entry: string): Option.Option<number> =>
-  Str.indexOf(entry)(source);
+const isPropertyNamed =
+  (name: string) =>
+  (value: unknown): value is ESTree.ObjectProperty =>
+    isRecord(value) &&
+    value["type"] === "Property" &&
+    isRecord(value["key"]) &&
+    (value["key"]["name"] === name || value["key"]["value"] === name);
+
+const propertyValues =
+  (name: string) =>
+  (node: unknown): readonly unknown[] =>
+    pipe(
+      collectNodes(isPropertyNamed(name))(node),
+      Arr.map(({ value }) => value),
+    );
+
+const allowElementStarts = (program: ESTree.Program): readonly number[] =>
+  pipe(
+    propertyValues(COMMENTS_KEY)(program),
+    Arr.flatMap(propertyValues(ALLOW_KEY)),
+    Arr.filter(
+      (value): value is ESTree.ArrayExpression =>
+        isRecord(value) && value["type"] === "ArrayExpression",
+    ),
+    Arr.flatMap(({ elements }) =>
+      pipe(
+        elements,
+        Arr.map((element) => Option.fromNullishOr(element).pipe(Option.map(({ start }) => start))),
+      ),
+    ),
+    Arr.getSomes,
+  );
+
+const writtenStarts = (source: string): Effect.Effect<readonly number[]> =>
+  Effect.tryPromise({
+    try: () => parse(CONFIG_FILE, source, { lang: "ts" }),
+    catch: () => CommentConfigUnreadable.make({ file: CONFIG_FILE }),
+  }).pipe(
+    Effect.map(({ program }) => allowElementStarts(program)),
+    Effect.orElseSucceed(() => []),
+  );
 
 export const unusedAllowances = Effect.fn("unusedAllowances")(function* unusedAllowances(
   root: string,
@@ -67,12 +118,15 @@ export const unusedAllowances = Effect.fn("unusedAllowances")(function* unusedAl
   const file = files.join(root, CONFIG_FILE);
   const text = yield* files.readFile(file);
   const source = Option.getOrElse(text, () => "");
+  const starts = yield* writtenStarts(source);
+  const firstWritten = settings.allow.length - starts.length;
   return pipe(
     settings.allow,
-    Arr.filter((_entry, index) => !HashSet.has(used, index)),
-    Arr.map(({ text: entry }) =>
-      Option.map(entryOffset(source, entry), (offset) =>
-        problemAtIndex(UNUSED_RULE)(file, source)(offset, unusedMessage(entry)),
+    Arr.map((entry, index) => [entry, index] as const),
+    Arr.filter(([, index]) => !HashSet.has(used, index)),
+    Arr.map(([entry, index]) =>
+      Option.map(Arr.get(starts, index - firstWritten), (offset) =>
+        problemAtIndex(UNUSED_RULE)(file, source)(offset, unusedMessage(describeAllowance(entry))),
       ),
     ),
     Arr.getSomes,

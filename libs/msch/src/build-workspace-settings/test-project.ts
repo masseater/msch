@@ -85,7 +85,6 @@ export const testProjectOf = Effect.fn("testProjectOf")(function* testProjectOf(
   return sharedTestProject(manifest)({ directory: source.directory, config, mods });
 });
 
-/** @hime5 msch.test-project.vitest-project */
 export type VitestProject = NonNullable<NonNullable<UserConfig["test"]>["projects"]>[number];
 
 const excludeCopy = (exclude: readonly string[] | undefined): { exclude?: string[] } =>

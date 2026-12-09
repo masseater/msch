@@ -15,11 +15,13 @@ export const WORKSPACE_CACHE = "node_modules/.cache/msch/cargo-workspace.json";
 /** @hime5 msch.cargo-metadata.last-segment */
 const LAST_SEGMENT = /\/[^/]*$/u;
 
+/** @hime5 msch.cargo-metadata.ignored-directory */
 const IgnoredDirectory = Schema.Struct({
   pattern: Schema.String,
   base: Schema.Literal("workspace"),
 });
 
+/** @hime5 msch.cargo-metadata.cargo-package-schema */
 const CargoPackageSchema = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -27,11 +29,13 @@ const CargoPackageSchema = Schema.Struct({
   source: Schema.NullOr(Schema.String),
 });
 
+/** @hime5 msch.cargo-metadata.cargo-node */
 const CargoNode = Schema.Struct({
   id: Schema.String,
   deps: Schema.Array(Schema.Struct({ pkg: Schema.String })),
 });
 
+/** @hime5 msch.cargo-metadata.cargo-metadata-schema */
 export const CargoMetadataSchema = Schema.Struct({
   packages: Schema.Array(CargoPackageSchema),
   resolve: Schema.Struct({ nodes: Schema.Array(CargoNode) }),
@@ -39,11 +43,13 @@ export const CargoMetadataSchema = Schema.Struct({
   workspace_root: Schema.String,
 });
 
+/** @hime5 msch.cargo-metadata.cargo-source-schema */
 export const CargoSourceSchema = Schema.Struct({
   metadata: CargoMetadataSchema,
   manifest: Schema.String,
 });
 
+/** @hime5 msch.cargo-metadata.cargo-workspace-schema */
 export const CargoWorkspaceSchema = Schema.Struct({
   ...CargoSourceSchema.fields,
   ignored: Schema.Array(IgnoredDirectory),

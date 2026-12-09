@@ -54,6 +54,7 @@ const ESCAPED = String.raw`\$&`;
 /** @hime5 msch.video-say.default-max-emphasis */
 const DEFAULT_MAX = 1;
 
+/** @hime5 msch.video-say.options-schema */
 const OptionsSchema = Schema.Struct({
   terms: Schema.optional(Texts),
   banned: Schema.optional(Texts),

@@ -31,18 +31,22 @@ export interface DependencyAllowance {
 
 export type CommentPlace = "value-const" | "underived-type" | "export";
 
-export interface AllowedComment {
+export interface CommentPlacement {
   readonly files: readonly string[];
-  readonly text: string;
+  readonly above?: CommentPlace | undefined;
+  readonly after?: string | undefined;
+  readonly within?: readonly string[] | undefined;
 }
 
-export type CommentAllowance = AllowedComment &
-  (
-    | { readonly above: CommentPlace }
-    | { readonly line: number }
-    | { readonly after: string }
-    | { readonly within: readonly string[] }
-  );
+export type CommentAllowance =
+  | (CommentPlacement & {
+      readonly tag: string;
+      readonly value?: "id" | readonly string[] | undefined;
+    })
+  | (CommentPlacement & { readonly text: string })
+  | (CommentPlacement & { readonly field: string })
+  | (CommentPlacement & { readonly version: true })
+  | { readonly files: readonly string[]; readonly hashbang: true };
 
 export interface CommentSettings {
   readonly allow: readonly CommentAllowance[];

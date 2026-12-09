@@ -58,6 +58,7 @@ const ARCHIVE = ".zip";
 /** @hime5 msch.plugin-layout.single */
 const SINGLE = 1;
 
+/** @hime5 msch.plugin-layout.skill-fields */
 const SkillFields = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
   description: Schema.optionalKey(Schema.String),

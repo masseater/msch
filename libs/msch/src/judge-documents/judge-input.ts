@@ -3,7 +3,10 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { AgentJudgeRule, DecisionJudgeRule, JudgeRule } from "./judge-rule.ts";
 
-/** @hime5 msch.judge-input.judged-file @internal */
+/**
+ * @hime5 msch.judge-input.judged-file
+ * @internal
+ */
 export interface JudgedFile {
   readonly name: string;
   readonly text: string;
@@ -16,10 +19,16 @@ export interface JudgeInput<Rule extends JudgeRule = JudgeRule> {
   readonly context: readonly JudgedFile[];
 }
 
-/** @hime5 msch.judge-input.decision-input @internal */
+/**
+ * @hime5 msch.judge-input.decision-input
+ * @internal
+ */
 export type DecisionInput = JudgeInput<DecisionJudgeRule>;
 
-/** @hime5 msch.judge-input.agent-input @internal */
+/**
+ * @hime5 msch.judge-input.agent-input
+ * @internal
+ */
 export type AgentInput = JudgeInput<AgentJudgeRule>;
 
 /** @internal */

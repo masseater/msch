@@ -52,6 +52,7 @@ const ENGLISH_LABELS: Labels = {
   header: "| Command | When to use | Skill it runs |",
 };
 
+/** @hime5 msch.readme-skills.skill-fields */
 const SkillFields = Schema.Struct({
   description: Schema.optionalKey(Schema.String),
   "argument-hint": Schema.optionalKey(Schema.String),

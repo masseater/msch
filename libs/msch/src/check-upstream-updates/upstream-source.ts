@@ -12,24 +12,36 @@ const SOURCE = new RegExp(
   "u",
 );
 
-/** @hime5 msch.upstream-source.registry-source @internal */
+/**
+ * @hime5 msch.upstream-source.registry-source
+ * @internal
+ */
 export interface RegistrySource {
   readonly kind: "registry";
   readonly registry: Registry;
   readonly name: string;
 }
 
-/** @hime5 msch.upstream-source.github-source @internal */
+/**
+ * @hime5 msch.upstream-source.github-source
+ * @internal
+ */
 export interface GithubSource {
   readonly kind: "github";
   readonly owner: string;
   readonly repo: string;
 }
 
-/** @hime5 msch.upstream-source.upstream-source @internal */
+/**
+ * @hime5 msch.upstream-source.upstream-source
+ * @internal
+ */
 export type UpstreamSource = RegistrySource | GithubSource;
 
-/** @hime5 msch.upstream-source.grammar @internal */
+/**
+ * @hime5 msch.upstream-source.grammar
+ * @internal
+ */
 export const SOURCE_GRAMMAR = "`npm:<package>`, `crate:<crate>` or `github:<owner>/<repo>`";
 
 const isRegistry = (value: string): value is Registry => value === "npm" || value === "crate";

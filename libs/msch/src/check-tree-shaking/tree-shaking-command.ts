@@ -18,7 +18,10 @@ const treeShaking = Effect.fn("treeShaking")(function* treeShaking(input: {
   return yield* failWhenAny(problems.length);
 });
 
-/** @hime5 msch.tree-shaking-command.command @internal */
+/**
+ * @hime5 msch.tree-shaking-command.command
+ * @internal
+ */
 export const treeShakingCommand = Command.make(
   "tree-shaking",
   {

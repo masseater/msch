@@ -182,7 +182,10 @@ const markupComment =
       {
         index: node.startIndex,
         text: Str.slice(node.startIndex, node.endIndex + NEXT)(source),
+        body: node.data,
         places: [],
+        path: [],
+        hashbang: false,
       },
     ];
   };
@@ -217,13 +220,13 @@ const markupComments =
   (source: string): Found =>
     Effect.gen(function* readMarkup() {
       const document = parseDocument(source, {
-        xmlMode: markup === "xml",
+        xmlMode: markup === MARKUP.xml,
         withStartIndices: true,
         withEndIndices: true,
       });
       const nodes = DomUtils.filter(() => true, document.children, true);
       const own = pipe(nodes, Arr.flatMap(markupComment(source)));
-      if (markup === "xml") {
+      if (markup === MARKUP.xml) {
         return own;
       }
       const embedded = yield* Effect.forEach(nodes, embeddedComments(grammars), { concurrency: 1 });

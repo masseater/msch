@@ -39,6 +39,7 @@ const SINGLE = 1;
 /** @hime5 msch.compat.import-only */
 const IMPORT_ONLY = "await import(process.argv[1])";
 
+/** @hime5 msch.compat.versions */
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 const installedNode = Effect.fn("compat.node")(function* installedNode(

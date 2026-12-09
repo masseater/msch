@@ -29,6 +29,7 @@ const decodeSpec = (value: unknown): Option.Option<string> =>
     Option.map(decodeVersioned(value), ({ version }) => version),
   );
 
+/** @hime5 msch.version-entries.package-manager */
 const PackageManager = Schema.String.check(Schema.isPattern(/^[^@]+@[^+]+/u));
 
 const decodePackageManager = Schema.decodeUnknownOption(PackageManager);

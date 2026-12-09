@@ -21,6 +21,7 @@ const SMALLEST_LIMIT = 1;
 /** @hime5 msch.changed-command.at-least-one */
 const atLeastOne = Schema.isGreaterThanOrEqualTo(SMALLEST_LIMIT);
 
+/** @hime5 msch.changed-command.batch-size */
 const BatchSize = Schema.Int.check(atLeastOne);
 
 const changed = Effect.fn("changed")(function* changed(input: {
@@ -39,7 +40,10 @@ const changed = Effect.fn("changed")(function* changed(input: {
   return yield* Effect.void;
 });
 
-/** @hime5 msch.changed-command.command @internal */
+/**
+ * @hime5 msch.changed-command.command
+ * @internal
+ */
 export const changedCommand = Command.make(
   "changed",
   {

@@ -16,7 +16,10 @@ const PREVIOUS = 1;
 /** @hime5 msch.fill-inputs.value-end */
 const VALUE_END = 1;
 
-/** @hime5 msch.fill-inputs.known @internal */
+/**
+ * @hime5 msch.fill-inputs.known
+ * @internal
+ */
 export interface Known {
   readonly catalog: Catalog;
   readonly own: Agreed;

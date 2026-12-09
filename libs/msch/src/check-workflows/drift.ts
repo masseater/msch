@@ -5,19 +5,28 @@ import { refsIn, withoutRefs } from "./shared-actions.ts";
 /** @hime5 msch.drift.single-ref */
 const SINGLE_REF = 1;
 
-/** @hime5 msch.drift.ci-drift @internal */
+/**
+ * @hime5 msch.drift.ci-drift
+ * @internal
+ */
 export interface CiDrift {
   readonly file: string;
   readonly reason: "setup" | "ref" | "workflow";
 }
 
-/** @hime5 msch.drift.pinned @internal */
+/**
+ * @hime5 msch.drift.pinned
+ * @internal
+ */
 export interface Pinned {
   readonly file: string;
   readonly source: string;
 }
 
-/** @hime5 msch.drift.stages @internal */
+/**
+ * @hime5 msch.drift.stages
+ * @internal
+ */
 export interface Stages {
   readonly file: string;
   readonly previous: string;

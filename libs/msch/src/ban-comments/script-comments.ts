@@ -23,19 +23,25 @@ const found =
     const below = placesBelow(placedStatements(program), source);
     const hashbang = pipe(
       Option.fromNullishOr(program.hashbang),
-      Option.map(({ start, end }): FoundComment => ({
+      Option.map(({ start, end, value }): FoundComment => ({
         index: start,
         text: Str.slice(start, end)(source),
+        body: value,
         places: [],
+        path: [],
+        hashbang: true,
       })),
       Option.toArray,
     );
     const written = pipe(
       comments,
-      Arr.map(({ start, end }): FoundComment => ({
+      Arr.map(({ start, end, value }): FoundComment => ({
         index: start,
         text: Str.slice(start, end)(source),
+        body: value,
         places: below(end),
+        path: [],
+        hashbang: false,
       })),
     );
     return [...hashbang, ...written];
