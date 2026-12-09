@@ -117,6 +117,18 @@ const appliesDefaultsWithoutSettings = Effect.gen(function* appliesDefaultsWitho
   const findings = yield* findingsFor({
     "src/main.ts":
       "/** @internal */\nconst A = 1;\n/** @hime5 status */\nconst B = 2;\n/** @stability experimental */\nconst E = 5;\n",
+    "src/distinct.ts": Arr.join(
+      [
+        "/**\n * @hime5 print.modes\n * @hime5-distinct Print modes are decoupled from UI theme\n */\nexport const PRINT_MODES = ['light', 'dark'] as const;",
+        "/**\n * @hime5 css.scheme\n * @hime5-distinct CSS color-scheme media union\n */\nexport type CssScheme = 'light' | 'dark';",
+        "/**\n * @hime5 empty.reason\n * @hime5-distinct\n */\nexport const EMPTY_REASON = ['a', 'b'] as const;",
+        "/**\n * @hime5 multiline.reason\n * @hime5-distinct First line\n *   second line\n */\nexport const MULTILINE_REASON = ['a', 'b'] as const;",
+        "/** @hime5-distinct Not a value const */\nexport const fn = () => 1;",
+        "/** @hime5-distinct Derived type */\nexport type Derived = typeof PRINT_MODES;",
+        "",
+      ],
+      "\n",
+    ),
     "src/cli.ts": "#!/usr/bin/env node\nconst C = 3;\n",
     "src/env.d.ts": '/// <reference types="vite/client" />\n',
     "scripts/lint.sh": "# shellcheck source=./env.sh\necho $A\n",
@@ -124,6 +136,10 @@ const appliesDefaultsWithoutSettings = Effect.gen(function* appliesDefaultsWitho
 
   expect(findings).toStrictEqual([
     "scripts/lint.sh:1:1 comment",
+    "src/distinct.ts:11:1 comment",
+    "src/distinct.ts:16:1 comment",
+    "src/distinct.ts:22:1 comment",
+    "src/distinct.ts:24:1 comment",
     "src/env.d.ts:1:1 comment",
     "src/main.ts:1:1 comment",
     "src/main.ts:5:1 comment",

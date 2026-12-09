@@ -41,7 +41,7 @@ export interface CommentPlacement {
 export type CommentAllowance =
   | (CommentPlacement & {
       readonly tag: string;
-      readonly value?: "id" | readonly string[] | undefined;
+      readonly value?: "id" | "text" | readonly string[] | undefined;
     })
   | (CommentPlacement & { readonly text: string })
   | (CommentPlacement & { readonly field: string })

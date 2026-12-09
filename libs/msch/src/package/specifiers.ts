@@ -1,3 +1,4 @@
+import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
@@ -66,8 +67,11 @@ export const offsetIn =
       Option.getOrElse(() => START),
     );
 
-/** @hime5 msch.specifiers.sections */
-const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies"] as const;
+const SECTIONS = [
+  DEPENDENCY_SECTION.dependencies,
+  DEPENDENCY_SECTION.devDependencies,
+  DEPENDENCY_SECTION.optionalDependencies,
+] as const;
 
 /** @internal */
 export const manifestSpecifiers = (source: string): readonly Specified[] =>

@@ -19,11 +19,11 @@ const READ_CONCURRENCY = 8;
  */
 export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 
-/**
- * @hime5 msch.dependencies.publish-flags
- * @internal
- */
-export const PUBLISH_FLAGS = ["--provenance", "--access", "public", ...REGISTRY_FLAGS] as const;
+/** @hime5 msch.dependencies.publish-base-flags */
+const PUBLISH_BASE_FLAGS = ["--provenance", "--access", "public"] as const;
+
+/** @internal */
+export const PUBLISH_FLAGS = [...PUBLISH_BASE_FLAGS, ...REGISTRY_FLAGS] as const;
 
 /**
  * @hime5 msch.dependencies.published

@@ -10,7 +10,6 @@ import { packageLookup } from "./package-routes.ts";
 /** @hime5 msch.registry-releases.crates-api */
 const CRATES = "https://crates.io/api/v1/crates/";
 
-/** @hime5 msch.registry-releases.declaring-sections */
 const DECLARING_SECTIONS = Arr.reverse(RUNTIME_SECTIONS);
 
 /** @hime5 msch.registry-releases.dependencies */

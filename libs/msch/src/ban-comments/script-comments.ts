@@ -6,7 +6,10 @@ import { placedStatements, placesBelow } from "./declaration-places.ts";
 import { unreadable } from "./found-comment.ts";
 import type { Found, FoundComment } from "./found-comment.ts";
 
-/** @hime5 msch.script-comments.language-by-script */
+/**
+ * @hime5 msch.script-comments.language-by-script
+ * @hime5-distinct Rolldown parse lang modes (jsx/ts/tsx) are distinct from JS/TS source file extensions
+ */
 export const SCRIPT_LANGUAGE = {
   javascript: "jsx",
   typescript: "ts",

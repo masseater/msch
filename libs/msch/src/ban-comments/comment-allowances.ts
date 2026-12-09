@@ -29,8 +29,14 @@ const Placement = {
   within: Schema.optional(Patterns),
 };
 
+/** @hime5 msch.comment-allowances.tag-value-kind */
+export const TagValueKind = Schema.Enum({
+  id: "id",
+  text: "text",
+} as const);
+
 /** @hime5 msch.comment-allowances.tag-value */
-const TagValue = Schema.Union([Schema.Literal("id"), Schema.Array(Schema.String)]);
+const TagValue = Schema.Union([TagValueKind, Schema.Array(Schema.String)]);
 
 /** @hime5 msch.comment-allowances.tag-allowance */
 const TagAllowance = Schema.Struct({
@@ -70,11 +76,11 @@ export interface Located {
   readonly comment: FoundComment;
 }
 
-/** @hime5 msch.comment-allowances.id-value */
-const ID_VALUE = "id";
-
 /** @hime5 msch.comment-allowances.tag-mark */
 const TAG_MARK = "@";
+
+/** @hime5 msch.comment-allowances.inline-tag-mark */
+const INLINE_TAG_MARK = ` ${TAG_MARK}`;
 
 /** @hime5 msch.comment-allowances.jsdoc-open */
 const JSDOC_OPEN = "/**";
@@ -150,20 +156,30 @@ const allowsWhole =
     isPlaced(allowance)(located) &&
     hasContent(allowance)(located);
 
-const isBare = (spec: Spec): boolean =>
-  Str.isEmpty(spec.type) &&
-  !spec.optional &&
-  Str.isEmpty(spec.description) &&
-  Arr.isReadonlyArrayEmpty(spec.problems);
+const isCleanTag = (spec: Spec): boolean =>
+  Str.isEmpty(spec.type) && !spec.optional && Arr.isReadonlyArrayEmpty(spec.problems);
+
+const hasSingleLineText = (spec: Spec): boolean =>
+  Str.isNonEmpty(spec.name) &&
+  !Str.startsWith(TAG_MARK)(spec.name) &&
+  !Str.startsWith(TAG_MARK)(spec.description) &&
+  !Str.includes(INLINE_TAG_MARK)(spec.description);
 
 const hasValue = ({ value }: TagAllowanceType, spec: Spec): boolean =>
   Option.match(Option.fromUndefinedOr(value), {
-    onNone: () => Str.isEmpty(spec.name),
+    onNone: () => Str.isEmpty(spec.name) && Str.isEmpty(spec.description),
     onSome: (expected) => {
-      if (expected === ID_VALUE) {
-        return Str.isNonEmpty(spec.name) && !Str.startsWith(TAG_MARK)(spec.name);
+      if (expected === TagValueKind.enums.id) {
+        return (
+          Str.isEmpty(spec.description) &&
+          Str.isNonEmpty(spec.name) &&
+          !Str.startsWith(TAG_MARK)(spec.name)
+        );
       }
-      return pipe(expected, Arr.contains(spec.name));
+      if (expected === TagValueKind.enums.text) {
+        return hasSingleLineText(spec);
+      }
+      return Str.isEmpty(spec.description) && pipe(expected, Arr.contains(spec.name));
     },
   });
 
@@ -192,7 +208,7 @@ const isTagBlock = (block: Block): boolean =>
   Arr.isReadonlyArrayEmpty(block.problems) &&
   Arr.isReadonlyArrayNonEmpty(block.tags) &&
   pipe(block.source, Arr.every(isBlockLine)) &&
-  pipe(block.tags, Arr.every(isBare)) &&
+  pipe(block.tags, Arr.every(isCleanTag)) &&
   pipe(
     block.tags,
     Arr.map(({ tag }) => tag),

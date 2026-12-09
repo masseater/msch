@@ -6,22 +6,25 @@ import { tomlSourceComments, yamlSourceComments } from "#/config-comments.ts";
 import type { SourceComment } from "#/config-comments.ts";
 import { positionOf } from "#/text-position.ts";
 
-/** @hime5 msch.deviation-entries.workspace-section-by-name */
-export const WORKSPACE_SECTION = {
+/** @hime5 msch.deviation-entries.section-by-name */
+const SECTION = {
   overrides: "overrides",
   patchedDependencies: "patchedDependencies",
   packageExtensions: "packageExtensions",
+  patch: "patch",
 } as const;
 
-/** @hime5 msch.deviation-entries.workspace-sections */
+export const WORKSPACE_SECTION = {
+  overrides: SECTION.overrides,
+  patchedDependencies: SECTION.patchedDependencies,
+  packageExtensions: SECTION.packageExtensions,
+} as const;
+
 export const WORKSPACE_SECTIONS = [
   WORKSPACE_SECTION.overrides,
   WORKSPACE_SECTION.patchedDependencies,
   WORKSPACE_SECTION.packageExtensions,
 ] as const;
-
-/** @hime5 msch.deviation-entries.cargo-patch */
-const CARGO_PATCH = "patch";
 
 /** @hime5 msch.deviation-entries.key-separator */
 const KEY_SEPARATOR = ".";
@@ -29,8 +32,7 @@ const KEY_SEPARATOR = ".";
 /** @hime5 msch.deviation-entries.patch-source-depth */
 const PATCH_SOURCE_DEPTH = 2;
 
-/** @hime5 msch.deviation-entries.sections */
-const SECTIONS = [...WORKSPACE_SECTIONS, CARGO_PATCH] as const;
+const SECTIONS = [...WORKSPACE_SECTIONS, SECTION.patch] as const;
 
 export type Section = (typeof SECTIONS)[number];
 
@@ -165,13 +167,13 @@ const partName = (part: KeyPartType): string => {
 
 const patchEntries = (table: TomlTableType): readonly DeviationEntry[] => {
   const tableKey = pipe(table.resolvedKey, Arr.map(String));
-  if (!Option.exists(Arr.get(tableKey, FIRST), (part) => part === CARGO_PATCH)) {
+  if (!Option.exists(Arr.get(tableKey, FIRST), (part) => part === SECTION.patch)) {
     return [];
   }
   if (tableKey.length > PATCH_SOURCE_DEPTH) {
     return [
       {
-        section: CARGO_PATCH,
+        section: SECTION.patch,
         key: Arr.join(tableKey, KEY_SEPARATOR),
         index: startOf(table.range),
         line: table.loc.start.line,
@@ -181,7 +183,7 @@ const patchEntries = (table: TomlTableType): readonly DeviationEntry[] => {
   return pipe(
     table.body,
     Arr.map((value) => ({
-      section: CARGO_PATCH,
+      section: SECTION.patch,
       key: Arr.join([...tableKey, ...pipe(value.key.keys, Arr.map(partName))], KEY_SEPARATOR),
       index: startOf(value.range),
       line: value.loc.start.line,

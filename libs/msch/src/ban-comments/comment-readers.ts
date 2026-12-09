@@ -20,7 +20,10 @@ import type { CommentsUnreadable, Found, FoundComment, ReadComment } from "./fou
 import { SCRIPT_LANGUAGE, isScript, scriptComments } from "./script-comments.ts";
 import type { Script } from "./script-comments.ts";
 
-/** @hime5 msch.comment-readers.grammar-by-name */
+/**
+ * @hime5 msch.comment-readers.grammar-by-name
+ * @hime5-distinct Tree-sitter comment-reader grammars are independent of fu4 workflow step shell languages
+ */
 export const GRAMMAR = {
   bash: "bash",
   "c-sharp": "c-sharp",
@@ -33,7 +36,6 @@ export const GRAMMAR = {
   typescript: "typescript",
 } as const;
 
-/** @hime5 msch.comment-readers.grammars */
 const GRAMMARS = [
   GRAMMAR.bash,
   GRAMMAR["c-sharp"],
@@ -45,7 +47,6 @@ const GRAMMARS = [
 
 export type Grammar = (typeof GRAMMARS)[number];
 
-/** @hime5 msch.comment-readers.syntaxes */
 const SYNTAXES = [...GRAMMARS, ...Rec.keys(SCRIPT_LANGUAGE)];
 
 type Syntax = (typeof SYNTAXES)[number];
@@ -55,15 +56,22 @@ const MARKUP = { html: "html", xml: "xml" } as const;
 
 export type Markup = (typeof MARKUP)[keyof typeof MARKUP];
 
-/** @hime5 msch.comment-readers.readers */
+/** @hime5 msch.comment-readers.config-reader-by-name */
+const CONFIG_READER = {
+  dockerfile: "dockerfile",
+  sql: "sql",
+  toml: "toml",
+  yaml: "yaml",
+} as const;
+
 const READERS = [
   ...SYNTAXES,
   MARKUP.html,
   MARKUP.xml,
-  "dockerfile",
-  "sql",
-  "toml",
-  "yaml",
+  CONFIG_READER.dockerfile,
+  CONFIG_READER.sql,
+  CONFIG_READER.toml,
+  CONFIG_READER.yaml,
 ] as const;
 
 export type Reader = (typeof READERS)[number];

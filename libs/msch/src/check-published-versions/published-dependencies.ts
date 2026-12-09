@@ -17,7 +17,7 @@ import { baseName } from "#/base-revision.ts";
 import { manifestTexts } from "#/manifest-texts.ts";
 import { abbreviatedPackument, isOwnPackage, packageRoutes } from "#/package-routes.ts";
 import type { PackageRoutes } from "#/package-routes.ts";
-import { fieldsOf, namedCatalogsOf, specifiedIn } from "#/package/index.ts";
+import { DEPENDENCY_SECTION, fieldsOf, namedCatalogsOf, specifiedIn } from "#/package/index.ts";
 import type { Specified } from "#/package/index.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
@@ -42,8 +42,10 @@ const READ_CONCURRENCY = 16;
 /** @hime5 msch.published-dependencies.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/** @hime5 msch.published-dependencies.sections */
-const SECTIONS = ["dependencies", "optionalDependencies"] as const;
+const SECTIONS = [
+  DEPENDENCY_SECTION.dependencies,
+  DEPENDENCY_SECTION.optionalDependencies,
+] as const;
 
 /**
  * @hime5 msch.published-dependencies.missing-version

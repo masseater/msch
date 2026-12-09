@@ -112,7 +112,6 @@ export const MSCH_VERIFY_COMMANDS = {
 /** @hime5 msch.repository-tasks.task-commands */
 export const MSCH_TASK_COMMANDS = { ...MSCH_VERIFY_COMMANDS, test: TEST } as const;
 
-/** @hime5 msch.repository-tasks.ci-tasks */
 export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 
 /** @hime5 msch.repository-tasks.usage-task */

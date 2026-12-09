@@ -1,3 +1,4 @@
+export { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
 export { installedManifest, readManifest } from "@r_masseater/repo-kit/package-dependencies";
 export { renovatePresetOf } from "./renovate-preset.ts";
 export { STACK_CATALOG } from "./stack-catalog.ts";

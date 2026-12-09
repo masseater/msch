@@ -43,9 +43,9 @@ The hooks are generated, so the repository does not commit them.
 The `comments` section is all the comment check allows; it bans every other comment.
 Each entry of `allow` names its `files`, may name a place, and names one kind of content, all read with parsers rather than patterns.
 The place is `above` a value const, an underived type or an export of TypeScript, or `after` a key or `within` top-level sections of a YAML or TOML file, on the line of that entry.
-The content is a JSDoc tag and its value (`tag`, with `value` set to `"id"` or a list of words, or left out for a bare tag), the exact text of a comment without its delimiters (`text`), a `key: value` field (`field`), a version (`version: true`) or the hashbang (`hashbang: true`).
+The content is a JSDoc tag and its value (`tag`, with `value` set to `"id"`, `"text"`, or a list of words, or left out for a bare tag), the exact text of a comment without its delimiters (`text`), a `key: value` field (`field`), a version (`version: true`) or the hashbang (`hashbang: true`).
 A JSDoc block passes when it has no description and each of its tags, one per line and each at most once, matches an entry, so several tags share one block.
-msch allows `@hime5 <id>` above value consts and underived types, `@internal` and `@stability experimental|unstable` above exports, the hashbang, a version after a sha-pinned `uses`, and an `exit:` field within the deviation sections of `pnpm-workspace.yaml` and the `patch` tables of `Cargo.toml`.
+msch allows `@hime5 <id>` and `@hime5-distinct <reason>` above value consts and underived types, `@internal` and `@stability experimental|unstable` above exports, the hashbang, a version after a sha-pinned `uses`, and an `exit:` field within the deviation sections of `pnpm-workspace.yaml` and the `patch` tables of `Cargo.toml`.
 The `comments` option adds a repository's own entries after these, and the check reports an entry of the option that no comment uses.
 The `wism` section declares the layout of workspaces, crates and skills.
 

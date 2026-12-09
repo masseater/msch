@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE, namesIn } from "@r_masseater/node-repo/kestrion";
+import { DEPENDENCY_SECTION, PACKAGE_JSON_FILE, namesIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -26,8 +26,11 @@ const SEPARATOR = "/";
 /** @hime5 msch.owner-names.start */
 const START = 0;
 
-/** @hime5 msch.owner-names.declared */
-const DECLARED = ["dependencies", "devDependencies", "peerDependencies"] as const;
+const DECLARED = [
+  DEPENDENCY_SECTION.dependencies,
+  DEPENDENCY_SECTION.devDependencies,
+  DEPENDENCY_SECTION.peerDependencies,
+] as const;
 
 /** @hime5 msch.owner-names.config-file */
 const CONFIG_FILE = "vite.config.ts";

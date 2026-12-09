@@ -50,7 +50,6 @@ export interface NativeTarget {
   readonly runner: string;
 }
 
-/** @hime5 msch.platforms.systems */
 const systems = Rec.keys(RUNNERS);
 
 const runnersFor = (tasks: readonly string[], prefix: string): readonly Runner[] =>

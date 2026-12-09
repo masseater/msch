@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "rolldown/utils";
 
 /** @hime5 msch.declaration-places.places */
@@ -23,9 +23,6 @@ const CALLABLE_VALUES: ReadonlySet<string> = new Set([
   "ClassExpression",
 ]);
 
-/** @hime5 msch.declaration-places.type-query */
-const TYPE_QUERY = "TSTypeQuery";
-
 /** @hime5 msch.declaration-places.none */
 const NONE: readonly Place[] = [];
 
@@ -33,18 +30,17 @@ const holdsValue = ({ id, init }: ESTree.VariableDeclarator): boolean =>
   Predicate.isNotNullish(init) &&
   (!CALLABLE_VALUES.has(init.type) || Predicate.isNotNullish(id.typeAnnotation));
 
-const containsTypeQuery = (value: unknown): boolean => {
-  if (Arr.isArray(value)) {
-    return pipe(value, Arr.some(containsTypeQuery));
+const isDirectTypeQuery = (node: ESTree.TSType): boolean => {
+  if (node.type === "TSTypeQuery") {
+    return true;
   }
-  if (!Predicate.isObject(value)) {
-    return false;
+  if (node.type === "TSParenthesizedType" || node.type === "TSTypeOperator") {
+    return isDirectTypeQuery(node.typeAnnotation);
   }
-  const fields = value as Readonly<Record<string, unknown>>;
-  return (
-    Option.contains(Rec.get(fields, "type"), TYPE_QUERY) ||
-    pipe(Rec.values(fields), Arr.some(containsTypeQuery))
-  );
+  if (node.type === "TSIndexedAccessType") {
+    return isDirectTypeQuery(node.objectType);
+  }
+  return false;
 };
 
 const declarationPlaces = (node: Declaration): readonly Place[] => {
@@ -57,7 +53,7 @@ const declarationPlaces = (node: Declaration): readonly Place[] => {
   }
   if (
     node.type === "TSInterfaceDeclaration" ||
-    (node.type === "TSTypeAliasDeclaration" && !containsTypeQuery(node.typeAnnotation))
+    (node.type === "TSTypeAliasDeclaration" && !isDirectTypeQuery(node.typeAnnotation))
   ) {
     return ["underived-type"];
   }

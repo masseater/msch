@@ -1,3 +1,4 @@
+import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
 import { matcher } from "@r_masseater/path-kit";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse as parseScript } from "rolldown/utils";
@@ -36,8 +37,11 @@ const SHELL_FILES = ["**/*.{sh,bash,zsh}", "**/.vite-hooks/*", "**/.husky/*", "*
 /** @hime5 msch.applied-uses.yaml-files */
 const YAML_FILES = ["**/*.{yml,yaml}"];
 
-/** @hime5 msch.applied-uses.dependency-fields */
-export const DEPENDENCY_FIELDS = ["dependencies", "devDependencies", "peerDependencies"] as const;
+export const DEPENDENCY_FIELDS = [
+  DEPENDENCY_SECTION.dependencies,
+  DEPENDENCY_SECTION.devDependencies,
+  DEPENDENCY_SECTION.peerDependencies,
+] as const;
 
 /** @hime5 msch.applied-uses.scripts-field */
 const SCRIPTS_FIELD = "scripts";
