@@ -32,7 +32,7 @@ const WORKFLOWS = ".github/workflows";
 const ACTIONS = ".github/actions";
 
 /** @hime5 msch.sync-ci.yaml-file */
-const YAML_FILE = /\.ya?ml$/u;
+const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 
 /** @hime5 msch.sync-ci.action-files */
 const ACTION_FILES: readonly string[] = ["action.yml", "action.yaml"];
@@ -85,7 +85,7 @@ const workflowSources = (root: string): Effect.Effect<readonly Source[], never, 
     return yield* Effect.forEach(
       pipe(
         entries,
-        Arr.filter((entry) => YAML_FILE.test(entry)),
+        Arr.filter((entry) => YAML_EXTENSIONS.has(path.extname(entry))),
       ),
       (entry) => readSource(path.join(directory, entry), entry),
       SEQUENTIAL,

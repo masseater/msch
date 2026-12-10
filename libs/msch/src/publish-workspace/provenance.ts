@@ -6,7 +6,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 const ATTESTATIONS = "https://registry.npmjs.org/-/npm/v1/attestations/";
 
 /** @hime5 msch.provenance.slsa-predicate */
-const SLSA = /slsa\.dev\/provenance/u;
+const SLSA = "slsa.dev/provenance";
 
 /** @hime5 msch.provenance.digest */
 const Digest = Schema.Struct({ gitCommit: Schema.String });
@@ -75,7 +75,7 @@ export const provenanceCommit = Effect.fn("publish.provenanceCommit")(function* 
     .pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(Attestations)),
       Effect.map(({ attestations }) =>
-        Arr.findFirst(attestations, ({ predicateType }) => SLSA.test(predicateType)),
+        Arr.findFirst(attestations, ({ predicateType }) => Str.includes(SLSA)(predicateType)),
       ),
       Effect.orElseSucceed(() => Option.none<(typeof Attestations.Type.attestations)[number]>()),
     );

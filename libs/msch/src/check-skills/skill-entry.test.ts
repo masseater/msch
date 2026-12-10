@@ -62,8 +62,8 @@ const flagsOwnSkillsPickedByName = Effect.gen(function* flagsOwnSkillsPickedByNa
 
   expect([named, others]).toStrictEqual([
     [
-      expect.stringMatching(
-        /^vite\.config\.ts:3 unlocked-skill picks skills from example-org\/skills by name/u,
+      expect.stringContaining(
+        "vite.config.ts:3 unlocked-skill picks skills from example-org/skills by name",
       ),
     ],
     [],
@@ -75,7 +75,7 @@ const flagsSourcesRenovateCannotRead = Effect.gen(function* flagsSourcesRenovate
   const hidden = yield* findingsFor({ [CONFIG]: configWith([ALL, HIDDEN]) });
 
   expect(hidden).toStrictEqual([
-    expect.stringMatching(/^vite\.config\.ts:4 skill-source-visible declares example\/skills/u),
+    expect.stringContaining("vite.config.ts:4 skill-source-visible declares example/skills"),
   ]);
 });
 

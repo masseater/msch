@@ -1,4 +1,4 @@
-import { groupOf } from "@r_masseater/node-repo/text";
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
@@ -16,16 +16,19 @@ const RULE: RuleName = "package-registry";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** @hime5 msch.package-registry.npmrc */
-const NPMRC = /(?:^|\/)\.npmrc$/u;
+const NPMRC = ".npmrc";
 
-/** @hime5 msch.package-registry.workspace-registry */
-const WORKSPACE_REGISTRY = /^registry:/mu;
+/** @hime5 msch.package-registry.registry-prefix */
+const REGISTRY_PREFIX = "registry:";
 
-/** @hime5 msch.package-registry.npmrc-registry */
-const NPMRC_REGISTRY = /^[ \t]*registry[ \t]*=[ \t]*(?<value>\S*)/gmu;
+/** @hime5 msch.package-registry.registry-key */
+const REGISTRY_KEY = "registry";
 
 /** @hime5 msch.package-registry.start */
 const START = 0;
+
+/** @hime5 msch.package-registry.one */
+const ONE = 1;
 
 /** @hime5 msch.package-registry.reason */
 const REASON = `Installs go through Takumi Guard (${INSTALL_REGISTRY}), which blocks known-malicious packages before they are installed.`;
@@ -42,19 +45,23 @@ const registryOf = (manifest: unknown): Option.Option<string> =>
 
 const isRequired = (found: string): boolean => withTrailingSlash(found) === INSTALL_REGISTRY;
 
-const offsetIn = (found: RegExpExecArray | null): number =>
-  pipe(
-    Option.fromNullishOr(found),
-    Option.map(({ index }) => index),
-    Option.getOrElse(() => START),
-  );
+const workspaceRegistryOffset = (source: string): number => {
+  let offset = START;
+  for (const line of Str.split("\n")(source)) {
+    if (Str.startsWith(REGISTRY_PREFIX)(line)) {
+      return offset;
+    }
+    offset += line.length + ONE;
+  }
+  return START;
+};
 
 const workspaceProblem = (
   { file, source }: { readonly file: string; readonly source: string },
   registry: Option.Option<string>,
 ): Problem => ({
   file,
-  ...positionOf(source)(offsetIn(WORKSPACE_REGISTRY.exec(source))),
+  ...positionOf(source)(workspaceRegistryOffset(source)),
   rule: RULE,
   message: Option.match(registry, {
     onNone: () => `${REASON} Set \`registry: ${INSTALL_REGISTRY}\` in ${WORKSPACE_FILE}.`,
@@ -62,17 +69,37 @@ const workspaceProblem = (
   }),
 });
 
-const npmrcProblems = (entry: Listed, source: string): readonly Problem[] =>
-  pipe(
-    Arr.fromIterable(Str.matchAll(NPMRC_REGISTRY)(source)),
-    Arr.filter((found) => !Option.exists(groupOf("value")(found), isRequired)),
-    Arr.map((found) => ({
-      file: entry.file,
-      ...positionOf(source)(found.index ?? START),
-      rule: RULE,
-      message: `${REASON} This .npmrc overrides it with \`${Str.trim(found[START])}\`. Remove the line.`,
-    })),
-  );
+const npmrcRegistryValue = (trimmed: string): Option.Option<string> => {
+  const equals = Str.indexOf("=")(trimmed);
+  if (Option.isNone(equals)) {
+    return Option.none();
+  }
+  const key = Str.trim(Str.slice(START, equals.value)(trimmed));
+  if (key !== REGISTRY_KEY) {
+    return Option.none();
+  }
+  const value = Str.trim(Str.slice(equals.value + ONE)(trimmed));
+  return Option.some(Arr.headNonEmpty(Str.split(" ")(value)));
+};
+
+const npmrcProblems = (entry: Listed, source: string): readonly Problem[] => {
+  const problems: Problem[] = [];
+  let offset = START;
+  for (const line of Str.split("\n")(source)) {
+    const trimmed = Str.trim(line);
+    const token = npmrcRegistryValue(trimmed);
+    if (Option.isSome(token) && !isRequired(token.value)) {
+      problems.push({
+        file: entry.file,
+        ...positionOf(source)(offset),
+        rule: RULE,
+        message: `${REASON} This .npmrc overrides it with \`${trimmed}\`. Remove the line.`,
+      });
+    }
+    offset += line.length + ONE;
+  }
+  return problems;
+};
 
 const checkWorkspace = Effect.fn("checkWorkspace")(function* checkWorkspace(root: string) {
   const files = yield* RepositoryFiles;
@@ -98,7 +125,7 @@ export const checkPackageRegistry = Effect.fn("checkPackageRegistry")(
     const overrides = yield* scanText(
       pipe(
         listed,
-        Arr.filter(({ name }) => NPMRC.test(name)),
+        Arr.filter(({ name }) => baseName(name) === NPMRC),
       ),
       npmrcProblems,
     );

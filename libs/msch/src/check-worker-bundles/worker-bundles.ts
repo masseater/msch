@@ -1,7 +1,7 @@
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { rolldown } from "rolldown";
 
 import { bundleErrorDetail } from "#/bundle-error.ts";
@@ -14,10 +14,16 @@ const RULE: RuleName = "worker-bundle";
 const BUNDLE_CONCURRENCY = 4;
 
 /** @hime5 msch.worker-bundles.platform-modules */
-const PLATFORM_MODULES = [/^cloudflare:/u, /^node:/u];
+const PLATFORM_PREFIXES = ["cloudflare:", "node:"] as const;
 
 /** @hime5 msch.worker-bundles.conditions */
 const CONDITIONS = ["workerd", "worker", "browser", "import", "module", "default"];
+
+const isPlatformModule = (id: string): boolean =>
+  pipe(
+    PLATFORM_PREFIXES,
+    Arr.some((prefix) => Str.startsWith(prefix)(id)),
+  );
 
 const problemFor = problemInFile(RULE);
 
@@ -31,7 +37,7 @@ const bundleProblem = (file: string): Effect.Effect<Option.Option<Problem>> =>
         rolldown({
           input: file,
           platform: "neutral",
-          external: PLATFORM_MODULES,
+          external: isPlatformModule,
           resolve: { conditionNames: CONDITIONS },
           logLevel: "silent",
         }),

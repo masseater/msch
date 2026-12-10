@@ -1,5 +1,5 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/text-position.ts";
 import {
@@ -17,8 +17,19 @@ const RULE: RuleName = "unlocked-task";
 /** @hime5 msch.unlocked-tasks.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.unlocked-tasks.reads-dependencies */
-const READS_DEPENDENCIES = /^vp (?:test|pack|build)\b/u;
+/** @hime5 msch.unlocked-tasks.dependency-subcommands */
+const DEPENDENCY_SUBCOMMANDS = new Set(["test", "pack", "build"]);
+
+/** @hime5 msch.unlocked-tasks.whitespace */
+const WHITESPACE = /\s+/u;
+
+const readsDependencies = (line: string): boolean => {
+  if (!Str.startsWith("vp ")(line)) {
+    return false;
+  }
+  const [, subcommand] = Str.split(line, WHITESPACE);
+  return DEPENDENCY_SUBCOMMANDS.has(subcommand ?? "");
+};
 
 const decodeCommand = Schema.decodeUnknownOption(
   Schema.Union([Schema.String, Schema.NonEmptyArray(Schema.String)]),
@@ -30,9 +41,7 @@ const commandOf = (task: RunTask): Option.Option<string> =>
     Option.getOrElse(() => task.value),
     literalOf,
     Option.flatMap(decodeCommand),
-    Option.flatMap((command) =>
-      Arr.findFirst(Arr.ensure(command), (line) => READS_DEPENDENCIES.test(line)),
-    ),
+    Option.flatMap((command) => Arr.findFirst(Arr.ensure(command), readsDependencies)),
   );
 
 const tracksLockfiles = (task: RunTask): boolean =>

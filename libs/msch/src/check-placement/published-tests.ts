@@ -2,6 +2,7 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { publishedProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
@@ -12,19 +13,43 @@ const RULE: RuleName = "published-tests";
 /** @hime5 msch.published-tests.file-start */
 const FILE_START = 1;
 
-/** @hime5 msch.published-tests.test-file */
-const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
+/** @hime5 msch.published-tests.script-extensions */
+const SCRIPT_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".mjsx",
+  ".cjs",
+  ".cjsx",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".mtsx",
+  ".cts",
+  ".ctsx",
+]);
 
 /** @hime5 msch.published-tests.message */
 const MESSAGE =
   "belongs to a package published to npm that has no tests. Write tests for what the package offers before publishing it.";
+
+/** @hime5 msch.published-tests.start */
+const START = 0;
+
+const isTestFile = (file: string): boolean => {
+  const extension = extname(file);
+  return (
+    SCRIPT_EXTENSIONS.has(extension) &&
+    Str.endsWith(".test")(Str.slice(START, -extension.length)(file))
+  );
+};
 
 const testedIn =
   (listed: readonly string[]) =>
   (prefix: string): boolean =>
     pipe(
       listed,
-      Arr.some((file) => Str.startsWith(prefix)(file) && TEST_FILE.test(file)),
+      Arr.some((file) => Str.startsWith(prefix)(file) && isTestFile(file)),
     );
 
 const problemFor = Effect.fn("problemFor")(function* problemFor(

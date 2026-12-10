@@ -1,8 +1,17 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
+import { fromMarkdown } from "mdast-util-from-markdown";
 
-import { positionOf } from "#/text-position.ts";
+import { positionOf, startOffsetOf } from "#/text-position.ts";
 
 import { GivenTaskGraph, listedTasks } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
@@ -16,17 +25,20 @@ const DOCUMENTS = ["*AGENTS.md", "*CLAUDE.md"];
 /** @hime5 msch.commands.document-names */
 const DOCUMENT_NAMES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
 
-/** @hime5 msch.commands.command */
-const COMMAND = /`vp run (?<args>[^`]+)`/gu;
+/** @hime5 msch.commands.vp-run-prefix */
+const VP_RUN_PREFIX = "vp run ";
 
 /** @hime5 msch.commands.command-start */
 const COMMAND_START = "`vp run ";
 
-/** @hime5 msch.commands.args */
-const ARGS = "args";
+/** @hime5 msch.commands.placeholder-characters */
+const PLACEHOLDER_CHARACTERS = ["<", ">", "*", "{", "}", "$"] as const;
 
-/** @hime5 msch.commands.placeholder */
-const PLACEHOLDER = /[<>*{}$]/u;
+const hasPlaceholder = (token: string): boolean =>
+  pipe(
+    PLACEHOLDER_CHARACTERS,
+    Arr.some((character) => Str.includes(character)(token)),
+  );
 
 /** @hime5 msch.commands.whitespace */
 const WHITESPACE = /\s+/u;
@@ -63,9 +75,6 @@ const ROOT_FLAGS: ReadonlySet<string> = new Set(["-w", "--workspace-root"]);
 
 /** @hime5 msch.commands.one */
 const ONE = 1;
-
-/** @hime5 msch.commands.start */
-const START = 0;
 
 /** @hime5 msch.commands.scope */
 type Scope =
@@ -160,13 +169,7 @@ const parsed = (args: string): Option.Option<Invocation> => {
   const tokens = optionsOf(args);
   return pipe(
     specifierOf(tokens),
-    Option.filter(
-      () =>
-        !pipe(
-          tokens,
-          Arr.some((token) => PLACEHOLDER.test(token)),
-        ),
-    ),
+    Option.filter(() => !pipe(tokens, Arr.some(hasPlaceholder))),
     Option.map(invocationOf(tokens)),
   );
 };
@@ -236,24 +239,48 @@ const isMissing =
   ({ task, scope }: Invocation): boolean =>
     !pipe(packagesOf(graph, file)(scope), Arr.some(hasTask(graph, task)));
 
+const inlineCommandsIn = (
+  node: unknown,
+): readonly { readonly raw: string; readonly args: string; readonly offset: number }[] => {
+  if (!Predicate.isReadonlyObject(node)) {
+    return [];
+  }
+  if (
+    node["type"] === "inlineCode" &&
+    Predicate.isString(node["value"]) &&
+    Str.startsWith(VP_RUN_PREFIX)(node["value"]) &&
+    !Str.includes("`")(node["value"])
+  ) {
+    return [
+      {
+        raw: `\`${node["value"]}\``,
+        args: Str.slice(VP_RUN_PREFIX.length)(node["value"]),
+        offset: startOffsetOf(node),
+      },
+    ];
+  }
+  if (Arr.isArray(node["children"])) {
+    return pipe(node["children"], Arr.flatMap(inlineCommandsIn));
+  }
+  return [];
+};
+
 const problemsIn = (
   graph: TaskGraph,
   absolute: (file: string) => string,
   { file, text }: Document,
 ): readonly Problem[] =>
   pipe(
-    Arr.fromIterable(Str.matchAll(COMMAND)(text)),
-    Arr.flatMap((match) =>
+    inlineCommandsIn(fromMarkdown(text)),
+    Arr.flatMap(({ raw, args, offset }) =>
       pipe(
-        Option.fromNullishOr(match.groups),
-        Option.flatMap(Rec.get(ARGS)),
-        Option.flatMap(parsed),
+        parsed(args),
         Option.filter(isMissing(graph, file)),
         Option.map(({ task, scope }): Problem => ({
           file: absolute(file),
-          ...positionOf(text)(match.index ?? START),
+          ...positionOf(text)(offset),
           rule: RULE,
-          message: `${match[START]} runs task ${task}, but ${whereOf(scope, file)} has no such task. Fix the command or the task`,
+          message: `${raw} runs task ${task}, but ${whereOf(scope, file)} has no such task. Fix the command or the task`,
         })),
         Option.toArray,
       ),

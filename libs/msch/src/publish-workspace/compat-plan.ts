@@ -4,6 +4,7 @@ import { workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
+import { extname } from "pathe";
 
 import { compatCasesOf } from "./compat-manifest.ts";
 import { goesToNpm } from "./manifest.ts";
@@ -23,11 +24,38 @@ export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(direc
 });
 
 /** @hime5 msch.compat-plan.root-input */
-const ROOT_INPUT =
-  /^(?:package\.json|pnpm-workspace\.yaml|pnpm-lock\.yaml|\.npmrc|[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json)$/u;
+const ROOT_FILES = new Set(["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"]);
+
+/** @hime5 msch.compat-plan.config-extensions */
+const CONFIG_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
 
 /** @hime5 msch.compat-plan.separator */
 const SEPARATOR = "/";
+
+/** @hime5 msch.compat-plan.start */
+const START = 0;
+
+const isRootConfigFile = (path: string): boolean => {
+  const extension = extname(path);
+  if (!CONFIG_EXTENSIONS.has(extension)) {
+    return false;
+  }
+  const stem = Str.slice(START, path.length - extension.length)(path);
+  return Str.endsWith(".config")(stem) && stem.length > ".config".length;
+};
+
+const isRootInput = (path: string): boolean => {
+  if (Str.includes(SEPARATOR)(path)) {
+    return false;
+  }
+  if (ROOT_FILES.has(path) || path === "tsconfig.json") {
+    return true;
+  }
+  if (Str.startsWith("tsconfig.")(path) && Str.endsWith(".json")(path)) {
+    return true;
+  }
+  return isRootConfigFile(path);
+};
 
 /**
  * @hime5 msch.compat-plan.reach
@@ -50,12 +78,7 @@ export const touchedBy = (
   reaches: readonly Reach[],
   paths: readonly string[],
 ): readonly string[] => {
-  if (
-    pipe(
-      paths,
-      Arr.some((path) => ROOT_INPUT.test(path)),
-    )
-  ) {
+  if (pipe(paths, Arr.some(isRootInput))) {
     return pipe(reaches, Arr.map(workspaceOf));
   }
   return pipe(

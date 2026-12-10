@@ -1,3 +1,4 @@
+import { segments } from "@r_masseater/path-kit";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -5,7 +6,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 const MARKDOWN = ".md";
 
 /** @hime5 msch.markdown-texts.fixture */
-const FIXTURE = /(?:^|\/)fixtures\//u;
+const FIXTURE = "fixtures";
 
 /** @hime5 msch.markdown-texts.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -19,13 +20,15 @@ export interface MarkdownText {
   readonly source: string;
 }
 
+const isFixture = (file: string): boolean => Arr.contains(segments(file), FIXTURE);
+
 /** @internal */
 export const markdownTexts = Effect.fn("markdownTexts")(function* markdownTexts(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const documents = pipe(
     listed,
-    Arr.filter((file) => Str.endsWith(MARKDOWN)(file) && !FIXTURE.test(file)),
+    Arr.filter((file) => Str.endsWith(MARKDOWN)(file) && !isFixture(file)),
     Arr.map((file) => files.join(root, file)),
   );
   const read = yield* Effect.forEach(

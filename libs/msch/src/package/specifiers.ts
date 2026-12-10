@@ -1,6 +1,7 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, Schema, pipe } from "effect";
+import { isScalar, parseDocument, visit } from "yaml";
 
 /** @hime5 msch.specifiers.start */
 const START = 0;
@@ -49,23 +50,40 @@ export const specifiedIn = (held: unknown): readonly Specified[] =>
     ),
   );
 
-/** @internal */
-export const quoted = (text: string): string =>
-  Str.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)(text);
+const firstPairOffset = (
+  source: string,
+  matches: (key: string, value: unknown) => boolean,
+): number => {
+  const document = parseDocument(source);
+  let found = Option.none<number>();
+  visit(document, {
+    Pair: (_key, pair) => {
+      if (Option.isSome(found) || !isScalar(pair.key) || !isScalar(pair.value)) {
+        return;
+      }
+      if (typeof pair.key.value === "string" && matches(pair.key.value, pair.value.value)) {
+        const { range } = pair.key;
+        found = pipe(
+          Option.fromNullishOr(range),
+          Option.map(([offset]) => offset),
+        );
+      }
+    },
+  });
+  return Option.getOrElse(found, () => START);
+};
 
 /** @internal */
-export const manifestPattern = ({ name, specifier }: Specified): RegExp =>
-  new RegExp(`"${quoted(name)}"\\s*:\\s*"${quoted(specifier)}"`, "u");
-
-/** @internal */
-export const offsetIn =
+export const manifestOffsetIn =
   (source: string) =>
-  (pattern: RegExp): number =>
-    pipe(
-      Option.fromNullishOr(pattern.exec(source)),
-      Option.map(({ index }) => index),
-      Option.getOrElse(() => START),
-    );
+  ({ name, specifier }: Specified): number =>
+    firstPairOffset(source, (key, value) => key === name && value === specifier);
+
+/** @internal */
+export const entryOffsetIn =
+  (source: string) =>
+  (name: string): number =>
+    firstPairOffset(source, (key) => key === name);
 
 const SECTIONS = [
   DEPENDENCY_SECTION.dependencies,

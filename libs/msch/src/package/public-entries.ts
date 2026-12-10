@@ -1,17 +1,23 @@
+import { DECLARATION_SUFFIXES } from "@r_masseater/hime5";
 import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { SEPARATOR, segments } from "@r_masseater/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import type { PackEntrySource } from "./published.ts";
 
 /** @hime5 msch.public-entries.source */
-const SOURCE = /\.[cm]?tsx?$/u;
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
-/** @hime5 msch.public-entries.built */
-const BUILT = /\.(?:d\.)?[cm]?[jt]s$/u;
+/** @hime5 msch.public-entries.built-script-extensions */
+const BUILT_SCRIPT_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
 
-/** @hime5 msch.public-entries.out-directory */
-const OUT_DIRECTORY = /^(?:\.\/)?[^/]+\//u;
+/** @hime5 msch.public-entries.start */
+const START = 0;
+
+/** @hime5 msch.public-entries.first-segment */
+const FIRST_SEGMENT = 1;
 
 /** @hime5 msch.public-entries.declaration */
 const DECLARATION = ".d.";
@@ -43,13 +49,47 @@ const binsOf = (manifest: EntryManifest): readonly (readonly [string, unknown])[
     Arr.map(([name, target]) => [`${BIN_LABEL} ${name}`, target] as const),
   );
 
+/** @hime5 msch.public-entries.relative-prefix */
+const RELATIVE_PREFIX = "./";
+
+const stripRelative = (target: string): string => {
+  if (Str.startsWith(RELATIVE_PREFIX)(target)) {
+    return Str.slice(RELATIVE_PREFIX.length)(target);
+  }
+  return target;
+};
+
+const withoutOutDirectory = (target: string): string => {
+  const parts = segments(stripRelative(target));
+  const tail = Arr.drop(parts, FIRST_SEGMENT);
+  if (Arr.isReadonlyArrayEmpty(tail)) {
+    return target;
+  }
+  return Arr.join(tail, SEPARATOR);
+};
+
+const withoutBuiltExtension = (target: string): string => {
+  const declaration = pipe(
+    DECLARATION_SUFFIXES,
+    Arr.findFirst((extension) => Str.endsWith(extension)(target)),
+  );
+  if (Option.isSome(declaration)) {
+    return Str.slice(START, target.length - declaration.value.length)(target);
+  }
+  const extension = extname(target);
+  if (BUILT_SCRIPT_EXTENSIONS.has(extension)) {
+    return Str.slice(START, target.length - extension.length)(target);
+  }
+  return target;
+};
+
 export const entryNameOf = (target: string): string =>
-  pipe(target, Str.replace(OUT_DIRECTORY, ""), Str.replace(BUILT, ""));
+  pipe(target, withoutOutDirectory, withoutBuiltExtension);
 
 const sourceOf =
   ({ join, packEntries }: EntryLookup) =>
   (target: string): Option.Option<string> => {
-    if (SOURCE.test(target) && !Str.includes(DECLARATION)(target)) {
+    if (SOURCE_EXTENSIONS.has(extname(target)) && !Str.includes(DECLARATION)(target)) {
       return Option.some(join(target));
     }
     const name = entryNameOf(target);

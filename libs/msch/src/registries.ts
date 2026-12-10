@@ -1,8 +1,5 @@
 import { Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.registries.trailing-slash */
-const TRAILING_SLASH = /\/*$/u;
-
 /** @hime5 msch.registries.scope-separator */
 const SCOPE_SEPARATOR = "/";
 
@@ -12,8 +9,16 @@ export const PUBLIC_REGISTRY = "https://registry.npmjs.org/";
 /** @hime5 msch.registries.install-registry */
 export const INSTALL_REGISTRY = "https://npm.flatt.tech/";
 
-export const withTrailingSlash = (url: string): string =>
-  `${Str.replace(TRAILING_SLASH, "")(url)}/`;
+/** @hime5 msch.registries.start */
+const START = 0;
+
+export const withTrailingSlash = (url: string): string => {
+  let trimmed = url;
+  while (Str.endsWith(SCOPE_SEPARATOR)(trimmed)) {
+    trimmed = Str.slice(START, -SCOPE_SEPARATOR.length)(trimmed);
+  }
+  return `${trimmed}${SCOPE_SEPARATOR}`;
+};
 
 export const scopeOfName = (name: string): Option.Option<string> =>
   pipe(

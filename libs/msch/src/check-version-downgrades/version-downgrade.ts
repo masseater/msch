@@ -1,3 +1,4 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
@@ -20,11 +21,14 @@ const RULE: RuleName = "version-downgrade";
 const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.version-downgrade.readers */
-const READERS: readonly (readonly [RegExp, (text: string) => readonly VersionEntry[]])[] = [
-  [/(?:^|\/)package\.json$/u, manifestEntries],
-  [/^pnpm-workspace\.yaml$/u, workspaceEntries],
-  [/(?:^|\/)Cargo\.toml$/u, cargoEntries],
-  [/(?:^|\/)rust-toolchain\.toml$/u, toolchainEntries],
+const READERS: readonly (readonly [
+  (name: string) => boolean,
+  (text: string) => readonly VersionEntry[],
+])[] = [
+  [(name): boolean => baseName(name) === "package.json", manifestEntries],
+  [(name): boolean => name === "pnpm-workspace.yaml", workspaceEntries],
+  [(name): boolean => baseName(name) === "Cargo.toml", cargoEntries],
+  [(name): boolean => baseName(name) === "rust-toolchain.toml", toolchainEntries],
 ];
 
 const lowestOf = (spec: string): Option.Option<semver.SemVer> =>
@@ -106,7 +110,7 @@ export const checkDowngrades = Effect.fn("checkDowngrades")(function* checkDowng
       Arr.flatMap((name) =>
         pipe(
           READERS,
-          Arr.findFirst(([pattern]) => pattern.test(name)),
+          Arr.findFirst(([matches]) => matches(name)),
           Option.map(([, read]) => [name, read] as const),
           Option.toArray,
         ),

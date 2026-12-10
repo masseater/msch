@@ -1,5 +1,5 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/text-position.ts";
 import {
@@ -23,14 +23,28 @@ const READ_CONCURRENCY = 8;
 /** @hime5 msch.tested-verify.test-tasks */
 const TESTS: ReadonlySet<string> = new Set(TEST_TASK_NAMES);
 
-/** @hime5 msch.tested-verify.runs-tests */
-const RUNS_TESTS = /\b(?:vp|cargo) test\b/u;
+/** @hime5 msch.tested-verify.test-runners */
+const TEST_RUNNERS = new Set(["vp", "cargo"]);
+
+/** @hime5 msch.tested-verify.whitespace */
+const WHITESPACE = /\s+/u;
 
 /** @hime5 msch.tested-verify.edge */
 interface Edge {
   readonly to: string;
   readonly at: FoundString;
 }
+
+/** @hime5 msch.tested-verify.step */
+const STEP = 1;
+
+const commandRunsTests = (text: string): boolean => {
+  const tokens = Str.split(Str.trim(text), WHITESPACE);
+  return pipe(
+    Arr.zip(tokens, Arr.drop(STEP)(tokens)),
+    Arr.some(([runner, subcommand]) => TEST_RUNNERS.has(runner) && subcommand === "test"),
+  );
+};
 
 const edgesOf = (task: RunTask): readonly Edge[] =>
   pipe(
@@ -45,7 +59,7 @@ const runsTests = (task: RunTask): boolean =>
     propertyValue("command")(task.value),
     Option.getOrElse(() => task.value),
     stringsIn,
-    Arr.some(({ text }) => RUNS_TESTS.test(text)),
+    Arr.some(({ text }) => commandRunsTests(text)),
   );
 
 const testsThrough =

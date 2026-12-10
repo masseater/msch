@@ -14,8 +14,11 @@ const READ_CONCURRENCY = 8;
 /** @hime5 msch.shared-uncached-tasks.shared */
 const SHARED = 2;
 
-/** @hime5 msch.shared-uncached-tasks.own-program */
-const OWN_PROGRAM = /^(?:node|vpx|bun|deno|tsx)$|\//u;
+/** @hime5 msch.shared-uncached-tasks.own-programs */
+const OWN_PROGRAMS = new Set(["node", "vpx", "bun", "deno", "tsx"]);
+
+/** @hime5 msch.shared-uncached-tasks.whitespace */
+const WHITESPACE = /\s+/u;
 
 /** @hime5 msch.shared-uncached-tasks.uncached-task */
 const UncachedTask = Schema.Struct({
@@ -43,9 +46,9 @@ const commandText = (command: typeof UncachedTask.Type.command): string =>
 const runsOwnProgram = (command: string): boolean =>
   pipe(
     Str.trim(command),
-    Str.split(/\s+/u),
+    Str.split(WHITESPACE),
     Arr.head,
-    Option.exists((program) => OWN_PROGRAM.test(program)),
+    Option.exists((program) => OWN_PROGRAMS.has(program) || Str.includes("/")(program)),
   );
 
 /** @hime5 msch.shared-uncached-tasks.config-file */

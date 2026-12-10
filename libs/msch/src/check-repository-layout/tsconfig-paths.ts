@@ -1,6 +1,7 @@
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
 
+import { hasBraceWildcard as hasWildcard } from "#/path-existence.ts";
 import { childrenOf, propertyValue, stringsIn } from "#/workspace/index.ts";
 import type { FoundString } from "#/workspace/index.ts";
 
@@ -8,9 +9,6 @@ import type { PathMention } from "./path-mention.ts";
 
 /** @hime5 msch.tsconfig-paths.wrap-offset */
 const WRAP_OFFSET = 1;
-
-/** @hime5 msch.tsconfig-paths.wildcard */
-const WILDCARD = /[*?[{]/u;
 
 /** @hime5 msch.tsconfig-paths.separator */
 const SEPARATOR = "/";
@@ -34,7 +32,7 @@ const firstObject = (node: unknown): Option.Option<unknown> => {
 const leadingDirectory = (pattern: string): string =>
   pipe(
     Str.split(pattern, SEPARATOR),
-    Arr.takeWhile((segment) => !WILDCARD.test(segment)),
+    Arr.takeWhile((segment) => !hasWildcard(segment)),
     Arr.join(SEPARATOR),
   );
 

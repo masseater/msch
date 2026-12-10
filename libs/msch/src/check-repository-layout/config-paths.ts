@@ -1,3 +1,4 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
@@ -18,16 +19,27 @@ const RULE: RuleName = "config-path";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** @hime5 msch.config-paths.cargo-manifest */
-const CARGO_MANIFEST = /(?:^|\/)Cargo\.toml$/u;
-
-/** @hime5 msch.config-paths.tsconfig */
-const TSCONFIG = /(?:^|\/)tsconfig(?:\.[\w-]+)?\.json$/u;
+const CARGO_MANIFEST = "Cargo.toml";
 
 /** @hime5 msch.config-paths.outside */
 const OUTSIDE = "..";
 
 /** @hime5 msch.config-paths.read-concurrency */
 const READ_CONCURRENCY = 8;
+
+const isCargoManifest = (file: string): boolean => baseName(file) === CARGO_MANIFEST;
+
+const isTsconfig = (file: string): boolean => {
+  const base = baseName(file);
+  if (base === "tsconfig.json") {
+    return true;
+  }
+  if (!Str.startsWith("tsconfig.")(base) || !Str.endsWith(".json")(base)) {
+    return false;
+  }
+  const middle = Str.slice("tsconfig.".length, -".json".length)(base);
+  return Str.isNonEmpty(middle) && !Str.includes(".")(middle);
+};
 
 const isMissing = Effect.fn("isMissing")(function* isMissing(
   root: string,
@@ -67,7 +79,7 @@ const problemOf =
   });
 
 const mentionsIn = Effect.fn("mentionsIn")(function* mentionsIn(file: string, source: string) {
-  if (CARGO_MANIFEST.test(file)) {
+  if (isCargoManifest(file)) {
     return cargoMentions(source);
   }
   return yield* tsconfigMentions(file, source);
@@ -114,7 +126,7 @@ export const checkConfigPaths = Effect.fn("checkConfigPaths")(function* checkCon
   const owned = yield* files.ownedFiles(root);
   const configs = pipe(
     owned,
-    Arr.filter((name) => CARGO_MANIFEST.test(name) || TSCONFIG.test(name)),
+    Arr.filter((name) => isCargoManifest(name) || isTsconfig(name)),
   );
   const [found, patterns] = yield* Effect.all(
     [

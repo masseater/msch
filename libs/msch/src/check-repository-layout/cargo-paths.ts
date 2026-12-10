@@ -1,6 +1,8 @@
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 
+import { WILDCARD_CHARACTERS } from "#/path-existence.ts";
+
 import { indexOfText } from "./path-mention.ts";
 import type { PathMention } from "./path-mention.ts";
 
@@ -25,11 +27,14 @@ const WORKSPACE_DEPTH = 1;
 /** @hime5 msch.cargo-paths.start */
 const START = 0;
 
-/** @hime5 msch.cargo-paths.wildcard */
-const WILDCARD = /[*?[]/u;
-
 /** @hime5 msch.cargo-paths.key-separator */
 const KEY_SEPARATOR = ".";
+
+const hasWildcard = (member: string): boolean =>
+  pipe(
+    WILDCARD_CHARACTERS,
+    Arr.some((character) => Str.includes(character)(member)),
+  );
 
 const decodeTable = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 
@@ -66,7 +71,7 @@ const namedPaths = (
     return pipe(
       decodeStrings(value),
       Option.getOrElse((): readonly string[] => []),
-      Arr.filter((member) => !WILDCARD.test(member)),
+      Arr.filter((member) => !hasWildcard(member)),
       Arr.map((member) => ({ field, target: member })),
     );
   }

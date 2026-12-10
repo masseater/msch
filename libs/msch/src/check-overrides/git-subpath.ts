@@ -1,40 +1,35 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import type { RuleName } from "@r_masseater/repo-kit/problem";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { listedFiles, scanText } from "#/scanned-files.ts";
-import type { Listed } from "#/scanned-files.ts";
-import { positionOf } from "#/text-position.ts";
-
-/** @hime5 msch.git-subpath.dependency-file */
-const DEPENDENCY_FILE = /(?:^|\/)(?:package\.json|pnpm-workspace\.ya?ml)$/u;
-
-/** @hime5 msch.git-subpath.git-subpath-pattern */
-const GIT_SUBPATH = /(?<![^\s"':])[^\s"'#]+#(?:[^\s"'&]*&)*path:[^\s"']*/gu;
+import { scanDependencySpecifiers } from "#/package/index.ts";
 
 /** @hime5 msch.git-subpath.rule */
 const RULE: RuleName = "git-subpath-dependency";
 
-/** @hime5 msch.git-subpath.whole-match */
-const WHOLE_MATCH = 0;
+/** @hime5 msch.git-subpath.one */
+const ONE = 1;
 
-const problemAt =
-  ({ file }: Listed, source: string) =>
-  (found: RegExpMatchArray): Problem => ({
-    file,
-    ...positionOf(source)(found.index ?? WHOLE_MATCH),
-    rule: RULE,
-    message: `Git subpath dependencies are banned. Publish the package to npm and depend on a released version instead of \`${Str.trim(found[WHOLE_MATCH])}\`.`,
-  });
+/** @hime5 msch.git-subpath.path-param */
+const PATH_PARAM = "path:";
 
-const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
-  pipe(Arr.fromIterable(Str.matchAll(GIT_SUBPATH)(source)), Arr.map(problemAt(entry, source)));
-
-const isDependencyFile = ({ name }: Listed): boolean => DEPENDENCY_FILE.test(name);
+const isGitSubpath = (specifier: string): boolean => {
+  const hash = Str.indexOf("#")(specifier);
+  if (Option.isNone(hash)) {
+    return false;
+  }
+  const fragment = Str.slice(hash.value + ONE)(specifier);
+  return pipe(Str.split("&")(fragment), Arr.some(Str.startsWith(PATH_PARAM)));
+};
 
 /** @internal */
 export const checkGitSubpath = Effect.fn("checkGitSubpath")(function* checkGitSubpath(
   root: string,
 ) {
-  const listed = yield* listedFiles(root);
-  return yield* scanText(pipe(listed, Arr.filter(isDependencyFile)), problemsIn);
+  return yield* scanDependencySpecifiers(root, {
+    rule: RULE,
+    matches: isGitSubpath,
+    message: (entry) =>
+      `Git subpath dependencies are banned. Publish the package to npm and depend on a released version instead of \`${Str.trim(entry.specifier)}\`.`,
+    includeOverrides: true,
+  });
 });

@@ -22,8 +22,11 @@ import {
 
 import { packageNameOf } from "#/package-name.ts";
 
-/** @hime5 msch.import-graph.relative-specifier */
-const RELATIVE = /^\.\.?(?:\/|$)/u;
+const isRelative = (specifier: string): boolean =>
+  specifier === "." ||
+  specifier === ".." ||
+  Str.startsWith("./")(specifier) ||
+  Str.startsWith("../")(specifier);
 
 /** @hime5 msch.import-graph.subpath-import-prefix */
 const SUBPATH_IMPORT = "#";
@@ -118,7 +121,7 @@ const localFile = Effect.fn("localFile")(function* localFile(
   specifier: string,
 ) {
   const files = yield* RepositoryFiles;
-  if (RELATIVE.test(specifier)) {
+  if (isRelative(specifier)) {
     return yield* existingSource(files.resolve(files.dirname(from), specifier));
   }
   const target = subpathTarget(imports, specifier);
@@ -133,7 +136,7 @@ const referenceOf = (
   from: string,
   specifier: string,
 ): Effect.Effect<Option.Option<Reference>, never, RepositoryFiles> => {
-  if (RELATIVE.test(specifier) || Str.startsWith(SUBPATH_IMPORT)(specifier)) {
+  if (isRelative(specifier) || Str.startsWith(SUBPATH_IMPORT)(specifier)) {
     return localFile(graph, from, specifier).pipe(Effect.map(Option.map(Result.succeed)));
   }
   const name = packageNameOf(specifier);

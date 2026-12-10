@@ -1,5 +1,5 @@
 import { defineRule } from "@r_masseater/fu4";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { childOf, entriesOf, keyNodeOf, rootOf, scalarsIn } from "./yaml.ts";
 
@@ -7,11 +7,14 @@ import { childOf, entriesOf, keyNodeOf, rootOf, scalarsIn } from "./yaml.ts";
 const FILTER_KEYS: readonly string[] = ["paths", "paths-ignore"];
 
 /** @hime5 msch.workflow-path-filter.paths-filter-action */
-const PATHS_FILTER_ACTION = /(?:^|\/)paths-filter@/u;
+const PATHS_FILTER_ACTION = "paths-filter@";
 
 /** @hime5 msch.workflow-path-filter.message */
 const MESSAGE =
   "A workflow that reacts to changes under listed paths needs a new entry for every package and drifts from the packages it is meant to cover. Run the generic pipeline on every push and let it decide from the workspace what changed.";
+
+const isPathsFilterAction = (text: string): boolean =>
+  Str.startsWith(PATHS_FILTER_ACTION)(text) || Str.includes(`/${PATHS_FILTER_ACTION}`)(text);
 
 /**
  * @hime5 msch.workflow-path-filter.rule
@@ -38,7 +41,7 @@ export const workflowPathFilter = defineRule({
     const actions = pipe(
       Option.toArray(root),
       Arr.flatMap((node) => scalarsIn(node)),
-      Arr.filter(({ text }) => PATHS_FILTER_ACTION.test(text)),
+      Arr.filter(({ text }) => isPathsFilterAction(text)),
     );
     for (const found of [...triggers, ...actions]) {
       context.report({ line: found.line, column: found.column, message: MESSAGE });

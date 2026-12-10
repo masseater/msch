@@ -26,3 +26,44 @@ export const problemAtIndex =
   (file: string, source: string) =>
   (index: number, message: string): Problem =>
     problemAtPosition(rule)(file, positionOf(source)(index), message);
+
+export const charAtOrEmpty = (text: string, index: number): string =>
+  Option.getOrElse(Str.charAt(index)(text), () => "");
+
+export const indexFrom = (text: string, needle: string, from: number): Option.Option<number> =>
+  pipe(
+    Str.slice(from)(text),
+    Str.indexOf(needle),
+    Option.map((offset) => from + offset),
+  );
+
+export { extname } from "pathe";
+
+export const startOffsetOf = (node: Readonly<Record<string, unknown>>): number => {
+  const { position } = node;
+  if (typeof position !== "object" || position === null || !("start" in position)) {
+    return START;
+  }
+  const { start } = position;
+  if (typeof start !== "object" || start === null || !("offset" in start)) {
+    return START;
+  }
+  if (typeof start.offset === "number") {
+    return start.offset;
+  }
+  return START;
+};
+
+/** @hime5 msch.text-position.shebang */
+const SHEBANG = "#!";
+
+/** @hime5 msch.text-position.whitespace */
+const WHITESPACE = /\s+/u;
+
+export const shebangTokens = (source: string): Option.Option<readonly string[]> => {
+  if (!Str.startsWith(SHEBANG)(source)) {
+    return Option.none();
+  }
+  const firstLine = Arr.headNonEmpty(Str.split("\n")(source));
+  return Option.some(pipe(Str.slice(SHEBANG.length)(firstLine), Str.trim, Str.split(WHITESPACE)));
+};

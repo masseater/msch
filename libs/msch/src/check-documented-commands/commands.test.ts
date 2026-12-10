@@ -54,7 +54,7 @@ const flagsTasksThatDoNotExist = Effect.gen(function* flagsTasksThatDoNotExist()
   });
 
   expect(found).toStrictEqual([
-    expect.stringMatching(/^AGENTS\.md:1 `vp run native` runs task native, but the package/u),
+    expect.stringContaining("AGENTS.md:1 `vp run native` runs task native, but the package"),
     expect.stringMatching(/^libs\/tool\/AGENTS\.md:2 .*package @example\/tool has no such task/u),
   ]);
 });

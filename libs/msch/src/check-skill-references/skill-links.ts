@@ -1,8 +1,8 @@
-import { groupOf } from "@r_masseater/node-repo/text";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { fromMarkdown } from "mdast-util-from-markdown";
 
 import type { PluginSkill } from "#/workspace/index.ts";
 
@@ -16,20 +16,33 @@ const CONCURRENCY = 16;
 const PARENT = "..";
 /** @hime5 msch.skill-links.separator */
 const SEPARATOR = "/";
-/** @hime5 msch.skill-links.link */
-const LINK = /\]\((?<target>[^)\s#]+)(?:#[^)\s]*)?\)/gu;
-/** @hime5 msch.skill-links.scheme */
-const SCHEME = /^[a-z][a-z0-9+.-]*:/iu;
+/** @hime5 msch.skill-links.fragment */
+const FRAGMENT = "#";
 
 /** @hime5 msch.skill-links.problem */
 const problem = problemInFile(RULE);
 
-const targetsOf = (text: string): readonly string[] =>
-  pipe(
-    Arr.fromIterable(Str.matchAll(LINK)(text)),
-    Arr.flatMap((found) => Option.toArray(groupOf("target")(found))),
-    Arr.filter((target) => !SCHEME.test(target)),
-  );
+const targetOf = (destination: string): Option.Option<string> => {
+  const withoutFragment = Arr.headNonEmpty(Str.split(FRAGMENT)(destination));
+  if (Str.isEmpty(withoutFragment) || URL.canParse(withoutFragment)) {
+    return Option.none();
+  }
+  return Option.some(withoutFragment);
+};
+
+const destinationsIn = (node: unknown): readonly string[] => {
+  if (!Predicate.isReadonlyObject(node)) {
+    return [];
+  }
+  let nested: readonly string[] = [];
+  if (Arr.isArray(node["children"])) {
+    nested = pipe(node["children"], Arr.flatMap(destinationsIn));
+  }
+  if (node["type"] === "link" && Predicate.isString(node["url"])) {
+    return [node["url"], ...nested];
+  }
+  return nested;
+};
 
 const insideSkill =
   (resolved: string) =>
@@ -66,11 +79,14 @@ const linkProblems = Effect.fn("linkProblems")(function* linkProblems(
 ) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
+  if (Option.isNone(text)) {
+    return [];
+  }
   const reached = reachedBy({ files, file, owner, skills });
   return pipe(
-    text,
-    Option.getOrElse(() => ""),
-    targetsOf,
+    destinationsIn(fromMarkdown(text.value)),
+    Arr.map(targetOf),
+    Arr.getSomes,
     Arr.flatMap((target) => Option.toArray(reached(target))),
   );
 });

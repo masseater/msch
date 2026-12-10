@@ -25,8 +25,8 @@ const flagsMissingSideEffects = Effect.gen(function* flagsMissingSideEffects() {
 
   expect(findings).toHaveLength(EXPECTED_FINDINGS);
   expect(findings).toContainEqual(
-    expect.stringMatching(
-      /^libs\/pkg\/package\.json:4 side-effects importing `first` from `\.` also bundles 2 modules and imports dep-two, which it does not use\./u,
+    expect.stringContaining(
+      "libs/pkg/package.json:4 side-effects importing `first` from `.` also bundles 2 modules and imports dep-two, which it does not use.",
     ),
   );
 });

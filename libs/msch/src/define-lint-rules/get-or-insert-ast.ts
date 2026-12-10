@@ -119,11 +119,11 @@ export const sameEntry =
 
 export const calleeMatches =
   (scope: Scope) =>
-  (pattern: RegExp) =>
+  (names: ReadonlySet<string>) =>
   (node: unknown): Option.Option<readonly unknown[]> =>
     pipe(
       decodeCall(node),
-      Option.filter((call) => pattern.test(textOf(scope)(call.callee))),
+      Option.filter((call) => names.has(textOf(scope)(call.callee))),
       Option.map((call) => call.arguments),
     );
 

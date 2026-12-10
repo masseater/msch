@@ -1,5 +1,7 @@
+import { DECLARATION_SUFFIXES as DECLARATION_EXTENSIONS } from "@r_masseater/hime5";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 import { parse } from "vite-plus";
 
 import { KeySchema, childrenOf, keyName, stringsIn } from "./config-literal.ts";
@@ -14,16 +16,24 @@ const FRAMEWORK_SITES = "Website";
 const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.deploy-entries.script */
-const SCRIPT = /\.[cm]?tsx?$/u;
-
-/** @hime5 msch.deploy-entries.skipped */
-const SKIPPED = /\.test\.|\.d\.[cm]?ts$/u;
+const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** @hime5 msch.deploy-entries.alchemy-import */
-const ALCHEMY_IMPORT = /from\s+["'](?:alchemy|@alchemy\.run)(?:\/[^"']*)?["']/u;
+const ALCHEMY_PACKAGES = ["alchemy", "@alchemy.run"] as const;
 
-/** @hime5 msch.deploy-entries.main-property */
-const MAIN_PROPERTY = /\bmain\s*:/u;
+const isAlchemyModule = (specifier: string): boolean =>
+  pipe(
+    ALCHEMY_PACKAGES,
+    Arr.some((pkg) => specifier === pkg || Str.startsWith(`${pkg}/`)(specifier)),
+  );
+
+/** @internal */
+export const isSkipped = (file: string): boolean =>
+  Str.includes(".test.")(file) ||
+  pipe(
+    DECLARATION_EXTENSIONS,
+    Arr.some((extension) => Str.endsWith(extension)(file)),
+  );
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
@@ -86,13 +96,32 @@ interface Declaring {
   readonly skip: Skip;
 }
 
+/** @internal */
+export const parseScript = (file: string, source: string): ReturnType<typeof parse> => {
+  if (extname(file) === ".tsx") {
+    return parse(file, source, { lang: "tsx" });
+  }
+  return parse(file, source, { lang: "ts" });
+};
+
 const declaredIn = Effect.fn("declaredIn")(function* declaredIn({ root, file, skip }: Declaring) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
-  if (Option.isNone(text) || !ALCHEMY_IMPORT.test(text.value) || !MAIN_PROPERTY.test(text.value)) {
+  if (
+    Option.isNone(text) ||
+    !Str.includes("alchemy")(text.value) ||
+    !Str.includes(MAIN_KEY)(text.value)
+  ) {
     return [];
   }
-  const parsed = yield* Effect.promise(() => parse(file, text.value, { lang: "ts" }));
+  const parsed = yield* Effect.promise(() => parseScript(file, text.value));
+  const importsAlchemy = pipe(
+    parsed.module.staticImports,
+    Arr.some((entry) => isAlchemyModule(entry.moduleRequest.value)),
+  );
+  if (!importsAlchemy) {
+    return [];
+  }
   return pipe(
     mainTargetsIn(skip)(parsed.program),
     Arr.map((target) => files.join(files.dirname(file), target)),
@@ -107,7 +136,7 @@ const entriesOutside = Effect.fn("entriesOutside")(function* entriesOutside(
   const listed = yield* files.listedFiles(root);
   const declaring = pipe(
     listed,
-    Arr.filter((file) => SCRIPT.test(file) && !SKIPPED.test(file)),
+    Arr.filter((file) => SCRIPT_EXTENSIONS.has(extname(file)) && !isSkipped(file)),
   );
   const found = yield* Effect.forEach(declaring, (file) => declaredIn({ root, file, skip }), {
     concurrency: READ_CONCURRENCY,

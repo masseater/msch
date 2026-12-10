@@ -6,11 +6,15 @@ import type { TemplateWorkflow } from "./template-workflows.ts";
 import { applyEdits, lineStart, scalarText } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.apply-template.last-newline */
-const LAST_NEWLINE = /\n?$/u;
-
 /** @hime5 msch.apply-template.newline */
 const NEWLINE = "\n";
+
+const ensureTrailingNewline = (text: string): string => {
+  if (Str.endsWith(NEWLINE)(text)) {
+    return text;
+  }
+  return `${text}${NEWLINE}`;
+};
 
 /** @hime5 msch.apply-template.span */
 interface Span {
@@ -67,7 +71,7 @@ const ownInputsEdit =
       Option.map(({ into, from }) => ({
         start: into.start,
         end: into.end,
-        text: pipe(existing, Str.slice(from.start, from.end), Str.replace(LAST_NEWLINE, NEWLINE)),
+        text: pipe(existing, Str.slice(from.start, from.end), ensureTrailingNewline),
       })),
     );
 

@@ -1,6 +1,8 @@
 import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
+import { WILDCARD_CHARACTERS } from "./path-existence.ts";
+
 /** @hime5 msch.ignored-directories.ignore-files */
 const IGNORE_FILES = ":(glob)**/.gitignore";
 
@@ -22,20 +24,23 @@ const ANYWHERE = "**/";
 /** @hime5 msch.ignored-directories.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.ignored-directories.directory-entry */
-const DIRECTORY_ENTRY = /^(?<anchor>\/?)(?<name>[^!#/].*)\/$/u;
-
 /** @hime5 msch.ignored-directories.tool-directories */
 const TOOL_DIRECTORIES = ["**/node_modules/.vite*"];
 
-/** @hime5 msch.ignored-directories.wildcard */
-const WILDCARD = /[*?[]/u;
+/** @hime5 msch.ignored-directories.comment */
+const COMMENT = "#";
 
 /** @hime5 msch.ignored-directories.ignored-directory */
 export interface IgnoredDirectory {
   readonly pattern: string;
   readonly base: "workspace";
 }
+
+const hasWildcard = (segment: string): boolean =>
+  pipe(
+    WILDCARD_CHARACTERS,
+    Arr.some((character) => Str.includes(character)(segment)),
+  );
 
 const scopedName = (anchor: string, name: string): string => {
   if (anchor === SEPARATOR || Str.includes(SEPARATOR)(name)) {
@@ -56,15 +61,24 @@ const inDirectory =
 const globOf =
   (directory: string) =>
   (line: string): Option.Option<string> => {
-    const found = DIRECTORY_ENTRY.exec(Str.trim(line));
-    return pipe(
-      Option.fromNullishOr(found),
-      Option.flatMap(({ groups }) => Option.fromNullishOr(groups)),
-      Option.flatMap(({ anchor, name }) =>
-        Option.map(Option.fromNullishOr(name), (entry) => scopedName(anchor ?? "", entry)),
-      ),
-      Option.map(inDirectory(directory)),
-    );
+    const trimmed = Str.trim(line);
+    if (!Str.endsWith(SEPARATOR)(trimmed)) {
+      return Option.none();
+    }
+    let anchor = "";
+    if (Str.startsWith(SEPARATOR)(trimmed)) {
+      anchor = SEPARATOR;
+    }
+    const name = Str.slice(anchor.length, -SEPARATOR.length)(trimmed);
+    if (
+      Str.isEmpty(name) ||
+      Str.startsWith(NEGATION)(name) ||
+      Str.startsWith(COMMENT)(name) ||
+      Str.startsWith(SEPARATOR)(name)
+    ) {
+      return Option.none();
+    }
+    return Option.some(inDirectory(directory)(scopedName(anchor, name)));
   };
 
 const contentsOf = (glob: string): string => `:(glob)${glob}${CONTENTS}`;
@@ -136,12 +150,7 @@ const placementOf = (glob: string): Option.Option<Placement> =>
       name: Arr.lastNonEmpty(segments),
     })),
     Option.filter(
-      ({ parent }) =>
-        Arr.isReadonlyArrayNonEmpty(parent) &&
-        !pipe(
-          parent,
-          Arr.some((segment) => WILDCARD.test(segment)),
-        ),
+      ({ parent }) => Arr.isReadonlyArrayNonEmpty(parent) && !pipe(parent, Arr.some(hasWildcard)),
     ),
   );
 

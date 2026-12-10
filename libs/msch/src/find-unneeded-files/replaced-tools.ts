@@ -1,5 +1,7 @@
+import { baseName, segments } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { listedFiles, presentFiles } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
@@ -21,52 +23,159 @@ const ALCHEMY = "the Alchemy stack in alchemy.run.ts";
 
 /** @hime5 msch.replaced-tools.replaced-tool */
 interface ReplacedTool {
-  readonly pattern: RegExp;
+  readonly matches: (name: string) => boolean;
   readonly tool: string;
   readonly replacement: string;
 }
 
+/** @hime5 msch.replaced-tools.start */
+const START = 0;
+
+/** @hime5 msch.replaced-tools.step */
+const STEP = 1;
+
+/** @hime5 msch.replaced-tools.script-extensions */
+const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
+
+/** @hime5 msch.replaced-tools.json-or-script */
+const JSON_OR_SCRIPT = new Set([".json", ".jsonc", ...SCRIPT_EXTENSIONS]);
+
+/** @hime5 msch.replaced-tools.lefthook-extensions */
+const LEFTHOOK_EXTENSIONS = new Set([".yml", ".yaml", ".toml", ".json"]);
+
+/** @hime5 msch.replaced-tools.wrangler-files */
+const WRANGLER_FILES = new Set(["wrangler.toml", "wrangler.json", "wrangler.jsonc"]);
+
+/** @hime5 msch.replaced-tools.turbo-files */
+const TURBO_FILES = new Set(["turbo.json", "turbo.jsonc"]);
+
+/** @hime5 msch.replaced-tools.terraform-extensions */
+const TERRAFORM_EXTENSIONS = new Set([".tf", ".tfvars"]);
+
+/** @hime5 msch.replaced-tools.yaml-extensions */
+const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
+
+const dirSegmentsOf = (name: string): readonly string[] => Arr.dropRight(segments(name), STEP);
+
+const hasDirSegment = (name: string, target: string): boolean =>
+  Arr.contains(dirSegmentsOf(name), target);
+
+const hasDirPair = (name: string, first: string, second: string): boolean => {
+  const dirs = dirSegmentsOf(name);
+  return pipe(
+    Arr.zip(dirs, Arr.drop(dirs, STEP)),
+    Arr.some(([left, right]) => left === first && right === second),
+  );
+};
+
+const stemWithExtension = (name: string, extensions: ReadonlySet<string>): string => {
+  const file = baseName(name);
+  const ext = extname(file);
+  if (!extensions.has(ext)) {
+    return "";
+  }
+  return Str.slice(START, file.length - ext.length)(file);
+};
+
+const isConfigFile = (name: string, prefix: string, extensions: ReadonlySet<string>): boolean => {
+  const stem = stemWithExtension(name, extensions);
+  return Str.isNonEmpty(stem) && stem === prefix;
+};
+
+const isRcFile = (name: string, rcName: string): boolean => {
+  const file = baseName(name);
+  if (file === rcName) {
+    return true;
+  }
+  const dotted = `${rcName}.`;
+  if (!Str.startsWith(dotted)(file)) {
+    return false;
+  }
+  const suffix = Str.slice(dotted.length)(file);
+  return Str.isNonEmpty(suffix) && !Str.includes(".")(suffix);
+};
+
+const isLefthookFile = (name: string): boolean => {
+  if (hasDirSegment(name, ".lefthook")) {
+    return true;
+  }
+  const stem = stemWithExtension(name, LEFTHOOK_EXTENSIONS);
+  return (
+    stem === "lefthook" ||
+    stem === ".lefthook" ||
+    stem === "lefthook-local" ||
+    stem === ".lefthook-local"
+  );
+};
+
+const isPulumiFile = (name: string): boolean => {
+  const stem = stemWithExtension(name, YAML_EXTENSIONS);
+  if (stem === "Pulumi") {
+    return true;
+  }
+  if (!Str.startsWith("Pulumi.")(stem)) {
+    return false;
+  }
+  const stack = Str.slice("Pulumi.".length)(stem);
+  return Str.isNonEmpty(stack) && !Str.includes(".")(stack);
+};
+
 /** @hime5 msch.replaced-tools.replaced */
 const REPLACED: readonly ReplacedTool[] = [
-  { pattern: /(?:^|\/)turbo\.jsonc?$/u, tool: "Turborepo", replacement: TASKS },
-  { pattern: /(?:^|\/)nx\.json$/u, tool: "Nx", replacement: TASKS },
-  { pattern: /(?:^|\/)\.husky\//u, tool: "husky", replacement: HOOKS },
+  { matches: (name) => TURBO_FILES.has(baseName(name)), tool: "Turborepo", replacement: TASKS },
+  { matches: (name) => baseName(name) === "nx.json", tool: "Nx", replacement: TASKS },
+  { matches: (name) => hasDirSegment(name, ".husky"), tool: "husky", replacement: HOOKS },
   {
-    pattern: /(?:^|\/)(?:\.?lefthook(?:-local)?\.(?:ya?ml|toml|json)|\.lefthook\/)/u,
+    matches: isLefthookFile,
     tool: "lefthook",
     replacement: HOOKS,
   },
   {
-    pattern: /(?:^|\/)\.?knip\.(?:jsonc?|[cm]?[jt]s)$/u,
+    matches: (name) =>
+      isConfigFile(name, "knip", JSON_OR_SCRIPT) || isConfigFile(name, ".knip", JSON_OR_SCRIPT),
     tool: "knip",
     replacement: "fallow",
   },
-  { pattern: /(?:^|\/)\.jscpd\.json$/u, tool: "jscpd", replacement: "fallow" },
+  { matches: (name) => baseName(name) === ".jscpd.json", tool: "jscpd", replacement: "fallow" },
   {
-    pattern: /(?:^|\/)(?:\.eslintrc(?:\.\w+)?|\.eslintignore|eslint\.config\.[cm]?[jt]s)$/u,
+    matches: (name) =>
+      isRcFile(name, ".eslintrc") ||
+      baseName(name) === ".eslintignore" ||
+      isConfigFile(name, "eslint.config", SCRIPT_EXTENSIONS),
     tool: "ESLint",
     replacement: "`lint` in vite.config.ts, run with `vp check`",
   },
   {
-    pattern: /(?:^|\/)(?:\.prettierrc(?:\.\w+)?|\.prettierignore|prettier\.config\.[cm]?[jt]s)$/u,
+    matches: (name) =>
+      isRcFile(name, ".prettierrc") ||
+      baseName(name) === ".prettierignore" ||
+      isConfigFile(name, "prettier.config", SCRIPT_EXTENSIONS),
     tool: "Prettier",
     replacement: "`fmt` in vite.config.ts, run with `vp check`",
   },
   {
-    pattern: /(?:^|\/)jest\.config\.(?:json|[cm]?[jt]s)$/u,
+    matches: (name) => isConfigFile(name, "jest.config", new Set([".json", ...SCRIPT_EXTENSIONS])),
     tool: "Jest",
     replacement: "`test` in vite.config.ts, run with `vp test`",
   },
-  { pattern: /(?:^|\/)wrangler\.(?:toml|jsonc?)$/u, tool: "wrangler", replacement: ALCHEMY },
-  { pattern: /(?:^|\/)Pulumi(?:\.[\w-]+)?\.ya?ml$/u, tool: "Pulumi", replacement: ALCHEMY },
-  { pattern: /\.tf(?:vars)?$/u, tool: "Terraform", replacement: ALCHEMY },
   {
-    pattern: /(?:^|\/)skills-lock\.json$/u,
+    matches: (name) => WRANGLER_FILES.has(baseName(name)),
+    tool: "wrangler",
+    replacement: ALCHEMY,
+  },
+  { matches: isPulumiFile, tool: "Pulumi", replacement: ALCHEMY },
+  {
+    matches: (name) => TERRAFORM_EXTENSIONS.has(extname(name)),
+    tool: "Terraform",
+    replacement: ALCHEMY,
+  },
+  {
+    matches: (name) => baseName(name) === "skills-lock.json",
     tool: "the skills CLI",
     replacement: "the `skills` section of vite.config.ts, installed by `msch --prepare`",
   },
   {
-    pattern: /(?:^|\/)\.claude\/rules\//u,
+    matches: (name) => hasDirPair(name, ".claude", "rules"),
     tool: ".claude/rules",
     replacement: "the root AGENTS.md and agent skills",
   },
@@ -75,7 +184,7 @@ const REPLACED: readonly ReplacedTool[] = [
 const problemFor = ({ name, file }: Listed): Option.Option<Problem> =>
   pipe(
     REPLACED,
-    Arr.findFirst(({ pattern }) => pattern.test(name)),
+    Arr.findFirst(({ matches }) => matches(name)),
     Option.map(({ tool, replacement }) => ({
       file,
       line: FIRST,

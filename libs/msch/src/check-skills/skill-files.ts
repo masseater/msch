@@ -1,24 +1,50 @@
+import { baseName, segments } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
 /** @hime5 msch.skill-files.rule */
 const RULE: RuleName = "skill-file";
 
 /** @hime5 msch.skill-files.skill-file */
-const SKILL_FILE = /(?:^|\/)SKILL\.md$/u;
+const SKILL_FILE = "SKILL.md";
 
-/** @hime5 msch.skill-files.installed */
-const INSTALLED = /(?:^|\/)\.(?:agents|claude|codex)\/skills\//u;
+/** @hime5 msch.skill-files.installed-roots */
+const INSTALLED_ROOTS = new Set([".agents", ".claude", ".codex"]);
+
+/** @hime5 msch.skill-files.skills-segment */
+const SKILLS_SEGMENT = "skills";
 
 /** @hime5 msch.skill-files.fixture */
-const FIXTURE = /(?:^|\/)fixtures\//u;
+const FIXTURE = "fixtures";
 
-/** @hime5 msch.skill-files.license-file */
-const LICENSE_FILE = /^LICEN[CS]E(?:\.[^/]+)?$/iu;
+/** @hime5 msch.skill-files.start */
+const START = 0;
 
 /** @hime5 msch.skill-files.first */
 const FIRST = 1;
+
+const isInstalledSkill = (name: string): boolean => {
+  const parts = segments(name);
+  for (let index = START; index + FIRST < parts.length; index += FIRST) {
+    if (INSTALLED_ROOTS.has(parts[index] ?? "") && parts[index + FIRST] === SKILLS_SEGMENT) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const isFixture = (name: string): boolean => Arr.contains(segments(name), FIXTURE);
+
+const isLicenseFile = (base: string): boolean => {
+  const lower = Str.toLowerCase(base);
+  return (
+    lower === "license" ||
+    lower === "licence" ||
+    Str.startsWith("license.")(lower) ||
+    Str.startsWith("licence.")(lower)
+  );
+};
 
 const licensesIn =
   (root: string, listed: readonly string[], files: RepositoryFiles["Service"]) =>
@@ -27,7 +53,7 @@ const licensesIn =
     return pipe(
       listed,
       Arr.filter((entry) => files.dirname(entry) === directory),
-      Arr.filter((entry) => LICENSE_FILE.test(files.basename(entry))),
+      Arr.filter((entry) => isLicenseFile(files.basename(entry))),
       Arr.map((entry): Problem => ({
         file: files.join(root, entry),
         line: FIRST,
@@ -47,7 +73,9 @@ export const checkSkillFiles = Effect.fn("checkSkillFiles")(function* checkSkill
   const listed = yield* files.listedFiles(root);
   return pipe(
     listed,
-    Arr.filter((name) => SKILL_FILE.test(name) && !INSTALLED.test(name) && !FIXTURE.test(name)),
+    Arr.filter(
+      (name) => baseName(name) === SKILL_FILE && !isInstalledSkill(name) && !isFixture(name),
+    ),
     Arr.flatMap(licensesIn(root, listed, files)),
   );
 });

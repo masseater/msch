@@ -2,11 +2,7 @@ import { NOOP, runOf, workflowRule } from "@r_masseater/fu4/rules";
 import type { Visitor } from "@r_masseater/fu4/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.workflow-script.command-chain */
-const COMMAND_CHAIN = /&&|\|\||;|\|/u;
-
-/** @hime5 msch.workflow-script.quoted */
-const QUOTED = /\$\{\{.*?\}\}|"(?:[^"\\]|\\.)*"|'[^']*'/gu;
+import { charAtOrEmpty, indexFrom } from "#/text-position.ts";
 
 /** @hime5 msch.workflow-script.comment */
 const COMMENT = "#";
@@ -20,8 +16,79 @@ const MESSAGE =
 
 const isCommand = (line: string): boolean => Str.isNonEmpty(line) && !Str.startsWith(COMMENT)(line);
 
-const chainsCommands = (line: string): boolean =>
-  COMMAND_CHAIN.test(Str.replaceAll(QUOTED, "")(line));
+/** @hime5 msch.workflow-script.start */
+const START = 0;
+
+/** @hime5 msch.workflow-script.escape-step */
+const ESCAPE_STEP = 2;
+
+/** @hime5 msch.workflow-script.expr-open */
+const EXPR_OPEN = "${{";
+
+/** @hime5 msch.workflow-script.expr-close */
+const EXPR_CLOSE = "}}";
+
+const escapeStep = (line: string, end: number): number => {
+  if (charAtOrEmpty(line, end) === "\\" && end + ONE_COMMAND < line.length) {
+    return ESCAPE_STEP;
+  }
+  return ONE_COMMAND;
+};
+
+const tryDoubleQuote = (line: string, index: number): Option.Option<number> => {
+  if (charAtOrEmpty(line, index) !== '"') {
+    return Option.none();
+  }
+  let end = index + ONE_COMMAND;
+  while (end < line.length && charAtOrEmpty(line, end) !== '"') {
+    end += escapeStep(line, end);
+  }
+  if (end < line.length) {
+    return Option.some(end + ONE_COMMAND);
+  }
+  return Option.none();
+};
+
+const tryQuoteOrExpr = (line: string, index: number): Option.Option<number> => {
+  if (Str.startsWith(EXPR_OPEN, index)(line)) {
+    return pipe(
+      indexFrom(line, EXPR_CLOSE, index + EXPR_OPEN.length),
+      Option.map((close) => close + EXPR_CLOSE.length),
+    );
+  }
+  if (charAtOrEmpty(line, index) === "'") {
+    return pipe(
+      indexFrom(line, "'", index + ONE_COMMAND),
+      Option.map((end) => end + ONE_COMMAND),
+    );
+  }
+  return tryDoubleQuote(line, index);
+};
+
+const isChainOperator = (line: string, index: number): boolean => {
+  const ch = charAtOrEmpty(line, index);
+  return (
+    Str.startsWith("&&", index)(line) ||
+    Str.startsWith("||", index)(line) ||
+    ch === ";" ||
+    ch === "|"
+  );
+};
+
+const chainsCommands = (line: string): boolean => {
+  let index = START;
+  while (index < line.length) {
+    const skipped = tryQuoteOrExpr(line, index);
+    if (Option.isSome(skipped)) {
+      index = skipped.value;
+    } else if (isChainOperator(line, index)) {
+      return true;
+    } else {
+      index += ONE_COMMAND;
+    }
+  }
+  return false;
+};
 
 const runsMoreThanOneCommand = (text: string): boolean => {
   const lines = pipe(Str.split("\n")(text), Arr.map(Str.trim), Arr.filter(isCommand));

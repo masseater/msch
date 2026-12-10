@@ -1,3 +1,4 @@
+import { baseName, parent } from "@r_masseater/path-kit";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -13,10 +14,13 @@ const TEST_RULE = "colocated-test";
 const GRAMMAR = "rust";
 
 /** @hime5 msch.rust-tests.manifest */
-const MANIFEST = /(?:^|\/)Cargo\.toml$/u;
+const MANIFEST = "Cargo.toml";
 
-/** @hime5 msch.rust-tests.separate-test */
-const SEPARATE_TEST = /^tests\/.+\.rs$/u;
+/** @hime5 msch.rust-tests.tests-prefix */
+const TESTS_PREFIX = "tests/";
+
+/** @hime5 msch.rust-tests.rust-extension */
+const RUST_EXTENSION = ".rs";
 
 /** @hime5 msch.rust-tests.separator */
 const SEPARATOR = "/";
@@ -37,8 +41,8 @@ const TEST_MESSAGE =
 const crateDirectories = (listed: readonly string[]): readonly string[] =>
   pipe(
     listed,
-    Arr.filter((name) => MANIFEST.test(name)),
-    Arr.map((name) => Str.replace(MANIFEST, "")(name)),
+    Arr.filter((name) => baseName(name) === MANIFEST),
+    Arr.map((name) => parent(name)),
   );
 
 const innerOf = (crate: string, name: string): Option.Option<string> =>
@@ -59,7 +63,13 @@ const isSeparateTest =
     pipe(
       crates,
       Arr.some((crate) =>
-        Option.exists(innerOf(crate, name), (inner) => SEPARATE_TEST.test(inner)),
+        Option.exists(
+          innerOf(crate, name),
+          (inner) =>
+            Str.startsWith(TESTS_PREFIX)(inner) &&
+            Str.endsWith(RUST_EXTENSION)(inner) &&
+            inner.length > TESTS_PREFIX.length + RUST_EXTENSION.length,
+        ),
       ),
     );
 

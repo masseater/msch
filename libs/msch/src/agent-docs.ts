@@ -1,9 +1,10 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 /** @hime5 msch.agent-docs.agent-doc */
-const AGENT_DOC = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u;
+const AGENT_DOCS = new Set(["AGENTS.md", "CLAUDE.md"]);
 
 /** @hime5 msch.agent-docs.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -16,7 +17,7 @@ export const agentDocProblems = Effect.fn("agentDocProblems")(function* agentDoc
   const listed = yield* files.listedFiles(root);
   const docs = pipe(
     listed,
-    Arr.filter((name) => AGENT_DOC.test(name)),
+    Arr.filter((name) => AGENT_DOCS.has(baseName(name))),
   );
   const found = yield* Effect.forEach(
     docs,

@@ -1,10 +1,12 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { groupOf } from "@r_masseater/node-repo/text";
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import semver from "semver";
 
 import { isToolVersions, listedFiles, scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
@@ -19,23 +21,14 @@ const MINIMUM = 26;
 /** @hime5 msch.node-version.supported */
 const SUPPORTED = `Node.js ${String(MINIMUM)} or later is the only supported runtime.`;
 
-/** @hime5 msch.node-version.manifest */
-const MANIFEST = /(?:^|\/)package\.json$/u;
+/** @hime5 msch.node-version.version-files */
+const VERSION_FILES = new Set([".node-version", ".nvmrc"]);
 
-/** @hime5 msch.node-version.version-file */
-const VERSION_FILE = /(?:^|\/)(?:\.node-version|\.nvmrc)$/u;
-
-/** @hime5 msch.node-version.dockerfile */
-const DOCKERFILE = /(?:^|\/)(?:Dockerfile|Containerfile)[^/]*$/u;
-
-/** @hime5 msch.node-version.step-file */
-const STEP_FILE = /^\.github\/.*\.ya?ml$|(?:^|\/)action\.ya?ml$/u;
+/** @hime5 msch.node-version.action-files */
+const ACTION_FILES = new Set(["action.yml", "action.yaml"]);
 
 /** @hime5 msch.node-version.pinned-version */
 const PINNED_VERSION = /^\s*v?(?<major>\d+)/u;
-
-/** @hime5 msch.node-version.base-image */
-const BASE_IMAGE = /^FROM[ \t]+(?:--\S+[ \t]+)*(?:[\w.-]+(?::\d+)?\/)*node:(?<major>\d+)/gimu;
 
 /** @hime5 msch.node-version.setup-input */
 const SETUP_INPUT = /\bnode-version:[ \t]*["']?v?(?<major>\d+)/gu;
@@ -43,9 +36,6 @@ const SETUP_INPUT = /\bnode-version:[ \t]*["']?v?(?<major>\d+)/gu;
 /** @hime5 msch.node-version.tool-version */
 const TOOL_VERSION =
   /^[ \t]*["']?(?:node|nodejs)["']?[ \t]*(?:=[ \t]*["']?|[ \t]+)v?(?<major>\d+)/gmu;
-
-/** @hime5 msch.node-version.range-floor */
-const RANGE_FLOOR = /^(?:>=|\^|~|=)?[ \t]*v?(?<major>\d+)/u;
 
 /** @hime5 msch.node-version.alternative */
 const ALTERNATIVE = "||";
@@ -56,19 +46,46 @@ const ENGINES_KEY = '"engines"';
 /** @hime5 msch.node-version.start */
 const START = 0;
 
+/** @hime5 msch.node-version.one */
+const ONE = 1;
+
 /** @hime5 msch.node-version.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ];
 
-const majorOf = (found: RegExpMatchArray | null): Option.Option<number> =>
-  pipe(groupOf("major")(found), Option.map(Number));
+const isManifest = (name: string): boolean => baseName(name) === PACKAGE_JSON_FILE;
+
+const isVersionFile = (name: string): boolean => VERSION_FILES.has(baseName(name));
+
+const isDockerfile = (name: string): boolean => {
+  const base = baseName(name);
+  return Str.startsWith("Dockerfile")(base) || Str.startsWith("Containerfile")(base);
+};
+
+const isStepFile = (name: string): boolean =>
+  (Str.startsWith(".github/")(name) &&
+    (Str.endsWith(".yml")(name) || Str.endsWith(".yaml")(name))) ||
+  ACTION_FILES.has(baseName(name));
+
+const majorOf = (found: RegExpMatchArray | null): Option.Option<number> => {
+  if (found === null || Predicate.isUndefined(found.groups)) {
+    return Option.none();
+  }
+  return pipe(Option.fromUndefinedOr(found.groups["major"]), Option.map(Number));
+};
 
 const isOld = (major: number): boolean => major < MINIMUM;
 
-const floorOf = (alternative: string): Option.Option<number> =>
-  majorOf(RANGE_FLOOR.exec(Str.trim(alternative)));
+const floorOf = (alternative: string): Option.Option<number> => {
+  const trimmed = Str.trim(alternative);
+  const minimum = semver.minVersion(trimmed);
+  return pipe(
+    Option.fromNullishOr(minimum),
+    Option.map((version) => version.major),
+  );
+};
 
 const floorIsOld = (alternative: string): boolean =>
   pipe(floorOf(alternative), Option.match({ onNone: () => true, onSome: isOld }));
@@ -132,6 +149,47 @@ const manifestProblems = (entry: Listed, source: string): readonly Problem[] => 
   );
 };
 
+const lineStartOffset = (source: string, targetLine: number): number => {
+  const lines = Str.split("\n")(source);
+  let offset = START;
+  for (let line = START; line < targetLine && line < lines.length; line += ONE) {
+    const width = pipe(
+      Arr.get(lines, line),
+      Option.map((text) => text.length),
+      Option.getOrElse(() => START),
+    );
+    offset += width + ONE;
+  }
+  return offset;
+};
+
+const oldNodeFrom = (
+  instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getFROMs"]>[number],
+): boolean => {
+  const imageName = instruction.getImageName();
+  const imageTag = instruction.getImageTag();
+  if (imageName === null || imageTag === null || baseName(imageName) !== "node") {
+    return false;
+  }
+  return Option.exists(majorOf(PINNED_VERSION.exec(imageTag)), isOld);
+};
+
+const dockerfileProblems = (entry: Listed, source: string): readonly Problem[] => {
+  const dockerfile = DockerfileParser.parse(source);
+  return pipe(
+    dockerfile.getFROMs(),
+    Arr.filter(oldNodeFrom),
+    Arr.map((instruction) => {
+      const range = instruction.getRange();
+      const index = lineStartOffset(source, range.start.line);
+      return problemAt(
+        { entry, source, index },
+        `${SUPPORTED} \`${Str.trim(instruction.getTextContent())}\` pins an older one. Raise it to ${String(MINIMUM)} or later.`,
+      );
+    }),
+  );
+};
+
 const pinnedProblems =
   (pattern: RegExp) =>
   (entry: Listed, source: string): readonly Problem[] =>
@@ -160,14 +218,14 @@ const versionFileProblems = (entry: Listed, source: string): readonly Problem[] 
   );
 
 const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
-  if (MANIFEST.test(entry.name)) {
+  if (isManifest(entry.name)) {
     return manifestProblems(entry, source);
   }
-  if (VERSION_FILE.test(entry.name)) {
+  if (isVersionFile(entry.name)) {
     return versionFileProblems(entry, source);
   }
-  if (DOCKERFILE.test(entry.name)) {
-    return pinnedProblems(BASE_IMAGE)(entry, source);
+  if (isDockerfile(entry.name)) {
+    return dockerfileProblems(entry, source);
   }
   if (isToolVersions(entry)) {
     return pinnedProblems(TOOL_VERSION)(entry, source);
@@ -176,9 +234,9 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
 };
 
 const isVersionSource = (entry: Listed): boolean =>
-  VERSION_FILE.test(entry.name) ||
-  DOCKERFILE.test(entry.name) ||
-  STEP_FILE.test(entry.name) ||
+  isVersionFile(entry.name) ||
+  isDockerfile(entry.name) ||
+  isStepFile(entry.name) ||
   isToolVersions(entry);
 
 /** @internal */

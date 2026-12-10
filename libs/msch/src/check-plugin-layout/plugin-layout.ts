@@ -2,6 +2,7 @@ import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { ElementType, parseDocument } from "htmlparser2";
 
 import { splitFrontmatter } from "#/frontmatter.ts";
 import { pluginsIn } from "#/workspace/index.ts";
@@ -48,9 +49,6 @@ const PLUGIN_NAME = /^[\p{Ll}\p{Nd}-]{1,64}$/u;
 
 /** @hime5 msch.plugin-layout.allowed-path */
 const ALLOWED_PATH = /^[A-Za-z0-9 _.\-/(),]+$/u;
-
-/** @hime5 msch.plugin-layout.xml-tag */
-const XML_TAG = /<[A-Za-z][^>]*>/u;
 
 /** @hime5 msch.plugin-layout.archive */
 const ARCHIVE = ".zip";
@@ -213,6 +211,12 @@ const skillTextOf = Effect.fn("skillTextOf")(function* skillTextOf(plugin: Plugi
   );
 });
 
+const hasXmlTag = (text: string): boolean =>
+  pipe(
+    parseDocument(text).children,
+    Arr.some((node) => node.type === ElementType.Tag),
+  );
+
 const skillViolations = (skills: readonly SkillText[]): readonly Violation[] => {
   const counts = Arr.groupBy(skills, ({ name }) => name);
   return pipe(
@@ -223,7 +227,7 @@ const skillViolations = (skills: readonly SkillText[]): readonly Violation[] => 
           Option.liftPredicate("has no name.", () => Str.isEmpty(name)),
           Option.liftPredicate("has no description.", () => Str.isEmpty(description)),
           Option.liftPredicate("has an XML tag in its name or description.", () =>
-            XML_TAG.test(`${name}\n${description}`),
+            hasXmlTag(`${name}\n${description}`),
           ),
           Option.liftPredicate(`shares the name ${name} with another SKILL.md of the plugin.`, () =>
             pipe(

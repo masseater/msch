@@ -166,7 +166,12 @@ const namesInArrays = (text: string, entities: readonly string[]): readonly Sign
         Arr.filter((element) =>
           pipe(
             entities,
-            Arr.some((entity) => new RegExp(`["'\`]${entity}["'\`]`, "u").test(element)),
+            Arr.some(
+              (entity) =>
+                Str.includes(`"${entity}"`)(element) ||
+                Str.includes(`'${entity}'`)(element) ||
+                Str.includes(`\`${entity}\``)(element),
+            ),
           ),
         ),
       );

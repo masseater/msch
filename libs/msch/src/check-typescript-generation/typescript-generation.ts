@@ -17,8 +17,8 @@ const COMPILER = "typescript";
 /** @hime5 msch.typescript-generation.current-major */
 const CURRENT_MAJOR = 7;
 
-/** @hime5 msch.typescript-generation.legacy-package */
-const LEGACY_COMPILER_PACKAGE = /^@typescript\/typescript\d+$/u;
+/** @hime5 msch.typescript-generation.legacy-package-prefix */
+const LEGACY_COMPILER_PREFIX = "@typescript/typescript";
 
 /** @hime5 msch.typescript-generation.first-line */
 const FIRST = 1;
@@ -28,6 +28,16 @@ interface Legacy {
   readonly id: string;
   readonly name: string;
 }
+
+const isDigit = (character: string): boolean => character >= "0" && character <= "9";
+
+const isLegacyCompilerPackage = (name: string): boolean => {
+  if (!Str.startsWith(LEGACY_COMPILER_PREFIX)(name)) {
+    return false;
+  }
+  const suffix = Str.slice(LEGACY_COMPILER_PREFIX.length)(name);
+  return Str.isNonEmpty(suffix) && pipe(Str.split("")(suffix), Arr.every(isDigit));
+};
 
 const legacyOf = (id: string): Option.Option<Legacy> => {
   const { name, version } = parseDependencyPath(id);
@@ -40,7 +50,7 @@ const legacyOf = (id: string): Option.Option<Legacy> => {
     );
   return pipe(
     Option.fromNullishOr(name),
-    Option.filter(() => isOldCompiler || LEGACY_COMPILER_PACKAGE.test(name ?? "")),
+    Option.filter((found) => isOldCompiler || isLegacyCompilerPackage(found)),
     Option.map((found) => ({ id, name: found })),
   );
 };

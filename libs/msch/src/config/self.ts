@@ -4,10 +4,10 @@ import manifest from "#package.json" with { type: "json" };
 import renovatePreset from "#renovate.json" with { type: "json" };
 
 /** @hime5 msch.self.git-prefix */
-const GIT_PREFIX = /^git\+/u;
+const GIT_PREFIX = "git+";
 
 /** @hime5 msch.self.git-suffix */
-const GIT_SUFFIX = /\.git$/u;
+const GIT_SUFFIX = ".git";
 
 /** @hime5 msch.self.github */
 const GITHUB = "https://github.com/";
@@ -21,12 +21,33 @@ export const SELF_HOMEPAGE = manifest.homepage;
 /** @hime5 msch.self.directory */
 const SELF_DIRECTORY = manifest.repository.directory;
 
+/** @hime5 msch.self.start */
+const START = 0;
+
+const withoutPrefix =
+  (prefix: string) =>
+  (text: string): string => {
+    if (Str.startsWith(prefix)(text)) {
+      return Str.slice(prefix.length)(text);
+    }
+    return text;
+  };
+
+const withoutSuffix =
+  (suffix: string) =>
+  (text: string): string => {
+    if (Str.endsWith(suffix)(text)) {
+      return Str.slice(START, text.length - suffix.length)(text);
+    }
+    return text;
+  };
+
 /** @hime5 msch.self.repository */
 export const SELF_REPOSITORY = pipe(
   manifest.repository.url,
-  Str.replace(GIT_PREFIX, ""),
-  Str.replace(GIT_SUFFIX, ""),
-  Str.replace(GITHUB, ""),
+  withoutPrefix(GIT_PREFIX),
+  withoutSuffix(GIT_SUFFIX),
+  withoutPrefix(GITHUB),
 );
 
 /** @hime5 msch.self.renovate-preset */

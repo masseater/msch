@@ -1,6 +1,7 @@
 import { installedPackages, workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { workspaceDirectories } from "#/workspace/index.ts";
 
@@ -20,10 +21,38 @@ const EMPTY = "";
 const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.units.source-file */
-const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 
 /** @hime5 msch.units.shared-config */
-const SHARED_CONFIG = /^(?:[^/]+\.config\.[cm]?[jt]s|tsconfig(?:\.[^/]+)?\.json|\.gitignore)$/u;
+const CONFIG_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
+
+const isSourceFile = (file: string): boolean => SOURCE_EXTENSIONS.has(extname(file));
+
+/** @hime5 msch.units.start */
+const START = 0;
+
+const isNamedConfigScript = (file: string): boolean => {
+  const extension = extname(file);
+  if (!CONFIG_EXTENSIONS.has(extension)) {
+    return false;
+  }
+  const stem = Str.slice(START, file.length - extension.length)(file);
+  return Str.endsWith(".config")(stem) && stem.length > ".config".length;
+};
+
+const isSharedConfig = (file: string): boolean => {
+  if (Str.includes(SEPARATOR)(file)) {
+    return false;
+  }
+  if (
+    file === ".gitignore" ||
+    file === "tsconfig.json" ||
+    (Str.startsWith("tsconfig.")(file) && Str.endsWith(".json")(file))
+  ) {
+    return true;
+  }
+  return isNamedConfigScript(file);
+};
 
 /** @hime5 msch.units.root-unit */
 export const ROOT_UNIT = ".";
@@ -93,7 +122,7 @@ const entriesIn = (listing: Listing, name: string): readonly string[] =>
 const sourcesIn = (listing: Listing, name: string): number =>
   pipe(
     ownedBy(listing, name),
-    Arr.filter(([file]) => SOURCE_FILE.test(file)),
+    Arr.filter(([file]) => isSourceFile(file)),
   ).length;
 
 const closureOf = Effect.fn("closureOf")(function* closureOf(root: string, name: string) {
@@ -150,7 +179,7 @@ const sharedKey = Effect.fn("sharedKey")(function* sharedKey(
   const closure = yield* closureOf(listing.root, EMPTY);
   const config = pipe(
     ownedBy(listing, ROOT_UNIT),
-    Arr.filter(([file]) => SHARED_CONFIG.test(file)),
+    Arr.filter(([file]) => isSharedConfig(file)),
     Arr.map(entryOf),
   );
   return yield* hashed([...installed, ...config, ...linesOf(reached(members)(closure))]);

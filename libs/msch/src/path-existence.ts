@@ -1,8 +1,19 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, String as Str } from "effect";
+import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-/** @hime5 msch.path-existence.wildcard */
-const WILDCARD = /[*?[]/u;
+/**
+ * @hime5 msch.path-existence.wildcard-characters
+ * @internal
+ */
+export const WILDCARD_CHARACTERS = ["*", "?", "["] as const;
+
+/** @internal */
+export const hasBraceWildcard = (segment: string): boolean =>
+  Str.includes("{")(segment) ||
+  pipe(
+    WILDCARD_CHARACTERS,
+    Arr.some((character) => Str.includes(character)(segment)),
+  );
 
 /** @hime5 msch.path-existence.separator */
 const SEPARATOR = "/";
@@ -28,7 +39,18 @@ export const isDirectoryAt = Effect.fn("isDirectoryAt")(function* isDirectoryAt(
 
 /** @internal */
 export const staticPrefix = (path: string): string => {
-  const prefix = Arr.headNonEmpty(Str.split(path, WILDCARD));
+  const wildcardIndex = pipe(
+    WILDCARD_CHARACTERS,
+    Arr.flatMap((character) => Option.toArray(Str.indexOf(character)(path))),
+    Arr.match({
+      onEmpty: () => Option.none<number>(),
+      onNonEmpty: (indices) => Option.some(Arr.min(Order.Number)(indices)),
+    }),
+  );
+  const prefix = Option.match(wildcardIndex, {
+    onNone: () => path,
+    onSome: (index) => Str.slice(FIRST, index)(path),
+  });
   if (Str.endsWith(SEPARATOR)(prefix)) {
     return Str.slice(FIRST, -SEPARATOR.length)(prefix);
   }

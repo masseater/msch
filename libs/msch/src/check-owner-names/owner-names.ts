@@ -4,18 +4,39 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { readManifest, workspaceConfigs } from "#/package/index.ts";
+import { readManifest } from "#/package/index.ts";
 import { scopeOfName } from "#/registries.ts";
 import { repositoryOrigin } from "#/repository-origin.ts";
 import { scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
-import { positionOf } from "#/text-position.ts";
+import { extname, positionOf } from "#/text-position.ts";
+
+import { CONFIG_FILE, anyOwnerDirectories } from "./any-owner-config.ts";
 
 /** @hime5 msch.owner-names.rule */
 const RULE: RuleName = "owner-name";
 
-/** @hime5 msch.owner-names.text-file */
-const TEXT_FILE = /\.(?:[cm]?[jt]sx?|jsonc?|md|ya?ml|toml)$/u;
+/** @hime5 msch.owner-names.text-extensions */
+const TEXT_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".mjsx",
+  ".cjs",
+  ".cjsx",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".mtsx",
+  ".cts",
+  ".ctsx",
+  ".json",
+  ".jsonc",
+  ".md",
+  ".yml",
+  ".yaml",
+  ".toml",
+]);
 
 /** @hime5 msch.owner-names.regex-special */
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/gu;
@@ -31,12 +52,6 @@ const DECLARED = [
   DEPENDENCY_SECTION.devDependencies,
   DEPENDENCY_SECTION.peerDependencies,
 ] as const;
-
-/** @hime5 msch.owner-names.config-file */
-const CONFIG_FILE = "vite.config.ts";
-
-/** @hime5 msch.owner-names.any-owner */
-const ANY_OWNER = /\banyOwner:\s*true\b/u;
 
 const escaped = (text: string): string => Str.replaceAll(REGEX_SPECIAL, String.raw`\$&`)(text);
 
@@ -142,7 +157,7 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
     Arr.filter(
       (name) =>
         Str.startsWith(prefix)(name) &&
-        TEXT_FILE.test(name) &&
+        TEXT_EXTENSIONS.has(extname(files.basename(name))) &&
         files.basename(name) !== PACKAGE_JSON_FILE &&
         files.basename(name) !== CONFIG_FILE,
     ),
@@ -168,23 +183,6 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
     }),
     ...inText,
   ];
-});
-
-const anyOwnerDirectories = Effect.fn("anyOwnerDirectories")(function* anyOwnerDirectories(
-  root: string,
-) {
-  const files = yield* RepositoryFiles;
-  const names = yield* workspaceConfigs(root);
-  const configs = pipe(
-    names,
-    Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
-  );
-  return yield* scanText(configs, ({ file }, source) =>
-    pipe(
-      Option.liftPredicate(files.dirname(file), () => ANY_OWNER.test(source)),
-      Option.toArray,
-    ),
-  );
 });
 
 /** @internal */

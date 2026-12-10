@@ -1,16 +1,10 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { baseName } from "@r_masseater/path-kit";
+import { Option, String as Str } from "effect";
 
 import type { Listed } from "#/scanned-files.ts";
 
 import { checkBannedTool, patternsBy, spawnPattern } from "./banned-tool.ts";
 import type { BannedTool } from "./banned-tool.ts";
-
-/** @hime5 msch.ban-tools.docker.renames */
-const RENAMES: readonly (readonly [pattern: RegExp, name: string])[] = [
-  [/(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.dockerfile$/iu, "Containerfile"],
-  [/(?:^|\/)(?:[^/]+)?\.dockerignore$/u, ".containerignore"],
-  [/(?:^|\/)docker-compose(?:\.[^/]+)?\.ya?ml$/u, "compose.yaml"],
-];
 
 /** @hime5 msch.ban-tools.docker.spawn-patterns */
 const SPAWN_PATTERNS: readonly RegExp[] = [spawnPattern("docker(?:-compose)?")];
@@ -23,12 +17,30 @@ const COMMAND_PATTERNS: readonly RegExp[] = [
   /\buses:\s*["']?docker(?:\/[\w.-]+|:\/\/)/gu,
 ];
 
-const renameOf = ({ name }: Listed): Option.Option<string> =>
-  pipe(
-    RENAMES,
-    Arr.findFirst(([pattern]) => pattern.test(name)),
-    Option.map(([, renamed]) => renamed),
-  );
+const isDockerfile = (lower: string): boolean =>
+  lower === "dockerfile" ||
+  Str.startsWith("dockerfile.")(lower) ||
+  Str.endsWith(".dockerfile")(lower);
+
+const isComposeFile = (base: string): boolean =>
+  base === "docker-compose.yml" ||
+  base === "docker-compose.yaml" ||
+  (Str.startsWith("docker-compose.")(base) &&
+    (Str.endsWith(".yml")(base) || Str.endsWith(".yaml")(base)));
+
+const renameOf = ({ name }: Listed): Option.Option<string> => {
+  const base = baseName(name);
+  if (isDockerfile(Str.toLowerCase(base))) {
+    return Option.some("Containerfile");
+  }
+  if (Str.endsWith(".dockerignore")(base)) {
+    return Option.some(".containerignore");
+  }
+  if (isComposeFile(base)) {
+    return Option.some("compose.yaml");
+  }
+  return Option.none();
+};
 
 /** @hime5 msch.ban-tools.docker.banned-tool */
 const DOCKER: BannedTool = {

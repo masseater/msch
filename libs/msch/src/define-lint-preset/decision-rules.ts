@@ -1,4 +1,5 @@
 import { createDecisionPlugin, defineDecisionRule } from "@r_masseater/oxlint-plugin-decision";
+import { Array as Arr } from "effect";
 
 export default createDecisionPlugin({
   name: "stack",
@@ -38,6 +39,29 @@ export default createDecisionPlugin({
       cutoff: 0.8,
       location: {
         question: "Select the code that holds client-side UI state outside effect-atom.",
+        cutoff: 0.8,
+      },
+    }),
+    defineDecisionRule({
+      id: "read-structure-not-pattern",
+      target: "file",
+      question: Arr.join(" ")([
+        "Does this production code apply a regular expression to any of the following:",
+        "(1) structured, grammatical, quoted, or escaped input such as HTML, XML, Markdown, YAML frontmatter, JSON, TOML, TypeScript or JavaScript source, or shell command strings for extraction, stripping, splitting, or replacement instead of using a parser or AST;",
+        "(2) file path segments or extensions, URLs or schemes, or ISO date or duration strings where standard APIs or installed libraries such as pathe, @r_masseater/path-kit, effect/Path, URL, URLPattern, or effect/DateTime apply;",
+        "or (3) display strings emitted by our own code, hooks, or scripts being parsed back with a regular expression instead of passing JSON or typed structured data?",
+        "Answer no when the file uses no regular expressions, or when every regular expression falls within one of the four allowed boundaries:",
+        "(a) an external specification or API that explicitly requires a regular expression, such as hook matcher patterns, search tool inputs, or test expectation patterns;",
+        String.raw`(b) Unicode character property checks such as \p{Script=Han} or single whitespace-run normalization such as \s+ with the u flag that are not mixed with structural extraction;`,
+        "(c) minimal terminal token patterns in a lexer or scanner for a custom format without a dedicated parser, where nesting and context are handled by the parser over the token stream;",
+        "or (d) a boundary schema constraint passed to Schema.isPattern as a single ^...$ token with the u flag for an unstructured identifier such as a slug, fixed-length hex string, or UUID.",
+      ]),
+      message:
+        "構造や文法、型がある対象や自前出力の読み戻しに正規表現を使わず、公式リーダーやパーサー、標準API、構造化データで扱う。",
+      cutoff: 0.8,
+      location: {
+        question:
+          "Select the code that applies a regular expression to structured input, paths, URLs, ISO dates, or self-emitted display strings.",
         cutoff: 0.8,
       },
     }),

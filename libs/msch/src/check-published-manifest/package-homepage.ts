@@ -37,8 +37,26 @@ const directoryWrong = (directory: string): string =>
 const homepageWrong = (homepage: string): string =>
   `\`homepage\` is the link npm shows as the package's home, and the repository root is not the package. Set it to "${homepage}".`;
 
-const repositoryUrlOf = (url: string): string =>
-  pipe(url, Str.replace(/^git\+/u, ""), Str.replace(/\.git$/u, ""));
+/** @hime5 msch.package-homepage.git-prefix */
+const GIT_PREFIX = "git+";
+
+/** @hime5 msch.package-homepage.git-suffix */
+const GIT_SUFFIX = ".git";
+
+const stripGitPrefix = (url: string): string => {
+  if (Str.startsWith(GIT_PREFIX)(url)) {
+    return Str.slice(GIT_PREFIX.length)(url);
+  }
+  return url;
+};
+
+const repositoryUrlOf = (url: string): string => {
+  const withoutPrefix = stripGitPrefix(url);
+  if (Str.endsWith(GIT_SUFFIX)(withoutPrefix)) {
+    return Str.slice(START, -GIT_SUFFIX.length)(withoutPrefix);
+  }
+  return withoutPrefix;
+};
 
 const homepageOf = (url: string, directory: string): string =>
   `${repositoryUrlOf(url)}/tree/${BRANCH}/${directory}#readme`;

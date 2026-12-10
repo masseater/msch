@@ -1,8 +1,10 @@
 import { PACKAGE_JSON_FILE, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { isTest } from "./caller-texts.ts";
 import type { TextFile } from "./caller-texts.ts";
@@ -12,9 +14,6 @@ const EXPORT_RULE: RuleName = "uncalled-export";
 
 /** @hime5 msch.export-callers.separator */
 const SEPARATOR = "/";
-
-/** @hime5 msch.export-callers.name-group */
-const NAME_GROUP = "name";
 
 /** @hime5 msch.export-callers.root-subpath */
 const ROOT_SUBPATH = ".";
@@ -28,20 +27,17 @@ const WILDCARD = "*";
 /** @hime5 msch.export-callers.specifier-ends */
 const SPECIFIER_ENDS = ['"', "'", "`", "\\", "?"];
 
-/** @hime5 msch.export-callers.manifest */
-const MANIFEST = /(?:^|\/)package\.json$/u;
-
 /** @hime5 msch.export-callers.jsx-runtime */
-const JSX_RUNTIME = /^(?<name>.+)\/jsx(?:-dev)?-runtime$/u;
+const JSX_RUNTIME_SUFFIXES = ["/jsx-runtime", "/jsx-dev-runtime"] as const;
 
 /** @hime5 msch.export-callers.jsx-import-source */
 const JSX_IMPORT_SOURCE = "jsxImportSource";
 
 /** @hime5 msch.export-callers.relative */
-const RELATIVE = /^\.\//u;
+const RELATIVE_PREFIX = "./";
 
 /** @hime5 msch.export-callers.document */
-const DOCUMENT = /\.mdx?$/u;
+const DOCUMENT_EXTENSIONS = new Set([".md", ".mdx"]);
 
 /** @hime5 msch.export-callers.export-message */
 const EXPORT_MESSAGE =
@@ -61,6 +57,24 @@ interface Entry {
   readonly targets: readonly string[];
 }
 
+/** @hime5 msch.export-callers.start */
+const START = 0;
+
+const withoutRelativePrefix = (target: string): string => {
+  if (Str.startsWith(RELATIVE_PREFIX)(target)) {
+    return Str.slice(RELATIVE_PREFIX.length)(target);
+  }
+  return target;
+};
+
+const jsxSourceOf = (specifier: string): Option.Option<string> =>
+  pipe(
+    JSX_RUNTIME_SUFFIXES,
+    Arr.findFirst((suffix) => Str.endsWith(suffix)(specifier)),
+    Option.map((suffix) => Str.slice(START, specifier.length - suffix.length)(specifier)),
+    Option.filter(Str.isNonEmpty),
+  );
+
 const entriesOf = ({ name, exports }: PackageJson): readonly Entry[] =>
   pipe(
     Option.fromUndefinedOr(name),
@@ -71,7 +85,7 @@ const entriesOf = ({ name, exports }: PackageJson): readonly Entry[] =>
         Arr.filter(([subpath]) => subpath !== MANIFEST_SUBPATH && !Str.includes(WILDCARD)(subpath)),
         Arr.map(([subpath, held]): Entry => ({
           specifier: Str.replace(ROOT_SUBPATH, own)(subpath),
-          targets: pipe(targetsIn(held), Arr.map(Str.replace(RELATIVE, ""))),
+          targets: pipe(targetsIn(held), Arr.map(withoutRelativePrefix)),
         })),
       ),
     ),
@@ -90,16 +104,14 @@ const setsJsxSource =
   (specifier: string) =>
   (file: TextFile): boolean =>
     pipe(
-      Str.match(JSX_RUNTIME)(specifier),
-      Option.flatMap((found) => Option.fromUndefinedOr(found.groups)),
-      Option.flatMap(Rec.get(NAME_GROUP)),
+      jsxSourceOf(specifier),
       Option.exists((source) => Str.includes(JSX_IMPORT_SOURCE)(file.text) && names(source)(file)),
     );
 
 const linksTarget =
   (prefix: string, targets: readonly string[]) =>
   ({ file, text }: TextFile): boolean =>
-    DOCUMENT.test(file) &&
+    DOCUMENT_EXTENSIONS.has(extname(file)) &&
     !Str.startsWith(prefix)(file) &&
     pipe(
       targets,
@@ -128,7 +140,7 @@ export const exportProblems = ({
   const callersOf = (specifier: string): readonly TextFile[] =>
     pipe(
       corpus,
-      Arr.filter(({ file }) => specifier !== manifest.name || !MANIFEST.test(file)),
+      Arr.filter(({ file }) => specifier !== manifest.name || baseName(file) !== PACKAGE_JSON_FILE),
       Arr.filter((text) => !ownTest(text)),
     );
   return pipe(

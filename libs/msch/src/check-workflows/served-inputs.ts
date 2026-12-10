@@ -1,25 +1,71 @@
-import { groupOf } from "@r_masseater/node-repo/text";
+import { baseName, parent } from "@r_masseater/path-kit";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 import { isMap, isNode, isScalar, parseDocument } from "yaml";
 import type { Document, Pair, YAMLMap } from "yaml";
 
 import { SELF_REPOSITORY } from "#/config/index.ts";
 
+import { hasCallerContext } from "./caller-context.ts";
 import { isRequiredValue, itemsOf, pairsAt, scalarText, stepsOf } from "./yaml-nodes.ts";
 
 /** @hime5 msch.served-inputs.action-file */
-const ACTION_FILE = /^(?<target>\.github\/.+)\/action\.ya?ml$/u;
+const ACTION_FILE_NAMES = new Set(["action.yml", "action.yaml"]);
 /** @hime5 msch.served-inputs.workflow-file */
-const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/u;
+const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 /** @hime5 msch.served-inputs.pinned-use */
-const PINNED_USE = new RegExp(String.raw`^${SELF_REPOSITORY}/(?<target>\.github/[^@\s]+)@`, "u");
+const PINNED_PREFIX = `${SELF_REPOSITORY}/.github/`;
 /** @hime5 msch.served-inputs.local-use */
-const LOCAL_USE = /^(?:\.|\$)\/(?<target>\.github\/[^@\s]+)$/u;
-/** @hime5 msch.served-inputs.caller-context */
-const CALLER_CONTEXT = /\$\{\{[^}]*\b(?:inputs|matrix|needs|steps|strategy)\./u;
+const LOCAL_PREFIXES = ["./.github/", "$/.github/"] as const;
 /** @hime5 msch.served-inputs.single */
 const SINGLE = 1;
-const target = groupOf("target");
+/** @hime5 msch.served-inputs.start */
+const START = 0;
+
+const isWorkflowFile = (name: string): boolean =>
+  parent(name) === ".github/workflows" && YAML_EXTENSIONS.has(extname(name));
+
+const actionTargetOf = (name: string): Option.Option<string> => {
+  if (!ACTION_FILE_NAMES.has(baseName(name))) {
+    return Option.none();
+  }
+  const dir = parent(name);
+  if (Str.startsWith(".github/")(dir) && dir.length > ".github/".length) {
+    return Option.some(dir);
+  }
+  return Option.none();
+};
+
+const hasWhitespace = (text: string): boolean =>
+  Str.includes(" ")(text) ||
+  Str.includes("\t")(text) ||
+  Str.includes("\n")(text) ||
+  Str.includes("\r")(text);
+
+const pinnedTargetOf = (uses: string): Option.Option<string> => {
+  if (!Str.startsWith(PINNED_PREFIX)(uses)) {
+    return Option.none();
+  }
+  const rest = Str.slice(SELF_REPOSITORY.length + "/".length)(uses);
+  return pipe(
+    rest,
+    Str.indexOf("@"),
+    Option.filter((at) => at > ".github/".length),
+    Option.map((at) => Str.slice(START, at)(rest)),
+    Option.filter((target) => !hasWhitespace(target)),
+  );
+};
+
+const localTargetOf = (uses: string): Option.Option<string> =>
+  pipe(
+    LOCAL_PREFIXES,
+    Arr.findFirst((prefix) => Str.startsWith(prefix)(uses)),
+    Option.map(() => Str.slice("./".length)(uses)),
+    Option.filter(
+      (target) =>
+        target.length > ".github/".length && !Str.includes("@")(target) && !hasWhitespace(target),
+    ),
+  );
 
 /**
  * @hime5 msch.served-inputs.declared
@@ -93,14 +139,14 @@ const requiredAt = (document: Document, path: readonly string[]): readonly strin
 /** @internal */
 export const targetOf = (name: string): Option.Option<string> =>
   pipe(
-    Option.liftPredicate(name, (file) => WORKFLOW_FILE.test(file)),
-    Option.orElse(() => target(ACTION_FILE.exec(name))),
+    Option.liftPredicate(name, isWorkflowFile),
+    Option.orElse(() => actionTargetOf(name)),
   );
 
 /** @internal */
 export const declaredIn = (name: string, source: string): Option.Option<Declared> => {
   const document = parseDocument(source);
-  if (!WORKFLOW_FILE.test(name)) {
+  if (!isWorkflowFile(name)) {
     return Option.some({ inputs: requiredAt(document, ["inputs"]), secrets: [] });
   }
   return pipe(
@@ -147,11 +193,11 @@ interface Target {
 
 const targetOfUse = (uses: string): Option.Option<Target> =>
   pipe(
-    target(PINNED_USE.exec(uses)),
+    pinnedTargetOf(uses),
     Option.map((found): Target => ({ target: found, pinned: true })),
     Option.orElse(() =>
       pipe(
-        target(LOCAL_USE.exec(uses)),
+        localTargetOf(uses),
         Option.map((found): Target => ({ target: found, pinned: false })),
       ),
     ),
@@ -199,7 +245,7 @@ export const callsIn = (source: string): readonly Call[] => {
   return [...jobCalls, ...stepCalls];
 };
 
-const portable = (value: string): boolean => !CALLER_CONTEXT.test(value);
+const portable = (value: string): boolean => !hasCallerContext(value);
 
 const agreedValue = (values: readonly string[]): Option.Option<string> => {
   const distinct = Arr.dedupe(values);

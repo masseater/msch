@@ -1,9 +1,11 @@
 import { defineRule } from "@r_masseater/fu4";
 import type { Report, YamlNode } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4/rules";
-import { groupOf } from "@r_masseater/node-repo/text";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { segments } from "@r_masseater/path-kit";
+import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
+import { charAtOrEmpty, indexFrom } from "#/text-position.ts";
 import { namedWorkspaces, patternOf } from "#/workspace/index.ts";
 import type { NamedWorkspace } from "#/workspace/index.ts";
 
@@ -12,27 +14,181 @@ import { workflowReferences } from "./workflow-references.ts";
 import { childOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
 
-/** @hime5 msch.workflow-package.workflow-path */
-const WORKFLOW = /(?:^|\/)\.github\/workflows\/(?<name>[^/]+)\.ya?ml$/u;
+/** @hime5 msch.workflow-package.yaml-extensions */
+const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 
-/** @hime5 msch.workflow-package.action-path */
-const ACTION = /(?:^|\/)\.github\/actions\/(?<name>[^/]+)\/action\.ya?ml$/u;
-
-/** @hime5 msch.workflow-package.package-filter */
-const PACKAGE_FILTER =
-  /(?:^|\s)(?:--filter|-F)(?:\s+|=)(?<quote>["']?)(?<value>[^\s"'$][^\s"']*)\k<quote>/gu;
+/** @hime5 msch.workflow-package.action-files */
+const ACTION_FILES = new Set(["action.yml", "action.yaml"]);
 
 /** @hime5 msch.workflow-package.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.workflow-package.word-separators */
-const WORD_SEPARATORS = /[-_]/gu;
-
 /** @hime5 msch.workflow-package.space */
 const SPACE = " ";
 
+/** @hime5 msch.workflow-package.start */
+const START = 0;
+
+/** @hime5 msch.workflow-package.step */
+const STEP = 1;
+
+/** @hime5 msch.workflow-package.filter-flags */
+const FILTER_FLAGS = ["--filter", "-F"] as const;
+
 /** @hime5 msch.workflow-package.first-line */
 const FIRST_LINE: Located = { text: "", line: 1, column: 1 };
+
+/** @hime5 msch.workflow-package.flag-match */
+interface FlagMatch {
+  readonly start: number;
+  readonly after: number;
+}
+
+/** @hime5 msch.workflow-package.value-step */
+interface ValueStep {
+  readonly value: Option.Option<string>;
+  readonly next: number;
+}
+
+const workflowNameOf = (filename: string): Option.Option<string> => {
+  const [file, dir, root] = Arr.reverse(segments(filename));
+  if (root !== ".github" || dir !== "workflows" || Predicate.isUndefined(file)) {
+    return Option.none();
+  }
+  const ext = extname(file);
+  if (!YAML_EXTENSIONS.has(ext)) {
+    return Option.none();
+  }
+  const stem = Str.slice(START, file.length - ext.length)(file);
+  if (Str.isNonEmpty(stem)) {
+    return Option.some(stem);
+  }
+  return Option.none();
+};
+
+const actionNameOf = (filename: string): Option.Option<string> => {
+  const [file, name, dir, root] = Arr.reverse(segments(filename));
+  if (
+    root !== ".github" ||
+    dir !== "actions" ||
+    Predicate.isUndefined(name) ||
+    Predicate.isUndefined(file) ||
+    !ACTION_FILES.has(file)
+  ) {
+    return Option.none();
+  }
+  if (Str.isNonEmpty(name)) {
+    return Option.some(name);
+  }
+  return Option.none();
+};
+
+const isWhitespace = (char: string): boolean =>
+  char === " " || char === "\t" || char === "\r" || char === "\n";
+
+const earliestFlag = (text: string, cursor: number): Option.Option<FlagMatch> => {
+  const candidates = pipe(
+    FILTER_FLAGS,
+    Arr.map((flag) =>
+      pipe(
+        indexFrom(text, flag, cursor),
+        Option.map((start): FlagMatch => ({ start, after: start + flag.length })),
+      ),
+    ),
+    Arr.getSomes,
+  );
+  let best = Option.none<FlagMatch>();
+  for (const candidate of candidates) {
+    if (Option.isNone(best) || candidate.start < best.value.start) {
+      best = Option.some(candidate);
+    }
+  }
+  return best;
+};
+
+const skipFlagSeparator = (text: string, after: number): Option.Option<number> => {
+  const ch = charAtOrEmpty(text, after);
+  if (ch === "=") {
+    return Option.some(after + STEP);
+  }
+  if (!isWhitespace(ch)) {
+    return Option.none();
+  }
+  let pos = after;
+  while (pos < text.length && isWhitespace(charAtOrEmpty(text, pos))) {
+    pos += STEP;
+  }
+  return Option.some(pos);
+};
+
+const isTokenStop = (ch: string): boolean => isWhitespace(ch) || ch === '"' || ch === "'";
+
+const openQuoteOf = (text: string, startPos: number): Option.Option<string> => {
+  const first = charAtOrEmpty(text, startPos);
+  if (first === '"' || first === "'") {
+    return Option.some(first);
+  }
+  return Option.none();
+};
+
+const scanTokenEnd = (text: string, start: number): number => {
+  let pos = start;
+  while (pos < text.length && !isTokenStop(charAtOrEmpty(text, pos))) {
+    pos += STEP;
+  }
+  return pos;
+};
+
+const readFilterToken = (text: string, startPos: number): ValueStep => {
+  const quote = openQuoteOf(text, startPos);
+  const start = Option.match(quote, {
+    onNone: () => startPos,
+    onSome: () => startPos + STEP,
+  });
+  const end = scanTokenEnd(text, start);
+  const value = Str.slice(start, end)(text);
+  const closed = Option.match(quote, {
+    onNone: () => true,
+    onSome: (quoteChar) => charAtOrEmpty(text, end) === quoteChar,
+  });
+  if (closed && Str.isNonEmpty(value) && !Str.startsWith("$")(value)) {
+    return { value: Option.some(value), next: end };
+  }
+  return { value: Option.none(), next: end };
+};
+
+const nextFilterStep = (text: string, cursor: number): Option.Option<ValueStep> =>
+  pipe(
+    earliestFlag(text, cursor),
+    Option.map((match): ValueStep => {
+      const beforeOk =
+        match.start === START || Option.exists(Str.charAt(match.start - STEP)(text), isWhitespace);
+      if (!beforeOk || match.after >= text.length) {
+        return { value: Option.none(), next: match.after };
+      }
+      const valueStart = skipFlagSeparator(text, match.after);
+      if (Option.isNone(valueStart)) {
+        return { value: Option.none(), next: match.after };
+      }
+      return readFilterToken(text, valueStart.value);
+    }),
+  );
+
+const filterValuesIn = (text: string): readonly string[] => {
+  const values: string[] = [];
+  let cursor = START;
+  while (cursor < text.length) {
+    const step = nextFilterStep(text, cursor);
+    if (Option.isNone(step)) {
+      return values;
+    }
+    if (Option.isSome(step.value.value)) {
+      values.push(step.value.value.value);
+    }
+    cursor = step.value.next;
+  }
+  return values;
+};
 
 const packageMessage = (what: string, directory: string): string =>
   `${what} names the workspace ${directory}. A workflow or job made for one package does not scale: give the package a vp task and let the generic pipeline (verify, deploy, release, daily, task) find it.`;
@@ -49,7 +205,7 @@ const matching = (workspaces: readonly NamedWorkspace[], text: string): Option.O
 
 const named = (workspaces: readonly NamedWorkspace[], text: string): Option.Option<string> =>
   Option.orElse(matching(workspaces, text), () =>
-    matching(workspaces, Str.replaceAll(WORD_SEPARATORS, SPACE)(text)),
+    matching(workspaces, pipe(text, Str.replaceAll("-", SPACE), Str.replaceAll("_", SPACE))),
   );
 
 const containing = (workspaces: readonly NamedWorkspace[], path: string): Option.Option<string> =>
@@ -66,14 +222,7 @@ const filtersIn = (scalars: readonly Located[]): readonly Located[] =>
     scalars,
     Arr.flatMap(({ text, line, column }) =>
       pipe(
-        Arr.fromIterable(Str.matchAll(PACKAGE_FILTER)(text)),
-        Arr.flatMap((match) =>
-          pipe(
-            Option.fromNullishOr(match.groups),
-            Option.flatMap((groups) => Option.fromNullishOr(groups["value"])),
-            Option.toArray,
-          ),
-        ),
+        filterValuesIn(text),
         Arr.map((value) => ({ text: value, line, column })),
       ),
     ),
@@ -144,8 +293,8 @@ export const workflowPackage = defineRule({
   check: ({ filename, project, source, report }) =>
     Effect.gen(function* checkPackages() {
       const workspaces = yield* namedWorkspaces(project.root);
-      const asWorkflow = groupOf("name")(WORKFLOW.exec(filename));
-      const asAction = groupOf("name")(ACTION.exec(filename));
+      const asWorkflow = workflowNameOf(filename);
+      const asAction = actionNameOf(filename);
       const found: readonly Finding[] = [
         ...pipe(
           asAction,

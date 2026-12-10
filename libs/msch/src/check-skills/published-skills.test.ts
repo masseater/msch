@@ -46,7 +46,7 @@ const flagsPublishedPackagesWithoutSkills = Effect.gen(
     });
 
     expect(findings).toStrictEqual([
-      expect.stringMatching(/^libs\/bare\/package\.json is published without agent skills/u),
+      expect.stringContaining("libs/bare/package.json is published without agent skills"),
     ]);
   },
 );
@@ -96,7 +96,7 @@ const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
   });
 
   expect(findings).toStrictEqual([
-    expect.stringMatching(/^libs\/kit\/skills fails intent validate/u),
+    expect.stringContaining("libs/kit/skills fails intent validate"),
   ]);
 });
 

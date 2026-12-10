@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 
 import { splitFrontmatter } from "#/frontmatter.ts";
 import type { Frontmatter } from "#/frontmatter.ts";
-import { INDEX_SKILL } from "#/index-skill.ts";
+import { isIndexSkill } from "#/index-skill.ts";
 
 /** @hime5 msch.index-skill.skill-directories */
 const SKILL_DIRECTORIES = [".agents/skills", ".claude/skills", "skills"];
@@ -14,7 +14,7 @@ const PLUGINS = "plugins";
 /** @hime5 msch.index-skill.skills */
 const SKILLS = "skills";
 
-/** @hime5 msch.index-skill.skill-file */
+/** @hime5 msch.workspace-index-skill.skill-file */
 const SKILL_FILE = "SKILL.md";
 
 /** @hime5 msch.index-skill.read-concurrency */
@@ -54,7 +54,7 @@ const indexNameAt = Effect.fn("indexNameAt")(function* indexNameAt(root: string,
   const source = yield* files.readFile(files.join(root, file));
   return pipe(
     source,
-    Option.filter(() => INDEX_SKILL.test(file)),
+    Option.filter(() => isIndexSkill(file)),
     Option.flatMap(splitFrontmatter),
     Option.flatMap(nameOf),
   );

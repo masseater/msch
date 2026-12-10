@@ -30,8 +30,8 @@ const SKIP_HOOKS = "--no-verify";
 /** @hime5 msch.command-problems.bypass-ruleset */
 const BYPASS_RULESET = "--admin";
 
-/** @hime5 msch.command-problems.filter */
-const FILTER = /^(?:--filter(?:=.*)?|-F)$/u;
+const isFilterFlag = (word: string): boolean =>
+  word === "-F" || word === "--filter" || Str.startsWith("--filter=")(word);
 
 /** @hime5 msch.command-problems.task-kinds */
 const TASK_KINDS: readonly CommandKind[] = [COMMAND_KIND.script, COMMAND_KIND.task];
@@ -45,8 +45,26 @@ const DOC_KIND: CommandKind = COMMAND_KIND.doc;
 /** @hime5 msch.command-problems.node */
 const NODE = "node";
 
-/** @hime5 msch.command-problems.inline-code */
-const INLINE_CODE = /^(?:--eval(?:=.*)?|--print(?:=.*)?|-[a-z]*[ep][a-z]*)$/u;
+const isLowerAlphaChar = (ch: string): boolean => ch >= "a" && ch <= "z";
+
+const isLowerAlpha = (text: string): boolean =>
+  Str.isNonEmpty(text) && Arr.every(Arr.fromIterable(text), isLowerAlphaChar);
+
+const isInlineCodeFlag = (word: string): boolean => {
+  if (
+    word === "--eval" ||
+    Str.startsWith("--eval=")(word) ||
+    word === "--print" ||
+    Str.startsWith("--print=")(word)
+  ) {
+    return true;
+  }
+  if (!Str.startsWith("-")(word) || Str.startsWith("--")(word)) {
+    return false;
+  }
+  const letters = Str.slice("-".length)(word);
+  return isLowerAlpha(letters) && (Str.includes("e")(letters) || Str.includes("p")(letters));
+};
 
 /** @hime5 msch.command-problems.command-rule */
 interface CommandRule {
@@ -85,10 +103,7 @@ const RULES: readonly CommandRule[] = [
       Arr.contains(TASK_KINDS, source.kind) &&
       programOf(words) === VITE_PLUS &&
       Option.contains(subcommandOf(words), RUN) &&
-      pipe(
-        words,
-        Arr.some((word) => FILTER.test(word)),
-      ),
+      pipe(words, Arr.some(isFilterFlag)),
     message: (command) =>
       `\`${command}\` wraps one package's task in another task. Write <package>#<task> in dependsOn instead, so that Vite+ sees the dependency and caches it.`,
   },
@@ -97,10 +112,7 @@ const RULES: readonly CommandRule[] = [
     applies: (source, words) =>
       source.kind !== DOC_KIND &&
       programOf(words) === NODE &&
-      pipe(
-        Arr.drop(words, SECOND),
-        Arr.some((word) => INLINE_CODE.test(word)),
-      ),
+      pipe(Arr.drop(words, SECOND), Arr.some(isInlineCodeFlag)),
     message: (command) =>
       `\`${command}\` runs code written inside a command, which gets copied from package to package. Put the code in bin/<name>.ts of the package that owns it, or in a shared package, and run it with node bin/<name>.ts.`,
   },

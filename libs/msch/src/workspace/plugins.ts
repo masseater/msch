@@ -1,3 +1,4 @@
+import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
@@ -31,16 +32,6 @@ const PluginManifest = Schema.fromJsonString(
 );
 
 const decodeManifest = Schema.decodeUnknownOption(PluginManifest);
-
-/** @hime5 msch.plugins.package-file */
-const PACKAGE_FILE = "package.json";
-
-/** @hime5 msch.plugins.package-version */
-const PackageVersion = Schema.fromJsonString(
-  Schema.Struct({ version: Schema.optionalKey(Schema.String) }),
-);
-
-const decodePackageVersion = Schema.decodeUnknownOption(PackageVersion);
 
 /** @hime5 msch.plugins.plugin-skill */
 export interface PluginSkill {
@@ -130,11 +121,9 @@ const skillsOf = Effect.fn("skillsOf")(function* skillsOf(
 const packageVersionAt = Effect.fn("packageVersionAt")(function* packageVersionAt(
   directory: string,
 ) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(directory, PACKAGE_FILE));
+  const manifest = yield* readManifest(directory);
   return pipe(
-    text,
-    Option.flatMap(decodePackageVersion),
+    manifest,
     Option.flatMapNullishOr(({ version }) => version),
   );
 });

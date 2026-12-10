@@ -4,8 +4,8 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { FRONTMATTER } from "#/frontmatter.ts";
-import { INDEX_SKILL } from "#/index-skill.ts";
+import { stripFrontmatter } from "#/frontmatter.ts";
+import { isIndexSkill } from "#/index-skill.ts";
 import { namesSkill, pluginsIn } from "#/workspace/index.ts";
 import type { PluginSkill } from "#/workspace/index.ts";
 
@@ -147,7 +147,7 @@ const documentProblems = Effect.fn("documentProblems")(function* documentProblem
   const text = yield* files.readFile(file);
   const body = text.pipe(
     Option.getOrElse(() => ""),
-    Str.replace(FRONTMATTER, ""),
+    stripFrontmatter,
   );
   return pipe(
     others,
@@ -215,7 +215,7 @@ export const checkSkillReferences = Effect.fn("checkSkillReferences")(
       skills,
       Arr.flatMap((skill) => ownerProblems(skill, qualified)),
     );
-    const hub = Arr.findFirst(skills, ({ file }) => INDEX_SKILL.test(file));
+    const hub = Arr.findFirst(skills, ({ file }) => isIndexSkill(file));
     const hubbed = yield* Option.match(hub, {
       onNone: () => Effect.succeed<readonly Problem[]>([]),
       onSome: (found) => referencesFrom(found, skills),

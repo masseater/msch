@@ -74,12 +74,39 @@ type Plugin = typeof PluginSchema.Type;
 
 type Owner = typeof OwnerSchema.Type;
 
+/** @hime5 msch.plugin-marketplace.start */
+const START = 0;
+
+/** @hime5 msch.plugin-marketplace.one */
+const ONE = 1;
+
+/** @hime5 msch.plugin-marketplace.last */
+const LAST = -1;
+
+const stripLeadingAt = (text: string): string => {
+  if (Str.startsWith("@")(text)) {
+    return Str.slice(ONE)(text);
+  }
+  return text;
+};
+
+const trimDashes = (text: string): string => {
+  let result = text;
+  while (Str.startsWith("-")(result)) {
+    result = Str.slice(ONE)(result);
+  }
+  while (Str.endsWith("-")(result)) {
+    result = Str.slice(START, LAST)(result);
+  }
+  return result;
+};
+
 const marketplaceName = (packageName: string): string =>
   pipe(
     Str.toLowerCase(packageName),
-    Str.replace(/^@/u, ""),
+    stripLeadingAt,
     Str.replaceAll(/[^a-z0-9]+/gu, "-"),
-    Str.replaceAll(/^-+|-+$/gu, ""),
+    trimDashes,
   );
 
 const ownerOf = (author: typeof Person.Type): Owner => {

@@ -1,12 +1,14 @@
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { isMap, isNode, isSeq } from "yaml";
+
+import { indexFrom } from "#/text-position.ts";
 
 import { SETUP_ACTION, VERIFY_ACTION, pinned } from "./shared-actions.ts";
 import { endOf, fieldOf, lineStart, scalarText, startOf, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
 /** @hime5 msch.rewrite-steps.cache-use */
-const CACHE_USE = /^actions\/cache(?:\/(?:restore|save))?@/u;
+const CACHE_USES = ["actions/cache@", "actions/cache/restore@", "actions/cache/save@"] as const;
 
 /** @hime5 msch.rewrite-steps.setup-vp-use */
 const SETUP_VP_USE = "voidzero-dev/setup-vp@";
@@ -15,17 +17,22 @@ const SETUP_VP_USE = "voidzero-dev/setup-vp@";
 const CHECKOUT_USE = "actions/checkout@";
 
 /** @hime5 msch.rewrite-steps.local-use */
-const LOCAL_USE = /^(?:\$|\.)\/\.github\/actions\/(?<name>[^/@\s]+)$/u;
+const LOCAL_USE_PREFIXES = ["./.github/actions/", "$/.github/actions/"] as const;
 
 /** @hime5 msch.rewrite-steps.managed-path */
-const MANAGED_PATH = /\.cache\/pnpm|vpa\/tools|\.cache\/msch|store-path/u;
+const MANAGED_PATHS = [".cache/pnpm", "vpa/tools", ".cache/msch", "store-path"] as const;
 
 /** @hime5 msch.rewrite-steps.managed-run */
-const MANAGED_RUN =
-  /npm\.flatt\.tech|vp install --frozen-lockfile|pnpm store (?:path|prune)|\.cache\/pnpm\/v/u;
+const MANAGED_RUNS = [
+  "npm.flatt.tech",
+  "vp install --frozen-lockfile",
+  "pnpm store path",
+  "pnpm store prune",
+  ".cache/pnpm/v",
+] as const;
 
 /** @hime5 msch.rewrite-steps.vp-command */
-const VP_COMMAND = /(?:^|[\s;&|(])vpx?\s/u;
+const VP_COMMANDS = ["vp", "vpx"] as const;
 
 /** @hime5 msch.rewrite-steps.setup-inputs */
 const SETUP_INPUTS: readonly (readonly [string, string])[] = [
@@ -69,18 +76,86 @@ const pathOf = (step: unknown): string =>
     Option.getOrElse(() => ""),
   );
 
+const isCacheUse = (uses: string): boolean =>
+  pipe(
+    CACHE_USES,
+    Arr.some((prefix) => Str.startsWith(prefix)(uses)),
+  );
+
+const isManagedPath = (path: string): boolean =>
+  pipe(
+    MANAGED_PATHS,
+    Arr.some((part) => Str.includes(part)(path)),
+  );
+
+const isManagedRun = (run: string): boolean =>
+  pipe(
+    MANAGED_RUNS,
+    Arr.some((part) => Str.includes(part)(run)),
+  );
+
+const isWhitespace = (char: string): boolean =>
+  char === " " || char === "\t" || char === "\n" || char === "\r";
+
+const isCommandBoundary = (char: string): boolean =>
+  isWhitespace(char) || char === ";" || char === "&" || char === "|" || char === "(";
+
+/** @hime5 msch.rewrite-steps.scan-start */
+const SCAN_START = 0;
+
+/** @hime5 msch.rewrite-steps.scan-step */
+const SCAN_STEP = 1;
+
+const isCommandAt = (run: string, cmd: string, at: number): boolean => {
+  const beforeOk =
+    at === SCAN_START || Option.exists(Str.charAt(at - SCAN_STEP)(run), isCommandBoundary);
+  const afterOk = Option.exists(Str.charAt(at + cmd.length)(run), isWhitespace);
+  return beforeOk && afterOk;
+};
+
+const hasCommandOccurrence = (run: string, cmd: string): boolean => {
+  let cursor = SCAN_START;
+  while (cursor < run.length) {
+    const found = indexFrom(run, cmd, cursor);
+    if (Option.isNone(found)) {
+      return false;
+    }
+    if (isCommandAt(run, cmd, found.value)) {
+      return true;
+    }
+    cursor = found.value + SCAN_STEP;
+  }
+  return false;
+};
+
+const hasVpCommand = (run: string): boolean =>
+  pipe(
+    VP_COMMANDS,
+    Arr.some((cmd) => hasCommandOccurrence(run, cmd)),
+  );
+
 const isManaged = (step: unknown): boolean =>
   pipe(usesOf(step), Str.startsWith(SETUP_VP_USE)) ||
-  (CACHE_USE.test(usesOf(step)) && MANAGED_PATH.test(pathOf(step))) ||
-  MANAGED_RUN.test(runOf(step));
+  (isCacheUse(usesOf(step)) && isManagedPath(pathOf(step))) ||
+  isManagedRun(runOf(step));
 
-const localAction = (step: unknown): Option.Option<string> =>
-  pipe(
-    LOCAL_USE.exec(usesOf(step)),
-    Option.fromNullishOr,
-    Option.flatMapNullishOr(({ groups }) => groups),
-    Option.flatMap(Rec.get("name")),
+const localAction = (step: unknown): Option.Option<string> => {
+  const uses = usesOf(step);
+  return pipe(
+    LOCAL_USE_PREFIXES,
+    Arr.findFirst((prefix) => Str.startsWith(prefix)(uses)),
+    Option.map((prefix) => Str.slice(prefix.length)(uses)),
+    Option.filter(
+      (name) =>
+        Str.isNonEmpty(name) &&
+        !Str.includes("/")(name) &&
+        !Str.includes("@")(name) &&
+        !Str.includes(" ")(name) &&
+        !Str.includes("\t")(name) &&
+        !Str.includes("\n")(name),
+    ),
   );
+};
 
 const isSetup =
   (localSetups: ReadonlySet<string>) =>
@@ -92,7 +167,7 @@ const isSetup =
     );
 
 const runsVp = (step: unknown): boolean =>
-  pipe(usesOf(step), Str.startsWith(`${VERIFY_ACTION}@`)) || VP_COMMAND.test(runOf(step));
+  pipe(usesOf(step), Str.startsWith(`${VERIFY_ACTION}@`)) || hasVpCommand(runOf(step));
 
 /** @hime5 msch.rewrite-steps.given */
 type Given = (name: string) => Option.Option<string>;

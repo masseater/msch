@@ -1,3 +1,4 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
@@ -10,7 +11,7 @@ import { workspaceDirectories } from "#/workspace/index.ts";
 const RULE: RuleName = "docs-mirror";
 
 /** @hime5 msch.docs-mirror.doc-pattern */
-const DOC = /(?:^|\/)(?:README|AGENTS|ARCHITECTURE|CLAUDE|SKILL)\.md$/u;
+const DOCS = new Set(["README.md", "AGENTS.md", "ARCHITECTURE.md", "CLAUDE.md", "SKILL.md"]);
 
 /** @hime5 msch.docs-mirror.mirror-limit */
 const MIRROR_LIMIT = 3;
@@ -140,7 +141,7 @@ export const checkDocsMirror = Effect.fn("checkDocsMirror")(function* checkDocsM
   const found = yield* Effect.forEach(
     pipe(
       listed,
-      Arr.filter((name) => DOC.test(name)),
+      Arr.filter((name) => DOCS.has(baseName(name))),
     ),
     (doc) => {
       const file = files.join(root, doc);

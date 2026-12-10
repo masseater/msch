@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import baselineJs from "eslint-plugin-baseline-js";
 
 /** @hime5 msch.baseline-rules.use-baseline */
@@ -28,20 +28,64 @@ type Context = Parameters<RuleModule["create"]>[typeof CONTEXT];
 
 type Descriptor = Parameters<Context["report"]>[typeof DESCRIPTOR];
 
-/** @hime5 msch.baseline-rules.detection */
-const DETECTION = /["'](?<name>[\w$]+)["']\s+in\s+(?<owner>[\w$.]+)/gu;
+const ownerPathOf = (node: unknown): Option.Option<string> => {
+  if (!Predicate.isReadonlyObject(node)) {
+    return Option.none();
+  }
+  if (node["type"] === "Identifier" && Predicate.isString(node["name"])) {
+    return Option.some(node["name"]);
+  }
+  if (
+    node["type"] === "MemberExpression" &&
+    node["computed"] !== true &&
+    Predicate.isReadonlyObject(node["property"]) &&
+    node["property"]["type"] === "Identifier" &&
+    Predicate.isString(node["property"]["name"])
+  ) {
+    const propertyName = node["property"]["name"];
+    return pipe(
+      ownerPathOf(node["object"]),
+      Option.map((objectPath) => `${objectPath}.${propertyName}`),
+    );
+  }
+  return Option.none();
+};
 
-const detectedIn = (text: string): readonly string[] =>
-  pipe(
-    Arr.fromIterable(Str.matchAll(DETECTION)(text)),
-    Arr.flatMap(({ groups }) =>
-      pipe(
-        Option.fromUndefinedOr(groups),
-        Option.map(({ name, owner }) => `${String(owner)}.${String(name)}`),
-        Option.toArray,
-      ),
-    ),
+const ownDetectedInNode = (node: Readonly<Record<string, unknown>>): readonly string[] => {
+  if (
+    node["type"] !== "BinaryExpression" ||
+    node["operator"] !== "in" ||
+    !Predicate.isReadonlyObject(node["left"]) ||
+    node["left"]["type"] !== "Literal"
+  ) {
+    return [];
+  }
+  const literalValue = node["left"]["value"];
+  if (!Predicate.isString(literalValue)) {
+    return [];
+  }
+  return pipe(
+    ownerPathOf(node["right"]),
+    Option.map((owner) => `${owner}.${literalValue}`),
+    Option.toArray,
   );
+};
+
+const detectedInNode = (node: unknown): readonly string[] => {
+  if (Arr.isArray(node)) {
+    return pipe(node, Arr.flatMap(detectedInNode));
+  }
+  if (!Predicate.isReadonlyObject(node) || !Predicate.isString(node["type"])) {
+    return [];
+  }
+  const own = ownDetectedInNode(node);
+  const nested = pipe(
+    Rec.toEntries(node),
+    Arr.filter(([key]) => key !== "parent" && key !== "loc" && key !== "range"),
+    Arr.flatMap(([, value]) => detectedInNode(value)),
+  );
+  return [...own, ...nested];
+};
 
 /** @hime5 msch.baseline-rules.position */
 type Position = Readonly<{ line: string; column: number }>;
@@ -70,7 +114,7 @@ const isDetected = (detected: readonly string[], position: Option.Option<Positio
   Option.exists(position, (found) => pipe(detected, Arr.some(covers(found))));
 
 const reportingUndetected = (context: Context): Context => {
-  const detected = detectedIn(context.sourceCode.text);
+  const detected = detectedInNode(context.sourceCode.ast);
   return {
     get id(): Context["id"] {
       return context.id;

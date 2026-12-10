@@ -1,8 +1,10 @@
+import { baseName, parent } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
 
+import { hasBraceWildcard as hasWildcard } from "#/path-existence.ts";
 import { positionOf } from "#/text-position.ts";
 import {
   childrenOf,
@@ -19,21 +21,17 @@ const RULE: RuleName = "listed-entry";
 /** @hime5 msch.fallow-entries.entry-keys */
 const ENTRY_KEYS = ["entry", "entryPoints", "supportEntry"];
 
-/** @hime5 msch.fallow-entries.fallow-config */
-const FALLOW_CONFIG =
-  /(?:^|\/)(?:\.fallowrc\.jsonc?|fallow-plugin-[^/]+\.jsonc?|\.fallow\/plugins\/[^/]+\.jsonc?)$/u;
+/** @hime5 msch.fallow-entries.fallow-rc-names */
+const FALLOW_RC_NAMES = new Set([".fallowrc.json", ".fallowrc.jsonc"]);
 
-/** @hime5 msch.fallow-entries.vite-config */
-const VITE_CONFIG = /(?:^|\/)vite\.config\.[cm]?ts$/u;
+/** @hime5 msch.fallow-entries.vite-config-names */
+const VITE_CONFIG_NAMES = new Set(["vite.config.ts", "vite.config.mts", "vite.config.cts"]);
 
 /** @hime5 msch.fallow-entries.fallow-section */
 const FALLOW_SECTION = "fallow";
 
 /** @hime5 msch.fallow-entries.no-offset */
 const NO_OFFSET = 0;
-
-/** @hime5 msch.fallow-entries.wildcard */
-const WILDCARD = /[*?{[]/u;
 
 /** @hime5 msch.fallow-entries.separator */
 const SEPARATOR = "/";
@@ -43,6 +41,23 @@ const WRAP_OFFSET = 1;
 
 /** @hime5 msch.fallow-entries.read-concurrency */
 const READ_CONCURRENCY = 8;
+
+const isJsonFile = (name: string): boolean =>
+  Str.endsWith(".json")(name) || Str.endsWith(".jsonc")(name);
+
+const isFallowConfig = (file: string): boolean => {
+  const base = baseName(file);
+  if (FALLOW_RC_NAMES.has(base)) {
+    return true;
+  }
+  if (Str.startsWith("fallow-plugin-")(base) && isJsonFile(base)) {
+    return true;
+  }
+  const dir = parent(file);
+  return (dir === ".fallow/plugins" || Str.endsWith("/.fallow/plugins")(dir)) && isJsonFile(base);
+};
+
+const isViteConfig = (file: string): boolean => VITE_CONFIG_NAMES.has(baseName(file));
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
@@ -76,7 +91,7 @@ const namesOneFile =
       directories,
       Arr.some((directory) => Str.startsWith(`${directory}${SEPARATOR}`)(text)),
     ) ||
-    (Str.includes(SEPARATOR)(text) && !WILDCARD.test(text));
+    (Str.includes(SEPARATOR)(text) && !hasWildcard(text));
 
 /** @hime5 msch.fallow-entries.source */
 interface Source {
@@ -86,7 +101,7 @@ interface Source {
 }
 
 const sourceOf = (file: string, text: string): Source => {
-  if (VITE_CONFIG.test(file)) {
+  if (isViteConfig(file)) {
     return { code: text, offset: NO_OFFSET, sections: keyValues(FALLOW_SECTION) };
   }
   return { code: `(${text})`, offset: WRAP_OFFSET, sections: (program) => [program] };
@@ -128,7 +143,7 @@ export const checkFallowEntries = Effect.fn("checkFallowEntries")(function* chec
   const found = yield* Effect.forEach(
     pipe(
       listed,
-      Arr.filter((file) => FALLOW_CONFIG.test(file) || VITE_CONFIG.test(file)),
+      Arr.filter((file) => isFallowConfig(file) || isViteConfig(file)),
     ),
     (file) => problemsIn(root, file, directories),
     { concurrency: READ_CONCURRENCY },

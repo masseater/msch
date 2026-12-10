@@ -2,6 +2,7 @@ import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
+import { extname } from "pathe";
 
 import { pluginsIn } from "#/workspace/index.ts";
 
@@ -17,8 +18,8 @@ const FIRST = 1;
 /** @hime5 msch.skill-enumerations.concurrency */
 const CONCURRENCY = 16;
 
-/** @hime5 msch.skill-enumerations.document-file */
-const DOCUMENT_FILE = /\.(?:md|ts|tsx)$/u;
+/** @hime5 msch.skill-enumerations.document-extensions */
+const DOCUMENT_EXTENSIONS = new Set([".md", ".ts", ".tsx"]);
 
 const position = problemAtPosition(RULE);
 
@@ -61,7 +62,7 @@ export const checkSkillEnumerations = Effect.fn("checkSkillEnumerations")(
     const listed = yield* files.listedFiles(root);
     const documents = pipe(
       listed,
-      Arr.filter((name) => DOCUMENT_FILE.test(name)),
+      Arr.filter((name) => DOCUMENT_EXTENSIONS.has(extname(name))),
     );
     const found = yield* Effect.forEach(documents, (name) => problemsIn(root, name, entities), {
       concurrency: CONCURRENCY,

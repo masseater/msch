@@ -14,20 +14,39 @@ const SEPARATOR = "/";
 /** @hime5 msch.nested-docs.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.nested-docs.agent-docs */
-const AGENT_DOCS = /^(?:AGENTS|CLAUDE)(?:\.[^/]+)?\.md$/iu;
-
 /** @hime5 msch.nested-docs.workspace-agent-doc */
 const WORKSPACE_AGENT_DOC = "AGENTS.md";
-
-/** @hime5 msch.nested-docs.readme */
-const README = /^README(?:\.[^/]+)?$/iu;
 
 /** @hime5 msch.nested-docs.manifest */
 const MANIFEST = "package.json";
 
 /** @hime5 msch.nested-docs.missing-rule */
 const MISSING_RULE: RuleName = "workspace-agents-md";
+
+/** @hime5 msch.nested-docs.start */
+const START = 0;
+
+/** @hime5 msch.nested-docs.markdown-extension */
+const MARKDOWN_EXTENSION = ".md";
+
+const isAgentDoc = (base: string): boolean => {
+  const lower = Str.toLowerCase(base);
+  if (!Str.endsWith(MARKDOWN_EXTENSION)(lower)) {
+    return false;
+  }
+  const stem = Str.slice(START, -MARKDOWN_EXTENSION.length)(lower);
+  return (
+    stem === "agents" ||
+    stem === "claude" ||
+    Str.startsWith("agents.")(stem) ||
+    Str.startsWith("claude.")(stem)
+  );
+};
+
+const isReadme = (base: string): boolean => {
+  const lower = Str.toLowerCase(base);
+  return lower === "readme" || Str.startsWith("readme.")(lower);
+};
 
 const isNested = (name: string): boolean => Str.includes(SEPARATOR)(name);
 
@@ -71,7 +90,7 @@ const readmeProblem = (
   { file, base, directory }: NestedDoc,
   allowed: Allowed,
 ): Option.Option<Problem> => {
-  if (!README.test(base) || HashSet.has(allowed.workspaces, directory)) {
+  if (!isReadme(base) || HashSet.has(allowed.workspaces, directory)) {
     return Option.none<Problem>();
   }
   return Option.some(problemFor(file, `${base} ${README_MESSAGE}`));
@@ -99,7 +118,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
   const files = yield* RepositoryFiles;
   const file = files.join(root, name);
   const doc: NestedDoc = { file, base: files.basename(name), directory: files.dirname(file) };
-  if (AGENT_DOCS.test(doc.base)) {
+  if (isAgentDoc(doc.base)) {
     return agentDocProblem(doc, allowed);
   }
   return readmeProblem(doc, allowed);

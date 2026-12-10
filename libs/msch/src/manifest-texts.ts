@@ -1,8 +1,7 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { baseName } from "@r_masseater/path-kit";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
-
-/** @hime5 msch.manifest-texts.manifest */
-const MANIFEST = /(?:^|\/)package\.json$/u;
 
 /** @hime5 msch.manifest-texts.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -22,7 +21,7 @@ export const manifestTexts = Effect.fn("manifestTexts")(function* manifestTexts(
   const listed = yield* files.listedFiles(root);
   const names = pipe(
     listed,
-    Arr.filter((name) => MANIFEST.test(name)),
+    Arr.filter((name) => baseName(name) === PACKAGE_JSON_FILE),
   );
   const read = yield* Effect.forEach(
     names,

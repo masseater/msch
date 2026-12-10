@@ -1,3 +1,4 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
@@ -23,14 +24,25 @@ const FALLOW_KEYS = ["entry", "entryPoints", "supportEntry", "dynamicallyLoaded"
 /** @hime5 msch.deploy-entry-patterns.vite-keys */
 const VITE_KEYS = ["files"];
 
-/** @hime5 msch.deploy-entry-patterns.fallow-config-file */
-const FALLOW_CONFIG = /(?:^|\/)(?:\.fallowrc\.jsonc?|fallow-plugin-[^/]+\.jsonc?)$/u;
+/** @hime5 msch.deploy-entry-patterns.vite-config-names */
+const VITE_CONFIG_NAMES = new Set(["vite.config.ts", "vite.config.mts", "vite.config.cts"]);
 
-/** @hime5 msch.deploy-entry-patterns.vite-config-file */
-const VITE_CONFIG = /(?:^|\/)vite\.config\.[cm]?ts$/u;
+/** @hime5 msch.deploy-entry-patterns.fallow-rc-names */
+const FALLOW_RC_NAMES = new Set([".fallowrc.json", ".fallowrc.jsonc"]);
 
 /** @hime5 msch.deploy-entry-patterns.brace-group */
 const BRACE_GROUP = /\{(?<options>[^{}]*)\}/u;
+
+const isFallowConfig = (file: string): boolean => {
+  const base = baseName(file);
+  return (
+    FALLOW_RC_NAMES.has(base) ||
+    (Str.startsWith("fallow-plugin-")(base) &&
+      (Str.endsWith(".json")(base) || Str.endsWith(".jsonc")(base)))
+  );
+};
+
+const isViteConfig = (file: string): boolean => VITE_CONFIG_NAMES.has(baseName(file));
 
 /** @hime5 msch.deploy-entry-patterns.option-separator */
 const OPTION_SEPARATOR = ",";
@@ -246,10 +258,10 @@ export const checkDeployEntryPatterns = Effect.fn("checkDeployEntryPatterns")(
     const configs = pipe(
       listed,
       Arr.flatMap((file) => {
-        if (FALLOW_CONFIG.test(file)) {
+        if (isFallowConfig(file)) {
           return [{ file, kind: FALLOW }];
         }
-        if (VITE_CONFIG.test(file)) {
+        if (isViteConfig(file)) {
           return [
             { file, kind: VITE },
             { file, kind: FALLOW_IN_VITE },

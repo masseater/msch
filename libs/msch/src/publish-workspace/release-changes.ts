@@ -2,6 +2,7 @@ import { outputOf } from "@r_masseater/node-repo/github-workflow";
 import { DEPENDENCY_SECTIONS, namesIn } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { isMap, isScalar, parseDocument } from "yaml";
 
 import { manifestTexts } from "#/manifest-texts.ts";
 import type { ManifestText } from "#/manifest-texts.ts";
@@ -12,8 +13,10 @@ import { reachCommits, tagCommit } from "./history.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
 /** @hime5 msch.release-changes.unshipped */
-const UNSHIPPED =
-  /(?:\.test\.[\w.]+$|(?:^|\/)(?:fixtures|__tests__|tests?)\/|(?:^|\/)(?:AGENTS|CLAUDE|CHANGELOG)\.md$)/u;
+const UNSHIPPED_DIRS = new Set(["fixtures", "__tests__", "test", "tests"]);
+
+/** @hime5 msch.release-changes.unshipped-docs */
+const UNSHIPPED_DOCS = new Set(["AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]);
 
 /** @hime5 msch.release-changes.record-separator */
 const RECORD = "\u001E";
@@ -21,20 +24,23 @@ const RECORD = "\u001E";
 /** @hime5 msch.release-changes.unit-separator */
 const UNIT = "\u001F";
 
-/** @hime5 msch.release-changes.last-segment */
-const LAST_SEGMENT = /\/?[^/]*$/u;
-
 /** @hime5 msch.release-changes.root */
 const ROOT = ".";
 
-/** @hime5 msch.release-changes.version-field */
-const VERSION_FIELD = /(?<field>"version"\s*:\s*")[^"]*(?<end>")/u;
+/** @hime5 msch.release-changes.version-key */
+const VERSION_KEY = "version";
+
+/** @hime5 msch.release-changes.start */
+const START = 0;
 
 /** @hime5 msch.release-changes.files-part */
 const FILES_PART = 1;
 
 /** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
+
+const encodeJsonString = (value: string): string =>
+  `"${pipe(value, Str.replaceAll("\\", String.raw`\\`), Str.replaceAll('"', String.raw`\"`))}"`;
 
 /** @hime5 msch.release-changes.package */
 interface Package {
@@ -70,15 +76,32 @@ export interface Raise extends Moved {
   readonly manifest: Edit;
 }
 
-const directoryOf = (file: string): string =>
-  pipe(
-    Str.replace(LAST_SEGMENT, "")(file),
-    Option.liftPredicate(Str.isNonEmpty),
-    Option.getOrElse(() => ROOT),
-  );
+const partsOf = (file: string): readonly string[] =>
+  pipe(file, Str.split("/"), Arr.filter(Str.isNonEmpty));
+
+const directoryOf = (file: string): string => {
+  const dirs = Arr.dropRight(partsOf(file), FILES_PART);
+  if (Arr.isReadonlyArrayEmpty(dirs)) {
+    return ROOT;
+  }
+  return Arr.join(dirs, "/");
+};
 
 /** @internal */
-export const isShipped = (file: string): boolean => !UNSHIPPED.test(file);
+export const isShipped = (file: string): boolean => {
+  const parts = partsOf(file);
+  const name = Option.getOrElse(Arr.last(parts), () => "");
+  if (UNSHIPPED_DOCS.has(name)) {
+    return false;
+  }
+  if (Str.includes(".test.")(name) && !Str.endsWith(".test.")(name)) {
+    return false;
+  }
+  return !pipe(
+    Arr.dropRight(parts, FILES_PART),
+    Arr.some((segment) => UNSHIPPED_DIRS.has(segment)),
+  );
+};
 
 const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
   pipe(
@@ -172,8 +195,30 @@ export const shippedMessages = (log: string, paths: readonly string[]): readonly
   );
 
 /** @internal */
-export const withVersion = (text: string, version: string): string =>
-  Str.replace(VERSION_FIELD, `$<field>${version}$<end>`)(text);
+export const withVersion = (text: string, version: string): string => {
+  const document = parseDocument(text);
+  if (!isMap(document.contents)) {
+    return text;
+  }
+  const pair = pipe(
+    document.contents.items,
+    Arr.findFirst(
+      (item) => isScalar(item.key) && item.key.value === VERSION_KEY && isScalar(item.value),
+    ),
+  );
+  if (Option.isNone(pair) || !isScalar(pair.value.value)) {
+    return text;
+  }
+  const { range } = pair.value.value;
+  return pipe(
+    Option.fromNullishOr(range),
+    Option.match({
+      onNone: () => text,
+      onSome: ([start, end]) =>
+        `${Str.slice(START, start)(text)}${encodeJsonString(version)}${Str.slice(end)(text)}`,
+    }),
+  );
+};
 
 const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
   outputOf({ command: "git", args });

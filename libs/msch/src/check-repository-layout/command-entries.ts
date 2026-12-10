@@ -2,7 +2,16 @@ import { targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
+import { extname } from "pathe";
 
 import { readManifest } from "#/package/index.ts";
 import { positionOf } from "#/text-position.ts";
@@ -52,14 +61,11 @@ const FIRST = 1;
 const RUN_FILE =
   /(?:^|[\s;&|(])(?:node|vpx|tsx|bun|deno)\s+(?:-\S+\s+)*(?<file>[^\s;&|)]+\.[cm]?[jt]s)\b/gu;
 
-/** @hime5 msch.command-entries.command */
-const COMMAND = /^bin\/[^/]+\.[cm]?ts$/u;
+/** @hime5 msch.command-entries.command-extensions */
+const COMMAND_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
 
-/** @hime5 msch.command-entries.command-file */
-const COMMAND_FILE = /^bin\/[^/]+$/u;
-
-/** @hime5 msch.command-entries.not-command */
-const NOT_COMMAND = /\.(?:test|d|test\.support)\.[cm]?ts$/u;
+/** @hime5 msch.command-entries.not-command-suffixes */
+const NOT_COMMAND_SUFFIXES = [".test", ".d", ".test.support"];
 
 /** @hime5 msch.command-entries.command-run */
 interface CommandRun {
@@ -76,8 +82,44 @@ interface Entries {
 /** @hime5 msch.command-entries.no-entries */
 const NO_ENTRIES: Entries = { all: [], bins: [] };
 
-const withoutCurrent = (path: string): string =>
-  Str.replace(new RegExp(`^${CURRENT}`, "u"), "")(path);
+/** @hime5 msch.command-entries.start */
+const START = 0;
+
+/** @hime5 msch.command-entries.command-path-parts */
+const COMMAND_PATH_PARTS = 2;
+
+const isCommandFilePath = (path: string): boolean => {
+  const parts = Str.split(SEPARATOR)(path);
+  const [directory, fileName] = parts;
+  return (
+    parts.length === COMMAND_PATH_PARTS &&
+    directory === BIN &&
+    Predicate.isString(fileName) &&
+    Str.isNonEmpty(fileName)
+  );
+};
+
+const isCommandPath = (path: string): boolean =>
+  isCommandFilePath(path) && COMMAND_EXTENSIONS.has(extname(path));
+
+const isNotCommand = (path: string): boolean => {
+  const extension = extname(path);
+  if (!COMMAND_EXTENSIONS.has(extension)) {
+    return false;
+  }
+  const stem = Str.slice(START, -extension.length)(path);
+  return pipe(
+    NOT_COMMAND_SUFFIXES,
+    Arr.some((suffix) => Str.endsWith(suffix)(stem)),
+  );
+};
+
+const withoutCurrent = (path: string): string => {
+  if (Str.startsWith(CURRENT)(path)) {
+    return Str.slice(CURRENT.length)(path);
+  }
+  return path;
+};
 
 const runsIn = ({ text, start }: FoundString): readonly CommandRun[] =>
   pipe(
@@ -113,7 +155,7 @@ const declaredEntries = Effect.fn("declaredEntries")(function* declaredEntries(
   );
 });
 
-const isCommand = (path: string): boolean => COMMAND.test(path) && !NOT_COMMAND.test(path);
+const isCommand = (path: string): boolean => isCommandPath(path) && !isNotCommand(path);
 
 const commandFilesIn = Effect.fn("commandFilesIn")(function* commandFilesIn(
   root: string,
@@ -152,7 +194,7 @@ interface OutsideInput {
 const outsideProblems = ({ file, source, runs, entries }: OutsideInput): readonly Problem[] =>
   pipe(
     runs,
-    Arr.filter(({ path }) => !COMMAND.test(path) && !Arr.contains(entries.all, path)),
+    Arr.filter(({ path }) => !isCommandPath(path) && !Arr.contains(entries.all, path)),
     Arr.map(({ path, start }): Problem => ({
       file,
       ...positionOf(source)(start),
@@ -226,7 +268,7 @@ const scriptsProblem = Effect.fn("scriptsProblem")(function* scriptsProblem(
 });
 
 const isCommandFile = (path: string): boolean =>
-  isCommand(path) || (COMMAND_FILE.test(path) && NOT_COMMAND.test(path));
+  isCommand(path) || (isCommandFilePath(path) && isNotCommand(path));
 
 const codeInBinProblems = Effect.fn("codeInBinProblems")(function* codeInBinProblems(
   root: string,

@@ -6,6 +6,7 @@ import {
 } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Match, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 /** @hime5 msch.entries.library-entry */
 export interface LibraryEntry {
@@ -18,7 +19,7 @@ export interface LibraryEntry {
 type Conditioned = readonly [condition: string, target: string];
 
 /** @hime5 msch.entries.source */
-const SOURCE = /\.[cm]?tsx?$/u;
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** @hime5 msch.entries.declaration */
 const DECLARATION = ".d.";
@@ -36,7 +37,7 @@ const RELATIVE_PREFIX = "./";
 const PRIMARY = 0;
 
 export const isSource = (target: string): boolean =>
-  SOURCE.test(target) && !Str.includes(DECLARATION)(target);
+  SOURCE_EXTENSIONS.has(extname(target)) && !Str.includes(DECLARATION)(target);
 
 export const relativeOf = (target: string): string => {
   if (Str.startsWith(RELATIVE_PREFIX)(target)) {

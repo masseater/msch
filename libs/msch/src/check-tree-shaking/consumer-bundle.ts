@@ -1,5 +1,6 @@
 import { builtinModules } from "node:module";
 
+import { toPosix } from "@r_masseater/path-kit";
 import {
   Array as Arr,
   Effect,
@@ -11,6 +12,7 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import { isAbsolute } from "pathe";
 import { rolldown } from "rolldown";
 import type { InputOptions, OutputChunk } from "rolldown";
 
@@ -22,12 +24,6 @@ const VIRTUAL_PREFIX = "\0";
 
 /** @hime5 msch.consumer-bundle.virtual */
 const VIRTUAL = `${VIRTUAL_PREFIX}tree-shaking-consumer`;
-
-/** @hime5 msch.consumer-bundle.virtual-id */
-const VIRTUAL_ID = /^\0tree-shaking-consumer$/u;
-
-/** @hime5 msch.consumer-bundle.absolute */
-const ABSOLUTE = /^(?:[A-Za-z]:)?[\\/]/u;
 
 /** @hime5 msch.consumer-bundle.node-protocol */
 const NODE_PROTOCOL = "node:";
@@ -97,7 +93,7 @@ const failed = (error: unknown): BundleFailed =>
 const isBare = (specifier: string): boolean =>
   !Str.startsWith(RELATIVE_PREFIX)(specifier) &&
   !Str.startsWith(SUBPATH_IMPORT)(specifier) &&
-  !ABSOLUTE.test(specifier) &&
+  !isAbsolute(toPosix(specifier)) &&
   !Str.startsWith(VIRTUAL_PREFIX)(specifier);
 
 const isBuiltin = (specifier: string): boolean =>
@@ -141,8 +137,15 @@ const baseOptions = (scope: BundleScope, effectful: Effectful): InputOptions => 
 const consumerPlugin = (consumer: Consumer): InputOptions["plugins"] => [
   {
     name: "tree-shaking-consumer",
-    resolveId: { filter: { id: VIRTUAL_ID }, handler: (): string => VIRTUAL },
-    load: { filter: { id: VIRTUAL_ID }, handler: (): string => consumerSource(consumer) },
+    resolveId: (id: string): string | undefined =>
+      Option.getOrUndefined(Option.liftPredicate(id, (value) => value === VIRTUAL)),
+    load: (id: string): string | undefined =>
+      Option.getOrUndefined(
+        pipe(
+          Option.liftPredicate(id, (value) => value === VIRTUAL),
+          Option.map(() => consumerSource(consumer)),
+        ),
+      ),
   },
 ];
 

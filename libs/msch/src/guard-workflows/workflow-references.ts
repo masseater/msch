@@ -1,5 +1,8 @@
 import type { YamlNode } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
+
+import { indexFrom } from "#/text-position.ts";
 
 import { childOf, descend, entriesOf, itemsOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
@@ -34,17 +37,90 @@ const DEPENDENCY_PATH_INPUT = "cache-dependency-path";
 /** @hime5 msch.workflow-references.filter-keys */
 const FILTER_KEYS = ["paths", "paths-ignore"];
 
-/** @hime5 msch.workflow-references.hash-files */
-const HASH_FILES = /hashFiles\((?<arguments>[^)]*)\)/gu;
-
-/** @hime5 msch.workflow-references.quoted */
-const QUOTED = /'(?<path>[^']*)'/gu;
-
 /** @hime5 msch.workflow-references.script */
-const SCRIPT = /^[\w.@/-]+\.(?:ts|mts|cts|sh)$/u;
+const SCRIPT_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".sh"]);
 
 /** @hime5 msch.workflow-references.token-separator */
-const TOKEN_SEPARATOR = /[\s;&|()<>"'`=]+/u;
+const SEPARATOR_CHARS = new Set(Str.split("")(" \t\r\n;&|()<>\"'`="));
+
+/** @hime5 msch.workflow-references.script-chars */
+const SCRIPT_CHARS = new Set(
+  Str.split("")("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.@/-"),
+);
+
+/** @hime5 msch.workflow-references.start */
+const START = 0;
+
+/** @hime5 msch.workflow-references.delimited-span */
+interface DelimitedSpan {
+  readonly slice: string;
+  readonly next: number;
+}
+
+const isScriptToken = (token: string): boolean => {
+  const ext = extname(token);
+  if (!SCRIPT_EXTENSIONS.has(ext)) {
+    return false;
+  }
+  const stem = Str.slice(START, token.length - ext.length)(token);
+  return Str.isNonEmpty(stem) && Arr.every(Arr.fromIterable(stem), (ch) => SCRIPT_CHARS.has(ch));
+};
+
+const splitTokens = (text: string): readonly string[] => {
+  const tokens: string[] = [];
+  let current = "";
+  for (const ch of `${text} `) {
+    if (SEPARATOR_CHARS.has(ch) && Str.isNonEmpty(current)) {
+      tokens.push(current);
+      current = "";
+    } else if (!SEPARATOR_CHARS.has(ch)) {
+      current = `${current}${ch}`;
+    }
+  }
+  return tokens;
+};
+
+const nextDelimited =
+  (text: string, open: string, close: string): ((from: number) => Option.Option<DelimitedSpan>) =>
+  (from) =>
+    pipe(
+      indexFrom(text, open, from),
+      Option.flatMap((openAt) => {
+        const start = openAt + open.length;
+        return pipe(
+          indexFrom(text, close, start),
+          Option.map((closeAt): DelimitedSpan => ({
+            slice: Str.slice(start, closeAt)(text),
+            next: closeAt + close.length,
+          })),
+        );
+      }),
+    );
+
+const delimitedSpansIn = (
+  { text, line, column }: Located,
+  open: string,
+  close: string,
+): readonly Located[] => {
+  const found: Located[] = [];
+  const findNext = nextDelimited(text, open, close);
+  let cursor = START;
+  while (cursor < text.length) {
+    const match = findNext(cursor);
+    if (Option.isNone(match)) {
+      return found;
+    }
+    found.push({ text: match.value.slice, line, column });
+    cursor = match.value.next;
+  }
+  return found;
+};
+
+const hashFileArgumentsIn = (located: Located): readonly Located[] =>
+  delimitedSpansIn(located, "hashFiles(", ")");
+
+const singleQuotedIn = (located: Located): readonly Located[] =>
+  delimitedSpansIn(located, "'", "'");
 
 /** @hime5 msch.workflow-references.action-definitions */
 export const ACTION_DEFINITIONS: readonly string[] = ["action.yml", "action.yaml"];
@@ -151,8 +227,8 @@ const scriptsIn =
   (field: string, base: string) =>
   ({ text, line, column }: Located): readonly WorkflowReference[] =>
     pipe(
-      Str.split(text, TOKEN_SEPARATOR),
-      Arr.filter((token) => SCRIPT.test(token)),
+      splitTokens(text),
+      Arr.filter(isScriptToken),
       Arr.dedupe,
       Arr.flatMap((token) => pipe({ text: token, line, column }, reference("script", field, base))),
     );
@@ -229,26 +305,11 @@ const jobReferences =
     ];
   };
 
-const groupsOf =
-  (pattern: RegExp, group: string) =>
-  ({ text, line, column }: Located): readonly Located[] =>
-    pipe(
-      Arr.fromIterable(Str.matchAll(pattern)(text)),
-      Arr.flatMap((match) =>
-        pipe(
-          Option.fromNullishOr(match.groups),
-          Option.flatMap((groups) => Option.fromNullishOr(groups[group])),
-          Option.toArray,
-        ),
-      ),
-      Arr.map((value) => ({ text: value, line, column })),
-    );
-
 const hashFilesIn = (root: YamlNode): readonly WorkflowReference[] =>
   pipe(
     scalarsIn(root),
-    Arr.flatMap(groupsOf(HASH_FILES, "arguments")),
-    Arr.flatMap(groupsOf(QUOTED, "path")),
+    Arr.flatMap(hashFileArgumentsIn),
+    Arr.flatMap(singleQuotedIn),
     Arr.filter(isPositive),
     Arr.flatMap(reference("glob", "hashFiles")),
   );

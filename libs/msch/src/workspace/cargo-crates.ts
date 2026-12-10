@@ -1,3 +1,4 @@
+import { segments, toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
@@ -36,8 +37,13 @@ export interface Crate {
   readonly pathDependencies: readonly string[];
 }
 
-/** @hime5 msch.cargo-crates.installed */
-const INSTALLED = /[\\/]node_modules[\\/]/u;
+/** @hime5 msch.cargo-crates.last-segment */
+const LAST_SEGMENT = 1;
+
+const isInstalled = (manifestPath: string): boolean => {
+  const parts = segments(toPosix(manifestPath));
+  return Arr.contains(Arr.dropRight(parts, LAST_SEGMENT), "node_modules");
+};
 
 const crateOf = (crate: typeof CrateEntry.Type): Crate => ({
   name: crate.name,
@@ -69,7 +75,7 @@ export const cratesIn = Effect.fn("cratesIn")(function* cratesIn(root: string) {
   const list = yield* decodeCrateList(output);
   return pipe(
     list.packages,
-    Arr.filter(({ manifest_path }) => !INSTALLED.test(manifest_path)),
+    Arr.filter(({ manifest_path }) => !isInstalled(manifest_path)),
     Arr.map(crateOf),
   );
 }, Effect.scoped);

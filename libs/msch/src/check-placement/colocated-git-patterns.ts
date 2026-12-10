@@ -28,17 +28,14 @@ const ANY_DEPTH = "**";
 /** @hime5 msch.colocated-git-patterns.floating-prefix */
 const FLOATING_PREFIX = `${ANY_DEPTH}${SEPARATOR}`;
 
-/** @hime5 msch.colocated-git-patterns.leading-slashes */
-const LEADING_SLASHES = /^\/+/u;
-
-/** @hime5 msch.colocated-git-patterns.trailing-slashes */
-const TRAILING_SLASHES = /\/+$/u;
-
 /** @hime5 msch.colocated-git-patterns.spaces */
 const SPACES = /\s+/u;
 
 /** @hime5 msch.colocated-git-patterns.first */
 const FIRST = 1;
+
+/** @hime5 msch.colocated-git-patterns.start */
+const START = 0;
 
 /** @hime5 msch.colocated-git-patterns.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -60,14 +57,30 @@ const withoutPrefix = (prefix: string, text: string): string => {
   return text;
 };
 
+const trimLeadingSlashes = (text: string): string => {
+  let result = text;
+  while (Str.startsWith(SEPARATOR)(result)) {
+    result = Str.slice(SEPARATOR.length)(result);
+  }
+  return result;
+};
+
+const trimTrailingSlashes = (text: string): string => {
+  let result = text;
+  while (Str.endsWith(SEPARATOR)(result)) {
+    result = Str.slice(START, -SEPARATOR.length)(result);
+  }
+  return result;
+};
+
 const isAnchored = (pattern: string): boolean => {
   const body = withoutPrefix(NEGATION, pattern);
-  return pipe(body, Str.replace(TRAILING_SLASHES, ""), Str.includes(SEPARATOR));
+  return pipe(body, trimTrailingSlashes, Str.includes(SEPARATOR));
 };
 
 const segmentsOf = ({ directory, pattern }: PatternEntry): readonly string[] => {
   const body = withoutPrefix(NEGATION, pattern);
-  const trimmed = pipe(body, Str.replace(LEADING_SLASHES, ""), Str.replace(TRAILING_SLASHES, ""));
+  const trimmed = pipe(body, trimLeadingSlashes, trimTrailingSlashes);
   const own = Str.split(SEPARATOR)(trimmed);
   if (directory === ROOT) {
     return own;

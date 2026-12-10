@@ -47,8 +47,15 @@ export const sharedScope = (names: readonly string[]): Option.Option<string> =>
     }),
   );
 
+const unscopedBase = (name: string): string =>
+  pipe(
+    scopeOfName(name),
+    Option.map((existing) => Str.slice(existing.length)(name)),
+    Option.getOrElse(() => name),
+  );
+
 const messageFor = (scope: string, name: string): string =>
-  `Most packages of this repository are published under the ${scope} scope, and one scope tells whose packages they are. Rename "${name}" to "${scope}${Str.replace(/^@[^/]+\//u, "")(name)}".`;
+  `Most packages of this repository are published under the ${scope} scope, and one scope tells whose packages they are. Rename "${name}" to "${scope}${unscopedBase(name)}".`;
 
 /** @internal */
 export const scopeProblems =

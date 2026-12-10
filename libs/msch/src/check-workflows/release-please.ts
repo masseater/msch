@@ -1,3 +1,4 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
@@ -6,7 +7,10 @@ import { Array as Arr, Effect, pipe } from "effect";
 const RULE: RuleName = "release-please";
 
 /** @hime5 msch.release-please.file-pattern */
-const RELEASE_PLEASE_FILE = /(?:^|\/)(?:release-please-config|\.release-please-manifest)\.json$/u;
+const RELEASE_PLEASE_FILES = new Set([
+  "release-please-config.json",
+  ".release-please-manifest.json",
+]);
 
 /** @hime5 msch.release-please.first */
 const FIRST = 1;
@@ -23,7 +27,7 @@ export const checkReleasePlease = Effect.fn("checkReleasePlease")(function* chec
   const names = yield* files.listedFiles(root);
   return pipe(
     names,
-    Arr.filter((name) => RELEASE_PLEASE_FILE.test(name)),
+    Arr.filter((name) => RELEASE_PLEASE_FILES.has(baseName(name))),
     Arr.map((name): Problem => ({
       file: files.join(root, name),
       line: FIRST,

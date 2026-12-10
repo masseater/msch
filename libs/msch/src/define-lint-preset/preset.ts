@@ -95,6 +95,7 @@ const rules = {
   "msch-lint/main-through-node-main": "error",
   "msch-lint/inline-exports": "error",
   "msch-lint/ui-state-in-atoms": "error",
+  "msch-lint/no-boilerplate-regex": "error",
   "msch-lint/no-hand-written-sql": "error",
   "msch-lint/platform-node-by-module": "error",
   "msch-lint/readonly-parameters": "error",

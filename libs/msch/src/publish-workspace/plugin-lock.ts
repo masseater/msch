@@ -8,6 +8,7 @@ import {
   Option,
   Path,
   Record as Rec,
+  String as Str,
   pipe,
 } from "effect";
 
@@ -25,8 +26,20 @@ const NPM_LOCK = "package-lock.json";
 /** @hime5 msch.plugin-lock.minimum-release-age-days */
 const MINIMUM_RELEASE_AGE_DAYS = 1;
 
-/** @hime5 msch.plugin-lock.scope-pattern */
-const SCOPE = /^@[^/]+\//u;
+/** @hime5 msch.plugin-lock.start */
+const START = 0;
+
+const scopeOf = (name: string): Option.Option<string> => {
+  if (!Str.startsWith("@")(name)) {
+    return Option.none();
+  }
+  return pipe(
+    name,
+    Str.indexOf("/"),
+    Option.filter((slash) => slash > "@".length),
+    Option.map((slash) => Str.slice(START, slash + "/".length)(name)),
+  );
+};
 
 /**
  * @hime5 msch.plugin-lock.plugin-lock
@@ -82,8 +95,8 @@ export interface Locked {
 /** @internal */
 export const agedFlags = ({ name, direct }: Locked): readonly string[] =>
   pipe(
-    Option.fromNullishOr(SCOPE.exec(name)),
-    Option.map(([scope]) => `${scope}*`),
+    scopeOf(name),
+    Option.map((scope) => `${scope}*`),
     Option.toArray,
     Arr.appendAll(direct),
     Arr.map((excluded) => `--min-release-age-exclude=${excluded}`),

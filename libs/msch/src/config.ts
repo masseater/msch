@@ -40,12 +40,22 @@ const repositoryName = Effect.fn("repositoryName")(function* repositoryName(root
   return manifest.name;
 });
 
+/** @hime5 msch.config.start */
+const START = 0;
+
+/** @hime5 msch.config.slash */
+const SLASH = "/";
+
 const remoteCacheOf = Effect.fn("remoteCacheOf")(function* remoteCacheOf(
   root: string,
   base: string,
 ) {
   const name = yield* repositoryName(root);
-  return `${Str.replace(/\/+$/u, "")(base)}/${encodeURIComponent(name)}`;
+  let trimmed = base;
+  while (Str.endsWith(SLASH)(trimmed)) {
+    trimmed = Str.slice(START, -SLASH.length)(trimmed);
+  }
+  return `${trimmed}/${encodeURIComponent(name)}`;
 });
 
 type RunOptions = NonNullable<RepositoryOptions["run"]>;

@@ -9,19 +9,25 @@ import type { Node, SourceFile, VariableDeclaration } from "@r_masseater/repo-ki
 import { problemAt } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { descendantsOf } from "@r_masseater/repo-kit/syntax";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 msch.namespace-destructuring.rule */
 const RULE: RuleName = "namespace-destructuring";
 
 /** @hime5 msch.namespace-destructuring.local-specifier */
-const LOCAL = /^[.#/]/u;
+const LOCAL_PREFIXES = [".", "#", "/"] as const;
 
 const messageOf = (name: string): string =>
   `Destructuring ${name}, which comes from a package, makes the bundler keep everything ${name} exports. Write ${name}.<member> where it is used.`;
 
+const isLocal = (specifier: string): boolean =>
+  pipe(
+    LOCAL_PREFIXES,
+    Arr.some((prefix) => Str.startsWith(prefix)(specifier)),
+  );
+
 const isPackage = (specifier: Node): boolean =>
-  isStringLiteral(specifier) && !LOCAL.test(specifier.text);
+  isStringLiteral(specifier) && !isLocal(specifier.text);
 
 const importedNames = (sourceFile: SourceFile): readonly string[] => {
   const bindings = pipe(

@@ -2,12 +2,13 @@ import { YAML_KIND } from "@r_masseater/fu4";
 import type { YamlNode } from "@r_masseater/fu4";
 import { NOOP, keysOf, runOf, workflowRule } from "@r_masseater/fu4/rules";
 import type { Visitor } from "@r_masseater/fu4/rules";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import { runsPublishMatching } from "./release-please.ts";
 import { childOf, keyNodeOf, rootOf } from "./yaml.ts";
 
 /** @hime5 msch.publish-trigger.publish */
-const PUBLISH = /\bmsch\s+publish\s+(?:plan|npm|release)\b/u;
+const PUBLISH_SUBCOMMANDS = new Set(["plan", "npm", "release"]);
 
 /** @hime5 msch.publish-trigger.manual */
 const MANUAL = "workflow_dispatch";
@@ -16,7 +17,10 @@ const MANUAL = "workflow_dispatch";
 const CALLED = "workflow_call";
 
 /** @hime5 msch.publish-trigger.publish-workflow */
-const PUBLISH_WORKFLOW = /\/\.github\/workflows\/publish\.ya?ml(?:@|$)/u;
+const PUBLISH_WORKFLOW_PATHS = [
+  "/.github/workflows/publish.yml",
+  "/.github/workflows/publish.yaml",
+] as const;
 
 /** @hime5 msch.publish-trigger.trigger-key */
 const TRIGGER_KEY = "on";
@@ -24,6 +28,17 @@ const TRIGGER_KEY = "on";
 /** @hime5 msch.publish-trigger.message */
 const MESSAGE =
   "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps, or the call of the shared publish workflow, in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`. A reusable workflow may also take `workflow_call`, because its callers meet the same rule.";
+
+const isPublishWorkflow = (uses: string): boolean => {
+  const beforeRef = Arr.headNonEmpty(Str.split(uses, "@"));
+  return pipe(
+    PUBLISH_WORKFLOW_PATHS,
+    Arr.some((suffix) => Str.endsWith(suffix)(beforeRef)),
+  );
+};
+
+const runsPublishCommand = (script: string): boolean =>
+  runsPublishMatching(script, (third) => PUBLISH_SUBCOMMANDS.has(third));
 
 const triggersOf = (node: YamlNode): readonly string[] => {
   if (node.kind === YAML_KIND.scalar) {
@@ -53,7 +68,7 @@ export const publishTrigger = workflowRule({
         const calls = pipe(
           Option.fromNullishOr(job.workflowCall),
           Option.flatMap(({ uses }) => Option.fromNullishOr(uses)),
-          Option.exists(({ value }) => PUBLISH_WORKFLOW.test(value)),
+          Option.exists(({ value }) => isPublishWorkflow(value)),
         );
         if (calls) {
           publishing.push(MANUAL);
@@ -63,7 +78,7 @@ export const publishTrigger = workflowRule({
         const publishes = pipe(
           runOf(step),
           Option.flatMap(({ run }) => Option.fromNullishOr(run)),
-          Option.exists(({ value }) => PUBLISH.test(value)),
+          Option.exists(({ value }) => runsPublishCommand(value)),
         );
         if (publishes) {
           publishing.push(MANUAL);

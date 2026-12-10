@@ -28,8 +28,12 @@ const PLAN_CONCURRENCY = 4;
 /** @hime5 msch.plan.none */
 const NONE = 0;
 
-/** @hime5 msch.plan.trailing-slash */
-const TRAILING_SLASH = /\/$/u;
+const withoutTrailingSlash = (value: string): string => {
+  if (Str.endsWith("/")(value)) {
+    return Str.slice(NONE, value.length - "/".length)(value);
+  }
+  return value;
+};
 
 /** @hime5 msch.plan.task */
 const Task = Schema.Struct({ package: Schema.String, name: Schema.String });
@@ -104,7 +108,7 @@ const allTagged = Effect.fn("publish.allTagged")(function* allTagged(
 });
 
 const workspaceOf = (directory: string): Effect.Effect<string, never, Path.Path> =>
-  Path.Path.pipe(Effect.map((path) => Str.replace(TRAILING_SLASH, "")(path.normalize(directory))));
+  Path.Path.pipe(Effect.map((path) => withoutTrailingSlash(path.normalize(directory))));
 
 /** @internal */
 export const released = Effect.fn("publish.released")(function* released(tag: string) {

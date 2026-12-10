@@ -55,7 +55,7 @@ describe("check", () => {
     );
     expect(tasks).toHaveProperty(
       ["check:.", "command"],
-      expect.stringMatching(/ 'README\.md' 'it'\\''s\.md'$/u),
+      expect.stringContaining(String.raw` 'README.md' 'it'\''s.md'`),
     );
   });
 

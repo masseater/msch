@@ -50,7 +50,7 @@ const flagsLegacyInlineScript = Effect.gen(function* flagsLegacyInlineScript() {
   });
 
   expect(findings).toStrictEqual([
-    expect.stringMatching(/^public\/page\.html:3 legacy-web js\/copying-array-methods: /u),
+    expect.stringContaining("public/page.html:3 legacy-web js/copying-array-methods: "),
   ]);
 });
 

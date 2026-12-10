@@ -2,7 +2,7 @@ import { Array as Arr, Boolean as Bool, Option, pipe } from "effect";
 import { isMap, isScalar } from "yaml";
 import type { Pair, YAMLMap } from "yaml";
 
-import { ACTIONS_USE, actionPath, pinned } from "./shared-actions.ts";
+import { isActionsUse, actionPath, pinned } from "./shared-actions.ts";
 import { endOf, lineStart, scalarText, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
@@ -13,7 +13,10 @@ const NEXT = 1;
 const TOKEN_INPUT = "github-token";
 
 /** @hime5 msch.step-inputs.local-telemetry */
-const LOCAL_TELEMETRY = /^(?:\$|\.)\/\.github\/actions\/telemetry-files$/u;
+const LOCAL_TELEMETRY_USES = new Set([
+  "./.github/actions/telemetry-files",
+  "$/.github/actions/telemetry-files",
+]);
 
 /** @hime5 msch.step-inputs.telemetry-files */
 const TELEMETRY_FILES = "telemetry-files";
@@ -73,7 +76,7 @@ export const tokenEdit =
   (step: unknown): Option.Option<Edit> =>
     pipe(
       Option.liftPredicate(step, isMap),
-      Option.filter((map) => ACTIONS_USE.test(usesOf(map))),
+      Option.filter((map) => isActionsUse(usesOf(map))),
       Option.flatMap(tokenTarget),
       Option.flatMap(removalOf(source)),
     );
@@ -82,7 +85,7 @@ export const tokenEdit =
 export const telemetryEdit = (step: unknown): Option.Option<Edit> =>
   pipe(
     Option.liftPredicate(step, isMap),
-    Option.filter((map) => LOCAL_TELEMETRY.test(usesOf(map))),
+    Option.filter((map) => LOCAL_TELEMETRY_USES.has(usesOf(map))),
     Option.flatMap((map) =>
       pipe(
         pairNamed(map, "uses"),

@@ -23,9 +23,6 @@ const READ_RAW = "Accept: application/vnd.github.raw+json";
 /** @hime5 msch.consumer-repositories.manifests */
 const MANIFESTS = ["package.json", "pnpm-workspace.yaml"];
 
-/** @hime5 msch.consumer-repositories.remote-pattern */
-const REMOTE = /[:/](?<owner>[^/:]+)\/(?<name>[^/]+?)(?:\.git)?$/u;
-
 /** @hime5 msch.consumer-repositories.installation-path */
 const INSTALLATION = "/installation/repositories";
 
@@ -61,13 +58,49 @@ export const repositoriesOf = (lines: string): readonly Consumer[] =>
     Arr.map(({ full_name: fullName }) => ({ fullName })),
   );
 
-/** @internal */
-export const remoteOf = (url: string): Option.Option<string> =>
-  pipe(
-    Option.fromNullishOr(REMOTE.exec(url)),
-    Option.flatMapNullishOr(({ groups }) => groups),
-    Option.map(({ owner, name }) => `${owner ?? ""}/${name ?? ""}`),
+/** @hime5 msch.consumer-repositories.start */
+const START = 0;
+
+const stripGitSuffix = (name: string): string => {
+  if (Str.endsWith(".git")(name)) {
+    return Str.slice(START, name.length - ".git".length)(name);
+  }
+  return name;
+};
+
+const pathPartOf = (url: string): string => {
+  if (URL.canParse(url)) {
+    return new URL(url).pathname;
+  }
+  return pipe(
+    url,
+    Str.lastIndexOf(":"),
+    Option.match({
+      onNone: () => url,
+      onSome: (colonIndex) => Str.slice(colonIndex + ":".length)(url),
+    }),
   );
+};
+
+/** @internal */
+export const remoteOf = (url: string): Option.Option<string> => {
+  const [rawName, owner] = pipe(
+    pathPartOf(url),
+    Str.split("/"),
+    Arr.filter(Str.isNonEmpty),
+    Arr.reverse,
+  );
+  return pipe(
+    Option.all([Option.fromNullishOr(owner), Option.fromNullishOr(rawName)]),
+    Option.flatMap(([repoOwner, repoRawName]) => {
+      const name = stripGitSuffix(repoRawName);
+      if (Str.isEmpty(name)) {
+        return Option.none();
+      }
+      return Option.some(`${repoOwner}/${name}`);
+    }),
+  );
+};
 
 /** @internal */
 export const consumersOf =

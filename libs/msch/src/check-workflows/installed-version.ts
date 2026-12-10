@@ -3,8 +3,12 @@ import { Effect, Option, String as Str, pipe } from "effect";
 
 import manifest from "#package.json" with { type: "json" };
 
-/** @hime5 msch.installed-version.range-prefix */
-const RANGE_PREFIX = /^[\^~]/u;
+const withoutRangePrefix = (spec: string): string => {
+  if (Str.startsWith("^")(spec) || Str.startsWith("~")(spec)) {
+    return Str.slice("^".length)(spec);
+  }
+  return spec;
+};
 
 /**
  * @hime5 msch.installed-version.versions
@@ -19,7 +23,7 @@ export interface Versions {
 export const staleProblem = ({ installed, declared }: Versions): Option.Option<string> =>
   pipe(
     declared,
-    Option.map(Str.replace(RANGE_PREFIX, "")),
+    Option.map(withoutRangePrefix),
     Option.filter((exact) => exact !== installed),
     Option.map(
       (exact) =>

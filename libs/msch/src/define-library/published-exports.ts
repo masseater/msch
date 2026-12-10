@@ -21,20 +21,50 @@ const TYPES_CONDITION = "types";
 /** @hime5 msch.published-exports.root-condition */
 const ROOT_CONDITION = ".";
 
-/** @hime5 msch.published-exports.built-extension */
-const BUILT_EXTENSION = /\.(?<kind>[cm]?)js$/u;
-
-/** @hime5 msch.published-exports.declaration-extension */
-const DECLARATION_EXTENSION = ".d.$<kind>ts";
+/** @hime5 msch.published-exports.start */
+const START = 0;
 
 /** @hime5 msch.published-exports.manifest-target */
 const MANIFEST_TARGET = "./package.json";
 
 /** @hime5 msch.published-exports.wildcard-tail */
-const WILDCARD_TAIL = /\*.*$/u;
+const WILDCARD = "*";
 
 /** @hime5 msch.published-exports.directory-separator */
 const DIRECTORY_SEPARATOR = "/";
+
+const beforeWildcard = (target: string): string => Arr.headNonEmpty(Str.split(target, WILDCARD));
+
+const declarationExtensionOf = (extension: string): Option.Option<string> => {
+  if (extension === ".mjs") {
+    return Option.some(".d.mts");
+  }
+  if (extension === ".cjs") {
+    return Option.some(".d.cts");
+  }
+  if (extension === ".js") {
+    return Option.some(".d.ts");
+  }
+  return Option.none();
+};
+
+const declarationOf = (built: string): string => {
+  const extensions = [".mjs", ".cjs", ".js"] as const;
+  return pipe(
+    extensions,
+    Arr.findFirst((extension) => Str.endsWith(extension)(built)),
+    Option.flatMap((extension) =>
+      pipe(
+        declarationExtensionOf(extension),
+        Option.map(
+          (declaration) =>
+            `${Str.slice(START, built.length - extension.length)(built)}${declaration}`,
+        ),
+      ),
+    ),
+    Option.getOrElse(() => built),
+  );
+};
 
 const isEntryOf =
   (source: string) =>
@@ -59,7 +89,7 @@ const builtTargetOf =
 const isShippedBy =
   (shipped: readonly string[]) =>
   (target: string): boolean => {
-    const path = relativeOf(Str.replace(WILDCARD_TAIL, "")(target));
+    const path = relativeOf(beforeWildcard(target));
     return (
       target === MANIFEST_TARGET ||
       pipe(
@@ -74,7 +104,7 @@ const isShippedBy =
 const builtFor = (publishing: Publishing, condition: string, target: string): string => {
   const built = publishing.built(target);
   if (condition === TYPES_CONDITION) {
-    return Str.replace(BUILT_EXTENSION, DECLARATION_EXTENSION)(built);
+    return declarationOf(built);
   }
   return built;
 };

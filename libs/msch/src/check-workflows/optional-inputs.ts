@@ -1,6 +1,8 @@
+import { baseName, parent, segments } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
+import { extname } from "pathe";
 import { isScalar, parseDocument } from "yaml";
 import type { Document, Pair } from "yaml";
 
@@ -13,13 +15,21 @@ import { isRequiredValue, pairsAt, scalarText } from "./yaml-nodes.ts";
 const RULE: RuleName = "optional-input";
 
 /** @hime5 msch.optional-inputs.action-file */
-const ACTION_FILE = /^\.github\/(?:.+\/)?action\.ya?ml$/u;
+const ACTION_FILE_NAMES = new Set(["action.yml", "action.yaml"]);
 
-/** @hime5 msch.optional-inputs.workflow-file */
-const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/u;
+/** @hime5 msch.optional-inputs.yaml-extensions */
+const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 
 /** @hime5 msch.optional-inputs.start */
 const START = 0;
+
+const isActionFile = (name: string): boolean => {
+  const parts = segments(name);
+  return parts[START] === ".github" && ACTION_FILE_NAMES.has(baseName(name));
+};
+
+const isWorkflowFile = (name: string): boolean =>
+  parent(name) === ".github/workflows" && YAML_EXTENSIONS.has(extname(name));
 
 /** @hime5 msch.optional-inputs.declared */
 interface Declared {
@@ -28,7 +38,7 @@ interface Declared {
 }
 
 const declaredIn = (name: string, document: Document): readonly Declared[] => {
-  if (ACTION_FILE.test(name)) {
+  if (isActionFile(name)) {
     return pipe(
       pairsAt(document, ["inputs"]),
       Arr.map((pair): Declared => ({ kind: "input", pair })),
@@ -76,7 +86,7 @@ export const checkOptionalInputs = Effect.fn("checkOptionalInputs")(function* ch
   const listed = yield* files.listedFiles(root);
   const names = pipe(
     listed,
-    Arr.filter((name) => ACTION_FILE.test(name) || WORKFLOW_FILE.test(name)),
+    Arr.filter((name) => isActionFile(name) || isWorkflowFile(name)),
   );
   return yield* problemsInFiles(root, names, ({ file, name, source }) =>
     problemsIn(file, name, source),

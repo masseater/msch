@@ -157,12 +157,12 @@ const flagsUnusedPresets = Effect.gen(function* flagsUnusedPresets() {
   });
 
   expect([missing, mentioned, reversed]).toStrictEqual([
-    [expect.stringMatching(/^renovate\.json renovate-msch-preset is missing/u)],
+    [expect.stringContaining("renovate.json renovate-msch-preset is missing")],
     [
-      expect.stringMatching(/^renovate\.json renovate-msch-preset does not extend `github>/u),
-      expect.stringMatching(/vite-plus-adopt\/renovate` after/u),
+      expect.stringContaining("renovate.json renovate-msch-preset does not extend `github>"),
+      expect.stringContaining("vite-plus-adopt/renovate` after"),
     ],
-    [expect.stringMatching(/vite-plus-adopt\/renovate` after/u)],
+    [expect.stringContaining("vite-plus-adopt/renovate` after")],
   ]);
 });
 

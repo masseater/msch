@@ -1,5 +1,5 @@
-import { groupOf } from "@r_masseater/node-repo/text";
-import { Array as Arr, Effect, HashSet, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Effect, HashSet, Option, Record as Rec, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { loadLanguage, readTree } from "#/tree-sitter.ts";
 import type { SyntaxNode } from "#/tree-sitter.ts";
@@ -36,9 +36,6 @@ const TYPE_FIELD = "type";
 /** @hime5 msch.declared-symbols.separator */
 const SEPARATOR = ".";
 
-/** @hime5 msch.declared-symbols.extension */
-const EXTENSION = /\.(?<extension>[^./]+)$/u;
-
 /** @hime5 msch.declared-symbols.first */
 const FIRST = 0;
 
@@ -48,11 +45,13 @@ const ONE = 1;
 /** @hime5 msch.declared-symbols.supported-extensions */
 export const supportedExtensions: readonly string[] = Rec.keys(GRAMMAR_OF);
 
-export const grammarOf = (path: string): Option.Option<string> =>
-  pipe(
-    groupOf("extension")(EXTENSION.exec(path)),
-    Option.flatMap((extension) => Rec.get(GRAMMAR_OF, extension)),
-  );
+export const grammarOf = (path: string): Option.Option<string> => {
+  const extension = extname(path);
+  if (!Str.startsWith(SEPARATOR)(extension)) {
+    return Option.none();
+  }
+  return Rec.get(GRAMMAR_OF, Str.slice(SEPARATOR.length)(extension));
+};
 
 const implementedType = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   pipe(

@@ -139,11 +139,8 @@ const syntaxComments =
     });
   };
 
-/** @hime5 msch.comment-readers.script-type */
-const SCRIPT_TYPE = /^(?:|module|text\/javascript|application\/javascript)$/iu;
-
-/** @hime5 msch.comment-readers.shader-type */
-const SHADER_TYPE = /shader|glsl/iu;
+/** @hime5 msch.comment-readers.script-types */
+const SCRIPT_TYPES = new Set(["", "module", "text/javascript", "application/javascript"]);
 
 /** @hime5 msch.comment-readers.embedding-tag */
 interface EmbeddingTag {
@@ -155,14 +152,15 @@ const scriptGrammar = (attribs: EmbeddingTag["attribs"]): Option.Option<Syntax> 
   const type = Rec.get(attribs, "type").pipe(
     Option.getOrElse(() => ""),
     Str.trim,
+    Str.toLowerCase,
   );
   if (Rec.get(attribs, "lang").pipe(Option.contains("ts"))) {
     return Option.some<Script>("typescript");
   }
-  if (SHADER_TYPE.test(type)) {
+  if (Str.includes("shader")(type) || Str.includes("glsl")(type)) {
     return Option.some<Grammar>("cpp");
   }
-  return Option.liftPredicate<Script>("javascript", () => SCRIPT_TYPE.test(type));
+  return Option.liftPredicate<Script>("javascript", () => SCRIPT_TYPES.has(type));
 };
 
 /** @hime5 msch.comment-readers.embedded-grammars */

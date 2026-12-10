@@ -1,7 +1,8 @@
-import { matcher } from "@r_masseater/path-kit";
+import { baseName, matcher } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { exempt } from "#/config/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
@@ -19,9 +20,61 @@ const CONFIG_FILE = "vite.config.ts";
 /** @hime5 msch.disabled-rules.start */
 const START = 0;
 
-/** @hime5 msch.disabled-rules.side-config */
-const SIDE_CONFIG =
-  /(?:^|\/)(?:\.oxlintrc(?:\.jsonc?)?|oxlint\.config\.[cm]?[jt]s|\.oxlintignore|\.eslintrc(?:\.\w+)?|eslint\.config\.[cm]?[jt]s|\.eslintignore|\.textlintrc(?:\.\w+)?|\.textlintignore|\.markdownlint(?:-cli2)?(?:\.\w+)?|\.markdownlintignore|\.prettierignore|\.oxfmtrc(?:\.jsonc?)?|knip\.jsonc?)$/u;
+/** @hime5 msch.disabled-rules.side-config-names */
+const SIDE_CONFIG_NAMES = new Set([
+  ".oxlintrc",
+  ".oxlintrc.json",
+  ".oxlintrc.jsonc",
+  ".oxlintignore",
+  ".eslintrc",
+  ".eslintignore",
+  ".textlintrc",
+  ".textlintignore",
+  ".markdownlint",
+  ".markdownlint-cli2",
+  ".markdownlintignore",
+  ".prettierignore",
+  ".oxfmtrc",
+  ".oxfmtrc.json",
+  ".oxfmtrc.jsonc",
+  "knip.json",
+  "knip.jsonc",
+]);
+
+/** @hime5 msch.disabled-rules.script-extensions */
+const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
+
+/** @hime5 msch.disabled-rules.side-config-prefixes */
+const RC_PREFIXES = [".eslintrc.", ".textlintrc.", ".markdownlint.", ".markdownlint-cli2."];
+
+/** @hime5 msch.disabled-rules.config-prefixes */
+const CONFIG_PREFIXES = ["oxlint.config.", "eslint.config."];
+
+const isSideConfig = (name: string): boolean => {
+  const base = baseName(name);
+  if (SIDE_CONFIG_NAMES.has(base)) {
+    return true;
+  }
+  if (
+    pipe(
+      CONFIG_PREFIXES,
+      Arr.some((prefix) => Str.startsWith(prefix)(base)),
+    ) &&
+    SCRIPT_EXTENSIONS.has(extname(base))
+  ) {
+    return true;
+  }
+  return pipe(
+    RC_PREFIXES,
+    Arr.some((prefix) => {
+      if (!Str.startsWith(prefix)(base)) {
+        return false;
+      }
+      const rest = Str.slice(prefix.length)(base);
+      return Str.isNonEmpty(rest) && !Str.includes(".")(rest);
+    }),
+  );
+};
 
 /** @hime5 msch.disabled-rules.side-config-message */
 const SIDE_CONFIG_MESSAGE =
@@ -33,7 +86,7 @@ const sideConfigs = Effect.fn("sideConfigs")(function* sideConfigs(root: string)
   const isExempt = matcher(exempt);
   return pipe(
     listed,
-    Arr.filter((name) => SIDE_CONFIG.test(name) && !isExempt(name)),
+    Arr.filter((name) => isSideConfig(name) && !isExempt(name)),
     Arr.map((name) => problemAtIndex(RULE)(files.join(root, name), "")(START, SIDE_CONFIG_MESSAGE)),
   );
 });

@@ -12,9 +12,6 @@ import type { NamedWorkspace } from "#/workspace/index.ts";
 /** @hime5 msch.root-readme.rule */
 const RULE: RuleName = "root-readme";
 
-/** @hime5 msch.root-readme.root-doc */
-const ROOT_DOC = /^(?:README(?:\.[^/]+)?|AGENTS\.md|CLAUDE\.md)$/iu;
-
 /** @hime5 msch.root-readme.read-concurrency */
 const READ_CONCURRENCY = 16;
 
@@ -25,7 +22,25 @@ const START = 0;
 const MARKETPLACE = ".claude-plugin/marketplace.json";
 
 /** @hime5 msch.root-readme.relative */
-const RELATIVE = /^\.\//u;
+const RELATIVE = "./";
+
+/** @hime5 msch.root-readme.root-agent-docs */
+const ROOT_AGENT_DOCS = new Set(["agents.md", "claude.md"]);
+
+const isRootDoc = (name: string): boolean => {
+  if (Str.includes("/")(name)) {
+    return false;
+  }
+  const lower = Str.toLowerCase(name);
+  return lower === "readme" || Str.startsWith("readme.")(lower) || ROOT_AGENT_DOCS.has(lower);
+};
+
+const stripRelative = (source: string): string => {
+  if (Str.startsWith(RELATIVE)(source)) {
+    return Str.slice(RELATIVE.length)(source);
+  }
+  return source;
+};
 
 /** @hime5 msch.root-readme.marketplace-plugin */
 const MarketplacePlugin = Schema.Struct({
@@ -58,7 +73,7 @@ const pluginsOf = (plugins: readonly (typeof MarketplacePlugin.Type)[]): Plugins
     plugins,
     Arr.map(({ source }) => source),
     Arr.filter(Predicate.isString),
-    Arr.map(Str.replace(RELATIVE, "")),
+    Arr.map(stripRelative),
   );
   const segments = pipe(directories, Arr.map(baseName));
   const names = pipe(
@@ -139,10 +154,7 @@ export const checkRootReadme = Effect.fn("checkRootReadme")(function* checkRootR
 ) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
-  const readmes = pipe(
-    names,
-    Arr.filter((name) => ROOT_DOC.test(name)),
-  );
+  const readmes = pipe(names, Arr.filter(isRootDoc));
   const named = yield* namedWorkspaces(root);
   const workspaces = pipe(
     named,

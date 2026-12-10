@@ -1,14 +1,21 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { parent, segments } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import { publicEntriesOf } from "#/package/index.ts";
 import type { EntryManifest } from "#/package/index.ts";
 
+import { collectReferences, parseScript } from "./test-references.ts";
+
 /** @hime5 msch.colocated-tests.rule */
 const RULE: RuleName = "colocated-test";
+
+/** @hime5 msch.colocated-tests.start */
+const START = 0;
 
 /** @hime5 msch.colocated-tests.first */
 const FIRST = 1;
@@ -19,39 +26,16 @@ const READ_CONCURRENCY = 64;
 /** @hime5 msch.colocated-tests.root-subpath */
 const ROOT_SUBPATH = ".";
 
-/** @hime5 msch.colocated-tests.name-group */
-const NAME_GROUP = "name";
+/** @hime5 msch.colocated-tests.script-extensions */
+const SCRIPT_EXTENSIONS = new Set(
+  Str.split(" ")(".js .jsx .mjs .mjsx .cjs .cjsx .ts .tsx .mts .mtsx .cts .ctsx"),
+);
 
-/** @hime5 msch.colocated-tests.specifier-group */
-const SPECIFIER_GROUP = "specifier";
+/** @hime5 msch.colocated-tests.separate-test-directories */
+const SEPARATE_TEST_DIRECTORIES = new Set(["__tests__", "__mocks__", "test", "tests"]);
 
-/** @hime5 msch.colocated-tests.script */
-const SCRIPT = /\.[cm]?[jt]sx?$/u;
-
-/** @hime5 msch.colocated-tests.test-file */
-const TEST_FILE = /\.test\.[cm]?[jt]sx?$/u;
-
-/** @hime5 msch.colocated-tests.manifest-name */
-const MANIFEST_NAME = /package\.json$/u;
-
-/** @hime5 msch.colocated-tests.separate-test-directory */
-const SEPARATE_TEST_DIRECTORY = /(?:^|\/)(?:__tests__|__mocks__|tests?)\//u;
-
-/** @hime5 msch.colocated-tests.spec-directory */
-const SPEC_DIRECTORY = /(?:^|\/)specs?\//u;
-
-/** @hime5 msch.colocated-tests.spec-file */
-const SPEC_FILE = /\.spec\.[cm]?[jt]sx?$/u;
-
-/** @hime5 msch.colocated-tests.relative-reference */
-const RELATIVE_REFERENCE = /["'`]\.\/(?<name>[^/"'`]+)/gu;
-
-/** @hime5 msch.colocated-tests.dirname-reference */
-const DIRNAME_REFERENCE = /import\.meta\.dirname\s*,\s*["'](?<name>[^/"']+)["']/gu;
-
-/** @hime5 msch.colocated-tests.module-specifier */
-const MODULE_SPECIFIER =
-  /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+|\bvi\.mock\(\s*)["'](?<specifier>[^"'.#][^"']*)["']/gu;
+/** @hime5 msch.colocated-tests.spec-directories */
+const SPEC_DIRECTORIES = new Set(["spec", "specs"]);
 
 /** @hime5 msch.colocated-tests.excluded */
 const EXCLUDED: readonly string[] = [
@@ -81,14 +65,13 @@ interface Context {
   readonly packages: readonly string[];
 }
 
-/** @hime5 msch.colocated-tests.beside */
-interface Beside {
-  readonly join: (target: string) => string;
-  readonly dirname: (file: string) => string;
-  readonly directory: string;
-}
-
-const byLength = Order.mapInput(Order.Number, (directory: string) => directory.length);
+const hasScriptSuffix = (name: string, suffix: string): boolean => {
+  const extension = extname(name);
+  return (
+    SCRIPT_EXTENSIONS.has(extension) &&
+    Str.endsWith(suffix)(Str.slice(START, -extension.length)(name))
+  );
+};
 
 const problemFor = (test: TestFile, message: string): Problem => ({
   file: test.file,
@@ -98,56 +81,17 @@ const problemFor = (test: TestFile, message: string): Problem => ({
   message: `${test.base} ${message}`,
 });
 
-const groupsOf = (source: string, pattern: RegExp, group: string): readonly string[] =>
-  pipe(
-    Arr.fromIterable(Str.matchAll(pattern)(source)),
-    Arr.map((match) =>
-      pipe(
-        Option.fromUndefinedOr(match.groups),
-        Option.flatMap((groups) => Option.fromUndefinedOr(groups[group])),
-      ),
-    ),
-    Arr.getSomes,
-  );
-
-const namesSibling = (source: string): boolean =>
-  pipe(
-    [
-      ...groupsOf(source, RELATIVE_REFERENCE, NAME_GROUP),
-      ...groupsOf(source, DIRNAME_REFERENCE, NAME_GROUP),
-    ],
-    Arr.some((name) => !TEST_FILE.test(name)),
-  );
-
-const ownerOf = (packages: readonly string[], name: string): Option.Option<string> => {
-  const owners = pipe(
-    packages,
-    Arr.filter((directory) => Str.startsWith(directory)(name)),
-  );
-  return Arr.last(Arr.sort(owners, byLength));
-};
-
-const specifiersBeside =
-  ({ join, dirname, directory }: Beside) =>
-  (manifest: EntryManifest): readonly string[] =>
-    pipe(
-      Option.fromUndefinedOr(manifest.name),
-      Option.map((name) =>
-        pipe(
-          publicEntriesOf({ manifest, join, packEntries: [] }),
-          Arr.filter(({ source }) => dirname(source) === directory),
-          Arr.map(({ label }) => Str.replace(ROOT_SUBPATH, name)(label)),
-        ),
-      ),
-      Option.getOrElse((): readonly string[] => []),
-    );
-
 const ownSpecifiers = Effect.fn("ownSpecifiers")(function* ownSpecifiers(
   context: Context,
   test: TestFile,
 ) {
   const files = yield* RepositoryFiles;
-  const owner = ownerOf(context.packages, test.name);
+  const byLength = Order.mapInput(Order.Number, (directory: string) => directory.length);
+  const owners = pipe(
+    context.packages,
+    Arr.filter((dir) => Str.startsWith(dir)(test.name)),
+  );
+  const owner = Arr.last(Arr.sort(owners, byLength));
   if (Option.isNone(owner)) {
     return [];
   }
@@ -156,20 +100,30 @@ const ownSpecifiers = Effect.fn("ownSpecifiers")(function* ownSpecifiers(
   return pipe(
     text,
     Option.flatMap(decodePackageJson),
-    Option.map(specifiersBeside({ join, dirname: files.dirname, directory: test.directory })),
+    Option.flatMap((manifest: EntryManifest) =>
+      Option.map(Option.fromUndefinedOr(manifest.name), (name) =>
+        pipe(
+          publicEntriesOf({ manifest, join, packEntries: [] }),
+          Arr.filter(({ source }) => files.dirname(source) === test.directory),
+          Arr.map(({ label }) => Str.replace(ROOT_SUBPATH, name)(label)),
+        ),
+      ),
+    ),
     Option.getOrElse((): readonly string[] => []),
   );
 });
 
-const refersToOwnDirectory = Effect.fn("refersToOwnDirectory")(function* refersToOwnDirectory(
+const hasNonTestSibling = (siblings: readonly string[]): boolean =>
+  pipe(
+    siblings,
+    Arr.some((name) => !hasScriptSuffix(name, ".test")),
+  );
+
+const matchesOwnSpecifiers = Effect.fn("matchesOwnSpecifiers")(function* matchesOwnSpecifiers(
   context: Context,
   test: TestFile,
-  source: string,
+  specifiers: readonly string[],
 ) {
-  if (namesSibling(source)) {
-    return true;
-  }
-  const specifiers = groupsOf(source, MODULE_SPECIFIER, SPECIFIER_GROUP);
   if (Arr.isReadonlyArrayEmpty(specifiers)) {
     return false;
   }
@@ -186,17 +140,38 @@ const refersIn = Effect.fn("refersIn")(function* refersIn(context: Context, test
   if (Option.isNone(source)) {
     return true;
   }
-  return yield* refersToOwnDirectory(context, test, source.value);
+  const parsed = yield* Effect.promise(() => parseScript(test.file, source.value));
+  const { siblings, specifiers } = collectReferences(parsed.program);
+  if (hasNonTestSibling(siblings)) {
+    return true;
+  }
+  return yield* matchesOwnSpecifiers(context, test, specifiers);
 });
 
-const inSeparateTestDirectory = (name: string): boolean =>
-  SEPARATE_TEST_DIRECTORY.test(name) || (SPEC_DIRECTORY.test(name) && SPEC_FILE.test(name));
+const inSeparateTestDirectory = (name: string): boolean => {
+  const directory = parent(name);
+  if (Str.isEmpty(directory)) {
+    return false;
+  }
+  const parts = segments(directory);
+  return (
+    pipe(
+      parts,
+      Arr.some((segment) => SEPARATE_TEST_DIRECTORIES.has(segment)),
+    ) ||
+    (pipe(
+      parts,
+      Arr.some((segment) => SPEC_DIRECTORIES.has(segment)),
+    ) &&
+      hasScriptSuffix(name, ".spec"))
+  );
+};
 
 const problemIn = Effect.fn("problemIn")(function* problemIn(context: Context, test: TestFile) {
   if (inSeparateTestDirectory(test.name)) {
     return Option.some(problemFor(test, DIRECTORY_MESSAGE));
   }
-  if (!TEST_FILE.test(test.name)) {
+  if (!hasScriptSuffix(test.name, ".test")) {
     return Option.none<Problem>();
   }
   const refers = yield* refersIn(context, test);
@@ -218,12 +193,12 @@ export const checkColocatedTests = Effect.fn("checkColocatedTests")(function* ch
     packages: pipe(
       names,
       Arr.filter((name) => files.basename(name) === PACKAGE_JSON_FILE),
-      Arr.map(Str.replace(MANIFEST_NAME, "")),
+      Arr.map((name) => Str.slice(START, -PACKAGE_JSON_FILE.length)(name)),
     ),
   };
   const tests = pipe(
     names,
-    Arr.filter((name) => SCRIPT.test(name)),
+    Arr.filter((name) => SCRIPT_EXTENSIONS.has(extname(name))),
     Arr.map((name): TestFile => {
       const file = files.join(root, name);
       return { name, base: files.basename(name), file, directory: files.dirname(file) };

@@ -1,3 +1,4 @@
+import { baseName, parent } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -10,19 +11,29 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import { parse } from "vite-plus";
 
 import { RENOVATE_PRESET, RENOVATE_PRESET_SETTINGS } from "#/config/index.ts";
 import { renovatePresetOf } from "#/package/index.ts";
 import { positionOf } from "#/text-position.ts";
+import { KeySchema, childrenOf, keyName } from "#/workspace/index.ts";
 
 /** @hime5 msch.renovate-settings.renovate-file */
-const RENOVATE_FILE = /^(?:\.github\/|\.gitlab\/)?(?:renovate\.json5?|\.renovaterc(?:\.json5?)?)$/u;
+const RENOVATE_DIRS = new Set(["", ".github", ".gitlab"]);
 
-/** @hime5 msch.renovate-settings.automerge-off */
-const AUTOMERGE_OFF = /["']?platformAutomerge["']?\s*:\s*false/gu;
+/** @hime5 msch.renovate-settings.renovate-names */
+const RENOVATE_NAMES = new Set([
+  "renovate.json",
+  "renovate.json5",
+  ".renovaterc",
+  ".renovaterc.json",
+  ".renovaterc.json5",
+]);
 
-/** @hime5 msch.renovate-settings.version-cap */
-const VERSION_CAP = /["']?allowedVersions["']?\s*:\s*["'](?<range>[^"']*<[^"']*)["']/gu;
+const isRenovateFile = (name: string): boolean =>
+  RENOVATE_DIRS.has(parent(name)) && RENOVATE_NAMES.has(baseName(name));
+
+const decodeAstKey = Schema.decodeUnknownOption(KeySchema);
 
 /** @hime5 msch.renovate-settings.automerge-rule */
 const AUTOMERGE_RULE: RuleName = "renovate-platform-automerge";
@@ -213,48 +224,103 @@ const presetsMissing = (source: string, adopter: Option.Option<string>): readonl
   ];
 };
 
-const offsetsOf = (pattern: RegExp, source: string): readonly number[] =>
-  pipe(
-    Arr.fromIterable(Str.matchAll(pattern)(source)),
-    Arr.flatMap((match) => Option.toArray(Option.fromUndefinedOr(match.index))),
-  );
+const offsetOf = (start: unknown): number => {
+  if (typeof start === "number") {
+    return Math.max(START, start - "(".length);
+  }
+  return START;
+};
 
-const problemsIn =
-  (adopter: Option.Option<string>) =>
-  (file: string, source: string): readonly Problem[] => {
-    const at = positionOf(source);
-    const found = (pattern: RegExp, rule: RuleName, message: string): readonly Problem[] =>
-      pipe(
-        offsetsOf(pattern, source),
-        Arr.map((offset): Problem => ({ file, ...at(offset), rule, message })),
-      );
-    const overrides = pipe(
-      decodeSettings(source),
-      Option.map(overridesIn),
-      Option.getOrElse((): readonly Override[] => []),
-      Arr.map(({ key, message }): Problem => ({
-        file,
-        ...at(
-          pipe(
-            source,
-            Str.indexOf(`"${key}"`),
-            Option.getOrElse(() => START),
-          ),
-        ),
-        rule: OVERRIDE_RULE,
-        message,
-      })),
-    );
-    return [
-      ...overrides,
-      ...found(AUTOMERGE_OFF, AUTOMERGE_RULE, AUTOMERGE_MESSAGE),
-      ...found(VERSION_CAP, CAP_RULE, CAP_MESSAGE),
-      ...pipe(
-        presetsMissing(source, adopter),
-        Arr.map((message): Problem => ({ file, ...at(START), rule: PRESET_RULE, message })),
-      ),
-    ];
+const isAutomergeFalse = (name: Option.Option<string>, value: unknown): boolean =>
+  Option.exists(name, (prop) => prop === "platformAutomerge") &&
+  Predicate.isReadonlyObject(value) &&
+  value["type"] === "Literal" &&
+  value["value"] === false;
+
+const isAllowedVersionsCap = (name: Option.Option<string>, value: unknown): boolean =>
+  Option.exists(name, (prop) => prop === "allowedVersions") &&
+  Predicate.isReadonlyObject(value) &&
+  value["type"] === "Literal" &&
+  typeof value["value"] === "string" &&
+  Str.includes("<")(value["value"]);
+
+const propertyOffsetsIn = Effect.fn("propertyOffsetsIn")(function* propertyOffsetsIn(
+  file: string,
+  source: string,
+) {
+  const parsed = yield* Effect.promise(() => parse(`${file}.ts`, `(${source})`, { lang: "ts" }));
+  const automergeOffsets: number[] = [];
+  const capOffsets: number[] = [];
+  const visit = (node: unknown): void => {
+    if (Predicate.isReadonlyObject(node) && node["type"] === "Property") {
+      const { key, value, start } = node;
+      const name = pipe(decodeAstKey(key), Option.map(keyName));
+      const offset = offsetOf(start);
+      if (isAutomergeFalse(name, value)) {
+        automergeOffsets.push(offset);
+      }
+      if (isAllowedVersionsCap(name, value)) {
+        capOffsets.push(offset);
+      }
+    }
+    for (const child of childrenOf(node)) {
+      visit(child);
+    }
   };
+  visit(parsed.program);
+  return { automergeOffsets, capOffsets };
+});
+
+const problemsIn = Effect.fn("renovateProblemsIn")(function* problemsIn(
+  adopter: Option.Option<string>,
+  file: string,
+  source: string,
+) {
+  const at = positionOf(source);
+  const { automergeOffsets, capOffsets } = yield* propertyOffsetsIn(file, source);
+  const overrides = pipe(
+    decodeSettings(source),
+    Option.map(overridesIn),
+    Option.getOrElse((): readonly Override[] => []),
+    Arr.map(({ key, message }): Problem => ({
+      file,
+      ...at(
+        pipe(
+          source,
+          Str.indexOf(`"${key}"`),
+          Option.getOrElse(() => START),
+        ),
+      ),
+      rule: OVERRIDE_RULE,
+      message,
+    })),
+  );
+  return [
+    ...overrides,
+    ...pipe(
+      automergeOffsets,
+      Arr.map((offset): Problem => ({
+        file,
+        ...at(offset),
+        rule: AUTOMERGE_RULE,
+        message: AUTOMERGE_MESSAGE,
+      })),
+    ),
+    ...pipe(
+      capOffsets,
+      Arr.map((offset): Problem => ({
+        file,
+        ...at(offset),
+        rule: CAP_RULE,
+        message: CAP_MESSAGE,
+      })),
+    ),
+    ...pipe(
+      presetsMissing(source, adopter),
+      Arr.map((message): Problem => ({ file, ...at(START), rule: PRESET_RULE, message })),
+    ),
+  ];
+});
 
 /** @internal */
 export const checkRenovateSettings = Effect.fn("checkRenovateSettings")(
@@ -262,10 +328,7 @@ export const checkRenovateSettings = Effect.fn("checkRenovateSettings")(
     const files = yield* RepositoryFiles;
     const listed = yield* files.listedFiles(root);
     const adopter = yield* renovatePresetOf(ADOPTER, import.meta.url);
-    const configs = pipe(
-      listed,
-      Arr.filter((name) => RENOVATE_FILE.test(name)),
-    );
+    const configs = pipe(listed, Arr.filter(isRenovateFile));
     if (Arr.isReadonlyArrayEmpty(configs)) {
       const file = files.join(root, DEFAULT_FILE);
       return [{ file, ...positionOf("")(START), rule: PRESET_RULE, message: MISSING_MESSAGE }];
@@ -275,10 +338,10 @@ export const checkRenovateSettings = Effect.fn("checkRenovateSettings")(
       (name) => {
         const file = files.join(root, name);
         return files.readFile(file).pipe(
-          Effect.map(
+          Effect.flatMap(
             Option.match({
-              onNone: () => [],
-              onSome: (source) => problemsIn(adopter)(file, source),
+              onNone: () => Effect.succeed<readonly Problem[]>([]),
+              onSome: (source) => problemsIn(adopter, file, source),
             }),
           ),
         );

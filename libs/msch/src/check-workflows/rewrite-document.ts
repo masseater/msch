@@ -5,13 +5,23 @@ import type { Document, YAMLMap } from "yaml";
 import { reportsFinish } from "./finish-jobs.ts";
 import { stepEdits } from "./rewrite-steps.ts";
 import type { SetupDefaults } from "./rewrite-steps.ts";
-import { MAINTAIN_WORKFLOW, SETUP_ACTION, ACTIONS_REF, ACTIONS_USE } from "./shared-actions.ts";
+import { MAINTAIN_WORKFLOW, SETUP_ACTION, ACTIONS_REF, isActionsUse } from "./shared-actions.ts";
 import { telemetryEdit, tokenEdit } from "./step-inputs.ts";
 import { applyEdits, itemsOf, scalarText, stepsOf, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
-/** @hime5 msch.rewrite-document.after-ref */
-const AFTER_REF = /@.*$/u;
+/** @hime5 msch.rewrite-document.start */
+const START = 0;
+
+const repin = (raw: string): string =>
+  pipe(
+    raw,
+    Str.indexOf("@"),
+    Option.match({
+      onNone: () => raw,
+      onSome: (at) => `${Str.slice(START, at)(raw)}@${ACTIONS_REF}`,
+    }),
+  );
 
 /**
  * @hime5 msch.rewrite-document.rewritten
@@ -42,14 +52,14 @@ const pinEdits = (document: Document, source: string): readonly Edit[] => {
         isPair(pair) &&
         scalarText(pair.key) === "uses" &&
         isScalar(pair.value) &&
-        ACTIONS_USE.test(scalarText(pair.value))
+        isActionsUse(scalarText(pair.value))
       ) {
         pipe(
           Option.fromNullishOr(pair.value.range),
           Option.map(([start, end]) => ({
             start,
             end,
-            text: pipe(source, Str.slice(start, end), Str.replace(AFTER_REF, `@${ACTIONS_REF}`)),
+            text: repin(Str.slice(start, end)(source)),
           })),
           Option.map((edit) => found.push(edit)),
         );

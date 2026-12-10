@@ -1,16 +1,43 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
-/** @hime5 msch.scanned-files.scanned-file */
-const SCANNED_FILE =
-  /(?:\.(?:[cm]?[jt]sx?|jsonc?|toml|ya?ml|sh|bash|zsh|fish|rs|cs|go|mk)|(?:^|\/)(?:(?:Dockerfile|Containerfile)[^/]*|Makefile|justfile|\.tool-versions|[^./][^./]*))$/u;
+/** @hime5 msch.scanned-files.scanned-extensions */
+const SCANNED_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".mjsx",
+  ".cjs",
+  ".cjsx",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".mtsx",
+  ".cts",
+  ".ctsx",
+  ".json",
+  ".jsonc",
+  ".toml",
+  ".yaml",
+  ".yml",
+  ".sh",
+  ".bash",
+  ".zsh",
+  ".fish",
+  ".rs",
+  ".cs",
+  ".go",
+  ".mk",
+]);
 
-/** @hime5 msch.scanned-files.lockfile */
-const LOCKFILE = /(?:^|\/)(?:[^/]*\.lock|[^/]*-lock\.(?:json|ya?ml))$/u;
+/** @hime5 msch.scanned-files.scanned-names */
+const SCANNED_NAMES = new Set(["Makefile", "justfile", ".tool-versions"]);
 
-/** @hime5 msch.scanned-files.tool-versions */
-const TOOL_VERSIONS = /(?:^|\/)(?:\.?mise(?:\.[^/]+)?\.toml|\.tool-versions)$/u;
+/** @hime5 msch.scanned-files.lockfile-suffixes */
+const LOCKFILE_SUFFIXES = [".lock", "-lock.json", "-lock.yaml", "-lock.yml"];
 
 /** @hime5 msch.scanned-files.read-concurrency */
 const READ_CONCURRENCY = 64;
@@ -21,10 +48,42 @@ export interface Listed {
   readonly file: string;
 }
 
-export const isScannedText = ({ name }: Listed): boolean =>
-  SCANNED_FILE.test(name) && !LOCKFILE.test(name);
+const isScannedFile = (name: string): boolean => {
+  const base = baseName(name);
+  if (SCANNED_EXTENSIONS.has(extname(base)) || SCANNED_NAMES.has(base)) {
+    return true;
+  }
+  if (Str.startsWith("Dockerfile")(base) || Str.startsWith("Containerfile")(base)) {
+    return true;
+  }
+  return Str.isNonEmpty(base) && !Str.includes(".")(base);
+};
 
-export const isToolVersions = ({ name }: Listed): boolean => TOOL_VERSIONS.test(name);
+const isLockfile = (name: string): boolean => {
+  const base = baseName(name);
+  return pipe(
+    LOCKFILE_SUFFIXES,
+    Arr.some((suffix) => Str.endsWith(suffix)(base)),
+  );
+};
+
+export const isScannedText = ({ name }: Listed): boolean =>
+  isScannedFile(name) && !isLockfile(name);
+
+export const isToolVersions = ({ name }: Listed): boolean => {
+  const base = baseName(name);
+  if (base === ".tool-versions") {
+    return true;
+  }
+  let withoutDot = base;
+  if (Str.startsWith(".")(base)) {
+    withoutDot = Str.slice(".".length)(base);
+  }
+  return (
+    withoutDot === "mise.toml" ||
+    (Str.startsWith("mise.")(withoutDot) && Str.endsWith(".toml")(withoutDot))
+  );
+};
 
 /** @internal */
 export const listedFiles = Effect.fn("listedFiles")(function* listedFiles(root: string) {

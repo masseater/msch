@@ -1,3 +1,4 @@
+import { baseName, parent, segments } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
@@ -14,6 +15,7 @@ import { positionOf } from "#/text-position.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
 import { unneededLockfile } from "./lockfiles.ts";
+import { hasWorkspaceSection } from "./toml-workspace.ts";
 
 /** @hime5 msch.unneeded-files.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
@@ -24,30 +26,11 @@ const PNPM_DIRECTORY = ".pnpm/";
 /** @hime5 msch.unneeded-files.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.unneeded-files.cargo-manifest-file */
-const CARGO_MANIFEST_FILE = /(?:^|\/)Cargo\.toml$/u;
-
-/** @hime5 msch.unneeded-files.cargo-lock-file */
-const CARGO_LOCK_FILE = /(?:^|\/)Cargo\.lock$/u;
-
-/** @hime5 msch.unneeded-files.pnpm-output */
-const PNPM_OUTPUT = /(?:^|\/)\.pnpm\//u;
-
-/** @hime5 msch.unneeded-files.cargo-workspace */
-const CARGO_WORKSPACE = /^\[workspace\]/mu;
-
-/** @hime5 msch.unneeded-files.legacy-cargo-config */
-const LEGACY_CARGO_CONFIG = /(?:^|\/)\.cargo\/config$/u;
-
-/** @hime5 msch.unneeded-files.cargo-config-file */
-const CARGO_CONFIG_FILE = /(?:^|\/)\.cargo\/config\.toml$/u;
-
 /** @hime5 msch.unneeded-files.pnpm-cargo-start */
-const PNPM_CARGO_START = /# >>> pnpm-managed cargo sources >>>/u;
+const PNPM_CARGO_START = "# >>> pnpm-managed cargo sources >>>";
 
-/** @hime5 msch.unneeded-files.pnpm-cargo-block */
-const PNPM_CARGO_BLOCK =
-  /# >>> pnpm-managed cargo sources >>>[\s\S]*?# <<< pnpm-managed cargo sources <<<\n?/gu;
+/** @hime5 msch.unneeded-files.pnpm-cargo-end */
+const PNPM_CARGO_END = "# <<< pnpm-managed cargo sources <<<";
 
 /** @hime5 msch.unneeded-files.setup-patterns */
 const SETUP_PATTERNS: readonly RegExp[] = [
@@ -139,11 +122,54 @@ const pnpmCargoConfig = problemAtStart(
   "pnpm install writes this .cargo/config.toml, and it holds nothing else. Add /.cargo/config.toml to .gitignore and keep it out of the repository.",
 );
 
+const isCargoConfigFile = (name: string): boolean =>
+  baseName(parent(name)) === ".cargo" && baseName(name) === "config.toml";
+
+/** @hime5 msch.unneeded-files.newline-length */
+const NEWLINE_LENGTH = 1;
+
+const skipTrailingNewline = (rest: string, offset: number): number => {
+  if (Option.contains(Str.charAt(offset)(rest), "\n")) {
+    return offset + NEWLINE_LENGTH;
+  }
+  return offset;
+};
+
+const nextBlockBounds = (
+  rest: string,
+): Option.Option<{ readonly start: number; readonly afterEnd: number }> => {
+  const start = Str.indexOf(PNPM_CARGO_START)(rest);
+  if (Option.isNone(start)) {
+    return Option.none();
+  }
+  const afterStart = start.value + PNPM_CARGO_START.length;
+  const endOffset = Str.indexOf(PNPM_CARGO_END)(Str.slice(afterStart)(rest));
+  if (Option.isNone(endOffset)) {
+    return Option.none();
+  }
+  const afterEnd = skipTrailingNewline(rest, afterStart + endOffset.value + PNPM_CARGO_END.length);
+  return Option.some({ start: start.value, afterEnd });
+};
+
+const withoutPnpmCargoBlocks = (source: string): string => {
+  let result = "";
+  let remaining = source;
+  while (Str.isNonEmpty(remaining)) {
+    const bounds = nextBlockBounds(remaining);
+    if (Option.isNone(bounds)) {
+      return `${result}${remaining}`;
+    }
+    result += Str.slice(START, bounds.value.start)(remaining);
+    remaining = Str.slice(bounds.value.afterEnd)(remaining);
+  }
+  return result;
+};
+
 const generatedCargoConfig = (entry: Listed, source: string): readonly Problem[] => {
-  if (!CARGO_CONFIG_FILE.test(entry.name) || !PNPM_CARGO_START.test(source)) {
+  if (!isCargoConfigFile(entry.name) || !Str.includes(PNPM_CARGO_START)(source)) {
     return [];
   }
-  if (Str.isNonEmpty(Str.trim(Str.replaceAll(PNPM_CARGO_BLOCK, "")(source)))) {
+  if (Str.isNonEmpty(Str.trim(withoutPnpmCargoBlocks(source)))) {
     return [];
   }
   return [pnpmCargoConfig(entry)];
@@ -198,16 +224,15 @@ const setupProblems = (entry: Listed, source: string): readonly Problem[] => {
   );
 };
 
-const matches =
-  (pattern: RegExp) =>
-  ({ name }: Listed): boolean =>
-    pattern.test(name);
+const isCargoManifest = ({ name }: Listed): boolean => baseName(name) === "Cargo.toml";
 
-const isCargoManifest = matches(CARGO_MANIFEST_FILE);
+const isCargoLock = ({ name }: Listed): boolean => baseName(name) === "Cargo.lock";
 
-const isLegacyCargoConfig = matches(LEGACY_CARGO_CONFIG);
+const isLegacyCargoConfig = ({ name }: Listed): boolean =>
+  baseName(parent(name)) === ".cargo" && baseName(name) === "config";
 
-const isPnpmOutput = matches(PNPM_OUTPUT);
+const isPnpmOutput = ({ name }: Listed): boolean =>
+  Arr.contains(Arr.dropRight(segments(name), LAST_SEGMENT), ".pnpm");
 
 const directoryOf = (name: string): string =>
   pipe(Str.split(name, SEPARATOR), Arr.dropRight(LAST_SEGMENT), Arr.join(SEPARATOR));
@@ -235,7 +260,7 @@ const readsCargoLock =
   };
 
 const isWorkspaceManifest = (source: Option.Option<string>): boolean =>
-  Option.exists(source, (text) => CARGO_WORKSPACE.test(text));
+  Option.exists(source, hasWorkspaceSection);
 
 const directoriesOf = (entries: readonly Listed[]): readonly string[] =>
   pipe(
@@ -299,7 +324,7 @@ const cargoProblems = (
     return [
       ...pipe(
         present,
-        Arr.filter((entry) => CARGO_LOCK_FILE.test(entry.name) && !reads(entry)),
+        Arr.filter((entry) => isCargoLock(entry) && !reads(entry)),
         Arr.map(nestedCargoLock),
       ),
       ...pipe(present, Arr.filter(isLegacyCargoConfig), Arr.map(legacyCargoConfig)),

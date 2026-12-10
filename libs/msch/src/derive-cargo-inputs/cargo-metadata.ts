@@ -1,5 +1,6 @@
 import { toPosix } from "@r_masseater/path-kit";
-import { Array as Arr, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Record as Rec, Schema, pipe } from "effect";
+import { dirname } from "pathe";
 
 import { reachable } from "#/reachable.ts";
 
@@ -11,9 +12,6 @@ export const MANIFEST_FILE = "Cargo.toml";
 
 /** @hime5 msch.cargo-metadata.workspace-cache */
 export const WORKSPACE_CACHE = "node_modules/.cache/msch/cargo-workspace.json";
-
-/** @hime5 msch.cargo-metadata.last-segment */
-const LAST_SEGMENT = /\/[^/]*$/u;
 
 /** @hime5 msch.cargo-metadata.ignored-directory */
 const IgnoredDirectory = Schema.Struct({
@@ -63,8 +61,7 @@ export type CargoWorkspace = typeof CargoWorkspaceSchema.Type;
 
 export type CargoPackage = typeof CargoPackageSchema.Type;
 
-export const directoryOf = (file: string): string =>
-  pipe(toPosix(file), Str.replace(LAST_SEGMENT, ""));
+export const directoryOf = (file: string): string => dirname(toPosix(file));
 
 export const isLocal = (entry: CargoPackage): boolean => entry.source === null;
 

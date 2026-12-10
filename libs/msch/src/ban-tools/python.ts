@@ -1,9 +1,35 @@
+import { baseName } from "@r_masseater/path-kit";
+import { String as Str } from "effect";
+import { extname } from "pathe";
+
 import { checkBannedTool, patternsBy, spawnPattern } from "./banned-tool.ts";
 import type { BannedTool } from "./banned-tool.ts";
 
-/** @hime5 msch.ban-tools.python.file-pattern */
-const PYTHON_FILE =
-  /(?:\.(?:py|pyi|pyw|pyx|ipynb)|(?:^|\/)(?:pyproject\.toml|uv\.lock|uv\.toml|poetry\.lock|Pipfile|Pipfile\.lock|setup\.cfg|tox\.ini|pytest\.ini|\.python-version|requirements[^/]*\.txt))$/u;
+/** @hime5 msch.ban-tools.python.file-extensions */
+const PYTHON_EXTENSIONS = new Set([".py", ".pyi", ".pyw", ".pyx", ".ipynb"]);
+
+/** @hime5 msch.ban-tools.python.file-names */
+const PYTHON_NAMES = new Set([
+  "pyproject.toml",
+  "uv.lock",
+  "uv.toml",
+  "poetry.lock",
+  "Pipfile",
+  "Pipfile.lock",
+  "setup.cfg",
+  "tox.ini",
+  "pytest.ini",
+  ".python-version",
+]);
+
+const isPythonFile = (name: string): boolean => {
+  const base = baseName(name);
+  return (
+    PYTHON_EXTENSIONS.has(extname(base)) ||
+    PYTHON_NAMES.has(base) ||
+    (Str.startsWith("requirements")(base) && Str.endsWith(".txt")(base))
+  );
+};
 
 /** @hime5 msch.ban-tools.python.spawn-patterns */
 const SPAWN_PATTERNS: readonly RegExp[] = [
@@ -31,7 +57,7 @@ const TOOL_PATTERNS: readonly RegExp[] = [
 const PYTHON: BannedTool = {
   fileRule: "python-file",
   commandRule: "python-command",
-  isFile: ({ name }) => PYTHON_FILE.test(name),
+  isFile: ({ name }) => isPythonFile(name),
   patternsFor: patternsBy({
     spawn: SPAWN_PATTERNS,
     command: COMMAND_PATTERNS,

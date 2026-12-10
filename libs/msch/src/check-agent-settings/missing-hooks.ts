@@ -9,10 +9,13 @@ import { positionOf } from "#/text-position.ts";
 const RULE: RuleName = "missing-hook";
 
 /** @hime5 msch.missing-hooks.settings-file */
-const SETTINGS_FILE = /^\.claude\/settings\.json$/u;
+const SETTINGS_FILE = ".claude/settings.json";
 
 /** @hime5 msch.missing-hooks.plugin-hooks-file */
-const PLUGIN_HOOKS_FILE = /(?:^|\/)hooks\/hooks\.json$/u;
+const PLUGIN_HOOKS_FILE = "hooks/hooks.json";
+
+/** @hime5 msch.missing-hooks.plugin-hooks-suffix */
+const PLUGIN_HOOKS_SUFFIX = `/${PLUGIN_HOOKS_FILE}`;
 
 /** @hime5 msch.missing-hooks.project-path */
 const PROJECT_PATH =
@@ -44,6 +47,9 @@ interface Reference {
 
 /** @hime5 msch.missing-hooks.start */
 const START = 0;
+
+const isPluginHooksFile = (name: string): boolean =>
+  name === PLUGIN_HOOKS_FILE || Str.endsWith(PLUGIN_HOOKS_SUFFIX)(name);
 
 const referenceOf = (found: RegExpMatchArray): readonly Reference[] =>
   pipe(
@@ -98,10 +104,10 @@ export const checkMissingHooks = Effect.fn("checkMissingHooks")(function* checkM
     listed,
     Arr.flatMap((name): readonly HookFile[] => {
       const file = files.join(root, name);
-      if (SETTINGS_FILE.test(name)) {
+      if (name === SETTINGS_FILE) {
         return [{ root, file, base: root, pattern: PROJECT_PATH }];
       }
-      if (PLUGIN_HOOKS_FILE.test(name)) {
+      if (isPluginHooksFile(name)) {
         return [
           { root, file, base: files.join(files.dirname(file), PLUGIN_ROOT), pattern: PLUGIN_PATH },
         ];

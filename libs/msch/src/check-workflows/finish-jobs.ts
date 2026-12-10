@@ -8,19 +8,36 @@ import { applyEdits, endOf, itemsOf, scalarText, usesOf } from "./yaml-nodes.ts"
 import type { Edit } from "./yaml-nodes.ts";
 
 /** @hime5 msch.finish-jobs.finished-step */
-const FINISHED_STEP = /\/shared-actions\/(?:ci-telemetry|wake)@/u;
+const FINISHED_STEPS = ["/shared-actions/ci-telemetry@", "/shared-actions/wake@"] as const;
 
 /** @hime5 msch.finish-jobs.finished-call */
 const FINISHED_CALL = `${workflowPath(FINISHED_WORKFLOW)}@`;
 
-/** @hime5 msch.finish-jobs.trailing-newlines */
-const TRAILING_NEWLINES = /\n+$/u;
+/** @hime5 msch.finish-jobs.start */
+const START = 0;
 
 /** @hime5 msch.finish-jobs.next */
 const NEXT = 1;
 
 /** @hime5 msch.finish-jobs.indent */
 const INDENT = "  ";
+
+const isFinishedStep = (uses: string): boolean =>
+  pipe(
+    FINISHED_STEPS,
+    Arr.some((step) => Str.includes(step)(uses)),
+  );
+
+const singleTrailingNewline = (text: string): string => {
+  if (!Str.endsWith("\n")(text)) {
+    return text;
+  }
+  let trimmed = text;
+  while (Str.endsWith("\n")(trimmed)) {
+    trimmed = Str.slice(START, trimmed.length - NEXT)(trimmed);
+  }
+  return `${trimmed}\n`;
+};
 
 /** @internal */
 export const reportsFinish = (job: unknown): boolean =>
@@ -31,7 +48,7 @@ export const reportsFinish = (job: unknown): boolean =>
         pipe(usesOf(map), Str.startsWith(FINISHED_CALL)) ||
         pipe(
           itemsOf(map.get("steps", true)),
-          Arr.some((step) => FINISHED_STEP.test(usesOf(step))),
+          Arr.some((step) => isFinishedStep(usesOf(step))),
         ),
     ),
   );
@@ -108,7 +125,6 @@ export const withFinishJob = (source: string): string =>
     finishEdits(source),
     Arr.match({
       onEmpty: () => source,
-      onNonEmpty: (edits) =>
-        appendFinished(pipe(applyEdits({ source, edits }), Str.replace(TRAILING_NEWLINES, "\n"))),
+      onNonEmpty: (edits) => appendFinished(singleTrailingNewline(applyEdits({ source, edits }))),
     }),
   );

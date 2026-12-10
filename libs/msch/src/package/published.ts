@@ -1,6 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
+import { baseName } from "@r_masseater/path-kit";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -12,6 +13,7 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import { extname } from "pathe";
 
 /** @hime5 msch.published.config-file */
 const CONFIG_FILE = "vite.config.ts";
@@ -23,7 +25,7 @@ const SEPARATOR = "/";
 const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.published.source-extension */
-const SOURCE_EXTENSION = /\.[cm]?tsx?$/u;
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** @hime5 msch.published.byte */
 const BYTE = 1;
@@ -118,13 +120,17 @@ const bytesPer = (unit: string): number =>
     Option.getOrElse(() => Number.NaN),
   );
 
-const nameOf = (source: string): string =>
-  pipe(
-    Str.split(source, SEPARATOR),
-    Arr.last,
-    Option.getOrElse(() => source),
-    Str.replace(SOURCE_EXTENSION, ""),
-  );
+/** @hime5 msch.published.start */
+const START = 0;
+
+const nameOf = (source: string): string => {
+  const file = baseName(source);
+  const extension = extname(file);
+  if (!SOURCE_EXTENSIONS.has(extension)) {
+    return file;
+  }
+  return Str.slice(START, file.length - extension.length)(file);
+};
 
 export const entriesOf = (entry: typeof PackEntry.Type): readonly PackEntrySource[] => {
   if (Predicate.isString(entry)) {

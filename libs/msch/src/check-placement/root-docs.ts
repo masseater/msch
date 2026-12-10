@@ -1,6 +1,7 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 /** @hime5 msch.root-docs.rule */
 const RULE: RuleName = "root-docs";
@@ -11,19 +12,40 @@ const SEPARATOR = "/";
 /** @hime5 msch.root-docs.first */
 const FIRST = 1;
 
-/** @hime5 msch.root-docs.markdown */
-const MARKDOWN = /\.(?:md|mdx|markdown)$/iu;
+/** @hime5 msch.root-docs.markdown-extensions */
+const MARKDOWN_EXTENSIONS = new Set([".md", ".mdx", ".markdown"]);
 
-/** @hime5 msch.root-docs.allowed */
-const ALLOWED =
-  /^(?:README(?:\.[^/]+)?|AGENTS|CLAUDE|ARCHITECTURE|DESIGN|CHANGELOG|LICENSE|NOTICE)\.(?:md|mdx|markdown)$/iu;
+/** @hime5 msch.root-docs.allowed-stems */
+const ALLOWED_STEMS = new Set([
+  "readme",
+  "agents",
+  "claude",
+  "architecture",
+  "design",
+  "changelog",
+  "license",
+  "notice",
+]);
 
 /** @hime5 msch.root-docs.message */
 const MESSAGE =
   "is a hand-written document outside the places documents belong. Hand-written text goes only in the root README.md, AGENTS.md, CLAUDE.md, ARCHITECTURE.md and DESIGN.md, and under docs/. Move what is still true and not already told by the code into one of them, and delete this file.";
 
-const isStrayRootDoc = (name: string): boolean =>
-  !Str.includes(SEPARATOR)(name) && MARKDOWN.test(name) && !ALLOWED.test(name);
+/** @hime5 msch.root-docs.start */
+const START = 0;
+
+const isAllowedRootDoc = (name: string, extension: string): boolean => {
+  const stem = Str.toLowerCase(Str.slice(START, -extension.length)(name));
+  return ALLOWED_STEMS.has(stem) || Str.startsWith("readme.")(stem);
+};
+
+const isStrayRootDoc = (name: string): boolean => {
+  if (Str.includes(SEPARATOR)(name)) {
+    return false;
+  }
+  const extension = Str.toLowerCase(extname(name));
+  return MARKDOWN_EXTENSIONS.has(extension) && !isAllowedRootDoc(name, extension);
+};
 
 /** @internal */
 export const checkRootDocs = Effect.fn("checkRootDocs")(function* checkRootDocs(root: string) {

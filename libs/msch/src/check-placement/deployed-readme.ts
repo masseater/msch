@@ -1,6 +1,17 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Result, Schema, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Result,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
+import { extname } from "pathe";
 import { parse } from "vite-plus";
 
 import {
@@ -37,14 +48,75 @@ const ADDRESS_KEYS = ["domain", "domains", "routes", "hostname"];
 /** @hime5 msch.deployed-readme.url-key */
 const URL_KEY = "url";
 
-/** @hime5 msch.deployed-readme.stack-file */
-const STACK_FILE = /(?:^|\/)alchemy\.(?![^/]*\.test\.)[^/]+\.[cm]?ts$/u;
+/** @hime5 msch.deployed-readme.stack-extensions */
+const STACK_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
 
-/** @hime5 msch.deployed-readme.alchemy-import */
-const ALCHEMY_IMPORT = /from\s+["'](?:alchemy|@alchemy\.run)(?:\/[^"']*)?["']/u;
+/** @hime5 msch.deployed-readme.whitespace */
+const WHITESPACE = /\s+/u;
 
-/** @hime5 msch.deployed-readme.url-pattern */
-const URL_PATTERN = /https:\/\/[^\s)>\]]+/u;
+/** @hime5 msch.deployed-readme.start */
+const START = 0;
+
+/** @hime5 msch.deployed-readme.last */
+const LAST = -1;
+
+/** @hime5 msch.deployed-readme.url-delimiters */
+const URL_END_CHARACTERS = new Set([")", ">", "]", '"', "'", "`", ","]);
+
+const isStackFile = (file: string): boolean => {
+  const base = baseName(file);
+  return (
+    Str.startsWith("alchemy.")(base) &&
+    !Str.includes(".test.")(base) &&
+    STACK_EXTENSIONS.has(extname(base))
+  );
+};
+
+const isAlchemySpecifier = (specifier: string): boolean =>
+  specifier === "alchemy" ||
+  Str.startsWith("alchemy/")(specifier) ||
+  specifier === "@alchemy.run" ||
+  Str.startsWith("@alchemy.run/")(specifier);
+
+const importsAlchemy = (program: unknown): boolean => {
+  if (!Predicate.isReadonlyObject(program) || !Arr.isArray(program["body"])) {
+    return false;
+  }
+  return pipe(
+    program["body"],
+    Arr.some(
+      (statement) =>
+        Predicate.isReadonlyObject(statement) &&
+        statement["type"] === "ImportDeclaration" &&
+        Predicate.isReadonlyObject(statement["source"]) &&
+        Predicate.isString(statement["source"]["value"]) &&
+        isAlchemySpecifier(statement["source"]["value"]),
+    ),
+  );
+};
+
+const hasHttpsUrl = (source: string): boolean => {
+  if (!Str.includes("https://")(source)) {
+    return false;
+  }
+  return pipe(
+    Str.split(source, WHITESPACE),
+    Arr.some((token) => {
+      const start = Str.indexOf("https://")(token);
+      if (Option.isNone(start)) {
+        return false;
+      }
+      let candidate = Str.slice(start.value)(token);
+      while (
+        Str.isNonEmpty(candidate) &&
+        Option.exists(Str.at(LAST)(candidate), (ch) => URL_END_CHARACTERS.has(ch))
+      ) {
+        candidate = Str.slice(START, LAST)(candidate);
+      }
+      return URL.canParse(candidate);
+    }),
+  );
+};
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 
@@ -85,11 +157,11 @@ const servesAddress = (node: unknown): boolean =>
 const deploysTo = Effect.fn("deploysTo")(function* deploysTo(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
-  if (Option.isNone(text) || !ALCHEMY_IMPORT.test(text.value)) {
+  if (Option.isNone(text)) {
     return false;
   }
   const parsed = yield* Effect.promise(() => parse(file, text.value, { lang: "ts" }));
-  return servesAddress(parsed.program);
+  return importsAlchemy(parsed.program) && servesAddress(parsed.program);
 });
 
 const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, directory: string) {
@@ -103,7 +175,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, direc
     onFailure: Option.some,
     onSuccess: ({ file, source }) =>
       pipe(
-        Option.liftPredicate(source, (text) => !URL_PATTERN.test(text)),
+        Option.liftPredicate(source, (text) => !hasHttpsUrl(text)),
         Option.map(() => fileProblem({ file, rule: RULE, message: NO_URL_MESSAGE })),
       ),
   });
@@ -116,10 +188,7 @@ export const checkDeployedReadme = Effect.fn("checkDeployedReadme")(function* ch
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const directories = yield* workspaceDirectories(root);
-  const candidates = pipe(
-    listed,
-    Arr.filter((file) => STACK_FILE.test(file)),
-  );
+  const candidates = pipe(listed, Arr.filter(isStackFile));
   const deploying = yield* Effect.filter(candidates, (file) => deploysTo(root, file), {
     concurrency: READ_CONCURRENCY,
   });

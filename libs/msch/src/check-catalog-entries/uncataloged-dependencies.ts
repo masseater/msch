@@ -3,7 +3,7 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
-import { manifestSpecifiers, manifestPattern, offsetIn } from "#/package/index.ts";
+import { manifestOffsetIn, manifestSpecifiers } from "#/package/index.ts";
 import type { Specified } from "#/package/index.ts";
 import { scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
@@ -38,7 +38,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
     Arr.filter((found) => !isOwnedElsewhere(found)),
     Arr.map((found): Problem => ({
       file: entry.file,
-      ...positionOf(source)(offsetIn(source)(manifestPattern(found))),
+      ...positionOf(source)(manifestOffsetIn(source)(found)),
       rule: RULE,
       message: `\`${found.name}\` \`${found.specifier}\` ${MESSAGE}`,
     })),

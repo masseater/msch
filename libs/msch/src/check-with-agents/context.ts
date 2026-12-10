@@ -1,20 +1,22 @@
+import { baseName } from "@r_masseater/path-kit";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 
 import { splitFrontmatter } from "#/frontmatter.ts";
-import { INDEX_SKILL } from "#/index-skill.ts";
+import { isIndexSkill } from "#/index-skill.ts";
 
 /** @hime5 msch.context.agent-doc-pattern */
-const AGENT_DOC = /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/u;
-
-/** @hime5 msch.context.skill-pattern */
-const SKILL = /(?:^|\/)SKILL\.md$/u;
+const AGENT_DOC_FILES = new Set(["AGENTS.md", "CLAUDE.md"]);
 
 /** @hime5 msch.context.installed-skills-dir */
 const INSTALLED_SKILLS = ".agents/skills";
 
 /** @hime5 msch.context.skill-file */
 const SKILL_FILE = "SKILL.md";
+
+const isAgentDoc = (name: string): boolean => AGENT_DOC_FILES.has(baseName(name));
+
+const isSkillDoc = (name: string): boolean => baseName(name) === SKILL_FILE;
 
 /** @hime5 msch.context.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -86,7 +88,7 @@ const summaryOf = ({ name, text }: Document): SkillSummary =>
       onSome: (frontmatter) => ({
         name,
         description: descriptionOf(frontmatter.fields),
-        index: INDEX_SKILL.test(name),
+        index: isIndexSkill(name),
       }),
     }),
   );
@@ -98,14 +100,6 @@ const readAll = (
   Effect.forEach(names, readDocument(root), { concurrency: READ_CONCURRENCY }).pipe(
     Effect.map(Arr.getSomes),
   );
-
-const matching =
-  (pattern: RegExp) =>
-  (names: readonly string[]): readonly string[] =>
-    pipe(
-      names,
-      Arr.filter((name) => pattern.test(name)),
-    );
 
 const indexSkillsOf = (
   documents: readonly Document[],
@@ -123,13 +117,14 @@ export const repositoryContext = Effect.fn("repositoryContext")(function* gather
   const listed = yield* files.listedFiles(root);
   const installed = yield* installedSkills(root);
   const skillNames = pipe(
-    matching(SKILL)(listed),
+    listed,
+    Arr.filter(isSkillDoc),
     Arr.appendAll(installed),
     Arr.dedupe,
     Arr.sortBy(Order.String),
   );
   const skillDocuments = yield* readAll(root, skillNames);
-  const agentDocs = yield* readAll(root, matching(AGENT_DOC)(listed));
+  const agentDocs = yield* readAll(root, pipe(listed, Arr.filter(isAgentDoc)));
   const skills = pipe(skillDocuments, Arr.map(summaryOf));
   const history = yield* files.history(root);
   const context: RepositoryContext = {

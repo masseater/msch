@@ -1,6 +1,7 @@
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { SELF_REPOSITORY } from "#/config/index.ts";
+import { indexFrom } from "#/text-position.ts";
 
 /** @hime5 msch.shared-actions.ref */
 export const ACTIONS_REF = "9bfc082c4d5eaf6aa39f2c0e4db0c3ec43aec690";
@@ -25,10 +26,28 @@ export const MAINTAIN_WORKFLOW_FILE = "maintain-caches.yml";
 export const MAINTAIN_WORKFLOW = workflowPath(MAINTAIN_WORKFLOW_FILE);
 
 /** @hime5 msch.shared-actions.kinds */
-const KINDS = String.raw`${REPOSITORY}/(?:shared-actions|workflows)/`;
+const KIND_PREFIXES = [`${REPOSITORY}/shared-actions/`, `${REPOSITORY}/workflows/`] as const;
 
-/** @hime5 msch.shared-actions.actions-use */
-export const ACTIONS_USE = new RegExp(String.raw`^${KINDS}[^@]+@`, "u");
+/** @hime5 msch.shared-actions.sha-length */
+const SHA_LENGTH = 40;
+
+/** @hime5 msch.shared-actions.start */
+const START = 0;
+
+/** @hime5 msch.shared-actions.step */
+const STEP = 1;
+
+export const isActionsUse = (value: string): boolean =>
+  pipe(
+    KIND_PREFIXES,
+    Arr.some((prefix) => {
+      if (!Str.startsWith(prefix)(value)) {
+        return false;
+      }
+      const rest = Str.slice(prefix.length)(value);
+      return Option.exists(Str.indexOf("@")(rest), (at) => at > START);
+    }),
+  );
 
 export const pinned = (path: string): string => `${path}@${ACTIONS_REF}`;
 
@@ -71,18 +90,123 @@ export const CACHE_WORKFLOW_SOURCE = Arr.join(
   "\n",
 );
 
-/** @hime5 msch.shared-actions.pinned-use */
-const PINNED_USE = new RegExp(String.raw`(?<use>${KINDS}[^@\s]+)@(?<ref>[0-9a-f]{40})`, "gu");
+const isLowerHexChar = (ch: string): boolean =>
+  (ch >= "0" && ch <= "9") || (ch >= "a" && ch <= "f");
+
+const isLowerHex = (text: string): boolean =>
+  text.length === SHA_LENGTH && Arr.every(Arr.fromIterable(text), isLowerHexChar);
+
+const isWhitespace = (char: string): boolean =>
+  char === " " || char === "\t" || char === "\n" || char === "\r";
+
+/** @hime5 msch.shared-actions.pinned-span */
+interface PinnedSpan {
+  readonly useEnd: number;
+  readonly refEnd: number;
+  readonly ref: string;
+}
+
+/** @hime5 msch.shared-actions.prefix-match */
+interface PrefixMatch {
+  readonly start: number;
+  readonly afterPrefix: number;
+}
+
+const earliestPrefix = (source: string, cursor: number): Option.Option<PrefixMatch> => {
+  const candidates = pipe(
+    KIND_PREFIXES,
+    Arr.map((prefix) =>
+      pipe(
+        indexFrom(source, prefix, cursor),
+        Option.map((start): PrefixMatch => ({ start, afterPrefix: start + prefix.length })),
+      ),
+    ),
+    Arr.getSomes,
+  );
+  let best = Option.none<PrefixMatch>();
+  for (const candidate of candidates) {
+    if (Option.isNone(best) || candidate.start < best.value.start) {
+      best = Option.some(candidate);
+    }
+  }
+  return best;
+};
+
+const isActionNameChar = (ch: string): boolean => ch !== "@" && !isWhitespace(ch);
+
+const scanPinnedAt = (source: string, afterPrefix: number): Option.Option<PinnedSpan> => {
+  let pos = afterPrefix;
+  while (Option.exists(Str.charAt(pos)(source), isActionNameChar)) {
+    pos += STEP;
+  }
+  const refStart = pos + "@".length;
+  const refEnd = refStart + SHA_LENGTH;
+  if (
+    pos > afterPrefix &&
+    Option.exists(Str.charAt(pos)(source), (ch) => ch === "@") &&
+    refEnd <= source.length
+  ) {
+    const ref = Str.slice(refStart, refEnd)(source);
+    if (isLowerHex(ref)) {
+      return Option.some({ useEnd: pos, refEnd, ref });
+    }
+  }
+  return Option.none();
+};
+
+/** @hime5 msch.shared-actions.span-step */
+interface SpanStep {
+  readonly span: Option.Option<PinnedSpan>;
+  readonly next: number;
+}
+
+const nextSpanStep = (source: string, cursor: number): Option.Option<SpanStep> =>
+  pipe(
+    earliestPrefix(source, cursor),
+    Option.map((match): SpanStep => {
+      const span = scanPinnedAt(source, match.afterPrefix);
+      return {
+        span,
+        next: Option.match(span, {
+          onNone: () => match.afterPrefix,
+          onSome: (found) => found.refEnd,
+        }),
+      };
+    }),
+  );
+
+const pinnedSpansIn = (source: string): readonly PinnedSpan[] => {
+  const spans: PinnedSpan[] = [];
+  let cursor = START;
+  while (cursor < source.length) {
+    const step = nextSpanStep(source, cursor);
+    if (Option.isNone(step)) {
+      return spans;
+    }
+    if (Option.isSome(step.value.span)) {
+      spans.push(step.value.span.value);
+    }
+    cursor = step.value.next;
+  }
+  return spans;
+};
 
 export const refsIn = (source: string): readonly string[] =>
   pipe(
-    source,
-    Str.matchAll(PINNED_USE),
-    Arr.fromIterable,
-    Arr.flatMap(({ groups }) =>
-      pipe(Option.fromNullishOr(groups), Option.flatMap(Rec.get("ref")), Option.toArray),
-    ),
+    pinnedSpansIn(source),
+    Arr.map(({ ref }) => ref),
   );
 
-export const withoutRefs = (source: string): string =>
-  pipe(source, Str.replaceAll(PINNED_USE, "$<use>"));
+export const withoutRefs = (source: string): string => {
+  const spans = pinnedSpansIn(source);
+  if (Arr.isReadonlyArrayEmpty(spans)) {
+    return source;
+  }
+  let result = "";
+  let offset = 0;
+  for (const span of spans) {
+    result += Str.slice(offset, span.useEnd)(source);
+    offset = span.refEnd;
+  }
+  return result + Str.slice(offset)(source);
+};

@@ -14,6 +14,7 @@ import {
   pipe,
 } from "effect";
 import { ChildProcess } from "effect/process";
+import { extname } from "pathe";
 
 import { modDirectories, workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
@@ -29,11 +30,24 @@ const PLUGIN_FILE = ".claude-plugin/plugin.json";
 /** @hime5 msch.plugin-dependencies.lock-file */
 const LOCK_FILE = "bun.lock";
 
-/** @hime5 msch.plugin-dependencies.source-file */
-const SOURCE_FILE = /\.[cm]?[jt]sx?$/u;
+/** @hime5 msch.plugin-dependencies.source-extensions */
+const SOURCE_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".mjsx",
+  ".cjs",
+  ".cjsx",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".mtsx",
+  ".cts",
+  ".ctsx",
+]);
 
-/** @hime5 msch.plugin-dependencies.test-file */
-const TEST_FILE = /\.(?:test|spec)(?:\.support)?\.[cm]?[jt]sx?$/u;
+/** @hime5 msch.plugin-dependencies.test-suffixes */
+const TEST_SUFFIXES = [".test", ".spec", ".test.support", ".spec.support"];
 
 /** @hime5 msch.plugin-dependencies.success */
 const SUCCESS = 0;
@@ -48,6 +62,23 @@ const DETAIL_LINES = 3;
 const PLUGIN_CONCURRENCY = 2;
 
 const problemFor = problemInFile(RULE);
+
+const isSourceFile = (name: string): boolean => SOURCE_EXTENSIONS.has(extname(name));
+
+/** @hime5 msch.plugin-dependencies.start */
+const START = 0;
+
+const isTestFile = (name: string): boolean => {
+  const extension = extname(name);
+  if (!SOURCE_EXTENSIONS.has(extension)) {
+    return false;
+  }
+  const stem = Str.slice(START, -extension.length)(name);
+  return pipe(
+    TEST_SUFFIXES,
+    Arr.some((suffix) => Str.endsWith(suffix)(stem)),
+  );
+};
 
 /** @hime5 msch.plugin-dependencies.installed */
 interface Installed {
@@ -88,7 +119,7 @@ const needed =
     const prefix = `${project.directory}/`;
     return (
       Str.startsWith(prefix)(file) &&
-      (SOURCE_FILE.test(file) ||
+      (isSourceFile(file) ||
         file === `${prefix}${PACKAGE_JSON_FILE}` ||
         file === `${prefix}${LOCK_FILE}`)
     );
@@ -109,7 +140,7 @@ export const bundledEntries = (
 ): readonly string[] =>
   pipe(
     names,
-    Arr.filter((name) => SOURCE_FILE.test(name) && !TEST_FILE.test(name) && !underAny(mods)(name)),
+    Arr.filter((name) => isSourceFile(name) && !isTestFile(name) && !underAny(mods)(name)),
   );
 
 const copied = Effect.fn("copied")(function* copied(

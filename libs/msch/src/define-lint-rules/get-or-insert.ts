@@ -28,10 +28,17 @@ const ONE = 1;
 const TWO = 2;
 
 /** @hime5 msch.get-or-insert.option-from */
-const OPTION_FROM = /^(?:Option\.)?from(?:NullishOr|UndefinedOr|Nullable)$/u;
+const OPTION_FROM: ReadonlySet<string> = new Set([
+  "fromNullishOr",
+  "fromUndefinedOr",
+  "fromNullable",
+  "Option.fromNullishOr",
+  "Option.fromUndefinedOr",
+  "Option.fromNullable",
+]);
 
 /** @hime5 msch.get-or-insert.get-or-else */
-const GET_OR_ELSE = /^(?:Option\.)?getOrElse$/u;
+const GET_OR_ELSE: ReadonlySet<string> = new Set(["getOrElse", "Option.getOrElse"]);
 
 /** @hime5 msch.get-or-insert.functions */
 const FUNCTIONS: readonly string[] = ["ArrowFunctionExpression", "FunctionExpression"];

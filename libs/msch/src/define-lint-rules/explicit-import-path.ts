@@ -12,14 +12,14 @@ const MESSAGE_ID = "spellOut";
 const MESSAGE =
   "`{{specifier}}` does not name a file. Write `{{fixed}}`: Node ESM and TypeScript nodenext resolve neither a missing extension nor a directory index, so spelling out the file works under every resolver.";
 
-/** @hime5 msch.explicit-import-path.relative-specifier */
-const RELATIVE = /^\.{1,2}(?:\/|$)/u;
+/** @hime5 msch.explicit-import-path.relative-prefixes */
+const RELATIVE_PREFIXES: readonly string[] = ["./", "../"];
 
-/** @hime5 msch.explicit-import-path.specifier-parts */
-const PARTS = /^(?<path>[^?]*)(?<query>.*)$/su;
+/** @hime5 msch.explicit-import-path.query-delimiter */
+const QUERY_DELIMITER = "?";
 
-/** @hime5 msch.explicit-import-path.trailing-separators */
-const TRAILING_SEPARATORS = /\/+$/u;
+/** @hime5 msch.explicit-import-path.path-separator */
+const PATH_SEPARATOR = "/";
 
 /** @hime5 msch.explicit-import-path.directory-names */
 const DIRECTORY_NAMES: readonly string[] = [".", ".."];
@@ -39,12 +39,29 @@ interface Parts {
   readonly query: string;
 }
 
-const partsOf = (specifier: string): Option.Option<Parts> =>
+const partsOf = (specifier: string): Parts =>
+  Option.match(Str.indexOf(QUERY_DELIMITER)(specifier), {
+    onNone: (): Parts => ({ path: specifier, query: "" }),
+    onSome: (at): Parts => ({
+      path: Str.slice(FIRST, at)(specifier),
+      query: Str.slice(at)(specifier),
+    }),
+  });
+
+const isRelativeSpecifier = (path: string): boolean =>
+  Arr.contains(DIRECTORY_NAMES, path) ||
   pipe(
-    Str.match(PARTS)(specifier),
-    Option.flatMap((matched) => Option.fromNullishOr(matched.groups)),
-    Option.map((groups) => ({ path: groups["path"] ?? "", query: groups["query"] ?? "" })),
+    RELATIVE_PREFIXES,
+    Arr.some((prefix) => Str.startsWith(prefix)(path)),
   );
+
+const withoutTrailingSeparators = (path: string): string => {
+  let current = path;
+  while (Str.endsWith(PATH_SEPARATOR)(current)) {
+    current = Str.slice(FIRST, current.length - PATH_SEPARATOR.length)(current);
+  }
+  return current;
+};
 
 const completionOf = (resolved: string, path: string): Option.Option<string> => {
   const file = baseName(resolved);
@@ -71,19 +88,16 @@ const resolvedFileOf = (
 
 const fixedOf = (services: ParserServices, source: ESTree.StringLiteral): Option.Option<string> =>
   pipe(
-    partsOf(source.value),
-    Option.filter(({ path }) => RELATIVE.test(path)),
-    Option.flatMap(({ path, query }) =>
-      pipe(
+    Option.some(partsOf(source.value)),
+    Option.filter(({ path }) => isRelativeSpecifier(path)),
+    Option.flatMap(({ path, query }) => {
+      const stripped = withoutTrailingSeparators(path);
+      return pipe(
         resolvedFileOf(services, source),
-        Option.flatMap((resolved) =>
-          completionOf(resolved, Str.replace(TRAILING_SEPARATORS, "")(path)),
-        ),
-        Option.map(
-          (completion) => `${Str.replace(TRAILING_SEPARATORS, "")(path)}${completion}${query}`,
-        ),
-      ),
-    ),
+        Option.flatMap((resolved) => completionOf(resolved, stripped)),
+        Option.map((completion) => `${stripped}${completion}${query}`),
+      );
+    }),
   );
 
 const quoteOf = (source: ESTree.StringLiteral): string =>

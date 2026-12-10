@@ -1,6 +1,12 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
+import {
+  packageNameIn,
+  replaceLockedPackageVersion,
+  replacePackageVersion,
+} from "./toml-version.ts";
+
 /** @hime5 msch.crate-versions.root */
 const ROOT = ".";
 
@@ -15,12 +21,6 @@ const CRATE_MANIFEST = "Cargo.toml";
 
 /** @hime5 msch.crate-versions.crate-lock */
 const CRATE_LOCK = "Cargo.lock";
-
-/** @hime5 msch.crate-versions.crate-name */
-const CRATE_NAME = /^name\s*=\s*"(?<name>[^"]+)"/mu;
-
-/** @hime5 msch.crate-versions.special */
-const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
 
 /** @hime5 msch.crate-versions.read-concurrency */
 const READ_CONCURRENCY = 4;
@@ -58,24 +58,13 @@ interface Crate {
   readonly edit: Edit;
 }
 
-const escaped = (text: string): string => Str.replaceAll(SPECIAL, String.raw`\$&`)(text);
-
 /** @internal */
 export const withCrateVersion = (text: string, { from, to }: Move): string =>
-  Str.replace(
-    new RegExp(`^(?<field>version\\s*=\\s*")${escaped(from)}(?<end>")`, "mu"),
-    `$<field>${to}$<end>`,
-  )(text);
+  replacePackageVersion(text, from, to);
 
 /** @internal */
 export const withLockedVersion = (text: string, crate: string, { from, to }: Move): string =>
-  Str.replace(
-    new RegExp(
-      `^(?<field>name = "${escaped(crate)}"\\nversion = ")${escaped(from)}(?<end>")`,
-      "mu",
-    ),
-    `$<field>${to}$<end>`,
-  )(text);
+  replaceLockedPackageVersion(text, crate, from, to);
 
 const pathIn = (directory: string, inner: string): string =>
   pipe(
@@ -84,18 +73,11 @@ const pathIn = (directory: string, inner: string): string =>
     Arr.join(SEPARATOR),
   );
 
-const nameOf = (text: string): Option.Option<string> =>
-  pipe(
-    Option.fromNullishOr(CRATE_NAME.exec(text)),
-    Option.flatMap((found) => Option.fromNullishOr(found.groups)),
-    Option.flatMap((groups) => Option.fromUndefinedOr(groups["name"])),
-  );
-
 const crateIn = (moved: Moved, path: string, own: string): Option.Option<Crate> => {
   const move = { from: moved.from, to: moved.to };
   const text = withCrateVersion(own, move);
   return pipe(
-    nameOf(own),
+    packageNameIn(own),
     Option.filter(() => text !== own),
     Option.map((name): Crate => ({ name, move, edit: { path, text } })),
   );

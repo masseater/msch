@@ -1,12 +1,24 @@
-import { String as Str, pipe } from "effect";
+import { String as Str } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { exportsFor } from "./published-exports.ts";
 import type { Publishing } from "./published-exports.ts";
 
+/** @hime5 msch.test.published-exports.start */
+const START = 0;
+
+/** @hime5 msch.test.published-exports.ts-extension */
+const TS_EXTENSION = ".ts";
+
 /** @hime5 msch.test.published-exports.publishing */
 const publishing: Publishing = {
-  built: (target) => pipe(target, Str.replace("./src/", "./dist/"), Str.replace(/\.ts$/u, ".mjs")),
+  built: (target) => {
+    const inDist = Str.replace("./src/", "./dist/")(target);
+    if (Str.endsWith(TS_EXTENSION)(inDist)) {
+      return `${Str.slice(START, -TS_EXTENSION.length)(inDist)}.mjs`;
+    }
+    return inDist;
+  },
   shipped: (target) => target === "./package.json" || Str.startsWith("./src/assets/")(target),
 };
 

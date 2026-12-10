@@ -3,7 +3,15 @@ import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { memberWorkspaces } from "./member-sources.ts";
 import { shadcnAliasProblems } from "./shadcn-ui-alias.ts";
@@ -17,8 +25,11 @@ const SOURCE_ALIAS = "#/*";
 /** @hime5 msch.source-aliases.source-target */
 const SOURCE_TARGET = "./src/*";
 
+/** @hime5 msch.source-aliases.source-directory */
+const SOURCE_DIRECTORY = "./src";
+
 /** @hime5 msch.source-aliases.source-prefix */
-const SOURCE_PREFIX = /^\.\/src(?:\/|$)/u;
+const SOURCE_PREFIX = "./src/";
 
 /** @hime5 msch.source-aliases.alias-message */
 const ALIAS_MESSAGE = `points into src/ under its own name. Import source through "${SOURCE_ALIAS}": "${SOURCE_TARGET}" only, so an import names the layer and slice it uses instead of a folder alias.`;
@@ -33,6 +44,9 @@ const targetsOf = (target: unknown): readonly string[] => {
   return [];
 };
 
+const isIntoSourcePath = (path: string): boolean =>
+  path === SOURCE_DIRECTORY || Str.startsWith(SOURCE_PREFIX)(path);
+
 const intoSource = ([key, target]: readonly [string, unknown]): boolean =>
   !(
     key === SOURCE_ALIAS &&
@@ -40,11 +54,7 @@ const intoSource = ([key, target]: readonly [string, unknown]): boolean =>
       targetsOf(target),
       Arr.every((path) => path === SOURCE_TARGET),
     )
-  ) &&
-  pipe(
-    targetsOf(target),
-    Arr.some((path) => SOURCE_PREFIX.test(path)),
-  );
+  ) && pipe(targetsOf(target), Arr.some(isIntoSourcePath));
 
 const aliasProblems = Effect.fn("aliasProblems")(function* aliasProblems(
   root: string,

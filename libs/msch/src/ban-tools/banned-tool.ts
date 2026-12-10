@@ -1,5 +1,7 @@
+import { baseName } from "@r_masseater/path-kit";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import {
   isScannedText,
@@ -11,14 +13,45 @@ import {
 import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
 
-/** @hime5 msch.banned-tool.program-source */
-const PROGRAM_SOURCE = /\.(?:[cm]?[jt]sx?|rs|cs|go)$/u;
+/** @hime5 msch.banned-tool.program-extensions */
+const PROGRAM_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".mjsx",
+  ".cjs",
+  ".cjsx",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".mtsx",
+  ".cts",
+  ".ctsx",
+  ".rs",
+  ".cs",
+  ".go",
+]);
 
-/** @hime5 msch.banned-tool.config-source */
-const CONFIG_SOURCE = /(?:^|\/)[^/]*\.config\.[cm]?[jt]s$/u;
+/** @hime5 msch.banned-tool.config-suffixes */
+const CONFIG_SUFFIXES = [
+  ".config.js",
+  ".config.mjs",
+  ".config.cjs",
+  ".config.ts",
+  ".config.mts",
+  ".config.cts",
+];
+
+const isConfigSource = (name: string): boolean => {
+  const base = baseName(name);
+  return pipe(
+    CONFIG_SUFFIXES,
+    Arr.some((suffix) => Str.endsWith(suffix)(base)),
+  );
+};
 
 export const isProgramSource = ({ name }: Listed): boolean =>
-  PROGRAM_SOURCE.test(name) && !CONFIG_SOURCE.test(name);
+  PROGRAM_EXTENSIONS.has(extname(name)) && !isConfigSource(name);
 
 /** @hime5 msch.banned-tool.pattern-sets */
 export interface PatternSets {
