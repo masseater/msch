@@ -72,6 +72,11 @@
       "minimumReleaseAge": null
     },
     {
+      "description": "Node.js 本体（engines.node、node のイメージ、setup-node の node-version）は公開後の待機期間を掛けない。Node のセキュリティリリースは npm の脆弱性通知に載らず、待機期間と日次の PR の分だけ修正版の取り込みが遅れる。待機期間が防ぐ npm パッケージの乗っ取りや取り下げは、nodejs.org が出す本体には当たらない。",
+      "matchDepNames": ["node"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "TypeScript は 7 以降だけを使う。6 以前や dev 版に戻さない。",
       "matchPackageNames": ["typescript"],
       "matchDepNames": ["!typescript-wasm"],
