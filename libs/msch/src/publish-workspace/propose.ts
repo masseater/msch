@@ -3,6 +3,7 @@ import { Array as Arr, Config, Effect, Option, String as Str, pipe } from "effec
 
 import type { Edit } from "./crate-versions.ts";
 import { crateEdits } from "./crate-versions.ts";
+import { pluginEdits } from "./plugin-versions.ts";
 import type { Raise } from "./release-changes.ts";
 import { raisesAt } from "./release-changes.ts";
 
@@ -188,19 +189,25 @@ const commitOf = Effect.fn("publish.commitOf")(function* commitOf(
   ]);
 });
 
-const propose = Effect.fn("publish.propose")(function* propose(
-  target: Target,
-  raises: readonly Raise[],
-) {
-  const listed = describeRaises(raises);
+const editsOf = Effect.fn("publish.editsOf")(function* editsOf(raises: readonly Raise[]) {
   const crates = yield* crateEdits(raises);
-  const edits = [
+  const plugins = yield* pluginEdits(raises);
+  return [
     ...pipe(
       raises,
       Arr.map(({ manifest }) => manifest),
     ),
     ...crates,
+    ...plugins,
   ];
+});
+
+const propose = Effect.fn("publish.propose")(function* propose(
+  target: Target,
+  raises: readonly Raise[],
+) {
+  const listed = describeRaises(raises);
+  const edits = yield* editsOf(raises);
   const tree = yield* treeOf(target, edits);
   const current = yield* branchState(target.repository);
   if (Option.exists(current, (state) => state === `${tree} ${target.head}`)) {

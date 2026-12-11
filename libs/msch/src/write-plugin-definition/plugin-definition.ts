@@ -13,8 +13,11 @@ import type { WorkspaceProject } from "#/workspace/index.ts";
 /** @hime5 msch.plugin-definition.rule */
 const RULE: RuleName = "plugin-definition";
 
-/** @hime5 msch.plugin-definition.definition */
-const DEFINITION = "plugin.ts";
+/**
+ * @hime5 msch.plugin-definition.definition
+ * @internal
+ */
+export const PLUGIN_DEFINITION_FILE = "plugin.ts";
 
 /** @hime5 msch.plugin-definition.concurrency */
 const CONCURRENCY = 4;
@@ -46,9 +49,36 @@ const rewrite = Effect.fn("rewrite")(function* rewrite(
   }
   yield* files.writeFile(file, text);
   return Option.some(
-    problem(file, `${path} is generated from ${DEFINITION}. msch rewrote it; commit the result.`),
+    problem(
+      file,
+      `${path} is generated from ${PLUGIN_DEFINITION_FILE}. msch rewrote it; commit the result.`,
+    ),
   );
 });
+
+/** @internal */
+export const loadPluginFiles = (
+  definition: string,
+  fields: Readonly<{
+    name: string;
+    description: Option.Option<string>;
+    version: Option.Option<string>;
+  }>,
+): Effect.Effect<readonly PluginFile[], string> =>
+  Effect.gen(function* generate() {
+    const loaded = yield* load(definition);
+    return yield* moduleFiles(loaded, {
+      name: pluginNameOf(fields.name),
+      ...Option.match(fields.description, {
+        onNone: () => ({}),
+        onSome: (description) => ({ description }),
+      }),
+      ...Option.match(fields.version, {
+        onNone: () => ({}),
+        onSome: (shipped) => ({ version: shipped }),
+      }),
+    }).pipe(Effect.mapError(reasonOf));
+  });
 
 const filesOf = (
   project: WorkspaceProject,
@@ -58,25 +88,21 @@ const filesOf = (
     const name = yield* Effect.fromOption(project.packageName).pipe(
       Effect.mapError(() => `${project.directory}/package.json has no name for plugin.json.`),
     );
-    const loaded = yield* load(definition);
     const version = pipe(
       project.version,
       Option.filter(() => project.published),
     );
-    return yield* moduleFiles(loaded, {
-      name: pluginNameOf(name),
-      ...Option.match(project.description, {
-        onNone: () => ({}),
-        onSome: (description) => ({ description }),
-      }),
-      ...Option.match(version, { onNone: () => ({}), onSome: (shipped) => ({ version: shipped }) }),
-    }).pipe(Effect.mapError(reasonOf));
+    return yield* loadPluginFiles(definition, {
+      name,
+      description: project.description,
+      version,
+    });
   });
 
 const writeOne = Effect.fn("writeOne")(function* writeOne(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
-  const definition = files.join(directory, DEFINITION);
+  const definition = files.join(directory, PLUGIN_DEFINITION_FILE);
   const present = yield* files.exists(definition);
   if (!present) {
     return [];
