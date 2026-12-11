@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.167.3",
+  "version": "0.168.0",
   "description": "A check policy for repositories: runs the concept check hime5 and the repository conventions, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
