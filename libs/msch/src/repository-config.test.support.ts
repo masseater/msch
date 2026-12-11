@@ -6,6 +6,7 @@ import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 export const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [],
+    oracles: [],
     shadcnUi: [],
     publicEntries: ["libs/kit/src/index.ts"],
     deployEntries: ["apps/web/src/app/worker.ts"],

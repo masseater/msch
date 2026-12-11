@@ -9,6 +9,7 @@ import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./repository-dependencie
 const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [],
+    oracles: [],
     shadcnUi: [],
     publicEntries: ["libs/kit/src/index.ts"],
     deployEntries: ["apps/web/src/app/worker.ts"],

@@ -58,4 +58,26 @@ layer(fixtureLayer)("workspace settings refusals", (it) => {
   it.effect("rejects files taken out of lint", () =>
     rejectsWeakening(`{ ignorePatterns: ["src/old/**"] }`),
   );
+
+  it.effect("rejects msch.oracles set to false", () =>
+    Effect.gen(function* rejectsOraclesFalse() {
+      const failure = yield* settingsOf({
+        "libs/core/package.json": `{ "name": "core" }`,
+        "libs/core/vite.config.ts": `export default { msch: { oracles: false } };\n`,
+      }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
+
+      expect(String(failure)).toContain("libs/core/vite.config.ts");
+    }),
+  );
+
+  it.effect("rejects non-literal msch.oracles", () =>
+    Effect.gen(function* rejectsNonLiteralOracles() {
+      const failure = yield* settingsOf({
+        "libs/core/package.json": `{ "name": "core" }`,
+        "libs/core/vite.config.ts": `const enabled = true;\nexport default { msch: { oracles: enabled } };\n`,
+      }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
+
+      expect(String(failure)).toContain("literal values");
+    }),
+  );
 });

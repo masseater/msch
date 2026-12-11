@@ -40,6 +40,7 @@ const LITERAL_SETTINGS = {
         rules: { "import/no-nodejs-modules": ["error", { allow: ["node:http"] }] },
       },
     ],
+    oracles: [],
     shadcnUi: ["apps/web/src/shared/ui/**"],
     publicEntries: [],
     deployEntries: [],
@@ -209,6 +210,18 @@ const leavesOutClaudeCodePlugins = Effect.gen(function* leavesOutClaudeCodePlugi
   expect(settings.members).toStrictEqual(["apps/web"]);
 });
 
+/** @hime5 msch.workspace-settings.test.lists-oracle-workspaces */
+const listsOracleWorkspaces = Effect.gen(function* listsOracleWorkspaces() {
+  const settings = yield* settingsOf({
+    "libs/kit/package.json": `{ "name": "kit" }`,
+    "libs/kit/vite.config.ts": `export default { msch: { oracles: true } };\n`,
+    "libs/plain/package.json": `{ "name": "plain" }`,
+    "libs/plain/vite.config.ts": `export default {};\n`,
+  });
+
+  expect(settings.lint.oracles).toStrictEqual(["libs/kit"]);
+});
+
 layer(fixtureLayer)("workspace settings", (it) => {
   it.effect(
     "lists the member workspaces and the directories .gitignore hides",
@@ -249,4 +262,6 @@ layer(fixtureLayer)("workspace settings", (it) => {
     "lists the source files a package exposes, following dist targets back to pack entries",
     () => listsPublicEntries,
   );
+
+  it.effect("collects workspaces that opt into msch.oracles", () => listsOracleWorkspaces);
 });

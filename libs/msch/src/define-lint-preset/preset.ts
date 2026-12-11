@@ -51,6 +51,7 @@ const jsPlugins = [
   { name: "eslint-js", specifier: resolved("oxlint-plugin-eslint") },
   { name: decisionPluginName, specifier: resolved("@r_masseater/msch/decision-rules") },
   { name: "msch-lint", specifier: resolved("@r_masseater/msch/lint-rules") },
+  { name: "msch-oracle", specifier: resolved("@r_masseater/msch/oracle-rules") },
 ];
 
 /** @hime5 msch.preset.rules */

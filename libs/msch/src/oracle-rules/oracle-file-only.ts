@@ -1,0 +1,279 @@
+import { Array as Arr, Option, Predicate, pipe } from "effect";
+import type { ESTree, Rule } from "vite-plus/lint/plugins";
+
+import {
+  calleeChainOf,
+  childNodesOf,
+  isNonEmptyStringValue,
+  isOraclePropertyCall,
+  objectPropertyOf,
+  oracleOptionsObjectOf,
+  unwrapExpression,
+} from "./ast-walk.ts";
+import { collectFileDeclarations, resolveLocalNode } from "./file-graph.ts";
+import type { FileDeclarations } from "./file-graph.ts";
+
+/** @hime5 msch.oracle-rules.oracle-file-only.zero */
+const ZERO = 0;
+
+/** @hime5 msch.oracle-rules.oracle-file-only.banned-roots */
+const BANNED_TEST_ROOTS: readonly string[] = ["test", "it", "describe", "suite", "bench", "layer"];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.allowed-type-roots */
+const ALLOWED_TYPE_ROOTS: readonly string[] = ["expectTypeOf", "assertType"];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.banned-fc-methods */
+const BANNED_FC_METHODS: readonly string[] = ["assert", "check", "pre", "prop"];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.fc-packages */
+const FC_PACKAGES: readonly string[] = ["fast-check", "@fast-check/vitest"];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.fc-imported-runners */
+const FC_IMPORTED_RUNNERS: readonly string[] = ["assert", "check", "pre", "testProp"];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.prop-method */
+const PROP_METHOD = "prop";
+
+/** @hime5 msch.oracle-rules.oracle-file-only.fc-root */
+const FC_ROOT = "fc";
+
+/** @hime5 msch.oracle-rules.oracle-file-only.snapshot-matchers */
+const SNAPSHOT_MATCHERS: readonly string[] = [
+  "toMatchSnapshot",
+  "toMatchInlineSnapshot",
+  "toThrowErrorMatchingSnapshot",
+  "toThrowErrorMatchingInlineSnapshot",
+  "toMatchFileSnapshot",
+];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.law-fields */
+const REQUIRED_LAW_FIELDS: readonly string[] = ["statement", "authority", "limits"];
+
+/** @hime5 msch.oracle-rules.oracle-file-only.law-slot */
+const LAW_SLOT = "law";
+
+/** @hime5 msch.oracle-rules.oracle-file-only.second-index */
+const SECOND = 1;
+
+/** @hime5 msch.oracle-rules.oracle-file-only.messages */
+const MESSAGES = {
+  rawTest:
+    "Oracle test files (*.test.{ts,tsx}) must not use raw test/it/describe/suite/bench/layer registrations. Express behavioral laws via oracleProperty({ ... }) or move runtime boundary checks to *.boundary.test.{ts,tsx}.",
+  rawFastCheck:
+    "Oracle test files must not call fc.assert, fc.check, fc.pre, or .prop directly. Pass fast-check arbitraries inside oracleProperty({ histories: ... }) so shrinking, replay, and coverage stay managed.",
+  snapshot:
+    "Snapshot matchers are forbidden in oracle test files. Assert explicit behavioral laws via oracleProperty({ model, check, ... }).",
+  disallowedTopLevel:
+    "Oracle test files (*.test.{ts,tsx}) only allow top-level oracleProperty({ ... }) registrations and expectTypeOf / assertType assertions.",
+  missingOptions:
+    "oracleProperty(...) must receive an options object literal with a law: { statement, authority, limits } object.",
+  invalidLaw:
+    "oracleProperty(...) requires a law: { statement, authority, limits } object with non-empty statement, authority, and limits fields (do not use prose block comments).",
+} as const;
+
+const importedNameOf = (specifier: ESTree.ImportSpecifier): string => {
+  if (specifier.imported.type === "Identifier") {
+    return specifier.imported.name;
+  }
+  return specifier.imported.value;
+};
+
+const collectFcRunnerBindings = (program: ESTree.Program): ReadonlySet<string> =>
+  new Set(
+    pipe(
+      program.body,
+      Arr.flatMap((item): readonly string[] => {
+        if (
+          item.type !== "ImportDeclaration" ||
+          item.importKind === "type" ||
+          !Arr.contains(FC_PACKAGES, item.source.value)
+        ) {
+          return [];
+        }
+        return pipe(
+          item.specifiers,
+          Arr.flatMap((specifier): readonly string[] => {
+            if (
+              specifier.type === "ImportSpecifier" &&
+              specifier.importKind !== "type" &&
+              Arr.contains(FC_IMPORTED_RUNNERS, importedNameOf(specifier))
+            ) {
+              return [specifier.local.name];
+            }
+            return [];
+          }),
+        );
+      }),
+    ),
+  );
+
+const hasValidLawField = (obj: ESTree.ObjectExpression, field: string): boolean =>
+  pipe(
+    objectPropertyOf(obj, field),
+    Option.exists((prop) => isNonEmptyStringValue(prop.value)),
+  );
+
+const hasValidLawObject = (obj: ESTree.ObjectExpression, declarations: FileDeclarations): boolean =>
+  pipe(
+    objectPropertyOf(obj, LAW_SLOT),
+    Option.map((prop) => resolveLocalNode(declarations, prop.value)),
+    Option.exists(
+      (resolved) =>
+        resolved.type === "ObjectExpression" &&
+        pipe(
+          REQUIRED_LAW_FIELDS,
+          Arr.every((field) => hasValidLawField(resolved, field)),
+        ),
+    ),
+  );
+
+const isInnerCurriedCall = (node: ESTree.CallExpression): boolean => {
+  const { parent } = node;
+  return (
+    Predicate.isNotNullish(parent) && parent.type === "CallExpression" && parent.callee === node
+  );
+};
+
+const memberPropertyNameOf = (callee: ESTree.Node): Option.Option<string> => {
+  if (
+    callee.type === "MemberExpression" &&
+    !callee.computed &&
+    callee.property.type === "Identifier"
+  ) {
+    return Option.some(callee.property.name);
+  }
+  return Option.none();
+};
+
+const bannedTailMessageOf = (
+  chain: readonly string[],
+  callee: ESTree.Node,
+): Option.Option<string> => {
+  const tail = Option.orElse(Arr.last(chain), () => memberPropertyNameOf(callee));
+  if (Option.contains(tail, PROP_METHOD)) {
+    return Option.some(MESSAGES.rawFastCheck);
+  }
+  if (Option.exists(tail, (name) => Arr.contains(SNAPSHOT_MATCHERS, name))) {
+    return Option.some(MESSAGES.snapshot);
+  }
+  return Option.none();
+};
+
+const bannedCallMessageOf = (
+  node: ESTree.CallExpression,
+  fcRunnerBindings: ReadonlySet<string>,
+): Option.Option<string> => {
+  const chain = calleeChainOf(node.callee);
+  const root = Arr.head(chain);
+  if (Option.exists(root, (name) => Arr.contains(BANNED_TEST_ROOTS, name))) {
+    return Option.some(MESSAGES.rawTest);
+  }
+  if (Option.exists(root, (name) => fcRunnerBindings.has(name))) {
+    return Option.some(MESSAGES.rawFastCheck);
+  }
+  const second = Arr.get(chain, SECOND);
+  if (
+    Option.contains(root, FC_ROOT) &&
+    Option.exists(second, (name) => Arr.contains(BANNED_FC_METHODS, name))
+  ) {
+    return Option.some(MESSAGES.rawFastCheck);
+  }
+  return bannedTailMessageOf(chain, node.callee);
+};
+
+const isAllowedTopLevelExpression = (node: ESTree.Node): boolean => {
+  const inner = unwrapExpression(node);
+  if (inner.type !== "CallExpression") {
+    return false;
+  }
+  if (isOraclePropertyCall(inner)) {
+    return true;
+  }
+  return Option.exists(Arr.head(calleeChainOf(inner.callee)), (name) =>
+    Arr.contains(ALLOWED_TYPE_ROOTS, name),
+  );
+};
+
+const hasBannedCallInside = (root: ESTree.Node, fcRunnerBindings: ReadonlySet<string>): boolean => {
+  const stack: ESTree.Node[] = [root];
+  while (stack.length > ZERO) {
+    const current = stack.pop();
+    if (Predicate.isNotUndefined(current)) {
+      if (
+        current.type === "CallExpression" &&
+        !isOraclePropertyCall(current) &&
+        !isInnerCurriedCall(current) &&
+        Option.isSome(bannedCallMessageOf(current, fcRunnerBindings))
+      ) {
+        return true;
+      }
+      stack.push(...childNodesOf(current));
+    }
+  }
+  return false;
+};
+
+const checkTopLevelStatements = (
+  program: ESTree.Program,
+  fcRunnerBindings: ReadonlySet<string>,
+  report: (target: ESTree.Node, message: string) => void,
+): void => {
+  for (const item of program.body) {
+    if (
+      item.type === "ExpressionStatement" &&
+      !isAllowedTopLevelExpression(item.expression) &&
+      !hasBannedCallInside(item.expression, fcRunnerBindings)
+    ) {
+      report(item, MESSAGES.disallowedTopLevel);
+    }
+  }
+};
+
+const inspectOracleCall = (
+  node: ESTree.CallExpression,
+  declarations: FileDeclarations,
+  report: (target: ESTree.Node, message: string) => void,
+): void => {
+  const options = oracleOptionsObjectOf(node);
+  if (Option.isNone(options)) {
+    report(node, MESSAGES.missingOptions);
+    return;
+  }
+  if (!hasValidLawObject(options.value, declarations)) {
+    report(options.value, MESSAGES.invalidLaw);
+  }
+};
+
+/** @hime5 msch.oracle-rules.oracle-file-only.rule */
+export const oracleFileOnly: Rule = {
+  meta: { type: "problem" },
+  create: (context) => {
+    let declarations: FileDeclarations = new Map();
+    let fcRunnerBindings: ReadonlySet<string> = new Set();
+    const report = (target: ESTree.Node, message: string): void => {
+      context.report({ node: target, message });
+    };
+    const onCall = (node: ESTree.CallExpression): void => {
+      if (isOraclePropertyCall(node)) {
+        inspectOracleCall(node, declarations, report);
+        return;
+      }
+      if (isInnerCurriedCall(node)) {
+        return;
+      }
+      const message = bannedCallMessageOf(node, fcRunnerBindings);
+      if (Option.isSome(message)) {
+        report(node, message.value);
+      }
+    };
+
+    return {
+      Program: (program): void => {
+        declarations = collectFileDeclarations(program);
+        fcRunnerBindings = collectFcRunnerBindings(program);
+        checkTopLevelStatements(program, fcRunnerBindings, report);
+      },
+      CallExpression: onCall,
+    };
+  },
+};

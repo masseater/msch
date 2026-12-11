@@ -15,7 +15,14 @@ const NO_CARGO = Option.none<CargoInputs>();
 
 /** @hime5 msch.test.unused-proper-nouns.workspace */
 const WORKSPACE = {
-  lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
+  lint: {
+    overrides: [],
+    oracles: [],
+    shadcnUi: [],
+    publicEntries: [],
+    deployEntries: [],
+    siteEntries: [],
+  },
   members: [],
   plugins: [],
   ignoredDirectories: [],

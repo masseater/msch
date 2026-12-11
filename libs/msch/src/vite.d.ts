@@ -65,6 +65,7 @@ export interface WorkspaceFallowSettings {
 }
 
 export interface MschConfig {
+  readonly oracles?: true;
   readonly fallow?: WorkspaceFallowSettings;
   readonly publish?: PublishSettings;
   readonly lint?: WorkspaceLintSettings;

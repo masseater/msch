@@ -47,6 +47,9 @@ const READ_CONCURRENCY = 16;
 /** @hime5 msch.workspace-settings.lint-path */
 const MSCH_LINT = ["msch", "lint"] as const;
 
+/** @hime5 msch.workspace-settings.oracles-path */
+export const MSCH_ORACLES = ["msch", "oracles"] as const;
+
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 
 /** @hime5 msch.workspace-settings.names */
@@ -67,6 +70,7 @@ const WorkspaceLintSettings = Schema.Struct({
 /** @hime5 msch.workspace-settings.workspace-lint */
 export interface WorkspaceLint {
   readonly overrides: readonly OxlintOverride[];
+  readonly oracles: readonly string[];
   readonly shadcnUi: readonly string[];
   readonly publicEntries: readonly string[];
   readonly deployEntries: readonly string[];
@@ -96,6 +100,7 @@ export interface SettingsOptions {
 interface Workspace {
   readonly directory: string;
   readonly overrides: readonly OxlintOverride[];
+  readonly oracles: boolean;
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
   readonly ownTests: boolean;
@@ -142,8 +147,18 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
   return { overrides };
 });
 
+const oraclesOf = Effect.fn("oraclesOf")(function* oraclesOf(source: WorkspaceSource) {
+  const settings = yield* literalSettings({
+    source,
+    path: MSCH_ORACLES,
+    decode: Schema.decodeUnknownEffect(Schema.Literal(true)),
+  });
+  return Option.isSome(settings);
+});
+
 const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: WorkspaceSource) {
   const lint = yield* lintOf(source);
+  const oracles = yield* oraclesOf(source);
   const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
   const dependencies = yield* allowancesOf(source, MSCH_DEPENDENCIES);
   const ownTests = testsItself(source.program);
@@ -154,6 +169,7 @@ const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: Workspac
   return {
     directory: source.directory,
     ...lint,
+    oracles,
     devDependencies,
     dependencies,
     ownTests,
@@ -173,6 +189,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   return {
     directory,
     overrides: [],
+    oracles: false,
     fallow: [],
     devDependencies: {},
     dependencies: {},
@@ -261,6 +278,11 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
         overrides: pipe(
           found,
           Arr.flatMap(({ overrides }) => overrides),
+        ),
+        oracles: pipe(
+          found,
+          Arr.filter(({ oracles }) => oracles),
+          Arr.map(({ directory }) => directory),
         ),
         shadcnUi: Arr.getSomes(shadcnUi),
         publicEntries: pipe(

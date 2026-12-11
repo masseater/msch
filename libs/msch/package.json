@@ -49,6 +49,7 @@
     "./decision-rules": "./src/decision-rules.ts",
     "./baseline-rules": "./src/baseline-rules.ts",
     "./lint-rules": "./src/define-lint-rules/index.ts",
+    "./oracle-rules": "./src/oracle-rules/index.ts",
     "./oxlint": "./src/oxlint.ts",
     "./vite": {
       "types": "./src/vite.d.ts"
@@ -69,6 +70,7 @@
       "./decision-rules": "./dist/decision-rules.mjs",
       "./baseline-rules": "./dist/baseline-rules.mjs",
       "./lint-rules": "./dist/lint-rules.mjs",
+      "./oracle-rules": "./dist/oracle-rules.mjs",
       "./oxlint": "./dist/oxlint.mjs",
       "./vite": {
         "types": "./src/vite.d.ts"

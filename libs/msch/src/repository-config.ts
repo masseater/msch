@@ -97,6 +97,41 @@ const added = ({ files, excludeFiles, rules }: AddedOverride): OxlintOverride =>
     }),
   );
 
+const oracleOverridesOf = (dir: string): readonly OxlintOverride[] => [
+  {
+    files: [`${dir}/src/**/*.{ts,tsx}`],
+    rules: {
+      "msch-oracle/no-test-exports-or-imports": "error",
+    },
+  },
+  {
+    files: [`${dir}/src/**/*.{ts,tsx}`],
+    excludeFiles: [`${dir}/src/**/*.test.{ts,tsx}`, `${dir}/src/**/*.boundary.test.{ts,tsx}`],
+    rules: {
+      "msch-oracle/probe-form": "error",
+    },
+  },
+  {
+    files: [`${dir}/src/**/*.test.{ts,tsx}`],
+    excludeFiles: [`${dir}/src/**/*.boundary.test.{ts,tsx}`],
+    rules: {
+      "msch-oracle/oracle-file-only": "error",
+      "msch-oracle/no-disabled-oracle": "error",
+      "msch-oracle/pure-oracle-slots": "error",
+      "msch-oracle/no-production-in-oracle-slots": "error",
+      "msch-oracle/no-tautological-check": "error",
+      "msch-oracle/replayable-seed": "error",
+    },
+  },
+  {
+    files: [`${dir}/src/**/*.boundary.test.{ts,tsx}`],
+    rules: {
+      "msch-oracle/require-boundary-witness": "error",
+      "msch-oracle/no-disabled-oracle": "error",
+    },
+  },
+];
+
 const lintOf = ({
   workspace,
   overrides = [],
@@ -129,6 +164,7 @@ const lintOf = ({
     },
     ...pipe(overrides, Arr.map(added)),
     ...workspace.lint.overrides,
+    ...pipe(workspace.lint.oracles, Arr.flatMap(oracleOverridesOf)),
     { files: ["**/*.test.ts"], rules: decisionTestRules },
   ],
 });

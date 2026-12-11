@@ -10,7 +10,14 @@ import { GIT_HOOKS, MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./reposito
 
 /** @hime5 msch.test.repository-tasks.workspace */
 const WORKSPACE: WorkspaceSettings = {
-  lint: { overrides: [], shadcnUi: [], publicEntries: [], deployEntries: [], siteEntries: [] },
+  lint: {
+    overrides: [],
+    oracles: [],
+    shadcnUi: [],
+    publicEntries: [],
+    deployEntries: [],
+    siteEntries: [],
+  },
   members: ["libs/kit"],
   plugins: [],
   ignoredDirectories: [],

@@ -38,6 +38,7 @@ export default defineConfig({
 
 | Key                   | Holds                                                                                                                                                                                                                                                                                                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `oracles`             | `true` to opt this workspace into `@r_masseater/msch/oracle-rules` and the `msch` oracle structural/AST checks. Un-opted-in workspaces are unaffected; `false` or non-literal values fail msch                                                                                                                                                                                       |
 | `lint.overrides`      | Oxlint overrides that only add rules. A rule set to `"off"`, `"allow"` or `"warn"`, or any other key such as `ignorePatterns`, fails msch, so every `vp` command fails until it is removed                                                                                                                                                                                           |
 | `devDependencies`     | Each key states why the workspace needs the packages. `dependencies` lists them, `use: ["instrumentation"]` adds the packages that record telemetry                                                                                                                                                                                                                                  |
 | `dependencies`        | The same for packages the workspace ships at run time in `dependencies`, `peerDependencies` or `optionalDependencies`, for a banned package with no other way to do the job                                                                                                                                                                                                          |
@@ -46,6 +47,18 @@ export default defineConfig({
 | `publish.anyOwner`    | `true` for a package that must work for any owner. msch then reports the repository owner's name inside it                                                                                                                                                                                                                                                                           |
 
 The root `vite.config.ts` may hold `msch.devDependencies` and `msch.dependencies` too. They allow packages in the root `package.json`, as the workspace `.`.
+
+## Oracle tests
+
+Set `msch: { oracles: true }` in a workspace's `vite.config.ts` to enforce `@r_masseater/msch/oracle-rules` and the `msch` oracle checks on `<workspace>/src/**`.
+
+- **Three file kinds only**: every script under `<workspace>/src/` must be one of:
+  1. Production module (`<name>.ts` / `.tsx`, plus `<name>.server.ts` / `.tsx` only when the workspace depends on a `plover` package such as `@r_masseater/plover`)
+  2. Pure oracle test (`<name>.test.ts` / `.tsx`)
+  3. Boundary test (`<name>.boundary.test.ts` / `.tsx`)
+     Helper files such as `*.test.support.ts` and `*.spec.ts`, and internal production modules reachable only from tests, are rejected.
+- **No prose law comments**: `ban-comments` applies unchanged to oracle and type tests. Do not write prose `/** ... */` law block comments; express laws only in the `law: { statement, authority, limits }` object passed to `oracleProperty`.
+- **Type-level assertions without suppressions**: check positive and negative type contracts with top-level `expectTypeOf` / `assertType` calls, never with type-suppression comments.
 
 ## Test and build tasks
 

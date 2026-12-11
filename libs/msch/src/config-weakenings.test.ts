@@ -23,6 +23,7 @@ const NO_COMPAT = { workspaces: [], inCi: false };
 const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [{ files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } }],
+    oracles: [],
     shadcnUi: ["apps/web/src/shared/ui/**"],
     publicEntries: ["libs/kit/src/index.ts"],
     deployEntries: [],

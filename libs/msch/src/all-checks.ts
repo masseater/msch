@@ -1,6 +1,6 @@
-import type { Problem } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect } from "effect";
 
+import { checkOracles } from "#/check-oracles/index.ts";
 import { checkOverrides } from "#/check-overrides/index.ts";
 import { checkPlacement } from "#/check-placement/index.ts";
 import { checkWorkspaces } from "#/check-repository-layout/index.ts";
@@ -15,18 +15,20 @@ import { checkTrackedText } from "./tracked-text.ts";
 export const checkAll: (
   root: string,
 ) => Effect.Effect<
-  readonly Problem[],
+  Effect.Success<ReturnType<typeof checkSources>>,
   Effect.Error<
     | ReturnType<typeof checkSources>
     | ReturnType<typeof checkOverrides>
     | ReturnType<typeof checkTrackedText>
     | ReturnType<typeof checkWorkspaces>
+    | ReturnType<typeof checkOracles>
     | ReturnType<typeof checkToolUse>
   >,
   Effect.Services<
     | ReturnType<typeof checkSources>
     | ReturnType<typeof checkOverrides>
     | ReturnType<typeof checkTrackedText>
+    | ReturnType<typeof checkOracles>
     | ReturnType<typeof checkToolUse>
   >
 > = Effect.fn("checkAll")(function* checkAll(root: string) {
@@ -38,6 +40,7 @@ export const checkAll: (
       checkPlacement(root),
       checkPublishedPackages(root),
       checkWorkspaces(root),
+      checkOracles(root),
       checkToolUse(root),
       checkBuilds(root),
     ],
