@@ -1,7 +1,7 @@
 import { layer } from "@effect/vitest";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
-import { expect } from "vite-plus/test";
+import { afterEach, expect, vi } from "vite-plus/test";
 
 import { pinnedCatalog } from "./pinned-catalog.ts";
 import { rewriteDocument } from "./rewrite-document.ts";
@@ -55,9 +55,24 @@ const mschWritesEveryPinnedInput = Effect.gen(function* mschWritesEveryPinnedInp
   expect(missing).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.pinned-catalog.explicit-bare-only */
+const explicitBareOnly = Effect.sync(() => {
+  vi.stubEnv("GIT_CONFIG_COUNT", "1");
+  vi.stubEnv("GIT_CONFIG_KEY_0", "safe.bareRepository");
+  vi.stubEnv("GIT_CONFIG_VALUE_0", "explicit");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 layer(fixtureLayer)("the commit msch pins callers to", (it) => {
   it.effect(
     "requires no input that the workflows and setup step msch writes leave out",
     () => mschWritesEveryPinnedInput,
+  );
+
+  it.effect("is read where git only opens bare repositories named explicitly", () =>
+    explicitBareOnly.pipe(Effect.andThen(mschWritesEveryPinnedInput)),
   );
 });

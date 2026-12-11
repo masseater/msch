@@ -33,7 +33,8 @@ export type PinnedServices = FileSystem.FileSystem | Path.Path | RepositoryFiles
 /** @hime5 msch.pinned-catalog.done */
 type Done = Effect.Effect<void>;
 
-type GitOutput = RepositoryFiles["Service"]["gitOutput"];
+/** @hime5 msch.pinned-catalog.clone-git */
+type CloneGit = (args: readonly string[]) => Effect.Effect<Option.Option<string>>;
 
 /** @hime5 msch.pinned-catalog.entry */
 interface Entry {
@@ -52,16 +53,18 @@ const cloneOf = (root: string): Effect.Effect<string, never, FileSystem.FileSyst
     return directory;
   });
 
+const cloneGit =
+  (gitOutput: RepositoryFiles["Service"]["gitOutput"], directory: string): CloneGit =>
+  (args) =>
+    gitOutput(directory, ["--git-dir", directory, ...args]);
+
 const entryOf = (line: string): Option.Option<Entry> => {
   const match = TREE_ENTRY.exec(line);
   return Option.all({ oid: oidOf(match), name: nameOf(match) });
 };
 
-const servedEntries = (
-  gitOutput: GitOutput,
-  directory: string,
-): Effect.Effect<Option.Option<readonly Entry[]>> =>
-  gitOutput(directory, ["ls-tree", "-r", ACTIONS_REF, "--", SERVED]).pipe(
+const servedEntries = (git: CloneGit): Effect.Effect<Option.Option<readonly Entry[]>> =>
+  git(["ls-tree", "-r", ACTIONS_REF, "--", SERVED]).pipe(
     Effect.map(
       Option.map((listing) =>
         pipe(
@@ -73,14 +76,14 @@ const servedEntries = (
     ),
   );
 
-const fetchCommit = (gitOutput: GitOutput, directory: string): Done =>
+const fetchCommit = (git: CloneGit): Done =>
   Effect.gen(function* fetchPinnedCommit() {
-    const present = yield* gitOutput(directory, ["cat-file", "-e", `${ACTIONS_REF}^{commit}`]);
+    const present = yield* git(["cat-file", "-e", `${ACTIONS_REF}^{commit}`]);
     if (Option.isSome(present)) {
       return;
     }
-    yield* gitOutput(directory, ["init", "--bare", "-q"]);
-    yield* gitOutput(directory, [
+    yield* git(["init", "--bare", "-q"]);
+    yield* git([
       "fetch",
       "-q",
       "--no-tags",
@@ -91,27 +94,23 @@ const fetchCommit = (gitOutput: GitOutput, directory: string): Done =>
     ]);
   });
 
-const missingBlobs = (
-  gitOutput: GitOutput,
-  directory: string,
-  entries: readonly Entry[],
-): Effect.Effect<readonly string[]> =>
+const missingBlobs = (git: CloneGit, entries: readonly Entry[]): Effect.Effect<readonly string[]> =>
   Effect.forEach(
     entries,
     ({ oid }) =>
-      gitOutput(directory, ["cat-file", "-e", oid]).pipe(
+      git(["cat-file", "-e", oid]).pipe(
         Effect.map((found) => pipe(found, Option.match({ onNone: () => [oid], onSome: () => [] }))),
       ),
     { concurrency: READ_CONCURRENCY },
   ).pipe(Effect.map(Arr.flatten));
 
-const fetchBlobs = (gitOutput: GitOutput, directory: string, entries: readonly Entry[]): Done =>
+const fetchBlobs = (git: CloneGit, entries: readonly Entry[]): Done =>
   Effect.gen(function* fetchMissingBlobs() {
-    const missing = yield* missingBlobs(gitOutput, directory, entries);
+    const missing = yield* missingBlobs(git, entries);
     if (Arr.isReadonlyArrayEmpty(missing)) {
       return;
     }
-    yield* gitOutput(directory, [
+    yield* git([
       "-c",
       "fetch.negotiationAlgorithm=noop",
       "fetch",
@@ -125,14 +124,13 @@ const fetchBlobs = (gitOutput: GitOutput, directory: string, entries: readonly E
   });
 
 const readEntries = (
-  gitOutput: GitOutput,
-  directory: string,
+  git: CloneGit,
   entries: readonly Entry[],
 ): Effect.Effect<Option.Option<readonly Named[]>> =>
   Effect.forEach(
     entries,
     ({ oid, name }) =>
-      gitOutput(directory, ["cat-file", "blob", oid]).pipe(
+      git(["cat-file", "blob", oid]).pipe(
         Effect.map(Option.map((source): Named => ({ name, source }))),
       ),
     { concurrency: READ_CONCURRENCY },
@@ -145,12 +143,13 @@ export const pinnedCatalog = (
   Effect.gen(function* readPinnedCatalog() {
     const { gitOutput } = yield* RepositoryFiles;
     const directory = yield* cloneOf(root);
-    yield* fetchCommit(gitOutput, directory);
-    const entries = yield* servedEntries(gitOutput, directory);
+    const git = cloneGit(gitOutput, directory);
+    yield* fetchCommit(git);
+    const entries = yield* servedEntries(git);
     if (Option.isNone(entries)) {
       return Option.none();
     }
-    yield* fetchBlobs(gitOutput, directory, entries.value);
-    const files = yield* readEntries(gitOutput, directory, entries.value);
+    yield* fetchBlobs(git, entries.value);
+    const files = yield* readEntries(git, entries.value);
     return pipe(files, Option.map(catalogOf));
   });
