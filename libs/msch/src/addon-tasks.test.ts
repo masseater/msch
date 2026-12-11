@@ -1,53 +1,120 @@
-import { describe, expect, it } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Record as Rec } from "effect";
+import { boolean, constantFrom, record } from "fast-check";
 
 import { ADDON_TEST, addonTasksOf } from "./addon-tasks.ts";
 
-/** @hime5 msch.test.addon-tasks.inputs */
-const INPUTS = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
+/** @hime5 msch.test.addon-tasks.runs */
+const RUNS = 100;
 
-/** @hime5 msch.test.addon-tasks.addon */
-const ADDON = { crate: "lint", command: "node bin/build-native.ts", inputs: INPUTS } as const;
+/** @hime5 msch.test.addon-tasks.one */
+const ONE = 1;
 
-describe("addon tasks", () => {
-  it("tests and builds the core and node crates of the addon and leaves the lint to the root cargo task", () => {
-    const tasks = addonTasksOf(ADDON);
+/** @hime5 msch.test.addon-tasks.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
 
-    expect(tasks).not.toHaveProperty("cargo");
-    expect(tasks).toHaveProperty("cargo-test.command", "cargo test -p lint-core --locked");
-    expect(tasks).toHaveProperty("native.cache.input", [...INPUTS, "package.json"]);
-    expect(tasks).toHaveProperty("build.dependsOn", [
-      "native",
-      { task: "build", from: "dependencies" },
-    ]);
-  });
+/** @hime5 msch.test.addon-tasks.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 
-  it("builds the addon the checks load in dev and the published one in release", () => {
-    const tasks = addonTasksOf(ADDON);
+/** @hime5 msch.test.addon-tasks.crates */
+const CRATES: readonly string[] = ["lint", "parser", "checker"];
 
-    expect(tasks).toHaveProperty("native.command", "node bin/build-native.ts --profile dev");
-    expect(tasks).toHaveProperty("native.cache.output", ["native/*.node"]);
-    expect(tasks).toHaveProperty(
-      "native:release.command",
-      "node bin/build-native.ts --profile release",
-    );
-    expect(tasks).toHaveProperty("native:release.cache.output", ["native/release/*.node"]);
-  });
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
 
-  it("runs the crate tests in release when asked and passes the untracked env on", () => {
+const checkResult = (
+  observations: readonly Observation[],
+  law: string,
+  expected: unknown,
+): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
+
+const cargoTestCommandFor = (crate: string, release: boolean): string => {
+  if (release) {
+    return `cargo test -p ${crate}-core --release --locked`;
+  }
+  return `cargo test -p ${crate}-core --locked`;
+};
+
+const envListFor = (withEnv: boolean): readonly string[] => {
+  if (withEnv) {
+    return ["HTTPS_PROXY"];
+  }
+  return [];
+};
+
+const taskField = (task: unknown, field: "command" | "output" | "untrackedEnv"): unknown => {
+  if (typeof task !== "object" || task === null) {
+    return "";
+  }
+  if (field === "command" && "command" in task) {
+    return task.command;
+  }
+  if ("cache" in task && typeof task.cache === "object" && task.cache !== null) {
+    if (field === "output" && "output" in task.cache) {
+      return task.cache.output;
+    }
+    if (field === "untrackedEnv" && "untrackedEnv" in task.cache) {
+      return task.cache.untrackedEnv;
+    }
+  }
+  return [];
+};
+
+oracleProperty({
+  id: "msch.addon-tasks.dev-release-and-dag",
+  owns: ["src/addon-tasks.ts#addonTasksOf", "src/addon-tasks.ts#ADDON_TEST"],
+  law: {
+    statement:
+      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects release and untrackedEnv options, and ADDON_TEST depends on native and cargo-test.",
+    authority: AUTHORITY,
+    limits: "Evaluated over generated crate names, release flags, and untracked env toggles.",
+  },
+  histories: {
+    arbitrary: record({
+      crate: constantFrom(...CRATES),
+      release: boolean(),
+      withEnv: boolean(),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    hasCargo: false,
+    cargoTestCommand: cargoTestCommandFor(plan.crate, plan.release),
+    nativeCommand: "node bin/build-native.ts --profile dev",
+    nativeReleaseCommand: "node bin/build-native.ts --profile release",
+    nativeOutputs: ["native/*.node"],
+    nativeReleaseOutputs: ["native/release/*.node"],
+    untrackedEnv: envListFor(plan.withEnv),
+    addonTestDependsOn: ["native", "cargo-test"],
+  }),
+  driver: (plan, observe) => {
+    const inputs = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
     const tasks = addonTasksOf({
-      ...ADDON,
-      release: true,
-      untrackedEnv: ["HTTPS_PROXY"],
+      crate: plan.crate,
+      command: "node bin/build-native.ts",
+      inputs,
+      release: plan.release,
+      untrackedEnv: envListFor(plan.withEnv),
     });
-
-    expect(tasks).toHaveProperty(
-      "cargo-test.command",
-      "cargo test -p lint-core --release --locked",
-    );
-    expect(tasks).toHaveProperty("cargo-test.cache.untrackedEnv", ["HTTPS_PROXY"]);
-  });
-
-  it("runs the tests after the addon and its crate tests", () => {
-    expect(ADDON_TEST.dependsOn).toStrictEqual(["native", "cargo-test"]);
-  });
+    observe("result", {
+      hasCargo: Rec.has(tasks, "cargo"),
+      cargoTestCommand: taskField(tasks["cargo-test"], "command"),
+      nativeCommand: taskField(tasks["native"], "command"),
+      nativeReleaseCommand: taskField(tasks["native:release"], "command"),
+      nativeOutputs: taskField(tasks["native"], "output"),
+      nativeReleaseOutputs: taskField(tasks["native:release"], "output"),
+      untrackedEnv: taskField(tasks["cargo-test"], "untrackedEnv"),
+      addonTestDependsOn: ADDON_TEST.dependsOn,
+    });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "addon task definitions and dependencies", expected),
 });

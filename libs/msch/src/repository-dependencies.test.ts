@@ -1,11 +1,35 @@
-import { Option } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Option, Record as Rec, pipe } from "effect";
+import { boolean, constantFrom, record } from "fast-check";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
 import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./repository-dependencies.ts";
 
-/** @hime5 msch.test.repository-dependencies.workspace */
+/** @hime5 msch.test.repository-dependencies.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.repository-dependencies.one */
+const ONE = 1;
+
+/** @hime5 msch.test.repository-dependencies.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.repository-dependencies.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
+
+/** @hime5 msch.test.repository-dependencies.runtime-fields */
+const RUNTIME_FIELDS: readonly string[] = [
+  "dependencies",
+  "peerDependencies",
+  "optionalDependencies",
+];
+
+/** @hime5 msch.test.repository-dependencies.workspaces */
+const WORKSPACES: readonly string[] = ["apps/web", "libs/kit", "apps/cli"];
+
+/** @hime5 msch.test.repository-dependencies.base-workspace */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
     overrides: [],
@@ -26,27 +50,72 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
-describe("dependencyRulesOf", () => {
-  it("allows a banned package only in the manifest field its reason names", () => {
-    const allowance = { workspaces: ["apps/web"], dependencies: ["x"] };
-    const RUNTIME_FIELDS = ["dependencies", "peerDependencies", "optionalDependencies"];
-    const allowing = dependencyRulesOf({
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkResult = (
+  observations: readonly Observation[],
+  law: string,
+  expected: unknown,
+): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
+
+const pluginsFor = (withPlugin: boolean): readonly string[] => {
+  if (withPlugin) {
+    return ["plugins/sample"];
+  }
+  return [];
+};
+
+oracleProperty({
+  id: "msch.repository-dependencies.allowances-and-plugins",
+  owns: ["src/repository-dependencies.ts#dependencyRulesOf"],
+  law: {
+    statement:
+      "dependencyRulesOf restricts devDependencies allowances to devDependencies, runtime allowances to dependencies/peerDependencies/optionalDependencies, and enforces exact versions on Claude Code plugins iff plugins are present.",
+    authority: AUTHORITY,
+    limits: "Evaluated over generated workspace names and plugin presence toggles.",
+  },
+  histories: {
+    arbitrary: record({
+      workspace: constantFrom(...WORKSPACES),
+      withPlugin: boolean(),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    devFields: ["devDependencies"],
+    runtimeFields: RUNTIME_FIELDS,
+    pluginExact: pluginsFor(plan.withPlugin),
+  }),
+  driver: (plan, observe) => {
+    const allowance = { workspaces: [plan.workspace], dependencies: ["x"] };
+    const rules = dependencyRulesOf({
       ...WORKSPACE,
-      devDependencies: { "apps/web: tests": allowance },
-      dependencies: { "apps/web: screen": allowance },
+      plugins: pluginsFor(plan.withPlugin),
+      devDependencies: { devKey: allowance },
+      dependencies: { runtimeKey: allowance },
     });
-
-    expect(allowing).toHaveProperty(["allowed"], {
-      "apps/web: tests": { ...allowance, fields: ["devDependencies"] },
-      "apps/web: screen": { ...allowance, fields: RUNTIME_FIELDS },
+    const allowed = rules.allowed ?? {};
+    const exact = rules.exactDependencies ?? {};
+    const fieldsOf = (key: string): readonly string[] =>
+      pipe(
+        Rec.get(allowed, key),
+        Option.map(({ fields }) => fields ?? []),
+        Option.getOrElse((): readonly string[] => []),
+      );
+    observe("result", {
+      devFields: fieldsOf("devKey"),
+      runtimeFields: fieldsOf("runtimeKey"),
+      pluginExact: exact[PLUGIN_DEPENDENCIES],
     });
-  });
-
-  it("requires exact versions in the dependencies of Claude Code plugins and leaves them out of the version comparison", () => {
-    const withPlugin = dependencyRulesOf({ ...WORKSPACE, plugins: ["plugins/sample"] });
-
-    expect(withPlugin).toHaveProperty(["exactDependencies"], {
-      [PLUGIN_DEPENDENCIES]: ["plugins/sample"],
-    });
-  });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "dependency rules field scoping and plugin exactness", expected),
 });

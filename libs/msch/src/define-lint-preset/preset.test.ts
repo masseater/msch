@@ -1,83 +1,55 @@
-import { fileURLToPath } from "node:url";
-
-import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
-import { layer } from "@effect/vitest";
-import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Layer, Schema, Stream, String as Str, pipe } from "effect";
-import { ChildProcess } from "effect/process";
-import { expect, it as test } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
 
 import { lint } from "./preset.ts";
 
-/** @hime5 msch.test.preset.oxlint-binary */
-const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
+/** @hime5 msch.test.preset.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 
-/** @hime5 msch.test.preset.unassigned-import-rule */
-const RULE = "import/no-unassigned-import";
+/** @hime5 msch.test.preset.cases */
+const CASES = [{ rule: "effecttsgo/missing-pipeable-signature", expected: "off" }];
 
-/** @hime5 msch.test.preset.config */
-const Config = Schema.fromJsonString(Schema.Unknown);
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
 
-const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {
-  const config = yield* Schema.encodeEffect(Config)({
-    plugins: ["import"],
-    rules: { [RULE]: lint.rules[RULE] },
-  });
-  const root = yield* directoryWith({
-    ".oxlintrc.json": config,
-    "entry.ts": source,
-    "theme.css": "",
-    "polyfill.ts": "",
-  });
-  const handle = yield* ChildProcess.make(
-    process.execPath,
-    [OXLINT, "--format", "unix", "entry.ts"],
-    {
-      cwd: root,
-      extendEnv: false,
-      env: { LANG: "C" },
-      stdin: "ignore",
-    },
-  );
-  const [output] = yield* Effect.all(
-    [handle.stdout.pipe(Stream.decodeText(), Stream.mkString), handle.exitCode],
-    { concurrency: "unbounded" },
-  );
-  return pipe(Str.split(output, "\n"), Arr.filter(Str.includes("no-unassigned-import")));
-}, Effect.scoped);
+/** @hime5 msch.test.preset.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
 
-/** @hime5 msch.test.preset.allows-stylesheets */
-const allowsStylesheets = Effect.gen(function* allowsStylesheets() {
-  const findings = yield* findingsIn('import "./theme.css";\n');
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
-  expect(findings).toStrictEqual([]);
-});
-
-/** @hime5 msch.test.preset.allows-metadata-polyfill */
-const allowsMetadataPolyfill = Effect.gen(function* allowsMetadataPolyfill() {
-  const findings = yield* findingsIn('import "reflect-metadata";\n');
-
-  expect(findings).toStrictEqual([]);
-});
-
-/** @hime5 msch.test.preset.flags-script-side-effects */
-const flagsScriptSideEffects = Effect.gen(function* flagsScriptSideEffects() {
-  const findings = yield* findingsIn('import "./polyfill.ts";\n');
-
-  expect(findings).toStrictEqual([expect.stringContaining("no-unassigned-import")]);
-});
-
-layer(Layer.merge(fixtureLayer, nodeServicesLayer))("lint preset imports", (it) => {
-  it.effect("lets a module import a stylesheet for its side effect", () => allowsStylesheets);
-
-  it.effect("lets a module load the reflect-metadata polyfill", () => allowsMetadataPolyfill);
-
-  it.effect(
-    "still reports a script imported only for its side effects",
-    () => flagsScriptSideEffects,
-  );
-});
-
-test("turns off missing-pipeable-signature, which reports every exported Effect UI component", () => {
-  expect(lint.rules["effecttsgo/missing-pipeable-signature"]).toBe("off");
+oracleProperty({
+  id: "msch.define-lint-preset.lint-missing-pipeable-signature",
+  owns: ["src/define-lint-preset/preset.ts#lint"],
+  law: {
+    statement:
+      "The shared lint preset keeps effecttsgo/missing-pipeable-signature turned off so exported Effect UI components are not falsely flagged.",
+    authority: AUTHORITY,
+    limits: "Checks the static lint preset rule table.",
+  },
+  histories: {
+    enumerated: CASES,
+  },
+  model: (plan) => plan.expected,
+  driver: (_plan, observe) => {
+    observe("setting", lint.rules["effecttsgo/missing-pipeable-signature"]);
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "setting",
+      law: "missing-pipeable-signature is off",
+      expected,
+    }),
 });

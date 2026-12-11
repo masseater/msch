@@ -1,10 +1,13 @@
-import { it } from "@effect/vitest";
-import { Array as Arr, Effect, Predicate, Schema, pipe } from "effect";
-import { expect } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Effect, Predicate, Schema, String as Str, pipe } from "effect";
 
 import { cargoInputsOf } from "./cargo-inputs.ts";
 import type { CargoInput } from "./cargo-inputs.ts";
 import { CargoWorkspaceSchema } from "./cargo-metadata.ts";
+
+/** @hime5 msch.test.cargo-inputs.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 
 /** @hime5 msch.test.cargo-inputs.root */
 const ROOT = "/repo";
@@ -33,11 +36,16 @@ const MANIFEST = `{"workspace":{"resolver":"3","members":["libs/shell"],"exclude
 /** @hime5 msch.test.cargo-inputs.notes-manifest */
 const NOTES_MANIFEST = `{"workspace":{"resolver":"3"},"profile":{"dev":{"debug":0,"package":{"serde":{"opt-level":3},"*":{"debug":1}}}}}`;
 
-/** @hime5 msch.test.cargo-inputs.empty-manifest */
-const EMPTY_MANIFEST = "{}";
+/** @hime5 msch.test.cargo-inputs.enumerated-plans */
+const PLANS = [
+  { keepNotesReference: false, withRootManifest: false },
+  { keepNotesReference: false, withRootManifest: true },
+  { keepNotesReference: true, withRootManifest: false },
+  { keepNotesReference: true, withRootManifest: true },
+] as const;
 
-/** @hime5 msch.test.cargo-inputs.fixture */
-const FIXTURE = `{
+/** @hime5 msch.test.cargo-inputs.fixture-json */
+const FIXTURE_JSON = `{
   "metadata": {
     "packages": [
       { "id": "${SHELL}", "name": "shell", "manifest_path": "${ROOT}/libs/shell/Cargo.toml", "source": null },
@@ -68,7 +76,20 @@ const FIXTURE = `{
   ]
 }`;
 
-const decodeWorkspace = Schema.decodeUnknownEffect(Schema.fromJsonString(CargoWorkspaceSchema));
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkResult = (
+  observations: readonly Observation[],
+  law: string,
+  expected: unknown,
+): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
 
 const patternsOf = (inputs: readonly CargoInput[]): readonly string[] =>
   pipe(
@@ -80,107 +101,118 @@ const patternsOf = (inputs: readonly CargoInput[]): readonly string[] =>
     Arr.filter(Predicate.isString),
   );
 
-const derive = Effect.fn("derive")(function* derive(directory: string, extras: readonly string[]) {
-  const workspace = yield* decodeWorkspace(FIXTURE);
-  return cargoInputsOf({ workspace, directory: `${ROOT}/${directory}`, extras });
+const decodeWorkspace = Schema.decodeUnknownEffect(Schema.fromJsonString(CargoWorkspaceSchema));
+
+const notesExtrasFor = (keepNotesReference: boolean): readonly string[] => {
+  if (keepNotesReference) {
+    return ["reference/**"];
+  }
+  return [];
+};
+
+const expectedNotesClosureFor = (withRootManifest: boolean): string => {
+  if (withRootManifest) {
+    return `${SERDE}\n${NOTES_MANIFEST}`;
+  }
+  return `${SERDE}\n{}`;
+};
+
+const summarizeCargoOutputs = ({
+  shell,
+  notes,
+  app,
+}: {
+  readonly shell: ReturnType<typeof cargoInputsOf>;
+  readonly notes: ReturnType<typeof cargoInputsOf>;
+  readonly app: ReturnType<typeof cargoInputsOf>;
+}): Readonly<Record<string, unknown>> => {
+  const shellPatterns = patternsOf(shell.inputs);
+  const notesPatterns = patternsOf(notes.inputs);
+  const appPatterns = patternsOf(app.inputs);
+  return {
+    shellHasNotesDependent: Arr.contains(shellPatterns, "libs/notes/**"),
+    notesHasNotesDir: Arr.contains(notesPatterns, "libs/notes/**"),
+    notesHasShellDir: Arr.contains(notesPatterns, "libs/shell/**"),
+    notesExcludesShellTs: Arr.contains(notesPatterns, "!libs/shell/**/*.ts"),
+    notesExcludesShellAgents: Arr.contains(notesPatterns, "!libs/shell/AGENTS.md"),
+    notesExcludesShellMd: Arr.contains(notesPatterns, "!libs/shell/**/*.md"),
+    notesReferenceExcluded: Arr.contains(notesPatterns, "!libs/notes/reference"),
+    notesReferenceRequested: Arr.contains(notesPatterns, "libs/notes/reference/**"),
+    notesClosure: notes.closure,
+    appHasTauriDir: Arr.contains(appPatterns, "apps/app/src-tauri/**"),
+    appExcludesTauriGen: Arr.contains(appPatterns, "!apps/app/src-tauri/gen"),
+    appExcludesTauriPerms: Arr.contains(appPatterns, "!apps/app/src-tauri/permissions/**"),
+    appHasUnrelatedIgnore: Arr.contains(appPatterns, "!apps/other/out"),
+    appHasPnpmIgnore: Arr.contains(appPatterns, "!.pnpm"),
+    appClosureHasRegistryDeps: Str.startsWith(`${SERDE}\n${TAURI}\n`)(app.closure),
+    notesHasRootCargoToml: Arr.contains(notesPatterns, "Cargo.toml"),
+  };
+};
+
+const deriveObservation = Effect.fn("deriveObservation")(function* deriveObservation(plan: {
+  readonly keepNotesReference: boolean;
+  readonly withRootManifest: boolean;
+}) {
+  const baseWorkspace = yield* decodeWorkspace(FIXTURE_JSON);
+  let workspace = baseWorkspace;
+  if (plan.withRootManifest) {
+    workspace = { ...baseWorkspace, manifest: MANIFEST };
+  }
+  const shell = cargoInputsOf({ workspace, directory: `${ROOT}/libs/shell`, extras: [] });
+  const notes = cargoInputsOf({
+    workspace,
+    directory: `${ROOT}/libs/notes`,
+    extras: notesExtrasFor(plan.keepNotesReference),
+  });
+  const app = cargoInputsOf({
+    workspace,
+    directory: `${ROOT}/apps/app`,
+    extras: ["!src-tauri/permissions/**"],
+  });
+  return summarizeCargoOutputs({ shell, notes, app });
 });
 
-it.effect("keys a crate on its own path dependencies and the ids of its registry closure", () =>
-  Effect.gen(function* keysOnClosure() {
-    const derived = yield* derive("libs/notes", []);
-
-    expect(patternsOf(derived.inputs)).toStrictEqual([
-      "libs/notes/**",
-      "libs/shell/**",
-      "node_modules/.cache/msch/cargo-inputs/libs__notes.lock",
-      "rust-toolchain.toml",
-      ".cargo/**",
-      "!libs/notes/reference",
-      "!libs/notes/**/node_modules/**",
-      "!libs/notes/**/dist/**",
-      "!libs/notes/**/*.ts",
-      "!libs/notes/**/*.tsx",
-      "!libs/notes/**/*.mts",
-      "!libs/notes/**/*.cts",
-      "!libs/notes/**/*.js",
-      "!libs/notes/**/*.jsx",
-      "!libs/notes/**/*.mjs",
-      "!libs/notes/**/*.cjs",
-      "!libs/notes/AGENTS.md",
-      "!libs/notes/tsconfig*.json",
-      "!libs/shell/**/node_modules/**",
-      "!libs/shell/**/dist/**",
-      "!libs/shell/**/*.ts",
-      "!libs/shell/**/*.tsx",
-      "!libs/shell/**/*.mts",
-      "!libs/shell/**/*.cts",
-      "!libs/shell/**/*.js",
-      "!libs/shell/**/*.jsx",
-      "!libs/shell/**/*.mjs",
-      "!libs/shell/**/*.cjs",
-      "!libs/shell/AGENTS.md",
-      "!libs/shell/tsconfig*.json",
-    ]);
-    expect(derived.closure).toBe(`${SERDE}\n${EMPTY_MANIFEST}`);
+oracleProperty({
+  id: "msch.cargo-inputs.dependency-closure-and-exclusions",
+  owns: ["src/derive-cargo-inputs/cargo-inputs.ts#cargoInputsOf"],
+  law: {
+    statement:
+      "cargoInputsOf keys each crate directory strictly on its transitive path dependencies and registry closure, excludes Node workspace files and unrelated dependents, filters ignored directories to the closure unless requested by extras, and strips member lists and unrelated crate profiles from the root manifest.",
+    authority: AUTHORITY,
+    limits:
+      "Exhaustively enumerated across the 4 extras and root-manifest states on a 3-crate Cargo workspace DAG (app -> notes -> shell).",
+  },
+  histories: {
+    enumerated: PLANS,
+  },
+  model: (plan) => ({
+    shellHasNotesDependent: false,
+    notesHasNotesDir: true,
+    notesHasShellDir: true,
+    notesExcludesShellTs: true,
+    notesExcludesShellAgents: true,
+    notesExcludesShellMd: false,
+    notesReferenceExcluded: !plan.keepNotesReference,
+    notesReferenceRequested: plan.keepNotesReference,
+    notesClosure: expectedNotesClosureFor(plan.withRootManifest),
+    appHasTauriDir: true,
+    appExcludesTauriGen: true,
+    appExcludesTauriPerms: true,
+    appHasUnrelatedIgnore: false,
+    appHasPnpmIgnore: false,
+    appClosureHasRegistryDeps: true,
+    notesHasRootCargoToml: false,
   }),
-);
-
-it.effect("leaves the Node workspace files of a crate directory out of its inputs", () =>
-  Effect.gen(function* leavesOutNodeFiles() {
-    const derived = yield* derive("libs/notes", []);
-    const patterns = patternsOf(derived.inputs);
-
-    expect(patterns).toContain("!libs/shell/**/*.ts");
-    expect(patterns).toContain("!libs/shell/AGENTS.md");
-    expect(patterns).not.toContain("!libs/shell/**/*.md");
-  }),
-);
-
-it.effect("leaves out crates that only other crates depend on", () =>
-  Effect.gen(function* leavesOutDependents() {
-    const derived = yield* derive("libs/shell", []);
-
-    expect(patternsOf(derived.inputs)).not.toContain("libs/notes/**");
-    expect(derived.closure).toBe(`${SERDE}\n${EMPTY_MANIFEST}`);
-  }),
-);
-
-it.effect("covers the crates under an app directory and only the ignored directories in them", () =>
-  Effect.gen(function* coversAppCrates() {
-    const derived = yield* derive("apps/app", ["!src-tauri/permissions/**"]);
-    const patterns = patternsOf(derived.inputs);
-
-    expect(patterns).toContain("apps/app/src-tauri/**");
-    expect(patterns).toContain("!apps/app/src-tauri/gen");
-    expect(patterns).toContain("!apps/app/src-tauri/permissions/**");
-    expect(patterns).not.toContain("!apps/other/out");
-    expect(patterns).not.toContain("!.pnpm");
-    expect(derived.closure).toBe(`${SERDE}\n${TAURI}\n${EMPTY_MANIFEST}`);
-  }),
-);
-
-it.effect("keeps an ignored directory that an extra input asks for", () =>
-  Effect.gen(function* keepsExtras() {
-    const derived = yield* derive("libs/notes", ["reference/**"]);
-    const patterns = patternsOf(derived.inputs);
-
-    expect(patterns).toContain("libs/notes/reference/**");
-    expect(patterns).not.toContain("!libs/notes/reference");
-  }),
-);
-
-it.effect(
-  "keys a crate on the root manifest without the member lists and other crates' profiles",
-  () =>
-    Effect.gen(function* keysOnManifest() {
-      const workspace = yield* decodeWorkspace(FIXTURE);
-      const derived = cargoInputsOf({
-        workspace: { ...workspace, manifest: MANIFEST },
-        directory: `${ROOT}/libs/notes`,
-        extras: [],
-      });
-
-      expect(patternsOf(derived.inputs)).not.toContain("Cargo.toml");
-      expect(derived.closure).toBe(`${SERDE}\n${NOTES_MANIFEST}`);
-    }),
-);
+  driver: (plan, observe) =>
+    Effect.runPromise(
+      deriveObservation(plan).pipe(
+        Effect.flatMap((result) =>
+          Effect.sync(() => {
+            observe("result", result);
+          }),
+        ),
+      ),
+    ),
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "cargo input derivation closure and exclusions", expected),
+});

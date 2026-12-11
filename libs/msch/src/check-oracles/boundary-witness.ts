@@ -39,6 +39,10 @@ const NON_FILE_WITNESS_MODULES = new Set([
   "undici",
   "ws",
   "@opentelemetry/sdk-node",
+  "@effect/platform-node/NodeServices",
+  "vite-plus/lint/plugins-dev",
+  "textlint",
+  "@textlint/kernel",
   "@r_masseater/repo-kit/repository-fixtures",
   "@r_masseater/workers-otel/vitest-otlp",
 ]);

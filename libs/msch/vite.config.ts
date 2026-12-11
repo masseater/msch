@@ -10,6 +10,7 @@ const inputs = [...LOCKED.input, ...(await ignoredDirectories(`${import.meta.dir
 
 export default defineConfig({
   msch: {
+    oracles: true,
     fallow: { ignoreDependencies: ["oxlint-plugin-eslint"] },
     publish: { installSize: "350 MB", anyOwner: true },
   },

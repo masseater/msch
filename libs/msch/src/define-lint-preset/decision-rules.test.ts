@@ -1,43 +1,133 @@
-import { Array as Arr, Option, pipe } from "effect";
-import { expect, it } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
 
 import decisionPlugin from "./decision-rules.ts";
 import { decisionRules } from "./lint.config.ts";
 import { lint } from "./preset.ts";
 
-/** @hime5 msch.test.decision-rules.rule-id */
-const RULE_ID = "read-structure-not-pattern";
+/** @hime5 msch.test.decision-rules.authority */
+const AUTHORITY = "libs/msch/src/define-lint-preset/decision-rules.ts and repository#2281";
 
-/** @hime5 msch.test.decision-rules.full-rule-name */
-const FULL_RULE_NAME = "stack/read-structure-not-pattern";
+/** @hime5 msch.test.decision-rules.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
 
-it("registers read-structure-not-pattern in the stack decision plugin", () => {
-  expect(decisionPlugin.meta.name).toBe("stack");
-  expect(RULE_ID in decisionPlugin.rules).toBe(true);
-});
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
 
-it("enables stack/read-structure-not-pattern as error on production files only", () => {
-  expect(decisionRules[FULL_RULE_NAME]).toBe("error");
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
-  const decisionOverride = pipe(
-    lint.overrides,
-    Arr.findFirst((override) => FULL_RULE_NAME in override.rules),
-  );
-  const excludeFiles = pipe(
-    decisionOverride,
-    Option.flatMap((override) => {
-      if ("excludeFiles" in override) {
-        return Option.some(override.excludeFiles);
-      }
-      return Option.none();
-    }),
-    Option.getOrElse((): readonly string[] => []),
-  );
+const combineVerdicts = (verdicts: readonly Verdict[]): Verdict => {
+  for (const verdict of verdicts) {
+    if (verdict.kind === "violation") {
+      return verdict;
+    }
+  }
+  return pass;
+};
 
-  expect(Option.isSome(decisionOverride)).toBe(true);
-  expect(excludeFiles).toContain("**/*.test.ts");
-});
-
-it("enables msch-lint/no-boilerplate-regex as error by default", () => {
-  expect(lint.rules["msch-lint/no-boilerplate-regex"]).toBe("error");
+oracleProperty({
+  id: "msch.define-lint-preset.decision-rules-contract",
+  owns: [
+    "src/define-lint-preset/lint.config.ts#decisionRules",
+    "src/define-lint-preset/preset.ts#lint",
+  ],
+  law: {
+    statement:
+      "The stack decision plugin registers read-structure-not-pattern, enables stack/read-structure-not-pattern as error on production files only (excluding **/*.test.ts in the lint preset override), and enables msch-lint/no-boilerplate-regex as error by default.",
+    authority: AUTHORITY,
+    limits: "Evaluated against the exported stack decision plugin, decisionRules, and lint preset.",
+  },
+  histories: {
+    enumerated: [
+      {
+        pluginName: "stack",
+        ruleId: "read-structure-not-pattern",
+        fullRuleName: "stack/read-structure-not-pattern",
+        testExcludeGlob: "**/*.test.ts",
+        boilerplateRule: "msch-lint/no-boilerplate-regex",
+      },
+    ],
+  },
+  model: (plan) => ({
+    pluginName: plan.pluginName,
+    hasRuleInPlugin: true,
+    decisionRuleSeverity: "error",
+    hasDecisionOverride: true,
+    excludesTestFiles: true,
+    boilerplateRuleSeverity: "error",
+  }),
+  driver: (plan, observe) => {
+    const decisionOverride = pipe(
+      lint.overrides,
+      Arr.findFirst((override) => plan.fullRuleName in override.rules),
+    );
+    const excludeFiles: readonly string[] = pipe(
+      decisionOverride,
+      Option.flatMap((override): Option.Option<readonly string[]> => {
+        if ("excludeFiles" in override && Arr.isArray(override.excludeFiles)) {
+          return Option.some(pipe(override.excludeFiles, Arr.filter(Predicate.isString)));
+        }
+        return Option.none();
+      }),
+      Option.getOrElse((): readonly string[] => []),
+    );
+    observe("pluginName", decisionPlugin.meta.name);
+    observe("hasRuleInPlugin", plan.ruleId in decisionPlugin.rules);
+    observe("decisionRuleSeverity", decisionRules[plan.fullRuleName]);
+    observe("hasDecisionOverride", Option.isSome(decisionOverride));
+    observe("excludesTestFiles", Arr.contains(excludeFiles, plan.testExcludeGlob));
+    observe("boilerplateRuleSeverity", lint.rules[plan.boilerplateRule]);
+  },
+  check: (_plan, observations, expected) =>
+    combineVerdicts([
+      checkField({
+        observations,
+        checkpoint: "pluginName",
+        law: "decision plugin meta name",
+        expected: expected.pluginName,
+      }),
+      checkField({
+        observations,
+        checkpoint: "hasRuleInPlugin",
+        law: "read-structure-not-pattern registered in decision plugin",
+        expected: expected.hasRuleInPlugin,
+      }),
+      checkField({
+        observations,
+        checkpoint: "decisionRuleSeverity",
+        law: "decision rule enabled as error",
+        expected: expected.decisionRuleSeverity,
+      }),
+      checkField({
+        observations,
+        checkpoint: "hasDecisionOverride",
+        law: "lint preset defines override for decision rules",
+        expected: expected.hasDecisionOverride,
+      }),
+      checkField({
+        observations,
+        checkpoint: "excludesTestFiles",
+        law: "decision rules override excludes test files",
+        expected: expected.excludesTestFiles,
+      }),
+      checkField({
+        observations,
+        checkpoint: "boilerplateRuleSeverity",
+        law: "no-boilerplate-regex enabled as error by default",
+        expected: expected.boilerplateRuleSeverity,
+      }),
+    ]),
 });

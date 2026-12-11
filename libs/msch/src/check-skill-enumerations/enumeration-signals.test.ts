@@ -1,12 +1,45 @@
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, pipe } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { boolean, constantFrom, integer, record } from "fast-check";
 
 import { SKILLS_END, SKILLS_START } from "#/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
 
-/** @hime5 msch.enumeration-signals.test.entities */
-const ENTITIES = [
+/** @hime5 msch.test.enumeration-signals.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.enumeration-signals.zero */
+const ZERO = 0;
+
+/** @hime5 msch.test.enumeration-signals.one */
+const ONE = 1;
+
+/** @hime5 msch.test.enumeration-signals.two */
+const TWO = 2;
+
+/** @hime5 msch.test.enumeration-signals.three */
+const THREE = 3;
+
+/** @hime5 msch.test.enumeration-signals.four */
+const FOUR = 4;
+
+/** @hime5 msch.test.enumeration-signals.five */
+const FIVE = 5;
+
+/** @hime5 msch.test.enumeration-signals.six */
+const SIX = 6;
+
+/** @hime5 msch.test.enumeration-signals.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.enumeration-signals.authority */
+const AUTHORITY =
+  "libs/msch/src/check-skill-enumerations/enumeration-signals.ts and repository#2281";
+
+/** @hime5 msch.test.enumeration-signals.entities */
+const ENTITIES: readonly string[] = [
   "alpha-check",
   "beta-check",
   "gamma-check",
@@ -16,114 +49,217 @@ const ENTITIES = [
   "house-skills",
 ];
 
-/** @hime5 msch.enumeration-signals.test.table-rows */
-const FIVE = 5;
+/** @hime5 msch.test.enumeration-signals.flag-values */
+const FLAG_VALUES: readonly string[] = ["one", "two", "three", "four"];
 
-/** @hime5 msch.enumeration-signals.test.short-list */
-const TWO = 2;
-
-/** @hime5 msch.enumeration-signals.test.newline */
+/** @hime5 msch.test.enumeration-signals.newline */
 const NEWLINE = "\n";
 
-const rowsFor = (): readonly string[] =>
-  pipe(
-    ENTITIES,
-    Arr.take(FIVE),
-    Arr.map((entity) => `| \`/p:${entity}\` | text |`),
-  );
+/** @hime5 msch.test.enumeration-signals.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
 
-const itemsFor = (count: number): readonly string[] =>
-  pipe(
-    ENTITIES,
-    Arr.take(count),
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
+
+const proseBodyLines = (
+  mode: "inline" | "table" | "list",
+  picked: readonly string[],
+): readonly string[] => {
+  if (mode === "inline") {
+    const mentions = pipe(
+      picked,
+      Arr.map((entity) => `\`${entity}\``),
+      Arr.join(" and "),
+    );
+    return [`run ${mentions} in order`];
+  }
+  if (mode === "table") {
+    const rows = pipe(
+      picked,
+      Arr.map((entity) => `| \`/p:${entity}\` | text |`),
+    );
+    return ["| a | b |", ...rows];
+  }
+  return pipe(
+    picked,
     Arr.map((entity) => `- ${entity}: text`),
   );
+};
 
-const signals = (file: string, text: string): readonly unknown[] =>
-  enumerationSignals(ENTITIES)(file, text);
+const flagCommandText = (file: string, fenced: boolean, command: string): string => {
+  if (file !== "usecase.md") {
+    return `const cmd = "${command}";`;
+  }
+  if (fenced) {
+    return Arr.join(["```sh", command, "```"], NEWLINE);
+  }
+  return `\`${command}\``;
+};
 
-describe("enumerationSignals in prose", () => {
-  it("flags a line that names many skills", () => {
-    const text = "run `alpha-check`、`beta-check`、`gamma-check` and `delta-check` in this order";
-
-    expect(signals("SKILL.md", text)).not.toStrictEqual([]);
-  });
-
-  it("passes a line that names a few skills", () => {
-    const text = "`alpha-check` follows `beta-check` and `gamma-check`";
-
-    expect(signals("SKILL.md", text)).toStrictEqual([]);
-  });
-
-  it("flags a table with a row for every skill", () => {
-    const text = pipe(["| a | b |", ...rowsFor()], Arr.join(NEWLINE));
-
-    expect(signals("README.md", text)).not.toStrictEqual([]);
-  });
-
-  it("flags a list with an item for every skill", () => {
-    const text = Arr.join(itemsFor(FIVE), NEWLINE);
-
-    expect(signals("README.md", text)).not.toStrictEqual([]);
-  });
-
-  it("passes a short list of skills", () => {
-    const text = Arr.join(itemsFor(TWO), NEWLINE);
-
-    expect(signals("README.md", text)).toStrictEqual([]);
-  });
-
-  it("ignores a generated block, which the README check keeps in step with the skills", () => {
-    const text = pipe([SKILLS_START, ...rowsFor(), SKILLS_END], Arr.join(NEWLINE));
-
-    expect(signals("README.md", text)).toStrictEqual([]);
-  });
-
-  it("ignores skill names inside a code block when counting names per line", () => {
-    const text = pipe(
-      ["```", "alpha-check beta-check gamma-check delta-check", "```"],
-      Arr.join(NEWLINE),
+const codeArraySnippet = (
+  shape: "strings" | "paths" | "objects",
+  picked: readonly string[],
+): string => {
+  if (shape === "strings") {
+    const items = pipe(
+      picked,
+      Arr.map((entity) => `"${entity}"`),
+      Arr.join(", "),
     );
+    return `const roots = [${items}];`;
+  }
+  if (shape === "paths") {
+    const items = pipe(
+      picked,
+      Arr.map((entity) => `join(dir, "${entity}")`),
+      Arr.join(", "),
+    );
+    return `const roots = [${items}];`;
+  }
+  const items = pipe(
+    picked,
+    Arr.map((entity) => `{ skill: '${entity}' }`),
+    Arr.join(", "),
+  );
+  return `const rules = [${items}];`;
+};
 
-    expect(signals("SKILL.md", text)).toStrictEqual([]);
-  });
+oracleProperty({
+  id: "msch.enumeration-signals.markdown-prose",
+  owns: ["src/check-skill-enumerations/enumeration-signals.ts#enumerationSignals"],
+  law: {
+    statement:
+      "In markdown prose, enumerationSignals flags a single line naming more than 3 skills unless fenced, and flags a table or list of 5 or more consecutive skill rows unless inside a generated skills block.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated inline mentions, markdown tables, and bullet lists with 1..6 entities.",
+  },
+  histories: {
+    arbitrary: record({
+      mode: constantFrom("inline", "table", "list"),
+      count: integer({ min: ONE, max: SIX }),
+      fenced: boolean(),
+      generated: boolean(),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => {
+    if (plan.mode === "inline") {
+      return { flagged: !plan.fenced && !plan.generated && plan.count > THREE };
+    }
+    return { flagged: !plan.fenced && !plan.generated && plan.count >= FIVE };
+  },
+  driver: (plan, observe) => {
+    let lines = proseBodyLines(plan.mode, Arr.take(ENTITIES, plan.count));
+    if (plan.fenced) {
+      lines = ["```", ...lines, "```"];
+    }
+    if (plan.generated) {
+      lines = [SKILLS_START, ...lines, SKILLS_END];
+    }
+    const result = enumerationSignals(ENTITIES)("README.md", Arr.join(lines, NEWLINE));
+    observe("flagged", result.length > ZERO);
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "flagged",
+      law: "markdown prose enumeration detection",
+      expected: expected.flagged,
+    }),
 });
 
-describe("enumerationSignals for flags", () => {
-  const command = "tool --server one --server two --server three --seed 1";
-
-  it("flags a flag given a different value each time, in prose and in a code block", () => {
-    expect(signals("usecase.md", `\`${command}\``)).not.toStrictEqual([]);
-
-    const fenced = pipe(["```sh", command, "```"], Arr.join(NEWLINE));
-
-    expect(signals("usecase.md", fenced)).not.toStrictEqual([]);
-  });
-
-  it("passes a flag given one value, and a flag repeated for a value that changes", () => {
-    expect(signals("usecase.md", "tool --server <name> --seed 1")).toStrictEqual([]);
-    expect(signals("usecase.md", "tool --server one --server two")).toStrictEqual([]);
-  });
+oracleProperty({
+  id: "msch.enumeration-signals.repeated-flags",
+  owns: ["src/check-skill-enumerations/enumeration-signals.ts#enumerationSignals"],
+  law: {
+    statement:
+      "enumerationSignals flags a CLI flag given more than 2 distinct values on the same line, in both prose and fenced code blocks, while ignoring duplicate values and flags with 1 or 2 distinct values.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated --server invocations with 1..4 distinct values.",
+  },
+  histories: {
+    arbitrary: record({
+      distinctCount: integer({ min: ONE, max: FOUR }),
+      repeatFirst: boolean(),
+      fenced: boolean(),
+      file: constantFrom("usecase.md", "script.ts"),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    flagged: plan.distinctCount > TWO,
+  }),
+  driver: (plan, observe) => {
+    const values = Arr.take(FLAG_VALUES, plan.distinctCount);
+    const allValues = [...values];
+    if (plan.repeatFirst && values.length > ZERO) {
+      allValues.push(values[ZERO] ?? "one");
+    }
+    const args = pipe(
+      allValues,
+      Arr.map((value) => `--server ${value}`),
+      Arr.join(" "),
+    );
+    const text = flagCommandText(plan.file, plan.fenced, `tool ${args} --seed 1`);
+    const result = enumerationSignals(ENTITIES)(plan.file, text);
+    observe("flagged", result.length > ZERO);
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "flagged",
+      law: "repeated flag value enumeration detection",
+      expected: expected.flagged,
+    }),
 });
 
-describe("enumerationSignals in code", () => {
-  it("flags an array that lists many plugins, as strings or as paths built from them", () => {
-    const strings = 'const roots = ["alpha-check", "beta-check", "gamma-check", "delta-check"];';
-    const paths =
-      'const roots = [join(dir, "alpha-check"), join(dir, "beta-check"), join(dir, "gamma-check"), join(dir, "delta-check")];';
-
-    expect(signals("list.test.ts", strings)).not.toStrictEqual([]);
-    expect(signals("list.test.ts", paths)).not.toStrictEqual([]);
-  });
-
-  it("passes an array that names a few plugins, and a rule table keyed by something else", () => {
-    expect(signals("few.test.ts", 'const roots = ["alpha-check", "beta-check"];')).toStrictEqual(
-      [],
-    );
-
-    const table =
-      "const rules = [{ skill: 'alpha-check' }, { skill: 'beta-check' }, { skill: 'gamma-check' }, { skill: 'delta-check' }];";
-
-    expect(signals("table.ts", table)).toStrictEqual([]);
-  });
+oracleProperty({
+  id: "msch.enumeration-signals.code-arrays",
+  owns: ["src/check-skill-enumerations/enumeration-signals.ts#enumerationSignals"],
+  law: {
+    statement:
+      "In non-markdown code files, enumerationSignals flags flat arrays listing more than 3 skill names as string literals or path calls, while ignoring shorter arrays and object-entry rule tables.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated TypeScript array literals with 1..6 entities.",
+  },
+  histories: {
+    arbitrary: record({
+      shape: constantFrom("strings", "paths", "objects"),
+      count: integer({ min: ONE, max: SIX }),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    flagged: plan.shape !== "objects" && plan.count > THREE,
+  }),
+  driver: (plan, observe) => {
+    const code = codeArraySnippet(plan.shape, Arr.take(ENTITIES, plan.count));
+    const result = enumerationSignals(ENTITIES)("list.test.ts", code);
+    observe("flagged", result.length > ZERO);
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "flagged",
+      law: "code array enumeration detection",
+      expected: expected.flagged,
+    }),
 });

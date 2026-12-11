@@ -6,9 +6,8 @@ import {
   isOraclePropertyCall,
   objectPropertyOf,
   oracleOptionsObjectOf,
-  staticNumberOf,
-  unwrapExpression,
 } from "./ast-walk.ts";
+import { collectConstNumbers, staticNumberOf, unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-disabled-oracle.min-trials */
 const MIN_TRIALS = 100;
@@ -101,6 +100,7 @@ const isInsideControlFlow = (node: ESTree.Node): boolean => {
 
 const checkTrialCountProps = (
   obj: ESTree.ObjectExpression,
+  constNumbers: ReadonlyMap<string, number>,
   report: (node: ESTree.Node, message: string) => void,
 ): void => {
   if (Option.isSome(objectPropertyOf(obj, ENUMERATED_KEY))) {
@@ -109,7 +109,7 @@ const checkTrialCountProps = (
   for (const key of TRIAL_KEYS) {
     const prop = objectPropertyOf(obj, key);
     if (Option.isSome(prop)) {
-      const count = staticNumberOf(prop.value.value);
+      const count = staticNumberOf(prop.value.value, constNumbers);
       if (Option.isSome(count) && count.value < MIN_TRIALS) {
         report(prop.value, MESSAGES.lowTrials);
       }
@@ -119,24 +119,26 @@ const checkTrialCountProps = (
 
 const checkOracleTrials = (
   node: ESTree.CallExpression,
+  constNumbers: ReadonlyMap<string, number>,
   report: (node: ESTree.Node, message: string) => void,
 ): void => {
   const options = oracleOptionsObjectOf(node);
   if (Option.isNone(options)) {
     return;
   }
-  checkTrialCountProps(options.value, report);
+  checkTrialCountProps(options.value, constNumbers, report);
   const histories = objectPropertyOf(options.value, HISTORIES_KEY);
   if (Option.isSome(histories)) {
     const value = unwrapExpression(histories.value.value);
     if (value.type === "ObjectExpression") {
-      checkTrialCountProps(value, report);
+      checkTrialCountProps(value, constNumbers, report);
     }
   }
 };
 
 const checkRandomParamsCall = (
   node: ESTree.CallExpression,
+  constNumbers: ReadonlyMap<string, number>,
   report: (node: ESTree.Node, message: string) => void,
 ): void => {
   const callee = unwrapExpression(node.callee);
@@ -145,7 +147,7 @@ const checkRandomParamsCall = (
   }
   const firstArg = Arr.head(node.arguments);
   if (Option.isSome(firstArg)) {
-    const count = staticNumberOf(firstArg.value);
+    const count = staticNumberOf(firstArg.value, constNumbers);
     if (Option.isSome(count) && count.value < MIN_TRIALS) {
       report(firstArg.value, MESSAGES.lowTrials);
     }
@@ -173,30 +175,40 @@ const checkRegistration = (
   }
 };
 
+const handleCall = (
+  node: ESTree.CallExpression,
+  constNumbers: ReadonlyMap<string, number>,
+  report: (node: ESTree.Node, message: string) => void,
+): void => {
+  const { parent } = node;
+  if (
+    Predicate.isNotNullish(parent) &&
+    parent.type === "CallExpression" &&
+    parent.callee === node
+  ) {
+    return;
+  }
+  checkRegistration(node, report);
+  if (isOraclePropertyCall(node)) {
+    checkOracleTrials(node, constNumbers, report);
+    return;
+  }
+  checkRandomParamsCall(node, constNumbers, report);
+};
+
 /** @hime5 msch.oracle-rules.no-disabled-oracle.rule */
 export const noDisabledOracle: Rule = {
   meta: { type: "problem" },
   create: (context) => {
-    const report = (node: ESTree.Node, message: string): void => {
-      context.report({ node, message });
-    };
-
+    let constNumbers: ReadonlyMap<string, number> = new Map();
     return {
+      Program: (program): void => {
+        constNumbers = collectConstNumbers(program);
+      },
       CallExpression: (node): void => {
-        const { parent } = node;
-        if (
-          Predicate.isNotNullish(parent) &&
-          parent.type === "CallExpression" &&
-          parent.callee === node
-        ) {
-          return;
-        }
-        checkRegistration(node, report);
-        if (isOraclePropertyCall(node)) {
-          checkOracleTrials(node, report);
-          return;
-        }
-        checkRandomParamsCall(node, report);
+        handleCall(node, constNumbers, (target, message) => {
+          context.report({ node: target, message });
+        });
       },
     };
   },

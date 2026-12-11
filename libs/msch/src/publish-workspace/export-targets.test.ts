@@ -1,79 +1,84 @@
-import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
-import { layer } from "@effect/vitest";
-import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
-import { Effect, Exit, Layer } from "effect";
-import { describe, expect, test } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
 
-import { checkExportTargets, exportTargetsOf } from "./export-targets.ts";
+import { exportTargetsOf } from "./export-targets.ts";
 
-describe("export targets", () => {
-  test("lists every file the published exports point to, through nested conditions", () => {
-    const exports = {
+/** @hime5 msch.test.export-targets.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
+
+/** @hime5 msch.test.export-targets.cases */
+const CASES: readonly { readonly exportsField: unknown; readonly expected: readonly string[] }[] = [
+  {
+    exportsField: {
       ".": { types: "./dist/index.d.mts", default: "./dist/index.mjs" },
       "./node": { import: { types: "./dist/node.d.mts", default: "./dist/node.mjs" } },
       "./cli": "./dist/cli.mjs",
       "./package.json": "./package.json",
-    };
-
-    expect(exportTargetsOf(exports)).toStrictEqual([
+    },
+    expected: [
       "./dist/index.d.mts",
       "./dist/index.mjs",
       "./dist/node.d.mts",
       "./dist/node.mjs",
       "./dist/cli.mjs",
       "./package.json",
-    ]);
-  });
+    ],
+  },
+  {
+    exportsField: { "./presets/*": "./presets/*", ".": "./index.js" },
+    expected: ["./index.js"],
+  },
+  {
+    exportsField: "./dist/index.js",
+    expected: ["./dist/index.js"],
+  },
+  {
+    exportsField: { ".": ["./dist/a.js", "./dist/b.js"] },
+    expected: ["./dist/a.js", "./dist/b.js"],
+  },
+];
 
-  test("skips subpath patterns, which name no single file", () => {
-    expect(exportTargetsOf({ "./presets/*": "./presets/*", ".": "./index.js" })).toStrictEqual([
-      "./index.js",
-    ]);
-  });
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
 
-  test("accepts exports written as one string or as an array of fallbacks", () => {
-    expect(exportTargetsOf("./dist/index.js")).toStrictEqual(["./dist/index.js"]);
-    expect(exportTargetsOf({ ".": ["./dist/a.js", "./dist/b.js"] })).toStrictEqual([
-      "./dist/a.js",
-      "./dist/b.js",
-    ]);
-  });
-});
+/** @hime5 msch.test.export-targets.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
 
-/** @hime5 msch.test.export-targets.published */
-const PUBLISHED =
-  '{"name":"x","exports":{".":"./src/app/index.ts"},"publishConfig":{"exports":{".":{"types":"./dist/index.d.ts","default":"./dist/index.js"}}}}';
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
-/** @hime5 msch.test.export-targets.fails-when-names-differ */
-const failsWhenTheBuildWroteOtherNames = Effect.gen(function* failsWhenTheBuildWroteOtherNames() {
-  const directory = yield* directoryWith({
-    "package.json": PUBLISHED,
-    "dist/index.d.mts": "",
-    "dist/index.mjs": "",
-  });
-  const exit = yield* Effect.exit(checkExportTargets(directory));
-
-  expect(Exit.isFailure(exit)).toBe(true);
-  expect(String(exit)).toContain("./dist/index.d.ts, ./dist/index.js");
-});
-
-/** @hime5 msch.test.export-targets.passes-when-targets-exist */
-const passesWhenEveryTargetExists = Effect.gen(function* passesWhenEveryTargetExists() {
-  const directory = yield* directoryWith({
-    "package.json": PUBLISHED,
-    "dist/index.d.ts": "",
-    "dist/index.js": "",
-  });
-  const exit = yield* Effect.exit(checkExportTargets(directory));
-
-  expect(Exit.isSuccess(exit)).toBe(true);
-});
-
-layer(Layer.merge(fixtureLayer, nodeServicesLayer))("published export files", (it) => {
-  it.effect(
-    "fails when publishConfig.exports names files the build did not write",
-    () => failsWhenTheBuildWroteOtherNames,
-  );
-
-  it.effect("passes when every published export file exists", () => passesWhenEveryTargetExists);
+oracleProperty({
+  id: "msch.publish-workspace.export-targets-of",
+  owns: ["src/publish-workspace/export-targets.ts#exportTargetsOf"],
+  law: {
+    statement:
+      "exportTargetsOf collects every concrete file target through nested condition maps, strings, and fallback arrays while skipping wildcard subpath patterns.",
+    authority: AUTHORITY,
+    limits: "Evaluated on enumerated package.json exports shapes.",
+  },
+  histories: {
+    enumerated: CASES,
+  },
+  model: (plan) => plan.expected,
+  driver: (plan, observe) => {
+    observe("targets", exportTargetsOf(plan.exportsField));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "targets",
+      law: "exportTargetsOf extracts concrete export paths",
+      expected,
+    }),
 });

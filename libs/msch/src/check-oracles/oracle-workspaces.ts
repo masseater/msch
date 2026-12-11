@@ -181,3 +181,5 @@ export const oracleWorkspaces = Effect.fn("oracleWorkspaces")(function* oracleWo
   );
   return Arr.getSomes(found);
 });
+
+export { filterUnprovenancedFiles } from "./corpus-provenance.ts";

@@ -1,8 +1,8 @@
 import { Array as Arr, Option, Predicate } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { staticStringOf, unwrapExpression } from "./ast-walk.ts";
 import { isTestFilename, isTestSpecifier } from "./path-kind.ts";
+import { staticStringOf, unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-test-exports-or-imports.require-name */
 const REQUIRE_NAME = "require";

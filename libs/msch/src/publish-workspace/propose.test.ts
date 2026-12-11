@@ -1,81 +1,252 @@
-import { Array as Arr } from "effect";
-import { describe, expect, test } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, pipe } from "effect";
+import { array, constantFrom, record } from "fast-check";
 
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { describeRaises } from "./propose.ts";
 import { isShipped, shippedMessages, withVersion } from "./release-changes.ts";
 
-const record = (message: string, files: readonly string[]): string =>
+/** @hime5 msch.test.propose.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.propose.zero */
+const ZERO = 0;
+
+/** @hime5 msch.test.propose.one */
+const ONE = 1;
+
+/** @hime5 msch.test.propose.max-commits */
+const MAX_COMMITS = 5;
+
+/** @hime5 msch.test.propose.max-files */
+const MAX_FILES = 3;
+
+/** @hime5 msch.test.propose.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.propose.authority */
+const AUTHORITY = "libs/msch/AGENTS.md";
+
+/** @hime5 msch.test.propose.file-case */
+interface FileCase {
+  readonly path: string;
+  readonly shipped: boolean;
+  readonly inTargetPaths: boolean;
+}
+
+/** @hime5 msch.test.propose.file-cases */
+const FILE_CASES: readonly FileCase[] = [
+  { path: "libs/msch/src/a.ts", shipped: true, inTargetPaths: true },
+  { path: "libs/shared/src/b.ts", shipped: true, inTargetPaths: true },
+  { path: "libs/msch/src/a.test.ts", shipped: false, inTargetPaths: true },
+  { path: "libs/msch/AGENTS.md", shipped: false, inTargetPaths: true },
+  { path: "libs/msch-extra/src/a.ts", shipped: true, inTargetPaths: false },
+  { path: "libs/mdlct/fixtures/intent/input/package.json", shipped: false, inTargetPaths: false },
+  { path: "libs/mdlct/package.json", shipped: true, inTargetPaths: false },
+];
+
+/** @hime5 msch.test.propose.target-paths */
+const TARGET_PATHS: readonly string[] = ["libs/msch", "libs/shared"];
+
+/** @hime5 msch.test.propose.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
+
+const combineVerdicts = (verdicts: readonly Verdict[]): Verdict => {
+  for (const verdict of verdicts) {
+    if (verdict.kind === "violation") {
+      return verdict;
+    }
+  }
+  return pass;
+};
+
+/** @hime5 msch.test.propose.file-case-arb */
+const fileCaseArb = constantFrom(...FILE_CASES);
+
+/** @hime5 msch.test.propose.message-arb */
+const messageArb = constantFrom(
+  "feat(msch): add a check",
+  "test(msch): cover it",
+  "docs: guide",
+  "fix(shared): bundled part",
+);
+
+/** @hime5 msch.test.propose.commit-arb */
+const commitArb = record({
+  message: messageArb,
+  files: array(fileCaseArb, { minLength: ONE, maxLength: MAX_FILES }),
+});
+
+/** @hime5 msch.test.propose.shipped-plan-arb */
+const shippedPlanArb = record({
+  sampleFile: fileCaseArb,
+  commits: array(commitArb, { minLength: ZERO, maxLength: MAX_COMMITS }),
+});
+
+/** @hime5 msch.test.propose.rewrite-plan-arb */
+const rewritePlanArb = record({
+  name: constantFrom("a", "tool", "y8"),
+  from: constantFrom("0.1.0", "1.2.3"),
+  to: constantFrom("0.2.0", "2.0.0"),
+});
+
+const formatGitRecord = (message: string, files: readonly string[]): string =>
   `\u001E${message}\n\u001F\n\n${Arr.join(files, "\n")}\n`;
 
-describe("shippedMessages", () => {
-  test("keeps the commits that changed a shipped file under the paths", () => {
-    const log = [
-      record("feat(msch): add a check", ["libs/msch/src/a.ts"]),
-      record("test(msch): cover it", ["libs/msch/src/a.test.ts"]),
-      record("docs: guide", ["libs/msch/AGENTS.md", "libs/msch-extra/src/a.ts"]),
-      record("fix(shared): bundled part", ["libs/shared/src/b.ts"]),
-    ];
-
-    expect(shippedMessages(Arr.join(log, ""), ["libs/msch", "libs/shared"])).toStrictEqual([
-      "feat(msch): add a check",
-      "fix(shared): bundled part",
-    ]);
-  });
+oracleProperty({
+  id: "msch.publish-workspace.shipped-files-and-messages",
+  owns: [
+    "src/publish-workspace/release-changes.ts#isShipped",
+    "src/publish-workspace/release-changes.ts#shippedMessages",
+  ],
+  law: {
+    statement:
+      "isShipped excludes tests, docs, and fixture directories; shippedMessages keeps only commit messages that touch at least one shipped file inside the target paths.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated git log records over representative shipped, test, doc, fixture, and sibling-prefix paths.",
+  },
+  histories: {
+    arbitrary: shippedPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    shipped: plan.sampleFile.shipped,
+    messages: pipe(
+      plan.commits,
+      Arr.filter((commit) =>
+        pipe(
+          commit.files,
+          Arr.some((file) => file.shipped && file.inTargetPaths),
+        ),
+      ),
+      Arr.map((commit) => commit.message),
+    ),
+  }),
+  driver: (plan, observe) => {
+    const log = pipe(
+      plan.commits,
+      Arr.map((commit) =>
+        formatGitRecord(
+          commit.message,
+          pipe(
+            commit.files,
+            Arr.map((file) => file.path),
+          ),
+        ),
+      ),
+      Arr.join(""),
+    );
+    observe("shipped", isShipped(plan.sampleFile.path));
+    observe("messages", [...shippedMessages(log, TARGET_PATHS)]);
+  },
+  check: (_plan, observations, expected) =>
+    combineVerdicts([
+      checkField({
+        observations,
+        checkpoint: "shipped",
+        law: "isShipped file classification",
+        expected: expected.shipped,
+      }),
+      checkField({
+        observations,
+        checkpoint: "messages",
+        law: "shippedMessages commit filtering",
+        expected: expected.messages,
+      }),
+    ]),
 });
 
-describe("isShipped", () => {
-  test("leaves out a package that only a test fixture holds", () => {
-    expect(isShipped("libs/mdlct/fixtures/intent/input/package.json")).toBe(false);
-    expect(isShipped("libs/mdlct/package.json")).toBe(true);
-  });
-});
-
-describe("withVersion", () => {
-  test("sets only the version field", () => {
-    expect(
-      withVersion('{\n  "name": "a",\n  "version": "0.1.0",\n  "x": "0.1.0"\n}\n', "0.2.0"),
-    ).toBe('{\n  "name": "a",\n  "version": "0.2.0",\n  "x": "0.1.0"\n}\n');
-  });
-});
-
-describe("describeRaises", () => {
-  test("lists each raise", () => {
-    expect(
+oracleProperty({
+  id: "msch.publish-workspace.version-rewrites-and-raises",
+  owns: [
+    "src/publish-workspace/release-changes.ts#withVersion",
+    "src/publish-workspace/propose.ts#describeRaises",
+    "src/publish-workspace/crate-versions.ts#withCrateVersion",
+    "src/publish-workspace/crate-versions.ts#withLockedVersion",
+  ],
+  law: {
+    statement:
+      "withVersion updates only the top-level JSON version field, withCrateVersion updates only [package].version, withLockedVersion updates only the named crate in Cargo.lock, and describeRaises formats each raise as '- <name>: <from> → <to>'.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated crate/package names and distinct semver pairs with colliding dependency versions.",
+  },
+  histories: {
+    arbitrary: rewritePlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    json: `{\n  "name": "${plan.name}",\n  "version": "${plan.to}",\n  "x": "${plan.from}"\n}\n`,
+    crateToml: `[package]\nname = "${plan.name}"\nversion = "${plan.to}"\n\n[dependencies]\nb = "${plan.from}"\n`,
+    crateLock: `[[package]]\nname = "${plan.name}b"\nversion = "${plan.from}"\n\n[[package]]\nname = "${plan.name}"\nversion = "${plan.to}"\n`,
+    summary: `- ${plan.name}: ${plan.from} → ${plan.to}`,
+  }),
+  driver: (plan, observe) => {
+    const jsonInput = `{\n  "name": "${plan.name}",\n  "version": "${plan.from}",\n  "x": "${plan.from}"\n}\n`;
+    const tomlInput = `[package]\nname = "${plan.name}"\nversion = "${plan.from}"\n\n[dependencies]\nb = "${plan.from}"\n`;
+    const lockInput = `[[package]]\nname = "${plan.name}b"\nversion = "${plan.from}"\n\n[[package]]\nname = "${plan.name}"\nversion = "${plan.from}"\n`;
+    observe("json", withVersion(jsonInput, plan.to));
+    observe("crateToml", withCrateVersion(tomlInput, { from: plan.from, to: plan.to }));
+    observe("crateLock", withLockedVersion(lockInput, plan.name, { from: plan.from, to: plan.to }));
+    observe(
+      "summary",
       describeRaises([
         {
-          name: "a",
-          directory: "libs/a",
-          from: "0.1.0",
-          to: "0.2.0",
-          manifest: { path: "libs/a/package.json", text: "" },
+          name: plan.name,
+          directory: `libs/${plan.name}`,
+          from: plan.from,
+          to: plan.to,
+          manifest: { path: `libs/${plan.name}/package.json`, text: "" },
         },
       ]),
-    ).toBe("- a: 0.1.0 → 0.2.0");
-  });
-});
-
-describe("withCrateVersion", () => {
-  test("moves the crate version and nothing else", () => {
-    expect(
-      withCrateVersion(
-        '[package]\nname = "a"\nversion = "0.1.0"\n\n[dependencies]\nb = "0.1.0"\n',
-        { from: "0.1.0", to: "0.2.0" },
-      ),
-    ).toBe('[package]\nname = "a"\nversion = "0.2.0"\n\n[dependencies]\nb = "0.1.0"\n');
-  });
-});
-
-describe("withLockedVersion", () => {
-  test("moves the lock entry of the crate", () => {
-    expect(
-      withLockedVersion(
-        '[[package]]\nname = "ab"\nversion = "0.1.0"\n\n[[package]]\nname = "a"\nversion = "0.1.0"\n',
-        "a",
-        { from: "0.1.0", to: "0.2.0" },
-      ),
-    ).toBe(
-      '[[package]]\nname = "ab"\nversion = "0.1.0"\n\n[[package]]\nname = "a"\nversion = "0.2.0"\n',
     );
-  });
+  },
+  check: (_plan, observations, expected) =>
+    combineVerdicts([
+      checkField({
+        observations,
+        checkpoint: "json",
+        law: "withVersion updates only version field",
+        expected: expected.json,
+      }),
+      checkField({
+        observations,
+        checkpoint: "crateToml",
+        law: "withCrateVersion updates only package version",
+        expected: expected.crateToml,
+      }),
+      checkField({
+        observations,
+        checkpoint: "crateLock",
+        law: "withLockedVersion updates only matching crate",
+        expected: expected.crateLock,
+      }),
+      checkField({
+        observations,
+        checkpoint: "summary",
+        law: "describeRaises formatting",
+        expected: expected.summary,
+      }),
+    ]),
 });

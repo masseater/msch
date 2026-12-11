@@ -84,10 +84,21 @@ const declaredBy = (version: NpmVersionType): Readonly<Record<string, string>> =
     Rec.fromEntries,
   );
 
-const releasedBy =
-  (tags: Readonly<Record<string, string>>) =>
-  (version: string): boolean =>
-    semver.prerelease(version) === null || Arr.contains(Rec.values(tags), version);
+/** @hime5 msch.registry-releases.standard-dist-tags */
+const STANDARD_DIST_TAGS: readonly string[] = ["latest", "next", "alpha", "beta", "rc"];
+
+const standardTagVersions = (tags: Readonly<Record<string, string>>): readonly string[] =>
+  pipe(
+    Rec.toEntries(tags),
+    Arr.filter(([tag]) => Arr.contains(STANDARD_DIST_TAGS, tag)),
+    Arr.map(([, version]) => version),
+  );
+
+const releasedBy = (tags: Readonly<Record<string, string>>): ((version: string) => boolean) => {
+  const allowed = standardTagVersions(tags);
+  return (version: string): boolean =>
+    semver.prerelease(version) === null || Arr.contains(allowed, version);
+};
 
 const releaseOfPackument = ({
   "dist-tags": tags,

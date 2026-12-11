@@ -7,7 +7,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { isScriptFile, TS_EXTENSION_SET } from "./oracle-workspaces.ts";
+import { filterUnprovenancedFiles, isScriptFile, TS_EXTENSION_SET } from "./oracle-workspaces.ts";
 import type { OracleWorkspace } from "./oracle-workspaces.ts";
 
 /** @hime5 msch.allowed-src-files.rule */
@@ -33,6 +33,9 @@ const SERVER_SUFFIX = ".server";
 
 /** @hime5 msch.allowed-src-files.declaration-suffix */
 const DECLARATION_SUFFIX = ".d";
+
+/** @hime5 msch.allowed-src-files.config-suffix */
+const CONFIG_SUFFIX = ".config";
 
 /** @hime5 msch.allowed-src-files.dot */
 const DOT = ".";
@@ -74,12 +77,19 @@ const isSimpleName = (stem: string): boolean => Str.isNonEmpty(stem) && !Str.inc
 const stripSuffix = (text: string, suffix: string): string =>
   Str.slice(START, text.length - suffix.length)(text);
 
+const isModuleStem = (stem: string): boolean => {
+  if (Str.endsWith(CONFIG_SUFFIX)(stem)) {
+    return isSimpleName(stripSuffix(stem, CONFIG_SUFFIX));
+  }
+  return isSimpleName(stem);
+};
+
 const isAllowedStem = (stem: string, extension: string, allowsServer: boolean): boolean => {
   if (Str.endsWith(BOUNDARY_TEST_SUFFIX)(stem)) {
-    return isSimpleName(stripSuffix(stem, BOUNDARY_TEST_SUFFIX));
+    return isModuleStem(stripSuffix(stem, BOUNDARY_TEST_SUFFIX));
   }
   if (Str.endsWith(TEST_SUFFIX)(stem)) {
-    return isSimpleName(stripSuffix(stem, TEST_SUFFIX));
+    return isModuleStem(stripSuffix(stem, TEST_SUFFIX));
   }
   if (Str.endsWith(SERVER_SUFFIX)(stem)) {
     return allowsServer && isSimpleName(stripSuffix(stem, SERVER_SUFFIX));
@@ -87,7 +97,7 @@ const isAllowedStem = (stem: string, extension: string, allowsServer: boolean): 
   if (extension === ".ts" && Str.endsWith(DECLARATION_SUFFIX)(stem)) {
     return isSimpleName(stripSuffix(stem, DECLARATION_SUFFIX));
   }
-  return isSimpleName(stem);
+  return isModuleStem(stem);
 };
 
 const isAllowedScriptName = (name: string, allowsServer: boolean): boolean => {
@@ -112,10 +122,14 @@ export const checkAllowedSrcFiles = Effect.fn("checkAllowedSrcFiles")(
   function* checkAllowedSrcFiles(root: string, workspace: OracleWorkspace) {
     const files = yield* RepositoryFiles;
     const allowsServer = yield* hasPloverDependency(root, workspace.directory);
-    return pipe(
+    const candidates = pipe(
       workspace.srcFiles,
       Arr.filter(isScriptFile),
       Arr.filter((relPath) => !isAllowedScriptName(baseName(relPath), allowsServer)),
+    );
+    const unbacked = yield* filterUnprovenancedFiles(root, workspace.directory, candidates);
+    return pipe(
+      unbacked,
       Arr.map((relPath): Problem =>
         problemInFile(RULE)(
           files.join(root, workspace.directory, relPath),

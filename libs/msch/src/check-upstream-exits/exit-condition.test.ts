@@ -1,47 +1,114 @@
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { boolean, constantFrom, integer, record } from "fast-check";
 
 import { describeCondition, exitTextOf, parseCondition } from "./exit-condition.ts";
 
-const described = (text: string): readonly string[] | "invalid" =>
+/** @hime5 msch.test.exit-condition.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.exit-condition.one */
+const ONE = 1;
+
+/** @hime5 msch.test.exit-condition.max-issue */
+const MAX_ISSUE = 999;
+
+/** @hime5 msch.test.exit-condition.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.exit-condition.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
+
+/** @hime5 msch.test.exit-condition.packages */
+const PACKAGES: readonly string[] = ["pkg", "@tanstack/intent", "capnp-es"];
+
+/** @hime5 msch.test.exit-condition.invalid-inputs */
+const INVALID_INPUTS: readonly string[] = [
+  "when upstream fixes it",
+  "npm:pkg@not a range",
+  "npm:pkg allows dep",
+  "npm:pkg drops dep@1",
+  "github:owner/repo#0",
+  "unused || later",
+];
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkResult = (
+  observations: readonly Observation[],
+  law: string,
+  expected: unknown,
+): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
+
+const roundTrip = (text: string): readonly string[] | "invalid" =>
   Option.match(parseCondition(text), {
-    onNone: () => "invalid" as const,
+    onNone: () => "invalid",
     onSome: Arr.map(describeCondition),
   });
 
-describe("parseCondition", () => {
-  it("reads every condition form", () => {
-    expect(described("unused")).toStrictEqual(["unused"]);
-    expect(described("npm:@tanstack/intent@>0.5.6")).toStrictEqual(["npm:@tanstack/intent@>0.5.6"]);
-    expect(described("npm:capnp-es drops typescript")).toStrictEqual([
-      "npm:capnp-es drops typescript",
-    ]);
-    expect(described("npm:langium allows vscode-languageserver@>=11")).toStrictEqual([
-      "npm:langium allows vscode-languageserver@>=11",
-    ]);
-    expect(described("crate:tao requires gtk@>=0.19")).toStrictEqual([
-      "crate:tao requires gtk@>=0.19",
-    ]);
-    expect(described("github:owner/repo#12 || npm:pkg@>1.0.0")).toStrictEqual([
-      "github:owner/repo#12",
-      "npm:pkg@>1.0.0",
-    ]);
-  });
+const commentFor = (withHash: boolean): string => {
+  if (withHash) {
+    return "# exit: unused";
+  }
+  return " exit: unused";
+};
 
-  it("rejects prose and malformed conditions", () => {
-    expect(described("when upstream fixes it")).toBe("invalid");
-    expect(described("npm:pkg@not a range")).toBe("invalid");
-    expect(described("npm:pkg allows dep")).toBe("invalid");
-    expect(described("npm:pkg drops dep@1")).toBe("invalid");
-    expect(described("github:owner/repo#0")).toBe("invalid");
-    expect(described("unused || later")).toBe("invalid");
-  });
-});
-
-describe("exitTextOf", () => {
-  it("reads the condition from a comment with or without the hash", () => {
-    expect(exitTextOf("# exit: unused")).toStrictEqual(Option.some("unused"));
-    expect(exitTextOf(" exit: npm:pkg@>1")).toStrictEqual(Option.some("npm:pkg@>1"));
-    expect(exitTextOf("# pinned for now")).toStrictEqual(Option.none());
-  });
+oracleProperty({
+  id: "msch.exit-condition.parse-describe-roundtrip-and-rejection",
+  owns: [
+    "src/check-upstream-exits/exit-condition.ts#parseCondition",
+    "src/check-upstream-exits/exit-condition.ts#describeCondition",
+    "src/check-upstream-exits/exit-condition.ts#exitTextOf",
+  ],
+  law: {
+    statement:
+      "parseCondition + describeCondition round-trips valid unused, published, declares (drops/allows/requires), and disjunction conditions, rejects malformed or prose inputs, and exitTextOf extracts conditions after '# exit:' or ' exit:' while ignoring plain comments.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated package names, positive issue numbers, and malformed forms.",
+  },
+  histories: {
+    arbitrary: record({
+      pkg: constantFrom(...PACKAGES),
+      issue: integer({ min: ONE, max: MAX_ISSUE }),
+      invalid: constantFrom(...INVALID_INPUTS),
+      withHash: boolean(),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    unused: ["unused"],
+    published: [`npm:${plan.pkg}@>=1.0.0`],
+    drops: [`npm:${plan.pkg} drops typescript`],
+    allows: [`npm:${plan.pkg} allows typescript@>=7`],
+    requires: ["crate:tao requires gtk@>=0.19"],
+    disjunction: [`github:owner/repo#${String(plan.issue)}`, `npm:${plan.pkg}@>1.0.0`],
+    invalid: "invalid",
+    extracted: "unused",
+    plainComment: "none",
+  }),
+  driver: (plan, observe) => {
+    const comment = commentFor(plan.withHash);
+    observe("result", {
+      unused: roundTrip("unused"),
+      published: roundTrip(`npm:${plan.pkg}@>=1.0.0`),
+      drops: roundTrip(`npm:${plan.pkg} drops typescript`),
+      allows: roundTrip(`npm:${plan.pkg} allows typescript@>=7`),
+      requires: roundTrip("crate:tao requires gtk@>=0.19"),
+      disjunction: roundTrip(`github:owner/repo#${String(plan.issue)} || npm:${plan.pkg}@>1.0.0`),
+      invalid: roundTrip(plan.invalid),
+      extracted: Option.getOrElse(exitTextOf(comment), () => "none"),
+      plainComment: Option.getOrElse(exitTextOf("# pinned for now"), () => "none"),
+    });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "exit-condition parse/describe round-trip and rejection", expected),
 });

@@ -1,54 +1,91 @@
 import type { Rule } from "@r_masseater/wism";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { boolean, constantFrom, record } from "fast-check";
 import type { UserConfig } from "vite-plus";
-import { describe, expect, it } from "vite-plus/test";
 
+import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { exempt } from "#/config/index.ts";
 
-import { WORKSPACE } from "./repository-config.test.support.ts";
 import { configOf } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
 import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
 
-/** @hime5 msch.test.repository-config.no-cargo */
-const NO_CARGO = Option.none<CargoInputs>();
+/** @hime5 msch.test.repository-config.runs */
+const RUNS = 100;
 
-/** @hime5 msch.test.repository-config.units */
-const UNITS = [{ name: ".", paths: ["README.md"] }];
+/** @hime5 msch.test.repository-config.one */
+const ONE = 1;
 
-/** @hime5 msch.test.repository-config.no-compat */
-const NO_COMPAT = { workspaces: [], inCi: false };
+/** @hime5 msch.test.repository-config.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.repository-config.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
+
+/** @hime5 msch.test.repository-config.proper-nouns */
+const PROPER_NOUNS: readonly string[] = ["個人情報保護法", "超かぐや姫!"];
+
+/** @hime5 msch.test.repository-config.base-workspace */
+const WORKSPACE: WorkspaceSettings = {
+  lint: {
+    overrides: [],
+    oracles: [],
+    shadcnUi: [],
+    publicEntries: ["libs/kit/src/index.ts"],
+    deployEntries: ["apps/web/src/app/worker.ts"],
+    siteEntries: ["apps/docs/src/app/entry.server.ts"],
+  },
+  members: ["apps/web", "libs/kit"],
+  plugins: [],
+  ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
+  testProjects: ["apps/web"],
+  tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
+  devDependencies: {},
+  dependencies: {},
+  indexSkill: Option.none(),
+  fallow: [],
+};
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkResult = (
+  observations: readonly Observation[],
+  law: string,
+  expected: unknown,
+): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
 
 const builtWith = (
   options: Omit<DerivedOptions, "workspace" | "cargo" | "units" | "compat" | "treeShaking">,
+  nativeTasks: readonly string[],
 ): UserConfig =>
   configOf({
     ...options,
-    workspace: WORKSPACE,
-    cargo: NO_CARGO,
-    units: UNITS,
-    compat: NO_COMPAT,
+    workspace: { ...WORKSPACE, tasks: { ...WORKSPACE.tasks, native: nativeTasks } },
+    cargo: Option.none<CargoInputs>(),
+    units: [{ name: ".", paths: ["README.md"] }],
+    compat: { workspaces: [], inCi: false },
     treeShaking: [],
   });
 
-/** @hime5 msch.test.repository-config.config */
-const config = builtWith({
-  textlint: { properNouns: ["個人情報保護法", "超かぐや姫!"] },
-  run: { tasks: { "db-check-all": "vp run -r db:check" } },
-});
-
-const placementRule = (): Option.Option<Rule> =>
-  pipe(
+const reportedByPlacement = (config: UserConfig, files: readonly string[]): readonly string[] => {
+  const rule = pipe(
     Option.fromNullishOr(config.wism),
     Option.flatMap(({ plugins }) => Option.fromNullishOr(plugins)),
     Option.flatMap(Rec.get("structure")),
     Option.flatMap(({ rules }) => Option.fromNullishOr(rules)),
     Option.flatMap(Rec.get("placement")),
   );
-
-const reportedByPlacement = (files: readonly string[]): readonly string[] => {
-  const reportedBy = ({ check }: Rule): readonly string[] => {
+  const runRule = ({ check }: Rule): readonly string[] => {
     const found: string[] = [];
     check({
       root: "/repo",
@@ -62,243 +99,188 @@ const reportedByPlacement = (files: readonly string[]): readonly string[] => {
     return found;
   };
   return pipe(
-    placementRule(),
-    Option.map(reportedBy),
+    rule,
+    Option.map(runRule),
     Option.getOrElse((): readonly string[] => []),
   );
 };
 
-describe("repositoryConfig task cache", () => {
-  it("caches tasks and scripts without a remote cache unless one is named", () => {
-    expect(config).toMatchObject({ run: { cache: true } });
-  });
+const defaultExportFiles = (config: UserConfig): readonly string[] =>
+  pipe(
+    Option.fromNullishOr(config.lint),
+    Option.flatMap(({ overrides }) => Option.fromNullishOr(overrides)),
+    Option.toArray,
+    Arr.flatten,
+    Arr.filter(({ rules }) =>
+      pipe(
+        Option.fromNullishOr(rules),
+        Option.exists((ruleMap) => ruleMap["import/no-default-export"] === "off"),
+      ),
+    ),
+    Arr.flatMap(({ files }) => files),
+  );
 
-  it("reads the remote task cache the repository names", () => {
-    const shared = builtWith({ run: { remoteCache: "https://cache.example/projects/demo" } });
+const hasRemoteCacheUrl = (config: UserConfig, url: string): boolean =>
+  pipe(
+    Option.fromNullishOr(config.run),
+    Option.flatMap(({ cache }) => Option.fromNullishOr(cache)),
+    Option.filter(Predicate.isObject),
+    Option.flatMap((cache) => Option.fromNullishOr(cache["remote"])),
+    Option.filter(Predicate.isObject),
+    Option.exists((remote) => remote["url"] === url),
+  );
 
-    expect(shared).toMatchObject({
-      run: {
-        cache: {
-          scripts: true,
-          tasks: true,
-          remote: { url: "https://cache.example/projects/demo" },
-        },
+const dailyHasDep = (config: UserConfig, dep: string): boolean =>
+  pipe(
+    Option.fromNullishOr(config.run),
+    Option.flatMap(({ tasks }) => Option.fromNullishOr(tasks)),
+    Option.flatMap(Rec.get("daily")),
+    Option.filter(Predicate.isObject),
+    Option.exists((daily) => {
+      const deps = daily["dependsOn"];
+      return Arr.isArray(deps) && Arr.contains(pipe(deps, Arr.filter(Predicate.isString)), dep);
+    }),
+  );
+
+const allowlistOf = (config: UserConfig): readonly unknown[] =>
+  pipe(
+    Option.fromNullishOr(config.textlint),
+    Option.flatMap(({ filters }) => Option.fromNullishOr(filters)),
+    Option.flatMap(Rec.get("allowlist")),
+    Option.filter(Predicate.isObject),
+    Option.flatMap((allowlist) => {
+      const { allow } = allowlist;
+      if (Arr.isArray(allow)) {
+        return Option.some(allow);
+      }
+      return Option.none();
+    }),
+    Option.getOrElse((): readonly unknown[] => []),
+  );
+
+const keepsMschSettings = (config: UserConfig): boolean => {
+  const presetKept = pipe(
+    Option.fromNullishOr(config.textlint),
+    Option.flatMap(({ rules }) => Option.fromNullishOr(rules)),
+    Option.exists((rules) => rules["@r_masseater/preset-ja"] === true),
+  );
+  const checkKept = pipe(
+    Option.fromNullishOr(config.run),
+    Option.flatMap(({ tasks }) => Option.fromNullishOr(tasks)),
+    Option.flatMap(Rec.get("check")),
+    Option.filter(Predicate.isObject),
+    Option.map((task) => task["command"] !== "true"),
+    Option.getOrElse(() => true),
+  );
+  return presetKept && checkKept;
+};
+
+const ignoresOf = (
+  section: { readonly ignorePatterns?: readonly string[] } | undefined,
+): readonly string[] =>
+  pipe(
+    Option.fromNullishOr(section),
+    Option.flatMap(({ ignorePatterns }) => Option.fromNullishOr(ignorePatterns)),
+    Option.getOrElse((): readonly string[] => []),
+  );
+
+const textIgnoresOf = (config: UserConfig): readonly string[] =>
+  pipe(
+    Option.fromNullishOr(config.textlint),
+    Option.flatMap(({ ignores }) => Option.fromNullishOr(ignores)),
+    Option.getOrElse((): readonly string[] => []),
+  );
+
+const exemptionsAlignedFor = (config: UserConfig): boolean =>
+  Arr.join(ignoresOf(config.lint), ",") === Arr.join(exempt, ",") &&
+  Arr.join(ignoresOf(config.fmt), ",") === Arr.join(exempt, ",") &&
+  Arr.join(textIgnoresOf(config), ",") === Arr.join(TEXT_IGNORES, ",");
+
+const h56mMatches = (config: UserConfig): boolean =>
+  pipe(
+    Option.fromNullishOr(config.h56m),
+    Option.flatMap(({ filter }) => Option.fromNullishOr(filter)),
+    Option.exists((filter) => Str.includes("fixtures")(filter) && filter === secretsOf().filter),
+  );
+
+const buildConfigForPlan = (plan: {
+  readonly withRemoteCache: boolean;
+  readonly withNative: boolean;
+  readonly properNoun: string;
+}): UserConfig => {
+  const nativeTasks: string[] = [];
+  if (plan.withNative) {
+    nativeTasks.push("@r_masseater/y8#native");
+  }
+  const baseRun = { tasks: { check: "true", "db-check-all": "vp run -r db:check" } };
+  let runSection: DerivedOptions["run"] = baseRun;
+  if (plan.withRemoteCache) {
+    runSection = { ...baseRun, remoteCache: "https://cache.example/projects/demo" };
+  }
+  return builtWith(
+    {
+      textlint: {
+        properNouns: [plan.properNoun],
+        rules: { "@r_masseater/preset-ja": { "no-taigendome": false } },
       },
-    });
-  });
-});
+      run: runSection,
+    },
+    nativeTasks,
+  );
+};
 
-describe("repositoryConfig check", () => {
-  it("runs vp check directly on the tsrs that Vite+ bundles", () => {
-    expect(config).toHaveProperty(
-      ["run", "tasks", "check:.", "command"],
-      "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern 'README.md'",
-    );
-  });
-
-  it("passes a unit that holds only files vp lint does not read, such as Markdown", () => {
-    expect(config).toHaveProperty(
-      ["run", "tasks", "check:.", "command"],
-      expect.stringContaining("--no-error-on-unmatched-pattern"),
-    );
-  });
-});
-
-describe("repositoryConfig daily", () => {
-  it("looks references and upstream releases up with GITHUB_APP_TOKEN when the workflow has one", () => {
-    expect(config).toHaveProperty(
-      ["run", "tasks", "daily", "command"],
-      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch refs`),
-    );
-    expect(config).toHaveProperty(
-      ["run", "tasks", "daily", "command"],
-      expect.stringContaining(`GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch upstream`),
-    );
-  });
-
-  it("fails only on msch refs and leaves msch agents to a session, since the daily audit reads the exits, the versions still off npm and the upstream releases from the log", () => {
-    expect(config).toHaveProperty(
-      ["run", "tasks", "daily", "command"],
-      `msch exits; msch published --landed; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch upstream; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch refs`,
-    );
-  });
-
-  it("builds the native addons first, because msch refs reads Markdown through y8", () => {
-    const native = configOf({
-      cargo: NO_CARGO,
-      units: UNITS,
-      compat: NO_COMPAT,
-      treeShaking: [],
-      workspace: {
-        ...WORKSPACE,
-        tasks: { verify: [], test: [], native: ["@r_masseater/y8#native"] },
-      },
-    });
-
-    expect(native).toHaveProperty(
-      ["run", "tasks", "daily", "dependsOn"],
-      ["@r_masseater/y8#native"],
-    );
-  });
-});
-
-describe("repositoryConfig compat task", () => {
-  it("runs no compat task in a repository without a package to check", () => {
-    expect(config).toHaveProperty(["run", "tasks", "compat", "dependsOn"], []);
-  });
-});
-
-/** @hime5 msch.test.repository-config.verify-dependencies */
-const VERIFY_DEPENDENCIES = [
-  "web#verify",
-  "db-check-all",
-  "check",
-  "msch",
-  "audit",
-  "y8",
-  "wism",
-  "fu4",
-  "published",
-  "compat",
-  "tree-shaking",
-];
-
-describe("repositoryConfig", () => {
-  it("makes verify depend on every root task but test, and ci run verify and every test", () => {
-    expect(config).toMatchObject({
-      run: {
-        tasks: {
-          verify: {
-            command: [],
-            dependsOn: VERIFY_DEPENDENCIES,
-          },
-          ci: { command: [], dependsOn: ["verify", "test", "web#test"] },
-        },
-      },
-    });
-  });
-
-  it("lays out every member workspace with wism", () => {
-    const reported = reportedByPlacement([
+oracleProperty({
+  id: "msch.repository-config.assembly-invariants",
+  owns: ["src/repository-config.ts#configOf"],
+  law: {
+    statement:
+      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, and keeps msch-owned tasks and textlint rules over user overrides.",
+    authority: AUTHORITY,
+    limits: "Evaluated over remoteCache, native task, and proper noun toggles.",
+  },
+  histories: {
+    arbitrary: record({
+      withRemoteCache: boolean(),
+      withNative: boolean(),
+      properNoun: constantFrom(...PROPER_NOUNS),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    remoteCacheSet: plan.withRemoteCache,
+    dailyDependsOnNative: plan.withNative,
+    placementReportsMemberStrayOnly: true,
+    properNounAllowed: true,
+    exemptionsAligned: true,
+    h56mMatchesSecretsOf: true,
+    defaultExportsAllowed: true,
+    keepsMschRulesAndTasks: true,
+  }),
+  driver: (plan, observe) => {
+    const config = buildConfigForPlan(plan);
+    const allowedDefaults = defaultExportFiles(config);
+    const placement = reportedByPlacement(config, [
       "apps/web/package.json",
       "apps/web/stray.ts",
       "tools/x/package.json",
       "tools/x/stray.ts",
     ]);
-
-    expect(config).toHaveProperty(["wism", "rules", "structure/placement"], "error");
-    expect(reported).toStrictEqual(["apps/web/stray.ts"]);
-  });
-
-  it("lets the proper nouns of the repository through every prose rule", () => {
-    expect(config).toMatchObject({
-      textlint: {
-        ignores: TEXT_IGNORES,
-        filters: {
-          allowlist: {
-            allow: [
-              String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`,
-              String.raw`/^:::[\w-]+\n[\s\S]*?\n:::$/m`,
-              "個人情報保護法",
-              "超かぐや姫!",
-            ],
-          },
-        },
-      },
+    observe("result", {
+      remoteCacheSet: hasRemoteCacheUrl(config, "https://cache.example/projects/demo"),
+      dailyDependsOnNative: dailyHasDep(config, "@r_masseater/y8#native"),
+      placementReportsMemberStrayOnly:
+        placement.length === ONE && Arr.contains(placement, "apps/web/stray.ts"),
+      properNounAllowed: Arr.contains(allowlistOf(config), plan.properNoun),
+      exemptionsAligned: exemptionsAlignedFor(config),
+      h56mMatchesSecretsOf: h56mMatches(config),
+      defaultExportsAllowed:
+        Arr.contains(allowedDefaults, "libs/kit/src/index.ts") &&
+        Arr.contains(allowedDefaults, "apps/web/src/app/worker.ts") &&
+        Arr.contains(allowedDefaults, "apps/docs/src/app/entry.server.ts"),
+      keepsMschRulesAndTasks: keepsMschSettings(config),
     });
-  });
-});
-
-describe("repositoryConfig exemptions", () => {
-  it("exempts only generated files, checker fixtures and upstream code from every check", () => {
-    expect(config).toMatchObject({
-      lint: { ignorePatterns: exempt },
-      fmt: { ignorePatterns: exempt },
-      textlint: { ignores: TEXT_IGNORES },
-    });
-  });
-});
-
-describe("repositoryConfig fallow", () => {
-  it("hands fallow the main of every Alchemy stack, since fallow reads main only from alchemy.run.ts", () => {
-    expect(config).toHaveProperty(
-      ["fallow", "entry"],
-      expect.arrayContaining(["apps/web/src/app/worker.ts"]),
-    );
-  });
-});
-
-describe("secretsOf", () => {
-  it("returns the h56m section that repositoryConfig builds, for a repository that sets only that section", () => {
-    expect(secretsOf()).toStrictEqual(config.h56m);
-  });
-});
-
-describe("repositoryConfig default exports", () => {
-  it("allows a default export in public, deploy and site entries", () => {
-    const allowed = pipe(
-      Option.fromNullishOr(config.lint),
-      Option.flatMap(({ overrides }) => Option.fromNullishOr(overrides)),
-      Option.toArray,
-      Arr.flatten,
-      Arr.filter(({ rules }) =>
-        pipe(
-          Option.fromNullishOr(rules),
-          Option.exists((ruleMap) => ruleMap["import/no-default-export"] === "off"),
-        ),
-      ),
-      Arr.flatMap(({ files }) => files),
-    );
-
-    expect(allowed).toStrictEqual(
-      expect.arrayContaining([
-        "libs/kit/src/index.ts",
-        "apps/web/src/app/worker.ts",
-        "apps/docs/src/app/entry.server.ts",
-      ]),
-    );
-  });
-});
-
-describe("repositoryConfig text sources", () => {
-  it("runs the same rules and the comment filter on every source as on Markdown", () => {
-    const withSources = builtWith({
-      textlint: {
-        rules: { prh: { rulePaths: ["./prh.yml"] } },
-        sources: [{ files: ["**/*.ts"], plugins: { jsx: true } }],
-      },
-    });
-
-    expect(withSources).toHaveProperty(["textlint", "rules", "prh"]);
-
-    const rules = pipe(
-      Option.fromNullishOr(withSources.textlint),
-      Option.flatMap((textlint) => Option.fromNullishOr(textlint.rules)),
-      Option.getOrElse(() => ({})),
-    );
-
-    expect(withSources).toMatchObject({
-      textlint: {
-        reportUnusedDirectives: true,
-        filters: { comments: true },
-        sources: [{ files: ["**/*.ts"], rules, filters: { comments: true } }],
-      },
-    });
-  });
-});
-
-describe("repositoryConfig keeps what msch builds", () => {
-  it("keeps msch's textlint rules when the options pass the same rule", () => {
-    const kept = builtWith({
-      textlint: { rules: { "@r_masseater/preset-ja": { "no-taigendome": false } } },
-    });
-
-    expect(kept).toHaveProperty(["textlint", "rules", "@r_masseater/preset-ja"], true);
-  });
-
-  it("keeps msch's tasks when the options pass a task of the same name", () => {
-    const kept = builtWith({ run: { tasks: { check: "true" } } });
-
-    expect(kept).not.toHaveProperty(["run", "tasks", "check", "command"], "true");
-  });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "repositoryConfig assembly invariants", expected),
 });

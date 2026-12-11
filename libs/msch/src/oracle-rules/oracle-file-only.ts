@@ -8,10 +8,10 @@ import {
   isOraclePropertyCall,
   objectPropertyOf,
   oracleOptionsObjectOf,
-  unwrapExpression,
 } from "./ast-walk.ts";
 import { collectFileDeclarations, resolveLocalNode } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
+import { unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.oracle-file-only.zero */
 const ZERO = 0;

@@ -1,224 +1,237 @@
-import { describe, it } from "@effect/vitest";
-import { Effect } from "effect";
-import { expect } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, String as Str, pipe } from "effect";
+import { constant, constantFrom, oneof, record } from "fast-check";
 
 import { fillInputs } from "./fill-inputs.ts";
-import type { Known } from "./fill-inputs.ts";
 import { catalogOf } from "./served-inputs.ts";
 import { ACTIONS_REF, actionPath, pinned, workflowPath } from "./shared-actions.ts";
-import { lines } from "./workflow-fixture.test.support.ts";
 
-/** @hime5 msch.test.fill-inputs.verify */
-const VERIFY = pinned(actionPath("verify"));
-/** @hime5 msch.test.fill-inputs.credentials */
-const CREDENTIALS = pinned(actionPath("credentials"));
-/** @hime5 msch.test.fill-inputs.publish */
-const PUBLISH = pinned(workflowPath("publish.yml"));
+/** @hime5 msch.test.fill-inputs.runs */
+const RUNS = 100;
+/** @hime5 msch.test.fill-inputs.one */
+const ONE = 1;
+/** @hime5 msch.test.fill-inputs.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+/** @hime5 msch.test.fill-inputs.authority */
+const AUTHORITY = "libs/msch/src/check-workflows/fill-inputs.ts and repository#2281";
+/** @hime5 msch.test.fill-inputs.task-names */
+const TASK_NAMES: readonly string[] = ["ci", "verify", "check"];
+/** @hime5 msch.test.fill-inputs.shard-counts */
+const SHARD_COUNTS: readonly string[] = ['"1"', '"2"', '"4"'];
+/** @hime5 msch.test.fill-inputs.own-values */
+const OWN_VALUES: readonly string[] = ['""', '"npm"', '"cloudflare"'];
+/** @hime5 msch.test.fill-inputs.secret-names */
+const SECRET_NAMES: readonly string[] = ["TAKUMI_GUARD_TOKEN", "NPM_TOKEN", "DEPLOY_SECRET"];
+/** @hime5 msch.test.fill-inputs.other-repos */
+const OTHER_REPOS: readonly string[] = ["example/other", "acme/workflows", "org/ci"];
 
-/** @hime5 msch.test.fill-inputs.served */
-const SERVED = catalogOf([
-  {
-    name: ".github/shared-actions/verify/action.yml",
-    source: lines(
-      "inputs:",
-      "  task:",
-      "    required: true",
-      "  shard:",
-      "    required: true",
-      "  shards:",
-      "    required: true",
-    ),
-  },
-  {
-    name: ".github/shared-actions/credentials/action.yml",
-    source: lines("inputs:", "  only:", "    required: true"),
-  },
-  {
-    name: ".github/workflows/publish.yml",
-    source: lines(
-      "on:",
-      "  workflow_call:",
-      "    inputs:",
-      "      workspace:",
-      "        type: string",
-      "        required: true",
-      "    secrets:",
-      "      TAKUMI_GUARD_TOKEN:",
-      "        required: true",
-      "jobs: {}",
-    ),
-  },
-  {
-    name: ".github/workflows/verify.yml",
-    source: lines(
-      "jobs:",
-      "  verify:",
-      "    steps:",
-      "      - uses: $/.github/shared-actions/verify",
-      "        with:",
-      "          task: ci",
-      `          shard: \${{ strategy.job-index }}`,
-      '          shards: "1"',
-      "      - uses: $/.github/shared-actions/credentials",
-      "        with:",
-      "          only: npm",
-      "      - uses: $/.github/shared-actions/credentials",
-      "        with:",
-      "          only: shared",
-    ),
-  },
-]);
+/** @hime5 msch.test.fill-inputs.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
 
-/** @hime5 msch.test.fill-inputs.known */
-const KNOWN: Known = { catalog: SERVED, own: {} };
+/** @hime5 msch.test.fill-inputs.scenario-plan */
+type ScenarioPlan =
+  | { readonly kind: "agreed-inputs"; readonly task: string; readonly shards: string }
+  | { readonly kind: "existing-with"; readonly task: string; readonly existingShards: string }
+  | { readonly kind: "prefer-own"; readonly ownValue: string }
+  | { readonly kind: "pass-secrets"; readonly secretName: string }
+  | { readonly kind: "leave-others"; readonly otherRepo: string };
 
-const writesAgreedInputs = (): void => {
-  const filled = fillInputs(
-    lines(
-      "jobs:",
-      "  verify:",
-      "    steps:",
-      `      - uses: ${VERIFY}`,
-      "  deploy:",
-      "    steps: []",
-    ),
-    KNOWN,
-  );
+const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;
 
-  expect(filled).toBe(
-    lines(
-      "jobs:",
-      "  verify:",
-      "    steps:",
-      `      - uses: ${VERIFY}`,
-      "        with:",
-      "          task: ci",
-      '          shards: "1"',
-      "  deploy:",
-      "    steps: []",
-    ),
-  );
+/** @hime5 msch.test.fill-inputs.verify-action */
+const VERIFY_ACTION =
+  "inputs:\n  task:\n    required: true\n  shard:\n    required: true\n  shards:\n    required: true\n";
+
+/** @hime5 msch.test.fill-inputs.credentials-action */
+const CREDENTIALS_ACTION = "inputs:\n  only:\n    required: true\n";
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
 };
 
-const addsToExistingWith = (): void => {
-  const filled = fillInputs(
-    lines(
-      "jobs:",
-      "  verify:",
-      "    steps:",
-      `      - uses: ${VERIFY}`,
-      "        with:",
-      '          shards: "4"',
-      "      - run: vp run ci",
-    ),
-    KNOWN,
-  );
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
-  expect(filled).toBe(
-    lines(
-      "jobs:",
-      "  verify:",
-      "    steps:",
-      `      - uses: ${VERIFY}`,
-      "        with:",
-      '          shards: "4"',
-      "          task: ci",
-      "      - run: vp run ci",
-    ),
-  );
+/** @hime5 msch.test.fill-inputs.scenario-arb */
+const scenarioArb = oneof(
+  record({
+    kind: constant("agreed-inputs"),
+    task: constantFrom(...TASK_NAMES),
+    shards: constantFrom(...SHARD_COUNTS),
+  }),
+  record({
+    kind: constant("existing-with"),
+    task: constantFrom(...TASK_NAMES),
+    existingShards: constantFrom(...SHARD_COUNTS),
+  }),
+  record({ kind: constant("prefer-own"), ownValue: constantFrom(...OWN_VALUES) }),
+  record({ kind: constant("pass-secrets"), secretName: constantFrom(...SECRET_NAMES) }),
+  record({ kind: constant("leave-others"), otherRepo: constantFrom(...OTHER_REPOS) }),
+);
+
+const expectedAgreed = (task: string, shards: string): string =>
+  `jobs:\n  verify:\n    steps:\n      - uses: <VERIFY>\n        with:\n          task: ${task}\n          shards: ${shards}\n  deploy:\n    steps: []\n`;
+
+const expectedExisting = (task: string, existingShards: string): string =>
+  `jobs:\n  verify:\n    steps:\n      - uses: <VERIFY>\n        with:\n          shards: ${existingShards}\n          task: ${task}\n      - run: vp run ci\n`;
+
+const expectedSecrets = (secretName: string): string =>
+  `jobs:\n  publish:\n    permissions:\n      contents: write\n    uses: <PUBLISH>\n    with:\n      workspace: \${{ inputs.workspace }}\n    secrets:\n      ${secretName}: \${{ secrets.${secretName} }}\n`;
+
+const expectedFor = (
+  plan: ScenarioPlan,
+): { readonly filled: string; readonly disagreed?: string } => {
+  if (plan.kind === "agreed-inputs") {
+    return { filled: expectedAgreed(plan.task, plan.shards) };
+  }
+  if (plan.kind === "existing-with") {
+    return { filled: expectedExisting(plan.task, plan.existingShards) };
+  }
+  if (plan.kind === "prefer-own") {
+    return {
+      filled: `jobs:\n  deploy:\n    steps:\n      - uses: <CREDENTIALS>\n        with:\n          only: ${plan.ownValue}\n      - uses: actions/checkout@v6\n`,
+      disagreed:
+        "jobs:\n  deploy:\n    steps:\n      - uses: <CREDENTIALS>\n      - uses: actions/checkout@v6\n",
+    };
+  }
+  if (plan.kind === "pass-secrets") {
+    return { filled: expectedSecrets(plan.secretName) };
+  }
+  return {
+    filled: `jobs:\n  verify:\n    steps:\n      - uses: ${plan.otherRepo}/.github/shared-actions/verify@<REF>\n      - uses: ./.github/shared-actions/verify\n`,
+  };
 };
 
-const prefersOwnValues = (): void => {
-  const source = lines(
-    "jobs:",
-    "  deploy:",
-    "    steps:",
-    `      - uses: ${CREDENTIALS}`,
-    "      - uses: actions/checkout@v6",
-  );
-
-  expect(fillInputs(source, KNOWN)).toBe(source);
-  expect(
-    fillInputs(source, {
-      ...KNOWN,
-      own: { ".github/shared-actions/credentials": { only: '""' } },
-    }),
-  ).toBe(
-    lines(
-      "jobs:",
-      "  deploy:",
-      "    steps:",
-      `      - uses: ${CREDENTIALS}`,
-      "        with:",
-      '          only: ""',
-      "      - uses: actions/checkout@v6",
-    ),
-  );
+const catalogParams = (
+  plan: ScenarioPlan,
+): { readonly task: string; readonly shards: string; readonly secret: string } => {
+  if (plan.kind === "agreed-inputs") {
+    return { task: plan.task, shards: plan.shards, secret: "TAKUMI_GUARD_TOKEN" };
+  }
+  if (plan.kind === "existing-with") {
+    return { task: plan.task, shards: '"1"', secret: "TAKUMI_GUARD_TOKEN" };
+  }
+  if (plan.kind === "pass-secrets") {
+    return { task: "ci", shards: '"1"', secret: plan.secretName };
+  }
+  return { task: "ci", shards: '"1"', secret: "TAKUMI_GUARD_TOKEN" };
 };
 
-const passesSecrets = (): void => {
-  const filled = fillInputs(
-    lines(
-      "jobs:",
-      "  publish:",
-      "    permissions:",
-      "      contents: write",
-      `    uses: ${PUBLISH}`,
-      "    with:",
-      `      workspace: \${{ inputs.workspace }}`,
-    ),
-    KNOWN,
-  );
+const publishWorkflow = (secret: string): string =>
+  `on:\n  workflow_call:\n    inputs:\n      workspace:\n        type: string\n        required: true\n    secrets:\n      ${secret}:\n        required: true\njobs: {}\n`;
 
-  expect(filled).toBe(
-    lines(
-      "jobs:",
-      "  publish:",
-      "    permissions:",
-      "      contents: write",
-      `    uses: ${PUBLISH}`,
-      "    with:",
-      `      workspace: \${{ inputs.workspace }}`,
-      "    secrets:",
-      `      TAKUMI_GUARD_TOKEN: \${{ secrets.TAKUMI_GUARD_TOKEN }}`,
-    ),
-  );
-};
-
-const leavesOthersAlone = (): void => {
-  const source = lines(
+const verifyWorkflow = (task: string, shards: string): string =>
+  lines(
     "jobs:",
     "  verify:",
     "    steps:",
-    `      - uses: example/other/.github/shared-actions/verify@${ACTIONS_REF}`,
-    "      - uses: ./.github/shared-actions/verify",
+    "      - uses: $/.github/shared-actions/verify",
+    "        with:",
+    `          task: ${task}`,
+    `          shard: \${{ strategy.job-index }}`,
+    `          shards: ${shards}`,
+    "      - uses: $/.github/shared-actions/credentials",
+    "        with:",
+    "          only: npm",
+    "      - uses: $/.github/shared-actions/credentials",
+    "        with:",
+    "          only: shared",
   );
 
-  expect(fillInputs(source, KNOWN)).toBe(source);
+const buildCatalog = (plan: ScenarioPlan): ReturnType<typeof catalogOf> => {
+  const { task, shards, secret } = catalogParams(plan);
+  return catalogOf([
+    { name: ".github/shared-actions/verify/action.yml", source: VERIFY_ACTION },
+    { name: ".github/shared-actions/credentials/action.yml", source: CREDENTIALS_ACTION },
+    { name: ".github/workflows/publish.yml", source: publishWorkflow(secret) },
+    { name: ".github/workflows/verify.yml", source: verifyWorkflow(task, shards) },
+  ]);
 };
 
-describe("fillInputs", () => {
-  it.effect(
-    "writes the required inputs that the calls of the pinned commit agree on into a call without them",
-    () => Effect.sync(writesAgreedInputs),
+const normalizeOutput = (text: string): string => {
+  const verifyRef = pinned(actionPath("verify"));
+  const credentialsRef = pinned(actionPath("credentials"));
+  const publishRef = pinned(workflowPath("publish.yml"));
+  return pipe(
+    text,
+    Str.replace(verifyRef, "<VERIFY>"),
+    Str.replace(credentialsRef, "<CREDENTIALS>"),
+    Str.replace(publishRef, "<PUBLISH>"),
+    Str.replace(ACTIONS_REF, "<REF>"),
   );
+};
 
-  it.effect(
-    "adds what is missing to an existing with and leaves out a value the calls give from the job's context",
-    () => Effect.sync(addsToExistingWith),
-  );
+const sourceFor = (plan: ScenarioPlan): string => {
+  if (plan.kind === "agreed-inputs") {
+    return `jobs:\n  verify:\n    steps:\n      - uses: ${pinned(actionPath("verify"))}\n  deploy:\n    steps: []\n`;
+  }
+  if (plan.kind === "existing-with") {
+    return `jobs:\n  verify:\n    steps:\n      - uses: ${pinned(actionPath("verify"))}\n        with:\n          shards: ${plan.existingShards}\n      - run: vp run ci\n`;
+  }
+  if (plan.kind === "prefer-own") {
+    return `jobs:\n  deploy:\n    steps:\n      - uses: ${pinned(actionPath("credentials"))}\n      - uses: actions/checkout@v6\n`;
+  }
+  if (plan.kind === "pass-secrets") {
+    return `jobs:\n  publish:\n    permissions:\n      contents: write\n    uses: ${pinned(workflowPath("publish.yml"))}\n    with:\n      workspace: \${{ inputs.workspace }}\n`;
+  }
+  return `jobs:\n  verify:\n    steps:\n      - uses: ${plan.otherRepo}/.github/shared-actions/verify@${ACTIONS_REF}\n      - uses: ./.github/shared-actions/verify\n`;
+};
 
-  it.effect(
-    "prefers the value that the repository's own calls agree on and writes nothing when no one agrees",
-    () => Effect.sync(prefersOwnValues),
-  );
-
-  it.effect(
-    "passes a reusable workflow's required secrets as the repository secrets of the same name",
-    () => Effect.sync(passesSecrets),
-  );
-
-  it.effect("leaves calls of other repositories and of other commits' files alone", () =>
-    Effect.sync(leavesOthersAlone),
-  );
+oracleProperty({
+  id: "msch.check-workflows.fill-inputs",
+  owns: ["src/check-workflows/fill-inputs.ts#fillInputs"],
+  law: {
+    statement:
+      "fillInputs inserts agreed required inputs for pinned shared actions, preserves existing with entries while skipping job-context expressions, prefers repository-own agreed values over disagreement, passes required reusable-workflow secrets as repository secrets, and leaves unpinned or external repository calls untouched.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on finite GitHub Actions workflow YAML documents calling verify, credentials, publish, and external actions.",
+  },
+  histories: { arbitrary: scenarioArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: expectedFor,
+  driver: (plan, observe) => {
+    const known = { catalog: buildCatalog(plan), own: {} };
+    const source = sourceFor(plan);
+    if (plan.kind === "prefer-own") {
+      observe("disagreed", normalizeOutput(fillInputs(source, known)));
+      const withOwn = {
+        ...known,
+        own: { ".github/shared-actions/credentials": { only: plan.ownValue } },
+      };
+      observe("filled", normalizeOutput(fillInputs(source, withOwn)));
+      return;
+    }
+    observe("filled", normalizeOutput(fillInputs(source, known)));
+  },
+  check: (plan, observations, expected) => {
+    const filledVerdict = checkField({
+      observations,
+      checkpoint: "filled",
+      law: "fillInputs result",
+      expected: expected.filled,
+    });
+    if (filledVerdict.kind === "violation") {
+      return filledVerdict;
+    }
+    if (plan.kind === "prefer-own") {
+      return checkField({
+        observations,
+        checkpoint: "disagreed",
+        law: "fillInputs disagreed",
+        expected: expected.disagreed,
+      });
+    }
+    return pass;
+  },
 });

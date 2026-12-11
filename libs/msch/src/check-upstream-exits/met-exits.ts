@@ -68,6 +68,66 @@ const declaresMet =
     });
   };
 
+/** @hime5 msch.met-exits.empty */
+const EMPTY = 0;
+
+/** @hime5 msch.met-exits.standard-prerelease-channels */
+const STANDARD_PRERELEASE_CHANNELS: readonly string[] = ["alpha", "beta", "rc"];
+
+const isStandardPrereleaseChannel = (channel: string | number | undefined): boolean =>
+  typeof channel === "string" && Arr.contains(STANDARD_PRERELEASE_CHANNELS, channel);
+
+const sameReleaseTuple = (left: semver.SemVer, right: semver.SemVer): boolean =>
+  left.major === right.major && left.minor === right.minor && left.patch === right.patch;
+
+const comparatorAcceptsPrerelease = (
+  comparator: semver.Comparator,
+  version: semver.SemVer,
+): boolean => {
+  if (
+    comparator.semver.prerelease.length === EMPTY ||
+    !sameReleaseTuple(comparator.semver, version)
+  ) {
+    return false;
+  }
+  const [comparatorChannel] = comparator.semver.prerelease;
+  const [versionChannel] = version.prerelease;
+  if (comparatorChannel === versionChannel) {
+    return true;
+  }
+  if (typeof comparatorChannel === "number") {
+    return typeof versionChannel === "number" || isStandardPrereleaseChannel(versionChannel);
+  }
+  return (
+    isStandardPrereleaseChannel(comparatorChannel) && isStandardPrereleaseChannel(versionChannel)
+  );
+};
+
+const satisfiesPublishedRange = (version: string, range: string): boolean => {
+  const parsedVersion = semver.parse(version);
+  if (parsedVersion === null || semver.validRange(range) === null) {
+    return false;
+  }
+  if (parsedVersion.prerelease.length === EMPTY) {
+    return semver.satisfies(parsedVersion, range);
+  }
+  const parsedRange = new semver.Range(range);
+  return pipe(
+    parsedRange.set,
+    Arr.some(
+      (comparators) =>
+        pipe(
+          comparators,
+          Arr.every((comparator) => comparator.test(parsedVersion)),
+        ) &&
+        pipe(
+          comparators,
+          Arr.some((comparator) => comparatorAcceptsPrerelease(comparator, parsedVersion)),
+        ),
+    ),
+  );
+};
+
 /** @internal */
 export const isMet =
   (release: Release) =>
@@ -79,7 +139,7 @@ export const isMet =
         published: ({ range }) =>
           pipe(
             release.versions,
-            Arr.some((version) => semver.satisfies(version, range)),
+            Arr.some((version) => satisfiesPublishedRange(version, range)),
           ),
         declares: declaresMet(release),
       }),

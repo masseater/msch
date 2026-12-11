@@ -6,9 +6,8 @@ import {
   isOraclePropertyCall,
   objectPropertyOf,
   oracleOptionsObjectOf,
-  staticNumberOf,
-  unwrapExpression,
 } from "./ast-walk.ts";
+import { collectConstNumbers, staticNumberOf, unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.replayable-seed.seed-key */
 const SEED_KEY = "seed";
@@ -76,28 +75,33 @@ const collectFcAssertBindings = (program: ESTree.Program): ReadonlySet<string> =
 
 const checkObjectForFixedSeed = (
   obj: ESTree.ObjectExpression,
+  constNumbers: ReadonlyMap<string, number>,
   report: (node: ESTree.Node) => void,
 ): void => {
   const seedProp = objectPropertyOf(obj, SEED_KEY);
-  if (Option.isSome(seedProp) && Option.isSome(staticNumberOf(seedProp.value.value))) {
+  if (
+    Option.isSome(seedProp) &&
+    Option.isSome(staticNumberOf(seedProp.value.value, constNumbers))
+  ) {
     report(seedProp.value);
   }
 };
 
 const checkOraclePropertySeed = (
   node: ESTree.CallExpression,
+  constNumbers: ReadonlyMap<string, number>,
   report: (node: ESTree.Node) => void,
 ): void => {
   const options = oracleOptionsObjectOf(node);
   if (Option.isNone(options)) {
     return;
   }
-  checkObjectForFixedSeed(options.value, report);
+  checkObjectForFixedSeed(options.value, constNumbers, report);
   const histories = objectPropertyOf(options.value, HISTORIES_KEY);
   if (Option.isSome(histories)) {
     const historiesValue = unwrapExpression(histories.value.value);
     if (historiesValue.type === "ObjectExpression") {
-      checkObjectForFixedSeed(historiesValue, report);
+      checkObjectForFixedSeed(historiesValue, constNumbers, report);
     }
   }
 };
@@ -120,25 +124,29 @@ const isFcAssertCall = (
   );
 };
 
-const checkFcSeed = (
-  node: ESTree.CallExpression,
-  fcAssertBindings: ReadonlySet<string>,
-  report: (node: ESTree.Node) => void,
-): void => {
-  if (!isFcAssertCall(calleeChainOf(node.callee), fcAssertBindings)) {
+/** @hime5 msch.oracle-rules.replayable-seed.seed-context */
+interface SeedContext {
+  readonly fcAssertBindings: ReadonlySet<string>;
+  readonly constNumbers: ReadonlyMap<string, number>;
+  readonly report: (node: ESTree.Node) => void;
+}
+
+const checkFcSeed = (node: ESTree.CallExpression, ctx: SeedContext): void => {
+  if (!isFcAssertCall(calleeChainOf(node.callee), ctx.fcAssertBindings)) {
     return;
   }
   const paramsArg = Arr.get(node.arguments, SECOND);
   if (Option.isSome(paramsArg)) {
     const paramsObj = unwrapExpression(paramsArg.value);
     if (paramsObj.type === "ObjectExpression") {
-      checkObjectForFixedSeed(paramsObj, report);
+      checkObjectForFixedSeed(paramsObj, ctx.constNumbers, ctx.report);
     }
   }
 };
 
 const checkRandomParamsSeed = (
   node: ESTree.CallExpression,
+  constNumbers: ReadonlyMap<string, number>,
   report: (node: ESTree.Node) => void,
 ): boolean => {
   const callee = unwrapExpression(node.callee);
@@ -146,7 +154,7 @@ const checkRandomParamsSeed = (
     return false;
   }
   const replayArg = Arr.get(node.arguments, SECOND);
-  if (Option.isSome(replayArg) && Option.isSome(staticNumberOf(replayArg.value))) {
+  if (Option.isSome(replayArg) && Option.isSome(staticNumberOf(replayArg.value, constNumbers))) {
     report(replayArg.value);
   }
   return true;
@@ -157,6 +165,7 @@ export const replayableSeed: Rule = {
   meta: { type: "problem" },
   create: (context) => {
     let fcAssertBindings: ReadonlySet<string> = new Set();
+    let constNumbers: ReadonlyMap<string, number> = new Map();
     const report = (node: ESTree.Node): void => {
       context.report({ node, message: MESSAGE });
     };
@@ -164,16 +173,17 @@ export const replayableSeed: Rule = {
     return {
       Program: (program): void => {
         fcAssertBindings = collectFcAssertBindings(program);
+        constNumbers = collectConstNumbers(program);
       },
       CallExpression: (node): void => {
         if (isOraclePropertyCall(node)) {
-          checkOraclePropertySeed(node, report);
+          checkOraclePropertySeed(node, constNumbers, report);
           return;
         }
-        if (checkRandomParamsSeed(node, report)) {
+        if (checkRandomParamsSeed(node, constNumbers, report)) {
           return;
         }
-        checkFcSeed(node, fcAssertBindings, report);
+        checkFcSeed(node, { fcAssertBindings, constNumbers, report });
       },
     };
   },

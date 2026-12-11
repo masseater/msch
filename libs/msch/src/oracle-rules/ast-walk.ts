@@ -9,6 +9,8 @@ import {
 } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
+import { staticStringOf, unwrapExpression } from "./static-values.ts";
+
 export type IdentifierNode = Extract<ESTree.Node, { readonly type: "Identifier" }>;
 
 export type PropertyNode = Extract<ESTree.ObjectPropertyKind, { readonly type: "Property" }>;
@@ -77,63 +79,6 @@ export const childNodesOf = (node: ESTree.Node): readonly ESTree.Node[] =>
         }),
       ),
   });
-
-const unwrapOnce = (node: ESTree.Node): Option.Option<ESTree.Node> => {
-  if (
-    node.type === "TSAsExpression" ||
-    node.type === "TSSatisfiesExpression" ||
-    node.type === "TSNonNullExpression" ||
-    node.type === "TSInstantiationExpression" ||
-    node.type === "ChainExpression" ||
-    node.type === "ParenthesizedExpression"
-  ) {
-    return Option.some(node.expression);
-  }
-  return Option.none();
-};
-
-export const unwrapExpression = (node: ESTree.Node): ESTree.Node => {
-  let current = node;
-  let next = unwrapOnce(current);
-  while (Option.isSome(next)) {
-    current = next.value;
-    next = unwrapOnce(current);
-  }
-  return current;
-};
-
-export const staticStringOf = (node: ESTree.Node): Option.Option<string> => {
-  const inner = unwrapExpression(node);
-  if (inner.type === "Literal" && Predicate.isString(inner.value)) {
-    return Option.some(inner.value);
-  }
-  if (inner.type === "TemplateLiteral" && inner.expressions.length === ZERO) {
-    return pipe(
-      Arr.head(inner.quasis),
-      Option.flatMap((quasi) => Option.fromNullishOr(quasi.value.cooked)),
-    );
-  }
-  return Option.none();
-};
-
-export const staticNumberOf = (node: ESTree.Node): Option.Option<number> => {
-  const inner = unwrapExpression(node);
-  if (inner.type === "Literal" && Predicate.isNumber(inner.value)) {
-    return Option.some(inner.value);
-  }
-  if (inner.type === "UnaryExpression" && (inner.operator === "-" || inner.operator === "+")) {
-    return pipe(
-      staticNumberOf(inner.argument),
-      Option.map((value) => {
-        if (inner.operator === "-") {
-          return -value;
-        }
-        return value;
-      }),
-    );
-  }
-  return Option.none();
-};
 
 export const propertyKeyName = (prop: PropertyNode): Option.Option<string> => {
   if (!prop.computed && prop.key.type === "Identifier") {

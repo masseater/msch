@@ -8,11 +8,11 @@ import {
   objectPropertyOf,
   oracleOptionsObjectOf,
   patternBindingNames,
-  unwrapExpression,
 } from "./ast-walk.ts";
 import type { FunctionNode } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, resolveLocalNode } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
+import { unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-tautological-check.zero */
 const ZERO = 0;

@@ -1,37 +1,85 @@
-import { Option } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Option } from "effect";
+import { array, constantFrom, record } from "fast-check";
 
 import { lineOfQuote } from "./quote-line.ts";
 
-/** @hime5 msch.test.quote-line.text */
-const TEXT = "# Title\n\nFirst rule.\nSecond rule: keep it.\n";
+/** @hime5 msch.test.quote-line.runs */
+const RUNS = 100;
 
-/** @hime5 msch.test.quote-line.first-line */
-const FIRST_LINE = 1;
+/** @hime5 msch.test.quote-line.zero */
+const ZERO = 0;
 
-/** @hime5 msch.test.quote-line.third-line */
-const THIRD_LINE = 3;
+/** @hime5 msch.test.quote-line.one */
+const ONE = 1;
 
-/** @hime5 msch.test.quote-line.fourth-line */
-const FOURTH_LINE = 4;
+/** @hime5 msch.test.quote-line.max-lines */
+const MAX_LINES = 5;
 
-describe("lineOfQuote", () => {
-  it("finds the line where the quote starts", () => {
-    expect(lineOfQuote({ text: TEXT, quote: "Second rule" })).toStrictEqual(
-      Option.some(FOURTH_LINE),
-    );
-    expect(lineOfQuote({ text: TEXT, quote: "# Title" })).toStrictEqual(Option.some(FIRST_LINE));
-  });
+/** @hime5 msch.test.quote-line.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
 
-  it("uses the line of the first character when the quote spans lines", () => {
-    expect(lineOfQuote({ text: TEXT, quote: "First rule.\nSecond" })).toStrictEqual(
-      Option.some(THIRD_LINE),
-    );
-  });
+/** @hime5 msch.test.quote-line.authority */
+const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 
-  it("rejects a quote that is not in the text or is empty", () => {
-    expect(lineOfQuote({ text: TEXT, quote: "Third rule" })).toStrictEqual(Option.none());
-    expect(lineOfQuote({ text: TEXT, quote: "first rule." })).toStrictEqual(Option.none());
-    expect(lineOfQuote({ text: TEXT, quote: "" })).toStrictEqual(Option.none());
-  });
+/** @hime5 msch.test.quote-line.prefix-lines */
+const PREFIX_LINES: readonly string[] = ["# Title", "", "First rule.", "Context line."];
+
+/** @hime5 msch.test.quote-line.quotes */
+const QUOTES: readonly string[] = ["TARGET_ONE", "TARGET_TWO\nNEXT_LINE", "UNIQUE_PHRASE"];
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkResult = (
+  observations: readonly Observation[],
+  law: string,
+  expected: unknown,
+): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
+
+/** @hime5 msch.test.quote-line.prefix-arb */
+const prefixArb = array(constantFrom(...PREFIX_LINES), { minLength: ZERO, maxLength: MAX_LINES });
+
+oracleProperty({
+  id: "msch.quote-line.starting-line-and-rejection",
+  owns: ["src/quote-line.ts#lineOfQuote"],
+  law: {
+    statement:
+      "lineOfQuote returns the 1-based starting line of the first exact occurrence of a non-empty quote (even when spanning lines) and Option.none for empty or absent quotes.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on finite multi-line texts where the target quote is disjoint from prefix lines.",
+  },
+  histories: {
+    arbitrary: record({
+      prefix: prefixArb,
+      quote: constantFrom(...QUOTES),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    foundLine: plan.prefix.length + ONE,
+    emptyResult: ZERO,
+    missingResult: ZERO,
+  }),
+  driver: (plan, observe) => {
+    const text = Arr.join([...plan.prefix, plan.quote, "trailing"], "\n");
+    const lineOrZero = (quote: string): number =>
+      Option.getOrElse(lineOfQuote({ text, quote }), () => ZERO);
+    observe("result", {
+      foundLine: lineOrZero(plan.quote),
+      emptyResult: lineOrZero(""),
+      missingResult: lineOrZero("ABSENT_SENTINEL"),
+    });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "lineOfQuote line index and rejection", expected),
 });

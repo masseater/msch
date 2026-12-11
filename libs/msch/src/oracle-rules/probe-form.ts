@@ -1,9 +1,10 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { memberChainOf, staticStringOf, unwrapExpression } from "./ast-walk.ts";
+import { memberChainOf } from "./ast-walk.ts";
 import type { IdentifierNode } from "./ast-walk.ts";
 import { isValidProbeName } from "./path-kind.ts";
+import { staticStringOf, unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.probe-form.probe-name */
 const PROBE_NAME = "__oracleProbe";

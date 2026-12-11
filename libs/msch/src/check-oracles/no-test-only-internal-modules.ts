@@ -23,7 +23,13 @@ import {
   matchProductionFile,
   resolveSpecifier,
 } from "./module-graph.ts";
-import { isDeclarationFile, isScriptFile, isTestFile, parseProgram } from "./oracle-workspaces.ts";
+import {
+  filterUnprovenancedFiles,
+  isDeclarationFile,
+  isScriptFile,
+  isTestFile,
+  parseProgram,
+} from "./oracle-workspaces.ts";
 import type { OracleWorkspace } from "./oracle-workspaces.ts";
 
 /** @hime5 msch.no-test-only-internal-modules.rule */
@@ -207,41 +213,74 @@ const declaredEntriesOf = Effect.fn("declaredEntriesOf")(function* declaredEntri
     Arr.getSomes,
   );
   const fromConfig = configEntryStrings(workspace.program);
-  return pipe(
-    [...fromPublic, ...extraEntries, ...fromConfig],
+  const candidates = pipe([...fromPublic, ...extraEntries, ...fromConfig], Arr.dedupe);
+  const inSrc = pipe(
+    candidates,
     Arr.map((candidate) => matchProductionFile(candidate, productionSet)),
     Arr.getSomes,
-    Arr.dedupe,
+  );
+  const external = pipe(
+    candidates,
+    Arr.filter((candidate) => Option.isNone(matchProductionFile(candidate, productionSet))),
+    Arr.filter(isScriptFile),
+  );
+  return { inSrc: Arr.dedupe(inSrc), external: Arr.dedupe(external) };
+});
+
+const productionFilesOf = Effect.fn("productionFilesOf")(function* productionFilesOf(
+  root: string,
+  workspace: OracleWorkspace,
+) {
+  return yield* filterUnprovenancedFiles(
+    root,
+    workspace.directory,
+    pipe(
+      workspace.srcFiles,
+      Arr.filter(
+        (relPath) => isScriptFile(relPath) && !isTestFile(relPath) && !isDeclarationFile(relPath),
+      ),
+    ),
+  );
+});
+
+const reachableFilesOf = Effect.fn("reachableFilesOf")(function* reachableFilesOf(
+  root: string,
+  workspace: OracleWorkspace,
+  productionFiles: readonly string[],
+) {
+  const productionSet = new Set(productionFiles);
+  const { imports: subpathImports, extraEntries } = yield* readSubpathImports(
+    root,
+    workspace.directory,
+  );
+  const { inSrc, external } = yield* declaredEntriesOf({
+    root,
+    workspace,
+    extraEntries,
+    productionSet,
+  });
+  const edgeContext: EdgeContext = {
+    root,
+    directory: workspace.directory,
+    subpathImports,
+    productionSet,
+  };
+  const edges = yield* Effect.forEach(
+    Arr.dedupe([...productionFiles, ...external]),
+    (relFile) => parseEdgesFor(edgeContext, relFile),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return computeReachable(
+    Arr.dedupe([...inSrc, ...external]),
+    new Map<string, readonly string[]>(edges),
   );
 });
 
 export const checkNoTestOnlyInternalModules = Effect.fn("checkNoTestOnlyInternalModules")(
   function* checkNoTestOnlyInternalModules(root: string, workspace: OracleWorkspace) {
     const files = yield* RepositoryFiles;
-    const productionFiles = pipe(
-      workspace.srcFiles,
-      Arr.filter(
-        (relPath) => isScriptFile(relPath) && !isTestFile(relPath) && !isDeclarationFile(relPath),
-      ),
-    );
-    const productionSet = new Set(productionFiles);
-    const { imports: subpathImports, extraEntries } = yield* readSubpathImports(
-      root,
-      workspace.directory,
-    );
-    const entries = yield* declaredEntriesOf({ root, workspace, extraEntries, productionSet });
-    const edgeContext: EdgeContext = {
-      root,
-      directory: workspace.directory,
-      subpathImports,
-      productionSet,
-    };
-    const edges = yield* Effect.forEach(
-      productionFiles,
-      (relFile) => parseEdgesFor(edgeContext, relFile),
-      { concurrency: READ_CONCURRENCY },
-    );
-    const reachable = computeReachable(entries, new Map<string, readonly string[]>(edges));
+    const productionFiles = yield* productionFilesOf(root, workspace);
+    const reachable = yield* reachableFilesOf(root, workspace, productionFiles);
     return pipe(
       productionFiles,
       Arr.filter((relFile) => !reachable.has(relFile)),

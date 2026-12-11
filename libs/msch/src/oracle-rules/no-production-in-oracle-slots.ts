@@ -7,12 +7,11 @@ import {
   objectPropertyOf,
   oracleOptionsObjectOf,
   patternBindingNames,
-  staticStringOf,
-  unwrapExpression,
 } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
 import { isFoundationPackage, isValidOwnsEntry } from "./path-kind.ts";
+import { staticStringOf, unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.zero */
 const ZERO = 0;

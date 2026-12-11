@@ -1,38 +1,267 @@
-import { Option } from "effect";
-import { describe, expect, test } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Option, pipe } from "effect";
+import { array, boolean, constantFrom, integer, record } from "fast-check";
 
 import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 
-describe("bumpOf", () => {
-  test("reads the bump from a Conventional Commit", () => {
-    expect(bumpOf("feat(msch): add a check (#1)")).toBe("minor");
-    expect(bumpOf("fix(msch,mdlct): read the base")).toBe("patch");
-    expect(bumpOf("feat(msch)!: drop consumers")).toBe("major");
-    expect(bumpOf("refactor: split\n\nBREAKING CHANGE: the entry moved")).toBe("major");
-    expect(bumpOf("Update everything")).toBe("patch");
-  });
+/** @hime5 msch.test.bump.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.bump.zero */
+const ZERO = 0;
+
+/** @hime5 msch.test.bump.one */
+const ONE = 1;
+
+/** @hime5 msch.test.bump.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.bump.max-bumps */
+const MAX_BUMPS = 8;
+
+/** @hime5 msch.test.bump.max-major */
+const MAX_MAJOR = 20;
+
+/** @hime5 msch.test.bump.max-minor */
+const MAX_MINOR = 200;
+
+/** @hime5 msch.test.bump.max-patch */
+const MAX_PATCH = 50;
+
+/** @hime5 msch.test.bump.authority */
+const AUTHORITY = "libs/msch/AGENTS.md";
+
+/** @hime5 msch.test.bump.bump-kind */
+type BumpKind = "patch" | "minor" | "major";
+
+/** @hime5 msch.test.bump.commit-kind */
+type CommitKind = "feat" | "fix" | "refactor" | "chore" | "plain";
+
+/** @hime5 msch.test.bump.version-kind */
+type VersionKind = "stable" | "prerelease" | "invalid";
+
+/** @hime5 msch.test.bump.field-check */
+interface FieldCheck {
+  readonly observations: readonly Observation[];
+  readonly checkpoint: string;
+  readonly law: string;
+  readonly expected: unknown;
+}
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
+  differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
+
+const optionLabel = (value: Option.Option<string>): string =>
+  pipe(
+    value,
+    Option.getOrElse(() => "none"),
+  );
+
+/** @hime5 msch.test.bump.bump-arb */
+const bumpArb = constantFrom<BumpKind>("patch", "minor", "major");
+
+/** @hime5 msch.test.bump.commit-plan-arb */
+const commitPlanArb = record({
+  kind: constantFrom<CommitKind>("feat", "fix", "refactor", "chore", "plain"),
+  scope: constantFrom("", "msch", "msch,mdlct", "shared"),
+  bang: boolean(),
+  breakingFooter: boolean(),
+  subject: constantFrom("add a check (#1)", "read the base", "drop consumers", "Update everything"),
 });
 
-describe("strongestOf", () => {
-  test("takes the largest bump", () => {
-    expect(strongestOf(["patch", "minor", "patch"])).toStrictEqual(Option.some("minor"));
-    expect(strongestOf([])).toStrictEqual(Option.none());
-  });
+/** @hime5 msch.test.bump.strongest-plan-arb */
+const strongestPlanArb = record({
+  bumps: array(bumpArb, { minLength: ZERO, maxLength: MAX_BUMPS }),
 });
 
-describe("nextVersion", () => {
-  test("raises the part the bump names", () => {
-    expect(nextVersion("1.2.3", "patch")).toStrictEqual(Option.some("1.2.4"));
-    expect(nextVersion("1.2.3", "minor")).toStrictEqual(Option.some("1.3.0"));
-    expect(nextVersion("1.2.3", "major")).toStrictEqual(Option.some("2.0.0"));
-  });
+/** @hime5 msch.test.bump.version-plan-arb */
+const versionPlanArb = record({
+  kind: constantFrom<VersionKind>("stable", "prerelease", "invalid"),
+  major: integer({ min: ZERO, max: MAX_MAJOR }),
+  minor: integer({ min: ZERO, max: MAX_MINOR }),
+  patch: integer({ min: ZERO, max: MAX_PATCH }),
+  bump: bumpArb,
+});
 
-  test("keeps a breaking change of 0.x in the minor version", () => {
-    expect(nextVersion("0.160.2", "major")).toStrictEqual(Option.some("0.161.0"));
-  });
+/** @hime5 msch.test.bump.commit-plan */
+interface CommitPlan {
+  readonly kind: CommitKind;
+  readonly scope: string;
+  readonly bang: boolean;
+  readonly breakingFooter: boolean;
+  readonly subject: string;
+}
 
-  test("leaves a prerelease and an invalid version alone", () => {
-    expect(nextVersion("1.0.0-beta.1", "patch")).toStrictEqual(Option.none());
-    expect(nextVersion("next", "patch")).toStrictEqual(Option.none());
-  });
+const scopePartOf = (scope: string): string => {
+  if (scope.length > ZERO) {
+    return `(${scope})`;
+  }
+  return "";
+};
+
+const flagPartOf = (enabled: boolean, text: string): string => {
+  if (enabled) {
+    return text;
+  }
+  return "";
+};
+
+const formatCommit = ({ kind, scope, bang, breakingFooter, subject }: CommitPlan): string => {
+  const footer = flagPartOf(breakingFooter, "\n\nBREAKING CHANGE: the entry moved");
+  if (kind === "plain") {
+    return `${subject}${footer}`;
+  }
+  const scopePart = scopePartOf(scope);
+  const bangPart = flagPartOf(bang, "!");
+  return `${kind}${scopePart}${bangPart}: ${subject}${footer}`;
+};
+
+const expectedBump = ({ kind, bang, breakingFooter }: CommitPlan): BumpKind => {
+  if (breakingFooter || (kind !== "plain" && bang)) {
+    return "major";
+  }
+  if (kind === "feat") {
+    return "minor";
+  }
+  return "patch";
+};
+
+const expectedStrongest = (bumps: readonly BumpKind[]): string => {
+  if (Arr.isReadonlyArrayEmpty(bumps)) {
+    return "none";
+  }
+  if (Arr.contains(bumps, "major")) {
+    return "major";
+  }
+  if (Arr.contains(bumps, "minor")) {
+    return "minor";
+  }
+  return "patch";
+};
+
+/** @hime5 msch.test.bump.version-plan */
+interface VersionPlan {
+  readonly kind: VersionKind;
+  readonly major: number;
+  readonly minor: number;
+  readonly patch: number;
+  readonly bump: BumpKind;
+}
+
+const formatVersion = ({ kind, major, minor, patch }: VersionPlan): string => {
+  if (kind === "invalid") {
+    return "next";
+  }
+  const base = `${String(major)}.${String(minor)}.${String(patch)}`;
+  if (kind === "prerelease") {
+    return `${base}-beta.1`;
+  }
+  return base;
+};
+
+const expectedNextVersion = ({ kind, major, minor, patch, bump }: VersionPlan): string => {
+  if (kind !== "stable") {
+    return "none";
+  }
+  if (bump === "patch") {
+    return `${String(major)}.${String(minor)}.${String(patch + ONE)}`;
+  }
+  if (bump === "major" && major >= ONE) {
+    return `${String(major + ONE)}.0.0`;
+  }
+  return `${String(major)}.${String(minor + ONE)}.0`;
+};
+
+oracleProperty({
+  id: "msch.publish-workspace.bump-of",
+  owns: ["src/publish-workspace/bump.ts#bumpOf"],
+  law: {
+    statement:
+      "bumpOf classifies breaking Conventional Commits or BREAKING CHANGE footers as major, non-breaking feat commits as minor, and all other commits as patch.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated Conventional Commit and plain-subject commit messages.",
+  },
+  histories: {
+    arbitrary: commitPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ bump: expectedBump(plan) }),
+  driver: (plan, observe) => {
+    observe("bump", bumpOf(formatCommit(plan)));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "bump",
+      law: "bumpOf classification",
+      expected: expected.bump,
+    }),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.strongest-of",
+  owns: ["src/publish-workspace/bump.ts#strongestOf"],
+  law: {
+    statement:
+      "strongestOf returns none for an empty list and otherwise returns the highest-precedence bump under patch < minor < major.",
+    authority: AUTHORITY,
+    limits: "Evaluated on finite sequences of up to 8 bumps.",
+  },
+  histories: {
+    arbitrary: strongestPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ strongest: expectedStrongest(plan.bumps) }),
+  driver: (plan, observe) => {
+    observe("strongest", optionLabel(strongestOf(plan.bumps)));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "strongest",
+      law: "strongestOf maximum bump",
+      expected: expected.strongest,
+    }),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.next-version",
+  owns: ["src/publish-workspace/bump.ts#nextVersion"],
+  law: {
+    statement:
+      "nextVersion increments stable semver strings by patch, minor, or major (clamping major bumps on 0.x to minor) and returns none for prereleases and invalid versions.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated 0.x and >=1.x stable versions, beta prereleases, and invalid strings.",
+  },
+  histories: {
+    arbitrary: versionPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ next: expectedNextVersion(plan) }),
+  driver: (plan, observe) => {
+    const version = formatVersion(plan);
+    const next = nextVersion(version, plan.bump);
+    observe("next", optionLabel(next));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "next",
+      law: "nextVersion semver increment",
+      expected: expected.next,
+    }),
 });

@@ -1,211 +1,350 @@
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { Option } from "effect";
-import { describe, expect, test } from "vite-plus/test";
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import type { Observation, Verdict } from "@tanstack/oracles";
+import { Array as Arr, Boolean as Bool, Option, Record as Rec, pipe } from "effect";
+import { boolean, constantFrom, record } from "fast-check";
 
 import { compatCasesOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts";
 import { tarballsFor } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
 
-const manifest = (fields: Partial<VersionedPackageJson>): VersionedPackageJson => ({
-  name: "@scope/pkg",
-  version: "1.0.0",
-  ...fields,
+/** @hime5 msch.test.compat.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.compat.one */
+const ONE = 1;
+
+/** @hime5 msch.test.compat.fixed-seeds */
+const FIXED_SEEDS: readonly number[] = [ONE];
+
+/** @hime5 msch.test.compat.authority */
+const AUTHORITY = "libs/msch/AGENTS.md";
+
+/** @hime5 msch.test.compat.node-spec */
+interface NodeSpec {
+  readonly range: string;
+  readonly floor: string;
+  readonly latest: string;
+}
+
+/** @hime5 msch.test.compat.node-specs */
+const NODE_SPECS: readonly NodeSpec[] = [
+  { range: "", floor: "", latest: "" },
+  { range: ">=26.0.0", floor: "~26.0.0", latest: "^26" },
+  { range: ">=26", floor: "~26.0.0", latest: "^26" },
+  { range: ">=24.2.0", floor: "~24.2.0", latest: "^24" },
+];
+
+/** @hime5 msch.test.compat.vite-alias-kind */
+type ViteAliasKind = "with-vite" | "without-vite" | "no-deps" | "invalid";
+
+/** @hime5 msch.test.compat.bin-mode */
+type BinMode = "none" | "string" | "record";
+
+/** @hime5 msch.test.compat.peer-range-kind */
+type PeerRangeKind = "outside" | "inside" | "workspace" | "absent";
+
+/** @hime5 msch.test.compat.vite-mode */
+type ViteMode = "none" | "star" | "caret";
+
+/** @hime5 msch.test.compat.peer-mode */
+type PeerMode = "declared" | "floor" | "latest";
+
+/** @hime5 msch.test.compat.cases-plan */
+interface CasesPlan {
+  readonly node: NodeSpec;
+  readonly hasEffect: boolean;
+  readonly hasVitePlus: boolean;
+  readonly viteMode: ViteMode;
+  readonly hasOdd: boolean;
+}
+
+/** @hime5 msch.test.compat.smoke-plan */
+interface SmokePlan {
+  readonly usePublishConfig: boolean;
+  readonly includeVite: boolean;
+  readonly viteTypesOnly: boolean;
+  readonly includeCss: boolean;
+  readonly includePattern: boolean;
+  readonly includePkgJson: boolean;
+  readonly binMode: BinMode;
+}
+
+/** @hime5 msch.test.compat.local-packages */
+const LOCAL_PACKAGES: readonly LocalPackage[] = [
+  { name: "@scope/pkg", version: "1.0.0", tarballs: { "@scope/pkg": "pkg.tgz" } },
+  {
+    name: "@scope/peer",
+    version: "0.20.2",
+    tarballs: { "@scope/peer": "peer.tgz", "@scope/peer-linux-x64-gnu": "peer-native.tgz" },
+  },
+];
+
+/** @hime5 msch.test.compat.expected-bins-by-mode */
+const BINS_BY_MODE: Readonly<Record<BinMode, readonly string[]>> = {
+  none: [],
+  string: ["./dist/cli.mjs"],
+  record: ["./dist/tool.mjs", "./dist/other.mjs"],
+};
+
+/** @hime5 msch.test.compat.bin-field-by-mode */
+const BIN_FIELD_BY_MODE: Readonly<Record<BinMode, Pick<VersionedPackageJson, "bin">>> = {
+  none: {},
+  string: { bin: "./dist/cli.mjs" },
+  record: { bin: { tool: "./dist/tool.mjs", other: "./dist/other.mjs" } },
+};
+
+/** @hime5 msch.test.compat.peer-map-by-kind */
+const PEER_MAP_BY_KIND: Readonly<Record<PeerRangeKind, Readonly<Record<string, string>>>> = {
+  outside: { "@scope/peer": "~0.16.0" },
+  inside: { "@scope/peer": ">=0.16.0" },
+  workspace: { "@scope/peer": "workspace:^" },
+  absent: {},
+};
+
+const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
+  for (const entry of observations) {
+    if (entry.checkpoint === checkpoint) {
+      return entry.value;
+    }
+  }
+  return { missingCheckpoint: checkpoint };
+};
+
+const checkField = (
+  observations: readonly Observation[],
+  checkpoint: string,
+  expected: unknown,
+): Verdict =>
+  differs(checkpoint, checkpoint, observedAt(observations, checkpoint), expected) ?? pass;
+
+/** @hime5 msch.test.compat.cases-plan-arb */
+const casesPlanArb = record({
+  node: constantFrom(...NODE_SPECS),
+  hasEffect: boolean(),
+  hasVitePlus: boolean(),
+  viteMode: constantFrom<ViteMode>("none", "star", "caret"),
+  hasOdd: boolean(),
 });
 
-describe("compat cases", () => {
-  test("a package without engines.node has no range to check", () => {
-    expect(compatCasesOf(manifest({}))).toStrictEqual([]);
-  });
+/** @hime5 msch.test.compat.alias-plan-arb */
+const aliasPlanArb = record({
+  kind: constantFrom<ViteAliasKind>("with-vite", "without-vite", "no-deps", "invalid"),
+  spec: constantFrom("npm:@voidzero-dev/vite-plus-core@8.3.8001", "^8.0.0"),
+});
 
-  test("the floor case runs the newest patch of the lowest Node.js minor and of each peer from its lowest version", () => {
-    const [floor] = compatCasesOf(
-      manifest({
-        engines: { node: ">=26.0.0" },
-        peerDependencies: { effect: "^4.1.2", "vite-plus": "^1.5.0" },
+/** @hime5 msch.test.compat.smoke-plan-arb */
+const smokePlanArb = record({
+  usePublishConfig: boolean(),
+  includeVite: boolean(),
+  viteTypesOnly: boolean(),
+  includeCss: boolean(),
+  includePattern: boolean(),
+  includePkgJson: boolean(),
+  binMode: constantFrom<BinMode>("none", "string", "record"),
+});
+
+/** @hime5 msch.test.compat.tarballs-plan-arb */
+const tarballsPlanArb = record({
+  peerRange: constantFrom<PeerRangeKind>("outside", "inside", "workspace", "absent"),
+});
+
+const maybeEntry = <Value>(
+  enabled: boolean,
+  entry: readonly [string, Value],
+): readonly (readonly [string, Value])[] => {
+  if (enabled) {
+    return [entry];
+  }
+  return [];
+};
+
+/** @hime5 msch.test.compat.peer-prefix */
+const PEER_PREFIX: Readonly<Record<PeerMode, string>> = {
+  declared: "^",
+  floor: "~",
+  latest: "^",
+};
+
+const peersFor = (plan: CasesPlan, mode: PeerMode): Readonly<Record<string, string>> => {
+  const prefix = PEER_PREFIX[mode];
+  const allowVite = mode === "declared" || !plan.hasVitePlus;
+  return Rec.fromEntries([
+    ...maybeEntry(plan.hasEffect, ["effect", `${prefix}4.1.2`]),
+    ...maybeEntry(plan.hasVitePlus, ["vite-plus", `${prefix}1.8.0`]),
+    ...maybeEntry(allowVite && plan.viteMode === "caret", ["vite", `${prefix}8.0.0`]),
+    ...maybeEntry(allowVite && plan.viteMode === "star", ["vite", "*"]),
+    ...maybeEntry(mode !== "floor" && plan.hasOdd, ["odd", "workspace:^"]),
+  ]);
+};
+
+/** @hime5 msch.test.compat.static-alias-texts */
+const STATIC_ALIAS_TEXTS: Readonly<Record<ViteAliasKind, string>> = {
+  "with-vite": "",
+  "without-vite": '{"dependencies":{"oxlint":"=1.94.0"}}',
+  "no-deps": '{"name":"vite-plus"}',
+  invalid: "not json",
+};
+
+const smokeManifestOf = (plan: SmokePlan): VersionedPackageJson => {
+  const viteTarget = Bool.match(plan.viteTypesOnly, {
+    onTrue: (): unknown => ({ types: "./dist/vite.d.mts" }),
+    onFalse: (): unknown => "./dist/vite.mjs",
+  });
+  const exportsMap = Rec.fromEntries([
+    [".", { types: "./dist/index.d.mts", default: "./dist/index.mjs" }],
+    ...maybeEntry(plan.includeVite, ["./vite", viteTarget]),
+    ...maybeEntry(plan.includeCss, ["./style.css", "./src/app/style.css"]),
+    ...maybeEntry(plan.includePattern, ["./presets/*", "./presets/*"]),
+    ...maybeEntry(plan.includePkgJson, ["./package.json", "./package.json"]),
+  ]);
+  const binField = BIN_FIELD_BY_MODE[plan.binMode];
+  if (!plan.usePublishConfig) {
+    return { name: "@scope/pkg", version: "1.0.0", exports: exportsMap, ...binField };
+  }
+  const fallbackBin = Bool.match(plan.binMode === "none", {
+    onTrue: (): Pick<VersionedPackageJson, "bin"> => ({}),
+    onFalse: (): Pick<VersionedPackageJson, "bin"> => ({ bin: { old: "./bin/old.ts" } }),
+  });
+  return {
+    name: "@scope/pkg",
+    version: "1.0.0",
+    exports: { ".": "./src/a.ts" },
+    ...fallbackBin,
+    publishConfig: { exports: exportsMap, ...binField },
+  };
+};
+
+oracleProperty({
+  id: "msch.publish-workspace.compat-cases-of",
+  owns: ["src/publish-workspace/compat-manifest.ts#compatCasesOf"],
+  law: {
+    statement:
+      "compatCasesOf returns empty when engines.node is absent, otherwise emits floor/latest/npx cases where floor pins valid peer minima with ~, omits unparseable peer ranges, and drops vite when vite-plus is also a peer.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated Node ranges and combinations of effect, vite-plus, vite, and workspace:^ peers.",
+  },
+  histories: { arbitrary: casesPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => {
+    if (plan.node.range === "") {
+      return { cases: [] };
+    }
+    return {
+      cases: [
+        { label: "floor", node: plan.node.floor, peers: peersFor(plan, "floor") },
+        { label: "latest", node: plan.node.latest, peers: peersFor(plan, "latest") },
+        { label: "npx", node: plan.node.latest, peers: {} },
+      ],
+    };
+  },
+  driver: (plan, observe) => {
+    const enginesField = Bool.match(plan.node.range === "", {
+      onTrue: (): Pick<VersionedPackageJson, "engines"> => ({}),
+      onFalse: (): Pick<VersionedPackageJson, "engines"> => ({
+        engines: { node: plan.node.range },
       }),
-    );
-
-    expect(floor).toStrictEqual({
-      label: "floor",
-      node: "~26.0.0",
-      peers: { effect: "~4.1.2", "vite-plus": "~1.5.0" },
     });
-  });
-
-  test("the latest case runs the newest release of the same major with the declared peer ranges", () => {
-    const [, latest] = compatCasesOf(
-      manifest({ engines: { node: ">=26.0.0" }, peerDependencies: { effect: "^4.1.2" } }),
-    );
-
-    expect(latest).toStrictEqual({
-      label: "latest",
-      node: "^26",
-      peers: { effect: "^4.1.2" },
+    const cases = compatCasesOf({
+      name: "@scope/pkg",
+      version: "1.0.0",
+      ...enginesField,
+      peerDependencies: peersFor(plan, "declared"),
     });
-  });
-
-  test("a peer range that semver cannot read is left out of the floor case", () => {
-    const [floor] = compatCasesOf(
-      manifest({ engines: { node: ">=26" }, peerDependencies: { odd: "workspace:^" } }),
-    );
-
-    expect(floor).toStrictEqual({
-      label: "floor",
-      node: "~26.0.0",
-      peers: {},
-    });
-  });
-});
-
-describe("compat cases with a vite peer", () => {
-  test("a vite peer is left to the vite that vite-plus brings in, as vite-plus-adopt does, and npx installs the package alone, so npm resolves vite itself", () => {
-    expect(
-      compatCasesOf(
-        manifest({
-          engines: { node: ">=26.0.0" },
-          peerDependencies: { vite: "*", "vite-plus": "^1.8.0" },
-        }),
+    observe(
+      "cases",
+      pipe(
+        cases,
+        Arr.map((entry) => ({ label: entry.label, node: entry.node, peers: { ...entry.peers } })),
       ),
-    ).toStrictEqual([
-      { label: "floor", node: "~26.0.0", peers: { "vite-plus": "~1.8.0" } },
-      { label: "latest", node: "^26", peers: { "vite-plus": "^1.8.0" } },
-      { label: "npx", node: "^26", peers: {} },
-    ]);
-  });
-
-  test("a vite peer without vite-plus is installed as declared", () => {
-    const [, latest] = compatCasesOf(
-      manifest({ engines: { node: ">=26.0.0" }, peerDependencies: { vite: "^8.0.0" } }),
     );
+  },
+  check: (_plan, observations, expected) => checkField(observations, "cases", expected.cases),
+});
 
-    expect(latest).toStrictEqual({
-      label: "latest",
-      node: "^26",
-      peers: { vite: "^8.0.0" },
+oracleProperty({
+  id: "msch.publish-workspace.vite-alias-of",
+  owns: ["src/publish-workspace/compat-manifest.ts#viteAliasOf"],
+  law: {
+    statement:
+      "viteAliasOf extracts vite@<spec> from vite-plus dependencies.vite and returns none when dependencies, vite, or valid JSON is absent.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on valid manifests with or without vite dependency and invalid JSON strings.",
+  },
+  histories: { arbitrary: aliasPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => ({
+    alias: Bool.match(plan.kind === "with-vite", {
+      onTrue: () => `vite@${plan.spec}`,
+      onFalse: () => "none",
+    }),
+  }),
+  driver: (plan, observe) => {
+    const text = Bool.match(plan.kind === "with-vite", {
+      onTrue: () => `{"dependencies":{"vite":"${plan.spec}","oxlint":"=1.94.0"}}`,
+      onFalse: () => STATIC_ALIAS_TEXTS[plan.kind],
     });
-  });
+    observe(
+      "alias",
+      pipe(
+        viteAliasOf(text),
+        Option.getOrElse(() => "none"),
+      ),
+    );
+  },
+  check: (_plan, observations, expected) => checkField(observations, "alias", expected.alias),
 });
 
-describe("the vite that vite-plus brings in", () => {
-  test("is installed at the top of the consumer under the name vite, as vite-plus-adopt does", () => {
-    const text =
-      '{"dependencies":{"vite":"npm:@voidzero-dev/vite-plus-core@8.3.8001","oxlint":"=1.94.0"}}';
-
-    expect(viteAliasOf(text)).toStrictEqual(
-      Option.some("vite@npm:@voidzero-dev/vite-plus-core@8.3.8001"),
-    );
-  });
-
-  test("is left alone when vite-plus declares no vite", () => {
-    expect(viteAliasOf('{"dependencies":{"oxlint":"=1.94.0"}}')).toStrictEqual(Option.none());
-    expect(viteAliasOf('{"name":"vite-plus"}')).toStrictEqual(Option.none());
-  });
-
-  test("is left alone when the manifest cannot be read", () => {
-    expect(viteAliasOf("not json")).toStrictEqual(Option.none());
-  });
+oracleProperty({
+  id: "msch.publish-workspace.smoke-targets-of",
+  owns: ["src/publish-workspace/compat-manifest.ts#smokeTargetsOf"],
+  law: {
+    statement:
+      "smokeTargetsOf prefers publishConfig over top-level exports/bin, imports only non-pattern runtime module subpaths (excluding package.json, types-only, and stylesheets), and collects all bin targets.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated manifests combining publishConfig fallback, types-only, CSS, pattern, and bin shapes.",
+  },
+  histories: { arbitrary: smokePlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => {
+    const imports = ["@scope/pkg"];
+    if (plan.includeVite && !plan.viteTypesOnly) {
+      imports.push("@scope/pkg/vite");
+    }
+    return { imports, bins: [...BINS_BY_MODE[plan.binMode]] };
+  },
+  driver: (plan, observe) => {
+    const targets = smokeTargetsOf(smokeManifestOf(plan));
+    observe("targets", { imports: [...targets.imports], bins: [...targets.bins] });
+  },
+  check: (_plan, observations, expected) => checkField(observations, "targets", expected),
 });
 
-describe("smoke targets", () => {
-  test("imports every published subpath except package.json and patterns", () => {
-    const targets = smokeTargetsOf(
-      manifest({
-        exports: { ".": "./src/a.ts" },
-        publishConfig: {
-          exports: {
-            ".": "./dist/index.mjs",
-            "./vite": "./dist/vite.mjs",
-            "./presets/*": "./presets/*",
-            "./package.json": "./package.json",
-          },
-        },
-      }),
-    );
-
-    expect(targets.imports).toStrictEqual(["@scope/pkg", "@scope/pkg/vite"]);
-  });
-
-  test("runs every published bin", () => {
-    const targets = smokeTargetsOf(
-      manifest({
-        bin: { tool: "./bin/tool.ts" },
-        publishConfig: { bin: { tool: "./dist/tool.mjs", other: "./dist/other.mjs" } },
-      }),
-    );
-
-    expect(targets.bins).toStrictEqual(["./dist/tool.mjs", "./dist/other.mjs"]);
-  });
-
-  test("falls back to the source exports and bin when publishConfig has none", () => {
-    const targets = smokeTargetsOf(manifest({ exports: { ".": "./index.js" }, bin: "./cli.js" }));
-
-    expect(targets).toStrictEqual({ imports: ["@scope/pkg"], bins: ["./cli.js"] });
-  });
-});
-
-describe("types-only exports", () => {
-  test("are not imported because they have no runtime entry", () => {
-    const targets = smokeTargetsOf(
-      manifest({
-        publishConfig: {
-          exports: {
-            ".": { types: "./a.d.ts", default: "./a.js" },
-            "./vite": { types: "./vite.d.ts" },
-          },
-        },
-      }),
-    );
-
-    expect(targets.imports).toStrictEqual(["@scope/pkg"]);
-  });
-});
-
-describe("stylesheet exports", () => {
-  test("are not imported because Node.js cannot load them as modules", () => {
-    const targets = smokeTargetsOf(
-      manifest({
-        publishConfig: {
-          exports: {
-            ".": { types: "./dist/index.d.mts", default: "./dist/index.mjs" },
-            "./style.css": "./src/app/style.css",
-          },
-        },
-      }),
-    );
-
-    expect(targets.imports).toStrictEqual(["@scope/pkg"]);
-  });
-});
-
-describe("compat tarballs", () => {
-  const local: readonly LocalPackage[] = [
-    { name: "@scope/pkg", version: "1.0.0", tarballs: { "@scope/pkg": "pkg.tgz" } },
-    {
-      name: "@scope/peer",
-      version: "0.20.2",
-      tarballs: { "@scope/peer": "peer.tgz", "@scope/peer-linux-x64-gnu": "peer-native.tgz" },
-    },
-  ];
-
-  test("a sibling outside the floor of its peer range comes from npm, so the floor case runs the oldest version the range allows", () => {
-    expect(tarballsFor({ "@scope/peer": "~0.16.0" })(local)).toStrictEqual({
-      "@scope/pkg": "pkg.tgz",
-    });
-  });
-
-  test("a sibling inside the peer range is installed from its workspace with its native packages", () => {
-    expect(tarballsFor({ "@scope/peer": ">=0.16.0" })(local)).toStrictEqual({
-      "@scope/pkg": "pkg.tgz",
-      "@scope/peer": "peer.tgz",
-      "@scope/peer-linux-x64-gnu": "peer-native.tgz",
-    });
-  });
-
-  test("a sibling whose peer range is a workspace protocol has no npm version to fall back on, so it is installed from its workspace", () => {
-    expect(tarballsFor({ "@scope/peer": "workspace:^" })(local)).toStrictEqual({
-      "@scope/pkg": "pkg.tgz",
-      "@scope/peer": "peer.tgz",
-      "@scope/peer-linux-x64-gnu": "peer-native.tgz",
-    });
-  });
+oracleProperty({
+  id: "msch.publish-workspace.tarballs-for",
+  owns: ["src/publish-workspace/compat-workspace.ts#tarballsFor"],
+  law: {
+    statement:
+      "tarballsFor includes a local sibling's tarballs (and its native tarballs) when no peer range constrains it, when its version satisfies the peer range, or when the peer range is not a valid semver range (such as workspace:^), and excludes it otherwise.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on a local package pair with sibling version 0.20.2 against matching, non-matching, workspace-protocol, and absent peer ranges.",
+  },
+  histories: { arbitrary: tarballsPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => {
+    if (plan.peerRange === "outside") {
+      return { tarballs: { "@scope/pkg": "pkg.tgz" } };
+    }
+    return {
+      tarballs: {
+        "@scope/pkg": "pkg.tgz",
+        "@scope/peer": "peer.tgz",
+        "@scope/peer-linux-x64-gnu": "peer-native.tgz",
+      },
+    };
+  },
+  driver: (plan, observe) => {
+    observe("tarballs", { ...tarballsFor(PEER_MAP_BY_KIND[plan.peerRange])(LOCAL_PACKAGES) });
+  },
+  check: (_plan, observations, expected) => checkField(observations, "tarballs", expected.tarballs),
 });

@@ -1,9 +1,10 @@
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { calleeChainOf, memberChainOf, unwrapExpression } from "./ast-walk.ts";
+import { calleeChainOf, memberChainOf } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
+import { unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.require-boundary-witness.zero */
 const ZERO = 0;
@@ -43,6 +44,9 @@ const BOUNDARY_EXACT_MODULES: readonly string[] = [
   "jsdom",
   "vite",
   "vite-plus",
+  "vite-plus/lint/plugins-dev",
+  "textlint",
+  "@textlint/kernel",
   "rolldown",
   "rollup",
   "esbuild",
@@ -184,6 +188,9 @@ const enclosingLayerArgsOf = (node: ESTree.Node): readonly ESTree.Node[] => {
   let current = Option.fromNullishOr(node.parent);
   while (Option.isSome(current)) {
     collected.push(...layerArgsOfAncestor(current.value));
+    if (current.value.type === "AssignmentExpression") {
+      collected.push(current.value.left);
+    }
     current = Option.fromNullishOr(current.value.parent);
   }
   return collected;
