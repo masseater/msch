@@ -181,7 +181,7 @@ export const tasksOf = ({
     ...checks,
     test: {
       command: TEST,
-      dependsOn: ["check", ...workspace.tasks.native],
+      dependsOn: ["msch", ...workspace.tasks.native],
       cache: { input: [...inputs, "!**/.cache/**"] },
     },
     daily: { command: DAILY, dependsOn: [...workspace.tasks.native], cache: false },

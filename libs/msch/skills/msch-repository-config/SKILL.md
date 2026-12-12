@@ -65,7 +65,7 @@ Every `check:*` task runs after the `entries` task, which writes the deploy and 
 The config reads that file instead of the sources, so a change to one source does not count as a change to every task that loads the config.
 The root `tree-shaking` and `compat` tasks work the same way, with one `tree-shaking:<workspace>` task for each packed workspace and one `compat:<workspace>` task for each package that declares `engines.node`.
 Each runs one after another after `msch`, and its cache leaves out the workspaces outside the workspace's dependency closure, so a change reruns only the packages that reach it.
-The root `test` task runs through `msch changed`.
+The root `test` task runs through `msch changed`, after `msch`, so the tests do not share the cores with the checks.
 It passes it only the workspaces whose files, dependencies or installed packages changed since the last pass.
 It records passes under `node_modules/.cache/msch/changed`; delete that directory to test everything again.
 `msch` checks the pnpm overrides again only when a file that pnpm resolves from changed since they last passed.
