@@ -159,3 +159,15 @@ export const registryRelease = Effect.fn("registryRelease")(function* registryRe
   }
   return yield* crateRelease(name);
 });
+
+/** @hime5 msch.registry-releases.npm-publish-times */
+const NpmPublishTimes = Schema.Struct({ time: Schema.Record(Schema.String, Schema.String) });
+
+/** @internal */
+export const npmPublishTimes = (
+  name: string,
+): Effect.Effect<Readonly<Record<string, string>>, LookupError, HttpClient.HttpClient> =>
+  fetched(packageLookup(name)).pipe(
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(NpmPublishTimes)),
+    Effect.map(({ time }) => time),
+  );

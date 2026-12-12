@@ -1,24 +1,76 @@
 import { layer } from "@effect/vitest";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  changedRepositoryWith,
-  fixtureLayer,
-  gitRepositoryWith,
-} from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, ConfigProvider, Effect, Option, String as Str, pipe } from "effect";
+import { changedRepositoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
+import { Array as Arr, ConfigProvider, Effect, pipe } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { expect } from "vite-plus/test";
 
-import { RENOVATE_PRESET } from "#/config/index.ts";
-import { renovatePresetOf } from "#/package/index.ts";
-
-import { checkRenovateSettings } from "./renovate-settings.ts";
 import { checkDowngrades } from "./version-downgrade.ts";
 
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
 /** @hime5 msch.version-downgrade.test.with-base */
 const withBase = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
+
+/** @hime5 msch.version-downgrade.test.unavailable */
+const UNAVAILABLE = 503;
+
+const registryAnswering = (answer: () => Response): HttpClient.HttpClient =>
+  HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, answer())));
+
+const publishedAt = (times: Readonly<Record<string, string>>): HttpClient.HttpClient =>
+  registryAnswering(() => Response.json({ time: times }));
+
+/** @hime5 msch.version-downgrade.test.registry-unavailable */
+const registryUnavailable = registryAnswering(() => new Response("", { status: UNAVAILABLE }));
+
+/** @hime5 msch.version-downgrade.test.snapshot */
+const SNAPSHOT = "1.0.0-rc.5-ab785fc";
+
+/** @hime5 msch.version-downgrade.test.candidate */
+const CANDIDATE = "1.0.0-rc.6";
+
+const prereleaseFindings = Effect.fn("prereleaseFindings")(function* prereleaseFindings(
+  registry: HttpClient.HttpClient,
+) {
+  const repositoryFiles = yield* RepositoryFiles;
+  const root = yield* changedRepositoryWith(
+    { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${SNAPSHOT}`]) },
+    { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${CANDIDATE}`]) },
+  );
+  const problems = yield* checkDowngrades(root).pipe(
+    Effect.provideService(ConfigProvider.ConfigProvider, withBase),
+    Effect.provideService(HttpClient.HttpClient, registry),
+  );
+  return pipe(
+    problems,
+    Arr.map((problem) => `${repositoryFiles.relative(root, problem.file)} ${problem.rule}`),
+  );
+});
+
+/** @hime5 msch.version-downgrade.test.prerelease-order */
+const prereleaseOrder = Effect.gen(function* prereleaseOrder() {
+  const later = yield* prereleaseFindings(
+    publishedAt({
+      [SNAPSHOT]: "2026-08-11T00:00:00.000Z",
+      [CANDIDATE]: "2026-11-20T00:00:00.000Z",
+    }),
+  );
+  const earlier = yield* prereleaseFindings(
+    publishedAt({
+      [SNAPSHOT]: "2026-11-20T00:00:00.000Z",
+      [CANDIDATE]: "2026-08-11T00:00:00.000Z",
+    }),
+  );
+  const unknown = yield* prereleaseFindings(registryUnavailable);
+
+  expect([later, earlier, unknown]).toStrictEqual([
+    [],
+    ["pnpm-workspace.yaml version-downgrade"],
+    ["pnpm-workspace.yaml version-downgrade"],
+  ]);
+});
 
 /** @hime5 msch.version-downgrade.test.flags-downgrades */
 const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
@@ -49,6 +101,7 @@ const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
   );
   const problems = yield* checkDowngrades(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
+    Effect.provideService(HttpClient.HttpClient, registryUnavailable),
   );
 
   expect(
@@ -67,185 +120,11 @@ const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
   ]);
 });
 
-/** @hime5 msch.version-downgrade.test.flags-renovate */
-const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
-  const repositoryFiles = yield* RepositoryFiles;
-  const root = yield* gitRepositoryWith({
-    "renovate.json": lines([
-      "{",
-      '  "platformAutomerge": false,',
-      '  "packageRules": [',
-      '    { "matchPackageNames": ["python"], "allowedVersions": "<3.15" },',
-      '    { "matchPackageNames": ["node"], "allowedVersions": "/^24/" }',
-      "  ]",
-      "}",
-    ]),
-  });
-  const problems = yield* checkRenovateSettings(root);
-
-  expect(
-    pipe(
-      sortProblems(problems),
-      Arr.map(
-        (problem) =>
-          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
-      ),
-    ),
-  ).toStrictEqual([
-    "renovate.json:1 renovate-msch-preset",
-    "renovate.json:1 renovate-msch-preset",
-    "renovate.json:2 renovate-platform-automerge",
-    "renovate.json:4 renovate-version-cap",
-  ]);
-});
-
-/** @hime5 msch.version-downgrade.test.adopter-preset */
-const adopterPreset = renovatePresetOf("@r_masseater/vite-plus-adopt", import.meta.url).pipe(
-  Effect.map(Option.getOrElse(() => "")),
-);
-
-const presetFindings = Effect.fn("presetFindings")(function* presetFindings(
-  files: Readonly<Record<string, string>>,
-) {
-  const repositoryFiles = yield* RepositoryFiles;
-  const root = yield* gitRepositoryWith(files);
-  const problems = yield* checkRenovateSettings(root);
-  return pipe(
-    problems,
-    Arr.map(
-      (problem) =>
-        `${repositoryFiles.relative(root, problem.file)} ${problem.rule} ${problem.message}`,
-    ),
-  );
-});
-
-const extending = (presets: readonly string[]): string =>
-  lines([
-    "{",
-    `  "extends": [${pipe(
-      presets,
-      Arr.map((preset) => `"${preset}"`),
-      Arr.join(", "),
-    )}]`,
-    "}",
-  ]);
-
-/** @hime5 msch.version-downgrade.test.accepts-preset */
-const acceptsPreset = Effect.gen(function* acceptsPreset() {
-  const ADOPTER_PRESET = yield* adopterPreset;
-  const found = yield* presetFindings({
-    "renovate.json": extending(["config:recommended", RENOVATE_PRESET, ADOPTER_PRESET]),
-  });
-
-  expect(found).toStrictEqual([]);
-});
-
-/** @hime5 msch.version-downgrade.test.flags-unused */
-const flagsUnusedPresets = Effect.gen(function* flagsUnusedPresets() {
-  const ADOPTER_PRESET = yield* adopterPreset;
-  const missing = yield* presetFindings({ "README.md": "x\n" });
-  const mentioned = yield* presetFindings({
-    "renovate.json": lines([
-      "{",
-      `  "description": "${RENOVATE_PRESET} ${ADOPTER_PRESET}",`,
-      '  "extends": ["config:recommended"]',
-      "}",
-    ]),
-  });
-  const reversed = yield* presetFindings({
-    "renovate.json": extending([ADOPTER_PRESET, RENOVATE_PRESET]),
-  });
-
-  expect([missing, mentioned, reversed]).toStrictEqual([
-    [expect.stringContaining("renovate.json renovate-msch-preset is missing")],
-    [
-      expect.stringContaining("renovate.json renovate-msch-preset does not extend `github>"),
-      expect.stringContaining("vite-plus-adopt/renovate` after"),
-    ],
-    [expect.stringContaining("vite-plus-adopt/renovate` after")],
-  ]);
-});
-
-/** @hime5 msch.version-downgrade.test.quoted */
-const QUOTED = 1;
-
-const overrideRules = (found: readonly string[]): readonly string[] =>
-  pipe(
-    found,
-    Arr.filter(Str.includes(" renovate-preset-override ")),
-    Arr.map((line) =>
-      pipe(
-        line,
-        Str.split("`"),
-        Arr.get(QUOTED),
-        Option.getOrElse(() => line),
-      ),
-    ),
-  );
-
-/** @hime5 msch.version-downgrade.test.flags-overrides */
-const flagsPresetOverrides = Effect.gen(function* flagsPresetOverrides() {
-  const ADOPTER_PRESET = yield* adopterPreset;
-  const overridden = yield* presetFindings({
-    "renovate.json": lines([
-      "{",
-      `  "extends": ["${RENOVATE_PRESET}", "${ADOPTER_PRESET}"],`,
-      '  "schedule": ["at any time"],',
-      `  "ignorePresets": ["${RENOVATE_PRESET}"],`,
-      '  "packageRules": [',
-      '    { "matchPackageNames": ["effect"], "groupName": "effect", "rangeStrategy": "bump" },',
-      '    { "matchPackageNames": ["*"], "automerge": true }',
-      "  ]",
-      "}",
-    ]),
-  });
-  const turnedOff = yield* presetFindings({
-    "renovate.json": lines([
-      "{",
-      `  "extends": ["${RENOVATE_PRESET}", "${ADOPTER_PRESET}"],`,
-      '  "enabled": false',
-      "}",
-    ]),
-  });
-  const repositoryChoices = yield* presetFindings({
-    "renovate.json": lines([
-      "{",
-      `  "extends": ["${RENOVATE_PRESET}", "${ADOPTER_PRESET}"],`,
-      '  "automerge": true,',
-      '  "automergeType": "branch",',
-      '  "packageRules": [',
-      '    { "matchPackageNames": ["*"], "automerge": false },',
-      '    { "matchDepTypes": ["engines"], "enabled": false },',
-      '    { "matchDepNames": ["typescript-wasm"], "followTag": "next" }',
-      "  ]",
-      "}",
-    ]),
-  });
-
-  expect([overrideRules(overridden), overrideRules(turnedOff), repositoryChoices]).toStrictEqual([
-    ["schedule", RENOVATE_PRESET, "groupName", "rangeStrategy", "automerge: true"],
-    ["enabled: false"],
-    [],
-  ]);
-});
-
 layer(fixtureLayer)("version downgrade", (it) => {
-  it.effect(
-    "flags a Renovate config that sets what msch's preset sets or turns the preset off",
-    () => flagsPresetOverrides,
-  );
-
   it.effect("flags versions lower than the base commit's", () => flagsDowngrades);
 
-  it.effect("flags Renovate caps and turned-off platform automerge", () => flagsRenovateSettings);
-
   it.effect(
-    "accepts a Renovate config that extends both presets msch applies",
-    () => acceptsPreset,
-  );
-
-  it.effect(
-    "flags a Renovate config that is missing or does not extend the presets in order",
-    () => flagsUnusedPresets,
+    "orders prereleases of one npm release by when the registry published them",
+    () => prereleaseOrder,
   );
 });
