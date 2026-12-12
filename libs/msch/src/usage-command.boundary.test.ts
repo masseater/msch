@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import {
   Array as Arr,

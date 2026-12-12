@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
-import { RepositoryFiles, nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   FixtureFiles,
   fixtureLayer,

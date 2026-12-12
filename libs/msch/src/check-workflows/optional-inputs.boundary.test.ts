@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
+import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
-import { RepositoryFiles, nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, pipe } from "effect";
 import { expect } from "vite-plus/test";

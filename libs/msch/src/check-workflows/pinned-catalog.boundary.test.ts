@@ -1,9 +1,9 @@
 import { layer } from "@effect/vitest";
 import {
-  RepositoryFiles,
   nodeRepositoryFiles,
   nodeServicesLayer,
-} from "@r_masseater/repo-kit/repository-files";
+} from "@r_masseater/repo-kit/node-repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Layer, Option, Record as Rec, pipe } from "effect";
 import { afterEach, expect, vi } from "vite-plus/test";
 

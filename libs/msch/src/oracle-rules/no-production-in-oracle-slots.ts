@@ -3,10 +3,12 @@ import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
 import {
   collectNonDriverSlots,
+  dedupedReporter,
   isOraclePropertyCall,
   objectPropertyOf,
   oracleOptionsObjectOf,
   patternBindingNames,
+  valueImportLocalNames,
 } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
@@ -39,15 +41,7 @@ const importBindingsOf = (decl: ESTree.ImportDeclaration): readonly string[] => 
   if (decl.importKind === "type" || isFoundationPackage(decl.source.value)) {
     return [];
   }
-  return pipe(
-    decl.specifiers,
-    Arr.flatMap((specifier): readonly string[] => {
-      if (specifier.type === "ImportSpecifier" && specifier.importKind === "type") {
-        return [];
-      }
-      return [specifier.local.name];
-    }),
-  );
+  return valueImportLocalNames(decl);
 };
 
 const requireBindingsOf = (decl: ESTree.VariableDeclaration): readonly string[] =>
@@ -160,13 +154,7 @@ const inspectOracleOptions = (
     });
     report(target, MESSAGES.invalidOwns);
   }
-  const reported = new Set<ESTree.Node>();
-  const reportOnce = (target: ESTree.Node, message: string): void => {
-    if (!reported.has(target)) {
-      reported.add(target);
-      report(target, message);
-    }
-  };
+  const reportOnce = dedupedReporter(report);
   for (const slot of collectNonDriverSlots(options, EXCLUDED_SLOTS)) {
     inspectSlot(slot, ctx, reportOnce);
   }

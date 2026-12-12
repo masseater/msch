@@ -1,4 +1,5 @@
-import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { WILDCARD_CHARACTERS } from "./path-existence.ts";

@@ -3,7 +3,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { workspaceSettings } from "./workspace-settings.ts";
+import { workspaceSettings } from "./run-workspace-settings.ts";
 
 /** @hime5 msch.test.test-project.leaves-mod-tests-to-claude-code */
 const leavesModTestsToClaudeCode = Effect.gen(function* leavesModTestsToClaudeCode() {

@@ -97,7 +97,7 @@ oracleProperty({
   owns: ["src/repository-config.ts#configOf"],
   law: {
     statement:
-      "configOf injects exactly four msch-oracle lint overrides per opted-in workspace (no-test-exports-or-imports, probe-form, 6 pure oracle rules on *.test.{ts,tsx}, and require-boundary-witness on *.boundary.test.{ts,tsx}) and zero when no workspace opts in.",
+      "configOf injects exactly four msch-oracle lint overrides per opted-in workspace (no-test-exports-or-imports, probe-form, 7 pure oracle rules including no-boundary-in-oracle-test on *.test.{ts,tsx}, and require-boundary-witness on *.boundary.test.{ts,tsx}) and zero when no workspace opts in.",
     authority: AUTHORITY,
     limits: "Evaluated over all subsets of three sample workspace paths.",
   },
@@ -121,7 +121,12 @@ oracleProperty({
         (dir) =>
           pipe(
             overrides,
-            Arr.some(({ files }) => Arr.contains(files, `${dir}/src/**/*.test.{ts,tsx}`)),
+            Arr.some(
+              ({ files, rules }) =>
+                Arr.contains(files, `${dir}/src/**/*.test.{ts,tsx}`) &&
+                Predicate.isReadonlyObject(rules) &&
+                rules["msch-oracle/no-boundary-in-oracle-test"] === "error",
+            ),
           ) &&
           pipe(
             overrides,

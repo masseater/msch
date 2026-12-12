@@ -54,8 +54,8 @@ Set `msch: { oracles: true }` in a workspace's `vite.config.ts` to enforce `@r_m
 
 - **Three file kinds only**: every script under `<workspace>/src/` must be one of:
   1. Production module (`<name>.ts` / `.tsx`, plus `<name>.server.ts` / `.tsx` only when the workspace depends on a `plover` package such as `@r_masseater/plover`)
-  2. Pure oracle test (`<name>.test.ts` / `.tsx`)
-  3. Boundary test (`<name>.boundary.test.ts` / `.tsx`)
+  2. Pure oracle test (`<name>.test.ts` / `.tsx`): `msch-oracle/no-boundary-in-oracle-test` rejects concrete runtime boundary value imports and boundary globals/member chains even inside `driver`; only in-memory abstract services (such as `HttpClient.make` from `effect/http` or `RepositoryFiles` from `@r_masseater/repo-kit/repository-files`) are allowed.
+  3. Boundary test (`<name>.boundary.test.ts` / `.tsx`): `msch-oracle/require-boundary-witness` requires every `test` / `it` to reach a concrete runtime boundary from the same shared list; abstract service tags alone do not count.
      Helper files such as `*.test.support.ts` and `*.spec.ts`, and internal production modules reachable only from tests, are rejected.
 - **No prose law comments**: `ban-comments` applies unchanged to oracle and type tests. Do not write prose `/** ... */` law block comments; express laws only in the `law: { statement, authority, limits }` object passed to `oracleProperty`.
 - **Type-level assertions without suppressions**: check positive and negative type contracts with top-level `expectTypeOf` / `assertType` calls, never with type-suppression comments.

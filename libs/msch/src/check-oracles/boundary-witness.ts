@@ -2,67 +2,20 @@ import { toPosix } from "@r_masseater/path-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { normalize } from "pathe";
 
+import {
+  CONCRETE_BOUNDARY_GLOBALS,
+  FILE_READ_EXACT_MODULES,
+  isConcreteBoundaryMemberChain,
+  isNonFileConcreteBoundaryModule,
+} from "#/concrete-boundaries.ts";
 import { childrenOf } from "#/workspace/index.ts";
 
 import { isAstNode, stringField } from "./oracle-workspaces.ts";
 import type { AstNode } from "./oracle-workspaces.ts";
 
-/** @hime5 msch.boundary-witness.non-file-witness-modules */
-const NON_FILE_WITNESS_MODULES = new Set([
-  "miniflare",
-  "cloudflare:test",
-  "cloudflare:workers",
-  "wrangler",
-  "alchemy",
-  "playwright",
-  "@playwright/test",
-  "puppeteer",
-  "happy-dom",
-  "jsdom",
-  "vite",
-  "vite-plus",
-  "rolldown",
-  "tsdown",
-  "esbuild",
-  "tsrs",
-  "node:child_process",
-  "child_process",
-  "effect/process",
-  "effect/http",
-  "node:http",
-  "node:https",
-  "node:net",
-  "node:dgram",
-  "node:tls",
-  "node:worker_threads",
-  "node:cluster",
-  "undici",
-  "ws",
-  "@opentelemetry/sdk-node",
-  "@effect/platform-node/NodeServices",
-  "vite-plus/lint/plugins-dev",
-  "textlint",
-  "@textlint/kernel",
-  "@r_masseater/repo-kit/repository-fixtures",
-  "@r_masseater/workers-otel/vitest-otlp",
-]);
-
-/** @hime5 msch.boundary-witness.non-file-witness-prefixes */
-const NON_FILE_WITNESS_PREFIXES: readonly string[] = [
-  "cloudflare:",
-  "@cloudflare/",
-  "@alchemy.run/",
-  "alchemy/",
-  "@distilled.cloud/",
-  "tsrs/",
-  "effect/process/",
-  "effect/http/",
-  "@opentelemetry/sdk-node/",
-  "@r_masseater/workers-otel/vitest-otlp/",
-];
-
 /** @hime5 msch.boundary-witness.non-file-witness-identifiers */
 const NON_FILE_WITNESS_IDENTIFIERS = new Set([
+  ...CONCRETE_BOUNDARY_GLOBALS,
   "ChildProcess",
   "ChildProcessSpawner",
   "spawn",
@@ -70,16 +23,12 @@ const NON_FILE_WITNESS_IDENTIFIERS = new Set([
   "execFile",
   "execFileSync",
   "execSync",
-  "fetch",
-  "WebSocket",
   "createServer",
-  "Miniflare",
-  "SELF",
   "dlopen",
 ]);
 
 /** @hime5 msch.boundary-witness.file-read-modules */
-const FILE_READ_MODULES = new Set(["node:fs", "node:fs/promises", "fs", "fs/promises"]);
+const FILE_READ_MODULES = new Set(FILE_READ_EXACT_MODULES);
 
 /** @hime5 msch.boundary-witness.file-read-callees */
 const FILE_READ_CALLEES = new Set([
@@ -94,7 +43,7 @@ const FILE_READ_CALLEES = new Set([
 ]);
 
 /** @hime5 msch.boundary-witness.path-callees */
-const PATH_CALLEES = new Set(["join", "resolve", "URL"]);
+const PATH_CALLEES = new Set(["join", "resolve"]);
 
 /** @hime5 msch.boundary-witness.analysis */
 export interface BoundaryAnalysis {
@@ -110,17 +59,6 @@ const EMPTY_ANALYSIS: BoundaryAnalysis = {
   candidatePaths: [],
 };
 
-const memberPropertyName = (callee: AstNode): Option.Option<string> => {
-  if (callee["computed"] === true) {
-    return Option.none();
-  }
-  const { property } = callee;
-  if (isAstNode(property) && property["type"] === "Identifier") {
-    return stringField(property, "name");
-  }
-  return Option.none();
-};
-
 const calleeNameOf = (callee: unknown): Option.Option<string> => {
   if (!isAstNode(callee)) {
     return Option.none();
@@ -133,22 +71,51 @@ const calleeNameOf = (callee: unknown): Option.Option<string> => {
     return stringField(callee, "name");
   }
   if (kind.value === "MemberExpression") {
-    return memberPropertyName(callee);
+    return calleeNameOf(callee["property"]);
+  }
+  return Option.none();
+};
+
+const appendMemberProperty = (
+  node: AstNode,
+  readObject: (target: AstNode) => Option.Option<readonly string[]>,
+): Option.Option<readonly string[]> => {
+  const objectNode = node["object"];
+  const propertyNode = node["property"];
+  if (!isAstNode(objectNode) || !isAstNode(propertyNode) || node["computed"] === true) {
+    return Option.none();
+  }
+  return Option.all([readObject(objectNode), stringField(propertyNode, "name")]).pipe(
+    Option.map(([head, tail]): readonly string[] => [...head, tail]),
+  );
+};
+
+const memberChainNames = (node: AstNode): Option.Option<readonly string[]> => {
+  const kind = stringField(node, "type");
+  if (Option.contains(kind, "Identifier")) {
+    return Option.map(stringField(node, "name"), (name): readonly string[] => [name]);
+  }
+  if (Option.contains(kind, "MemberExpression")) {
+    return appendMemberProperty(node, memberChainNames);
   }
   return Option.none();
 };
 
 const literalStringsIn = (node: unknown): readonly string[] => {
-  if (Arr.isArray(node)) {
-    return pipe(node, Arr.flatMap(literalStringsIn));
-  }
   if (!isAstNode(node)) {
     return [];
   }
-  if (node["type"] === "Literal") {
+  const kind = stringField(node, "type");
+  if (Option.contains(kind, "Literal")) {
     return Option.toArray(stringField(node, "value"));
   }
-  return pipe(childrenOf(node), Arr.flatMap(literalStringsIn));
+  if (
+    Option.contains(kind, "BinaryExpression") &&
+    Option.contains(stringField(node, "operator"), "+")
+  ) {
+    return [...literalStringsIn(node["left"]), ...literalStringsIn(node["right"])];
+  }
+  return [];
 };
 
 const pathFromArgs = (args: readonly unknown[]): Option.Option<string> => {
@@ -164,14 +131,10 @@ const pathFromArgs = (args: readonly unknown[]): Option.Option<string> => {
   return Option.some(toPosix(normalize(joined)));
 };
 
-const isNonFileWitnessModule = (specifier: string): boolean =>
-  NON_FILE_WITNESS_MODULES.has(specifier) ||
-  pipe(
-    NON_FILE_WITNESS_PREFIXES,
-    Arr.some((prefix) => Str.startsWith(prefix)(specifier)),
-  );
-
 const importAnalysisOf = (node: AstNode): BoundaryAnalysis => {
+  if (Option.contains(stringField(node, "importKind"), "type")) {
+    return EMPTY_ANALYSIS;
+  }
   const { source } = node;
   if (!isAstNode(source) || source["type"] !== "Literal") {
     return EMPTY_ANALYSIS;
@@ -181,7 +144,7 @@ const importAnalysisOf = (node: AstNode): BoundaryAnalysis => {
     return EMPTY_ANALYSIS;
   }
   return {
-    hasNonFileWitness: isNonFileWitnessModule(specifier.value),
+    hasNonFileWitness: isNonFileConcreteBoundaryModule(specifier.value),
     hasFileRead: FILE_READ_MODULES.has(specifier.value),
     candidatePaths: [],
   };
@@ -218,22 +181,31 @@ const identifierAnalysisOf = (node: AstNode): BoundaryAnalysis => {
   };
 };
 
-const nodeAnalysisOf = (node: AstNode): BoundaryAnalysis => {
-  const kind = stringField(node, "type");
-  if (Option.isNone(kind)) {
-    return EMPTY_ANALYSIS;
-  }
-  if (kind.value === "ImportDeclaration" || kind.value === "ImportExpression") {
-    return importAnalysisOf(node);
-  }
-  if (kind.value === "Identifier") {
-    return identifierAnalysisOf(node);
-  }
-  if (kind.value === "CallExpression" || kind.value === "NewExpression") {
-    return callAnalysisOf(node);
-  }
-  return EMPTY_ANALYSIS;
+const memberAnalysisOf = (node: AstNode): BoundaryAnalysis => ({
+  hasNonFileWitness: Option.exists(memberChainNames(node), isConcreteBoundaryMemberChain),
+  hasFileRead: false,
+  candidatePaths: [],
+});
+
+/** @hime5 msch.boundary-witness.node-analyzers */
+const NODE_ANALYZERS: Readonly<Record<string, (node: AstNode) => BoundaryAnalysis>> = {
+  ImportDeclaration: importAnalysisOf,
+  ImportExpression: importAnalysisOf,
+  Identifier: identifierAnalysisOf,
+  MemberExpression: memberAnalysisOf,
+  CallExpression: callAnalysisOf,
+  NewExpression: callAnalysisOf,
 };
+
+const nodeAnalysisOf = (node: AstNode): BoundaryAnalysis =>
+  pipe(
+    stringField(node, "type"),
+    Option.flatMap((kind) => Option.fromNullishOr(NODE_ANALYZERS[kind])),
+    Option.match({
+      onNone: () => EMPTY_ANALYSIS,
+      onSome: (analyze) => analyze(node),
+    }),
+  );
 
 const mergeAnalyses = (items: readonly BoundaryAnalysis[]): BoundaryAnalysis => ({
   hasNonFileWitness: pipe(

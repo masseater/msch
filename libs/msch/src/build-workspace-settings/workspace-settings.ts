@@ -1,4 +1,4 @@
-import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import type { OxlintOverride } from "vite-plus/lint";
 
@@ -256,7 +256,7 @@ const entryLists = Effect.fn("entryLists")(function* entryLists(root: string) {
   return { deployEntries: deploy, siteEntries: site };
 });
 
-const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
+export const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
   function* collectWorkspaceSettings(options: SettingsOptions) {
     yield* Effect.ignore(writeLockedClosures(options.root));
     const directories = yield* workspaceDirectories(options.root);
@@ -306,8 +306,5 @@ const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
     };
   },
 );
-
-export const workspaceSettings = (options: SettingsOptions): Promise<WorkspaceSettings> =>
-  Effect.runPromise(collectWorkspaceSettings(options).pipe(Effect.provide(nodeRepositoryFiles)));
 
 export type { WorkspaceTasks } from "#/workspace/index.ts";

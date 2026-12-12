@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
-import { nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import {
   fixtureLayer as repoFixtureLayer,
   gitRepositoryWith,

@@ -1,4 +1,5 @@
-import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, Schema, String as Str } from "effect";
 import type { UserConfig } from "vite-plus";
 

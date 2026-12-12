@@ -1,6 +1,9 @@
 import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
-import { nodeRepositoryFiles, nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import {
+  nodeRepositoryFiles,
+  nodeServicesLayer,
+} from "@r_masseater/repo-kit/node-repository-files";
 import {
   Array as Arr,
   Effect,

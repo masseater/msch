@@ -1,6 +1,7 @@
 import { layer } from "@effect/vitest";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { RepositoryFiles, nodeRepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 

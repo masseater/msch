@@ -1,7 +1,13 @@
-import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { calleeChainOf, memberChainOf } from "./ast-walk.ts";
+import {
+  CONCRETE_BOUNDARY_GLOBALS,
+  isConcreteBoundaryMemberChain,
+  isConcreteBoundaryModule,
+} from "#/concrete-boundaries.ts";
+
+import { calleeChainOf, memberChainOf, valueImportLocalNames } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
 import { unwrapExpression } from "./static-values.ts";
@@ -15,137 +21,19 @@ const TEST_ROOTS: readonly string[] = ["test", "it"];
 /** @hime5 msch.oracle-rules.require-boundary-witness.layer-root */
 const LAYER_ROOT = "layer";
 
-/** @hime5 msch.oracle-rules.require-boundary-witness.boundary-exact-modules */
-const BOUNDARY_EXACT_MODULES: readonly string[] = [
-  "cloudflare:test",
-  "cloudflare:workers",
-  "miniflare",
-  "wrangler",
-  "workerd",
-  "alchemy",
-  "node:http",
-  "node:https",
-  "node:http2",
-  "node:net",
-  "node:tls",
-  "node:dgram",
-  "http",
-  "https",
-  "net",
-  "hono",
-  "undici",
-  "ws",
-  "effect/http",
-  "@opentelemetry/sdk-node",
-  "@r_masseater/workers-otel/vitest-otlp",
-  "playwright",
-  "puppeteer",
-  "happy-dom",
-  "jsdom",
-  "vite",
-  "vite-plus",
-  "vite-plus/lint/plugins-dev",
-  "textlint",
-  "@textlint/kernel",
-  "rolldown",
-  "rollup",
-  "esbuild",
-  "tsdown",
-  "webpack",
-  "oxc-transform",
-  "oxc-parser",
-  "tsrs",
-  "node:child_process",
-  "child_process",
-  "effect/process",
-  "node:worker_threads",
-  "worker_threads",
-  "node:cluster",
-  "node:dns",
-  "node:os",
-  "node:sqlite",
-  "node:fs",
-  "node:fs/promises",
-  "fs",
-  "fs/promises",
-  "execa",
-  "tinyexec",
-  "cross-spawn",
-  "better-sqlite3",
-  "tree-sitter",
-  "@vscode/tree-sitter-wasm",
-  "@effect/platform-node",
-  "@effect/platform",
-  "@r_masseater/repo-kit/repository-fixtures",
-  "@r_masseater/repo-kit/repository-files",
-];
-
-/** @hime5 msch.oracle-rules.require-boundary-witness.boundary-module-prefixes */
-const BOUNDARY_MODULE_PREFIXES: readonly string[] = [
-  "cloudflare:",
-  "@cloudflare/",
-  "@alchemy.run/",
-  "alchemy/",
-  "@distilled.cloud/",
-  "@playwright/",
-  "@vitejs/",
-  "tsrs/",
-  "effect/http/",
-  "effect/process/",
-  "@opentelemetry/sdk-node/",
-  "@effect/platform-node/",
-  "@effect/platform/",
-  "@r_masseater/workers-otel/vitest-otlp/",
-  "#attw-upstream/",
-];
-
-/** @hime5 msch.oracle-rules.require-boundary-witness.boundary-globals */
-const BOUNDARY_GLOBALS: readonly string[] = ["fetch", "WebSocket", "Worker", "SELF", "Miniflare"];
-
-/** @hime5 msch.oracle-rules.require-boundary-witness.boundary-member-chains */
-const BOUNDARY_MEMBER_CHAINS: readonly string[] = [
-  "SELF.fetch",
-  "WebAssembly.instantiate",
-  "WebAssembly.compile",
-  "Deno.serve",
-  "Bun.serve",
-  "Command.make",
-  "ChildProcess.make",
-  "ChildProcessSpawner.ChildProcessSpawner",
-  "HttpClient.HttpClient",
-  "FileSystem.FileSystem",
-  "browser.newPage",
-  "page.goto",
-];
-
 /** @hime5 msch.oracle-rules.require-boundary-witness.message */
 const MESSAGE =
-  "Boundary test case in `*.boundary.test.{ts,tsx}` does not reach any real boundary witness (Workers/server runtime, browser/bundler, OS process/network/native addon, or external corpus file read). Exercise a real runtime boundary or move pure logic tests into `*.test.{ts,tsx}` as an `oracleProperty`.";
-
-const isBoundaryModule = (specifier: string): boolean =>
-  Arr.contains(BOUNDARY_EXACT_MODULES, specifier) ||
-  pipe(
-    BOUNDARY_MODULE_PREFIXES,
-    Arr.some((prefix) => Str.startsWith(prefix)(specifier)),
-  );
+  "Boundary test case in `*.boundary.test.{ts,tsx}` does not reach any concrete boundary witness (Workers/server runtime, browser/bundler, OS process/network/native addon, or external corpus file read; abstract in-memory services do not count). Exercise a real runtime boundary or move pure logic tests into `*.test.{ts,tsx}` as an `oracleProperty`.";
 
 const importBoundaryNames = (item: ESTree.Program["body"][number]): readonly string[] => {
   if (
     item.type !== "ImportDeclaration" ||
     item.importKind === "type" ||
-    !isBoundaryModule(item.source.value)
+    !isConcreteBoundaryModule(item.source.value)
   ) {
     return [];
   }
-  return pipe(
-    item.specifiers,
-    Arr.flatMap((specifier): readonly string[] => {
-      if (specifier.type === "ImportSpecifier" && specifier.importKind === "type") {
-        return [];
-      }
-      return [specifier.local.name];
-    }),
-  );
+  return valueImportLocalNames(item);
 };
 
 const collectBoundaryBindings = (program: ESTree.Program): ReadonlySet<string> =>
@@ -205,18 +93,19 @@ const isBoundaryMember = (node: ESTree.Node, shadowed: ReadonlySet<string>): boo
   if (Option.isNone(head) || shadowed.has(head.value)) {
     return false;
   }
-  return Arr.contains(BOUNDARY_MEMBER_CHAINS, pipe(chain, Arr.join(".")));
+  return isConcreteBoundaryMemberChain(chain);
 };
 
 const isBoundaryIdentifier = (
   node: ESTree.Node,
   shadowed: ReadonlySet<string>,
   boundaryBindings: ReadonlySet<string>,
-): boolean =>
-  node.type === "Identifier" &&
-  isReferenceIdentifier(node) &&
-  !shadowed.has(node.name) &&
-  (boundaryBindings.has(node.name) || Arr.contains(BOUNDARY_GLOBALS, node.name));
+): boolean => {
+  if (node.type !== "Identifier" || !isReferenceIdentifier(node) || shadowed.has(node.name)) {
+    return false;
+  }
+  return boundaryBindings.has(node.name) || Arr.contains(CONCRETE_BOUNDARY_GLOBALS, node.name);
+};
 
 const rootReachesWitness = (
   root: ESTree.Node,

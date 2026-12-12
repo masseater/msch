@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { nodeServicesLayer } from "@r_masseater/repo-kit/repository-files";
+import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";

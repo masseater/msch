@@ -3,7 +3,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { workspaceSettings } from "./workspace-settings.ts";
+import { workspaceSettings } from "./run-workspace-settings.ts";
 
 /** @hime5 msch.workspace-settings-refusals.test.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";

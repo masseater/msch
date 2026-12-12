@@ -254,3 +254,26 @@ export const collectNonDriverSlots = (
       return [prop.value];
     }),
   );
+
+export const valueImportLocalNames = (decl: ESTree.ImportDeclaration): readonly string[] =>
+  pipe(
+    decl.specifiers,
+    Arr.flatMap((specifier): readonly string[] => {
+      if (specifier.type === "ImportSpecifier" && specifier.importKind === "type") {
+        return [];
+      }
+      return [specifier.local.name];
+    }),
+  );
+
+export const dedupedReporter = (
+  report: (target: ESTree.Node, message: string) => void,
+): ((target: ESTree.Node, message: string) => void) => {
+  const reported = new Set<ESTree.Node>();
+  return (target: ESTree.Node, message: string): void => {
+    if (!reported.has(target)) {
+      reported.add(target);
+      report(target, message);
+    }
+  };
+};
