@@ -156,6 +156,9 @@ const actionScriptsOverride = {
 /** @hime5 msch.preset.tests */
 const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts"];
 
+/** @hime5 msch.preset.test-max-lines */
+const TEST_MAX_LINES = 1500;
+
 /** @hime5 msch.preset.overrides */
 const overrides = [
   { files: ["**/*.{ts,tsx}"], excludeFiles: TESTS, rules: decisionRules },
@@ -170,6 +173,15 @@ const overrides = [
   {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts", "**/vite.config.ts"],
     rules: { "msch-lint/declared-arguments": "off", ...testHonestyRules },
+  },
+  {
+    files: TESTS,
+    rules: {
+      "eslint/max-lines": [
+        "error",
+        { max: TEST_MAX_LINES, skipComments: true, skipBlankLines: true },
+      ],
+    },
   },
   {
     files: ["**/vite.config.ts"],
