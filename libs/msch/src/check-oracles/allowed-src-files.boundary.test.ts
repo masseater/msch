@@ -37,6 +37,8 @@ const allowsThreeKindsAndRejectsHelpers = Effect.gen(function* allowsThreeKindsA
     "libs/kit/src/index.ts": `export const value = 1;\n`,
     "libs/kit/src/index.test.ts": `export {};\n`,
     "libs/kit/src/index.boundary.test.ts": `export {};\n`,
+    "libs/kit/src/index.test.fixture.ts": `export const fixture = 1;\n`,
+    "libs/kit/src/index.test.fixture.tsx": `export const badFixture = 1;\n`,
     "libs/kit/src/vite.d.ts": `declare module "vite" {}\n`,
     "libs/kit/src/index.test.support.ts": `export const helper = 1;\n`,
     "libs/kit/src/extra.spec.ts": `export const spec = 1;\n`,
@@ -46,6 +48,7 @@ const allowsThreeKindsAndRejectsHelpers = Effect.gen(function* allowsThreeKindsA
   expect(found).toStrictEqual([
     "allowed-src-files:libs/kit/src/api.server.ts",
     "allowed-src-files:libs/kit/src/extra.spec.ts",
+    "allowed-src-files:libs/kit/src/index.test.fixture.tsx",
     "allowed-src-files:libs/kit/src/index.test.support.ts",
   ]);
 });

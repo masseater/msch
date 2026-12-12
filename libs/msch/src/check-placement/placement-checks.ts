@@ -8,6 +8,7 @@ import { checkIgnoredSources } from "./ignored-sources.ts";
 import { checkPublicEntries } from "./public-entries.ts";
 import { checkRustTests } from "./rust-tests.ts";
 import { checkSourceAliases } from "./source-aliases.ts";
+import { checkTestFixtures } from "./test-fixtures.ts";
 
 /** @internal */
 export const checkPlacement = Effect.fn("checkPlacement")(function* checkPlacement(root: string) {
@@ -21,6 +22,7 @@ export const checkPlacement = Effect.fn("checkPlacement")(function* checkPlaceme
       checkColocatedGitPatterns(root),
       checkIgnoredSources(root),
       checkDocsMirror(root),
+      checkTestFixtures(root),
     ],
     { concurrency: "unbounded" },
   );

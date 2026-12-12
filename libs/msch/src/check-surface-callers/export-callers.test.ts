@@ -64,7 +64,7 @@ const TESTING_FILES: Readonly<Record<string, TextFile>> = {
     text: 'import "@fixture/kit/testing";',
   },
   "external-test": {
-    file: "apps/site/src/db.test.support.ts",
+    file: "apps/site/src/db.test.fixture.ts",
     text: 'import { makeD1 } from "@fixture/kit/testing";',
   },
 };

@@ -154,7 +154,7 @@ const actionScriptsOverride = {
 } satisfies NonNullable<LintConfig["overrides"]>[number];
 
 /** @hime5 msch.preset.tests */
-const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts"];
+const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test.fixture.ts"];
 
 /** @hime5 msch.preset.test-max-lines */
 const TEST_MAX_LINES = 1500;
@@ -171,7 +171,7 @@ const overrides = [
   },
   commandsOverride,
   {
-    files: ["**/*.test.ts", "**/*.test.tsx", "**/*.test.support.ts", "**/vite.config.ts"],
+    files: [...TESTS, "**/vite.config.ts"],
     rules: { "msch-lint/declared-arguments": "off", ...testHonestyRules },
   },
   {

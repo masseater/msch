@@ -47,7 +47,7 @@ const SOURCE_EXTENSIONS = new Set([
 ]);
 
 /** @hime5 msch.plugin-dependencies.test-suffixes */
-const TEST_SUFFIXES = [".test", ".spec", ".test.support", ".spec.support"];
+const TEST_SUFFIXES = [".test", ".spec", ".test.fixture"];
 
 /** @hime5 msch.plugin-dependencies.success */
 const SUCCESS = 0;

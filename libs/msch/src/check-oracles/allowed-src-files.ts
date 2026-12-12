@@ -28,6 +28,9 @@ const BOUNDARY_TEST_SUFFIX = ".boundary.test";
 /** @hime5 msch.allowed-src-files.test-suffix */
 const TEST_SUFFIX = ".test";
 
+/** @hime5 msch.allowed-src-files.test-fixture-suffix */
+const TEST_FIXTURE_SUFFIX = ".test.fixture";
+
 /** @hime5 msch.allowed-src-files.server-suffix */
 const SERVER_SUFFIX = ".server";
 
@@ -84,12 +87,23 @@ const isModuleStem = (stem: string): boolean => {
   return isSimpleName(stem);
 };
 
-const isAllowedStem = (stem: string, extension: string, allowsServer: boolean): boolean => {
+const isTestStem = (stem: string, extension: string): Option.Option<boolean> => {
   if (Str.endsWith(BOUNDARY_TEST_SUFFIX)(stem)) {
-    return isModuleStem(stripSuffix(stem, BOUNDARY_TEST_SUFFIX));
+    return Option.some(isModuleStem(stripSuffix(stem, BOUNDARY_TEST_SUFFIX)));
+  }
+  if (extension === ".ts" && Str.endsWith(TEST_FIXTURE_SUFFIX)(stem)) {
+    return Option.some(isModuleStem(stripSuffix(stem, TEST_FIXTURE_SUFFIX)));
   }
   if (Str.endsWith(TEST_SUFFIX)(stem)) {
-    return isModuleStem(stripSuffix(stem, TEST_SUFFIX));
+    return Option.some(isModuleStem(stripSuffix(stem, TEST_SUFFIX)));
+  }
+  return Option.none();
+};
+
+const isAllowedStem = (stem: string, extension: string, allowsServer: boolean): boolean => {
+  const testResult = isTestStem(stem, extension);
+  if (Option.isSome(testResult)) {
+    return testResult.value;
   }
   if (Str.endsWith(SERVER_SUFFIX)(stem)) {
     return allowsServer && isSimpleName(stripSuffix(stem, SERVER_SUFFIX));
@@ -116,7 +130,7 @@ const serverNoteOf = (allowsServer: boolean): string => {
 };
 
 const rejectionMessage = (relPath: string, allowsServer: boolean): string =>
-  `${relPath} is not one of the allowed file kinds under src/ for an msch.oracles workspace. Use only production modules (<name>.ts/.tsx${serverNoteOf(allowsServer)}), pure oracle tests (<name>.test.ts/.tsx), or boundary tests (<name>.boundary.test.ts/.tsx); remove test-support/spec/helper files.`;
+  `${relPath} is not one of the allowed file kinds under src/ for an msch.oracles workspace. Use only production modules (<name>.ts/.tsx${serverNoteOf(allowsServer)}), pure oracle tests (<name>.test.ts/.tsx), boundary tests (<name>.boundary.test.ts/.tsx), or pure value fixtures (<name>.test.fixture.ts); remove test-support/spec/helper files.`;
 
 export const checkAllowedSrcFiles = Effect.fn("checkAllowedSrcFiles")(
   function* checkAllowedSrcFiles(root: string, workspace: OracleWorkspace) {

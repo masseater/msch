@@ -27,7 +27,7 @@ const reported = (code: string): { readonly code: string; readonly errors: numbe
 
 tester.run("no-production-in-oracle-slots", noProductionInOracleSlots, {
   valid: [
-    'import { Array as Arr } from "effect";\nimport * as fc from "fast-check";\nimport { oracleProperty, pass } from "@tanstack/oracles";\nimport type { Plan } from "./prod.ts";\nimport { runProd } from "./prod.ts";\noracleProperty({ id: "p", owns: ["src/prod.ts#runProd"], histories: { arbitrary: fc.integer() }, model: (n: Plan) => Arr.of(n), driver: (n, observe) => { observe("out", runProd(n)); }, check: () => pass });\n',
+    'import { Array as Arr } from "effect";\nimport * as fc from "fast-check";\nimport { oracleProperty, pass } from "@tanstack/oracles";\nimport type { Plan } from "./prod.ts";\nimport { CASES } from "./prod.test.fixture.ts";\nimport { runProd } from "./prod.ts";\noracleProperty({ id: "p", owns: ["src/prod.ts#runProd"], histories: { arbitrary: fc.constantFrom(...CASES) }, model: (n: Plan) => Arr.of(n), driver: (n, observe) => { observe("out", runProd(n)); }, check: () => pass });\n',
   ],
   invalid: [
     reported(

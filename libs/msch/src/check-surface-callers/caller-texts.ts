@@ -63,7 +63,7 @@ export const isTest = ({ file }: TextFile): boolean => {
     return false;
   }
   const stem = Str.slice(START, file.length - extension.length)(file);
-  return Str.endsWith(".test")(stem) || Str.endsWith(".test.support")(stem);
+  return Str.endsWith(".test")(stem) || Str.endsWith(".test.fixture")(stem);
 };
 
 const isViteHook = (file: string): boolean => {

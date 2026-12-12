@@ -45,11 +45,11 @@ const EXCLUDED: readonly string[] = [
 
 /** @hime5 msch.colocated-tests.directory-message */
 const DIRECTORY_MESSAGE =
-  "sits in a separate test directory. Put each test next to the module it tests, and test-only helpers next to the tests as <name>.test.support.ts.";
+  "sits in a separate test directory. Put each test next to the module it tests, and pure value data only if needed next to the tests as <name>.test.fixture.ts.";
 
 /** @hime5 msch.colocated-tests.sibling-message */
 const SIBLING_MESSAGE =
-  "refers to nothing in its own directory. Move the test next to the module it tests and import that module, or a helper beside it, with ./<name>.";
+  "refers to nothing in its own directory. Move the test next to the module it tests and import that module, or a pure value fixture beside it, with ./<name>.";
 
 /** @hime5 msch.colocated-tests.test-file-type */
 interface TestFile {

@@ -65,7 +65,7 @@ const RUN_FILE =
 const COMMAND_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
 
 /** @hime5 msch.command-entries.not-command-suffixes */
-const NOT_COMMAND_SUFFIXES = [".test", ".d", ".test.support"];
+const NOT_COMMAND_SUFFIXES = [".test", ".d", ".test.fixture"];
 
 /** @hime5 msch.command-entries.command-run */
 interface CommandRun {

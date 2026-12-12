@@ -29,6 +29,9 @@ const TEST_FILE = "/repo/libs/sample/src/index.test.ts";
 /** @hime5 msch.test.oracle-rules.no-test-exports-or-imports.boundary-file */
 const BOUNDARY_FILE = "/repo/libs/sample/src/index.boundary.test.ts";
 
+/** @hime5 msch.test.oracle-rules.no-test-exports-or-imports.fixture-file */
+const FIXTURE_FILE = "/repo/libs/sample/src/index.test.fixture.ts";
+
 tester.run("no-test-exports-or-imports", noTestExportsOrImports, {
   valid: [
     {
@@ -37,11 +40,15 @@ tester.run("no-test-exports-or-imports", noTestExportsOrImports, {
     },
     {
       filename: TEST_FILE,
-      code: 'import { value } from "./index.ts";\nconst local = value;\n',
+      code: 'import { value } from "./index.ts";\nimport { CASES } from "./index.test.fixture.ts";\nconst local = [value, CASES];\n',
     },
     {
       filename: BOUNDARY_FILE,
-      code: 'import { readFileSync } from "node:fs";\nconst data = readFileSync("x");\n',
+      code: 'import { readFileSync } from "node:fs";\nimport { CASES } from "./index.test.fixture.ts";\nconst data = [readFileSync("x"), CASES];\n',
+    },
+    {
+      filename: FIXTURE_FILE,
+      code: "export const CASES = [1, 2, 3];\n",
     },
   ],
   invalid: [
@@ -63,6 +70,11 @@ tester.run("no-test-exports-or-imports", noTestExportsOrImports, {
     {
       filename: PROD_FILE,
       code: 'import { fixture } from "./index.test.ts";\n',
+      errors: ONE_ERROR,
+    },
+    {
+      filename: PROD_FILE,
+      code: 'import { CASES } from "./index.test.fixture.ts";\n',
       errors: ONE_ERROR,
     },
     {

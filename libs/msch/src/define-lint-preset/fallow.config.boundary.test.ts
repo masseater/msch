@@ -35,10 +35,10 @@ const FIXTURE: Readonly<Record<string, string>> = {
   "infra/sample/src/index.ts": SAMPLE_SOURCE,
   "libs/fixture/package.json": workspacePackage("fixture"),
   "libs/fixture/src/index.ts":
-    'import { used } from "./values.ts";\nimport { supportValue } from "./values.test.support.ts";\nexport const answer = used + supportValue;\n',
+    'import { used } from "./values.ts";\nimport { fixtureValue } from "./values.test.fixture.ts";\nexport const answer = used + fixtureValue;\n',
   "libs/fixture/src/values.ts": "export const used = 1;\nexport const onlyForTests = 2;\n",
   "libs/fixture/src/helper.ts": "export const testHelper = 3;\n",
-  "libs/fixture/src/values.test.support.ts": "export const supportValue = 4;\n",
+  "libs/fixture/src/values.test.fixture.ts": "export const fixtureValue = 4;\n",
   "libs/fixture/src/values.test.ts":
     'import { onlyForTests } from "./values.ts";\nimport { testHelper } from "./helper.ts";\nexport const sum = onlyForTests + testHelper;\n',
 };
@@ -98,7 +98,7 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   const isBoundaryViolation = Str.startsWith("boundary-violation:");
 
   expect(pipe(everything, Arr.filter(isBoundaryViolation))).toStrictEqual([
-    "boundary-violation:libs/fixture/src/index.ts:2:libs/fixture/src/index.ts -> libs/fixture/src/values.test.support.ts (libs -> tests)",
+    "boundary-violation:libs/fixture/src/index.ts:2:libs/fixture/src/index.ts -> libs/fixture/src/values.test.fixture.ts (libs -> tests)",
   ]);
 });
 

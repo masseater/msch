@@ -75,6 +75,19 @@ const stripQueryAndHash = (specifier: string): string => {
   });
 };
 
+/** @hime5 msch.oracle-rules.path-kind.fixture-file-suffix */
+const TEST_FIXTURE_FILE_SUFFIX = ".test.fixture.ts";
+
+/** @hime5 msch.oracle-rules.path-kind.fixture-specifier-suffixes */
+const TEST_FIXTURE_SPECIFIER_SUFFIXES: readonly string[] = [
+  ".test.fixture",
+  ".test.fixture.ts",
+  ".test.fixture.tsx",
+  ".test.fixture.js",
+  ".test.fixture.mjs",
+  ".test.fixture.cjs",
+];
+
 export const isTestFilename = (filename: string): boolean => {
   const normalized = normalize(filename);
   return pipe(
@@ -83,10 +96,21 @@ export const isTestFilename = (filename: string): boolean => {
   );
 };
 
+export const isTestFixtureFilename = (filename: string): boolean =>
+  Str.endsWith(TEST_FIXTURE_FILE_SUFFIX)(normalize(filename));
+
 export const isTestSpecifier = (specifier: string): boolean => {
   const cleaned = normalize(stripQueryAndHash(specifier));
   return pipe(
     TEST_SPECIFIER_SUFFIXES,
+    Arr.some((suffix) => Str.endsWith(suffix)(cleaned)),
+  );
+};
+
+export const isTestFixtureSpecifier = (specifier: string): boolean => {
+  const cleaned = normalize(stripQueryAndHash(specifier));
+  return pipe(
+    TEST_FIXTURE_SPECIFIER_SUFFIXES,
     Arr.some((suffix) => Str.endsWith(suffix)(cleaned)),
   );
 };

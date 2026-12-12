@@ -49,10 +49,10 @@ const passesColocatedTests = Effect.gen(function* passesColocatedTests() {
     ".gitattributes": "upstream/** linguist-vendored\n",
     "apps/site/src/pages/translator/ui/page.tsx": "export const TranslatorPage = 1;\n",
     "apps/site/src/pages/translator/ui/page.test.tsx":
-      'import { mount } from "./page.test.support.tsx";\nimport { TranslatorPage } from "./page.tsx";\n',
-    "apps/site/src/pages/translator/ui/page.test.support.tsx": "export const mount = 1;\n",
+      'import { props } from "./page.test.fixture.ts";\nimport { TranslatorPage } from "./page.tsx";\n',
+    "apps/site/src/pages/translator/ui/page.test.fixture.ts": "export const props = 1;\n",
     "libs/kit/src/parse.test.ts": 'vi.mock("./read.ts");\nawait import("./parse.ts");\n',
-    "app/mcp/tools.search.test.ts": 'import { tokens } from "./search-tools.test.support.ts";\n',
+    "app/mcp/tools.search.test.ts": 'import { tokens } from "./search-tools.test.fixture.ts";\n',
     "upstream/tests/vendored.test.ts": 'import { a } from "../a.ts";\n',
     "crates/engine/tests/render.rs": "fn main() {}\n",
     "libs/trace/package.json": '{"name":"trace","exports":{"./spans":"./src/spans.ts"}}\n',

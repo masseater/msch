@@ -106,7 +106,11 @@ const oracleOverridesOf = (dir: string): readonly OxlintOverride[] => [
   },
   {
     files: [`${dir}/src/**/*.{ts,tsx}`],
-    excludeFiles: [`${dir}/src/**/*.test.{ts,tsx}`, `${dir}/src/**/*.boundary.test.{ts,tsx}`],
+    excludeFiles: [
+      `${dir}/src/**/*.test.{ts,tsx}`,
+      `${dir}/src/**/*.boundary.test.{ts,tsx}`,
+      `${dir}/src/**/*.test.fixture.ts`,
+    ],
     rules: {
       "msch-oracle/probe-form": "error",
     },

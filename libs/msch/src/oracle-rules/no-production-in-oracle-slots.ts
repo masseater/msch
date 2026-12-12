@@ -12,7 +12,7 @@ import {
 } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
-import { isFoundationPackage, isValidOwnsEntry } from "./path-kind.ts";
+import { isFoundationPackage, isTestFixtureSpecifier, isValidOwnsEntry } from "./path-kind.ts";
 import { staticStringOf, unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.zero */
@@ -30,15 +30,18 @@ const EXCLUDED_SLOTS: readonly string[] = [OWNS_SLOT];
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.messages */
 const MESSAGES = {
   taintedBinding:
-    "Oracle slots other than `driver` must not reference production or non-foundation value imports. Only `import type` and foundation packages (effect, fast-check, @tanstack/oracles) may be used outside `driver`.",
+    "Oracle slots other than `driver` must not reference production or non-foundation value imports. Only `import type`, foundation packages (effect, fast-check, @tanstack/oracles), and pure `<name>.test.fixture.ts` values may be used outside `driver`.",
   dynamicImport:
     "Dynamic `import()` and `require()` are forbidden outside `driver` because they can load production code into the oracle specification.",
   invalidOwns:
     "oracleProperty(...) requires `owns` to be a non-empty array literal of `'src/...#<symbol>'` string literals naming the production code this oracle owns.",
 } as const;
 
+const isAllowedOracleImport = (specifier: string): boolean =>
+  isFoundationPackage(specifier) || isTestFixtureSpecifier(specifier);
+
 const importBindingsOf = (decl: ESTree.ImportDeclaration): readonly string[] => {
-  if (decl.importKind === "type" || isFoundationPackage(decl.source.value)) {
+  if (decl.importKind === "type" || isAllowedOracleImport(decl.source.value)) {
     return [];
   }
   return valueImportLocalNames(decl);
@@ -61,7 +64,7 @@ const requireBindingsOf = (decl: ESTree.VariableDeclaration): readonly string[] 
         return [];
       }
       const specifier = pipe(Arr.head(unwrapped.arguments), Option.flatMap(staticStringOf));
-      if (Option.exists(specifier, isFoundationPackage)) {
+      if (Option.exists(specifier, isAllowedOracleImport)) {
         return [];
       }
       return patternBindingNames(declarator.id);

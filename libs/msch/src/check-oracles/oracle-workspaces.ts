@@ -98,8 +98,14 @@ export const isOracleTestFile = (filePath: string): boolean => {
   );
 };
 
+/** @hime5 msch.oracle-workspaces.test-fixture-suffix */
+const TEST_FIXTURE_SUFFIX = ".test.fixture.ts";
+
+export const isTestFixtureFile = (filePath: string): boolean =>
+  Str.endsWith(TEST_FIXTURE_SUFFIX)(baseName(filePath));
+
 export const isTestFile = (filePath: string): boolean =>
-  isBoundaryTestFile(filePath) || isOracleTestFile(filePath);
+  isBoundaryTestFile(filePath) || isOracleTestFile(filePath) || isTestFixtureFile(filePath);
 
 export const parseProgram = Effect.fn("parseProgram")(function* parseProgram(
   filePath: string,
