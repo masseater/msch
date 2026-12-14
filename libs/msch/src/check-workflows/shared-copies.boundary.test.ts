@@ -287,6 +287,7 @@ const movesTheCopiesToTheSharedOnes = Effect.gen(function* movesTheCopies() {
       '          rust-cache: "false"',
       '          sccache: "true"',
       '          telemetry: "false"',
+      '          playwright: ""',
       "      - run: vp run ci",
       "      - if: always()",
       `        uses: ${actionPath("telemetry-files")}@${ACTIONS_REF}`,

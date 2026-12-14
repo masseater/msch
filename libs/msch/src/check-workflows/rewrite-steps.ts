@@ -44,6 +44,7 @@ const SETUP_INPUTS: readonly (readonly [string, string])[] = [
   ["rust-cache", '"false"'],
   ["sccache", '"false"'],
   ["telemetry", '"false"'],
+  ["playwright", '""'],
 ];
 
 /** @hime5 msch.rewrite-steps.indent */
