@@ -9,12 +9,12 @@ vp exec msch
 
 The package ships agent skills in `skills/`. Add `permissions: { "@r_masseater/msch": { skills: true } }` to `pnpm-workspace.yaml` and `vp install` links them into the skill directories of your agents.
 
-| Skill                     | When to use                                 |
-| ------------------------- | ------------------------------------------- |
-| `msch-checks`             | Running msch and fixing what it reports     |
-| `msch-publishing`         | Releasing a workspace to npm or GitHub      |
-| `msch-repository-config`  | Building the root `vite.config.ts`          |
-| `msch-workspace-settings` | Changing the settings of a single workspace |
+| Skill                      | When to use                                        |
+| -------------------------- | -------------------------------------------------- |
+| `set-up-msch-repository`   | Adding msch and changing the root `vite.config.ts` |
+| `configure-msch-workspace` | Changing the settings of a single workspace        |
+| `fix-msch-findings`        | Running msch and fixing what it reports            |
+| `release-msch-workspace`   | Raising versions and publishing a workspace to npm |
 
 `msch` is the one command. Without a subcommand it runs every check against the repository, and `msch <subcommand>` runs one of the lookups and release steps that the skills above describe. The modules that a `vite.config.ts` imports are the `exports` of `package.json`.
 

@@ -1,0 +1,106 @@
+---
+name: configure-msch-workspace
+description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as an extra lint rule for its files, test rules for oracles, an allowed dependency that the stack otherwise bans, a fallow entry or ignore, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because an msch setting is not written with literal values, names an unknown dependency set or turns a rule off, or when msch reports unlocked-task. Not for the root vite.config.ts.
+---
+
+# configure-msch-workspace
+
+A workspace's `vite.config.ts` holds an `msch` block that the root `repositoryConfig` reads and merges into the repository's lint, dependency and fallow settings. The root config reads that block by parsing the file, without running it ([workspace-config-source.ts](../../src/workspace/workspace-config-source.ts)), so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
+
+## 前提
+
+- <skill:@r_masseater/msch#set-up-msch-repository>
+- [vite.d.ts](../../src/vite.d.ts)
+- [workspace-settings.ts](../../src/build-workspace-settings/workspace-settings.ts)
+- [dependency-allowances.ts](../../src/build-workspace-settings/dependency-allowances.ts)
+- [unlocked-tasks.ts](../../src/check-repository-layout/unlocked-tasks.ts)
+- [library.ts](../../src/define-library/library.ts)
+
+## Setup
+
+A published library workspace, `libs/kit/vite.config.ts`:
+
+```ts
+import { library } from "@r_masseater/msch/library";
+import { LOCKED } from "@r_masseater/msch/locked-inputs";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  msch: {
+    oracles: true,
+    publish: { installSize: "20 MB" },
+    lint: {
+      overrides: [{ files: ["src/**/*.ts"], rules: { "eslint/no-console": "error" } }],
+    },
+  },
+  pack: await library({ directory: import.meta.dirname }),
+  run: {
+    tasks: {
+      build: {
+        command: "vp pack",
+        dependsOn: [{ task: "build", from: "dependencies" }],
+        cache: LOCKED,
+      },
+    },
+  },
+});
+```
+
+The `msch` key type-checks when the `types` of the tsconfig that includes this file list `@r_masseater/msch/vite`, the export that declares `msch` on Vite's `UserConfig`.
+
+## Core Patterns
+
+### Write the msch block with literal values
+
+Every value under `msch` is written in place: strings, numbers, `true`, arrays and object literals. A variable, an import, a spread or a function call there fails with `must be written with literal values, because the root vite.config.ts reads it without running this file`.
+
+| Key                               | Value                                                                                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint.overrides`                  | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one. |
+| `oracles`                         | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                   |
+| `devDependencies`, `dependencies` | Allowances keyed by the reason: `{ use?: ["instrumentation"], dependencies?: ["<package>"] }`.                                                                                |
+| `fallow`                          | `entry`, `dynamicallyLoaded`, `ignorePatterns`, `ignoreDependencies`, `ignoreExports`, `allowImports`, relative to the workspace.                                             |
+| `publish`                         | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm.                                                          |
+
+### Allow a dependency the stack bans
+
+msch bans the packages that replace its stack, such as `zod`, `express` or `jest`, in every `package.json`. An allowance names the reason as its key and lists the packages, either by a set msch defines (`instrumentation`, which holds `@opentelemetry/*`, `dd-trace` and `newrelic`, is the only one) or by name. It applies to this workspace only, and `devDependencies` allowances cover only that section.
+
+```ts
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  msch: {
+    devDependencies: {
+      "the tests convert schemas that users write with zod": {
+        dependencies: ["zod"],
+      },
+      "the test server exports its spans": { use: ["instrumentation"] },
+    },
+  },
+});
+```
+
+A `use` entry that is not a set msch defines fails with the unknown name.
+
+### Lock the cache of tasks that read dependencies
+
+A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: LOCKED` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...LOCKED.input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.
+
+A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI.
+
+### Pack a library from its exports
+
+`library({ directory: import.meta.dirname })` makes a pack entry of every TypeScript source that `exports` or `bin` of the workspace's `package.json` points to, and returns the `pack` settings with msch's defaults: Node platform, `.mjs` output, source maps, declarations from tsrs and strict publint. Pass any other pack option next to `directory`; `groups: [{ subpaths: ["./browser"], platform: "browser" }]` packs some subpaths with their own settings, and `entry` adds entries that are not exports.
+
+## Common Mistakes
+
+- **Building settings in code.** `const rules = { ... }; msch: { lint: { overrides: [{ files, rules }] } }` fails to load with `literal values`. Write the object in place.
+- **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code.
+- **`oracles: false`.** Only `true` is accepted; leave the key out to keep the oracle rules off.
+- **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace.
+- **A task without a locked cache.** `test: "vp test run"` or `cache: { input: ["src/**"] }` is reported as `unlocked-task`; use `LOCKED`.
+
+## Completion
+
+Run any `vp` command, such as `vp run verify`, from the repository root: it loads the root config and with it every workspace block. Then run `vp exec msch` and confirm no finding names this workspace's `vite.config.ts`.

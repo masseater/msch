@@ -23,10 +23,10 @@
   },
   "files": [
     "dist",
-    "skills/msch-checks",
-    "skills/msch-publishing",
-    "skills/msch-repository-config",
-    "skills/msch-workspace-settings",
+    "skills/configure-msch-workspace",
+    "skills/fix-msch-findings",
+    "skills/release-msch-workspace",
+    "skills/set-up-msch-repository",
     "src/vite.d.ts"
   ],
   "type": "module",

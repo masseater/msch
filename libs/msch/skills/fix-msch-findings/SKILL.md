@@ -1,0 +1,75 @@
+---
+name: fix-msch-findings
+description: Use when working in a repository that depends on @r_masseater/msch and a check fails, such as vp exec msch, vp run verify, the pre-push or pre-commit hook, or a commit message check, or before calling a change in such a repository done. Covers running the checks, reading a finding, and fixing it in the code instead of silencing it, including the comment rules that ban explaining comments and rule-disabling directives and the @hime5 concept tags every module-scope constant needs. Not for writing the root or workspace vite.config.ts.
+---
+
+# fix-msch-findings
+
+msch holds a repository's conventions as checks, so its findings are the rule list: each message says why the code is wrong and what to change. A finding is fixed where it points. Nothing is turned off: a comment, override or side config that silences a check is itself a finding ([comment-directives.ts](../../src/ban-comments/comment-directives.ts), [config-weakenings.ts](../../src/config-weakenings.ts)).
+
+## Setup
+
+Run every check from the repository root:
+
+```sh
+vp exec msch
+```
+
+Each finding is one line, `<file>:<line>:<column> [<rule>] <message>`, with the path relative to the root ([output.ts](../../src/output.ts)). After the findings, msch runs the tools it configures through Vite+ and prints `✓ tools` or `Failed: <tool>` with that tool's own report above it. The command exits non-zero when anything failed. `vp exec msch --json` prints the findings as a JSON array of `{ file, line, column, rule, message }`.
+
+The same checks run inside other commands, so a failure there is fixed the same way:
+
+| Where it ran    | Command                                                             |
+| --------------- | ------------------------------------------------------------------- |
+| `vp run verify` | The `msch` task, plus the other tasks `verify` depends on           |
+| pre-commit hook | `vp exec msch --staged`, which scans the staged changes for secrets |
+| commit-msg hook | `vp exec msch --commit-msg <file>`; `--message "<text>"` lints text |
+| pre-push hook   | `vp exec msch --pre-push`, then `vp run verify`                     |
+
+## Core Patterns
+
+### Fix the finding the message describes
+
+Read the rule name and the whole message, change the file it names, and run `vp exec msch` again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.
+
+### Say it with names instead of comments
+
+msch reports every comment in every language as `comment`, except these forms ([default-allowances.ts](../../src/ban-comments/default-allowances.ts)):
+
+- `/** @hime5 <concept-id> */` above a module-scope constant that holds a value, or above a type that no value derives, in TypeScript
+- `/** @internal */` and `/** @stability experimental */` or `/** @stability unstable */` above an export
+- a hashbang on the first line
+- `# v<version>` after a `uses:` pinned to a commit in `.github/**/*.yml`
+- `# exit: <condition>` on an entry of `overrides`, `patchedDependencies` or `packageExtensions` in `pnpm-workspace.yaml`, and of `[patch]` in `Cargo.toml`
+
+The tags share one JSDoc block, one per line, with no description. Move what a comment explained into a name, and the reason for a change into the commit message:
+
+```ts
+// how long a request may wait
+const TIMEOUT_MS = 5_000;
+```
+
+becomes
+
+```ts
+/** @hime5 acme.request.timeout-ms */
+const REQUEST_TIMEOUT_MS = 5_000;
+```
+
+A repository adds forms to the list through `comments.allow` of its root config; an entry that no comment matches is reported as `unused-comment-allowance`.
+
+### Give every concept one tag
+
+msch runs the concept check hime5. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
+
+## Common Mistakes
+
+- **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
+- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports.
+- **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported as `disabled-rule`; delete it.
+- **A version raised by hand.** A changed `version` of a released package is reported as `hand-set-version`; restore it, because the release pull request raises versions.
+- **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the repository conventions run in `vp exec msch`.
+
+## Completion
+
+`vp exec msch` exits with status 0 and prints no finding for the changed files, and `vp run verify` passes. If a finding remains that the code cannot satisfy, report the finding and its message instead of silencing it.
