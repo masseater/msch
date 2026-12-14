@@ -94,7 +94,7 @@
     "@r_masseater/fu4": "workspace:*",
     "@r_masseater/hime5": "workspace:>=0.7.0",
     "@r_masseater/mdlct": "workspace:>=0.15.0",
-    "@r_masseater/node-repo": "workspace:>=0.6.0",
+    "@r_masseater/node-repo": "workspace:>=0.10.0",
     "@r_masseater/oxlint-plugin-decision": "workspace:*",
     "@r_masseater/oxlint-typed-rules": "catalog:",
     "@r_masseater/textlint-rule-preset-ja": "workspace:*",
