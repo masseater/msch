@@ -9,17 +9,17 @@ import {
   FileSystem,
   Option,
   Record as Rec,
-  Stream,
   String as Str,
   pipe,
 } from "effect";
-import { ChildProcess } from "effect/process";
 import { extname } from "pathe";
 
 import { isTestOnlyScript } from "#/check-placement/index.ts";
 import { modDirectories, workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 
+import { installed } from "./bun-install.ts";
+import type { Installed } from "./bun-install.ts";
 import { unresolvedFrom } from "./unresolved-imports.ts";
 
 /** @hime5 msch.plugin-dependencies.rule */
@@ -83,12 +83,6 @@ const isTestFile = (name: string): boolean => {
     )
   );
 };
-
-/** @hime5 msch.plugin-dependencies.installed */
-interface Installed {
-  readonly code: number;
-  readonly detail: string;
-}
 
 const hasDependencies = Effect.fn("hasDependencies")(function* hasDependencies(directory: string) {
   const files = yield* RepositoryFiles;
@@ -185,18 +179,6 @@ const copied = Effect.fn("copied")(function* copied(
     Arr.map((name) => files.join(sandbox, name)),
   );
 });
-
-const installed = Effect.fn("installed")(function* installed(sandbox: string) {
-  const handle = yield* ChildProcess.make("bun", ["install", "--frozen-lockfile"], {
-    cwd: sandbox,
-    extendEnv: true,
-    stdin: "ignore",
-    stdout: "ignore",
-  });
-  const detail = yield* handle.stderr.pipe(Stream.decodeText(), Stream.mkString);
-  const code = yield* handle.exitCode;
-  return { code: Number(code), detail } satisfies Installed;
-}, Effect.scoped);
 
 const bunNotStarted = (): Installed => ({
   code: NOT_STARTED,

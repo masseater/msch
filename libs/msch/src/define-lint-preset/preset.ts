@@ -71,7 +71,7 @@ const rules = {
     "error",
     {
       available: "widely",
-      ignoreFeatures: ["top-level-await"],
+      ignoreFeatures: ["top-level-await", "regexp-escape"],
       includeWebApis: { preset: "auto" },
       includeJsBuiltins: { preset: "auto" },
     },

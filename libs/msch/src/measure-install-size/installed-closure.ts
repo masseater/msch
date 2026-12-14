@@ -1,5 +1,6 @@
 import { PACKAGE_JSON_FILE, namesIn, optionalPeerNames } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { installedPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pipe } from "effect";
@@ -39,17 +40,12 @@ const resolveFrom = (
 ): Effect.Effect<Option.Option<string>, never, RepositoryFiles> =>
   Effect.gen(function* resolvePackage() {
     const files = yield* RepositoryFiles;
-    const candidate = files.join(from, NODE_MODULES, name);
-    const found = yield* files.exists(files.join(candidate, PACKAGE_JSON_FILE));
-    if (found) {
-      const real = yield* files.realPath(candidate);
-      return Option.some(real);
-    }
-    const parent = files.dirname(from);
-    if (parent === from) {
+    const found = installedPackageJson(name, from);
+    if (Option.isNone(found)) {
       return Option.none<string>();
     }
-    return yield* resolveFrom(parent, name);
+    const real = yield* files.realPath(files.dirname(found.value));
+    return Option.some(real);
   });
 
 const unseen = (

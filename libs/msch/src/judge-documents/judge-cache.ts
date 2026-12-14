@@ -1,5 +1,7 @@
+import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { KeyValueStore } from "effect/persistence";
 
 import type { JudgeInput } from "./judge-input.ts";
 import type { JudgeIdentity } from "./judge.ts";
@@ -37,30 +39,32 @@ export const cacheKeyOf = Effect.fn("cacheKeyOf")(function* cacheKeyOf(
   return yield* files.hash(json);
 });
 
-const fileOf = (directory: string, key: string): Effect.Effect<string, never, RepositoryFiles> =>
-  RepositoryFiles.pipe(Effect.map((files) => files.join(directory, `${key}.json`)));
+/** @hime5 msch.judge-cache.file */
+const CACHE_FILE = "verdicts.db";
 
 /** @internal */
-export const readCached = Effect.fn("readCached")(function* readCached(
-  directory: string,
-  key: string,
-) {
-  const files = yield* RepositoryFiles;
-  const file = yield* fileOf(directory, key);
-  const text = yield* files.readFile(file);
-  return text.pipe(Option.flatMap(decodeCached));
+export const inVerdictStore = (directory: string): ReturnType<typeof withSqliteStore> =>
+  withSqliteStore({ file: `${directory}/${CACHE_FILE}` });
+
+/** @internal */
+export const readCached = Effect.fn("readCached")(function* readCached(key: string) {
+  const store = yield* KeyValueStore.KeyValueStore;
+  const text = yield* store.get(key).pipe(Effect.orDie);
+  return pipe(Option.fromUndefinedOr(text), Option.flatMap(decodeCached));
 });
 
 /** @internal */
-export const writeCached = Effect.fn("writeCached")(function* writeCached(
-  directory: string,
-  { key, verdict }: { readonly key: string; readonly verdict: Verdict },
-) {
+export const writeCached = Effect.fn("writeCached")(function* writeCached({
+  key,
+  verdict,
+}: {
+  readonly key: string;
+  readonly verdict: Verdict;
+}) {
   if (!isDecided(verdict)) {
     return;
   }
-  const files = yield* RepositoryFiles;
-  const file = yield* fileOf(directory, key);
+  const store = yield* KeyValueStore.KeyValueStore;
   const text = yield* encodeCached(verdict).pipe(Effect.orDie);
-  yield* files.writeFile(file, text);
+  yield* store.set(key, text).pipe(Effect.orDie);
 });

@@ -1,4 +1,5 @@
 import { lockedPackageIds, updateWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import { plainText } from "@r_masseater/node-repo/process";
 import type { Problem } from "@r_masseater/repo-kit/problem";
 import {
   Array as Arr,
@@ -7,7 +8,6 @@ import {
   Option,
   Path,
   Schema,
-  Stream,
   String as Str,
   pipe,
 } from "effect";
@@ -68,10 +68,6 @@ interface Workspace {
   readonly overrides: Overrides;
 }
 
-const textOf = <Failure>(
-  stream: Stream.Stream<Uint8Array, Failure>,
-): Effect.Effect<string, Failure> => stream.pipe(Stream.decodeText(), Stream.mkString);
-
 const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, override: string) {
   const handle = yield* ChildProcess.make(
     "vp",
@@ -85,7 +81,7 @@ const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, 
     ],
     { cwd: directory, env: { CI: "true" }, extendEnv: true, stdin: "ignore" },
   );
-  const [output, status] = yield* Effect.all([textOf(handle.all), handle.exitCode], {
+  const [output, status] = yield* Effect.all([plainText(handle.all), handle.exitCode], {
     concurrency: "unbounded",
   });
   if (Number(status) !== SUCCEEDED) {
@@ -100,7 +96,7 @@ const auditIn = Effect.fn("auditIn")(function* auditIn(directory: string) {
     extendEnv: true,
     stdin: "ignore",
   });
-  const [report] = yield* Effect.all([textOf(handle.stdout), handle.exitCode], {
+  const [report] = yield* Effect.all([plainText(handle.stdout), handle.exitCode], {
     concurrency: "unbounded",
   });
   return advisoriesIn(report);
@@ -112,7 +108,7 @@ const trackedResolutionFiles = Effect.fn("trackedResolutionFiles")(function* tra
   const handle = yield* ChildProcess.make("git", ["ls-files", "-z", "--", ...RESOLUTION_FILES], {
     cwd: root,
   });
-  const listed = yield* textOf(handle.stdout);
+  const listed = yield* plainText(handle.stdout);
   return pipe(Str.split(listed, "\0"), Arr.filter(Str.isNonEmpty));
 }, Effect.scoped);
 

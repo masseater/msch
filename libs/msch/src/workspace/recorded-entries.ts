@@ -1,11 +1,15 @@
-import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { inSqliteStore } from "@r_masseater/node-repo/sqlite-store";
+import type { SqliteStoreOptions } from "@r_masseater/node-repo/sqlite-store";
 import { Effect, Option, Schema, pipe } from "effect";
 
 import { deployEntries } from "./deploy-entries.ts";
 import { siteEntries } from "./site-entries.ts";
 
 /** @hime5 msch.recorded-entries.file */
-export const ENTRIES_FILE = "node_modules/.msch/entries.json";
+export const ENTRIES_FILE = "node_modules/.msch/entries.db";
+
+/** @hime5 msch.recorded-entries.key */
+const ENTRIES_KEY = "entries";
 
 /** @hime5 msch.recorded-entries.entries-schema */
 const EntriesSchema = Schema.Struct({
@@ -20,20 +24,22 @@ const EntriesJson = Schema.fromJsonString(EntriesSchema);
 
 const decodeEntries = Schema.decodeUnknownOption(EntriesJson);
 
+const storeOf = (root: string): SqliteStoreOptions => ({ file: `${root}/${ENTRIES_FILE}` });
+
 export const writeEntries = Effect.fn("writeEntries")(function* writeEntries(root: string) {
-  const files = yield* RepositoryFiles;
   const entries: Entries = { deploy: yield* deployEntries(root), site: yield* siteEntries(root) };
   const text = yield* Schema.encodeEffect(EntriesJson)(entries).pipe(Effect.orDie);
-  yield* files.writeFile(files.join(root, ENTRIES_FILE), text);
+  yield* inSqliteStore(storeOf(root), (store) => store.set(ENTRIES_KEY, text)).pipe(Effect.orDie);
   return entries;
 });
 
 export const recordedEntries = Effect.fn("recordedEntries")(function* recordedEntries(
   root: string,
 ) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, ENTRIES_FILE));
-  const recorded = pipe(text, Option.flatMap(decodeEntries));
+  const text = yield* inSqliteStore(storeOf(root), (store) => store.get(ENTRIES_KEY)).pipe(
+    Effect.orDie,
+  );
+  const recorded = pipe(Option.fromUndefinedOr(text), Option.flatMap(decodeEntries));
   if (Option.isSome(recorded)) {
     return recorded.value;
   }

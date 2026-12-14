@@ -1,19 +1,11 @@
 import { layer } from "@effect/vitest";
+import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
-import {
-  Array as Arr,
-  ConfigProvider,
-  Effect,
-  FileSystem,
-  Layer,
-  Option,
-  Path,
-  Predicate,
-  pipe,
-} from "effect";
+import { Array as Arr, ConfigProvider, Effect, Layer, Option, Path, Predicate, pipe } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpBody, HttpClientRequest } from "effect/http";
+import { KeyValueStore } from "effect/persistence";
 import { expect } from "vite-plus/test";
 
 import { USAGE_SPOOL } from "#/config/index.ts";
@@ -73,12 +65,18 @@ const unavailable = (): Response => new Response("", { status: UNAVAILABLE });
 const refused = (): Response => new Response("", { status: UNAUTHORIZED });
 
 const sentFrom = Effect.fn("sentFrom")(function* sentFrom(respond: () => Response) {
-  const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* directoryWith({
-    [`${USAGE_SPOOL}/1-1.json`]: tallyText(FIRST_CALLS),
-    [`${USAGE_SPOOL}/2-1.json`]: tallyText(SECOND_CALLS),
-  });
+  const root = yield* directoryWith({});
+  const inSpool = withSqliteStore({ file: path.join(root, USAGE_SPOOL) });
+  yield* KeyValueStore.KeyValueStore.pipe(
+    Effect.flatMap((store) =>
+      Effect.all(
+        [store.set("1-1", tallyText(FIRST_CALLS)), store.set("2-1", tallyText(SECOND_CALLS))],
+        { concurrency: 1 },
+      ),
+    ),
+    inSpool,
+  );
   const sent: Sent[] = [];
   const client = HttpClient.make((request: HttpClientRequest.HttpClientRequest) =>
     Effect.sync(() => {
@@ -97,7 +95,10 @@ const sentFrom = Effect.fn("sentFrom")(function* sentFrom(respond: () => Respons
       ConfigProvider.fromUnknown({ GITHUB_REPOSITORY: "owner/repo" }),
     ),
   );
-  const left = yield* fs.readDirectory(path.join(root, USAGE_SPOOL));
+  const left = yield* KeyValueStore.KeyValueStore.pipe(
+    Effect.flatMap((store) => store.keys),
+    inSpool,
+  );
   return { sent, left } satisfies Outcome;
 });
 

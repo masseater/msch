@@ -2,6 +2,8 @@ import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Match, pipe } from "effect";
 
+import { withDifferingLines } from "#/differing-lines.ts";
+
 import type { CiDrift } from "./drift.ts";
 import { findCiDrift } from "./sync-ci.ts";
 
@@ -32,11 +34,15 @@ const refProblem = problemInFile(REF_RULE);
 
 const workflowProblem = problemInFile(WORKFLOW_RULE);
 
-const problemOf = ({ file, reason }: CiDrift): Problem =>
+const problemOf = ({ file, reason, actual, expected }: CiDrift): Problem =>
   Match.value(reason).pipe(
-    Match.when("setup", () => setupProblem(file, SETUP_MESSAGE)),
+    Match.when("setup", () =>
+      setupProblem(file, withDifferingLines(SETUP_MESSAGE, actual, expected)),
+    ),
     Match.when("ref", () => refProblem(file, REF_MESSAGE)),
-    Match.when("workflow", () => workflowProblem(file, WORKFLOW_MESSAGE)),
+    Match.when("workflow", () =>
+      workflowProblem(file, withDifferingLines(WORKFLOW_MESSAGE, actual, expected)),
+    ),
     Match.exhaustive,
   );
 

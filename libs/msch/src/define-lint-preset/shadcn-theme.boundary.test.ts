@@ -2,15 +2,21 @@ import { fileURLToPath } from "node:url";
 
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Layer, Schema, Stream, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Layer, Option, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
+import { dirname, join } from "pathe";
 import { expect } from "vite-plus/test";
 
 import { lint } from "./preset.ts";
 
 /** @hime5 msch.test.shadcn-theme.oxlint-bin */
-const OXLINT = fileURLToPath(new URL("./bin/oxlint", import.meta.resolve("oxlint/package.json")));
+const OXLINT = pipe(
+  findPackageJson("oxlint", import.meta.url),
+  Option.map((file) => join(dirname(file), "bin/oxlint")),
+  Option.getOrThrow,
+);
 
 /** @hime5 msch.test.shadcn-theme.rule */
 const RULE = "shadcn/no-raw-colors";

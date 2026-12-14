@@ -1,3 +1,4 @@
+import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import {
   CALLS_METRIC,
   mergeTallies,
@@ -6,9 +7,10 @@ import {
 } from "@r_masseater/node-repo/usage-meter/report";
 import type { Tally } from "@r_masseater/node-repo/usage-meter/report";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Clock, Console, Effect, FileSystem, Option, Path, pipe } from "effect";
+import { Array as Arr, Clock, Console, Effect, Option, Path, pipe } from "effect";
 import { Command, Flag } from "effect/cli";
 import { HttpClient, HttpClientRequest } from "effect/http";
+import { KeyValueStore } from "effect/persistence";
 
 import { USAGE_SPOOL } from "#/config/index.ts";
 
@@ -35,23 +37,19 @@ const SERVICE_NAME = "msch";
 /** @hime5 msch.usage-command.nanos-per-milli */
 const NANOS_PER_MILLI = 1_000_000n;
 
-const spoolFiles = Effect.fn("spoolFiles")(function* spoolFiles(spool: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* fs
-    .readDirectory(spool)
-    .pipe(Effect.orElseSucceed((): readonly string[] => []));
-  return pipe(
-    names,
-    Arr.map((name) => path.join(spool, name)),
+const spoolKeys: Effect.Effect<readonly string[], never, KeyValueStore.KeyValueStore> =
+  KeyValueStore.KeyValueStore.pipe(
+    Effect.flatMap((store) => store.keys),
+    Effect.orElseSucceed((): readonly string[] => []),
   );
-});
 
-const removed = (files: readonly string[]): Effect.Effect<void, never, FileSystem.FileSystem> =>
-  FileSystem.FileSystem.pipe(
-    Effect.flatMap((fs) =>
-      Effect.forEach(files, (file) => fs.remove(file).pipe(Effect.ignore), {
-        concurrency: "unbounded",
+const removed = (
+  keys: readonly string[],
+): Effect.Effect<void, never, KeyValueStore.KeyValueStore> =>
+  KeyValueStore.KeyValueStore.pipe(
+    Effect.flatMap((store) =>
+      Effect.forEach(keys, (key) => store.remove(key).pipe(Effect.ignore), {
+        concurrency: 1,
         discard: true,
       }),
     ),
@@ -77,14 +75,15 @@ export interface Target {
 }
 
 const spooledTallies = Effect.fn("spooledTallies")(function* spooledTallies(
-  files: readonly string[],
+  keys: readonly string[],
 ) {
-  const fs = yield* FileSystem.FileSystem;
-  const texts = yield* Effect.forEach(
-    files,
-    (file) => fs.readFileString(file).pipe(Effect.orElseSucceed(() => "")),
-    { concurrency: "unbounded" },
-  );
+  const store = yield* KeyValueStore.KeyValueStore;
+  const textOf = (key: string): Effect.Effect<string> =>
+    store.get(key).pipe(
+      Effect.map((text) => text ?? ""),
+      Effect.orElseSucceed(() => ""),
+    );
+  const texts = yield* Effect.forEach(keys, textOf, { concurrency: 1 });
   return mergeTallies(pipe(texts, Arr.flatMap(talliesIn)));
 });
 
@@ -107,7 +106,7 @@ const isRefused = (status: number): boolean => status === UNAUTHORIZED || status
 const answered = (
   files: readonly string[],
   status: number,
-): Effect.Effect<void, never, FileSystem.FileSystem> => {
+): Effect.Effect<void, never, KeyValueStore.KeyValueStore> => {
   if (status >= OK_FROM && status < OK_BELOW) {
     return removed(files);
   }
@@ -136,15 +135,20 @@ const sentOrKept = Effect.fn("sentOrKept")(function* sentOrKept(
   return yield* answered(files, sent.value.status);
 });
 
+const spoolSent = Effect.fn("spoolSent")(function* spoolSent(target: Target) {
+  const keys = yield* spoolKeys;
+  const tallies = yield* spooledTallies(keys);
+  if (Arr.isReadonlyArrayEmpty(tallies)) {
+    return yield* removed(keys);
+  }
+  return yield* sentOrKept(target, keys, tallies);
+});
+
 /** @internal */
 export const sendUsage = Effect.fn("sendUsage")(function* sendUsage(root: string, target: Target) {
   const path = yield* Path.Path;
-  const files = yield* spoolFiles(path.join(root, USAGE_SPOOL));
-  const tallies = yield* spooledTallies(files);
-  if (Arr.isReadonlyArrayEmpty(tallies)) {
-    return yield* removed(files);
-  }
-  return yield* sentOrKept(target, files, tallies);
+  const inSpool = withSqliteStore({ file: path.join(root, USAGE_SPOOL) });
+  return yield* spoolSent(target).pipe(inSpool, Effect.orDie);
 });
 
 const usage = Effect.fn("usage")(function* usage(target: Target) {

@@ -1,4 +1,9 @@
 #!/usr/bin/env node
-import { runMsch } from "#/cli.ts";
+import { enableCompileCache, setSourceMapsSupport } from "node:module";
+
+enableCompileCache();
+setSourceMapsSupport(true, { nodeModules: true });
+
+const { runMsch } = await import("#/cli.ts");
 
 runMsch();

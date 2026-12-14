@@ -12,6 +12,8 @@ const SINGLE_REF = 1;
 export interface CiDrift {
   readonly file: string;
   readonly reason: "setup" | "ref" | "workflow";
+  readonly actual: string;
+  readonly expected: string;
 }
 
 /**
@@ -51,7 +53,7 @@ export const refDrift = (sources: readonly Pinned[]): readonly CiDrift[] => {
   }
   return pipe(
     pinned,
-    Arr.map(({ file }): CiDrift => ({ file, reason: "ref" })),
+    Arr.map(({ file }): CiDrift => ({ file, reason: "ref", actual: "", expected: "" })),
   );
 };
 
@@ -65,8 +67,13 @@ export const changeDrift = (changes: readonly Stages[]): readonly CiDrift[] =>
           { reason: "setup", before: previous, after: setup },
           { reason: "workflow", before: setup, after: source },
         ] as const,
-        Arr.filter(({ before, after }) => withoutRefs(before) !== withoutRefs(after)),
-        Arr.map(({ reason }): CiDrift => ({ file, reason })),
+        Arr.map(({ reason, before, after }) => ({
+          reason,
+          actual: withoutRefs(before),
+          expected: withoutRefs(after),
+        })),
+        Arr.filter(({ actual, expected }) => actual !== expected),
+        Arr.map(({ reason, actual, expected }): CiDrift => ({ file, reason, actual, expected })),
       ),
     ),
   );

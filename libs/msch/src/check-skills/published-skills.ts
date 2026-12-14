@@ -1,20 +1,12 @@
 import { fileURLToPath } from "node:url";
 
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { plainText } from "@r_masseater/node-repo/process";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { findSkillFiles } from "@tanstack/intent";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Record as Rec,
-  Schema,
-  Stream,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { publishedProjects, workspaceManifest } from "#/workspace/index.ts";
@@ -113,10 +105,9 @@ const validationOf = Effect.fn("validationOf")(function* validationOf(directory:
     extendEnv: true,
     stdin: "ignore",
   });
-  const [output, status] = yield* Effect.all(
-    [handle.all.pipe(Stream.decodeText(), Stream.mkString), handle.exitCode],
-    { concurrency: "unbounded" },
-  );
+  const [output, status] = yield* Effect.all([plainText(handle.all), handle.exitCode], {
+    concurrency: "unbounded",
+  });
   return Option.liftPredicate(Str.trim(output), () => Number(status) !== SUCCEEDED);
 }, Effect.scoped);
 

@@ -1,19 +1,10 @@
+import { plainText } from "@r_masseater/node-repo/process";
 import {
   nodeRepositoryFiles,
   nodeServicesLayer,
 } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  Array as Arr,
-  Console,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-  Stream,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Console, Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { collectPlacedIgnoredDirectories } from "#/ignored-directories.ts";
@@ -108,10 +99,7 @@ const metadataIn = Effect.fn("metadataIn")(function* metadataIn(root: string) {
     stdin: "ignore",
   });
   const [output, problem] = yield* Effect.all(
-    [
-      handle.stdout.pipe(Stream.decodeText(), Stream.mkString),
-      handle.stderr.pipe(Stream.decodeText(), Stream.mkString),
-    ],
+    [plainText(handle.stdout), plainText(handle.stderr)],
     { concurrency: "unbounded" },
   );
   const code = yield* handle.exitCode;

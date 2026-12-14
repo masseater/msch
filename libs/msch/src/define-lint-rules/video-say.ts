@@ -45,12 +45,6 @@ const OUTSIDE_RUBY = String.raw`(?![^{]*\})`;
 /** @hime5 msch.video-say.bold-span */
 const EMPHASIZED = /\*\*[^*]+\*\*/gu;
 
-/** @hime5 msch.video-say.regex-special-characters */
-const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
-
-/** @hime5 msch.video-say.escaped-replacement */
-const ESCAPED = String.raw`\$&`;
-
 /** @hime5 msch.video-say.default-max-emphasis */
 const DEFAULT_MAX = 1;
 
@@ -67,7 +61,7 @@ const unspacedOf = (say: string): string =>
   pipe(say, Str.replaceAll(AFTER_JAPANESE, KEPT), Str.replaceAll(BEFORE_JAPANESE, KEPT));
 
 const outsideRuby = (word: string): RegExp =>
-  new RegExp(`${Str.replaceAll(SPECIAL, ESCAPED)(word)}${OUTSIDE_RUBY}`, "gu");
+  new RegExp(`${RegExp.escape(word)}${OUTSIDE_RUBY}`, "gu");
 
 const termedOf =
   (terms: Readonly<Record<string, string>>) =>

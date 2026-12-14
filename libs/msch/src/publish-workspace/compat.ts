@@ -1,6 +1,6 @@
 import { mustSucceed, outputOf } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { installedPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { readVersionedPackageJson, writePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
 import {
@@ -93,10 +93,10 @@ const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus
   directory: string,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(
-    path.join(directory, "node_modules", VITE_PLUS, PACKAGE_JSON_FILE),
+  const manifest = yield* Effect.fromOption(installedPackageJson(VITE_PLUS, directory)).pipe(
+    Effect.orDie,
   );
+  const text = yield* fileSystem.readFileString(manifest);
   yield* Option.match(viteAliasOf(text), {
     onNone: () => Effect.void,
     onSome: (alias) =>

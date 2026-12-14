@@ -2,6 +2,7 @@ import { Array as Arr, Equal, Option, Predicate, Record as Rec, Struct, pipe } f
 
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig, Section, Weakening } from "./config-sections.ts";
+import { shownValue, withDifferingLines } from "./differing-lines.ts";
 
 /** @hime5 msch.built-weakenings.whole-sections */
 const WHOLE_SECTIONS = [
@@ -46,13 +47,19 @@ const comparable = (section: string, value: unknown): unknown =>
 const wholeWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weakening[] =>
   pipe(
     WHOLE_SECTIONS,
-    Arr.filter((section) => {
-      const expected = comparable(section, built[section]);
-      return !Equal.equals(comparable(section, config[section]), expected);
-    }),
-    Arr.map((section): Weakening => ({
+    Arr.map((section) => ({
+      section,
+      actual: comparable(section, config[section]),
+      expected: comparable(section, built[section]),
+    })),
+    Arr.filter(({ actual, expected }) => !Equal.equals(actual, expected)),
+    Arr.map(({ section, actual, expected }): Weakening => ({
       anchor: section,
-      message: `${section} differs from what repositoryConfig builds from the options vite.config.ts gives it, so msch's ${section} settings do not all apply. Pass the change through repositoryConfig's options, or change msch.`,
+      message: withDifferingLines(
+        `${section} differs from what repositoryConfig builds from the options vite.config.ts gives it, so msch's ${section} settings do not all apply. Pass the change through repositoryConfig's options, or change msch.`,
+        shownValue(actual),
+        shownValue(expected),
+      ),
     })),
   );
 
@@ -106,6 +113,13 @@ const cacheOf = (task: Section): unknown =>
     Option.getOrElse(() => task["cache"]),
   );
 
+const partOf = (task: Section, part: string): unknown =>
+  pipe(
+    Option.some(part),
+    Option.filter((name) => name === "cache"),
+    Option.match({ onNone: () => task[part], onSome: () => cacheOf(task) }),
+  );
+
 const taskWeakenings =
   (tasks: Section) =>
   ([name, builtTask]: readonly [string, unknown]): readonly Weakening[] => {
@@ -123,7 +137,11 @@ const taskWeakenings =
       changed,
       Arr.map((part): Weakening => ({
         anchor: name,
-        message: `The ${part} of the ${name} task differs from what repositoryConfig builds, so the task does not do or cache what msch set. Leave the task as repositoryConfig builds it; add work under another task name, or pass it in run.tasks.`,
+        message: withDifferingLines(
+          `The ${part} of the ${name} task differs from what repositoryConfig builds, so the task does not do or cache what msch set. Leave the task as repositoryConfig builds it; add work under another task name, or pass it in run.tasks.`,
+          shownValue(partOf(task, part)),
+          shownValue(partOf(expected, part)),
+        ),
       })),
     );
   };

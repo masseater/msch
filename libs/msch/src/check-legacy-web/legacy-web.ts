@@ -1,9 +1,9 @@
-import { fileURLToPath } from "node:url";
-
+import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Schema, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
+import { dirname, join } from "pathe";
 
 /** @hime5 msch.legacy-web.rule */
 const RULE: RuleName = "legacy-web";
@@ -12,11 +12,10 @@ const RULE: RuleName = "legacy-web";
 const FIRST_COLUMN = 1;
 
 /** @hime5 msch.legacy-web.scanner */
-const SCANNER = fileURLToPath(
-  new URL(
-    "./skills/modern-web-guidance/modern-web.mjs",
-    import.meta.resolve("modern-web-guidance/package.json"),
-  ),
+const SCANNER = pipe(
+  findPackageJson("modern-web-guidance", import.meta.url),
+  Option.map((file) => join(dirname(file), "skills/modern-web-guidance/modern-web.mjs")),
+  Option.getOrThrow,
 );
 
 /** @hime5 msch.legacy-web.finding */

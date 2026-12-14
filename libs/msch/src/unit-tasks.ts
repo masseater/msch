@@ -35,6 +35,8 @@ export const UNTRACKED_ENV = [
   "no_proxy",
   "SSL_CERT_FILE",
   "NODE_EXTRA_CA_CERTS",
+  "NODE_COMPILE_CACHE",
+  "NODE_USE_ENV_PROXY",
 ];
 
 /** @hime5 msch.unit-tasks.check-command */
