@@ -163,8 +163,39 @@ const urlLoadedScripts = Effect.gen(function* urlLoadedScripts() {
   });
 
   expect(findings).toStrictEqual([
-    "libs/view/src/leaked.test.worklet.ts url-loaded-test-script",
-    "libs/view/src/unused.test.worklet.ts url-loaded-test-script",
+    "libs/view/src/leaked.test.worklet.ts test-only-script",
+    "libs/view/src/unused.test.worklet.ts test-only-script",
+  ]);
+});
+
+/** @hime5 msch.test.test-fixtures.test-kits */
+const testKits = Effect.gen(function* testKits() {
+  const findings = yield* findingsFor({
+    "plugins/mod/hooks/shared.test.kit.ts": "export const shared = 1;\n",
+    "plugins/mod/hooks/hook.test.ts": Arr.join(
+      [
+        'import { test } from "claude-code/testing";',
+        'import { shared } from "./shared.test.kit.js";',
+        "test(String(shared), () => {});",
+      ],
+      "\n",
+    ),
+    "plugins/mod/hooks/vitest.test.kit.ts": "export const vitest = 1;\n",
+    "plugins/mod/hooks/vitest.test.ts": Arr.join(
+      [
+        'import { test } from "vite-plus/test";',
+        'import { vitest } from "./vitest.test.kit.ts";',
+        "test(String(vitest), () => {});",
+      ],
+      "\n",
+    ),
+    "plugins/mod/hooks/leaked.test.kit.ts": "export const leaked = 1;\n",
+    "plugins/mod/hooks/register.ts": 'export { leaked } from "./leaked.test.kit.js";\n',
+  });
+
+  expect(findings).toStrictEqual([
+    "plugins/mod/hooks/leaked.test.kit.ts test-only-script",
+    "plugins/mod/hooks/vitest.test.kit.ts test-only-script",
   ]);
 });
 
@@ -192,5 +223,10 @@ layer(fixtureLayer)("test-fixtures", (it) => {
   it.effect(
     "accepts a *.test.worklet.ts that only tests load by URL and rejects one that nothing or production code loads",
     () => urlLoadedScripts,
+  );
+
+  it.effect(
+    "accepts a *.test.kit.ts that only claude-code/testing tests import and rejects one that a Vitest test or production code imports",
+    () => testKits,
   );
 });

@@ -15,37 +15,59 @@ import { extname, join, normalize } from "pathe";
 
 import { parseScript } from "./test-references.ts";
 
-/** @hime5 msch.url-loaded-test-scripts.rule */
-const RULE: RuleName = "url-loaded-test-script";
+/** @hime5 msch.test-only-scripts.rule */
+const RULE: RuleName = "test-only-script";
 
-/** @hime5 msch.url-loaded-test-scripts.suffixes */
-const SUFFIXES: readonly string[] = [".test.worklet.ts"];
+/** @hime5 msch.test-only-scripts.kind */
+interface TestOnlyScript {
+  readonly suffix: string;
+  readonly purpose: string;
+  readonly runner: Option.Option<string>;
+}
 
-/** @hime5 msch.url-loaded-test-scripts.test-stem-suffixes */
+/** @hime5 msch.test-only-scripts.kinds */
+const KINDS: readonly TestOnlyScript[] = [
+  {
+    suffix: ".test.worklet.ts",
+    purpose: "a script that a test beside it loads by URL, such as an AudioWorklet",
+    runner: Option.none(),
+  },
+  {
+    suffix: ".test.kit.ts",
+    purpose:
+      "the setup that tests beside it share when they run under claude-code/testing, which takes no setup files",
+    runner: Option.some("claude-code/testing"),
+  },
+];
+
+/** @hime5 msch.test-only-scripts.test-stem-suffixes */
 const TEST_STEM_SUFFIXES: readonly string[] = [".test", ".spec"];
 
-/** @hime5 msch.url-loaded-test-scripts.script-extensions */
+/** @hime5 msch.test-only-scripts.script-extensions */
 const SCRIPT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 
-/** @hime5 msch.url-loaded-test-scripts.read-concurrency */
+/** @hime5 msch.test-only-scripts.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.url-loaded-test-scripts.start */
+/** @hime5 msch.test-only-scripts.start */
 const START = 0;
 
-/** @hime5 msch.url-loaded-test-scripts.unloaded-message */
-const UNLOADED_MESSAGE =
-  "is not loaded by any test. A <name>.test.worklet.ts exists only for a test beside it to load by URL; delete it or load it from that test.";
-
-/** @hime5 msch.url-loaded-test-scripts.relative-prefixes */
+/** @hime5 msch.test-only-scripts.relative-prefixes */
 const RELATIVE_PREFIXES: readonly string[] = ["./", "../"];
 
+const kindOf = (base: string): Option.Option<TestOnlyScript> =>
+  Arr.findFirst(KINDS, ({ suffix }) => Str.endsWith(suffix)(base) && base.length > suffix.length);
+
 /** @internal */
-export const isUrlLoadedTestScript = (base: string): boolean =>
-  pipe(
-    SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(base) && base.length > suffix.length),
-  );
+export const isTestOnlyScript = (base: string): boolean => Option.isSome(kindOf(base));
+
+const withoutExtension = (path: string): string => {
+  const extension = extname(path);
+  if (!SCRIPT_EXTENSIONS.has(extension)) {
+    return path;
+  }
+  return Str.slice(START, path.length - extension.length)(path);
+};
 
 const isTestScript = (name: string): boolean => {
   const extension = extname(name);
@@ -85,15 +107,16 @@ const withoutQuery = (text: string): string => pipe(Str.split("?")(text), Arr.he
 const pointsAt =
   (referer: string, script: string) =>
   (text: string): boolean => {
-    const path = withoutQuery(text);
-    if (baseName(path) !== baseName(script)) {
+    const path = withoutExtension(withoutQuery(text));
+    const target = withoutExtension(script);
+    if (baseName(path) !== baseName(target)) {
       return false;
     }
     const relative = pipe(
       RELATIVE_PREFIXES,
       Arr.some((prefix) => Str.startsWith(prefix)(path)),
     );
-    return !relative || normalize(join(parent(referer), path)) === script;
+    return !relative || normalize(join(parent(referer), path)) === target;
   };
 
 const readStrings = Effect.fn("readStrings")(function* readStrings(
@@ -103,12 +126,18 @@ const readStrings = Effect.fn("readStrings")(function* readStrings(
 ) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, name));
-  if (Option.isNone(source) || !Str.includes(baseName(script))(source.value)) {
+  if (Option.isNone(source) || !Str.includes(baseName(withoutExtension(script)))(source.value)) {
     return [];
   }
   const parsed = yield* Effect.promise(() => parseScript(name, source.value));
   return stringsIn(parsed.program);
 });
+
+/** @hime5 msch.test-only-scripts.loader */
+interface Loader {
+  readonly name: string;
+  readonly strings: readonly string[];
+}
 
 const loadersOf = Effect.fn("loadersOf")(function* loadersOf(
   root: string,
@@ -117,11 +146,11 @@ const loadersOf = Effect.fn("loadersOf")(function* loadersOf(
 ) {
   const loaders = yield* Effect.forEach(
     candidates,
-    (candidate) =>
-      readStrings(root, candidate, script).pipe(
+    (name) =>
+      readStrings(root, name, script).pipe(
         Effect.map((strings) =>
-          Option.liftPredicate(candidate, () =>
-            pipe(strings, Arr.some(pointsAt(candidate, script))),
+          Option.liftPredicate({ name, strings }, () =>
+            pipe(strings, Arr.some(pointsAt(name, script))),
           ),
         ),
       ),
@@ -130,6 +159,24 @@ const loadersOf = Effect.fn("loadersOf")(function* loadersOf(
   return Arr.getSomes(loaders);
 });
 
+const misplacedUse =
+  (kind: TestOnlyScript) =>
+  ({ name, strings }: Loader): Option.Option<string> => {
+    if (!isTestScript(name)) {
+      return Option.some(
+        `is used by ${name}, which is not a test. Only tests may use a <name>${kind.suffix}.`,
+      );
+    }
+    return pipe(
+      kind.runner,
+      Option.filter((runner) => !Arr.contains(strings, runner)),
+      Option.map(
+        (runner) =>
+          `is used by ${name}, which does not run under ${runner}. Give that test its setup through the setupFiles of its runner instead of a <name>${kind.suffix}.`,
+      ),
+    );
+  };
+
 const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
   root: string,
   script: string,
@@ -137,39 +184,33 @@ const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
 ) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, script);
+  const kind = Option.getOrThrow(kindOf(baseName(script)));
   const loaders = yield* loadersOf(root, script, candidates);
-  const others = pipe(
-    loaders,
-    Arr.filter((loader) => !isTestScript(loader)),
-  );
-  const unloaded = pipe(
-    Option.liftPredicate(UNLOADED_MESSAGE, () => Arr.isReadonlyArrayEmpty(loaders)),
-    Option.map((message) => problemInFile(RULE)(file, message)),
+  const unused = pipe(
+    Option.liftPredicate(
+      `is not used by any test. A <name>${kind.suffix} holds only ${kind.purpose}; delete it or use it from that test.`,
+      () => Arr.isReadonlyArrayEmpty(loaders),
+    ),
     Option.toArray,
   );
-  const loadedOutsideTests = pipe(
-    others,
-    Arr.map((loader) =>
-      problemInFile(RULE)(
-        file,
-        `is loaded by ${loader}, which is not a test. Only tests may load a <name>.test.worklet.ts.`,
-      ),
-    ),
+  const misplaced = pipe(loaders, Arr.map(misplacedUse(kind)), Arr.getSomes);
+  return pipe(
+    [...unused, ...misplaced],
+    Arr.map((message) => problemInFile(RULE)(file, message)),
   );
-  return [...unloaded, ...loadedOutsideTests];
 });
 
 /** @internal */
-export const checkUrlLoadedTestScripts = Effect.fn("checkUrlLoadedTestScripts")(
-  function* checkUrlLoadedTestScripts(root: string, names: readonly string[]) {
+export const checkTestOnlyScripts = Effect.fn("checkTestOnlyScripts")(
+  function* checkTestOnlyScripts(root: string, names: readonly string[]) {
     const scripts = pipe(
       names,
-      Arr.filter((name) => isUrlLoadedTestScript(baseName(name))),
+      Arr.filter((name) => isTestOnlyScript(baseName(name))),
     );
     const candidates = pipe(
       names,
       Arr.filter(
-        (name) => SCRIPT_EXTENSIONS.has(extname(name)) && !isUrlLoadedTestScript(baseName(name)),
+        (name) => SCRIPT_EXTENSIONS.has(extname(name)) && !isTestOnlyScript(baseName(name)),
       ),
     );
     const found = yield* Effect.forEach(scripts, (script) => problemsOf(root, script, candidates), {

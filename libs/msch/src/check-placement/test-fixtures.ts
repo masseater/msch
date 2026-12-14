@@ -7,7 +7,7 @@ import { extname } from "pathe";
 import { parse } from "rolldown/utils";
 
 import { findImpureFixtureReasons } from "./test-fixture-ast.ts";
-import { checkUrlLoadedTestScripts, isUrlLoadedTestScript } from "./url-loaded-test-scripts.ts";
+import { checkTestOnlyScripts, isTestOnlyScript } from "./test-only-scripts.ts";
 
 /** @hime5 msch.test-fixtures.support-rule */
 const SUPPORT_RULE: RuleName = "no-test-support";
@@ -81,7 +81,7 @@ const LICENSE_FILES: readonly string[] = [
 
 /** @hime5 msch.test-fixtures.support-message */
 const SUPPORT_MESSAGE =
-  "uses a banned separated test helper filename. Inline test setup in the test file, keep pure value data in <name>.test.fixture.ts, or put a script that a test loads by URL, such as an AudioWorklet, in <name>.test.worklet.ts.";
+  "uses a banned separated test helper filename. Inline test setup in the test file or give it through setupFiles, keep pure value data in <name>.test.fixture.ts, put a script that a test loads by URL, such as an AudioWorklet, in <name>.test.worklet.ts, or put the setup that tests running under claude-code/testing share in <name>.test.kit.ts.";
 
 /** @hime5 msch.test-fixtures.fixture-script-message */
 const FIXTURE_SCRIPT_MESSAGE =
@@ -107,7 +107,7 @@ const isFixtureFile = (base: string): boolean => hasInfix(base, FIXTURE_INFIX);
 
 const isSeparatedTestScript = (base: string): boolean => {
   const ext = extname(base);
-  if (!SCRIPT_EXTENSIONS.has(ext) || isFixtureFile(base) || isUrlLoadedTestScript(base)) {
+  if (!SCRIPT_EXTENSIONS.has(ext) || isFixtureFile(base) || isTestOnlyScript(base)) {
     return false;
   }
   const hasTestInfix = pipe(
@@ -248,6 +248,6 @@ export const checkTestFixtures = Effect.fn("checkTestFixtures")(function* checkT
   const found = yield* Effect.forEach(names, (name) => problemIn(root, name), {
     concurrency: READ_CONCURRENCY,
   });
-  const urlLoaded = yield* checkUrlLoadedTestScripts(root, names);
-  return [...Arr.getSomes(found), ...urlLoaded];
+  const testOnly = yield* checkTestOnlyScripts(root, names);
+  return [...Arr.getSomes(found), ...testOnly];
 });
