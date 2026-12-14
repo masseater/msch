@@ -48,7 +48,7 @@ layer(Layer.merge(fixtureLayer, nodeServices))("plugin dependencies", (it) => {
 
 describe("bundledEntries", () => {
   plain(
-    "leaves out tests, specs and the files of a mod, which Claude Code runs without Node",
+    "leaves out tests, specs, test-only scripts and the files of a mod, which Claude Code runs without Node",
     () => {
       expect(
         bundledEntries(
@@ -57,6 +57,7 @@ describe("bundledEntries", () => {
             "hooks/lib/state.ts",
             "related/hook.ts",
             "related/hook.test.ts",
+            "related/hook.test.kit.ts",
             "skills/pages/scripts/build.spec.ts",
             "skills/pages/scripts/build.ts",
             "README.md",

@@ -21,6 +21,10 @@ const FILES = {
     '{ "name": "lazy", "type": "module", "exports": "./index.js" }\n',
   "node_modules/lazy/index.js": `export const negotiate = () => import("kerberos");\n`,
   "hooks/lazy.ts": `import { negotiate } from "lazy";\n\nconsole.log(negotiate);\n`,
+  "node_modules/guarded/package.json": '{ "name": "guarded", "exports": "./index.js" }\n',
+  "node_modules/guarded/index.js":
+    'let mask = null;\ntry {\n  mask = require("bufferutil");\n} catch {}\nmodule.exports = { mask };\n',
+  "hooks/guarded.ts": `import guarded from "guarded";\n\nconsole.log(guarded);\n`,
 };
 
 /** @hime5 msch.unresolved-imports.test.names-missing */
@@ -57,6 +61,17 @@ const leavesOutImportsMadeOnlyWhenCalled = Effect.gen(
   },
 );
 
+/** @hime5 msch.unresolved-imports.test.leaves-out-guarded */
+const leavesOutRequiresThatCatchTheirFailure = Effect.gen(
+  function* leavesOutRequiresThatCatchTheirFailure() {
+    const files = yield* RepositoryFiles;
+    const root = yield* directoryWith(FILES);
+    const missing = yield* unresolvedFrom([files.join(root, "hooks/guarded.ts")]);
+
+    expect(missing).toStrictEqual([]);
+  },
+);
+
 layer(fixtureLayer)("unresolved imports", (it) => {
   it.effect(
     "names the packages that an entry or an installed dependency imports but node_modules lacks",
@@ -68,5 +83,10 @@ layer(fixtureLayer)("unresolved imports", (it) => {
   it.effect(
     "leaves out a package that a dependency imports with import() only when a function runs, since loading the hook does not need it",
     () => leavesOutImportsMadeOnlyWhenCalled,
+  );
+
+  it.effect(
+    "leaves out a package that a dependency requires inside try, since the dependency runs without it",
+    () => leavesOutRequiresThatCatchTheirFailure,
   );
 });

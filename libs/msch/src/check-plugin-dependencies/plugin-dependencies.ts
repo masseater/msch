@@ -16,6 +16,7 @@ import {
 import { ChildProcess } from "effect/process";
 import { extname } from "pathe";
 
+import { isTestOnlyScript } from "#/check-placement/index.ts";
 import { modDirectories, workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 
@@ -74,9 +75,12 @@ const isTestFile = (name: string): boolean => {
     return false;
   }
   const stem = Str.slice(START, -extension.length)(name);
-  return pipe(
-    TEST_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(stem)),
+  return (
+    isTestOnlyScript(name) ||
+    pipe(
+      TEST_SUFFIXES,
+      Arr.some((suffix) => Str.endsWith(suffix)(stem)),
+    )
   );
 };
 
