@@ -144,6 +144,30 @@ const rejectsImpureFixtures = Effect.gen(function* rejectsImpureFixtures() {
   ]);
 });
 
+/** @hime5 msch.test.test-fixtures.url-loaded-scripts */
+const urlLoadedScripts = Effect.gen(function* urlLoadedScripts() {
+  const findings = yield* findingsFor({
+    "libs/view/src/mix.test.worklet.ts": "export const loaded = 1;\n",
+    "libs/view/src/mount.test.ts": Arr.join(
+      [
+        'const worklets = import.meta.glob("./mix.test.worklet.ts", { query: "?worker&url" });',
+        "export {};",
+      ],
+      "\n",
+    ),
+    "libs/view/src/unused.test.worklet.ts": "export const unused = 1;\n",
+    "libs/view/src/leaked.test.worklet.ts": "export const leaked = 1;\n",
+    "libs/view/src/player.ts":
+      'export const url = new URL("./leaked.test.worklet.ts", import.meta.url);\n',
+    "libs/view/src/other/mount.test.ts": 'export const elsewhere = "./mix.test.worklet.ts";\n',
+  });
+
+  expect(findings).toStrictEqual([
+    "libs/view/src/leaked.test.worklet.ts url-loaded-test-script",
+    "libs/view/src/unused.test.worklet.ts url-loaded-test-script",
+  ]);
+});
+
 layer(fixtureLayer)("test-fixtures", (it) => {
   it.effect(
     "rejects *.test.support.* and *.spec.support.* files unless vendored or generated",
@@ -163,5 +187,10 @@ layer(fixtureLayer)("test-fixtures", (it) => {
   it.effect(
     "rejects impure *.test.fixture.ts constructs and disallowed *.test.fixture.<ext> extensions",
     () => rejectsImpureFixtures,
+  );
+
+  it.effect(
+    "accepts a *.test.worklet.ts that only tests load by URL and rejects one that nothing or production code loads",
+    () => urlLoadedScripts,
   );
 });

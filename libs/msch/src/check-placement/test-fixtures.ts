@@ -7,6 +7,7 @@ import { extname } from "pathe";
 import { parse } from "rolldown/utils";
 
 import { findImpureFixtureReasons } from "./test-fixture-ast.ts";
+import { checkUrlLoadedTestScripts, isUrlLoadedTestScript } from "./url-loaded-test-scripts.ts";
 
 /** @hime5 msch.test-fixtures.support-rule */
 const SUPPORT_RULE: RuleName = "no-test-support";
@@ -80,7 +81,7 @@ const LICENSE_FILES: readonly string[] = [
 
 /** @hime5 msch.test-fixtures.support-message */
 const SUPPORT_MESSAGE =
-  "uses a banned separated test helper filename. Inline test setup in the test file or keep pure value data in <name>.test.fixture.ts.";
+  "uses a banned separated test helper filename. Inline test setup in the test file, keep pure value data in <name>.test.fixture.ts, or put a script that a test loads by URL, such as an AudioWorklet, in <name>.test.worklet.ts.";
 
 /** @hime5 msch.test-fixtures.fixture-script-message */
 const FIXTURE_SCRIPT_MESSAGE =
@@ -106,7 +107,7 @@ const isFixtureFile = (base: string): boolean => hasInfix(base, FIXTURE_INFIX);
 
 const isSeparatedTestScript = (base: string): boolean => {
   const ext = extname(base);
-  if (!SCRIPT_EXTENSIONS.has(ext) || isFixtureFile(base)) {
+  if (!SCRIPT_EXTENSIONS.has(ext) || isFixtureFile(base) || isUrlLoadedTestScript(base)) {
     return false;
   }
   const hasTestInfix = pipe(
@@ -247,5 +248,6 @@ export const checkTestFixtures = Effect.fn("checkTestFixtures")(function* checkT
   const found = yield* Effect.forEach(names, (name) => problemIn(root, name), {
     concurrency: READ_CONCURRENCY,
   });
-  return Arr.getSomes(found);
+  const urlLoaded = yield* checkUrlLoadedTestScripts(root, names);
+  return [...Arr.getSomes(found), ...urlLoaded];
 });
