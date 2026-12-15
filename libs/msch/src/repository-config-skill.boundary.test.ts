@@ -99,7 +99,7 @@ const flagsDroppedHookCommands = Effect.gen(function* flagsDroppedHookCommands()
   expect(anchorsOf(built)).toStrictEqual(["gitHooks"]);
 });
 
-layer(fixtureLayer)("root vite.config.ts built with repositoryConfig", (it) => {
+layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   it.effect(
     "accepts changes passed through the options and test projects added after the built ones",
     () => acceptsOptionsAndAdditions,

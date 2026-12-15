@@ -24,6 +24,12 @@ const SKILLS = "skills";
 /** @hime5 msch.published-skills.skill-file */
 const SKILL_FILE = "SKILL.md";
 
+/** @hime5 msch.published-skills.task-file */
+const TASK_FILE = "task.md";
+
+/** @hime5 msch.published-skills.tasks-directory */
+const TASKS = "tests/skills";
+
 /** @hime5 msch.published-skills.succeeded */
 const SUCCEEDED = 0;
 
@@ -99,6 +105,75 @@ const packagingMessages = (
   return Arr.getSomes([keyword, unshipped, unapproved]);
 };
 
+const taskFilesIn = Effect.fn("taskFilesIn")(function* taskFilesIn(
+  root: string,
+  project: WorkspaceProject,
+) {
+  const files = yield* RepositoryFiles;
+  const directory = files.join(root, project.directory);
+  const tracked = yield* files.trackedFiles(root, [project.directory]);
+  return pipe(
+    tracked,
+    Arr.filter((file) => files.basename(file) === TASK_FILE),
+    Arr.map((file) => files.relative(directory, files.join(root, file))),
+  );
+});
+
+const belongsTo =
+  (task: string) =>
+  (skill: string): boolean =>
+    task === skill || Str.startsWith(`${skill}-`)(task);
+
+const taskMessages = (
+  files: typeof RepositoryFiles.Service,
+  skills: readonly string[],
+  taskFiles: readonly string[],
+): readonly string[] => {
+  const placed = pipe(
+    taskFiles,
+    Arr.filter((file) => files.dirname(files.dirname(file)) === TASKS),
+  );
+  const misplaced = pipe(
+    taskFiles,
+    Arr.filter((file) => !pipe(placed, Arr.contains(file))),
+    Arr.map(
+      (file) =>
+        `keeps the skill task ${file} outside ${TASKS}/<task>/${TASK_FILE}. Move it there with the files it hands to the agent.`,
+    ),
+  );
+  const tasks = pipe(
+    placed,
+    Arr.map((file) => files.basename(files.dirname(file))),
+  );
+  const names = pipe(
+    skills,
+    Arr.map((skill) => files.basename(skill)),
+  );
+  const untested = pipe(
+    names,
+    Arr.filter(
+      (skill) =>
+        !pipe(
+          tasks,
+          Arr.some((task) => belongsTo(task)(skill)),
+        ),
+    ),
+    Arr.map(
+      (skill) =>
+        `has no task for the skill ${skill}. Write ${TASKS}/${skill}/${TASK_FILE} with a grader that runs the expected solution and rejects the mistake the skill warns about.`,
+    ),
+  );
+  const orphaned = pipe(
+    tasks,
+    Arr.filter((task) => !pipe(names, Arr.some(belongsTo(task)))),
+    Arr.map(
+      (task) =>
+        `has the task ${TASKS}/${task} that names no skill. Name it after the skill it exercises, as <skill> or <skill>-<case>.`,
+    ),
+  );
+  return [...misplaced, ...untested, ...orphaned];
+};
+
 const validationOf = Effect.fn("validationOf")(function* validationOf(directory: string) {
   const handle = yield* ChildProcess.make("node", [INTENT_CLI, "validate", SKILLS], {
     cwd: directory,
@@ -128,12 +203,13 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
       ),
     ];
   }
+  const taskFiles = yield* taskFilesIn(root, project);
   const validation = yield* validationOf(directory).pipe(
     Effect.orElseSucceed(() => Option.none<string>()),
   );
   return [
     ...pipe(
-      packagingMessages(project, skills, approved),
+      [...packagingMessages(project, skills, approved), ...taskMessages(files, skills, taskFiles)],
       Arr.map((message) => problemAt(manifest, message)),
     ),
     ...pipe(

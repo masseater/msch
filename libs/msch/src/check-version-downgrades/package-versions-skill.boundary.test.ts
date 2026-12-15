@@ -46,7 +46,7 @@ const setsFirstVersion = Effect.gen(function* setsFirstVersion() {
   expect(first).toStrictEqual([]);
 });
 
-layer(fixtureLayer)("versions of a released workspace", (it) => {
+layer(fixtureLayer)("skill task: release-msch-workspace", (it) => {
   it.effect("keeps a released version and flags one raised by hand", () => keepsReleasedVersion);
 
   it.effect("lets the first version replace 0.0.0 by hand", () => setsFirstVersion);

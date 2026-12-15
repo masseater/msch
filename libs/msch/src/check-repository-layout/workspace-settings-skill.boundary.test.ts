@@ -109,7 +109,7 @@ const flagsHandWrittenInputs = Effect.gen(function* flagsHandWrittenInputs() {
   expect(handWritten).toStrictEqual(["unlocked-task libs/core/vite.config.ts"]);
 });
 
-layer(fixtureLayer)("msch block of a workspace vite.config.ts", (it) => {
+layer(fixtureLayer)("skill task: configure-msch-workspace", (it) => {
   it.effect(
     "reads literal settings and prefixes their files with the workspace",
     () => readsLiteralSettings,

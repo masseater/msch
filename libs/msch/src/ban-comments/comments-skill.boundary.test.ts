@@ -53,7 +53,7 @@ const passesNamesAndAllowedTags = Effect.gen(function* passesNamesAndAllowedTags
   expect(findings).toStrictEqual([]);
 });
 
-layer(fixtureLayer)("comments a msch repository allows", (it) => {
+layer(fixtureLayer)("skill task: fix-msch-findings", (it) => {
   it.effect(
     "flags an explaining comment and a comment that turns a rule off",
     () => flagsCommentsAndSuppressions,
