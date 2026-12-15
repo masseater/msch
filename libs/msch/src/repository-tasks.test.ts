@@ -248,7 +248,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for msch, and msch metered iff usage is configured.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, and msch metered iff usage is configured.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -272,7 +272,7 @@ oracleProperty({
     usageDefined: plan.hasUsage,
     mschMetered: plan.hasUsage,
     dailyHasCallers: false,
-    testWaitsForMsch: true,
+    testWaitsForChecks: false,
     emptyUnitDefined: false,
   }),
   driver: (plan, observe) => {
@@ -285,7 +285,10 @@ oracleProperty({
       usageDefined: Rec.has(tasks, "usage"),
       mschMetered: Str.includes("USAGE_METER_SPOOL=")(commandOfTask(tasks, "msch")),
       dailyHasCallers: Str.includes("msch callers")(commandOfTask(tasks, "daily")),
-      testWaitsForMsch: Arr.contains(dependsOnOf(tasks, "test"), "msch"),
+      testWaitsForChecks: pipe(
+        analyzeDag(tasks, "test").reachable,
+        Arr.some((task) => task === "check" || task === "msch"),
+      ),
       emptyUnitDefined: Rec.has(tasks, "check:empty"),
     });
   },
