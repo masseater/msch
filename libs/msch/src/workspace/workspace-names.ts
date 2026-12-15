@@ -22,9 +22,6 @@ const unscopedOf = (name: string): string => {
   );
 };
 
-/** @hime5 msch.workspace-names.special */
-const SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
-
 /** @hime5 msch.workspace-names.named-workspace */
 export interface NamedWorkspace {
   readonly directory: string;
@@ -34,7 +31,10 @@ export interface NamedWorkspace {
 
 /** @internal */
 export const patternOf = (names: readonly string[]): RegExp => {
-  const alternatives = pipe(names, Arr.map(Str.replaceAll(SPECIAL, String.raw`\$&`)));
+  const alternatives = pipe(
+    names,
+    Arr.map((name) => RegExp.escape(name)),
+  );
   return new RegExp(
     `(?<![\\p{L}\\p{N}_-])(?:${Arr.join(alternatives, ALTERNATIVE)})(?![\\p{L}\\p{N}_-])`,
     "gu",

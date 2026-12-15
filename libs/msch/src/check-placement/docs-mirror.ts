@@ -31,9 +31,6 @@ interface Mention {
   readonly offset: number;
 }
 
-/** @hime5 msch.docs-mirror.special-characters */
-const SPECIAL = /[$()*+.?[\\\]^{|}]/gu;
-
 /** @hime5 msch.docs-mirror.before-boundary */
 const BEFORE = String.raw`(?<![\w@/.-])`;
 
@@ -41,7 +38,7 @@ const BEFORE = String.raw`(?<![\w@/.-])`;
 const AFTER = String.raw`(?![\w@.-])`;
 
 const patternOf = (name: string): RegExp =>
-  new RegExp(`${BEFORE}${Str.replaceAll(SPECIAL, String.raw`\$&`)(name)}${AFTER}`, "u");
+  new RegExp(`${BEFORE}${RegExp.escape(name)}${AFTER}`, "u");
 
 const byOffset = Order.mapInput(Order.Number, (mention: Mention) => mention.offset);
 

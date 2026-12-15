@@ -38,9 +38,6 @@ const TEXT_EXTENSIONS = new Set([
   ".toml",
 ]);
 
-/** @hime5 msch.owner-names.regex-special */
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\/]/gu;
-
 /** @hime5 msch.owner-names.separator */
 const SEPARATOR = "/";
 
@@ -52,8 +49,6 @@ const DECLARED = [
   DEPENDENCY_SECTION.devDependencies,
   DEPENDENCY_SECTION.peerDependencies,
 ] as const;
-
-const escaped = (text: string): string => Str.replaceAll(REGEX_SPECIAL, String.raw`\$&`)(text);
 
 const messageFor = (owner: string): string =>
   `names ${owner}, the owner of this repository, but msch.publish.anyOwner says this package works for any owner. Derive the value from the repository it runs in: its package.json, its git remote or its files. A package of an allowed scope is named in full, as @scope/name.`;
@@ -81,7 +76,11 @@ const scopedSpans = (scopes: readonly string[], source: string): readonly Span[]
   if (!Arr.isReadonlyArrayNonEmpty(scopes)) {
     return [];
   }
-  const names = pipe(scopes, Arr.map(escaped), Arr.join("|"));
+  const names = pipe(
+    scopes,
+    Arr.map((name) => RegExp.escape(name)),
+    Arr.join("|"),
+  );
   return spansOf(new RegExp(`(?:${names})[\\w.*/-]*`, "gu"), source);
 };
 
@@ -96,7 +95,7 @@ export const ownerOffsets = ({
   readonly source: string;
 }): readonly number[] => {
   const allowed = scopedSpans(scopes, source);
-  const named = new RegExp(escaped(owner), "giu");
+  const named = new RegExp(RegExp.escape(owner), "giu");
   const isAllowed = (start: number): boolean =>
     pipe(
       allowed,
