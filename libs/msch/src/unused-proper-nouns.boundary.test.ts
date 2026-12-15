@@ -22,6 +22,7 @@ const WORKSPACE = {
     publicEntries: [],
     deployEntries: [],
     siteEntries: [],
+    launchedEntries: [],
   },
   members: [],
   plugins: [],

@@ -75,6 +75,7 @@ export interface WorkspaceLint {
   readonly publicEntries: readonly string[];
   readonly deployEntries: readonly string[];
   readonly siteEntries: readonly string[];
+  readonly launchedEntries: readonly string[];
 }
 
 /** @hime5 msch.workspace-settings.workspace-settings */
@@ -252,8 +253,8 @@ const mergedAllowances = (
 });
 
 const entryLists = Effect.fn("entryLists")(function* entryLists(root: string) {
-  const { deploy, site } = yield* recordedEntries(root);
-  return { deployEntries: deploy, siteEntries: site };
+  const { deploy, site, launched } = yield* recordedEntries(root);
+  return { deployEntries: deploy, siteEntries: site, launchedEntries: launched };
 });
 
 export const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(

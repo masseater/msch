@@ -1,7 +1,6 @@
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, Schema, String as Str } from "effect";
-import type { UserConfig } from "vite-plus";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
 import { cargoInputs } from "#/derive-cargo-inputs/index.ts";
@@ -86,5 +85,7 @@ const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig({
   return configOf({ ...options, run: derived, workspace, cargo, units, compat, treeShaking });
 });
 
-export const repositoryConfig = (options: RepositoryOptions): Promise<UserConfig> =>
+export const repositoryConfig = (
+  options: RepositoryOptions,
+): Promise<ReturnType<typeof configOf>> =>
   Effect.runPromise(derivedConfig(options).pipe(Effect.provide(nodeRepositoryFiles)));

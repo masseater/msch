@@ -10,6 +10,7 @@ import {
   fallowOf,
   lint as preset,
   markdownOf,
+  repeatsOf,
   structureOf,
   tracedRules,
 } from "#/define-lint-preset/index.ts";
@@ -54,6 +55,12 @@ export interface RepositoryOptions {
   readonly fallow?: FallowConfig;
   readonly comments?: CommentOptions;
 }
+
+/** @hime5 msch.repository-config.built-config */
+export type BuiltConfig = UserConfig & {
+  readonly test: NonNullable<UserConfig["test"]> &
+    Required<Pick<NonNullable<UserConfig["test"]>, "projects">>;
+};
 
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
 
@@ -208,34 +215,36 @@ const runOf = ({
 });
 
 /** @internal */
-export const configOf = (options: DerivedOptions): UserConfig => {
+export const configOf = (options: DerivedOptions): BuiltConfig => {
   const { workspace, commit, textlint = {}, markdown = {}, gitHooks, fallow } = options;
-  const ownFallow = Option.toArray(Option.fromUndefinedOr(fallow));
-  return recordBuilt({
-    commitlint: commitlintOf(commit),
-    dependencyRules: dependencyRulesOf(workspace),
-    h56m: secretsOf(),
-    wism: structureOf({
-      members: workspace.members,
-      plugins: workspace.plugins,
-      ignorePatterns: exempt,
-    }),
-    textlint: textlintOf(textlint),
-    comments: commentsOf(options.comments),
-    y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
-    fu4: fu4Of(),
-    fallow: fallowOf([
-      boundariesOf([...workspace.members, ...workspace.plugins]),
-      { entry: [...workspace.lint.deployEntries] },
-      ...workspace.fallow,
-      ...ownFallow,
-    ]),
-    tools: toolsOf(options.tools),
-    test: { projects: [...workspace.testProjects], passWithNoTests: true },
-    staged: STAGED,
-    gitHooks: gitHooksOf(gitHooks),
-    fmt: FORMAT,
-    lint: lintOf(options),
-    run: runOf(options),
-  });
+  const derivedFallow = [
+    boundariesOf([...workspace.members, ...workspace.plugins]),
+    { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
+  ];
+  const ownFallows = [...workspace.fallow, ...Option.toArray(Option.fromUndefinedOr(fallow))];
+  return recordBuilt(
+    {
+      commitlint: commitlintOf(commit),
+      dependencyRules: dependencyRulesOf(workspace),
+      h56m: secretsOf(),
+      wism: structureOf({
+        members: workspace.members,
+        plugins: workspace.plugins,
+        ignorePatterns: exempt,
+      }),
+      textlint: textlintOf(textlint),
+      comments: commentsOf(options.comments),
+      y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
+      fu4: fu4Of(),
+      fallow: fallowOf([...derivedFallow, ...ownFallows]),
+      tools: toolsOf(options.tools),
+      test: { projects: [...workspace.testProjects], passWithNoTests: true },
+      staged: STAGED,
+      gitHooks: gitHooksOf(gitHooks),
+      fmt: FORMAT,
+      lint: lintOf(options),
+      run: runOf(options),
+    },
+    repeatsOf(derivedFallow, ownFallows),
+  );
 };

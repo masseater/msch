@@ -4,11 +4,8 @@ import type { Pair } from "yaml";
 
 import { FINISHED_WORKFLOW, pinned, workflowPath } from "./shared-actions.ts";
 import { keyStart } from "./step-inputs.ts";
-import { applyEdits, endOf, itemsOf, scalarText, usesOf } from "./yaml-nodes.ts";
+import { applyEdits, endOf, scalarText, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
-
-/** @hime5 msch.finish-jobs.finished-step */
-const FINISHED_STEPS = ["/shared-actions/ci-telemetry@", "/shared-actions/wake@"] as const;
 
 /** @hime5 msch.finish-jobs.finished-call */
 const FINISHED_CALL = `${workflowPath(FINISHED_WORKFLOW)}@`;
@@ -21,12 +18,6 @@ const NEXT = 1;
 
 /** @hime5 msch.finish-jobs.indent */
 const INDENT = "  ";
-
-const isFinishedStep = (uses: string): boolean =>
-  pipe(
-    FINISHED_STEPS,
-    Arr.some((step) => Str.includes(step)(uses)),
-  );
 
 const singleTrailingNewline = (text: string): string => {
   if (!Str.endsWith("\n")(text)) {
@@ -43,14 +34,7 @@ const singleTrailingNewline = (text: string): string => {
 export const reportsFinish = (job: unknown): boolean =>
   pipe(
     Option.liftPredicate(job, isMap),
-    Option.exists(
-      (map) =>
-        pipe(usesOf(map), Str.startsWith(FINISHED_CALL)) ||
-        pipe(
-          itemsOf(map.get("steps", true)),
-          Arr.some((step) => isFinishedStep(usesOf(step))),
-        ),
-    ),
+    Option.exists((map) => pipe(usesOf(map), Str.startsWith(FINISHED_CALL))),
   );
 
 const jobPairs = (source: string): readonly Pair[] =>

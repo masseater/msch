@@ -98,15 +98,10 @@ const CACHE_WORKFLOW = lines(
   "    runs-on: ubuntu-latest",
   "    steps:",
   `      - uses: ${actionPath("setup")}@${OLD_REF}`,
-  "  wake:",
+  "  finished:",
   "    needs: [cache]",
-  "    if: failure()",
-  "    steps:",
-  `      - uses: ${actionPath("wake")}@${OLD_REF}`,
-  "  ci-telemetry:",
-  "    needs: [cache, wake]",
-  "    steps:",
-  `      - uses: ${actionPath("ci-telemetry")}@${OLD_REF}`,
+  "    if: always()",
+  `    uses: ${workflowPath("finished.yml")}@${OLD_REF}`,
 );
 
 /** @hime5 msch.test.shared-copies.plain-jobs */
@@ -173,8 +168,8 @@ const dropsTheTokenInput = (): void => {
   );
 };
 
-/** @hime5 msch.test.shared-copies.replaces-finish-jobs */
-const replacesTheFinishJobsWithTheFinishedWorkflow = Effect.gen(function* replacesTheFinishJobs() {
+/** @hime5 msch.test.shared-copies.keeps-finish-job */
+const keepsOneFinishedJob = Effect.gen(function* keepsOneFinishedJob() {
   const { root, read } = yield* repositoryWith({
     ".github/workflows/cache.yml": CACHE_WORKFLOW,
     ".github/workflows/verify.yml": JOBS,
@@ -280,19 +275,10 @@ const movesTheCopiesToTheSharedOnes = Effect.gen(function* movesTheCopies() {
       `      - uses: ${SETUP}`,
       "        with:",
       '          cache: "true"',
-      '          save: "false"',
-      '          session-path: "true"',
-      '          native: "true"',
-      '          tools: ""',
-      '          rust-cache: "false"',
-      '          sccache: "true"',
-      '          telemetry: "false"',
-      '          playwright: ""',
+      '          toolchain: "none"',
       "      - run: vp run ci",
       "      - if: always()",
       `        uses: ${actionPath("telemetry-files")}@${ACTIONS_REF}`,
-      "        with:",
-      '          suffix: ""',
     ),
   );
   assertTrue(Str.includes(`uses: ${workflowPath("publish.yml")}@${ACTIONS_REF}`)(publish));
@@ -305,8 +291,8 @@ layer(fixtureLayer)("msch ci moves the copies to the shared CI", (it) => {
   );
 
   it.effect(
-    "replaces the ci-telemetry and wake jobs with a call of the finished workflow",
-    () => replacesTheFinishJobsWithTheFinishedWorkflow,
+    "keeps one call of the finished workflow after every other job",
+    () => keepsOneFinishedJob,
   );
 
   it.effect(

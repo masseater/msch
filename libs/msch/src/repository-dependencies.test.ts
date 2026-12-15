@@ -38,6 +38,7 @@ const WORKSPACE: WorkspaceSettings = {
     publicEntries: ["libs/kit/src/index.ts"],
     deployEntries: ["apps/web/src/app/worker.ts"],
     siteEntries: ["apps/docs/src/app/entry.server.ts"],
+    launchedEntries: [],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],

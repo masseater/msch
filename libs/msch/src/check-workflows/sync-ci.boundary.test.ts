@@ -14,6 +14,7 @@ import {
   SETUP_ACTION,
   ACTIONS_REF,
   actionPath,
+  workflowPath,
 } from "./shared-actions.ts";
 import { syncCi } from "./sync-ci.ts";
 
@@ -84,14 +85,7 @@ const replacesHandWrittenCaches = (): void => {
       `      - uses: ${SETUP}`,
       "        with:",
       '          cache: "true"',
-      '          save: "false"',
-      '          session-path: "true"',
-      '          native: "false"',
-      '          tools: ""',
-      '          rust-cache: "false"',
-      '          sccache: "false"',
-      '          telemetry: "false"',
-      '          playwright: ""',
+      '          toolchain: "none"',
       "      # keep this comment",
       "      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
       "        with:",
@@ -147,14 +141,7 @@ const forwardsMatchingInputsOfAWrapper = (): void => {
       `    - uses: ${SETUP}`,
       "      with:",
       `        cache: \${{ inputs.cache }}`,
-      '        save: "false"',
-      '        session-path: "true"',
-      '        native: "false"',
-      `        tools: \${{ inputs.tools }}`,
-      '        rust-cache: "false"',
-      '        sccache: "false"',
-      '        telemetry: "false"',
-      '        playwright: ""',
+      '        toolchain: "none"',
       "    - shell: bash",
       "      run: echo last",
     ),
@@ -190,14 +177,7 @@ const addsSetupOnlyWhereVpRuns = (): void => {
       `      - uses: ${SETUP}`,
       "        with:",
       '          cache: "true"',
-      '          save: "false"',
-      '          session-path: "true"',
-      '          native: "false"',
-      '          tools: ""',
-      '          rust-cache: "false"',
-      '          sccache: "false"',
-      '          telemetry: "false"',
-      '          playwright: ""',
+      '          toolchain: "none"',
       "      - run: vp run build",
       "  wrapped:",
       "    steps:",
@@ -205,14 +185,7 @@ const addsSetupOnlyWhereVpRuns = (): void => {
       `      - uses: ${SETUP}`,
       "        with:",
       '          cache: "true"',
-      '          save: "false"',
-      '          session-path: "true"',
-      '          native: "false"',
-      '          tools: ""',
-      '          rust-cache: "false"',
-      '          sccache: "false"',
-      '          telemetry: "false"',
-      '          playwright: ""',
+      '          toolchain: "none"',
       "      - run: vp run build",
       "  other:",
       "    steps:",
@@ -232,10 +205,10 @@ const CACHE_WORKFLOW = lines(
   "    runs-on: ubuntu-latest",
   "    steps:",
   `      - uses: ${actionPath("setup")}@${OLD_REF}`,
-  "  ci-telemetry:",
+  "  finished:",
   "    needs: [cache]",
-  "    steps:",
-  `      - uses: ${actionPath("ci-telemetry")}@${OLD_REF}`,
+  "    if: always()",
+  `    uses: ${workflowPath("finished.yml")}@${OLD_REF}`,
 );
 
 const repositoryWith = Effect.fn("repositoryWith")(function* repositoryWith(
@@ -269,7 +242,7 @@ const addsTheCallToTheCacheWorkflow = Effect.gen(function* addsTheCallToTheCache
   const source = yield* read(".github/workflows/cache.yml");
   assertTrue(Str.includes(`uses: ${MAINTAIN_WORKFLOW}@${ACTIONS_REF}`)(source));
   assertTrue(Str.includes("needs: [cache]\n    if: always() &&")(source));
-  assertFalse(Str.includes("ci-telemetry")(source));
+  assertTrue(Str.includes("needs: [cache, caches]")(source));
   assertFalse(Str.includes(OLD_REF)(source));
 });
 
@@ -288,15 +261,18 @@ const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWra
 });
 
 /** @hime5 msch.test.sync-ci.native-wrapper */
-const NATIVE_WRAPPER = Str.replace("  tools:", "  native:\n    default: 'true'\n  tools:")(WRAPPER);
+const NATIVE_WRAPPER = Str.replace(
+  "  tools:",
+  "  toolchain:\n    default: 'native'\n  tools:",
+)(WRAPPER);
 
 const takesTheDefaultsOfTheWrapper = (): void => {
   const { source } = rewriteDocument({
     source: JOBS,
     localSetups: LOCAL,
-    setupDefaults: new Map([["setup", new Map([["native", '"true"']])]]),
+    setupDefaults: new Map([["setup", new Map([["toolchain", '"native"']])]]),
   });
-  strictEqual(pipe(source, Str.split('native: "true"')).length, SPLIT_AROUND_ONE_NATIVE);
+  strictEqual(pipe(source, Str.split('toolchain: "native"')).length, SPLIT_AROUND_ONE_NATIVE);
 };
 
 /** @hime5 msch.test.sync-ci.reads-the-defaults-of-a-wrapper */
@@ -306,7 +282,7 @@ const readsTheDefaultsOfAWrapper = Effect.gen(function* readsTheDefaultsOfAWrapp
     ".github/workflows/verify.yml": JOBS,
   });
   const verify = yield* read(".github/workflows/verify.yml");
-  strictEqual(pipe(verify, Str.split('native: "true"')).length, SPLIT_AROUND_ONE_NATIVE);
+  strictEqual(pipe(verify, Str.split('toolchain: "native"')).length, SPLIT_AROUND_ONE_NATIVE);
 });
 
 layer(fixtureLayer)("msch ci", (it) => {

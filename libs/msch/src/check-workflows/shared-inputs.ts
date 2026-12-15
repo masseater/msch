@@ -7,7 +7,7 @@ import { problemAtIndex } from "#/text-position.ts";
 import { valueFor } from "./fill-inputs.ts";
 import type { Known } from "./fill-inputs.ts";
 import { pinnedCatalog } from "./pinned-catalog.ts";
-import { agreedValues, callsIn, missingOf, targetOf } from "./served-inputs.ts";
+import { agreedValues, callsIn, missingOf, targetOf, undeclaredOf } from "./served-inputs.ts";
 import type { Call, Named } from "./served-inputs.ts";
 import { ACTIONS_REF } from "./shared-actions.ts";
 
@@ -33,6 +33,9 @@ const inputMessage = (known: Known, call: Call, name: string): string => {
   return `${start} The other calls do not agree on a value that \`msch ci\` could write, so give it the value this job needs.`;
 };
 
+const undeclaredMessage = (call: Call, name: string): string =>
+  `\`${call.uses}\` passes the input \`${name}\`, which the pinned version does not declare, so GitHub ignores it. Remove it.`;
+
 const secretMessage = (call: Call, name: string): string =>
   `\`${call.uses}\` leaves out the secret \`${name}\`, which the pinned workflow requires. Run \`msch ci\`, which passes the repository secret of the same name.`;
 
@@ -51,6 +54,10 @@ const problemsOf =
               ...pipe(
                 missing.inputs,
                 Arr.map((name) => at(call.at, inputMessage(known, call, name))),
+              ),
+              ...pipe(
+                undeclaredOf(call, declared),
+                Arr.map((name) => at(call.at, undeclaredMessage(call, name))),
               ),
               ...pipe(
                 missing.secrets,

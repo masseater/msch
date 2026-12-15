@@ -11,6 +11,7 @@ import {
   keyName,
   keyValues,
   KeySchema,
+  launchedEntries,
   stringsIn,
   workspaceDirectories,
 } from "#/workspace/index.ts";
@@ -107,30 +108,107 @@ const sourceOf = (file: string, text: string): Source => {
   return { code: `(${text})`, offset: WRAP_OFFSET, sections: (program) => [program] };
 };
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
-  root: string,
-  file: string,
-  directories: readonly string[],
+/** @hime5 msch.fallow-entries.scan */
+interface Scan {
+  readonly root: string;
+  readonly directories: readonly string[];
+  readonly launched: readonly string[];
+}
+
+/** @hime5 msch.fallow-entries.glob-pathspec */
+const GLOB_PATHSPEC = ":(glob)";
+
+/** @hime5 msch.fallow-entries.negation */
+const NEGATION = "!";
+
+/** @hime5 msch.fallow-entries.listed-message */
+const LISTED_MESSAGE =
+  "names files one by one. Let fallow find the file through what declares it: package.json bin and exports, a tool's config file, or the main of the Alchemy resource that deploys it.";
+
+/** @hime5 msch.fallow-entries.launched-message */
+const LAUNCHED_MESSAGE =
+  "matches only files that msch already makes entries because a plugin's hooks.json or plugin.json or a command in SKILL.md starts them. Remove it.";
+
+const startsOnlyLaunched = Effect.fn("startsOnlyLaunched")(function* startsOnlyLaunched(
+  scan: Scan,
+  directory: string,
+  pattern: string,
 ) {
+  if (Str.startsWith(NEGATION)(pattern)) {
+    return false;
+  }
   const files = yield* RepositoryFiles;
-  const path = files.join(root, file);
+  const matched = yield* files.matchingFiles(files.join(scan.root, directory), [
+    `${GLOB_PATHSPEC}${pattern}`,
+  ]);
+  const inRoot = pipe(
+    matched,
+    Arr.map((file) => files.relative(scan.root, files.join(scan.root, directory, file))),
+  );
+  return (
+    Arr.isReadonlyArrayNonEmpty(inRoot) &&
+    pipe(
+      inRoot,
+      Arr.every((file) => Arr.contains(scan.launched, file)),
+    )
+  );
+});
+
+const messageOf = Effect.fn("messageOf")(function* messageOf(
+  scan: Scan,
+  directory: string,
+  pattern: Pattern,
+) {
+  if (namesOneFile(scan.directories)(pattern)) {
+    return Option.some(LISTED_MESSAGE);
+  }
+  const launched = yield* startsOnlyLaunched(scan, directory, pattern.text);
+  return Option.liftPredicate(LAUNCHED_MESSAGE, () => launched);
+});
+
+/** @hime5 msch.fallow-entries.located */
+interface Located {
+  readonly path: string;
+  readonly text: string;
+  readonly offset: number;
+}
+
+const problemsOf = (
+  located: Located,
+  patterns: readonly Pattern[],
+  messages: readonly Option.Option<string>[],
+): readonly Problem[] =>
+  pipe(
+    Arr.zip(patterns, messages),
+    Arr.flatMap(([pattern, message]) =>
+      pipe(
+        Option.toArray(message),
+        Arr.map((shown): Problem => ({
+          file: located.path,
+          ...positionOf(located.text)(pattern.start + WRAP_OFFSET - located.offset),
+          rule: RULE,
+          message: `${pattern.text} ${shown}`,
+        })),
+      ),
+    ),
+  );
+
+const problemsIn = Effect.fn("problemsIn")(function* problemsIn(scan: Scan, file: string) {
+  const files = yield* RepositoryFiles;
+  const path = files.join(scan.root, file);
   const text = yield* files.readFile(path);
   if (Option.isNone(text)) {
     return [];
   }
   const source = sourceOf(file, text.value);
   const parsed = yield* Effect.promise(() => parse(`${file}.ts`, source.code, { lang: "ts" }));
-  return pipe(
-    source.sections(parsed.program),
-    Arr.flatMap(entryPatternsIn),
-    Arr.filter(namesOneFile(directories)),
-    Arr.map(({ text: pattern, start }): Problem => ({
-      file: path,
-      ...positionOf(text.value)(start + WRAP_OFFSET - source.offset),
-      rule: RULE,
-      message: `${pattern} names files one by one. Let fallow find the file through what declares it: package.json bin and exports, a tool's config file, or the main of the Alchemy resource that deploys it.`,
-    })),
+  const patterns = pipe(source.sections(parsed.program), Arr.flatMap(entryPatternsIn));
+  const messages = yield* Effect.forEach(
+    patterns,
+    (pattern) => messageOf(scan, parent(file), pattern),
+    { concurrency: READ_CONCURRENCY },
   );
+  return problemsOf({ path, text: text.value, offset: source.offset }, patterns, messages);
 });
 
 /** @internal */
@@ -139,13 +217,17 @@ export const checkFallowEntries = Effect.fn("checkFallowEntries")(function* chec
 ) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
-  const directories = yield* workspaceDirectories(root);
+  const scan: Scan = {
+    root,
+    directories: yield* workspaceDirectories(root),
+    launched: yield* launchedEntries(root),
+  };
   const found = yield* Effect.forEach(
     pipe(
       listed,
       Arr.filter((file) => isFallowConfig(file) || isViteConfig(file)),
     ),
-    (file) => problemsIn(root, file, directories),
+    (file) => problemsIn(scan, file),
     { concurrency: READ_CONCURRENCY },
   );
   return Arr.flatten(found);

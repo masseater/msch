@@ -59,7 +59,28 @@ const reportsListedFilesInViteConfig = Effect.gen(function* reportsListedFilesIn
   expect(found).toStrictEqual(["listed-entry vite.config.ts:3:21"]);
 });
 
+/** @hime5 msch.test.fallow-entries.hooks */
+const HOOKS = `{ "modules": ["./guard.ts"], "hooks": {} }\n`;
+
+/** @hime5 msch.test.fallow-entries.reports-launched-entries */
+const reportsLaunchedEntries = Effect.gen(function* reportsLaunchedEntries() {
+  const found = yield* locationsIn({
+    "plugins/tools/.claude-plugin/plugin.json": `{ "name": "tools" }\n`,
+    "plugins/tools/hooks/hooks.json": HOOKS,
+    "plugins/tools/hooks/guard.ts": "export {};\n",
+    "plugins/tools/related-skills/index.ts": "export {};\n",
+    "vite.config.ts": `export default {\n  fallow: { entry: ["plugins/*/hooks/*.ts", "plugins/*/related-skills/*.ts"] },\n};\n`,
+  });
+
+  expect(found).toStrictEqual(["listed-entry vite.config.ts:2:21"]);
+});
+
 layer(fixtureLayer)("fallow entries", (it) => {
+  it.effect(
+    "reports an entry pattern whose files the plugins and SKILL.md commands already start",
+    () => reportsLaunchedEntries,
+  );
+
   it.effect(
     "reports an entry pattern that names files one by one in the fallow section of vite.config.ts",
     () => reportsListedFilesInViteConfig,

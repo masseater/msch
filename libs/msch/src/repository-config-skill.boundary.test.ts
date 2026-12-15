@@ -32,6 +32,7 @@ const anchorsOf = (config: UserConfig): readonly string[] => {
     enabledRules: new Set(),
     gitHooks: GIT_HOOKS,
     built: lastBuilt(),
+    fallowRepeats: [],
   };
   return Arr.sort(
     pipe(

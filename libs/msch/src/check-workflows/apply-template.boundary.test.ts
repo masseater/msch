@@ -95,6 +95,8 @@ const UP_TO_DATE_HEAD: readonly string[] = [
   "",
 ];
 
+const workflowUse = (file: string): string => `${workflowPath(file)}@${ACTIONS_REF}`;
+
 /** @hime5 msch.test.apply-template.konomi-up-to-date */
 const KONOMI_UP_TO_DATE = lines(
   ...UP_TO_DATE_HEAD,
@@ -144,21 +146,14 @@ const KONOMI_UPDATE_BRANCHES = lines(
   "    steps:",
   `      - uses: ${current("update-branches")}`,
   "",
-  "  ci-telemetry:",
+  "  finished:",
   "    needs: [update]",
-  "    if: always() && needs.update.result != 'skipped'",
-  "    runs-on: ubuntu-latest",
+  "    if: always()",
   "    permissions:",
   "      actions: read",
   "      contents: read",
-  "      id-token: write",
-  "    steps:",
-  `      - uses: ${current("ci-telemetry")}`,
-  "        with:",
-  `          github-token: \${{ github.token }}`,
+  `    uses: ${workflowUse("finished.yml")}`,
 );
-
-const workflowUse = (file: string): string => `${workflowPath(file)}@${ACTIONS_REF}`;
 
 const upToDateCaller = (fullCheck: boolean): string =>
   lines(
@@ -167,7 +162,6 @@ const upToDateCaller = (fullCheck: boolean): string =>
     "on:",
     "  pull_request:",
     "    types: [opened, synchronize, reopened, ready_for_review, edited]",
-    "  workflow_dispatch:",
     "",
     "permissions: {}",
     "",

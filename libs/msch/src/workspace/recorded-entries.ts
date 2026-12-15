@@ -3,6 +3,7 @@ import type { SqliteStoreOptions } from "@r_masseater/node-repo/sqlite-store";
 import { Effect, Option, Schema, pipe } from "effect";
 
 import { deployEntries } from "./deploy-entries.ts";
+import { launchedEntries } from "./launched-entries.ts";
 import { siteEntries } from "./site-entries.ts";
 
 /** @hime5 msch.recorded-entries.file */
@@ -15,6 +16,7 @@ const ENTRIES_KEY = "entries";
 const EntriesSchema = Schema.Struct({
   deploy: Schema.Array(Schema.String),
   site: Schema.Array(Schema.String),
+  launched: Schema.Array(Schema.String),
 });
 
 export type Entries = typeof EntriesSchema.Type;
@@ -27,7 +29,11 @@ const decodeEntries = Schema.decodeUnknownOption(EntriesJson);
 const storeOf = (root: string): SqliteStoreOptions => ({ file: `${root}/${ENTRIES_FILE}` });
 
 export const writeEntries = Effect.fn("writeEntries")(function* writeEntries(root: string) {
-  const entries: Entries = { deploy: yield* deployEntries(root), site: yield* siteEntries(root) };
+  const entries: Entries = {
+    deploy: yield* deployEntries(root),
+    site: yield* siteEntries(root),
+    launched: yield* launchedEntries(root),
+  };
   const text = yield* Schema.encodeEffect(EntriesJson)(entries).pipe(Effect.orDie);
   yield* inSqliteStore(storeOf(root), (store) => store.set(ENTRIES_KEY, text)).pipe(Effect.orDie);
   return entries;

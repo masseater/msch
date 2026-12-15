@@ -1,6 +1,9 @@
+import { inspect } from "node:util";
+
 import { Array as Arr, Equal, Option, Record as Rec, pipe } from "effect";
 
 import { decisionTestRules, lint as preset } from "#/define-lint-preset/index.ts";
+import type { FallowRepeat } from "#/define-lint-preset/index.ts";
 import { TASK_NAMES } from "#/workspace/index.ts";
 
 import { builtWeakenings } from "./built-weakenings.ts";
@@ -83,6 +86,15 @@ const testInVerify = (run: unknown): readonly Weakening[] => {
   });
 };
 
+const fallowRepeats = (repeats: readonly FallowRepeat[]): readonly Weakening[] =>
+  pipe(
+    repeats,
+    Arr.map(({ path, value }): Weakening => ({
+      anchor: "fallow",
+      message: `fallow.${path} adds ${inspect(value, { compact: true, breakLength: Infinity })}, which msch's fallow preset or what msch derives from the repository already holds. Remove it.`,
+    })),
+  );
+
 /** @internal */
 export const weakeningsOf =
   (expected: Expectations) =>
@@ -91,4 +103,5 @@ export const weakeningsOf =
     ...testInVerify(config.run),
     ...sectionWeakenings(config, expected),
     ...builtWeakenings(expected.built)(config),
+    ...fallowRepeats(expected.fallowRepeats),
   ];

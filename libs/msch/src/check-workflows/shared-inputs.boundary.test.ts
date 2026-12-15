@@ -32,6 +32,45 @@ const BROKEN_DEPLOY = lines(
   "      - run: vp run deploy",
 );
 
+/** @hime5 msch.test.shared-inputs.old-setup */
+const OLD_SETUP = lines(
+  "on:",
+  "  push:",
+  "jobs:",
+  "  verify:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  `      - uses: ${pinned(actionPath("setup"))}`,
+  "        with:",
+  '          cache: "true"',
+  '          toolchain: "none"',
+  '          save: "false"',
+  `      - uses: ${pinned(actionPath("setup"))}`,
+  "        with:",
+  '          cache: "false"',
+  '          toolchain: "native"',
+);
+
+const reportedInputs = Effect.fn("reportedInputs")(function* reportedInputs(source: string) {
+  const repositoryFiles = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith({ ".github/workflows/verify.yml": source });
+  const problems = yield* checkSharedInputs(root);
+  return pipe(
+    sortProblems(problems),
+    Arr.map(
+      (problem) =>
+        `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${Option.getOrElse(inputName(INPUT.exec(problem.message)), () => "")}`,
+    ),
+  );
+});
+
+/** @hime5 msch.test.shared-inputs.flags-undeclared-inputs */
+const flagsUndeclaredInputs = Effect.gen(function* flagsUndeclaredInputs() {
+  const found = yield* reportedInputs(OLD_SETUP);
+
+  expect(found).toStrictEqual([".github/workflows/verify.yml:7 save"]);
+});
+
 /** @hime5 msch.test.shared-inputs.flags-the-calls-that-broke-main */
 const flagsTheCallsThatBrokeMain = Effect.gen(function* flagsTheCallsThatBrokeMain() {
   const repositoryFiles = yield* RepositoryFiles;
@@ -48,9 +87,8 @@ const flagsTheCallsThatBrokeMain = Effect.gen(function* flagsTheCallsThatBrokeMa
   expect(found).toStrictEqual([
     ".github/workflows/verify.yml:7 full-history true",
     ".github/workflows/verify.yml:7 save-caches true",
-    ".github/workflows/verify.yml:7 shard true",
-    ".github/workflows/verify.yml:7 shards true",
-    ".github/workflows/verify.yml:7 share true",
+    ".github/workflows/verify.yml:7 shard false",
+    ".github/workflows/verify.yml:7 shards false",
     ".github/workflows/verify.yml:7 task true",
     ".github/workflows/verify.yml:11 only false",
   ]);
@@ -60,5 +98,10 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("shared inputs", (it) => 
   it.effect(
     "flags each required input of the pinned version that a call leaves out, as when main failed with VERIFY_TASK unset",
     () => flagsTheCallsThatBrokeMain,
+  );
+
+  it.effect(
+    "flags an input that the pinned version does not declare and passes the inputs it declares",
+    () => flagsUndeclaredInputs,
   );
 });

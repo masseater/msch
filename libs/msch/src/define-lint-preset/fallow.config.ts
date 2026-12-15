@@ -1,19 +1,31 @@
 import {
   Array as Arr,
   Boolean as Bool,
+  Equal,
+  Option,
   Predicate,
   Record as Rec,
   String as Str,
+  Struct,
   pipe,
 } from "effect";
+
+import { checkerInputs, generated, vendored } from "#/config/index.ts";
 
 /** @hime5 msch.fallow-config.fallow-config */
 export type FallowConfig = Readonly<Record<string, unknown>>;
 
 /** @hime5 msch.fallow-config.preset */
 const PRESET: FallowConfig = {
-  entry: ["*/*/bin/*.ts"],
+  entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
+  ignorePatterns: [...vendored, ...checkerInputs],
+  ignoreExports: pipe(
+    generated,
+    Arr.map((file) => ({ file, exports: ["*"] })),
+  ),
+  overrides: [{ files: generated, rules: { "unused-enum-members": "off" } }],
+  health: { ignore: generated },
   typeAware: { enabled: true, require: "complete" },
   ignoreExportsUsedInFile: true,
   failOnParseError: true,
@@ -70,7 +82,7 @@ const PRESET: FallowConfig = {
       ],
     },
   },
-  duplicates: { threshold: 1 },
+  duplicates: { threshold: 1, ignore: generated },
   flags: {
     sdkPatterns: [
       { function: "getBooleanValue", nameArg: 0, provider: "OpenFeature" },
@@ -89,7 +101,7 @@ const PRESET: FallowConfig = {
       name: "vite-plus",
       enablers: ["vite-plus"],
       entryPoints: ["vite.config.ts"],
-      toolingDependencies: ["oxlint-tsgolint"],
+      toolingDependencies: ["oxlint-tsgolint", "publint"],
     },
     {
       name: "alchemy",
@@ -256,3 +268,141 @@ export const boundariesOf = (directories: readonly string[]): FallowConfig => {
 
 export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>
   Arr.reduce(owns, PRESET, (merged, own) => Rec.union(merged, own, mergeValue));
+
+/** @hime5 msch.fallow-config.repeat */
+export interface FallowRepeat {
+  readonly path: string;
+  readonly value: unknown;
+}
+
+/** @hime5 msch.fallow-config.framework-lists */
+const FRAMEWORK_LISTS = ["enablers", "entryPoints", "toolingDependencies"] as const;
+
+const fieldOf = (config: unknown, key: string): unknown =>
+  pipe(
+    Option.liftPredicate(config, isRecord),
+    Option.flatMap((found) => Option.fromNullishOr(found[key])),
+    Option.getOrUndefined,
+  );
+
+const sectionOf = (value: unknown): FallowConfig =>
+  pipe(
+    Option.liftPredicate(value, isRecord),
+    Option.getOrElse((): FallowConfig => ({})),
+  );
+
+const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
+
+const listOf = (value: unknown): readonly unknown[] =>
+  pipe(
+    Option.liftPredicate(value, isList),
+    Option.getOrElse((): readonly unknown[] => []),
+  );
+
+const containsEqual = (values: readonly unknown[], value: unknown): boolean =>
+  pipe(
+    values,
+    Arr.some((found) => Equal.equals(found, value)),
+  );
+
+const repeatsIn =
+  (path: readonly string[]) =>
+  (base: unknown, own: unknown): readonly FallowRepeat[] => {
+    if (Arr.isArray(own)) {
+      return pipe(
+        own,
+        Arr.filter((value) => containsEqual(listOf(base), value)),
+        Arr.map((value) => ({ path: Arr.join(path, "."), value })),
+      );
+    }
+    if (isRecord(own)) {
+      return pipe(
+        Rec.toEntries(own),
+        Arr.flatMap(([key, value]) => repeatsIn([...path, key])(fieldOf(base, key), value)),
+      );
+    }
+    return [];
+  };
+
+const frameworkListOf = (base: FallowConfig, key: string): readonly unknown[] =>
+  pipe(
+    listOf(base["framework"]),
+    Arr.flatMap((framework) => listOf(fieldOf(framework, key))),
+  );
+
+const repeatedIn =
+  (base: FallowConfig, same: Option.Option<unknown>, key: string) =>
+  (value: unknown): boolean =>
+    Option.match(same, {
+      onNone: () => key === "entryPoints" && containsEqual(frameworkListOf(base, key), value),
+      onSome: (found) => containsEqual(listOf(fieldOf(found, key)), value),
+    });
+
+const frameworkRepeatsOf =
+  (base: FallowConfig) =>
+  (framework: unknown): readonly FallowRepeat[] => {
+    const name = fieldOf(framework, "name");
+    const same = pipe(
+      listOf(base["framework"]),
+      Arr.findFirst((found) => Equal.equals(fieldOf(found, "name"), name)),
+    );
+    return pipe(
+      FRAMEWORK_LISTS,
+      Arr.flatMap((key) =>
+        pipe(
+          listOf(fieldOf(framework, key)),
+          Arr.filter(repeatedIn(base, same, key)),
+          Arr.map((value) => ({ path: `framework.${String(name)}.${key}`, value })),
+        ),
+      ),
+    );
+  };
+
+const frameworkRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
+  pipe(listOf(own["framework"]), Arr.flatMap(frameworkRepeatsOf(base)));
+
+const zoneNamesOf = (config: unknown): readonly unknown[] =>
+  pipe(
+    fieldOf(config, "boundaries"),
+    (boundaries) => listOf(fieldOf(boundaries, "zones")),
+    Arr.map((zone) => fieldOf(zone, "name")),
+  );
+
+const zoneRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
+  pipe(
+    zoneNamesOf(own),
+    Arr.filter((name) => containsEqual(zoneNamesOf(base), name)),
+    Arr.map((value) => ({ path: "boundaries.zones", value })),
+  );
+
+const toolingRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
+  pipe(
+    listOf(own["ignoreDependencies"]),
+    Arr.filter((name) => containsEqual(frameworkListOf(base, "toolingDependencies"), name)),
+    Arr.map((value) => ({ path: "ignoreDependencies", value })),
+  );
+
+const ownRepeats =
+  (base: FallowConfig) =>
+  (own: FallowConfig): readonly FallowRepeat[] => {
+    const ownBoundaries = sectionOf(fieldOf(own, "boundaries"));
+    return Arr.flatten([
+      repeatsIn([])(
+        Struct.omit(base, ["framework", "boundaries"]),
+        Struct.omit(own, ["framework", "boundaries"]),
+      ),
+      repeatsIn(["boundaries"])(fieldOf(base, "boundaries"), Struct.omit(ownBoundaries, ["zones"])),
+      frameworkRepeats(base, own),
+      zoneRepeats(base, own),
+      toolingRepeats(base, own),
+    ]);
+  };
+
+/** @internal */
+export const repeatsOf = (
+  derived: readonly FallowConfig[],
+  owns: readonly FallowConfig[],
+): readonly FallowRepeat[] => {
+  const base = fallowOf(derived);
+  return pipe(owns, Arr.flatMap(ownRepeats(base)));
+};

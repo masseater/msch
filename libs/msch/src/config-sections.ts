@@ -1,5 +1,7 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
+import type { FallowRepeat } from "#/define-lint-preset/index.ts";
+
 /** @hime5 msch.config-sections.weakening */
 export interface Weakening {
   readonly anchor: string;
@@ -28,6 +30,7 @@ export interface Expectations {
   readonly enabledRules: ReadonlySet<string>;
   readonly gitHooks: Readonly<Record<string, readonly string[]>>;
   readonly built: Option.Option<FinalConfig>;
+  readonly fallowRepeats: readonly FallowRepeat[];
 }
 
 /** @hime5 msch.config-sections.section */

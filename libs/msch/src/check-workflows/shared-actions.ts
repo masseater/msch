@@ -4,7 +4,7 @@ import { SELF_REPOSITORY } from "#/config/index.ts";
 import { indexFrom } from "#/text-position.ts";
 
 /** @hime5 msch.shared-actions.ref */
-export const ACTIONS_REF = "9bfc082c4d5eaf6aa39f2c0e4db0c3ec43aec690";
+export const ACTIONS_REF = "ccc2b1b226c41ae5852cf3b6687090247f31774c";
 
 /** @hime5 msch.shared-actions.repository */
 const REPOSITORY = `${SELF_REPOSITORY}/.github`;

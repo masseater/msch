@@ -1,7 +1,7 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 
-import { boundariesOf } from "./fallow.config.ts";
+import { boundariesOf, repeatsOf } from "./fallow.config.ts";
 
 /** @hime5 msch.test.fallow-config.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -71,6 +71,79 @@ oracleProperty({
       observations,
       checkpoint: "result",
       law: "boundariesOf derives zones for workspace groups",
+      expected,
+    }),
+});
+
+/** @hime5 msch.test.fallow-config.derived */
+const DERIVED = [boundariesOf(["libs/a", "apps/b"]), { entry: ["apps/b/alchemy.run.ts"] }];
+
+/** @hime5 msch.test.fallow-config.repeat-cases */
+const REPEAT_CASES = [
+  {
+    own: {
+      entry: ["*/*/bin/*.ts", "apps/b/alchemy.run.ts", "scripts/*.ts"],
+      dynamicallyLoaded: ["**/*.d.*.ts"],
+      ignoreDependencies: ["oxlint-tsgolint", "left-pad"],
+      boundaries: {
+        zones: [
+          { name: "libs", patterns: ["libs/**"] },
+          { name: "docs", patterns: ["docs/**"] },
+        ],
+        rules: [{ from: "libs", allow: [] }],
+      },
+      framework: [
+        { name: "alchemy-stacks", enablers: ["alchemy"], entryPoints: ["alchemy.*.ts"] },
+        { name: "vite-plus", enablers: ["vite-plus"], entryPoints: ["vite.config.ts"] },
+        { name: "skills-ref", enablers: ["vite-plus"], toolingDependencies: ["skills-ref"] },
+      ],
+    },
+    expected: [
+      { path: "entry", value: "*/*/bin/*.ts" },
+      { path: "entry", value: "apps/b/alchemy.run.ts" },
+      { path: "dynamicallyLoaded", value: "**/*.d.*.ts" },
+      { path: "boundaries.rules", value: { from: "libs", allow: [] } },
+      { path: "framework.alchemy-stacks.entryPoints", value: "alchemy.*.ts" },
+      { path: "framework.vite-plus.enablers", value: "vite-plus" },
+      { path: "framework.vite-plus.entryPoints", value: "vite.config.ts" },
+      { path: "boundaries.zones", value: "libs" },
+      { path: "ignoreDependencies", value: "oxlint-tsgolint" },
+    ],
+  },
+  {
+    own: {
+      entry: ["plugins/*/related-skills/*.ts"],
+      ignorePatterns: ["plugins/*/skills/*/assets/**"],
+      ignoreDependencies: ["claude-code"],
+      framework: [
+        { name: "skills-ref", enablers: ["vite-plus"], toolingDependencies: ["skills-ref"] },
+      ],
+    },
+    expected: [],
+  },
+];
+
+oracleProperty({
+  id: "msch.define-lint-preset.repeats-of",
+  owns: ["src/define-lint-preset/fallow.config.ts#repeatsOf"],
+  law: {
+    statement:
+      "repeatsOf lists every element that a repository or workspace fallow setting adds although msch's preset or the settings msch derives already hold it, and nothing that they do not hold.",
+    authority: "libs/msch/src/define-lint-preset/fallow.config.ts and repository#2411 F",
+    limits: "Evaluated on enumerated settings that repeat and settings that do not.",
+  },
+  histories: {
+    enumerated: REPEAT_CASES,
+  },
+  model: (plan) => plan.expected,
+  driver: (plan, observe) => {
+    observe("result", repeatsOf(DERIVED, [plan.own]));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "result",
+      law: "repeatsOf lists the repeated fallow settings",
       expected,
     }),
 });

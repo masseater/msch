@@ -29,7 +29,8 @@ const READ_CONCURRENCY = 8;
 
 const isCargoManifest = (file: string): boolean => baseName(file) === CARGO_MANIFEST;
 
-const isTsconfig = (file: string): boolean => {
+/** @internal */
+export const isTsconfig = (file: string): boolean => {
   const base = baseName(file);
   if (base === "tsconfig.json") {
     return true;

@@ -2,7 +2,7 @@ import { resolvedViteConfig as sharedConfig } from "@r_masseater/node-repo/vite-
 import { Array as Arr, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { forgetBuilt, lastBuilt } from "./built-config.ts";
+import { forgetBuilt, lastBuilt, lastRepeats } from "./built-config.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { GIT_HOOKS } from "./repository-tasks.ts";
 
@@ -82,6 +82,7 @@ export const expectationsIn = Effect.fn("expectationsIn")(function* expectations
     enabledRules,
     gitHooks: GIT_HOOKS,
     built: lastBuilt(),
+    fallowRepeats: lastRepeats(),
   };
   return expected;
 });

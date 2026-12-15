@@ -3,7 +3,6 @@ export const generated = [
   "**/routeTree.gen.ts",
   "**/generated/**",
   "**/drizzle/**/snapshot.json",
-  ".claude/skills/**",
   ".intent/**",
   "**/CHANGELOG.md",
   ".github/release-please/*manifest.json",
@@ -14,10 +13,15 @@ export const generated = [
 ];
 
 /** @hime5 msch.exempt.checker-inputs */
-const checkerInputs = ["**/fixtures/**"];
+export const checkerInputs = ["**/fixtures/**"];
 
 /** @hime5 msch.exempt.vendored */
-const vendored = ["**/upstream/**", "**/hooks/vendor/**"];
+export const vendored = [
+  "**/upstream/**",
+  "**/hooks/vendor/**",
+  ".agents/skills/**",
+  ".claude/skills/**",
+];
 
 /** @hime5 msch.exempt.exempt */
 export const exempt = [...generated, ...checkerInputs, ...vendored];

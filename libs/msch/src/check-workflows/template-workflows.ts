@@ -20,7 +20,6 @@ const UP_TO_DATE_SOURCE = Arr.join(
     "on:",
     "  pull_request:",
     "    types: [opened, synchronize, reopened, ready_for_review, edited]",
-    "  workflow_dispatch:",
     "",
     "permissions: {}",
     "",
@@ -120,6 +119,30 @@ const PUBLISH_SOURCE = Arr.join(
   "\n",
 );
 
+/** @hime5 msch.template-workflows.release-source */
+const RELEASE_SOURCE = Arr.join(
+  [
+    "name: release",
+    "",
+    "on:",
+    "  workflow_dispatch:",
+    "",
+    "permissions: {}",
+    "",
+    "jobs:",
+    "  release:",
+    "    permissions:",
+    "      actions: write",
+    "      contents: read",
+    "      id-token: write",
+    `    uses: ${pinned(workflowPath("release.yml"))}`,
+    "    secrets:",
+    `      TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`,
+    "",
+  ],
+  "\n",
+);
+
 /**
  * @hime5 msch.template-workflows.template-workflows
  * @internal
@@ -129,4 +152,5 @@ export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
   { name: VERIFY_RENOVATE_WORKFLOW, source: VERIFY_RENOVATE_SOURCE, ownInputs: [] },
   { name: "update-branches.yml", source: UPDATE_BRANCHES_SOURCE, ownInputs: [] },
   { name: "publish.yml", source: PUBLISH_SOURCE, ownInputs: [] },
+  { name: "release.yml", source: RELEASE_SOURCE, ownInputs: [] },
 ];

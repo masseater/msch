@@ -91,6 +91,7 @@ const workspaceFixture = (verifyTasks: readonly string[]): WorkspaceSettings => 
     publicEntries: [],
     deployEntries: [],
     siteEntries: [],
+    launchedEntries: [],
   },
   members: ["libs/kit"],
   plugins: [],

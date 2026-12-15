@@ -106,6 +106,7 @@ const WORKSPACE: WorkspaceSettings = {
     publicEntries: ["libs/kit/src/index.ts"],
     deployEntries: [],
     siteEntries: [],
+    launchedEntries: [],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
@@ -135,6 +136,7 @@ const anchorsFor = (config: FinalConfig, built: FinalConfig): readonly string[] 
     enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
     gitHooks: GIT_HOOKS,
     built: Option.some(built),
+    fallowRepeats: [],
   };
   return pipe(
     weakeningsOf(expectations)(config),
@@ -268,6 +270,7 @@ oracleProperty({
         enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
         gitHooks: GIT_HOOKS,
         built: Option.none(),
+        fallowRepeats: [],
       })(built),
       Arr.map(({ anchor }) => anchor),
     );

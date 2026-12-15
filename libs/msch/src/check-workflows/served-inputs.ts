@@ -329,3 +329,10 @@ export const missingOf = (call: Call, declared: Declared): Declared => ({
     Arr.filter((name) => call.job && !Rec.has(call.secrets, name)),
   ),
 });
+
+/** @internal */
+export const undeclaredOf = (call: Call, declared: Declared): readonly string[] =>
+  pipe(
+    Rec.keys(call.inputs),
+    Arr.filter((name) => !pipe(declared.inputs, Arr.contains(name))),
+  );

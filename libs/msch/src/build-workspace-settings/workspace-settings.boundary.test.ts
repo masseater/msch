@@ -67,6 +67,7 @@ const LITERAL_SETTINGS = {
     publicEntries: [],
     deployEntries: [],
     siteEntries: [],
+    launchedEntries: [],
   },
   testProjects: [
     {

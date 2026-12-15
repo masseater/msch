@@ -34,17 +34,13 @@ const MANAGED_RUNS = [
 /** @hime5 msch.rewrite-steps.vp-command */
 const VP_COMMANDS = ["vp", "vpx"] as const;
 
-/** @hime5 msch.rewrite-steps.setup-inputs */
-const SETUP_INPUTS: readonly (readonly [string, string])[] = [
+/**
+ * @hime5 msch.rewrite-steps.setup-inputs
+ * @internal
+ */
+export const SETUP_INPUTS: readonly (readonly [string, string])[] = [
   ["cache", '"true"'],
-  ["save", '"false"'],
-  ["session-path", '"true"'],
-  ["native", '"false"'],
-  ["tools", '""'],
-  ["rust-cache", '"false"'],
-  ["sccache", '"false"'],
-  ["telemetry", '"false"'],
-  ["playwright", '""'],
+  ["toolchain", '"none"'],
 ];
 
 /** @hime5 msch.rewrite-steps.indent */

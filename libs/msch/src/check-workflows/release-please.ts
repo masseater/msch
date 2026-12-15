@@ -17,7 +17,7 @@ const FIRST = 1;
 
 /** @hime5 msch.release-please.message */
 const MESSAGE =
-  "releases with release-please. Releases are manual: bump the version in a PR, then run the publish workflow, which runs `msch publish` for the workspace.";
+  "releases with release-please. `msch publish propose` already opens the release pull request that raises the versions by Conventional Commits, and after it merges `msch publish dispatch` publishes every workspace whose version is not out yet. Remove these files.";
 
 /** @internal */
 export const checkReleasePlease = Effect.fn("checkReleasePlease")(function* checkReleasePlease(

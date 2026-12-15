@@ -20,7 +20,7 @@ export {
   SELF_REPOSITORY,
 } from "./self.ts";
 
-export { exempt, generated } from "./exempt.ts";
+export { checkerInputs, exempt, generated, vendored } from "./exempt.ts";
 
 export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
 
