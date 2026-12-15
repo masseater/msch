@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "security:minimumReleaseAgeNpm", ":semanticCommits"],
   "timezone": "Asia/Tokyo",
-  "schedule": ["* 4 * * *"],
+  "schedule": ["* 0-5 * * *"],
   "minimumReleaseAge": "3 days",
   "configMigration": true,
   "rollbackPrs": false,
@@ -25,7 +25,7 @@
       "commitMessageSuffix": "を上げる"
     },
     {
-      "description": "依存の更新は 1 日 1 回、朝 4 時台にまとめて 1 つの PR で出す。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
+      "description": "依存の更新は 1 日 1 回、深夜 0 時から 6 時の間にまとめて 1 つの PR で出す。Mend の Renovate はリポジトリをおおむね 1 時間ごとにしか見に来ず、キューが詰まると間隔が開くので、1 時間の枠では回が枠に入らず PR が何日も出ないことがある（Renovate の known limitations は枠を 3〜4 時間以上にするよう勧めている）。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
       "matchPackageNames": ["*"],
       "groupName": "all dependencies",
       "groupSlug": "all"
