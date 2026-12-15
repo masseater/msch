@@ -14,7 +14,7 @@ const NO_PROBLEMS: readonly Problem[] = [];
 
 const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly string[]) {
   const files = yield* RepositoryFiles;
-  const implementation = yield* implementationFingerprint(import.meta.dirname);
+  const implementation = yield* implementationFingerprint(import.meta.filename);
   return yield* contentKey(
     [implementation],
     pipe(
