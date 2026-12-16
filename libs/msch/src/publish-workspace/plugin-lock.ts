@@ -13,9 +13,7 @@ import {
 } from "effect";
 
 import { PUBLIC_REGISTRY } from "#/registries.ts";
-
-/** @hime5 msch.plugin-lock.plugin-file */
-const PLUGIN_FILE = ".claude-plugin/plugin.json";
+import { PLUGIN_FILE } from "#/workspace/index.ts";
 
 /** @hime5 msch.plugin-lock.packed-root */
 const PACKED_ROOT = "package";

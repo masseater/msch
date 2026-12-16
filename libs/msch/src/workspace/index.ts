@@ -20,7 +20,7 @@ export {
 export type { WorkspaceSource } from "./workspace-config-source.ts";
 export { runTasksIn, runTasksOf } from "./run-tasks.ts";
 export type { RunTask, RunTasks } from "./run-tasks.ts";
-export { sourcePlugins, structureMembers } from "./structure-members.ts";
+export { isPlugin, sourcePlugins, structureMembers } from "./structure-members.ts";
 export { workspaceManifest } from "./workspace-manifest.ts";
 export {
   publishedProjects,
@@ -55,7 +55,7 @@ export { workspaceLinks } from "./locked-links.ts";
 export type { WorkspaceLink } from "./locked-links.ts";
 export { cratesIn, owningWorkspace } from "./cargo-crates.ts";
 export type { Crate } from "./cargo-crates.ts";
-export { SKILLS_END, SKILLS_START, namesSkill, pluginsIn } from "./plugins.ts";
+export { PLUGIN_FILE, SKILLS_END, SKILLS_START, namesSkill, pluginsIn } from "./plugins.ts";
 export type { Plugin, PluginSkill } from "./plugins.ts";
 export { indexSkillIn } from "./index-skill.ts";
 export { modDirectories } from "./mod-directories.ts";

@@ -5,14 +5,11 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pip
 import { ElementType, parseDocument } from "htmlparser2";
 
 import { splitFrontmatter } from "#/frontmatter.ts";
-import { pluginsIn } from "#/workspace/index.ts";
+import { PLUGIN_FILE, pluginsIn } from "#/workspace/index.ts";
 import type { Plugin } from "#/workspace/index.ts";
 
 /** @hime5 msch.plugin-layout.rule */
 const RULE: RuleName = "plugin-layout";
-
-/** @hime5 msch.plugin-layout.plugin-file */
-const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
 /** @hime5 msch.plugin-layout.marketplace-file */
 const MARKETPLACE_FILE = ".claude-plugin/marketplace.json";

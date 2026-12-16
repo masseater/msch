@@ -8,7 +8,7 @@ import type { Specified } from "#/package/index.ts";
 import { scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
-import { workspaceProjects } from "#/workspace/index.ts";
+import { isPlugin, workspaceProjects } from "#/workspace/index.ts";
 
 /** @hime5 msch.uncataloged-dependencies.rule */
 const RULE: RuleName = "uncataloged-dependency";
@@ -18,9 +18,6 @@ const OWNED_ELSEWHERE: readonly string[] = ["catalog:", "workspace:", "link:", "
 
 /** @hime5 msch.uncataloged-dependencies.root-directory */
 const ROOT_DIRECTORY = ".";
-
-/** @hime5 msch.uncataloged-dependencies.plugin-manifest */
-const PLUGIN_MANIFEST = ".claude-plugin/plugin.json";
 
 /** @hime5 msch.uncataloged-dependencies.message */
 const MESSAGE =
@@ -52,9 +49,7 @@ export const uncatalogedDependencies = Effect.fn("uncatalogedDependencies")(
     const installed = yield* pipe(
       projects,
       Effect.filter(({ directory, published }) =>
-        files
-          .exists(files.join(root, directory, PLUGIN_MANIFEST))
-          .pipe(Effect.map((found) => published || !found)),
+        isPlugin(root, directory).pipe(Effect.map((found) => published || !found)),
       ),
       Effect.map(Arr.map(({ directory }) => directory)),
     );

@@ -15,7 +15,7 @@ import {
 } from "effect";
 
 import { isTestOnlyScript } from "#/check-placement/index.ts";
-import { modDirectories, workspaceProjects } from "#/workspace/index.ts";
+import { PLUGIN_FILE, modDirectories, workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 
 import { installed } from "./bun-install.ts";
@@ -24,9 +24,6 @@ import { unresolvedFrom } from "./unresolved-imports.ts";
 
 /** @hime5 msch.plugin-dependencies.rule */
 const RULE: RuleName = "plugin-dependencies";
-
-/** @hime5 msch.plugin-dependencies.plugin-file */
-const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
 /** @hime5 msch.plugin-dependencies.lock-file */
 const LOCK_FILE = "bun.lock";

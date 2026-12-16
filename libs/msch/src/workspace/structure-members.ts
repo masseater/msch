@@ -1,20 +1,18 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
 
+import { PLUGIN_FILE } from "./plugins.ts";
 import { workspaceProjects } from "./workspace-projects.ts";
 
 /** @hime5 msch.structure-members.root-workspace */
 const ROOT_WORKSPACE = ".";
 
-/** @hime5 msch.structure-members.plugin-manifest */
-const PLUGIN_MANIFEST = ".claude-plugin/plugin.json";
-
 /** @hime5 msch.structure-members.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-const isPlugin = Effect.fn("isPlugin")(function* isPlugin(root: string, directory: string) {
+export const isPlugin = Effect.fn("isPlugin")(function* isPlugin(root: string, directory: string) {
   const files = yield* RepositoryFiles;
-  return yield* files.exists(files.join(root, directory, PLUGIN_MANIFEST));
+  return yield* files.exists(files.join(root, directory, PLUGIN_FILE));
 });
 
 export const pluginWorkspaces = Effect.fn("pluginWorkspaces")(function* pluginWorkspaces(

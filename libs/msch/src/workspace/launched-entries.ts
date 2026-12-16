@@ -3,8 +3,7 @@ import { scriptMentions } from "@r_masseater/mdlct/skill-scripts";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
-/** @hime5 msch.launched-entries.plugin-file */
-const PLUGIN_FILE = ".claude-plugin/plugin.json";
+import { PLUGIN_FILE } from "./plugins.ts";
 
 /** @hime5 msch.launched-entries.hooks-file */
 const HOOKS_FILE = "hooks/hooks.json";

@@ -8,7 +8,7 @@ import type { Frontmatter } from "#/frontmatter.ts";
 import { workspaceProjects } from "./workspace-projects.ts";
 
 /** @hime5 msch.plugins.plugin-file */
-const PLUGIN_FILE = ".claude-plugin/plugin.json";
+export const PLUGIN_FILE = ".claude-plugin/plugin.json";
 
 /** @hime5 msch.plugins.skills-directory */
 const SKILLS_DIRECTORY = "skills";
