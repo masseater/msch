@@ -1,9 +1,10 @@
-import { mustSucceed, outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
+import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { Array as Arr, Config, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Config, Effect, Option, pipe } from "effect";
 import semver from "semver";
 
 import { REGISTRY_FLAGS } from "./dependencies.ts";
+import { captureCommand, classifyNpmVersions, ghApiExists, repositoryOf } from "./existence.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
@@ -12,9 +13,6 @@ const UNVERSIONED = "0.0.0";
 
 /** @hime5 msch.tags.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
-
-/** @hime5 msch.tags.versions */
-const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 /**
  * @hime5 msch.tags.workspace
@@ -36,11 +34,8 @@ export interface Revision {
 
 /** @internal */
 export const tagged = Effect.fn("publish.tagged")(function* tagged(tag: string) {
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
-  return yield* succeeds({
-    command: "gh",
-    args: ["api", `repos/${repository}/git/ref/tags/${tag}`],
-  });
+  const repository = yield* repositoryOf;
+  return yield* ghApiExists(`repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
 });
 
 /** @hime5 msch.tags.token-env */
@@ -58,7 +53,7 @@ export const createTag = Effect.fn("publish.createTag")(function* createTag({
   tag,
   sha,
 }: Revision) {
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
+  const repository = yield* repositoryOf;
   const env = yield* tokenEnv;
   yield* Effect.logInfo(`tagging ${tag} at ${sha}`);
   yield* mustSucceed({
@@ -87,14 +82,12 @@ const publishedVersions = Effect.fn("publish.publishedVersions")(function* publi
   if (!goesToNpm(manifest)) {
     return [];
   }
-  const text = yield* outputOf({
+  const result = yield* captureCommand({
     command: "npm",
     args: ["view", manifest.name, "versions", "--json", ...REGISTRY_FLAGS],
     cwd: directory,
-  }).pipe(Effect.orElseSucceed(() => "[]"));
-  const versions = yield* Schema.decodeEffect(Versions)(text).pipe(
-    Effect.orElseSucceed((): readonly string[] => []),
-  );
+  });
+  const versions = yield* classifyNpmVersions(result, manifest.name);
   return pipe(
     versions,
     Arr.filter((version) => isRelease(version) && version !== manifest.version),

@@ -1,11 +1,11 @@
-import { outputOf, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
+import { outputOf, writeOutputs } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { withoutSuffix } from "@r_masseater/quinvaro";
-import { Array as Arr, Config, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
 
 import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
-import { publishInOrder } from "./dispatch.ts";
+import { ghApiExists, ghApiLookup, repositoryOf } from "./existence.ts";
 import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
 import { tagged, untaggedVersions } from "./tags.ts";
@@ -54,8 +54,10 @@ const PlanSchema = Schema.Struct({
 /** @internal */
 export type Plan = typeof PlanSchema.Type;
 
-/** @hime5 msch.plan.asset-count */
-const AssetCount = Schema.fromJsonString(Schema.Finite);
+/** @hime5 msch.plan.release-assets */
+const ReleaseAssets = Schema.fromJsonString(
+  Schema.Struct({ assets: Schema.Array(Schema.Unknown) }),
+);
 
 /**
  * @hime5 msch.plan.graph-tasks
@@ -98,24 +100,22 @@ const workspaceOf = (directory: string): Effect.Effect<string, never, Path.Path>
 
 /** @internal */
 export const released = Effect.fn("publish.released")(function* released(tag: string) {
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
-  return yield* succeeds({ command: "gh", args: ["release", "view", tag, "--repo", repository] });
+  const repository = yield* repositoryOf;
+  return yield* ghApiExists(`repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
 });
 
 /** @internal */
 export const releasedWithAssets = Effect.fn("publish.releasedWithAssets")(
   function* releasedWithAssets(tag: string) {
-    const repository = yield* Config.String("GITHUB_REPOSITORY");
-    const view = ["release", "view", tag, "--repo", repository];
-    const exists = yield* released(tag);
-    if (!exists) {
+    const repository = yield* repositoryOf;
+    const found = yield* ghApiLookup(
+      `repos/${repository}/releases/tags/${encodeURIComponent(tag)}`,
+    );
+    if (Option.isNone(found)) {
       return false;
     }
-    const count = yield* outputOf({
-      command: "gh",
-      args: [...view, "--json", "assets", "--jq", ".assets | length"],
-    }).pipe(Effect.flatMap(Schema.decodeEffect(AssetCount)));
-    return count > NONE;
+    const { assets } = yield* Schema.decodeEffect(ReleaseAssets)(found.value);
+    return assets.length > NONE;
   },
 );
 
@@ -228,20 +228,17 @@ const dueOf = Effect.fn("publish.dueOf")(function* dueOf(
 });
 
 /** @internal */
-export const dispatchPending = Effect.fn("publish.dispatchPending")(function* dispatchPending(
-  ref: string,
-) {
+export const pendingDue = Effect.fn("publish.pendingDue")(function* pendingDue() {
   const graph = yield* graphTasks;
   const workspaces = yield* Effect.forEach(
     workspacesOf(graph),
     (directory) => dueOf(graph, directory),
     { concurrency: PLAN_CONCURRENCY },
   );
-  const due = pipe(
+  return pipe(
     workspaces,
     Arr.filter(({ pending }) => pending),
   );
-  yield* publishInOrder(ref, due);
 });
 
 /** @internal */

@@ -3,8 +3,9 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import { writeCompatPlan } from "./compat-plan.ts";
 import { checkCompat } from "./compat.ts";
+import { dispatchPending } from "./dispatch.ts";
 import { publishToNpm } from "./npm.ts";
-import { dispatchPending, planOf, writePlan } from "./plan.ts";
+import { planOf, writePlan } from "./plan.ts";
 import { proposeRelease } from "./propose.ts";
 import { publishRelease } from "./release.ts";
 
@@ -50,10 +51,18 @@ const compatPlan = Command.make(
 /** @hime5 msch.publish-command.dispatch */
 const dispatch = Command.make(
   "dispatch",
-  { ref: Argument.String("ref").pipe(Argument.withDescription("The ref to publish from")) },
-  (input) => dispatchPending(input.ref),
+  {
+    ref: Argument.String("ref").pipe(Argument.withDescription("The ref to publish from")),
+    wait: Flag.Boolean("wait").pipe(
+      Flag.withDescription("Waits for each dependency wave to finish and dispatches the next"),
+      Flag.withDefault(false),
+    ),
+  },
+  (input) => dispatchPending(input),
 ).pipe(
-  Command.withDescription("Starts the publish workflow for every version that is not out yet"),
+  Command.withDescription(
+    "Dispatches the publish workflow in parallel for each dependency wave of unpublished workspaces",
+  ),
 );
 
 /** @hime5 msch.publish-command.propose */

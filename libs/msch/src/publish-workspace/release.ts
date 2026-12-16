@@ -1,10 +1,11 @@
-import { mustSucceed, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
+import { mustSucceed, writeOutputs } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Config, Effect, FileSystem, Option, Order, Path, pipe } from "effect";
 
+import { repositoryOf } from "./existence.ts";
 import { goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
-import { releasedWithAssets } from "./plan.ts";
+import { released, releasedWithAssets } from "./plan.ts";
 import { provenanceCommit } from "./provenance.ts";
 import { backfillTags, createTag, tagged } from "./tags.ts";
 
@@ -80,11 +81,8 @@ const createRelease = Effect.fn("publish.createRelease")(function* createRelease
 }: Release) {
   const tag = tagOf({ directory, ...manifest });
   const notes = notesOf(directory);
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
-  const exists = yield* succeeds({
-    command: "gh",
-    args: ["release", "view", tag, "--repo", repository],
-  });
+  const repository = yield* repositoryOf;
+  const exists = yield* released(tag);
   if (exists) {
     return;
   }
@@ -113,7 +111,7 @@ const uploadAssets = Effect.fn("publish.uploadAssets")(function* uploadAssets({
   if (Arr.isReadonlyArrayEmpty(files) || (yield* releasedWithAssets(tag))) {
     return;
   }
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
+  const repository = yield* repositoryOf;
   yield* createRelease({ directory, manifest });
   yield* mustSucceed({
     command: "gh",

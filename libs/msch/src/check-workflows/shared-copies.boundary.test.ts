@@ -254,6 +254,24 @@ const OLD_PUBLISH = lines(
   "      - run: vp exec msch publish plan",
 );
 
+/** @hime5 msch.test.shared-copies.old-release */
+const OLD_RELEASE = lines(
+  "name: release",
+  "jobs:",
+  "  dispatch:",
+  "    steps:",
+  "      - uses: $/.github/actions/setup",
+  "      - run: vp exec msch publish dispatch main",
+  "      - run: vp exec msch publish propose main",
+);
+
+const assertReleaseSynced = (release: string): void => {
+  assertTrue(Str.includes(`uses: ${workflowPath("release.yml")}@${ACTIONS_REF}`)(release));
+  assertTrue(Str.includes("actions: read")(release));
+  assertTrue(!Str.includes("actions: write")(release));
+  assertTrue(!Str.includes("msch publish dispatch")(release));
+};
+
 /** @hime5 msch.test.shared-copies.moves-copies */
 const movesTheCopiesToTheSharedOnes = Effect.gen(function* movesTheCopies() {
   const { read } = yield* repositoryWith({
@@ -261,9 +279,11 @@ const movesTheCopiesToTheSharedOnes = Effect.gen(function* movesTheCopies() {
     ".github/actions/setup/linux-packages.txt": "ffmpeg\n",
     ".github/workflows/verify.yml": NATIVE_VERIFY,
     ".github/workflows/publish.yml": OLD_PUBLISH,
+    ".github/workflows/release.yml": OLD_RELEASE,
   });
   const verify = yield* read(".github/workflows/verify.yml");
   const publish = yield* read(".github/workflows/publish.yml");
+  const release = yield* read(".github/workflows/release.yml");
   const packages = yield* read(".github/linux-packages.txt");
   deepStrictEqual(
     verify,
@@ -282,6 +302,7 @@ const movesTheCopiesToTheSharedOnes = Effect.gen(function* movesTheCopies() {
     ),
   );
   assertTrue(Str.includes(`uses: ${workflowPath("publish.yml")}@${ACTIONS_REF}`)(publish));
+  assertReleaseSynced(release);
   strictEqual(packages, "ffmpeg\n");
 });
 

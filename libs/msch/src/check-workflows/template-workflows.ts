@@ -132,7 +132,7 @@ const RELEASE_SOURCE = Arr.join(
     "jobs:",
     "  release:",
     "    permissions:",
-    "      actions: write",
+    "      actions: read",
     "      contents: read",
     "      id-token: write",
     `    uses: ${pinned(workflowPath("release.yml"))}`,

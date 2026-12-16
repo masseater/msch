@@ -1,10 +1,10 @@
-import { succeeds } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { PUBLIC_REGISTRY } from "#/registries.ts";
 
+import { captureCommand, classifyNpmView } from "./existence.ts";
 import { goesToNpm } from "./manifest.ts";
 
 /** @hime5 msch.dependencies.workspace-protocol */
@@ -41,11 +41,13 @@ export const onNpm = Effect.fn("publish.onNpm")(function* onNpm({
   name,
   version,
 }: Published) {
-  return yield* succeeds({
+  const spec = `${name}@${version}`;
+  const result = yield* captureCommand({
     command: "npm",
-    args: ["view", `${name}@${version}`, "version", ...REGISTRY_FLAGS],
+    args: ["view", spec, "version", "--json", ...REGISTRY_FLAGS],
     cwd: directory,
   });
+  return yield* classifyNpmView(result, { spec, version });
 });
 
 const taggedError = Schema.TaggedError;

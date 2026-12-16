@@ -1,10 +1,9 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Effect, Exit, Ref, pipe } from "effect";
+import { Array as Arr, Effect, Number as Num, Schema, pipe } from "effect";
 import { boolean, record } from "fast-check";
 
-import { inDependencyOrder } from "./order.ts";
-import type { Outcome } from "./order.ts";
+import { CircularDependencies, wavesOf } from "./order.ts";
 
 /** @hime5 msch.test.order.runs */
 const RUNS = 100;
@@ -21,16 +20,15 @@ const FIXED_SEEDS: readonly number[] = [ONE];
 /** @hime5 msch.test.order.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
 
+/** @hime5 msch.test.order.nodes */
+const NODES = ["libs/a", "libs/b", "libs/c", "libs/d"] as const;
+
+type NodeDirectory = (typeof NODES)[number];
+
 /** @hime5 msch.test.order.step-spec */
 interface StepSpec {
   readonly directory: string;
   readonly needs: readonly string[];
-}
-
-/** @hime5 msch.test.order.outcome-entry */
-interface OutcomeEntry {
-  readonly directory: string;
-  readonly outcome: Outcome;
 }
 
 /** @hime5 msch.test.order.dag-plan */
@@ -39,10 +37,6 @@ interface DagPlan {
   readonly aNeedsC: boolean;
   readonly bNeedsC: boolean;
   readonly aNeedsExternal: boolean;
-  readonly failA: boolean;
-  readonly failB: boolean;
-  readonly failC: boolean;
-  readonly failD: boolean;
 }
 
 /** @hime5 msch.test.order.cycle-plan */
@@ -71,13 +65,11 @@ const observedAt = (observations: readonly Observation[], checkpoint: string): u
 const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
   differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
-const combineVerdicts = (verdicts: readonly Verdict[]): Verdict => {
-  for (const verdict of verdicts) {
-    if (verdict.kind === "violation") {
-      return verdict;
-    }
+const maxOf = (values: readonly number[]): number => {
+  if (Arr.isReadonlyArrayNonEmpty(values)) {
+    return Arr.max(values, Num.Order);
   }
-  return pass;
+  return ZERO;
 };
 
 /** @hime5 msch.test.order.dag-plan-arb */
@@ -86,10 +78,6 @@ const dagPlanArb = record({
   aNeedsC: boolean(),
   bNeedsC: boolean(),
   aNeedsExternal: boolean(),
-  failA: boolean(),
-  failB: boolean(),
-  failC: boolean(),
-  failD: boolean(),
 });
 
 /** @hime5 msch.test.order.cycle-plan-arb */
@@ -125,69 +113,51 @@ const buildDagSteps = (plan: DagPlan): readonly StepSpec[] => {
   ];
 };
 
-const failingSet = (plan: DagPlan): readonly string[] => {
-  const failing: string[] = [];
-  if (plan.failA) {
-    failing.push("libs/a");
+const depthOfB = (plan: DagPlan): number => {
+  if (plan.bNeedsC) {
+    return ONE;
   }
-  if (plan.failB) {
-    failing.push("libs/b");
-  }
-  if (plan.failC) {
-    failing.push("libs/c");
-  }
-  if (plan.failD) {
-    failing.push("libs/d");
-  }
-  return failing;
+  return ZERO;
 };
 
-const outcomeFor = (skipped: boolean, failed: boolean): Outcome => {
-  if (skipped) {
-    return "skipped";
+const depthOfA = (plan: DagPlan): number => {
+  const depths: number[] = [];
+  if (plan.aNeedsB) {
+    depths.push(depthOfB(plan) + ONE);
   }
-  if (failed) {
-    return "failed";
+  if (plan.aNeedsC) {
+    depths.push(ONE);
   }
-  return "succeeded";
+  return maxOf(depths);
 };
 
-const expectedOutcomes = (plan: DagPlan): readonly OutcomeEntry[] => {
-  const cOutcome = outcomeFor(false, plan.failC);
-  const bSkipped = plan.bNeedsC && cOutcome !== "succeeded";
-  const bOutcome = outcomeFor(bSkipped, plan.failB);
-  const aSkipped =
-    (plan.aNeedsB && bOutcome !== "succeeded") || (plan.aNeedsC && cOutcome !== "succeeded");
-  const aOutcome = outcomeFor(aSkipped, plan.failA);
-  const dOutcome = outcomeFor(false, plan.failD);
-  return [
-    { directory: "libs/a", outcome: aOutcome },
-    { directory: "libs/b", outcome: bOutcome },
-    { directory: "libs/c", outcome: cOutcome },
-    { directory: "libs/d", outcome: dOutcome },
-  ];
+const depthOf = (plan: DagPlan, directory: NodeDirectory): number => {
+  if (directory === "libs/b") {
+    return depthOfB(plan);
+  }
+  if (directory === "libs/a") {
+    return depthOfA(plan);
+  }
+  return ZERO;
 };
 
-const ranBefore = (started: readonly string[], dep: string, dependent: string): boolean => {
-  const depIdx = started.indexOf(dep);
-  const dependentIdx = started.indexOf(dependent);
-  if (dependentIdx < ZERO) {
-    return true;
+const expectedWaves = (plan: DagPlan): readonly (readonly string[])[] => {
+  const maxDepth = maxOf(
+    pipe(
+      NODES,
+      Arr.map((node) => depthOf(plan, node)),
+    ),
+  );
+  const waves: (readonly string[])[] = [];
+  for (let level = ZERO; level <= maxDepth; level += ONE) {
+    waves.push(
+      pipe(
+        NODES,
+        Arr.filter((node) => depthOf(plan, node) === level),
+      ),
+    );
   }
-  return depIdx >= ZERO && depIdx < dependentIdx;
-};
-
-const checkDependencyOrder = (plan: DagPlan, started: readonly string[]): boolean => {
-  if (plan.bNeedsC && !ranBefore(started, "libs/c", "libs/b")) {
-    return false;
-  }
-  if (plan.aNeedsB && !ranBefore(started, "libs/b", "libs/a")) {
-    return false;
-  }
-  if (plan.aNeedsC && !ranBefore(started, "libs/c", "libs/a")) {
-    return false;
-  }
-  return true;
+  return waves;
 };
 
 const cycleSteps = (plan: CyclePlan): readonly StepSpec[] => {
@@ -206,14 +176,13 @@ const cycleSteps = (plan: CyclePlan): readonly StepSpec[] => {
 };
 
 oracleProperty({
-  id: "msch.publish-workspace.in-dependency-order-dag",
-  owns: ["src/publish-workspace/order.ts#inDependencyOrder"],
+  id: "msch.publish-workspace.waves-of-dag",
+  owns: ["src/publish-workspace/order.ts#wavesOf"],
   law: {
     statement:
-      "inDependencyOrder ignores non-due dependencies, runs every due dependency before dependents, skips dependents of failed or skipped steps without starting them, and returns outcomes in input order.",
+      "wavesOf ignores non-due dependencies and groups workspaces into topological dependency waves where every workspace appears in the earliest wave strictly after all its due dependencies.",
     authority: AUTHORITY,
-    limits:
-      "Evaluated on generated 4-node DAGs with optional external needs and arbitrary node failures.",
+    limits: "Evaluated on generated 4-node DAGs with optional external needs.",
   },
   histories: {
     arbitrary: dagPlanArb,
@@ -221,76 +190,38 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
-    finished: expectedOutcomes(plan),
-    orderRespected: true,
-    skippedNeverStarted: true,
+    waves: expectedWaves(plan),
   }),
-  driver: (plan, observe) => {
-    const failing = failingSet(plan);
-    const program = Effect.gen(function* runDag() {
-      const started = yield* Ref.make<readonly string[]>([]);
-      const run = (directory: string): Effect.Effect<boolean> =>
-        Ref.update(started, Arr.append(directory)).pipe(
-          Effect.as(!Arr.contains(failing, directory)),
-        );
-      const finished = yield* inDependencyOrder(buildDagSteps(plan), run);
-      const ran = yield* Ref.get(started);
-      const skippedDirs = pipe(
-        finished,
-        Arr.flatMap((entry) => {
-          if (entry.outcome === "skipped") {
-            return [entry.directory];
-          }
-          return [];
+  driver: (plan, observe) =>
+    wavesOf(buildDagSteps(plan)).pipe(
+      Effect.andThen((waves) =>
+        Effect.sync(() => {
+          observe(
+            "waves",
+            pipe(
+              waves,
+              Arr.map((wave) => Arr.fromIterable(wave)),
+            ),
+          );
         }),
-      );
-      observe(
-        "finished",
-        pipe(
-          finished,
-          Arr.map((entry) => ({ directory: entry.directory, outcome: entry.outcome })),
-        ),
-      );
-      observe("orderRespected", checkDependencyOrder(plan, ran));
-      observe(
-        "skippedNeverStarted",
-        !pipe(
-          skippedDirs,
-          Arr.some((dir) => Arr.contains(ran, dir)),
-        ),
-      );
-    });
-    return Effect.runPromise(program);
-  },
+      ),
+      Effect.runPromise,
+    ),
   check: (_plan, observations, expected) =>
-    combineVerdicts([
-      checkField({
-        observations,
-        checkpoint: "finished",
-        law: "inDependencyOrder outcomes",
-        expected: expected.finished,
-      }),
-      checkField({
-        observations,
-        checkpoint: "orderRespected",
-        law: "dependencies start before dependents",
-        expected: expected.orderRespected,
-      }),
-      checkField({
-        observations,
-        checkpoint: "skippedNeverStarted",
-        law: "skipped steps never start",
-        expected: expected.skippedNeverStarted,
-      }),
-    ]),
+    checkField({
+      observations,
+      checkpoint: "waves",
+      law: "wavesOf topological dependency layers",
+      expected: expected.waves,
+    }),
 });
 
 oracleProperty({
-  id: "msch.publish-workspace.in-dependency-order-cycle",
-  owns: ["src/publish-workspace/order.ts#inDependencyOrder"],
+  id: "msch.publish-workspace.waves-of-cycle",
+  owns: ["src/publish-workspace/order.ts#wavesOf"],
   law: {
     statement:
-      "inDependencyOrder fails before running any workspace when due workspaces form a dependency cycle.",
+      "wavesOf fails with CircularDependencies when due workspaces form a dependency cycle.",
     authority: AUTHORITY,
     limits: "Evaluated on 2-node cycles with optional independent sibling workspaces.",
   },
@@ -299,32 +230,24 @@ oracleProperty({
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: () => ({ failed: true, started: [] }),
-  driver: (plan, observe) => {
-    const program = Effect.gen(function* runCycle() {
-      const started = yield* Ref.make<readonly string[]>([]);
-      const run = (directory: string): Effect.Effect<boolean> =>
-        Ref.update(started, Arr.append(directory)).pipe(Effect.as(true));
-      const exit = yield* inDependencyOrder(cycleSteps(plan), run).pipe(Effect.exit);
-      const ran = yield* Ref.get(started);
-      observe("failed", Exit.isFailure(exit));
-      observe("started", [...ran]);
-    });
-    return Effect.runPromise(program);
-  },
+  model: () => ({ circular: true }),
+  driver: (plan, observe) =>
+    wavesOf(cycleSteps(plan)).pipe(
+      Effect.as(false),
+      Effect.catchIf(Schema.is(CircularDependencies), () => Effect.succeed(true)),
+      Effect.catchCause(() => Effect.succeed(false)),
+      Effect.andThen((circular) =>
+        Effect.sync(() => {
+          observe("circular", circular);
+        }),
+      ),
+      Effect.runPromise,
+    ),
   check: (_plan, observations, expected) =>
-    combineVerdicts([
-      checkField({
-        observations,
-        checkpoint: "failed",
-        law: "inDependencyOrder rejects cycles",
-        expected: expected.failed,
-      }),
-      checkField({
-        observations,
-        checkpoint: "started",
-        law: "no workspace starts on cycle",
-        expected: expected.started,
-      }),
-    ]),
+    checkField({
+      observations,
+      checkpoint: "circular",
+      law: "wavesOf rejects dependency cycles with CircularDependencies",
+      expected: expected.circular,
+    }),
 });

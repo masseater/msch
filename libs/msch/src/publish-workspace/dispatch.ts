@@ -1,10 +1,22 @@
 import { outputOf } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { Array as Arr, Config, Effect, Ref, Schedule, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Config,
+  Effect,
+  Option,
+  Ref,
+  Schedule,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { workspaceDependencies } from "./dependencies.ts";
+import { repositoryOf } from "./existence.ts";
 import type { Step } from "./order.ts";
-import { inDependencyOrder } from "./order.ts";
+import { wavesOf } from "./order.ts";
+import { pendingDue } from "./plan.ts";
 
 /** @hime5 msch.dispatch.workflow */
 const WORKFLOW = "publish.yml";
@@ -32,6 +44,9 @@ const NO_RUNNER = 0;
 
 /** @hime5 msch.dispatch.no-attempt */
 const NO_ATTEMPT = 0;
+
+/** @hime5 msch.dispatch.remaining-wave-offset */
+const REMAINING_WAVE_OFFSET = 2;
 
 /** @hime5 msch.dispatch.dispatched */
 const Dispatched = Schema.fromJsonString(
@@ -89,6 +104,26 @@ export interface Due {
   readonly npm: boolean;
 }
 
+/**
+ * @hime5 msch.dispatch.dispatched-run
+ * @internal
+ */
+export interface DispatchedRun {
+  readonly directory: string;
+  readonly id: number;
+  readonly url: string;
+}
+
+/**
+ * @hime5 msch.dispatch.options
+ * @internal
+ */
+export interface DispatchOptions {
+  readonly ref: string;
+  readonly due: readonly Due[];
+  readonly wait: boolean;
+}
+
 /** @internal */
 export const stepsOf = (due: readonly Due[]): readonly Step[] =>
   pipe(
@@ -136,7 +171,7 @@ const dispatch = Effect.fn("publish.dispatch")(function* dispatch(
   });
   const run = yield* Schema.decodeEffect(Dispatched)(output);
   yield* Effect.logInfo(`publishing ${directory}: ${run.html_url}`);
-  return run.workflow_run_id;
+  return { directory, id: run.workflow_run_id, url: run.html_url } satisfies DispatchedRun;
 });
 
 const stateOf = Effect.fn("publish.state")(function* stateOf(repository: string, id: number) {
@@ -222,53 +257,183 @@ const headOf = Effect.fn("publish.headOf")(function* headOf(repository: string, 
 });
 
 const movedOn = Effect.fn("publish.movedOn")(function* movedOn(repository: string, ref: string) {
-  const planned = yield* Config.String("GITHUB_SHA");
+  const planned = yield* Config.option(Config.String("GITHUB_SHA"));
+  const sha = pipe(planned, Option.filter(Str.isNonEmpty));
+  if (Option.isNone(sha)) {
+    return false;
+  }
   const head = yield* headOf(repository, ref);
-  return head !== planned;
+  return head !== sha.value;
 });
 
-const publishOne = Effect.fn("publish.one")(function* publishOne(
+const dispatchWave = Effect.fn("publish.dispatchWave")(function* dispatchWave(
   repository: string,
   ref: string,
-  directory: string,
+  wave: readonly string[],
 ) {
-  const superseded = yield* movedOn(repository, ref);
-  if (superseded) {
+  return yield* Effect.forEach(wave, (directory) => dispatch(repository, ref, directory), {
+    concurrency: "unbounded",
+  });
+});
+
+const watchWave = Effect.fn("publish.watchWave")(function* watchWave(
+  repository: string,
+  runs: readonly DispatchedRun[],
+) {
+  return yield* Effect.forEach(
+    runs,
+    ({ directory, id }) =>
+      watch(repository, id).pipe(Effect.map((succeeded) => ({ directory, succeeded }))),
+    { concurrency: "unbounded" },
+  );
+});
+
+const describeRemainingWaves = (remaining: readonly (readonly string[])[]): string =>
+  pipe(
+    remaining,
+    Arr.map(
+      (wave, index) => `wave ${String(index + REMAINING_WAVE_OFFSET)}: ${Arr.join(wave, ", ")}`,
+    ),
+    Arr.join("; "),
+  );
+
+/** @hime5 msch.dispatch.first-wave */
+interface FirstWave {
+  readonly repository: string;
+  readonly ref: string;
+  readonly first: readonly string[];
+  readonly rest: readonly (readonly string[])[];
+}
+
+const dispatchFirstWave = Effect.fn("publish.dispatchFirstWave")(function* dispatchFirstWave({
+  repository,
+  ref,
+  first,
+  rest,
+}: FirstWave) {
+  if (yield* movedOn(repository, ref)) {
     yield* Effect.logWarning(
-      `not dispatching ${directory}: ${ref} has moved on, and the release of its newer commit publishes it.`,
+      `not dispatching: ${ref} has moved on, and the release of its newer commit publishes it.`,
+    );
+    return [] satisfies readonly DispatchedRun[];
+  }
+  const dispatched = yield* dispatchWave(repository, ref, first);
+  if (Arr.isReadonlyArrayNonEmpty(rest)) {
+    yield* Effect.logInfo(
+      `remaining waves after this wave publishes (${describeRemainingWaves(rest)}). Re-run \`msch publish dispatch ${ref}\` once they finish, or pass --wait.`,
+    );
+  }
+  return dispatched;
+});
+
+const failedDirectoriesOf = (
+  outcomes: readonly Readonly<{ directory: string; succeeded: boolean }>[],
+): readonly string[] =>
+  pipe(
+    outcomes,
+    Arr.filter(({ succeeded }) => !succeeded),
+    Arr.map(({ directory }) => directory),
+  );
+
+const failOrSupersede = Effect.fn("publish.failOrSupersede")(function* failOrSupersede(
+  repository: string,
+  ref: string,
+  failed: readonly string[],
+) {
+  const names = Arr.join(failed, ", ");
+  if (yield* movedOn(repository, ref)) {
+    yield* Effect.logWarning(
+      `not published by this release: ${names}. ${ref} has moved on, and the release of its newer commit publishes them.`,
     );
     return false;
   }
-  const id = yield* dispatch(repository, ref, directory);
-  return yield* watch(repository, id);
+  return yield* PublishFailed.make({ message: `not published: ${names}` });
+});
+
+const checkWaveResult = Effect.fn("publish.checkWaveResult")(function* checkWaveResult(
+  repository: string,
+  ref: string,
+  runs: readonly DispatchedRun[],
+) {
+  const outcomes = yield* watchWave(repository, runs);
+  const failed = failedDirectoriesOf(outcomes);
+  if (Arr.isReadonlyArrayEmpty(failed)) {
+    return true;
+  }
+  return yield* failOrSupersede(repository, ref, failed);
+});
+
+const runWaitingWave = Effect.fn("publish.runWaitingWave")(function* runWaitingWave(
+  repository: string,
+  ref: string,
+  wave: readonly string[],
+) {
+  if (yield* movedOn(repository, ref)) {
+    const names = Arr.join(wave, ", ");
+    yield* Effect.logWarning(
+      `not dispatching ${names}: ${ref} has moved on, and the release of its newer commit publishes them.`,
+    );
+    return { continueNext: false, runs: [] as readonly DispatchedRun[] };
+  }
+  const runs = yield* dispatchWave(repository, ref, wave);
+  const continueNext = yield* checkWaveResult(repository, ref, runs);
+  return { continueNext, runs };
+});
+
+const dispatchAllWaves = Effect.fn("publish.dispatchAllWaves")(function* dispatchAllWaves(
+  repository: string,
+  ref: string,
+  waves: readonly (readonly string[])[],
+) {
+  const dispatched: DispatchedRun[] = [];
+  for (const wave of waves) {
+    const { continueNext, runs } = yield* runWaitingWave(repository, ref, wave);
+    dispatched.push(...runs);
+    if (!continueNext) {
+      return dispatched;
+    }
+  }
+  return dispatched;
 });
 
 /** @internal */
-export const publishInOrder = Effect.fn("publish.publishInOrder")(function* publishInOrder(
-  ref: string,
-  due: readonly Due[],
-) {
-  const repository = yield* Config.String("GITHUB_REPOSITORY");
-  const finished = yield* inDependencyOrder(stepsOf(due), (directory) =>
-    publishOne(repository, ref, directory),
-  );
-  const unfinished = pipe(
-    finished,
-    Arr.filter(({ outcome }) => outcome !== "succeeded"),
-  );
-  if (Arr.isReadonlyArrayEmpty(unfinished)) {
-    return yield* Effect.void;
-  }
-  const names = pipe(
-    unfinished,
-    Arr.map(({ directory, outcome }) => `${directory} (${outcome})`),
-    Arr.join(", "),
-  );
-  const superseded = yield* movedOn(repository, ref);
-  if (superseded) {
-    return yield* Effect.logWarning(
-      `not published by this release: ${names}. ${ref} has moved on, and the release of its newer commit publishes them.`,
-    );
-  }
-  return yield* PublishFailed.make({ message: `not published: ${names}` });
+export const publishInWaves = Effect.fn("publish.publishInWaves")(function* publishInWaves({
+  ref,
+  due,
+  wait,
+}: DispatchOptions) {
+  const waves = yield* wavesOf(stepsOf(due));
+  return yield* Arr.matchLeft(waves, {
+    onEmpty: () =>
+      Effect.logInfo("no workspace waits to be published").pipe(
+        Effect.as([] satisfies readonly DispatchedRun[]),
+      ),
+    onNonEmpty: (first, rest) =>
+      repositoryOf.pipe(
+        Effect.flatMap((repository) => {
+          if (wait) {
+            return dispatchAllWaves(repository, ref, [first, ...rest]);
+          }
+          return dispatchFirstWave({ repository, ref, first, rest });
+        }),
+      ),
+  });
+});
+
+/**
+ * @hime5 msch.dispatch.request
+ * @internal
+ */
+export interface DispatchRequest {
+  readonly ref: string;
+  readonly wait: boolean;
+}
+
+/** @internal */
+export const dispatchPending = Effect.fn("publish.dispatchPending")(function* dispatchPending({
+  ref,
+  wait,
+}: DispatchRequest) {
+  const due = yield* pendingDue();
+  yield* publishInWaves({ ref, due, wait });
 });
