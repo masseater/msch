@@ -1,5 +1,5 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
-import { matcher } from "@r_masseater/path-kit";
+import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse as parseScript } from "rolldown/utils";
 import type { ESTree } from "rolldown/utils";

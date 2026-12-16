@@ -1,4 +1,4 @@
-import { SEPARATOR, isWithin, relativeTo } from "@r_masseater/path-kit";
+import { SEPARATOR, isWithin, relativeTo } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import {

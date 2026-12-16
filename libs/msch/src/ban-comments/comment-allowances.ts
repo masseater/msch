@@ -1,4 +1,4 @@
-import { matcher } from "@r_masseater/path-kit";
+import { matcher } from "@r_masseater/quinvaro/glob";
 import { parse as parseJsdoc } from "comment-parser";
 import type { Block, Line, Spec } from "comment-parser";
 import {

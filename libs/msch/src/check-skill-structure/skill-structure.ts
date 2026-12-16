@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
-import { baseName } from "@r_masseater/path-kit";
+import { baseName } from "@r_masseater/quinvaro/path";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

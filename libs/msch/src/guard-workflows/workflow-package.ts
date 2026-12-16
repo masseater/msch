@@ -1,7 +1,7 @@
 import { defineRule } from "@r_masseater/fu4";
 import type { Report, YamlNode } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4/rules";
-import { segments } from "@r_masseater/path-kit";
+import { segments } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 

@@ -137,7 +137,7 @@
     "@effect/vitest": "catalog:",
     "@eslint-community/regexpp": "catalog:",
     "@r_masseater/h56m": "workspace:*",
-    "@r_masseater/path-kit": "workspace:*",
+    "@r_masseater/quinvaro": "workspace:*",
     "@r_masseater/repo-kit": "workspace:*",
     "@r_masseater/vite-plus-adopt": "catalog:",
     "@r_masseater/workers-otel": "workspace:>=0.1.0",

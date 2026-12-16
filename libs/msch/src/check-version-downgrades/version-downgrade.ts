@@ -1,4 +1,4 @@
-import { baseName } from "@r_masseater/path-kit";
+import { baseName } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, DateTime, Effect, Option, Record as Rec, String as Str, pipe } from "effect";

@@ -1,4 +1,4 @@
-import { segments } from "@r_masseater/path-kit";
+import { segments } from "@r_masseater/quinvaro/path";
 
 /** @hime5 msch.index-skill.plugins-segment */
 const PLUGINS_SEGMENT = "plugins";

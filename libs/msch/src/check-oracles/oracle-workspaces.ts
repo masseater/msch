@@ -1,4 +1,4 @@
-import { baseName, toPosix } from "@r_masseater/path-kit";
+import { baseName, toPosix } from "@r_masseater/quinvaro/path";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,

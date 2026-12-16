@@ -1,4 +1,4 @@
-import { matcher } from "@r_masseater/path-kit";
+import { matcher } from "@r_masseater/quinvaro/glob";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 

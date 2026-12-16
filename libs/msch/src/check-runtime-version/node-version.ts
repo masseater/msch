@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { baseName } from "@r_masseater/path-kit";
+import { baseName } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { DockerfileParser } from "dockerfile-ast";

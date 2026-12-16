@@ -1,4 +1,5 @@
-import { matcher, parent, segments, toPosix } from "@r_masseater/path-kit";
+import { matcher } from "@r_masseater/quinvaro/glob";
+import { parent, segments, toPosix } from "@r_masseater/quinvaro/path";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { normalize } from "pathe";

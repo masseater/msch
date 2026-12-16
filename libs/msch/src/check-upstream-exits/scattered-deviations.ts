@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { baseName, parent } from "@r_masseater/path-kit";
+import { baseName, parent } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 

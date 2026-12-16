@@ -1,6 +1,6 @@
 import { builtinModules } from "node:module";
 
-import { toPosix } from "@r_masseater/path-kit";
+import { toPosix } from "@r_masseater/quinvaro/path";
 import {
   Array as Arr,
   Effect,

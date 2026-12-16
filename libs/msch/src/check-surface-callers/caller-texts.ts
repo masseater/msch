@@ -1,4 +1,4 @@
-import { baseName, parent, segments } from "@r_masseater/path-kit";
+import { baseName, parent, segments } from "@r_masseater/quinvaro/path";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";

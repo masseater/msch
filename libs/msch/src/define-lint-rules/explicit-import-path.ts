@@ -1,5 +1,5 @@
 import type { ParserServices, TypedContext } from "@r_masseater/oxlint-typed-rules";
-import { baseName, parent } from "@r_masseater/path-kit";
+import { baseName, parent } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 

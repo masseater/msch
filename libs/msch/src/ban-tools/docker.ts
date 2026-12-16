@@ -1,4 +1,4 @@
-import { baseName } from "@r_masseater/path-kit";
+import { baseName } from "@r_masseater/quinvaro/path";
 import { Option, String as Str } from "effect";
 
 import type { Listed } from "#/scanned-files.ts";

@@ -1,4 +1,4 @@
-import { baseName, join, parent } from "@r_masseater/path-kit";
+import { baseName, join, parent } from "@r_masseater/quinvaro/path";
 import { Array as Arr, pipe } from "effect";
 
 import type { Listed } from "#/scanned-files.ts";

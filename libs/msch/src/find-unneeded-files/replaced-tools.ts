@@ -1,4 +1,4 @@
-import { baseName, segments } from "@r_masseater/path-kit";
+import { baseName, segments } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
