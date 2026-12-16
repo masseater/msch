@@ -1,5 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro/path";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -12,7 +13,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { extname } from "pathe";
 
 import { isTestOnlyScript } from "#/check-placement/index.ts";
 import { modDirectories, workspaceProjects } from "#/workspace/index.ts";
@@ -64,25 +64,11 @@ const PLUGIN_CONCURRENCY = 2;
 
 const problemFor = problemInFile(RULE);
 
-const isSourceFile = (name: string): boolean => SOURCE_EXTENSIONS.has(extname(name));
+const isSourceFile = hasExtension(SOURCE_EXTENSIONS);
 
-/** @hime5 msch.plugin-dependencies.start */
-const START = 0;
-
-const isTestFile = (name: string): boolean => {
-  const extension = extname(name);
-  if (!SOURCE_EXTENSIONS.has(extension)) {
-    return false;
-  }
-  const stem = Str.slice(START, -extension.length)(name);
-  return (
-    isTestOnlyScript(name) ||
-    pipe(
-      TEST_SUFFIXES,
-      Arr.some((suffix) => Str.endsWith(suffix)(stem)),
-    )
-  );
-};
+const isTestFile = (name: string): boolean =>
+  isSourceFile(name) &&
+  (isTestOnlyScript(name) || endsWithAny(TEST_SUFFIXES)(withoutExtension(name)));
 
 const hasDependencies = Effect.fn("hasDependencies")(function* hasDependencies(directory: string) {
   const files = yield* RepositoryFiles;

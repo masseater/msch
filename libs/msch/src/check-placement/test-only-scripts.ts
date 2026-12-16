@@ -1,4 +1,4 @@
-import { baseName, parent } from "@r_masseater/quinvaro/path";
+import { baseName, endsWithAny, hasExtension, parent } from "@r_masseater/quinvaro/path";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -69,17 +69,8 @@ const withoutExtension = (path: string): string => {
   return Str.slice(START, path.length - extension.length)(path);
 };
 
-const isTestScript = (name: string): boolean => {
-  const extension = extname(name);
-  const stem = Str.slice(START, name.length - extension.length)(name);
-  return (
-    SCRIPT_EXTENSIONS.has(extension) &&
-    pipe(
-      TEST_STEM_SUFFIXES,
-      Arr.some((suffix) => Str.endsWith(suffix)(stem)),
-    )
-  );
-};
+const isTestScript = (name: string): boolean =>
+  hasExtension(SCRIPT_EXTENSIONS)(name) && endsWithAny(TEST_STEM_SUFFIXES)(withoutExtension(name));
 
 const literalOf = (node: Readonly<Record<string, unknown>>): Option.Option<string> => {
   if (node["type"] === "Literal" && Predicate.isString(node["value"])) {

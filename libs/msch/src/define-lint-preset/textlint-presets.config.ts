@@ -1,3 +1,4 @@
+import { japaneseLetterCount } from "@r_masseater/quinvaro/text";
 import presetJa from "@r_masseater/textlint-rule-preset-ja";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
@@ -18,9 +19,6 @@ const NO_HANDLERS = {};
 /** @hime5 msch.textlint-presets.context-argument */
 const CONTEXT = 0;
 
-/** @hime5 msch.textlint-presets.japanese-letters */
-const JAPANESE_LETTERS = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gv;
-
 /** @hime5 msch.textlint-presets.latin-words */
 const LATIN_WORDS = /\p{Script=Latin}+/gv;
 
@@ -31,7 +29,7 @@ const countOf = (text: string, pattern: RegExp): number =>
   Arr.length(Str.match(text, pattern).pipe(Option.getOrElse(() => [])));
 
 const writtenInJapanese = (text: string): boolean => {
-  const letters = countOf(text, JAPANESE_LETTERS);
+  const letters = japaneseLetterCount(text);
   return letters > NONE && letters >= countOf(text, LATIN_WORDS);
 };
 

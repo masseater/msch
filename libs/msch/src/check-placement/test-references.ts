@@ -1,3 +1,4 @@
+import { afterPrefix, segments } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { parse } from "rolldown/utils";
@@ -49,13 +50,12 @@ const memberObjectNamed = (
 const isExternalSpecifier = (specifier: string): boolean =>
   Str.isNonEmpty(specifier) && !Str.startsWith(".")(specifier) && !Str.startsWith("#")(specifier);
 
-const relativeSegmentOf = (text: string): Option.Option<string> => {
-  if (!Str.startsWith(RELATIVE_PREFIX)(text)) {
-    return Option.none();
-  }
-  const first = Arr.headNonEmpty(Str.split("/")(Str.slice(RELATIVE_PREFIX.length)(text)));
-  return Option.liftPredicate(first, Str.isNonEmpty);
-};
+const relativeSegmentOf = (text: string): Option.Option<string> =>
+  pipe(
+    afterPrefix(RELATIVE_PREFIX)(text),
+    Option.map((rest) => Arr.headNonEmpty(segments(rest))),
+    Option.filter(Str.isNonEmpty),
+  );
 
 const dirnameSiblings = (args: readonly unknown[]): readonly string[] =>
   pipe(

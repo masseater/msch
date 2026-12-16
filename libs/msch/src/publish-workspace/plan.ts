@@ -1,17 +1,8 @@
 import { outputOf, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import {
-  Array as Arr,
-  Config,
-  Effect,
-  Option,
-  Path,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { withoutSuffix } from "@r_masseater/quinvaro/path";
+import { Array as Arr, Config, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
 
 import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
 import { publishInOrder } from "./dispatch.ts";
@@ -28,12 +19,7 @@ const PLAN_CONCURRENCY = 4;
 /** @hime5 msch.plan.none */
 const NONE = 0;
 
-const withoutTrailingSlash = (value: string): string => {
-  if (Str.endsWith("/")(value)) {
-    return Str.slice(NONE, value.length - "/".length)(value);
-  }
-  return value;
-};
+const withoutTrailingSlash = withoutSuffix("/");
 
 /** @hime5 msch.plan.task */
 const Task = Schema.Struct({ package: Schema.String, name: Schema.String });

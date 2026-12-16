@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 
 import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
 import type { PluginFile } from "@r_masseater/agent-effect-plugins";
+import { reasonOf } from "@r_masseater/quinvaro/cause";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -23,13 +24,6 @@ export const PLUGIN_DEFINITION_FILE = "plugin.ts";
 const CONCURRENCY = 4;
 
 const problem = problemInFile(RULE);
-
-const reasonOf = (failure: unknown): string => {
-  if (failure instanceof Error) {
-    return failure.message;
-  }
-  return String(failure);
-};
 
 const load = (file: string): Effect.Effect<unknown, string> =>
   Effect.tryPromise({

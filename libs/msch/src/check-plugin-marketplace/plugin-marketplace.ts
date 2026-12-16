@@ -1,4 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { withoutPrefix } from "@r_masseater/quinvaro/path";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -83,12 +84,7 @@ const ONE = 1;
 /** @hime5 msch.plugin-marketplace.last */
 const LAST = -1;
 
-const stripLeadingAt = (text: string): string => {
-  if (Str.startsWith("@")(text)) {
-    return Str.slice(ONE)(text);
-  }
-  return text;
-};
+const stripLeadingAt = withoutPrefix("@");
 
 const trimDashes = (text: string): string => {
   let result = text;

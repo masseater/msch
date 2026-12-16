@@ -1,3 +1,4 @@
+import { ancestors } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -174,15 +175,10 @@ const parsed = (args: string): Option.Option<Invocation> => {
   );
 };
 
-const ancestorsOf = (file: string): readonly string[] => {
-  const parts = pipe(Str.split(file, SEPARATOR), Arr.dropRight(ONE));
-  return [
-    ...Arr.makeBy(parts.length, (index) =>
-      pipe(parts, Arr.take(parts.length - index), Arr.join(SEPARATOR)),
-    ),
-    ROOT,
-  ];
-};
+const ancestorsOf = (file: string): readonly string[] => [
+  ...Arr.dropRight(ancestors(file), ONE),
+  ROOT,
+];
 
 const named =
   (graph: TaskGraph, name: string) =>

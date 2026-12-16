@@ -5,7 +5,6 @@ import { array, boolean, constantFrom, record } from "fast-check";
 
 import {
   consumersOf,
-  mentionsAny,
   remoteOf,
   repositoriesOf,
   visibleConsumers,
@@ -22,9 +21,6 @@ const ONE = 1;
 
 /** @hime5 msch.test.consumer-repositories.max-entries */
 const MAX_ENTRIES = 8;
-
-/** @hime5 msch.test.consumer-repositories.max-packages */
-const MAX_PACKAGES = 4;
 
 /** @hime5 msch.test.consumer-repositories.fixed-seeds */
 const FIXED_SEEDS: readonly number[] = [ONE];
@@ -79,9 +75,6 @@ const ownerArb = constantFrom("owner", "other", "sample-org");
 /** @hime5 msch.test.consumer-repositories.repo-arb */
 const repoArb = constantFrom("app", "old", "copy", "toolchain", "site");
 
-/** @hime5 msch.test.consumer-repositories.package-arb */
-const packageArb = constantFrom("@scope/alpha", "@scope/beta", "@scope/gamma", "@scope/delta");
-
 /** @hime5 msch.test.consumer-repositories.entry-arb */
 const entryArb = record({
   valid: boolean(),
@@ -103,12 +96,6 @@ const remotePlanArb = record({
   format: constantFrom<RemoteFormat>("https", "https-git", "proxy", "ssh", "invalid"),
   owner: ownerArb,
   repo: repoArb,
-});
-
-/** @hime5 msch.test.consumer-repositories.mentions-plan-arb */
-const mentionsPlanArb = record({
-  present: array(packageArb, { minLength: ZERO, maxLength: MAX_PACKAGES }),
-  queried: array(packageArb, { minLength: ZERO, maxLength: MAX_PACKAGES }),
 });
 
 const formatEntry = (entry: LineEntry): string => {
@@ -244,44 +231,5 @@ oracleProperty({
       checkpoint: "remote",
       law: "remoteOf URL parsing",
       expected: expected.remote,
-    }),
-});
-
-oracleProperty({
-  id: "msch.publish-workspace.mentions-any",
-  owns: ["src/publish-workspace/consumer-repositories.ts#mentionsAny"],
-  law: {
-    statement:
-      "mentionsAny returns true if and only if at least one queried package name appears in the manifest text.",
-    authority: AUTHORITY,
-    limits:
-      "Evaluated on pairwise non-overlapping scoped package names in JSON/YAML manifest text.",
-  },
-  histories: {
-    arbitrary: mentionsPlanArb,
-    runs: RUNS,
-    fixedSeeds: FIXED_SEEDS,
-  },
-  model: (plan) => ({
-    mentioned: pipe(
-      plan.queried,
-      Arr.some((name) => Arr.contains(plan.present, name)),
-    ),
-  }),
-  driver: (plan, observe) => {
-    const entries = pipe(
-      plan.present,
-      Arr.map((name) => `"${name}":"1.0.0"`),
-      Arr.join(","),
-    );
-    const manifests = `{"devDependencies":{${entries}}}\ncatalog:\n  other: 1.0.0`;
-    observe("mentioned", mentionsAny(plan.queried)(manifests));
-  },
-  check: (_plan, observations, expected) =>
-    checkField({
-      observations,
-      checkpoint: "mentioned",
-      law: "mentionsAny substring match",
-      expected: expected.mentioned,
     }),
 });

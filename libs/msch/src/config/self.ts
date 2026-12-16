@@ -1,4 +1,5 @@
-import { String as Str, pipe } from "effect";
+import { withoutPrefix, withoutSuffix } from "@r_masseater/quinvaro/path";
+import { pipe } from "effect";
 
 import manifest from "#package.json" with { type: "json" };
 import renovatePreset from "#renovate.json" with { type: "json" };
@@ -20,27 +21,6 @@ export const SELF_HOMEPAGE = manifest.homepage;
 
 /** @hime5 msch.self.directory */
 const SELF_DIRECTORY = manifest.repository.directory;
-
-/** @hime5 msch.self.start */
-const START = 0;
-
-const withoutPrefix =
-  (prefix: string) =>
-  (text: string): string => {
-    if (Str.startsWith(prefix)(text)) {
-      return Str.slice(prefix.length)(text);
-    }
-    return text;
-  };
-
-const withoutSuffix =
-  (suffix: string) =>
-  (text: string): string => {
-    if (Str.endsWith(suffix)(text)) {
-      return Str.slice(START, text.length - suffix.length)(text);
-    }
-    return text;
-  };
 
 /** @hime5 msch.self.repository */
 export const SELF_REPOSITORY = pipe(

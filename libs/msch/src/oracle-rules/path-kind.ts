@@ -1,3 +1,4 @@
+import { isTestFile } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { normalize } from "pathe";
 
@@ -88,13 +89,8 @@ const TEST_FIXTURE_SPECIFIER_SUFFIXES: readonly string[] = [
   ".test.fixture.cjs",
 ];
 
-export const isTestFilename = (filename: string): boolean => {
-  const normalized = normalize(filename);
-  return pipe(
-    TEST_FILE_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(normalized)),
-  );
-};
+export const isTestFilename = (filename: string): boolean =>
+  isTestFile(normalize(filename), { suffixes: TEST_FILE_SUFFIXES });
 
 export const isTestFixtureFilename = (filename: string): boolean =>
   Str.endsWith(TEST_FIXTURE_FILE_SUFFIX)(normalize(filename));

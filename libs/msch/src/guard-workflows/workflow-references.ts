@@ -1,4 +1,5 @@
 import type { YamlNode } from "@r_masseater/fu4";
+import { includesAny, startsWithAny } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
@@ -138,25 +139,9 @@ export interface WorkflowReference extends Located {
 /** @hime5 msch.workflow-references.entry */
 type Entry = readonly [string, YamlNode];
 
-const containsAny =
-  (markers: readonly string[]) =>
-  (path: string): boolean =>
-    pipe(
-      markers,
-      Arr.some((marker) => Str.includes(marker)(path)),
-    );
-
-const startsWithAny =
-  (markers: readonly string[]) =>
-  (path: string): boolean =>
-    pipe(
-      markers,
-      Arr.some((marker) => Str.startsWith(marker)(path)),
-    );
-
 const isLiteralPath = (path: string): boolean =>
   Str.isNonEmpty(path) &&
-  !containsAny(UNRESOLVED_MARKERS)(path) &&
+  !includesAny(UNRESOLVED_MARKERS)(path) &&
   !startsWithAny(ABSOLUTE_MARKERS)(path);
 
 const withoutLocal = (path: string): string => {

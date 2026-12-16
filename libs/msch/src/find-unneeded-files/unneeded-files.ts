@@ -1,4 +1,4 @@
-import { baseName, parent, segments } from "@r_masseater/quinvaro/path";
+import { ancestors, baseName, parent, segments } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
@@ -22,9 +22,6 @@ const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** @hime5 msch.unneeded-files.pnpm-directory */
 const PNPM_DIRECTORY = ".pnpm/";
-
-/** @hime5 msch.unneeded-files.separator */
-const SEPARATOR = "/";
 
 /** @hime5 msch.unneeded-files.pnpm-cargo-start */
 const PNPM_CARGO_START = "# >>> pnpm-managed cargo sources >>>";
@@ -234,23 +231,12 @@ const isLegacyCargoConfig = ({ name }: Listed): boolean =>
 const isPnpmOutput = ({ name }: Listed): boolean =>
   Arr.contains(Arr.dropRight(segments(name), LAST_SEGMENT), ".pnpm");
 
-const directoryOf = (name: string): string =>
-  pipe(Str.split(name, SEPARATOR), Arr.dropRight(LAST_SEGMENT), Arr.join(SEPARATOR));
-
-const ancestorsOf = (directory: string): readonly string[] => {
-  const parts = Str.split(directory, SEPARATOR);
-  return pipe(
-    Arr.makeBy(parts.length, (depth) => Arr.join(Arr.take(parts, depth), SEPARATOR)),
-    Arr.filter((ancestor) => ancestor !== directory),
-  );
-};
-
 const readsCargoLock =
   (manifests: readonly string[], workspaces: readonly string[]) =>
   ({ name }: Listed): boolean => {
-    const directory = directoryOf(name);
+    const directory = parent(name);
     const insideWorkspace = pipe(
-      ancestorsOf(directory),
+      ancestors(directory),
       Arr.some((ancestor) => Arr.contains(workspaces, ancestor)),
     );
     return (
@@ -265,7 +251,7 @@ const isWorkspaceManifest = (source: Option.Option<string>): boolean =>
 const directoriesOf = (entries: readonly Listed[]): readonly string[] =>
   pipe(
     entries,
-    Arr.map(({ name }) => directoryOf(name)),
+    Arr.map(({ name }) => parent(name)),
   );
 
 const cargoWorkspaces = Effect.fn("cargoWorkspaces")(function* cargoWorkspaces(

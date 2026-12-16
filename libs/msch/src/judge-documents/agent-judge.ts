@@ -1,4 +1,5 @@
 import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
+import { reasonOf } from "@r_masseater/quinvaro/cause";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 import { lineOfQuote } from "#/quote-line.ts";
@@ -74,16 +75,6 @@ const judgeIn = Effect.fn("agentJudge")(function* judging(query: AgentQuery, inp
   const answer = yield* Schema.decodeUnknownEffect(AgentAnswer)(output);
   return verdictOf(input.target, answer);
 });
-
-const reasonOf = (failure: unknown): string => {
-  if (typeof failure === "string") {
-    return failure;
-  }
-  if (failure instanceof Error) {
-    return failure.message;
-  }
-  return String(failure);
-};
 
 /** @internal */
 export const agentJudge = (

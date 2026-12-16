@@ -123,15 +123,6 @@ export const visibleConsumers =
   (self: string): Option.Option<readonly Consumer[]> =>
     Option.liftPredicate(consumersOf(repositories)(self), Arr.isReadonlyArrayNonEmpty);
 
-/** @internal */
-export const mentionsAny =
-  (names: readonly string[]) =>
-  (text: string): boolean =>
-    pipe(
-      names,
-      Arr.some((name) => Str.includes(name)(text)),
-    );
-
 const envOf = (token: Option.Option<string>): Readonly<Record<string, string>> =>
   Option.match(token, { onNone: () => ({}), onSome: (value) => ({ GH_TOKEN: value }) });
 

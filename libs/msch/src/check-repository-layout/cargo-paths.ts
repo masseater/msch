@@ -1,3 +1,4 @@
+import { includesAny } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 
@@ -30,11 +31,7 @@ const START = 0;
 /** @hime5 msch.cargo-paths.key-separator */
 const KEY_SEPARATOR = ".";
 
-const hasWildcard = (member: string): boolean =>
-  pipe(
-    WILDCARD_CHARACTERS,
-    Arr.some((character) => Str.includes(character)(member)),
-  );
+const hasWildcard = includesAny(WILDCARD_CHARACTERS);
 
 const decodeTable = Schema.decodeUnknownOption(Schema.Record(Schema.String, Schema.Unknown));
 

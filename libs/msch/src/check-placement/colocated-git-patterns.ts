@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
-import { SEPARATOR, isInside } from "@r_masseater/quinvaro/path";
+import { SEPARATOR, isInside, trimSlashes, withoutPrefix } from "@r_masseater/quinvaro/path";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -34,9 +34,6 @@ const SPACES = /\s+/u;
 /** @hime5 msch.colocated-git-patterns.first */
 const FIRST = 1;
 
-/** @hime5 msch.colocated-git-patterns.start */
-const START = 0;
-
 /** @hime5 msch.colocated-git-patterns.read-concurrency */
 const READ_CONCURRENCY = 16;
 
@@ -50,36 +47,17 @@ interface PatternEntry {
   readonly values: string;
 }
 
-const withoutPrefix = (prefix: string, text: string): string => {
-  if (Str.startsWith(prefix)(text)) {
-    return Str.slice(prefix.length)(text);
-  }
-  return text;
-};
+const trimLeadingSlashes = trimSlashes({ leading: true });
 
-const trimLeadingSlashes = (text: string): string => {
-  let result = text;
-  while (Str.startsWith(SEPARATOR)(result)) {
-    result = Str.slice(SEPARATOR.length)(result);
-  }
-  return result;
-};
-
-const trimTrailingSlashes = (text: string): string => {
-  let result = text;
-  while (Str.endsWith(SEPARATOR)(result)) {
-    result = Str.slice(START, -SEPARATOR.length)(result);
-  }
-  return result;
-};
+const trimTrailingSlashes = trimSlashes({ trailing: true });
 
 const isAnchored = (pattern: string): boolean => {
-  const body = withoutPrefix(NEGATION, pattern);
+  const body = withoutPrefix(NEGATION)(pattern);
   return pipe(body, trimTrailingSlashes, Str.includes(SEPARATOR));
 };
 
 const segmentsOf = ({ directory, pattern }: PatternEntry): readonly string[] => {
-  const body = withoutPrefix(NEGATION, pattern);
+  const body = withoutPrefix(NEGATION)(pattern);
   const trimmed = pipe(body, trimLeadingSlashes, trimTrailingSlashes);
   const own = Str.split(SEPARATOR)(trimmed);
   if (directory === ROOT) {
@@ -202,7 +180,7 @@ const ownLevelName = (pattern: string): Option.Option<string> => {
   if (isFloating(pattern)) {
     return Option.some(pattern);
   }
-  const name = withoutPrefix(SEPARATOR, pattern);
+  const name = withoutPrefix(SEPARATOR)(pattern);
   return Option.liftPredicate(name, (own) => isFloating(own) && !isAnchored(own));
 };
 

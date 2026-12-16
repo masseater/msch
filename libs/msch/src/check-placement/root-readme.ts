@@ -1,4 +1,4 @@
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName, withoutPrefix } from "@r_masseater/quinvaro/path";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -35,12 +35,7 @@ const isRootDoc = (name: string): boolean => {
   return lower === "readme" || Str.startsWith("readme.")(lower) || ROOT_AGENT_DOCS.has(lower);
 };
 
-const stripRelative = (source: string): string => {
-  if (Str.startsWith(RELATIVE)(source)) {
-    return Str.slice(RELATIVE.length)(source);
-  }
-  return source;
-};
+const stripRelative = withoutPrefix(RELATIVE);
 
 /** @hime5 msch.root-readme.marketplace-plugin */
 const MarketplacePlugin = Schema.Struct({

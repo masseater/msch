@@ -1,5 +1,6 @@
 import { targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { withoutPrefix } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -114,12 +115,7 @@ const isNotCommand = (path: string): boolean => {
   );
 };
 
-const withoutCurrent = (path: string): string => {
-  if (Str.startsWith(CURRENT)(path)) {
-    return Str.slice(CURRENT.length)(path);
-  }
-  return path;
-};
+const withoutCurrent = withoutPrefix(CURRENT);
 
 const runsIn = ({ text, start }: FoundString): readonly CommandRun[] =>
   pipe(

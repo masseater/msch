@@ -1,7 +1,7 @@
 import { DECLARATION_SUFFIXES } from "@r_masseater/hime5";
 import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { SEPARATOR, segments } from "@r_masseater/quinvaro/path";
+import { SEPARATOR, segments, withoutPrefix } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
@@ -52,12 +52,7 @@ const binsOf = (manifest: EntryManifest): readonly (readonly [string, unknown])[
 /** @hime5 msch.public-entries.relative-prefix */
 const RELATIVE_PREFIX = "./";
 
-const stripRelative = (target: string): string => {
-  if (Str.startsWith(RELATIVE_PREFIX)(target)) {
-    return Str.slice(RELATIVE_PREFIX.length)(target);
-  }
-  return target;
-};
+const stripRelative = withoutPrefix(RELATIVE_PREFIX);
 
 const withoutOutDirectory = (target: string): string => {
   const parts = segments(stripRelative(target));

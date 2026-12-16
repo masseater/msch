@@ -1,5 +1,5 @@
 import type { ParserServices, TypedContext } from "@r_masseater/oxlint-typed-rules";
-import { baseName, parent } from "@r_masseater/quinvaro/path";
+import { baseName, isRelativeSpecifier, parent, trimSlashes } from "@r_masseater/quinvaro/path";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
@@ -12,14 +12,8 @@ const MESSAGE_ID = "spellOut";
 const MESSAGE =
   "`{{specifier}}` does not name a file. Write `{{fixed}}`: Node ESM and TypeScript nodenext resolve neither a missing extension nor a directory index, so spelling out the file works under every resolver.";
 
-/** @hime5 msch.explicit-import-path.relative-prefixes */
-const RELATIVE_PREFIXES: readonly string[] = ["./", "../"];
-
 /** @hime5 msch.explicit-import-path.query-delimiter */
 const QUERY_DELIMITER = "?";
-
-/** @hime5 msch.explicit-import-path.path-separator */
-const PATH_SEPARATOR = "/";
 
 /** @hime5 msch.explicit-import-path.directory-names */
 const DIRECTORY_NAMES: readonly string[] = [".", ".."];
@@ -48,20 +42,7 @@ const partsOf = (specifier: string): Parts =>
     }),
   });
 
-const isRelativeSpecifier = (path: string): boolean =>
-  Arr.contains(DIRECTORY_NAMES, path) ||
-  pipe(
-    RELATIVE_PREFIXES,
-    Arr.some((prefix) => Str.startsWith(prefix)(path)),
-  );
-
-const withoutTrailingSeparators = (path: string): string => {
-  let current = path;
-  while (Str.endsWith(PATH_SEPARATOR)(current)) {
-    current = Str.slice(FIRST, current.length - PATH_SEPARATOR.length)(current);
-  }
-  return current;
-};
+const withoutTrailingSeparators = trimSlashes({ trailing: true });
 
 const completionOf = (resolved: string, path: string): Option.Option<string> => {
   const file = baseName(resolved);

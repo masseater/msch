@@ -1,4 +1,11 @@
-import { baseName, parent, segments } from "@r_masseater/quinvaro/path";
+import {
+  baseName,
+  endsWithAny,
+  hasExtension,
+  parent,
+  segments,
+  withoutExtension,
+} from "@r_masseater/quinvaro/path";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -57,14 +64,9 @@ const START = 0;
 const LAST = -1;
 
 /** @internal */
-export const isTest = ({ file }: TextFile): boolean => {
-  const extension = extname(file);
-  if (!CODE_EXTENSIONS.has(extension)) {
-    return false;
-  }
-  const stem = Str.slice(START, file.length - extension.length)(file);
-  return Str.endsWith(".test")(stem) || Str.endsWith(".test.fixture")(stem);
-};
+export const isTest = ({ file }: TextFile): boolean =>
+  hasExtension(CODE_EXTENSIONS)(file) &&
+  endsWithAny([".test", ".test.fixture"])(withoutExtension(file));
 
 const isViteHook = (file: string): boolean => {
   const name = baseName(file);

@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName, endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro/path";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -23,9 +23,6 @@ const RULE: RuleName = "skill-maintainer-context";
 
 /** @hime5 msch.skill-structure.concurrency */
 const CONCURRENCY = 16;
-
-/** @hime5 msch.skill-structure.start */
-const START = 0;
 
 /** @hime5 msch.skill-structure.markdown-extension */
 const MARKDOWN = ".md";
@@ -143,16 +140,10 @@ const isProjectFile = (file: string): boolean => {
   );
 };
 
-const isScriptFile = (file: string): boolean => SCRIPT_EXTENSIONS.has(extname(file));
+const isScriptFile = (file: string): boolean => hasExtension(SCRIPT_EXTENSIONS)(file);
 
-const isTestFile = (file: string): boolean => {
-  const extension = extname(file);
-  if (!TEST_EXTENSIONS.has(extension)) {
-    return false;
-  }
-  const stem = Str.slice(START, -extension.length)(file);
-  return Str.endsWith(".test")(stem) || Str.endsWith(".spec")(stem);
-};
+const isTestFile = (file: string): boolean =>
+  hasExtension(TEST_EXTENSIONS)(file) && endsWithAny([".test", ".spec"])(withoutExtension(file));
 
 const isBinaryFile = (file: string): boolean => BINARY_EXTENSIONS.has(extname(file));
 

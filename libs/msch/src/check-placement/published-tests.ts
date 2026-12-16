@@ -1,8 +1,8 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { hasExtension, withoutExtension } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-import { extname } from "pathe";
 
 import { publishedProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
@@ -33,16 +33,8 @@ const SCRIPT_EXTENSIONS = new Set([
 const MESSAGE =
   "belongs to a package published to npm that has no tests. Write tests for what the package offers before publishing it.";
 
-/** @hime5 msch.published-tests.start */
-const START = 0;
-
-const isTestFile = (file: string): boolean => {
-  const extension = extname(file);
-  return (
-    SCRIPT_EXTENSIONS.has(extension) &&
-    Str.endsWith(".test")(Str.slice(START, -extension.length)(file))
-  );
-};
+const isTestFile = (file: string): boolean =>
+  hasExtension(SCRIPT_EXTENSIONS)(file) && Str.endsWith(".test")(withoutExtension(file));
 
 const testedIn =
   (listed: readonly string[]) =>

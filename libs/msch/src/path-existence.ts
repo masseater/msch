@@ -1,3 +1,4 @@
+import { includesAny } from "@r_masseater/quinvaro/path";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
@@ -9,11 +10,7 @@ export const WILDCARD_CHARACTERS = ["*", "?", "["] as const;
 
 /** @internal */
 export const hasBraceWildcard = (segment: string): boolean =>
-  Str.includes("{")(segment) ||
-  pipe(
-    WILDCARD_CHARACTERS,
-    Arr.some((character) => Str.includes(character)(segment)),
-  );
+  Str.includes("{")(segment) || includesAny(WILDCARD_CHARACTERS)(segment);
 
 /** @hime5 msch.path-existence.separator */
 const SEPARATOR = "/";

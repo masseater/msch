@@ -1,15 +1,6 @@
-import { baseName, toPosix } from "@r_masseater/quinvaro/path";
+import { baseName, endsWithAny, hasExtension, toPosix } from "@r_masseater/quinvaro/path";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Order,
-  Predicate,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, Order, Predicate, Schema, String as Str } from "effect";
 import { extname } from "pathe";
 import { parse } from "vite-plus";
 
@@ -74,29 +65,17 @@ export const numberField = (node: AstNode, key: string): Option.Option<number> =
   return Option.none();
 };
 
-export const isScriptFile = (filePath: string): boolean => SCRIPT_EXTENSIONS.has(extname(filePath));
+export const isScriptFile = (filePath: string): boolean =>
+  hasExtension(SCRIPT_EXTENSIONS)(filePath);
 
 export const isDeclarationFile = (filePath: string): boolean =>
   Str.endsWith(DECLARATION_SUFFIX)(baseName(filePath));
 
-export const isBoundaryTestFile = (filePath: string): boolean => {
-  const name = baseName(filePath);
-  return pipe(
-    BOUNDARY_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(name)),
-  );
-};
+export const isBoundaryTestFile = (filePath: string): boolean =>
+  endsWithAny(BOUNDARY_SUFFIXES)(baseName(filePath));
 
-export const isOracleTestFile = (filePath: string): boolean => {
-  if (isBoundaryTestFile(filePath)) {
-    return false;
-  }
-  const name = baseName(filePath);
-  return pipe(
-    TEST_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(name)),
-  );
-};
+export const isOracleTestFile = (filePath: string): boolean =>
+  !isBoundaryTestFile(filePath) && endsWithAny(TEST_SUFFIXES)(baseName(filePath));
 
 /** @hime5 msch.oracle-workspaces.test-fixture-suffix */
 const TEST_FIXTURE_SUFFIX = ".test.fixture.ts";

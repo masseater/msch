@@ -1,3 +1,4 @@
+import { includesAny } from "@r_masseater/quinvaro/path";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
@@ -37,11 +38,7 @@ export interface IgnoredDirectory {
   readonly base: "workspace";
 }
 
-const hasWildcard = (segment: string): boolean =>
-  pipe(
-    WILDCARD_CHARACTERS,
-    Arr.some((character) => Str.includes(character)(segment)),
-  );
+const hasWildcard = includesAny(WILDCARD_CHARACTERS);
 
 const scopedName = (anchor: string, name: string): string => {
   if (anchor === SEPARATOR || Str.includes(SEPARATOR)(name)) {
