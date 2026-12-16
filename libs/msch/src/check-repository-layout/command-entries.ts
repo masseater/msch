@@ -1,6 +1,6 @@
 import { targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { withoutPrefix } from "@r_masseater/quinvaro/path";
+import { withoutPrefix } from "@r_masseater/quinvaro";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {

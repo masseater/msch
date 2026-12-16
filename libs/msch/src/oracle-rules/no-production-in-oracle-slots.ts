@@ -1,6 +1,8 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
+import { valueImportLocalNames } from "#/read-estree.ts";
+
 import {
   collectNonDriverSlots,
   dedupedReporter,
@@ -8,7 +10,6 @@ import {
   objectPropertyOf,
   oracleOptionsObjectOf,
   patternBindingNames,
-  valueImportLocalNames,
 } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";

@@ -1,11 +1,11 @@
 import { defineRule } from "@r_masseater/fu4";
 import type { Report, YamlNode } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4/rules";
-import { segments } from "@r_masseater/quinvaro/path";
+import { advanceWhile } from "@r_masseater/node-repo/text";
+import { segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
-import { extname } from "pathe";
 
-import { charAtOrEmpty, indexFrom } from "#/text-position.ts";
+import { charAtOrEmpty, extname, indexFrom } from "#/text-position.ts";
 import { namedWorkspaces, patternOf } from "#/workspace/index.ts";
 import type { NamedWorkspace } from "#/workspace/index.ts";
 
@@ -131,21 +131,13 @@ const openQuoteOf = (text: string, startPos: number): Option.Option<string> => {
   return Option.none();
 };
 
-const scanTokenEnd = (text: string, start: number): number => {
-  let pos = start;
-  while (pos < text.length && !isTokenStop(charAtOrEmpty(text, pos))) {
-    pos += STEP;
-  }
-  return pos;
-};
-
 const readFilterToken = (text: string, startPos: number): ValueStep => {
   const quote = openQuoteOf(text, startPos);
   const start = Option.match(quote, {
     onNone: () => startPos,
     onSome: () => startPos + STEP,
   });
-  const end = scanTokenEnd(text, start);
+  const end = advanceWhile(text, start, (ch) => !isTokenStop(ch));
   const value = Str.slice(start, end)(text);
   const closed = Option.match(quote, {
     onNone: () => true,

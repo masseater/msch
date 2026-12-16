@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 

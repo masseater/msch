@@ -1,7 +1,7 @@
 import { outputOf, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { withoutSuffix } from "@r_masseater/quinvaro/path";
+import { withoutSuffix } from "@r_masseater/quinvaro";
 import { Array as Arr, Config, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
 
 import { onNpm, requirePublishedDependencies } from "./dependencies.ts";

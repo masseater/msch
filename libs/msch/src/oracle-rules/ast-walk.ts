@@ -9,6 +9,8 @@ import {
 } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
+import { isEstreeNode, memberSegmentOf } from "#/read-estree.ts";
+
 import { staticStringOf, unwrapExpression } from "./static-values.ts";
 
 export type IdentifierNode = Extract<ESTree.Node, { readonly type: "Identifier" }>;
@@ -52,15 +54,15 @@ const UnknownRecordSchema = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeUnknownRecord = Schema.decodeUnknownOption(UnknownRecordSchema);
 
-const isEstreeNode = (value: unknown): value is ESTree.Node =>
-  Predicate.isObject(value) && "type" in value && Predicate.isString(value["type"]);
-
 const extractNodesFromValue = (value: unknown): readonly ESTree.Node[] => {
   if (isEstreeNode(value)) {
     return [value];
   }
   if (Arr.isArray(value)) {
-    return pipe(value, Arr.filter(isEstreeNode));
+    return pipe(
+      value,
+      Arr.filter((item) => isEstreeNode(item)),
+    );
   }
   return [];
 };
@@ -96,13 +98,6 @@ export const objectPropertyOf = (
     Arr.filter((entry): entry is PropertyNode => entry.type === "Property"),
     Arr.findFirst((entry) => Option.contains(propertyKeyName(entry), name)),
   );
-
-const memberSegmentOf = (node: ESTree.MemberExpression): Option.Option<string> => {
-  if (!node.computed && node.property.type === "Identifier") {
-    return Option.some(node.property.name);
-  }
-  return staticStringOf(node.property);
-};
 
 const appendMemberSegment = (
   prefix: readonly string[],
@@ -252,17 +247,6 @@ export const collectNonDriverSlots = (
         }
       }
       return [prop.value];
-    }),
-  );
-
-export const valueImportLocalNames = (decl: ESTree.ImportDeclaration): readonly string[] =>
-  pipe(
-    decl.specifiers,
-    Arr.flatMap((specifier): readonly string[] => {
-      if (specifier.type === "ImportSpecifier" && specifier.importKind === "type") {
-        return [];
-      }
-      return [specifier.local.name];
     }),
   );
 

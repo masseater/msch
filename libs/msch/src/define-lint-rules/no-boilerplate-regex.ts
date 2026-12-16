@@ -23,7 +23,7 @@ const MESSAGES = {
   urlScheme:
     "Use URL.canParse or new URL (or URLPattern) to inspect or validate URL schemes instead of a regular expression.",
   pathExtension:
-    "Use pathe, @r_masseater/quinvaro/path, or effect/Path to inspect or strip file extensions instead of a regular expression.",
+    "Use pathe, @r_masseater/quinvaro, or effect/Path to inspect or strip file extensions instead of a regular expression.",
   exact:
     "Use === for an exact fixed-string comparison instead of a regular expression without metacharacters.",
   startsWith:

@@ -1,4 +1,4 @@
-import { afterPrefix, segments } from "@r_masseater/quinvaro/path";
+import { afterPrefix, segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { parse } from "rolldown/utils";

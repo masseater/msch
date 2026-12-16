@@ -1,6 +1,7 @@
 import { builtinModules } from "node:module";
 
-import { toPosix } from "@r_masseater/quinvaro/path";
+import { bundleErrorDetail } from "@r_masseater/node-repo/vite-config";
+import { toPosix } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Effect,
@@ -16,7 +17,6 @@ import { isAbsolute } from "pathe";
 import { rolldown } from "rolldown";
 import type { InputOptions, OutputChunk } from "rolldown";
 
-import { bundleErrorDetail } from "#/bundle-error.ts";
 import { packageNameOf } from "#/package-name.ts";
 
 /** @hime5 msch.consumer-bundle.virtual-prefix */

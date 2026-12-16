@@ -1,4 +1,4 @@
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName } from "@r_masseater/quinvaro";
 import { String as Str } from "effect";
 import { extname } from "pathe";
 

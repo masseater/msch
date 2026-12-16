@@ -1,4 +1,4 @@
-import { withoutPrefix, withoutSuffix } from "@r_masseater/quinvaro/path";
+import { withoutPrefix, withoutSuffix } from "@r_masseater/quinvaro";
 import { pipe } from "effect";
 
 import manifest from "#package.json" with { type: "json" };

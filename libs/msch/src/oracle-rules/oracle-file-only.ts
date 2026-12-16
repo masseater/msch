@@ -1,6 +1,8 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
+import { importedName } from "#/read-estree.ts";
+
 import {
   calleeChainOf,
   childNodesOf,
@@ -71,13 +73,6 @@ const MESSAGES = {
     "oracleProperty(...) requires a law: { statement, authority, limits } object with non-empty statement, authority, and limits fields (do not use prose block comments).",
 } as const;
 
-const importedNameOf = (specifier: ESTree.ImportSpecifier): string => {
-  if (specifier.imported.type === "Identifier") {
-    return specifier.imported.name;
-  }
-  return specifier.imported.value;
-};
-
 const collectFcRunnerBindings = (program: ESTree.Program): ReadonlySet<string> =>
   new Set(
     pipe(
@@ -96,7 +91,7 @@ const collectFcRunnerBindings = (program: ESTree.Program): ReadonlySet<string> =
             if (
               specifier.type === "ImportSpecifier" &&
               specifier.importKind !== "type" &&
-              Arr.contains(FC_IMPORTED_RUNNERS, importedNameOf(specifier))
+              Arr.contains(FC_IMPORTED_RUNNERS, importedName(specifier))
             ) {
               return [specifier.local.name];
             }

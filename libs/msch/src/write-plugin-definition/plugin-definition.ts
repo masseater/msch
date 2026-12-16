@@ -2,7 +2,7 @@ import { pathToFileURL } from "node:url";
 
 import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
 import type { PluginFile } from "@r_masseater/agent-effect-plugins";
-import { reasonOf } from "@r_masseater/quinvaro/cause";
+import { reasonOf } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

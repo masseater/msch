@@ -1,4 +1,5 @@
-import { ancestors } from "@r_masseater/quinvaro/path";
+import { hasTask } from "@r_masseater/node-repo/vite-config";
+import { ancestors } from "@r_masseater/quinvaro";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -209,14 +210,6 @@ const packagesOf =
     );
   };
 
-const hasTask =
-  (graph: TaskGraph, task: string) =>
-  (directory: string): boolean =>
-    pipe(
-      Rec.values(graph.tasks),
-      Arr.some((found) => found.package === directory && found.name === task),
-    );
-
 const whereOf = (scope: Scope, file: string): string => {
   if (scope.kind === "anywhere") {
     return "any package";
@@ -233,7 +226,10 @@ const whereOf = (scope: Scope, file: string): string => {
 const isMissing =
   (graph: TaskGraph, file: string) =>
   ({ task, scope }: Invocation): boolean =>
-    !pipe(packagesOf(graph, file)(scope), Arr.some(hasTask(graph, task)));
+    !pipe(
+      packagesOf(graph, file)(scope),
+      Arr.some((directory) => hasTask(graph)(directory, task)),
+    );
 
 const inlineCommandsIn = (
   node: unknown,

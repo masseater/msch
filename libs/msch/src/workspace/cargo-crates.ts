@@ -1,4 +1,4 @@
-import { segments, toPosix } from "@r_masseater/quinvaro/path";
+import { segments, toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 

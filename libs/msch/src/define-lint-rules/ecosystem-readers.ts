@@ -1,4 +1,4 @@
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 

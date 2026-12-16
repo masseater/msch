@@ -1,11 +1,11 @@
 import { isBuiltin } from "node:module";
 
+import { bundleErrorDetail } from "@r_masseater/node-repo/vite-config";
 import { Array as Arr, Effect, Order, Predicate, String as Str, pipe } from "effect";
 import { isAbsolute } from "pathe";
 import { rolldown } from "rolldown";
 import type { InputOptions, OutputChunk } from "rolldown";
 
-import { bundleErrorDetail } from "#/bundle-error.ts";
 import { packageNameOf } from "#/package-name.ts";
 
 /** @hime5 msch.unresolved-imports.drive-letter-length */

@@ -1,26 +1,12 @@
+import { unscopedNameOf } from "@r_masseater/node-repo/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { workspaceProjects } from "./workspace-projects.ts";
 import type { WorkspaceProject } from "./workspace-projects.ts";
 
 /** @hime5 msch.workspace-names.alternative */
 const ALTERNATIVE = "|";
-
-/** @hime5 msch.workspace-names.min-slash-index */
-const MIN_SLASH_INDEX = 1;
-
-const unscopedOf = (name: string): string => {
-  if (!Str.startsWith("@")(name)) {
-    return name;
-  }
-  return pipe(
-    Str.indexOf("/")(name),
-    Option.filter((slash) => slash > MIN_SLASH_INDEX),
-    Option.map((slash) => Str.slice(slash + "/".length)(name)),
-    Option.getOrElse(() => name),
-  );
-};
 
 /** @hime5 msch.workspace-names.named-workspace */
 export interface NamedWorkspace {
@@ -44,7 +30,7 @@ export const patternOf = (names: readonly string[]): RegExp => {
 const namedIn =
   (basename: (directory: string) => string) =>
   ({ directory, packageName }: WorkspaceProject): NamedWorkspace => {
-    const unscoped = pipe(packageName, Option.map(unscopedOf));
+    const unscoped = pipe(packageName, Option.map(unscopedNameOf));
     const names = pipe(
       [Option.some(directory), Option.some(basename(directory)), packageName, unscoped],
       Arr.getSomes,

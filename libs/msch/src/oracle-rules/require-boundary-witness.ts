@@ -6,8 +6,9 @@ import {
   isConcreteBoundaryMemberChain,
   isConcreteBoundaryModule,
 } from "#/concrete-boundaries.ts";
+import { valueImportLocalNames } from "#/read-estree.ts";
 
-import { calleeChainOf, memberChainOf, valueImportLocalNames } from "./ast-walk.ts";
+import { calleeChainOf, memberChainOf } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
 import { unwrapExpression } from "./static-values.ts";

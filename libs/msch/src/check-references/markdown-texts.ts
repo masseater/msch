@@ -1,4 +1,4 @@
-import { segments } from "@r_masseater/quinvaro/path";
+import { segments } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 

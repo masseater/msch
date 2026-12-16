@@ -1,5 +1,5 @@
+import { baseName, hasExtension } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
-import { baseName, hasExtension } from "@r_masseater/quinvaro/path";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";

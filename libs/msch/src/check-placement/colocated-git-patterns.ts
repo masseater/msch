@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
-import { SEPARATOR, isInside, trimSlashes, withoutPrefix } from "@r_masseater/quinvaro/path";
+import { isInside, SEPARATOR, trimSlashes, withoutPrefix } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

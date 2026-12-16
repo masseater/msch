@@ -1,4 +1,4 @@
-import { baseName, withoutPrefix } from "@r_masseater/quinvaro/path";
+import { baseName, withoutPrefix } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

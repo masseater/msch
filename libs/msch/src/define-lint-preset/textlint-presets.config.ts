@@ -1,4 +1,4 @@
-import { japaneseLetterCount } from "@r_masseater/quinvaro/text";
+import { japaneseLetterCount } from "@r_masseater/quinvaro";
 import presetJa from "@r_masseater/textlint-rule-preset-ja";
 import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";

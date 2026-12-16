@@ -1,7 +1,8 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName } from "@r_masseater/quinvaro";
+import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { DockerfileParser } from "dockerfile-ast";
@@ -14,6 +15,9 @@ import { problemAtIndex } from "#/text-position.ts";
 
 /** @hime5 msch.node-version.rule */
 const RULE: RuleName = "node-version";
+
+/** @hime5 msch.node-version.first-column */
+const FIRST_COLUMN = 1;
 
 /** @hime5 msch.node-version.minimum */
 const MINIMUM = 26;
@@ -45,9 +49,6 @@ const ENGINES_KEY = '"engines"';
 
 /** @hime5 msch.node-version.start */
 const START = 0;
-
-/** @hime5 msch.node-version.one */
-const ONE = 1;
 
 /** @hime5 msch.node-version.excluded */
 const EXCLUDED: readonly string[] = [
@@ -149,20 +150,6 @@ const manifestProblems = (entry: Listed, source: string): readonly Problem[] => 
   );
 };
 
-const lineStartOffset = (source: string, targetLine: number): number => {
-  const lines = Str.split("\n")(source);
-  let offset = START;
-  for (let line = START; line < targetLine && line < lines.length; line += ONE) {
-    const width = pipe(
-      Arr.get(lines, line),
-      Option.map((text) => text.length),
-      Option.getOrElse(() => START),
-    );
-    offset += width + ONE;
-  }
-  return offset;
-};
-
 const oldNodeFrom = (
   instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getFROMs"]>[number],
 ): boolean => {
@@ -180,10 +167,10 @@ const dockerfileProblems = (entry: Listed, source: string): readonly Problem[] =
     dockerfile.getFROMs(),
     Arr.filter(oldNodeFrom),
     Arr.map((instruction) => {
-      const range = instruction.getRange();
-      const index = lineStartOffset(source, range.start.line);
-      return problemAt(
-        { entry, source, index },
+      const { start } = instruction.getRange();
+      return problemAtPosition(RULE)(
+        entry.file,
+        { line: start.line + FIRST_COLUMN, column: FIRST_COLUMN },
         `${SUPPORTED} \`${Str.trim(instruction.getTextContent())}\` pins an older one. Raise it to ${String(MINIMUM)} or later.`,
       );
     }),

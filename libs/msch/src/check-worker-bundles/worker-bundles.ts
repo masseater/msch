@@ -1,10 +1,10 @@
+import { bundleErrorDetail } from "@r_masseater/node-repo/vite-config";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { rolldown } from "rolldown";
 
-import { bundleErrorDetail } from "#/bundle-error.ts";
 import { bundledEntries } from "#/workspace/index.ts";
 
 /** @hime5 msch.worker-bundles.rule */

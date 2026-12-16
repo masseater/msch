@@ -1,5 +1,5 @@
 import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
-import { reasonOf } from "@r_masseater/quinvaro/cause";
+import { reasonOf } from "@r_masseater/quinvaro";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 import { lineOfQuote } from "#/quote-line.ts";

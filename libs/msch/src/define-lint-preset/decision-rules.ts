@@ -48,7 +48,7 @@ export default createDecisionPlugin({
       question: Arr.join(" ")([
         "Does this production code apply a regular expression to any of the following:",
         "(1) structured, grammatical, quoted, or escaped input such as HTML, XML, Markdown, YAML frontmatter, JSON, TOML, TypeScript or JavaScript source, or shell command strings for extraction, stripping, splitting, or replacement instead of using a parser or AST;",
-        "(2) file path segments or extensions, URLs or schemes, or ISO date or duration strings where standard APIs or installed libraries such as pathe, @r_masseater/quinvaro/path, effect/Path, URL, URLPattern, or effect/DateTime apply;",
+        "(2) file path segments or extensions, URLs or schemes, or ISO date or duration strings where standard APIs or installed libraries such as pathe, @r_masseater/quinvaro, effect/Path, URL, URLPattern, or effect/DateTime apply;",
         "or (3) display strings emitted by our own code, hooks, or scripts being parsed back with a regular expression instead of passing JSON or typed structured data?",
         "Answer no when the file uses no regular expressions, or when every regular expression falls within one of the four allowed boundaries:",
         "(a) an external specification or API that explicitly requires a regular expression, such as hook matcher patterns, search tool inputs, or test expectation patterns;",

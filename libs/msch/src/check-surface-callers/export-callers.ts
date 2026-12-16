@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { baseName } from "@r_masseater/quinvaro/path";
+import { baseName } from "@r_masseater/quinvaro";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";

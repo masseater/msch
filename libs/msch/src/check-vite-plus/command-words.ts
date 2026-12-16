@@ -1,3 +1,4 @@
+import { isShellAssignment } from "@r_masseater/node-repo/plugin-kit";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { charAtOrEmpty, indexFrom } from "#/text-position.ts";
@@ -35,28 +36,6 @@ interface ScanStep {
 
 /** @hime5 msch.command-words.command-words */
 export type CommandWords = Arr.NonEmptyReadonlyArray<string>;
-
-const isIdentStart = (char: string): boolean =>
-  (char >= "a" && char <= "z") || (char >= "A" && char <= "Z") || char === "_";
-
-const isIdentChar = (char: string): boolean => isIdentStart(char) || (char >= "0" && char <= "9");
-
-const isAssignment = (word: string): boolean =>
-  pipe(
-    word,
-    Str.indexOf("="),
-    Option.match({
-      onNone: () => false,
-      onSome: (eq) => {
-        const chars = Arr.fromIterable(Str.slice(START, eq)(word));
-        if (!Arr.isReadonlyArrayNonEmpty(chars)) {
-          return false;
-        }
-        const [first, ...rest] = chars;
-        return isIdentStart(first) && pipe(rest, Arr.every(isIdentChar));
-      },
-    }),
-  );
 
 const escapeStep = (text: string, end: number): number => {
   if (charAtOrEmpty(text, end) === "\\" && end + STEP < text.length) {
@@ -156,7 +135,7 @@ const splitWords = (segment: string): readonly string[] =>
   );
 
 const wordsOf = (segment: string): readonly string[] =>
-  pipe(splitWords(segment), Arr.dropWhile(isAssignment));
+  pipe(splitWords(segment), Arr.dropWhile(isShellAssignment));
 
 export const simpleCommands = (text: string): readonly CommandWords[] =>
   pipe(stripQuotedAndSplit(text), Arr.map(wordsOf), Arr.filter(Arr.isReadonlyArrayNonEmpty));

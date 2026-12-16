@@ -1,12 +1,11 @@
-import { toPosix } from "@r_masseater/quinvaro/path";
+import { toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
+import { importedName, memberSegmentOf } from "#/read-estree.ts";
+
 /** @hime5 msch.intent-rule.namespace-import */
 const NAMESPACE = "*";
-
-/** @hime5 msch.intent-rule.default-import */
-const DEFAULT = "default";
 
 /** @hime5 msch.intent-rule.import-ban */
 export interface ImportBan {
@@ -28,19 +27,6 @@ export interface Intent {
   readonly imports: readonly ImportBan[];
   readonly members: readonly MemberBan[];
 }
-
-const importedName = (specifier: ESTree.ImportDeclarationSpecifier): string => {
-  if (specifier.type === "ImportDefaultSpecifier") {
-    return DEFAULT;
-  }
-  if (specifier.type === "ImportNamespaceSpecifier") {
-    return NAMESPACE;
-  }
-  if (specifier.imported.type === "Identifier") {
-    return specifier.imported.name;
-  }
-  return specifier.imported.value;
-};
 
 const isTypeOnly = (
   node: ESTree.ImportDeclaration,
@@ -75,23 +61,13 @@ const bannedIn =
     });
   };
 
-const propertyOf = (node: ESTree.MemberExpression): Option.Option<string> => {
-  if (!node.computed && node.property.type === "Identifier") {
-    return Option.some(node.property.name);
-  }
-  if (node.property.type === "Literal" && typeof node.property.value === "string") {
-    return Option.some(node.property.value);
-  }
-  return Option.none();
-};
-
 const isBannedMember =
   (node: ESTree.MemberExpression) =>
   (ban: MemberBan): boolean =>
     node.object.type === "Identifier" &&
     node.object.name === ban.object &&
     pipe(
-      propertyOf(node),
+      memberSegmentOf(node),
       Option.exists((property) => Arr.contains(ban.properties, property)),
     );
 

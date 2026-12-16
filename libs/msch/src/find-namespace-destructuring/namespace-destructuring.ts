@@ -1,4 +1,4 @@
-import { startsWithAny } from "@r_masseater/quinvaro/path";
+import { startsWithAny } from "@r_masseater/quinvaro";
 import {
   SyntaxKind,
   isIdentifier,

@@ -1,4 +1,4 @@
-import { toPosix } from "@r_masseater/quinvaro/path";
+import { toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Record as Rec, Schema, pipe } from "effect";
 import { dirname } from "pathe";
 

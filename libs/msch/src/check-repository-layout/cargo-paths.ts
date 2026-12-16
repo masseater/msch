@@ -1,4 +1,4 @@
-import { includesAny } from "@r_masseater/quinvaro/path";
+import { includesAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 

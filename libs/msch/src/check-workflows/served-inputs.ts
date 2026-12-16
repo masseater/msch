@@ -1,4 +1,4 @@
-import { baseName, parent } from "@r_masseater/quinvaro/path";
+import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { isMap, isNode, isScalar, parseDocument } from "yaml";

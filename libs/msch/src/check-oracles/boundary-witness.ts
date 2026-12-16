@@ -1,4 +1,4 @@
-import { toPosix } from "@r_masseater/quinvaro/path";
+import { toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { normalize } from "pathe";
 

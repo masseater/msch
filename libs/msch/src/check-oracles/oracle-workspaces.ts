@@ -1,4 +1,4 @@
-import { baseName, endsWithAny, hasExtension, toPosix } from "@r_masseater/quinvaro/path";
+import { baseName, endsWithAny, hasExtension, toPosix } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Predicate, Schema, String as Str } from "effect";
 import { extname } from "pathe";

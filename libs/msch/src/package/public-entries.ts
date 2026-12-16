@@ -1,7 +1,7 @@
 import { DECLARATION_SUFFIXES } from "@r_masseater/hime5";
 import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { SEPARATOR, segments, withoutPrefix } from "@r_masseater/quinvaro/path";
+import { segments, SEPARATOR, withoutPrefix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 

@@ -6,18 +6,11 @@ import {
   isConcreteBoundaryMemberChain,
   isConcreteBoundaryModule,
 } from "#/concrete-boundaries.ts";
+import { isValueImport, valueImportLocalNames } from "#/read-estree.ts";
 
-import {
-  dedupedReporter,
-  memberChainOf,
-  patternBindingNames,
-  valueImportLocalNames,
-} from "./ast-walk.ts";
+import { dedupedReporter, memberChainOf, patternBindingNames } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
 import { staticStringOf } from "./static-values.ts";
-
-/** @hime5 msch.oracle-rules.no-boundary-in-oracle-test.zero */
-const ZERO = 0;
 
 /** @hime5 msch.oracle-rules.no-boundary-in-oracle-test.require-name */
 const REQUIRE_NAME = "require";
@@ -27,21 +20,6 @@ const moduleMessage = (specifier: string): string =>
 
 const symbolMessage = (label: string): string =>
   `Pure oracle test files (*.test.{ts,tsx}) must not access concrete runtime boundary '${label}' (even inside \`driver\`). Move runtime boundary checks to *.boundary.test.{ts,tsx}, or provide an in-memory service implementation.`;
-
-const isValueImportDeclaration = (decl: ESTree.ImportDeclaration): boolean => {
-  if (decl.importKind === "type") {
-    return false;
-  }
-  if (decl.specifiers.length === ZERO) {
-    return true;
-  }
-  return pipe(
-    decl.specifiers,
-    Arr.some(
-      (specifier) => !(specifier.type === "ImportSpecifier" && specifier.importKind === "type"),
-    ),
-  );
-};
 
 const localStatementBindingNames = (item: ESTree.Program["body"][number]): readonly string[] => {
   if (item.type === "VariableDeclaration") {
@@ -60,7 +38,7 @@ const localStatementBindingNames = (item: ESTree.Program["body"][number]): reado
 };
 
 const importedStatementBindingNames = (item: ESTree.Program["body"][number]): readonly string[] => {
-  if (item.type === "ImportDeclaration" && isValueImportDeclaration(item)) {
+  if (item.type === "ImportDeclaration" && isValueImport(item)) {
     return valueImportLocalNames(item);
   }
   return [];
@@ -188,7 +166,7 @@ const reportStaticBoundaryImports = (
   for (const item of program.body) {
     if (
       item.type === "ImportDeclaration" &&
-      isValueImportDeclaration(item) &&
+      isValueImport(item) &&
       isConcreteBoundaryModule(item.source.value)
     ) {
       report(item, moduleMessage(item.source.value));
