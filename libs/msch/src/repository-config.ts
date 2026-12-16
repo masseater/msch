@@ -17,8 +17,7 @@ import {
 import { fu4Of } from "#/guard-workflows/index.ts";
 
 import { recordBuilt } from "./built-config.ts";
-import { commitlintOf } from "./repository-commit.ts";
-import type { CommitOptions } from "./repository-commit.ts";
+import { COMMIT_LINT } from "./repository-commit.ts";
 import { dependencyRulesOf } from "./repository-dependencies.ts";
 import { gitHooksOf, tasksOf, toolsOf } from "./repository-tasks.ts";
 import type {
@@ -41,7 +40,6 @@ export interface AddedOverride {
 /** @hime5 msch.repository-config.repository-options */
 export interface RepositoryOptions {
   readonly root: string;
-  readonly commit?: CommitOptions;
   readonly overrides?: readonly AddedOverride[];
   readonly textlint?: TextOptions;
   readonly markdown?: Omit<MarkdownOptions, "indexSkill">;
@@ -216,7 +214,7 @@ const runOf = ({
 
 /** @internal */
 export const configOf = (options: DerivedOptions): BuiltConfig => {
-  const { workspace, commit, textlint = {}, markdown = {}, gitHooks, fallow } = options;
+  const { workspace, textlint = {}, markdown = {}, gitHooks, fallow } = options;
   const derivedFallow = [
     boundariesOf([...workspace.members, ...workspace.plugins]),
     { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
@@ -224,7 +222,7 @@ export const configOf = (options: DerivedOptions): BuiltConfig => {
   const ownFallows = [...workspace.fallow, ...Option.toArray(Option.fromUndefinedOr(fallow))];
   return recordBuilt(
     {
-      commitlint: commitlintOf(commit),
+      commitlint: COMMIT_LINT,
       dependencyRules: dependencyRulesOf(workspace),
       h56m: secretsOf(),
       wism: structureOf({

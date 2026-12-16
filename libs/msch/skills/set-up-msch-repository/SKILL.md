@@ -63,16 +63,16 @@ The `package.json` above is the root one; `scripts` holds only lifecycle scripts
 
 `RepositoryOptions` in [repository-config.ts](../../src/repository-config.ts) lists the options. Each one changes a section that msch then still recognizes as its own.
 
-| Option                                           | What it changes                                                                                           |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `root`                                           | Required: the repository root, normally `import.meta.dirname`.                                            |
-| `run.tasks`                                      | Adds named shell commands as tasks that `verify` depends on.                                              |
-| `run.remoteCache`                                | Shares the task cache at this base URL; msch appends the root package name.                               |
-| `gitHooks`                                       | Replaces the command list of each hook named; the other hooks keep the lists msch builds.                 |
-| `overrides`                                      | Adds oxlint overrides. Each rule is `"error"`, `"deny"` or a list that starts with one of them.           |
-| `comments.allow`                                 | Adds comment allowances to the defaults msch allows.                                                      |
-| `textlint`                                       | `properNouns`, extra `rules`, `pluginModules` and `sources` for the Japanese checks.                      |
-| `markdown`, `fallow`, `tools`, `usage`, `commit` | Options of the Markdown checks, fallow, the tool installer, the usage meter and the commit subject check. |
+| Option                                 | What it changes                                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `root`                                 | Required: the repository root, normally `import.meta.dirname`.                                  |
+| `run.tasks`                            | Adds named shell commands as tasks that `verify` depends on.                                    |
+| `run.remoteCache`                      | Shares the task cache at this base URL; msch appends the root package name.                     |
+| `gitHooks`                             | Replaces the command list of each hook named; the other hooks keep the lists msch builds.       |
+| `overrides`                            | Adds oxlint overrides. Each rule is `"error"`, `"deny"` or a list that starts with one of them. |
+| `comments.allow`                       | Adds comment allowances to the defaults msch allows.                                            |
+| `textlint`                             | `properNouns`, extra `rules`, `pluginModules` and `sources` for the Japanese checks.            |
+| `markdown`, `fallow`, `tools`, `usage` | Options of the Markdown checks, fallow, the tool installer and the usage meter.                 |
 
 A full example that adds a verify command, keeps the pre-commit commands msch needs while wrapping one, turns on an extra rule and shares the cache:
 
