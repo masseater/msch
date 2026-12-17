@@ -5,6 +5,7 @@ import {
   ConfigProvider,
   Effect,
   Exit,
+  Fiber,
   Option,
   Predicate,
   Ref,
@@ -15,9 +16,11 @@ import {
 } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import type { ChildProcess } from "effect/process";
-import { constantFrom, record } from "fast-check";
+import { TestClock } from "effect/testing";
+import { constantFrom, integer, record } from "fast-check";
 
 import { onNpm } from "./dependencies.ts";
+import { untilVisible } from "./npm.ts";
 import { released, releasedWithAssets } from "./plan.ts";
 import { tagged, untaggedVersions } from "./tags.ts";
 
@@ -663,4 +666,88 @@ oracleProperty({
       law: "untaggedVersions E404 and non-404 handling",
       expected: expected.result,
     }),
+});
+
+/** @hime5 msch.test.existence.most-hidden */
+const MOST_HIDDEN = 60;
+
+/** @hime5 msch.test.existence.visible-tries */
+const VISIBLE_CHECKS = 41;
+
+/** @hime5 msch.test.existence.waited */
+const WAITED = "20 minutes";
+
+/** @hime5 msch.test.existence.visible-plan-arb */
+const visiblePlanArb = record({ hidden: integer({ min: ZERO, max: MOST_HIDDEN }) });
+
+const delayedSpawner = (
+  checks: Ref.Ref<number>,
+  hidden: number,
+): ChildProcessSpawner.ChildProcessSpawner["Service"] =>
+  ChildProcessSpawner.make(() =>
+    Ref.getAndUpdate(checks, (count) => count + ONE).pipe(
+      Effect.map((count) => {
+        if (count < hidden) {
+          return fakeHandle(NPM_RESPONSES["not-found"]);
+        }
+        return fakeHandle(NPM_RESPONSES.exists);
+      }),
+    ),
+  );
+
+oracleProperty({
+  id: "msch.publish-workspace.until-visible",
+  owns: ["src/publish-workspace/npm.ts#untilVisible"],
+  law: {
+    statement:
+      "untilVisible checks npm until the version shows and succeeds then, and fails when npm still does not show it after 41 checks, so a publish run ends only once its version can be read.",
+    authority: AUTHORITY,
+    limits: "Evaluated with npm hiding the version for up to 60 checks under a test clock.",
+  },
+  histories: {
+    arbitrary: visiblePlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => {
+    if (plan.hidden < VISIBLE_CHECKS) {
+      return { result: { ok: true }, checks: plan.hidden + ONE };
+    }
+    return { result: { ok: false }, checks: VISIBLE_CHECKS };
+  },
+  driver: (plan, observe) =>
+    Effect.gen(function* runUntilVisible() {
+      const checks = yield* Ref.make(ZERO);
+      const fiber = yield* untilVisible("libs/kit", {
+        name: "@r_masseater/kit",
+        version: "1.2.3",
+      }).pipe(
+        Effect.provideService(
+          ChildProcessSpawner.ChildProcessSpawner,
+          delayedSpawner(checks, plan.hidden),
+        ),
+        Effect.exit,
+        Effect.forkChild,
+      );
+      yield* TestClock.adjust(WAITED);
+      const exit = yield* Fiber.join(fiber);
+      observe("result", { ok: Exit.isSuccess(exit) });
+      const count = yield* Ref.get(checks);
+      observe("checks", count);
+    }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise),
+  check: (_plan, observations, expected) =>
+    combineVerdicts([
+      checkField({
+        observations,
+        checkpoint: "result",
+        law: "untilVisible succeeds once npm shows the version",
+        expected: expected.result,
+      }),
+      checkField({
+        observations,
+        checkpoint: "checks",
+        law: "untilVisible stops checking once npm shows the version or after 41 checks",
+        expected: expected.checks,
+      }),
+    ]),
 });

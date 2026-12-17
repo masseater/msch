@@ -2,13 +2,57 @@ import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson, updatePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { PackageJsonUnreadable } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Console, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
+import {
+  Array as Arr,
+  Console,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schedule,
+  Schema,
+  pipe,
+} from "effect";
 
 import { checkCompat } from "./compat.ts";
 import { PUBLISH_FLAGS, onNpm } from "./dependencies.ts";
 import { checkExportTargets } from "./export-targets.ts";
 import { RELEASE_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
+
+/** @hime5 msch.npm.visible-interval */
+const VISIBLE_INTERVAL = "15 seconds";
+
+/** @hime5 msch.npm.visible-tries */
+const VISIBLE_TRIES = 40;
+
+const taggedError = Schema.TaggedError;
+
+/** @internal */
+export class NotVisibleOnNpm extends taggedError<
+  NotVisibleOnNpm,
+  { readonly brand: unique symbol }
+>()("NotVisibleOnNpm", { message: Schema.String }) {}
+
+/** @internal */
+export const untilVisible = Effect.fn("publish.untilVisible")(function* untilVisible(
+  directory: string,
+  manifest: VersionedPackageJson,
+) {
+  const visible = yield* onNpm({ directory, ...manifest }).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced(VISIBLE_INTERVAL),
+      until: (published) => published,
+      times: VISIBLE_TRIES,
+    }),
+  );
+  if (visible) {
+    return visible;
+  }
+  return yield* NotVisibleOnNpm.make({
+    message: `${manifest.name}@${manifest.version} was published but npm does not show it yet`,
+  });
+});
 
 const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
   directory: string,
@@ -89,9 +133,10 @@ export const publishToNpm = Effect.fn("publish.npm")(function* publishToNpm(dire
   yield* verifyPackage(directory, manifest);
   yield* publishNatives(directory, manifest);
   const tarball = yield* pack(directory);
-  return yield* mustSucceed({
+  yield* mustSucceed({
     command: "npm",
     args: ["publish", tarball, ...PUBLISH_FLAGS],
     cwd: directory,
   });
+  return yield* untilVisible(directory, manifest);
 }, Effect.scoped);
