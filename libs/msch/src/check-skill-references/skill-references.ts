@@ -3,13 +3,14 @@ import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { fromMarkdown } from "mdast-util-from-markdown";
 
 import { stripFrontmatter } from "#/frontmatter.ts";
 import { isIndexSkill } from "#/index-skill.ts";
 import { namesSkill, pluginsIn } from "#/workspace/index.ts";
 import type { PluginSkill } from "#/workspace/index.ts";
 
-import { skillLinkProblems } from "./skill-links.ts";
+import { destinationsIn, skillLinkProblems } from "./skill-links.ts";
 
 /** @hime5 msch.skill-references.rule */
 const RULE: RuleName = "skill-reference";
@@ -29,8 +30,8 @@ const MOST_OWNER_LINES = 4;
 /** @hime5 msch.skill-references.named-in-backticks */
 const NAMED_IN_BACKTICKS = /`(?<name>[a-z0-9]+(?:-[a-z0-9]+)*)`(?!\]\()/gu;
 
-/** @hime5 msch.skill-references.called-skill */
-const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/gu;
+/** @hime5 msch.skill-references.skill-link */
+const SKILL_LINK = "skill:";
 
 /** @hime5 msch.skill-references.list-item */
 const LIST_ITEM = /^\s*(?:[-*]|\d+\.)\s/u;
@@ -39,7 +40,7 @@ const LIST_ITEM = /^\s*(?:[-*]|\d+\.)\s/u;
 const TOOL_NAME = /ツール|\bgh\b|\bgit\b|\bcurl\b|\bclaude\b|\bvp\b|\bbun\b/u;
 
 /** @hime5 msch.skill-references.qualifier */
-const QUALIFIER = ":";
+const QUALIFIER = "#";
 
 const problem = problemInFile(RULE);
 
@@ -92,6 +93,13 @@ const toolMessage = (skill: PluginSkill): Option.Option<string> =>
     TOOL_NAME.test(skill.source),
   );
 
+const calledOf = (skill: PluginSkill): readonly string[] =>
+  pipe(
+    destinationsIn(fromMarkdown(skill.frontmatter.body)),
+    Arr.filter(Str.startsWith(SKILL_LINK)),
+    Arr.map(Str.slice(SKILL_LINK.length)),
+  );
+
 const isOwnerTarget = (name: string): boolean =>
   pipe(Str.split(QUALIFIER)(name), Arr.last, Option.exists(Str.startsWith(OWNER_PREFIX)));
 
@@ -99,13 +107,13 @@ const calledMessage = (
   skill: PluginSkill,
   qualified: ReadonlySet<string>,
 ): Option.Option<string> => {
-  const called = groupsOf(CALLED_SKILL, skill.source);
+  const called = calledOf(skill);
   const broken = pipe(
     called,
     Arr.filter((name) => !qualified.has(name) || isOwnerTarget(name)),
   );
   return Option.liftPredicate(
-    `must name the skills it calls as plugin:skill, and each must exist and not be an owner entry (${Arr.join(broken, ", ")}).`,
+    `must name the skills it calls as <skill:plugin#skill>, and each must exist and not be an owner entry (${Arr.join(broken, ", ")}).`,
     () => !Arr.isReadonlyArrayNonEmpty(called) || Arr.isReadonlyArrayNonEmpty(broken),
   );
 };

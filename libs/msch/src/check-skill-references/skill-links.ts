@@ -30,7 +30,8 @@ const targetOf = (destination: string): Option.Option<string> => {
   return Option.some(withoutFragment);
 };
 
-const destinationsIn = (node: unknown): readonly string[] => {
+/** @internal */
+export const destinationsIn = (node: unknown): readonly string[] => {
   if (!Predicate.isReadonlyObject(node)) {
     return [];
   }

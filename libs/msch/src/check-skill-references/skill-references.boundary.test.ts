@@ -31,7 +31,7 @@ const BASE: Readonly<Record<string, string>> = {
   "plugins/sample/skills/alpha-check/SKILL.md": skill("alpha-check", ["Checks alpha."]),
   "plugins/sample/skills/beta-check/SKILL.md": skill("beta-check", ["Checks beta."]),
   "plugins/sample/skills/do-check/SKILL.md": owner("do-check", [
-    "アルファを確かめる（`sample:alpha-check`）。",
+    "アルファを確かめる（<skill:sample#alpha-check>）。",
   ]),
 };
 
@@ -80,7 +80,9 @@ const flagsTheHubNamingAMissingSkill = Effect.gen(function* flagsTheHubNamingAMi
 const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
   const found = yield* findingsFor({
     "plugins/sample/skills/do-open/SKILL.md": skill("do-open", ["開く。"]),
-    "plugins/sample/skills/quiet/SKILL.md": owner("quiet", ["開く（`sample:alpha-check`）。"]),
+    "plugins/sample/skills/quiet/SKILL.md": owner("quiet", [
+      "開く（<skill:sample#alpha-check>）。",
+    ]),
   });
 
   expect(found).toStrictEqual([
@@ -93,14 +95,17 @@ const flagsOwnerEntryMismatch = Effect.gen(function* flagsOwnerEntryMismatch() {
 const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThatIsAProcedure() {
   const found = yield* findingsFor({
     "plugins/sample/skills/do-list/SKILL.md": owner("do-list", [
-      "- 一つ目（`sample:alpha-check`）",
+      "- 一つ目（<skill:sample#alpha-check>）",
       "- gh で開く",
     ]),
     "plugins/sample/skills/do-lost/SKILL.md": owner("do-lost", [
-      "消えたものを呼ぶ（`sample:gone`）。",
+      "消えたものを呼ぶ（<skill:sample#gone>）。",
     ]),
     "plugins/sample/skills/do-chain/SKILL.md": owner("do-chain", [
-      "入口を呼ぶ（`sample:do-check`）。",
+      "入口を呼ぶ（<skill:sample#do-check>）。",
+    ]),
+    "plugins/sample/skills/do-plain/SKILL.md": owner("do-plain", [
+      "名前で呼ぶ（`sample:alpha-check`）。",
     ]),
   });
 
@@ -108,6 +113,7 @@ const flagsOwnerEntryThatIsAProcedure = Effect.gen(function* flagsOwnerEntryThat
     "plugins/sample/skills/do-chain/SKILL.md",
     "plugins/sample/skills/do-list/SKILL.md",
     "plugins/sample/skills/do-lost/SKILL.md",
+    "plugins/sample/skills/do-plain/SKILL.md",
   ]);
 });
 
