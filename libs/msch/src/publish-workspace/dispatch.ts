@@ -48,6 +48,9 @@ const NO_ATTEMPT = 0;
 /** @hime5 msch.dispatch.remaining-wave-offset */
 const REMAINING_WAVE_OFFSET = 2;
 
+/** @hime5 msch.dispatch.run-name */
+export const RUN_NAME_PREFIX = "publish ";
+
 /** @hime5 msch.dispatch.dispatched */
 const Dispatched = Schema.fromJsonString(
   Schema.Struct({ workflow_run_id: Schema.Finite, html_url: Schema.String }),
@@ -60,6 +63,19 @@ const RunState = Schema.fromJsonString(
     conclusion: Schema.NullOr(Schema.String),
     run_attempt: Schema.Finite,
   }),
+);
+
+/** @hime5 msch.dispatch.publish-run */
+const PublishRun = Schema.Struct({
+  display_title: Schema.String,
+  status: Schema.String,
+  conclusion: Schema.NullOr(Schema.String),
+  head_sha: Schema.String,
+});
+
+/** @hime5 msch.dispatch.publish-runs */
+const PublishRuns = Schema.fromJsonString(
+  Schema.Struct({ workflow_runs: Schema.Array(PublishRun) }),
 );
 
 /** @hime5 msch.dispatch.job */
@@ -93,6 +109,28 @@ export const onlyUnacquired = ({ conclusion, jobs }: FinishedRun): boolean =>
       (one) => one.conclusion === FAILURE || (one.conclusion === CANCELLED && !unacquired(one)),
     ),
   );
+
+/**
+ * @hime5 msch.dispatch.started
+ * @internal
+ */
+export interface Started {
+  readonly runs: readonly (typeof PublishRun.Type)[];
+  readonly head: string;
+}
+
+/** @internal */
+export const startedAlready =
+  ({ runs, head }: Started) =>
+  (directory: string): boolean =>
+    pipe(
+      runs,
+      Arr.some(
+        (run) =>
+          run.display_title === `${RUN_NAME_PREFIX}${directory}` &&
+          (run.status !== COMPLETED || (run.conclusion === FAILURE && run.head_sha === head)),
+      ),
+    );
 
 /**
  * @hime5 msch.dispatch.due
@@ -266,6 +304,39 @@ const movedOn = Effect.fn("publish.movedOn")(function* movedOn(repository: strin
   return head !== sha.value;
 });
 
+const publishRunsOf = Effect.fn("publish.publishRunsOf")(function* publishRunsOf(
+  repository: string,
+) {
+  const output = yield* outputOf({
+    command: "gh",
+    args: ["api", `repos/${repository}/actions/workflows/${WORKFLOW}/runs?per_page=100`],
+  });
+  const { workflow_runs: runs } = yield* Schema.decodeEffect(PublishRuns)(output);
+  return runs;
+});
+
+const notStarted = Effect.fn("publish.notStarted")(function* notStarted(
+  repository: string,
+  ref: string,
+  wave: readonly string[],
+) {
+  const [runs, head] = yield* Effect.all([publishRunsOf(repository), headOf(repository, ref)], {
+    concurrency: "unbounded",
+  });
+  const isStarted = startedAlready({ runs, head });
+  const started = pipe(wave, Arr.filter(isStarted));
+  const waiting = pipe(
+    wave,
+    Arr.filter((directory) => !isStarted(directory)),
+  );
+  if (Arr.isReadonlyArrayNonEmpty(started)) {
+    yield* Effect.logInfo(
+      `not dispatching ${Arr.join(started, ", ")}: a publish run of it is still going, or failed on this commit`,
+    );
+  }
+  return waiting;
+});
+
 const dispatchWave = Effect.fn("publish.dispatchWave")(function* dispatchWave(
   repository: string,
   ref: string,
@@ -317,10 +388,11 @@ const dispatchFirstWave = Effect.fn("publish.dispatchFirstWave")(function* dispa
     );
     return [] satisfies readonly DispatchedRun[];
   }
-  const dispatched = yield* dispatchWave(repository, ref, first);
+  const waiting = yield* notStarted(repository, ref, first);
+  const dispatched = yield* dispatchWave(repository, ref, waiting);
   if (Arr.isReadonlyArrayNonEmpty(rest)) {
     yield* Effect.logInfo(
-      `remaining waves after this wave publishes (${describeRemainingWaves(rest)}). Re-run \`msch publish dispatch ${ref}\` once they finish, or pass --wait.`,
+      `remaining waves after this wave publishes (${describeRemainingWaves(rest)}). Each publish run that succeeds starts the release workflow again, which dispatches the next wave.`,
     );
   }
   return dispatched;

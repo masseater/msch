@@ -19,7 +19,14 @@ import { ChildProcessSpawner } from "effect/process";
 import type { ChildProcess } from "effect/process";
 import { array, boolean, constantFrom, record } from "fast-check";
 
-import { PublishFailed, onlyUnacquired, publishInWaves, stepsOf } from "./dispatch.ts";
+import {
+  PublishFailed,
+  RUN_NAME_PREFIX,
+  onlyUnacquired,
+  publishInWaves,
+  startedAlready,
+  stepsOf,
+} from "./dispatch.ts";
 import type { Due } from "./dispatch.ts";
 
 /** @hime5 msch.test.dispatch.runs */
@@ -58,6 +65,15 @@ const WORKSPACE_INPUT_PREFIX = "inputs[workspace]=";
 /** @hime5 msch.test.dispatch.run-path-prefix */
 const RUN_PATH_PREFIX = `repos/${REPOSITORY}/actions/runs/`;
 
+/** @hime5 msch.test.dispatch.runs-path */
+const RUNS_PATH = `repos/${REPOSITORY}/actions/workflows/publish.yml/runs?per_page=100`;
+
+/** @hime5 msch.test.dispatch.commit-path */
+const COMMIT_PATH = `repos/${REPOSITORY}/commits/main`;
+
+/** @hime5 msch.test.dispatch.head */
+const HEAD = "head";
+
 /** @hime5 msch.test.dispatch.dispatch-path */
 const DISPATCH_PATH = `repos/${REPOSITORY}/actions/workflows/publish.yml/dispatches`;
 
@@ -95,6 +111,7 @@ interface WavesPlan {
   readonly fu4NeedsWism: boolean;
   readonly wismOutcome: WismOutcome;
   readonly fu4Fails: boolean;
+  readonly wismRunning: boolean;
 }
 
 /** @hime5 msch.test.dispatch.field-check */
@@ -190,6 +207,7 @@ const wavesPlanArb = record({
   fu4NeedsWism: boolean(),
   wismOutcome: constantFrom<WismOutcome>("success", "failure", "unacquired-then-success"),
   fu4Fails: boolean(),
+  wismRunning: boolean(),
 });
 
 const isUnacquiredJob = (job: JobPlan): boolean =>
@@ -327,7 +345,10 @@ const expectedDispatchResult = (plan: WavesPlan): ExpectedDispatch =>
       }
       return {
         outcome: "succeeded" as const,
-        dispatched: [...first],
+        dispatched: pipe(
+          first,
+          Arr.filter((directory) => !(plan.wismRunning && directory === "libs/wism")),
+        ),
         polled: false,
         reranWism: false,
       };
@@ -490,6 +511,13 @@ const handleRunCall = (
     return yield* pollRunState(plan, stateRef, id);
   });
 
+const publishRunsFor = (plan: WavesPlan): string => {
+  if (!plan.wismRunning) {
+    return '{"workflow_runs":[]}';
+  }
+  return `{"workflow_runs":[{"display_title":"${RUN_NAME_PREFIX}libs/wism","status":"in_progress","conclusion":null,"head_sha":"${HEAD}"}]}`;
+};
+
 const spawnerForPlan = (
   plan: WavesPlan,
   stateRef: Ref.Ref<SimState>,
@@ -502,6 +530,12 @@ const spawnerForPlan = (
     );
     if (Option.isSome(workspaceArg)) {
       return handleDispatchCall(stateRef, args, workspaceArg.value);
+    }
+    if (Arr.contains(args, RUNS_PATH)) {
+      return Effect.succeed(okHandle(publishRunsFor(plan)));
+    }
+    if (Arr.contains(args, COMMIT_PATH)) {
+      return Effect.succeed(okHandle(`${HEAD}\n`));
     }
     const endpoint = pipe(
       args,
@@ -645,7 +679,7 @@ oracleProperty({
   owns: ["src/publish-workspace/dispatch.ts#publishInWaves"],
   law: {
     statement:
-      "publishInWaves dispatches independent publish.yml runs per workspace in topological dependency waves; without --wait it dispatches only wave 1 in parallel with zero polling, and with --wait it dispatches wave by wave, auto-reruns unacquired runs, and fails with PublishFailed without dispatching downstream waves when a wave fails.",
+      "publishInWaves dispatches independent publish.yml runs per workspace in topological dependency waves; without --wait it dispatches in parallel, with zero polling, the workspaces of wave 1 that have no publish run still going, and with --wait it dispatches wave by wave, auto-reruns unacquired runs, and fails with PublishFailed without dispatching downstream waves when a wave fails.",
     authority: AUTHORITY,
     limits:
       "Evaluated on 3-workspace dependency graphs with wait on/off, unacquired rerun, and wave failure scenarios using an in-memory ChildProcessSpawner.",
@@ -706,4 +740,49 @@ oracleProperty({
         expected: expected.reranWism,
       }),
     ]),
+});
+
+/** @hime5 msch.test.dispatch.started-plan-arb */
+const startedPlanArb = record({
+  directory: constantFrom("libs/wism", "libs/fu4"),
+  status: constantFrom("queued", "in_progress", "completed"),
+  conclusion: constantFrom<Conclusion>("success", "failure", "cancelled"),
+  head: constantFrom(HEAD, "other"),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.started-already",
+  owns: ["src/publish-workspace/dispatch.ts#startedAlready"],
+  law: {
+    statement:
+      "startedAlready holds for a workspace if and only if a publish run titled with its directory is not completed, or failed on the commit being released.",
+    authority: AUTHORITY,
+    limits: "Evaluated on one run that is titled for the workspace or for another one.",
+  },
+  histories: {
+    arbitrary: startedPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({
+    started:
+      plan.directory === "libs/wism" &&
+      (plan.status !== "completed" || (plan.conclusion === "failure" && plan.head === HEAD)),
+  }),
+  driver: (plan, observe) => {
+    const run = {
+      display_title: `${RUN_NAME_PREFIX}${plan.directory}`,
+      status: plan.status,
+      conclusion: plan.conclusion,
+      head_sha: plan.head,
+    };
+    observe("started", startedAlready({ runs: [run], head: HEAD })("libs/wism"));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "started",
+      law: "startedAlready predicate",
+      expected: expected.started,
+    }),
 });

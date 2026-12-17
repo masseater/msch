@@ -27,7 +27,7 @@ const TRIGGER_KEY = "on";
 
 /** @hime5 msch.publish-trigger.message */
 const MESSAGE =
-  "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps, or the call of the shared publish workflow, in a workflow that only `workflow_dispatch` starts, and start it with `msch publish dispatch`. A reusable workflow may also take `workflow_call`, because its callers meet the same rule.";
+  "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps, or the call of the shared publish workflow, in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`. A reusable workflow may also take `workflow_call`, because its callers meet the same rule.";
 
 const isPublishWorkflow = (uses: string): boolean => {
   const beforeRef = Arr.headNonEmpty(Str.split(uses, "@"));

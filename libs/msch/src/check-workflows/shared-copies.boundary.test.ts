@@ -267,8 +267,7 @@ const OLD_RELEASE = lines(
 
 const assertReleaseSynced = (release: string): void => {
   assertTrue(Str.includes(`uses: ${workflowPath("release.yml")}@${ACTIONS_REF}`)(release));
-  assertTrue(Str.includes("actions: read")(release));
-  assertTrue(!Str.includes("actions: write")(release));
+  assertTrue(Str.includes("actions: write")(release));
   assertTrue(!Str.includes("msch publish dispatch")(release));
 };
 

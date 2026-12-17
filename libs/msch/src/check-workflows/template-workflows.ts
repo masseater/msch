@@ -1,5 +1,7 @@
 import { Array as Arr } from "effect";
 
+import { RUN_NAME_PREFIX } from "#/publish-workspace/index.ts";
+
 import { REGISTRY_ACCESS, pinned, workflowPath } from "./shared-actions.ts";
 
 /**
@@ -92,6 +94,8 @@ const PUBLISH_SOURCE = Arr.join(
   [
     "name: publish",
     "",
+    `run-name: ${RUN_NAME_PREFIX}\${{ inputs.workspace }}`,
+    "",
     "on:",
     "  workflow_dispatch:",
     "    inputs:",
@@ -105,7 +109,7 @@ const PUBLISH_SOURCE = Arr.join(
     "jobs:",
     "  publish:",
     "    permissions:",
-    "      actions: read",
+    "      actions: write",
     "      contents: write",
     "      id-token: write",
     `    uses: ${pinned(workflowPath("publish.yml"))}`,
@@ -132,7 +136,7 @@ const RELEASE_SOURCE = Arr.join(
     "jobs:",
     "  release:",
     "    permissions:",
-    "      actions: read",
+    "      actions: write",
     "      contents: read",
     "      id-token: write",
     `    uses: ${pinned(workflowPath("release.yml"))}`,
