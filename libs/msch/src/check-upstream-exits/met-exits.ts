@@ -103,7 +103,8 @@ const comparatorAcceptsPrerelease = (
   );
 };
 
-const satisfiesPublishedRange = (version: string, range: string): boolean => {
+/** @internal */
+export const satisfiesPublishedRange = (version: string, range: string): boolean => {
   const parsedVersion = semver.parse(version);
   if (parsedVersion === null || semver.validRange(range) === null) {
     return false;

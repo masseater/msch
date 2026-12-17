@@ -9,6 +9,7 @@ import {
   Option,
   Order,
   Predicate,
+  Record as Rec,
   Schema,
   String as Str,
   pipe,
@@ -29,6 +30,12 @@ const PLUGIN_FILE = `${PLUGIN_DIRECTORY}/plugin.json`;
 /** @hime5 msch.plugin-marketplace.marketplace-file */
 const MARKETPLACE_FILE = `${PLUGIN_DIRECTORY}/marketplace.json`;
 
+/** @hime5 msch.plugin-marketplace.settings-file */
+const SETTINGS_FILE = ".claude/settings.json";
+
+/** @hime5 msch.plugin-marketplace.github-source */
+const GITHUB_SOURCE = "github";
+
 /** @hime5 msch.plugin-marketplace.indent */
 const INDENT = 2;
 
@@ -44,6 +51,25 @@ const RootManifest = Schema.fromJsonString(
     name: Schema.String,
     description: Schema.optionalKey(Schema.String),
     author: Schema.optionalKey(Person),
+  }),
+);
+
+/** @hime5 msch.plugin-marketplace.marketplace-source */
+const MarketplaceSource = Schema.Struct({
+  source: Schema.String,
+  repo: Schema.optionalKey(Schema.String),
+});
+
+/** @hime5 msch.plugin-marketplace.known-marketplace */
+const KnownMarketplace = Schema.Struct({ source: MarketplaceSource });
+
+/** @hime5 msch.plugin-marketplace.known-marketplaces */
+const KnownMarketplaces = Schema.Record(Schema.String, KnownMarketplace);
+
+/** @hime5 msch.plugin-marketplace.settings-manifest */
+const SettingsManifest = Schema.fromJsonString(
+  Schema.Struct({
+    extraKnownMarketplaces: Schema.optionalKey(KnownMarketplaces),
   }),
 );
 
@@ -87,6 +113,8 @@ const Marketplace = Schema.fromJsonString(
 );
 
 const decodeRoot = Schema.decodeUnknownOption(RootManifest);
+
+const decodeSettings = Schema.decodeUnknownOption(SettingsManifest);
 
 const decodePlugin = Schema.decodeUnknownOption(PluginManifest);
 
@@ -229,23 +257,55 @@ const described = (
     }),
   );
 
+const configuredNameIn = Effect.fn("configuredNameIn")(function* configuredNameIn(
+  root: string,
+  repository: string,
+) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.join(root, SETTINGS_FILE));
+  return pipe(
+    text,
+    Option.flatMap(decodeSettings),
+    Option.flatMap(({ extraKnownMarketplaces }) => Option.fromUndefinedOr(extraKnownMarketplaces)),
+    Option.flatMap((marketplaces) =>
+      pipe(
+        Rec.toEntries(marketplaces),
+        Arr.findFirst(
+          ([, { source }]) => source.source === GITHUB_SOURCE && source.repo === repository,
+        ),
+      ),
+    ),
+    Option.map(([key]) => key),
+  );
+});
+
 const ownerIn = Effect.fn("ownerIn")(function* ownerIn(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, PACKAGE_JSON_FILE));
-  return pipe(
+  const rootManifest = pipe(
     text,
     Option.flatMap(decodeRoot),
     Option.flatMap(({ name, description, author }) =>
       pipe(
         Option.fromUndefinedOr(author),
-        Option.map((found) => ({
-          name: marketplaceName(name),
-          owner: ownerOf(found),
-          ...described(description),
-        })),
+        Option.map((found) => ({ name, description, owner: ownerOf(found) })),
       ),
     ),
   );
+  if (Option.isNone(rootManifest)) {
+    return Option.none();
+  }
+  const { name, description, owner } = rootManifest.value;
+  const configured = yield* configuredNameIn(root, `${owner.name}/${name}`);
+  return Option.some({
+    name: pipe(
+      configured,
+      Option.getOrElse(() => name),
+      marketplaceName,
+    ),
+    owner,
+    ...described(description),
+  });
 });
 
 const rewrite = Effect.fn("rewrite")(function* rewrite(file: string, expected: string) {

@@ -1,22 +1,35 @@
+import { lockedPackageIds, parseDependencyPath } from "@r_masseater/node-repo/kestrion/pnpm";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, HashMap, HashSet, Option, pipe } from "effect";
+import { Array as Arr, Effect, HashMap, HashSet, Option, Record as Rec, pipe } from "effect";
 
+import type { Registry } from "#/registry-releases.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
 import {
   WORKSPACE_SECTION,
   cargoDeviations,
   commentsByLine,
+  lockedCratePairs,
   workspaceDeviations,
 } from "./deviation-entries.ts";
 import type { DeviationEntry, Deviations } from "./deviation-entries.ts";
-import { GRAMMAR, exitTextOf, isUnused, parseCondition } from "./exit-condition.ts";
-import { exitEntries, metExits } from "./met-exits.ts";
+import {
+  GRAMMAR,
+  describeCondition,
+  exitTextOf,
+  isUnused,
+  parseCondition,
+} from "./exit-condition.ts";
+import type { ExitCondition, Published } from "./exit-condition.ts";
+import { exitEntries, metExits, satisfiesPublishedRange } from "./met-exits.ts";
 import type { ExitEntry, MetExit } from "./met-exits.ts";
 
 /** @hime5 msch.upstream-exits.rule */
 const RULE: RuleName = "upstream-exit";
+
+/** @hime5 msch.upstream-exits.cargo-lock */
+const CARGO_LOCK = "Cargo.lock";
 
 /** @hime5 msch.upstream-exits.root-files */
 const ROOT_FILES = [
@@ -39,9 +52,87 @@ interface ReadFile {
   readonly deviations: Deviations;
 }
 
+/** @hime5 msch.upstream-exits.locked-versions */
+type LockedVersions = Readonly<Record<Registry, HashMap.HashMap<string, readonly string[]>>>;
+
+/** @hime5 msch.upstream-exits.met-locked-exit */
+interface MetLockedExit {
+  readonly condition: Published;
+  readonly version: string;
+}
+
+const versionsByName = (
+  pairs: readonly (readonly [string, string])[],
+): HashMap.HashMap<string, readonly string[]> =>
+  HashMap.fromIterable(
+    pipe(
+      Arr.groupBy(pairs, ([name]) => name),
+      Rec.toEntries,
+      Arr.map(
+        ([name, entries]) =>
+          [
+            name,
+            pipe(
+              entries,
+              Arr.map(([, version]) => version),
+              Arr.dedupe,
+            ),
+          ] as const,
+      ),
+    ),
+  );
+
+const npmPairOf = (id: string): Option.Option<readonly [string, string]> => {
+  const { name, version } = parseDependencyPath(id);
+  return Option.all([Option.fromNullishOr(name), Option.fromNullishOr(version)]);
+};
+
+const npmLockedVersions = Effect.fn("npmLockedVersions")(function* npmLockedVersions(root: string) {
+  const ids = yield* lockedPackageIds(root).pipe(Effect.orElseSucceed(() => Option.none()));
+  return pipe(
+    Option.getOrElse(ids, (): readonly string[] => []),
+    Arr.map(npmPairOf),
+    Arr.getSomes,
+    versionsByName,
+  );
+});
+
+const crateLockedVersions = Effect.fn("crateLockedVersions")(function* crateLockedVersions(
+  root: string,
+) {
+  const files = yield* RepositoryFiles;
+  const source = yield* files.readFile(files.join(root, CARGO_LOCK));
+  return pipe(
+    source,
+    Option.map((text) => versionsByName(lockedCratePairs(text))),
+    Option.getOrElse(() => HashMap.empty<string, readonly string[]>()),
+  );
+});
+
+const lockedVersionsIn = Effect.fn("lockedVersionsIn")(function* lockedVersionsIn(root: string) {
+  const [npm, crate] = yield* Effect.all([npmLockedVersions(root), crateLockedVersions(root)], {
+    concurrency: "unbounded",
+  });
+  return { npm, crate } satisfies LockedVersions;
+});
+
+const metByLockfile =
+  (locked: LockedVersions) =>
+  (condition: ExitCondition): Option.Option<MetLockedExit> => {
+    if (condition.kind !== "published") {
+      return Option.none();
+    }
+    return pipe(
+      HashMap.get(locked[condition.registry], condition.name),
+      Option.flatMap(Arr.findFirst((version) => satisfiesPublishedRange(version, condition.range))),
+      Option.map((version): MetLockedExit => ({ condition, version })),
+    );
+  };
+
 const messageFor = (
   entry: DeviationEntry,
   exitText: Option.Option<string>,
+  locked: LockedVersions,
 ): Option.Option<string> => {
   if (Option.isNone(exitText)) {
     return Option.some(
@@ -59,10 +150,19 @@ const messageFor = (
       `\`unused\` is checked only for overrides, by the unused-override and removable-override checks. Give ${entry.key} a condition on a release or an issue.`,
     );
   }
-  return Option.none();
+  return pipe(
+    conditions.value,
+    Arr.map(metByLockfile(locked)),
+    Arr.getSomes,
+    Arr.head,
+    Option.map(
+      ({ condition, version }) =>
+        `${entry.section} entry ${entry.key} has exit condition \`${describeCondition(condition)}\`, which the locked ${condition.name}@${version} already satisfies. Remove the deviation and run verify, or update the exit condition if the deviation is still needed.`,
+    ),
+  );
 };
 
-const entryProblems = (read: ReadFile): readonly Problem[] => {
+const entryProblems = (read: ReadFile, locked: LockedVersions): readonly Problem[] => {
   const comments = commentsByLine(read.deviations.comments);
   return pipe(
     read.deviations.entries,
@@ -72,7 +172,7 @@ const entryProblems = (read: ReadFile): readonly Problem[] => {
         Option.flatMap(({ text }) => exitTextOf(text)),
       );
       return pipe(
-        messageFor(entry, exitText),
+        messageFor(entry, exitText, locked),
         Option.map((message) => problemAtIndex(RULE)(read.file, read.source)(entry.index, message)),
         Option.toArray,
       );
@@ -117,10 +217,12 @@ const readRootFiles = Effect.fn("readRootFiles")(function* readRootFiles(root: s
 export const checkUpstreamExits = Effect.fn("checkUpstreamExits")(function* checkUpstreamExits(
   root: string,
 ) {
-  const read = yield* readRootFiles(root);
+  const [read, locked] = yield* Effect.all([readRootFiles(root), lockedVersionsIn(root)], {
+    concurrency: "unbounded",
+  });
   return pipe(
     read,
-    Arr.flatMap((file) => [...entryProblems(file), ...strayProblems(file)]),
+    Arr.flatMap((file) => [...entryProblems(file, locked), ...strayProblems(file)]),
   );
 });
 

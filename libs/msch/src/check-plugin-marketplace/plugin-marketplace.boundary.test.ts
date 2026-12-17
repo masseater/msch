@@ -1,7 +1,7 @@
 import { layer } from "@effect/vitest";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { checkPluginMarketplace } from "./plugin-marketplace.ts";
@@ -47,6 +47,62 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "libs/shipped/.claude-plugin/plugin.json": '{ "name": "shipped" }\n',
   "libs/plain/package.json": '{ "name": "plain", "private": true, "description": "No plugin." }\n',
 };
+
+/** @hime5 msch.plugin-marketplace.test.known-marketplaces-settings */
+const KNOWN_MARKETPLACES_SETTINGS = `{
+  "extraKnownMarketplaces": {
+    "example-dev": {
+      "source": {
+        "source": "github",
+        "repo": "owner/example.dev"
+      }
+    },
+    "owner": {
+      "source": {
+        "source": "github",
+        "repo": "owner/skills"
+      }
+    },
+    "external": {
+      "source": {
+        "source": "github",
+        "repo": "external/skills"
+      }
+    },
+    "local-mirror": {
+      "source": {
+        "source": "directory",
+        "path": "./mirror"
+      }
+    }
+  }
+}
+`;
+
+/** @hime5 msch.plugin-marketplace.test.written-marketplace */
+const WrittenMarketplace = Schema.fromJsonString(
+  Schema.Struct({
+    name: Schema.String,
+    allowCrossMarketplaceDependenciesOn: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  }),
+);
+
+const decodeWrittenMarketplace = Schema.decodeUnknownOption(WrittenMarketplace);
+
+const writtenHeaderFor = Effect.fn("writtenHeaderFor")(function* writtenHeaderFor(
+  packageName: string,
+  extraFiles: Readonly<Record<string, string>> = {},
+) {
+  const files = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith({
+    ...REPOSITORY,
+    "package.json": `{ "name": "${packageName}", "private": true, "author": { "name": "owner", "url": "https://example.com" } }\n`,
+    ...extraFiles,
+  });
+  yield* checkPluginMarketplace(root);
+  const written = yield* files.readFile(files.join(root, ".claude-plugin/marketplace.json"));
+  return pipe(written, Option.flatMap(decodeWrittenMarketplace));
+});
 
 /** @hime5 msch.plugin-marketplace.test.writes */
 const writesTheMarketplaceFromWorkspaces = Effect.gen(
@@ -133,6 +189,30 @@ const keepsTheFormatterLayout = Effect.gen(function* keepsTheFormatterLayout() {
   expect(Option.getOrNull(written)).toBe(formatted);
 });
 
+/** @hime5 msch.plugin-marketplace.test.derives-name-from-settings */
+const derivesTheMarketplaceNameFromSettings = Effect.gen(
+  function* derivesTheMarketplaceNameFromSettings() {
+    const skills = yield* writtenHeaderFor("skills", {
+      ".claude/settings.json": KNOWN_MARKETPLACES_SETTINGS,
+      "libs/local/.claude-plugin/plugin.json":
+        '{ "name": "local", "dependencies": ["own@owner", "helper@example-dev"] }\n',
+    });
+    const monorepo = yield* writtenHeaderFor("example.dev", {
+      ".claude/settings.json": KNOWN_MARKETPLACES_SETTINGS,
+    });
+    const fallback = yield* writtenHeaderFor("awesome-effect-ts-libraries", {
+      ".claude/settings.json": KNOWN_MARKETPLACES_SETTINGS,
+    });
+
+    expect(Option.getOrNull(skills)).toStrictEqual({
+      name: "owner",
+      allowCrossMarketplaceDependenciesOn: ["example-dev"],
+    });
+    expect(Option.getOrNull(monorepo)).toStrictEqual({ name: "example-dev" });
+    expect(Option.getOrNull(fallback)).toStrictEqual({ name: "awesome-effect-ts-libraries" });
+  },
+);
+
 layer(fixtureLayer)("the plugin marketplace follows the workspaces", (it) => {
   it.effect("writes the marketplace from the workspaces", () => writesTheMarketplaceFromWorkspaces);
 
@@ -144,4 +224,9 @@ layer(fixtureLayer)("the plugin marketplace follows the workspaces", (it) => {
   );
 
   it.effect("keeps a file that differs only in layout", () => keepsTheFormatterLayout);
+
+  it.effect(
+    "derives the marketplace name from settings.json and falls back to package.json",
+    () => derivesTheMarketplaceNameFromSettings,
+  );
 });

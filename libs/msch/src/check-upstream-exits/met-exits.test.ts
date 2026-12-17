@@ -133,10 +133,13 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.met-exits.published-prerelease-channel-isolation",
-  owns: ["src/check-upstream-exits/met-exits.ts#isMet"],
+  owns: [
+    "src/check-upstream-exits/met-exits.ts#isMet",
+    "src/check-upstream-exits/met-exits.ts#satisfiesPublishedRange",
+  ],
   law: {
     statement:
-      "Arbitrary canary or test prerelease tags never satisfy stable, numeric-prerelease (>=X-0), or standard-channel (>=X-beta.0) ranges, while matching only their own channel; standard channels progress monotonically (alpha < beta < rc < stable).",
+      "Arbitrary canary or test prerelease tags never satisfy stable, lower-tuple (>prev), numeric-prerelease (>=X-0), or standard-channel (>=X-beta.0 and >X-beta.N) ranges, while matching only their own channel; standard channels progress monotonically (alpha < beta < rc < stable) and never match stable ranges on lower tuples.",
     authority: AUTHORITY,
     limits:
       "Evaluated on generated release tuples with standard channels and arbitrary canary tags.",
@@ -155,39 +158,57 @@ oracleProperty({
   },
   model: (plan) => ({
     canaryMeetsStable: false,
+    canaryMeetsLowerStable: false,
     canaryMeetsZero: false,
     canaryMeetsBeta: false,
+    canaryMeetsStrictBeta: false,
     canaryMeetsSelf: true,
     standardMeetsStable: false,
+    standardMeetsLowerStable: false,
     standardMeetsZero: true,
     standardMeetsBeta: plan.channel === "beta" || plan.channel === "rc",
+    standardMeetsStrictBeta: plan.channel === "rc",
+    nextStandardMeetsStrictBeta: plan.channel === "beta" || plan.channel === "rc",
     stableMeetsAll: true,
   }),
   driver: (plan, observe) => {
     const base = `${String(plan.major)}.${String(plan.minor)}.${String(plan.patch)}`;
     const canaryVersion = `${base}-${plan.canaryTag}`;
-    const standardVersion = `${base}-${plan.channel}.${String(plan.ordinal)}`;
     const ranges = {
       stable: publishedCondition(`>=${base}`),
+      lowerStable: publishedCondition(
+        `>${String(plan.major - ONE)}.${String(plan.minor)}.${String(plan.patch)}`,
+      ),
       zero: publishedCondition(`>=${base}-0`),
       beta: publishedCondition(`>=${base}-beta.0`),
+      strictBeta: publishedCondition(`>${base}-beta.${String(plan.ordinal)}`),
       canary: publishedCondition(`>=${canaryVersion}`),
     };
     const canary = isMet(releaseWith([canaryVersion]));
-    const standard = isMet(releaseWith([standardVersion]));
+    const standard = isMet(releaseWith([`${base}-${plan.channel}.${String(plan.ordinal)}`]));
+    const nextStandard = isMet(
+      releaseWith([`${base}-${plan.channel}.${String(plan.ordinal + ONE)}`]),
+    );
     const stable = isMet(releaseWith([base]));
     observe("result", {
       canaryMeetsStable: canary(ranges.stable),
+      canaryMeetsLowerStable: canary(ranges.lowerStable),
       canaryMeetsZero: canary(ranges.zero),
       canaryMeetsBeta: canary(ranges.beta),
+      canaryMeetsStrictBeta: canary(ranges.strictBeta),
       canaryMeetsSelf: canary(ranges.canary),
       standardMeetsStable: standard(ranges.stable),
+      standardMeetsLowerStable: standard(ranges.lowerStable),
       standardMeetsZero: standard(ranges.zero),
       standardMeetsBeta: standard(ranges.beta),
+      standardMeetsStrictBeta: standard(ranges.strictBeta),
+      nextStandardMeetsStrictBeta: nextStandard(ranges.strictBeta),
       stableMeetsAll:
         stable(ranges.stable) &&
+        stable(ranges.lowerStable) &&
         stable(ranges.zero) &&
         stable(ranges.beta) &&
+        stable(ranges.strictBeta) &&
         stable(ranges.canary),
     });
   },

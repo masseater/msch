@@ -1,4 +1,5 @@
 import { Array as Arr, HashMap, Option, Schema, pipe } from "effect";
+import type { AST } from "toml-eslint-parser";
 import { parseTOML } from "toml-eslint-parser";
 import { parseDocument } from "yaml";
 
@@ -31,6 +32,18 @@ const KEY_SEPARATOR = ".";
 
 /** @hime5 msch.deviation-entries.patch-source-depth */
 const PATCH_SOURCE_DEPTH = 2;
+
+/** @hime5 msch.deviation-entries.package-section */
+const PACKAGE_SECTION = "package";
+
+/** @hime5 msch.deviation-entries.name-key */
+const NAME_KEY = "name";
+
+/** @hime5 msch.deviation-entries.version-key */
+const VERSION_KEY = "version";
+
+/** @hime5 msch.deviation-entries.single-key */
+const SINGLE_KEY = 1;
 
 const SECTIONS = [...WORKSPACE_SECTIONS, SECTION.patch] as const;
 
@@ -209,6 +222,50 @@ export const cargoDeviations = (source: string): Deviations =>
         ),
         comments: lineComments(source, tomlSourceComments(source)),
       }),
+    }),
+  );
+
+const singleKeyName = (node: AST.TOMLKeyValue): Option.Option<string> => {
+  if (node.key.keys.length !== SINGLE_KEY) {
+    return Option.none();
+  }
+  return pipe(Arr.get(node.key.keys, FIRST), Option.map(partName));
+};
+
+const stringValueOf = (node: AST.TOMLKeyValue): Option.Option<string> => {
+  if (node.value.type !== "TOMLValue" || node.value.kind !== "string") {
+    return Option.none();
+  }
+  return Option.some(node.value.value);
+};
+
+const stringFieldOf = (table: AST.TOMLTable, field: string): Option.Option<string> =>
+  pipe(
+    table.body,
+    Arr.findFirst((entry) => Option.exists(singleKeyName(entry), (name) => name === field)),
+    Option.flatMap(stringValueOf),
+  );
+
+const lockedCratePairOf = (table: AST.TOMLTable): Option.Option<readonly [string, string]> => {
+  if (table.resolvedKey[FIRST] !== PACKAGE_SECTION) {
+    return Option.none();
+  }
+  return Option.all([stringFieldOf(table, NAME_KEY), stringFieldOf(table, VERSION_KEY)]);
+};
+
+export const lockedCratePairs = (source: string): readonly (readonly [string, string])[] =>
+  pipe(
+    Option.liftThrowable(() => parseTOML(source))(),
+    Option.match({
+      onNone: (): readonly (readonly [string, string])[] => [],
+      onSome: (program) =>
+        pipe(
+          program.body,
+          Arr.flatMap(({ body }) => body),
+          Arr.filter((node): node is AST.TOMLTable => node.type === "TOMLTable"),
+          Arr.map(lockedCratePairOf),
+          Arr.getSomes,
+        ),
     }),
   );
 
