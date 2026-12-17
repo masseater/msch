@@ -111,6 +111,28 @@ const allowsTheMarketplacesOfDependencies = Effect.gen(
   },
 );
 
+/** @hime5 msch.plugin-marketplace.test.keeps-formatted */
+const keepsTheFormatterLayout = Effect.gen(function* keepsTheFormatterLayout() {
+  const files = yield* RepositoryFiles;
+  const formatted = pipe(
+    MARKETPLACE,
+    Str.replace(
+      '  "plugins": [',
+      '  "allowCrossMarketplaceDependenciesOn": ["zeta"],\n  "plugins": [',
+    ),
+  );
+  const root = yield* gitRepositoryWith({
+    ...REPOSITORY,
+    "libs/local/.claude-plugin/plugin.json": '{ "name": "local", "dependencies": ["more@zeta"] }\n',
+    ".claude-plugin/marketplace.json": formatted,
+  });
+  const problems = yield* checkPluginMarketplace(root);
+  const written = yield* files.readFile(files.join(root, ".claude-plugin/marketplace.json"));
+
+  expect(problems).toStrictEqual([]);
+  expect(Option.getOrNull(written)).toBe(formatted);
+});
+
 layer(fixtureLayer)("the plugin marketplace follows the workspaces", (it) => {
   it.effect("writes the marketplace from the workspaces", () => writesTheMarketplaceFromWorkspaces);
 
@@ -120,4 +142,6 @@ layer(fixtureLayer)("the plugin marketplace follows the workspaces", (it) => {
     "allows the marketplaces that dependencies name",
     () => allowsTheMarketplacesOfDependencies,
   );
+
+  it.effect("keeps a file that differs only in layout", () => keepsTheFormatterLayout);
 });

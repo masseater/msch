@@ -92,6 +92,12 @@ const decodePlugin = Schema.decodeUnknownOption(PluginManifest);
 
 const encodeMarketplace = Schema.encodeEffect(Marketplace);
 
+/** @hime5 msch.plugin-marketplace.json */
+const Json = Schema.fromJsonString(Schema.Unknown, { space: INDENT });
+
+const reformat = (text: string): Option.Option<string> =>
+  pipe(text, Schema.decodeOption(Json), Option.flatMap(Schema.encodeOption(Json)));
+
 type Plugin = typeof PluginSchema.Type;
 
 type Owner = typeof OwnerSchema.Type;
@@ -245,7 +251,8 @@ const ownerIn = Effect.fn("ownerIn")(function* ownerIn(root: string) {
 const rewrite = Effect.fn("rewrite")(function* rewrite(file: string, expected: string) {
   const files = yield* RepositoryFiles;
   const written = yield* files.readFile(file);
-  if (Option.exists(written, (text) => text === expected)) {
+  const laidOut = pipe(written, Option.flatMap(reformat));
+  if (Option.isSome(laidOut) && Option.getOrNull(reformat(expected)) === laidOut.value) {
     return [];
   }
   yield* files.writeFile(file, expected);
