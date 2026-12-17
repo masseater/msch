@@ -46,7 +46,7 @@ const REPOSITORY: Readonly<Record<string, string>> = {
       'argument-hint: "[名前]"',
       "disable-model-invocation: true",
     ],
-    "# do-build\n\nサイトを作る（`sample:build`）。",
+    "# do-build\n\nサイトを作る（<skill:sample#build>）。",
   ),
   "plugins/sample/README.md": "# sample\n\n説明。\n",
   "plugins/plain/package.json": '{ "name": "plain", "private": true }\n',

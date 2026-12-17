@@ -1,9 +1,10 @@
-import { groupOf } from "@r_masseater/node-repo/text";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { fromMarkdown } from "mdast-util-from-markdown";
 
+import { destinationsIn } from "#/check-skill-references/index.ts";
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/workspace/index.ts";
 import type { Plugin, PluginSkill } from "#/workspace/index.ts";
 
@@ -16,8 +17,14 @@ const README_FILE = "README.md";
 /** @hime5 msch.readme-skills.first-sentence */
 const FIRST_SENTENCE = /^[\s\S]*?(?:。|\.(?=\s|$))/u;
 
-/** @hime5 msch.readme-skills.called-skill */
-const CALLED_SKILL = /`(?<name>[a-z0-9-]+:[a-z0-9-]+)`/u;
+/** @hime5 msch.readme-skills.skill-link */
+const SKILL_LINK = "skill:";
+
+/** @hime5 msch.readme-skills.link-qualifier */
+const LINK_QUALIFIER = "#";
+
+/** @hime5 msch.readme-skills.command-qualifier */
+const COMMAND_QUALIFIER = ":";
 
 /** @hime5 msch.readme-skills.empty */
 const EMPTY = "";
@@ -76,8 +83,13 @@ const sceneOf = (description: string): string =>
 const targetOf = (fields: typeof SkillFields.Type, body: string): string =>
   pipe(
     Option.liftPredicate(body, () => fields["disable-model-invocation"] === true),
-    Option.flatMap((text) => groupOf("name")(CALLED_SKILL.exec(text))),
-    Option.map((name) => `\`${name}\``),
+    Option.flatMap((text) =>
+      pipe(destinationsIn(fromMarkdown(text)), Arr.findFirst(Str.startsWith(SKILL_LINK))),
+    ),
+    Option.map(
+      (link) =>
+        `\`${pipe(link, Str.slice(SKILL_LINK.length), Str.replace(LINK_QUALIFIER, COMMAND_QUALIFIER))}\``,
+    ),
     Option.getOrElse(() => EMPTY),
   );
 
