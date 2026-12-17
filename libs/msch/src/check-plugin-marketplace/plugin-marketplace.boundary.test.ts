@@ -1,7 +1,7 @@
 import { layer } from "@effect/vitest";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { checkPluginMarketplace } from "./plugin-marketplace.ts";
@@ -85,8 +85,39 @@ const asksForTheOwner = Effect.gen(function* asksForTheOwner() {
   ).toStrictEqual(["package.json"]);
 });
 
+/** @hime5 msch.plugin-marketplace.test.allows-other-marketplaces */
+const allowsTheMarketplacesOfDependencies = Effect.gen(
+  function* allowsTheMarketplacesOfDependencies() {
+    const files = yield* RepositoryFiles;
+    const root = yield* gitRepositoryWith({
+      ...REPOSITORY,
+      "libs/local/.claude-plugin/plugin.json":
+        '{ "name": "local", "dependencies": ["shipped", "zeta@zeta", { "name": "kit", "marketplace": "alpha" }, "own@example-dev"] }\n',
+      "libs/shipped/.claude-plugin/plugin.json":
+        '{ "name": "shipped", "dependencies": ["more@zeta"] }\n',
+    });
+    yield* checkPluginMarketplace(root);
+    const written = yield* files.readFile(files.join(root, ".claude-plugin/marketplace.json"));
+
+    expect(Option.getOrNull(written)).toBe(
+      pipe(
+        MARKETPLACE,
+        Str.replace(
+          '  "plugins": [',
+          '  "allowCrossMarketplaceDependenciesOn": [\n    "alpha",\n    "zeta"\n  ],\n  "plugins": [',
+        ),
+      ),
+    );
+  },
+);
+
 layer(fixtureLayer)("the plugin marketplace follows the workspaces", (it) => {
   it.effect("writes the marketplace from the workspaces", () => writesTheMarketplaceFromWorkspaces);
 
   it.effect("asks for the root author", () => asksForTheOwner);
+
+  it.effect(
+    "allows the marketplaces that dependencies name",
+    () => allowsTheMarketplacesOfDependencies,
+  );
 });

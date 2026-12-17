@@ -3,7 +3,16 @@ import { withoutPrefix } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Order,
+  Predicate,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
@@ -38,8 +47,19 @@ const RootManifest = Schema.fromJsonString(
   }),
 );
 
+/** @hime5 msch.plugin-marketplace.dependency */
+const Dependency = Schema.Union([
+  Schema.String,
+  Schema.Struct({ name: Schema.String, marketplace: Schema.optionalKey(Schema.String) }),
+]);
+
 /** @hime5 msch.plugin-marketplace.plugin-manifest */
-const PluginManifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }));
+const PluginManifest = Schema.fromJsonString(
+  Schema.Struct({
+    name: Schema.String,
+    dependencies: Dependency.pipe(Schema.Array, Schema.optionalKey),
+  }),
+);
 
 /** @hime5 msch.plugin-marketplace.npm-source */
 const NpmSource = Schema.Struct({ source: Schema.Literal("npm"), package: Schema.String });
@@ -60,6 +80,7 @@ const Marketplace = Schema.fromJsonString(
     name: Schema.String,
     owner: OwnerSchema,
     metadata: Schema.optionalKey(MetadataSchema),
+    allowCrossMarketplaceDependenciesOn: Schema.String.pipe(Schema.Array, Schema.optionalKey),
     plugins: Schema.Array(PluginSchema),
   }),
   { space: INDENT },
@@ -122,19 +143,64 @@ const sourceOf = (project: WorkspaceProject): Plugin["source"] =>
     }),
   );
 
+const marketplaceOf = (dependency: typeof Dependency.Type): Option.Option<string> => {
+  if (Predicate.isString(dependency)) {
+    return pipe(dependency, Str.split("@"), Arr.get(ONE));
+  }
+  return Option.fromUndefinedOr(dependency.marketplace);
+};
+
+/** @hime5 msch.plugin-marketplace.found */
+interface Found {
+  readonly plugin: Plugin;
+  readonly marketplaces: readonly string[];
+}
+
 const pluginIn = Effect.fn("pluginIn")(function* pluginIn(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, project.directory, PLUGIN_FILE));
   return pipe(
     text,
     Option.flatMap(decodePlugin),
-    Option.map(({ name }): Plugin => ({
-      name,
-      source: sourceOf(project),
-      description: Option.getOrElse(project.description, () => ""),
+    Option.map(({ name, dependencies = [] }): Found => ({
+      plugin: {
+        name,
+        source: sourceOf(project),
+        description: Option.getOrElse(project.description, () => ""),
+      } satisfies Plugin,
+      marketplaces: pipe(dependencies, Arr.map(marketplaceOf), Arr.getSomes),
     })),
   );
 });
+
+/** @hime5 msch.plugin-marketplace.listing */
+interface Listing {
+  readonly allowCrossMarketplaceDependenciesOn?: readonly string[];
+  readonly plugins: readonly Plugin[];
+}
+
+const listing = (own: string, found: readonly Found[]): Listing => {
+  const allowed = pipe(
+    found,
+    Arr.flatMap(({ marketplaces }) => marketplaces),
+    Arr.filter((marketplace) => marketplace !== own),
+    Arr.dedupe,
+    Arr.sortBy(Order.String),
+  );
+  return {
+    ...pipe(
+      Option.liftPredicate(allowed, Arr.isReadonlyArrayNonEmpty),
+      Option.match({
+        onNone: () => ({}),
+        onSome: (names) => ({ allowCrossMarketplaceDependenciesOn: names }),
+      }),
+    ),
+    plugins: pipe(
+      found,
+      Arr.map(({ plugin }) => plugin),
+    ),
+  };
+};
 
 const problem = problemInFile(RULE);
 
@@ -205,8 +271,8 @@ export const checkPluginMarketplace = Effect.fn("checkPluginMarketplace")(
   function* checkPluginMarketplace(root: string) {
     const files = yield* RepositoryFiles;
     const file = files.join(root, MARKETPLACE_FILE);
-    const plugins = yield* pluginsIn(root);
-    if (!Arr.isReadonlyArrayNonEmpty(plugins)) {
+    const found = yield* pluginsIn(root);
+    if (!Arr.isReadonlyArrayNonEmpty(found)) {
       return yield* withoutPlugins(file);
     }
     const header = yield* ownerIn(root);
@@ -218,7 +284,10 @@ export const checkPluginMarketplace = Effect.fn("checkPluginMarketplace")(
         ),
       ];
     }
-    const text = yield* encodeMarketplace({ ...header.value, plugins });
+    const text = yield* encodeMarketplace({
+      ...header.value,
+      ...listing(header.value.name, found),
+    });
     return yield* rewrite(file, `${text}\n`);
   },
 );
