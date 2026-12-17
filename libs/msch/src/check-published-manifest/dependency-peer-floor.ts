@@ -1,24 +1,24 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 import semver from "semver";
 
 import type { PublishedFile } from "#/package/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
+import {
+  NODE_MODULES,
+  nearDirectories,
+  requiredPeersOf,
+  resolveInstalled,
+  siblingsMapOf,
+} from "./installed-manifests.ts";
+import type { Peers, PublishedEntry } from "./installed-manifests.ts";
 import { quotedNameIndex } from "./private-dependency.ts";
 
 /** @hime5 msch.dependency-peer-floor.rule */
 const RULE: RuleName = "dependency-peer-floor";
-
-/** @hime5 msch.dependency-peer-floor.node-modules */
-const NODE_MODULES = "node_modules";
-
-/** @hime5 msch.dependency-peer-floor.peers */
-type Peers = Readonly<Record<string, string>>;
 
 /**
  * @hime5 msch.dependency-peer-floor.requirement
@@ -43,47 +43,6 @@ const namesOf = (section: Readonly<Record<string, string>> | undefined): readonl
     Option.getOrElse((): readonly string[] => []),
   );
 
-const isOptional = (manifest: PackageJson, peer: string): boolean =>
-  pipe(
-    Option.fromUndefinedOr(manifest.peerDependenciesMeta),
-    Option.flatMap(Rec.get(peer)),
-    Option.exists((meta) => meta.optional === true),
-  );
-
-const requiredPeersOf = (manifest: PackageJson): Peers =>
-  pipe(
-    Option.fromUndefinedOr(manifest.peerDependencies),
-    Option.getOrElse((): Peers => ({})),
-    Rec.filter((_range, peer) => !isOptional(manifest, peer)),
-  );
-
-const firstManifest = Effect.fn("firstManifest")(function* firstManifest(
-  directories: readonly string[],
-) {
-  const files = yield* RepositoryFiles;
-  const texts = yield* Effect.forEach(
-    directories,
-    (directory) => files.readFile(files.join(directory, PACKAGE_JSON_FILE)),
-    { concurrency: 1 },
-  );
-  return pipe(Arr.getSomes(texts), Arr.head, Option.flatMap(decodePackageJson));
-});
-
-const nearDirectories = Effect.fn("nearDirectories")(function* nearDirectories(
-  listedDirectory: string,
-  listed: string,
-  name: string,
-) {
-  const files = yield* RepositoryFiles;
-  const real = yield* files.realPath(listedDirectory);
-  const up = pipe(
-    Str.split(listed, "/"),
-    Arr.map(() => ".."),
-  );
-  const store = files.resolve(real, ...up);
-  return [files.join(real, NODE_MODULES, name), files.join(store, name)];
-});
-
 const requirementsFrom = (
   manifest: Option.Option<PackageJson>,
   listed: string,
@@ -97,14 +56,31 @@ const requirementsFrom = (
     Arr.map(([peer, needs]): Requirement => ({ listed, via, peer, needs })),
   );
 
-const transitiveRequirements = Effect.fn("transitiveRequirements")(function* transitive(
-  directory: string,
-  listed: string,
-  skipped: ReadonlySet<string>,
-) {
+/** @hime5 msch.dependency-peer-floor.transitive-input */
+interface TransitiveInput {
+  readonly directory: string;
+  readonly listed: string;
+  readonly skipped: ReadonlySet<string>;
+  readonly siblings: ReadonlyMap<string, PublishedEntry>;
+}
+
+const transitiveRequirements = Effect.fn("transitiveRequirements")(function* transitive({
+  directory,
+  listed,
+  skipped,
+  siblings,
+}: TransitiveInput) {
   const files = yield* RepositoryFiles;
   const listedDirectory = files.join(directory, NODE_MODULES, listed);
-  const manifest = yield* firstManifest([listedDirectory]);
+  const resolved = yield* resolveInstalled(listed, [listedDirectory], siblings);
+  const manifest = pipe(
+    resolved,
+    Option.map(({ manifest: held }) => held),
+  );
+  const resolvedDirectory = Option.match(resolved, {
+    onNone: () => listedDirectory,
+    onSome: ({ directory: own }) => own,
+  });
   const peers = pipe(
     manifest,
     Option.map(requiredPeersOf),
@@ -115,9 +91,20 @@ const transitiveRequirements = Effect.fn("transitiveRequirements")(function* tra
   const nested = yield* Effect.forEach(
     peers,
     (peer) =>
-      nearDirectories(listedDirectory, listed, peer).pipe(
-        Effect.flatMap(firstManifest),
-        Effect.map((found) => requirementsFrom(found, listed, Option.some(peer))),
+      nearDirectories(resolvedDirectory, listed, peer).pipe(
+        Effect.flatMap((near) =>
+          resolveInstalled(peer, [files.join(directory, NODE_MODULES, peer), ...near], siblings),
+        ),
+        Effect.map((found) =>
+          requirementsFrom(
+            pipe(
+              found,
+              Option.map(({ manifest: held }) => held),
+            ),
+            listed,
+            Option.some(peer),
+          ),
+        ),
       ),
     { concurrency: 1 },
   );
@@ -125,7 +112,8 @@ const transitiveRequirements = Effect.fn("transitiveRequirements")(function* tra
 });
 
 const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
-  found: Pick<PublishedFile, "entry" | "manifest">,
+  found: PublishedEntry,
+  siblings: ReadonlyMap<string, PublishedEntry>,
 ) {
   const files = yield* RepositoryFiles;
   const directory = files.dirname(found.entry.file);
@@ -144,7 +132,7 @@ const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
   const listed = yield* Effect.forEach(
     [...dependencies, ...peers],
     (name) =>
-      transitiveRequirements(directory, name, skipped).pipe(
+      transitiveRequirements({ directory, listed: name, skipped, siblings }).pipe(
         Effect.map(({ manifest, nested }) => [...direct(name, manifest), ...nested]),
       ),
     { concurrency: 1 },
@@ -154,9 +142,12 @@ const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
 
 /** @internal */
 export const installedPeersOf = Effect.fn("installedPeersOf")(function* installedPeersOf(
-  found: readonly Pick<PublishedFile, "entry" | "manifest">[],
+  found: readonly PublishedEntry[],
 ) {
-  const entries = yield* Effect.forEach(found, requirementsOf, { concurrency: 4 });
+  const siblings = siblingsMapOf(found);
+  const entries = yield* Effect.forEach(found, (item) => requirementsOf(item, siblings), {
+    concurrency: 4,
+  });
   return new Map(entries);
 });
 

@@ -61,11 +61,17 @@ export class UnpublishedDependencies extends taggedError<
 /** @internal */
 export const workspaceDependencies = (manifest: VersionedPackageJson): readonly string[] =>
   pipe(
-    Option.fromUndefinedOr(manifest.dependencies),
-    Option.map((dependencies) =>
-      pipe(dependencies, Rec.filter(Str.startsWith(WORKSPACE_PROTOCOL)), Rec.keys),
+    [manifest.dependencies, manifest.peerDependencies],
+    Arr.flatMap((section) =>
+      pipe(
+        Option.fromUndefinedOr(section),
+        Option.map((entries) =>
+          pipe(entries, Rec.filter(Str.startsWith(WORKSPACE_PROTOCOL)), Rec.keys),
+        ),
+        Option.getOrElse((): readonly string[] => []),
+      ),
     ),
-    Option.getOrElse((): readonly string[] => []),
+    Arr.dedupe,
   );
 
 const failWhenMissing = (

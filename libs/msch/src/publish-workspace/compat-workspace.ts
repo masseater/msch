@@ -1,5 +1,5 @@
 import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import { runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
+import { optionalPeerNames, runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import {
@@ -37,10 +37,25 @@ export interface LocalPackage {
   readonly name: string;
   readonly version: string;
   readonly tarballs: Tarballs;
+  readonly required: boolean;
+}
+
+const requiredRuntimeDependencyNames = (manifest: VersionedPackageJson): readonly string[] => {
+  const optional = new Set(optionalPeerNames(manifest));
+  return pipe(
+    runtimeDependencyNames(manifest),
+    Arr.filter((name) => !optional.has(name)),
+  );
+};
+
+/** @hime5 msch.compat-workspace.closure-lookup */
+interface ClosureLookup {
+  readonly known: Readonly<Record<string, Workspace>>;
+  readonly namesOf: (manifest: VersionedPackageJson) => readonly string[];
 }
 
 const closureOf = (
-  known: Readonly<Record<string, Workspace>>,
+  lookup: ClosureLookup,
   names: readonly string[],
   seen: readonly Workspace[],
 ): readonly Workspace[] => {
@@ -48,19 +63,16 @@ const closureOf = (
   if (Predicate.isUndefined(name)) {
     return seen;
   }
-  const found = Rec.get(known, name);
+  const found = Rec.get(lookup.known, name);
   const reached = pipe(
     seen,
     Arr.some((item) => item.manifest.name === name),
   );
   if (Option.isNone(found) || reached) {
-    return closureOf(known, rest, seen);
+    return closureOf(lookup, rest, seen);
   }
-  const inner = closureOf(known, runtimeDependencyNames(found.value.manifest), [
-    ...seen,
-    found.value,
-  ]);
-  return closureOf(known, rest, inner);
+  const inner = closureOf(lookup, lookup.namesOf(found.value.manifest), [...seen, found.value]);
+  return closureOf(lookup, rest, inner);
 };
 
 /** @internal */
@@ -100,10 +112,10 @@ const builtTarball = Effect.fn("compat.pack")(function* builtTarball(directory: 
   return yield* pack(directory);
 });
 
-const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf({
-  directory,
-  manifest,
-}: Workspace) {
+const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf(
+  { directory, manifest }: Workspace,
+  required: boolean,
+) {
   const tarball = yield* builtTarball(directory);
   const natives = yield* nativeTarballs(directory, manifest);
   const own: readonly Entry[] = [[manifest.name, tarball]];
@@ -111,6 +123,7 @@ const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf({
     name: manifest.name,
     version: manifest.version,
     tarballs: Rec.fromEntries([...own, ...natives]),
+    required,
   } satisfies LocalPackage;
 });
 
@@ -120,8 +133,28 @@ export const workspaceTarballs = Effect.fn("compat.local")(function* workspaceTa
   manifest: VersionedPackageJson,
 ) {
   const known = yield* workspacesBeside(directory);
-  const reached = closureOf(known, runtimeDependencyNames(manifest), [{ directory, manifest }]);
-  return yield* Effect.forEach(reached, tarballsOf, { concurrency: 1 });
+  const root: readonly Workspace[] = [{ directory, manifest }];
+  const requiredWorkspaces = closureOf(
+    { known, namesOf: requiredRuntimeDependencyNames },
+    requiredRuntimeDependencyNames(manifest),
+    root,
+  );
+  const requiredNames = new Set(
+    pipe(
+      requiredWorkspaces,
+      Arr.map((workspace) => workspace.manifest.name),
+    ),
+  );
+  const reached = closureOf(
+    { known, namesOf: runtimeDependencyNames },
+    runtimeDependencyNames(manifest),
+    root,
+  );
+  return yield* Effect.forEach(
+    reached,
+    (workspace) => tarballsOf(workspace, requiredNames.has(workspace.manifest.name)),
+    { concurrency: 1 },
+  );
 });
 
 const meetsPeer =
@@ -139,6 +172,17 @@ export const tarballsFor =
     pipe(
       local,
       Arr.filter(meetsPeer(peers)),
+      Arr.flatMap(({ tarballs }) => Rec.toEntries(tarballs)),
+      Rec.fromEntries,
+    );
+
+/** @internal */
+export const standaloneTarballsFor =
+  (declared: Readonly<Record<string, string>>) =>
+  (local: readonly LocalPackage[]): Tarballs =>
+    pipe(
+      local,
+      Arr.filter((pkg) => pkg.required && meetsPeer(declared)(pkg)),
       Arr.flatMap(({ tarballs }) => Rec.toEntries(tarballs)),
       Rec.fromEntries,
     );

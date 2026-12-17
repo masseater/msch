@@ -2,7 +2,6 @@ import { mustSucceed, outputOf } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { installedPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { readVersionedPackageJson, writePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
 import {
   Array as Arr,
   Console,
@@ -21,13 +20,14 @@ import {
   IncompatiblePackage,
   VITE_PLUS,
   compatCasesOf,
+  consumerFieldsOf,
   smokeTargetsOf,
   viteAliasOf,
 } from "./compat-manifest.ts";
-import type { CompatCase } from "./compat-manifest.ts";
+import type { CompatCase, ConsumerSpec } from "./compat-manifest.ts";
 import { checkPluginInstall } from "./compat-plugin.ts";
 import { BIN_ARGUMENTS, CRASH, LOAD_FAILURE, loadsCleanly } from "./compat-start.ts";
-import { tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
+import { standaloneTarballsFor, tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 
 /** @hime5 msch.compat.install-flags */
@@ -70,25 +70,6 @@ const installedNode = Effect.fn("compat.node")(function* installedNode(
   return { version, binary: path.join(directory, "node_modules", "node", "bin", "node") };
 });
 
-/** @hime5 msch.compat.consumer */
-interface Consumer {
-  readonly peers: Readonly<Record<string, string>>;
-  readonly tarballs: Tarballs;
-}
-
-const consumerFields = ({ peers, tarballs }: Consumer): PackageJsonFields => ({
-  private: true,
-  type: "module",
-  dependencies: {
-    ...peers,
-    ...pipe(
-      tarballs,
-      Rec.map((file) => `file:${file}`),
-    ),
-  },
-  overrides: Rec.fromIterableWith(Rec.keys(tarballs), (sibling) => [sibling, `$${sibling}`]),
-});
-
 const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus(
   directory: string,
 ) {
@@ -110,13 +91,13 @@ const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus
 
 const installedConsumer = Effect.fn("compat.consumer")(function* installedConsumer(
   root: string,
-  consumer: Consumer,
+  consumer: ConsumerSpec,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = path.join(root, "consumer");
   yield* fileSystem.makeDirectory(directory, { recursive: true });
-  yield* writePackageJson(directory, consumerFields(consumer));
+  yield* writePackageJson(directory, consumerFieldsOf(consumer));
   yield* mustSucceed({
     command: "npm",
     args: ["install", "--ignore-scripts", ...INSTALL_FLAGS],
@@ -179,13 +160,26 @@ interface Run {
   readonly compat: CompatCase;
 }
 
-const runCase = Effect.fn("compat.case")(function* runCase({ manifest, local, compat }: Run) {
+const tarballsForCase = ({ manifest, local, compat }: Run): Tarballs => {
+  if (compat.label === "npx") {
+    return standaloneTarballsFor(manifest.peerDependencies ?? {})(local);
+  }
+  return tarballsFor(compat.peers)(local);
+};
+
+const runCase = Effect.fn("compat.case")(function* runCase(run: Run) {
+  const { manifest, compat } = run;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fileSystem.makeTempDirectoryScoped();
   const runtime = yield* installedNode(path.join(root, "runtime"), compat.node);
-  const tarballs = tarballsFor(compat.peers)(local);
-  const consumer = yield* installedConsumer(root, { peers: compat.peers, tarballs });
+  const tarballs = tarballsForCase(run);
+  const consumer = yield* installedConsumer(root, {
+    name: manifest.name,
+    label: compat.label,
+    peers: compat.peers,
+    tarballs,
+  });
   const peers = pipe(
     Rec.toEntries(compat.peers),
     Arr.map(([name, range]) => `${name}@${range}`),

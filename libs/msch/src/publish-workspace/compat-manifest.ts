@@ -1,6 +1,7 @@
 import { ROOT_SUBPATH, exportEntriesOf, importSpecifierOf } from "@r_masseater/node-repo/kestrion";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
 import {
   Array as Arr,
   Option,
@@ -193,5 +194,52 @@ export const smokeTargetsOf = (manifest: VersionedPackageJson): SmokeTargets => 
       Arr.map((subpath) => importSpecifierOf(manifest.name, subpath)),
     ),
     bins: binFilesOf(bin),
+  };
+};
+
+/**
+ * @hime5 msch.compat-manifest.consumer-spec
+ * @internal
+ */
+export interface ConsumerSpec {
+  readonly name: string;
+  readonly label: CompatCase["label"];
+  readonly peers: Readonly<Record<string, string>>;
+  readonly tarballs: Readonly<Record<string, string>>;
+}
+
+/** @internal */
+export const consumerFieldsOf = ({
+  name,
+  label,
+  peers,
+  tarballs,
+}: ConsumerSpec): PackageJsonFields => {
+  if (label === "npx") {
+    const own = Option.match(Rec.get(tarballs, name), {
+      onNone: (): Readonly<Record<string, string>> => ({}),
+      onSome: (file): Readonly<Record<string, string>> => ({ [name]: `file:${file}` }),
+    });
+    const siblings = pipe(
+      tarballs,
+      Rec.filter((_file, key) => key !== name),
+      Rec.map((file) => `file:${file}`),
+    );
+    if (Rec.isEmptyRecord(siblings)) {
+      return { private: true, type: "module", dependencies: own };
+    }
+    return { private: true, type: "module", dependencies: own, overrides: siblings };
+  }
+  return {
+    private: true,
+    type: "module",
+    dependencies: {
+      ...peers,
+      ...pipe(
+        tarballs,
+        Rec.map((file) => `file:${file}`),
+      ),
+    },
+    overrides: Rec.fromIterableWith(Rec.keys(tarballs), (sibling) => [sibling, `$${sibling}`]),
   };
 };

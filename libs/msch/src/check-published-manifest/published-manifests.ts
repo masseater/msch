@@ -7,7 +7,7 @@ import { manifestTexts } from "#/manifest-texts.ts";
 import { scanPublishedManifests } from "#/package/index.ts";
 import type { PublishedFile } from "#/package/index.ts";
 
-import { dependencyPeerFloorProblems, installedPeersOf } from "./dependency-peer-floor.ts";
+import { installedChecksOf } from "./installed-checks.ts";
 import { homepageProblems } from "./package-homepage.ts";
 import { scopeProblems, sharedScope } from "./package-scope.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
@@ -38,6 +38,17 @@ const publishedIn = Effect.fn("publishedIn")(function* publishedIn(root: string)
   return published;
 });
 
+const scopeCheckerOf = (
+  published: readonly PublishedFile[],
+): ((found: PublishedFile) => readonly Problem[]) =>
+  pipe(
+    published,
+    Arr.flatMap(({ manifest }) => Option.toArray(Option.fromUndefinedOr(manifest.name))),
+    sharedScope,
+    Option.map(scopeProblems),
+    Option.getOrElse(() => (): readonly Problem[] => []),
+  );
+
 /** @internal */
 export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
   function* checkPublishedManifests(root: string) {
@@ -46,22 +57,13 @@ export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
     const privateNames = yield* privateNamesIn(root);
     const privateDependencies = privateDependencyProblems(privateNames);
     const published = yield* publishedIn(root);
-    const installed = yield* installedPeersOf(published);
-    const peerFloor = dependencyPeerFloorProblems(installed);
-    const names = pipe(
-      published,
-      Arr.flatMap(({ manifest }) => Option.toArray(Option.fromUndefinedOr(manifest.name))),
-    );
-    const scoped = pipe(
-      sharedScope(names),
-      Option.map(scopeProblems),
-      Option.getOrElse(() => (): readonly Problem[] => []),
-    );
+    const installedChecks = yield* installedChecksOf(published);
+    const scoped = scopeCheckerOf(published);
     return yield* scanPublishedManifests(root, (found) => [
       ...scoped(found),
       ...homepage(found),
       ...privateDependencies(found),
-      ...peerFloor(found),
+      ...installedChecks(found),
     ]);
   },
 );

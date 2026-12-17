@@ -4,8 +4,9 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Boolean as Bool, Option, Record as Rec, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { compatCasesOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts";
-import { tarballsFor } from "./compat-workspace.ts";
+import { compatCasesOf, consumerFieldsOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts";
+import type { CompatCase } from "./compat-manifest.ts";
+import { standaloneTarballsFor, tarballsFor } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
 
 /** @hime5 msch.test.compat.runs */
@@ -72,13 +73,31 @@ interface SmokePlan {
 
 /** @hime5 msch.test.compat.local-packages */
 const LOCAL_PACKAGES: readonly LocalPackage[] = [
-  { name: "@scope/pkg", version: "1.0.0", tarballs: { "@scope/pkg": "pkg.tgz" } },
+  { name: "@scope/pkg", version: "1.0.0", tarballs: { "@scope/pkg": "pkg.tgz" }, required: true },
   {
     name: "@scope/peer",
     version: "0.20.2",
     tarballs: { "@scope/peer": "peer.tgz", "@scope/peer-linux-x64-gnu": "peer-native.tgz" },
+    required: true,
   },
 ];
+
+/** @hime5 msch.test.compat.standalone-local-packages */
+const STANDALONE_LOCAL_PACKAGES: readonly LocalPackage[] = [
+  ...LOCAL_PACKAGES,
+  {
+    name: "@scope/optional",
+    version: "0.5.0",
+    tarballs: { "@scope/optional": "optional.tgz" },
+    required: false,
+  },
+];
+
+/** @hime5 msch.test.compat.consumer-plan-arb */
+const consumerPlanArb = record({
+  label: constantFrom<CompatCase["label"]>("floor", "latest", "npx"),
+  hasSibling: boolean(),
+});
 
 /** @hime5 msch.test.compat.expected-bins-by-mode */
 const BINS_BY_MODE: Readonly<Record<BinMode, readonly string[]>> = {
@@ -347,4 +366,97 @@ oracleProperty({
     observe("tarballs", { ...tarballsFor(PEER_MAP_BY_KIND[plan.peerRange])(LOCAL_PACKAGES) });
   },
   check: (_plan, observations, expected) => checkField(observations, "tarballs", expected.tarballs),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.standalone-tarballs-for",
+  owns: ["src/publish-workspace/compat-workspace.ts#standaloneTarballsFor"],
+  law: {
+    statement:
+      "standaloneTarballsFor excludes optional local siblings (required: false) and includes required local siblings only when they satisfy the declared peer range.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on a local package set containing the package, one required sibling (0.20.2), and one optional sibling against matching, non-matching, workspace-protocol, and absent ranges.",
+  },
+  histories: { arbitrary: tarballsPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => {
+    if (plan.peerRange === "outside") {
+      return { tarballs: { "@scope/pkg": "pkg.tgz" } };
+    }
+    return {
+      tarballs: {
+        "@scope/pkg": "pkg.tgz",
+        "@scope/peer": "peer.tgz",
+        "@scope/peer-linux-x64-gnu": "peer-native.tgz",
+      },
+    };
+  },
+  driver: (plan, observe) => {
+    observe("tarballs", {
+      ...standaloneTarballsFor(PEER_MAP_BY_KIND[plan.peerRange])(STANDALONE_LOCAL_PACKAGES),
+    });
+  },
+  check: (_plan, observations, expected) => checkField(observations, "tarballs", expected.tarballs),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.consumer-fields-of",
+  owns: ["src/publish-workspace/compat-manifest.ts#consumerFieldsOf"],
+  law: {
+    statement:
+      "consumerFieldsOf lists only the package under test in dependencies for npx mode and places required local siblings only in overrides (omitting overrides when empty), while floor/latest modes include peers and all local tarballs in dependencies with $ overrides.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated across floor, latest, and npx modes with and without a local sibling tarball.",
+  },
+  histories: { arbitrary: consumerPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => {
+    if (plan.label === "npx") {
+      if (!plan.hasSibling) {
+        return {
+          fields: {
+            private: true,
+            type: "module",
+            dependencies: { "@scope/pkg": "file:pkg.tgz" },
+          },
+        };
+      }
+      return {
+        fields: {
+          private: true,
+          type: "module",
+          dependencies: { "@scope/pkg": "file:pkg.tgz" },
+          overrides: { "@scope/peer": "file:peer.tgz" },
+        },
+      };
+    }
+    const siblingDep = Bool.match(plan.hasSibling, {
+      onTrue: (): Readonly<Record<string, string>> => ({ "@scope/peer": "file:peer.tgz" }),
+      onFalse: (): Readonly<Record<string, string>> => ({}),
+    });
+    const siblingOverride = Bool.match(plan.hasSibling, {
+      onTrue: (): Readonly<Record<string, string>> => ({ "@scope/peer": "$@scope/peer" }),
+      onFalse: (): Readonly<Record<string, string>> => ({}),
+    });
+    return {
+      fields: {
+        private: true,
+        type: "module",
+        dependencies: { effect: "^4.1.0", "@scope/pkg": "file:pkg.tgz", ...siblingDep },
+        overrides: { "@scope/pkg": "$@scope/pkg", ...siblingOverride },
+      },
+    };
+  },
+  driver: (plan, observe) => {
+    const tarballs: Readonly<Record<string, string>> = Bool.match(plan.hasSibling, {
+      onTrue: () => ({ "@scope/pkg": "pkg.tgz", "@scope/peer": "peer.tgz" }),
+      onFalse: () => ({ "@scope/pkg": "pkg.tgz" }),
+    });
+    const peers: Readonly<Record<string, string>> = Bool.match(plan.label === "npx", {
+      onTrue: () => ({}),
+      onFalse: () => ({ effect: "^4.1.0" }),
+    });
+    observe("fields", consumerFieldsOf({ name: "@scope/pkg", label: plan.label, peers, tarballs }));
+  },
+  check: (_plan, observations, expected) => checkField(observations, "fields", expected.fields),
 });
