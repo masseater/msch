@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 /** @hime5 msch.read-estree.default-import */
@@ -82,4 +82,48 @@ export const isEstreeNode = (
   Option.match(Option.fromNullishOr(position), {
     onNone: () => true,
     onSome: (wanted) => hasPosition(value, wanted),
+  });
+
+/** @hime5 msch.read-estree.skipped-keys */
+const SKIPPED_KEYS: readonly string[] = [
+  "parent",
+  "loc",
+  "range",
+  "start",
+  "end",
+  "tokens",
+  "comments",
+];
+
+/** @hime5 msch.read-estree.unknown-record-schema */
+const UnknownRecordSchema = Schema.Record(Schema.String, Schema.Unknown);
+
+const decodeUnknownRecord = Schema.decodeUnknownOption(UnknownRecordSchema);
+
+const extractNodesFromValue = (value: unknown): readonly ESTree.Node[] => {
+  if (isEstreeNode(value)) {
+    return [value];
+  }
+  if (Arr.isArray(value)) {
+    return pipe(
+      value,
+      Arr.filter((item) => isEstreeNode(item)),
+    );
+  }
+  return [];
+};
+
+export const childNodesOf = (node: ESTree.Node): readonly ESTree.Node[] =>
+  Option.match(decodeUnknownRecord(node), {
+    onNone: (): readonly ESTree.Node[] => [],
+    onSome: (record) =>
+      pipe(
+        Rec.toEntries(record),
+        Arr.flatMap(([key, value]): readonly ESTree.Node[] => {
+          if (Arr.contains(SKIPPED_KEYS, key)) {
+            return [];
+          }
+          return extractNodesFromValue(value);
+        }),
+      ),
   });

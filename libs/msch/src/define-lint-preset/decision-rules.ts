@@ -1,5 +1,8 @@
 import { createDecisionPlugin, defineDecisionRule } from "@r_masseater/oxlint-plugin-decision";
+import type { SelectMatch } from "@r_masseater/oxlint-plugin-decision";
 import { Array as Arr } from "effect";
+
+import { appliesRegExpIn } from "./regexp-use.ts";
 
 export default createDecisionPlugin({
   name: "stack",
@@ -45,6 +48,7 @@ export default createDecisionPlugin({
     defineDecisionRule({
       id: "read-structure-not-pattern",
       target: "file",
+      select: (_file, { context }: SelectMatch) => appliesRegExpIn(context.sourceCode.ast),
       question: Arr.join(" ")([
         "Does this production code apply a regular expression to any of the following:",
         "(1) structured, grammatical, quoted, or escaped input such as HTML, XML, Markdown, YAML frontmatter, JSON, TOML, TypeScript or JavaScript source, or shell command strings for extraction, stripping, splitting, or replacement instead of using a parser or AST;",

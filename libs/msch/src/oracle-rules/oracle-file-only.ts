@@ -1,11 +1,10 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { importedName } from "#/read-estree.ts";
+import { childNodesOf, importedName } from "#/read-estree.ts";
 
 import {
   calleeChainOf,
-  childNodesOf,
   isNonEmptyStringValue,
   isOraclePropertyCall,
   objectPropertyOf,

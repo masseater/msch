@@ -1,7 +1,9 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { childNodesOf, patternBindingNames } from "./ast-walk.ts";
+import { childNodesOf } from "#/read-estree.ts";
+
+import { patternBindingNames } from "./ast-walk.ts";
 import type { IdentifierNode } from "./ast-walk.ts";
 import { unwrapExpression } from "./static-values.ts";
 

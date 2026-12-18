@@ -1,15 +1,7 @@
-import {
-  Array as Arr,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { isEstreeNode, memberSegmentOf } from "#/read-estree.ts";
+import { memberSegmentOf } from "#/read-estree.ts";
 
 import { staticStringOf, unwrapExpression } from "./static-values.ts";
 
@@ -29,17 +21,6 @@ type ObjectPatternNode = Extract<ESTree.Node, { readonly type: "ObjectPattern" }
 /** @hime5 msch.oracle-rules.ast-walk.zero */
 const ZERO = 0;
 
-/** @hime5 msch.oracle-rules.ast-walk.skipped-keys */
-const SKIPPED_KEYS: readonly string[] = [
-  "parent",
-  "loc",
-  "range",
-  "start",
-  "end",
-  "tokens",
-  "comments",
-];
-
 /** @hime5 msch.oracle-rules.ast-walk.oracle-property-name */
 export const ORACLE_PROPERTY_NAME = "oracleProperty";
 
@@ -48,39 +29,6 @@ const DRIVER_SLOT = "driver";
 
 /** @hime5 msch.oracle-rules.ast-walk.calibrations-slot */
 const CALIBRATIONS_SLOT = "calibrations";
-
-/** @hime5 msch.oracle-rules.ast-walk.unknown-record-schema */
-const UnknownRecordSchema = Schema.Record(Schema.String, Schema.Unknown);
-
-const decodeUnknownRecord = Schema.decodeUnknownOption(UnknownRecordSchema);
-
-const extractNodesFromValue = (value: unknown): readonly ESTree.Node[] => {
-  if (isEstreeNode(value)) {
-    return [value];
-  }
-  if (Arr.isArray(value)) {
-    return pipe(
-      value,
-      Arr.filter((item) => isEstreeNode(item)),
-    );
-  }
-  return [];
-};
-
-export const childNodesOf = (node: ESTree.Node): readonly ESTree.Node[] =>
-  Option.match(decodeUnknownRecord(node), {
-    onNone: (): readonly ESTree.Node[] => [],
-    onSome: (record) =>
-      pipe(
-        Rec.toEntries(record),
-        Arr.flatMap(([key, value]): readonly ESTree.Node[] => {
-          if (Arr.contains(SKIPPED_KEYS, key)) {
-            return [];
-          }
-          return extractNodesFromValue(value);
-        }),
-      ),
-  });
 
 export const propertyKeyName = (prop: PropertyNode): Option.Option<string> => {
   if (!prop.computed && prop.key.type === "Identifier") {
