@@ -32,6 +32,9 @@ const UNIT_NAMES: readonly string[] = [".", "libs/app", "libs/kit", "apps/web"];
 /** @hime5 msch.test.repository-tasks.concept-configs */
 const CONCEPT_CONFIGS: readonly string[] = ["tsconfig.json", "libs/app/tsconfig.json"];
 
+/** @hime5 msch.test.repository-tasks.record-script */
+const RECORD_SCRIPT = "node_modules/@r_masseater/msch/dist/check-concepts/record-concepts.mjs";
+
 /** @hime5 msch.test.repository-tasks.concept-units */
 const CONCEPT_UNITS: readonly string[] = ["concepts:.", "concepts:libs/app"];
 
@@ -242,7 +245,7 @@ const buildTasksForPlan = (plan: {
     usage,
     cargo,
     units,
-    concepts: CONCEPT_CONFIGS,
+    concepts: { script: RECORD_SCRIPT, configs: CONCEPT_CONFIGS },
     compat: { workspaces: packageUnits, inCi: plan.inCi },
     treeShaking: packageUnits,
   });

@@ -1,4 +1,3 @@
-import { sdkAgentQuery } from "@r_masseater/node-repo/agent-query";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
@@ -6,15 +5,16 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, reportProblems } from "#/output.ts";
 
-import { checkWithAgents } from "./check-with-agents.ts";
-
 const agents = Effect.fn("agents")(function* investigating(input: {
   readonly stateDirectory: string;
 }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  const found = yield* checkWithAgents(root, {
-    query: sdkAgentQuery,
+  const [agentQuery, checking] = yield* Effect.promise(() =>
+    Promise.all([import("@r_masseater/node-repo/agent-query"), import("./check-with-agents.ts")]),
+  );
+  const found = yield* checking.checkWithAgents(root, {
+    query: agentQuery.sdkAgentQuery,
     stateDirectory: input.stateDirectory,
   });
   const problems = sortProblems(found);

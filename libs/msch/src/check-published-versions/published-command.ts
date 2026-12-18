@@ -1,8 +1,8 @@
+import { Effect } from "effect";
 import { Command, Flag } from "effect/cli";
 
 import { lookupReport } from "#/lookup-report.ts";
 
-import { missingVersions } from "./published-dependencies.ts";
 import type { Reach } from "./published-dependencies.ts";
 
 /** @hime5 msch.published-command.row-type */
@@ -19,6 +19,11 @@ const reachOf = (landed: boolean): Reach => {
   }
   return "change";
 };
+
+const missingIn = Effect.fn("missingIn")(function* missingIn(root: string, reach: Reach) {
+  const { missingVersions } = yield* Effect.promise(() => import("./published-dependencies.ts"));
+  return yield* missingVersions(root, reach);
+});
 
 const describeRow = (row: RowType): string =>
   `${row.file}:${String(row.line)} ${row.dependency} ${row.reason}`;
@@ -39,7 +44,7 @@ export const publishedCommand = Command.make(
   },
   ({ landed }) =>
     lookupReport({
-      rows: (root) => missingVersions(root, reachOf(landed)),
+      rows: (root) => missingIn(root, reachOf(landed)),
       describe: describeRow,
     }),
 ).pipe(Command.withDescription("Reports a dependency range that no version on npm satisfies"));

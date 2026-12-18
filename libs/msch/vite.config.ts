@@ -11,14 +11,21 @@ const inputs = [...LOCKED.input, ...(await ignoredDirectories(`${import.meta.dir
 export default defineConfig({
   msch: {
     oracles: true,
-    fallow: { ignoreDependencies: ["oxlint-plugin-eslint"] },
+    fallow: {
+      dynamicallyLoaded: ["src/check-concepts/record-concepts.ts"],
+      ignoreDependencies: ["oxlint-plugin-eslint"],
+    },
     publish: { installSize: "350 MB", anyOwner: true },
   },
   plugins: [otlp()],
   resolve: {
     dedupe: ["vitest"],
   },
-  pack: await library({ directory: import.meta.dirname, tsconfig: "tsconfig.build.json" }),
+  pack: await library({
+    directory: import.meta.dirname,
+    tsconfig: "tsconfig.build.json",
+    entry: { "check-concepts/record-concepts": "./src/check-concepts/record-concepts.ts" },
+  }),
   test: {
     isolate: false,
     testTimeout: 30_000,

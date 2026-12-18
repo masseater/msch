@@ -10,7 +10,14 @@ import { TOOL_BINS } from "#/tool-bins.ts";
 import { ENTRIES_FILE, TASK_NAMES } from "#/workspace/index.ts";
 
 import { CHECK, ENTRIES_TASK, SKILL_LINKS, UNTRACKED_ENV, unitTasksOf } from "./unit-tasks.ts";
-import type { CompatUnits, PackageUnit, Task, TaskInputs, Tasks } from "./unit-tasks.ts";
+import type {
+  CompatUnits,
+  PackageUnit,
+  Task,
+  TaskInputs,
+  Tasks,
+  UnitOptions,
+} from "./unit-tasks.ts";
 
 export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
 
@@ -26,7 +33,7 @@ export interface TaskOptions {
   readonly usage: Option.Option<UsageOptions>;
   readonly cargo: Option.Option<CargoInputs>;
   readonly units: readonly UnitPaths[];
-  readonly concepts: readonly string[];
+  readonly concepts: UnitOptions["concepts"];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
 }

@@ -1,4 +1,3 @@
-import { sdkAgentQuery } from "@r_masseater/node-repo/agent-query";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
@@ -6,19 +5,23 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, reportProblems } from "#/output.ts";
 
-import { agentJudge } from "./agent-judge.ts";
-import { DECISION_JUDGE } from "./decision-judge.ts";
-import { judgeRepository } from "./judge-repository.ts";
-import { JUDGE_RULES } from "./judge-rules.ts";
-
 const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  const found = yield* judgeRepository(root, {
+  const [agentQuery, agent, decision, repository, rules] = yield* Effect.promise(() =>
+    Promise.all([
+      import("@r_masseater/node-repo/agent-query"),
+      import("./agent-judge.ts"),
+      import("./decision-judge.ts"),
+      import("./judge-repository.ts"),
+      import("./judge-rules.ts"),
+    ]),
+  );
+  const found = yield* repository.judgeRepository(root, {
     cacheDirectory: files.resolve(input.cacheDirectory),
-    rules: JUDGE_RULES,
-    decision: DECISION_JUDGE,
-    agent: agentJudge(sdkAgentQuery),
+    rules: rules.JUDGE_RULES,
+    decision: decision.DECISION_JUDGE,
+    agent: agent.agentJudge(agentQuery.sdkAgentQuery),
   });
   const problems = sortProblems(found);
   yield* reportProblems(root, { problems, json: false });

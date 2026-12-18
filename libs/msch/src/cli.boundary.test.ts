@@ -19,7 +19,7 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { CONCEPTS_SUBCOMMAND, JSON_FLAG } from "#/cli-contract.ts";
+import { JSON_FLAG } from "#/cli-contract.ts";
 import { RENOVATE_PRESET } from "#/config/index.ts";
 import { renovatePresetOf } from "#/package/index.ts";
 
@@ -140,13 +140,13 @@ const textOf = <Err, Req>(
   stream: Stream.Stream<Uint8Array, Err, Req>,
 ): Effect.Effect<string, Err, Req> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-const binIn = Effect.fn("binIn")(function* binIn(
+const scriptIn = Effect.fn("scriptIn")(function* scriptIn(
   root: string,
-  bin: string,
+  script: readonly string[],
   args: readonly string[],
 ) {
   const path = yield* Path.Path;
-  const cli = path.join(import.meta.dirname, "..", "bin", `${bin}.ts`);
+  const cli = path.join(import.meta.dirname, ...script);
   const handle = yield* ChildProcess.make(process.execPath, [cli, ...args], {
     cwd: root,
     extendEnv: true,
@@ -158,8 +158,11 @@ const binIn = Effect.fn("binIn")(function* binIn(
   return { stdout, stderr, status: Number(status) };
 });
 
-const mschIn = (root: string, args: readonly string[]): ReturnType<typeof binIn> =>
-  binIn(root, "msch", args);
+const mschIn = (root: string, args: readonly string[]): ReturnType<typeof scriptIn> =>
+  scriptIn(root, ["..", "bin", "msch.ts"], args);
+
+const recordIn = (root: string, config: string): ReturnType<typeof scriptIn> =>
+  scriptIn(root, ["check-concepts", "record-concepts.ts"], [config]);
 
 /** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
@@ -215,7 +218,7 @@ const isProjectLoad = (span: ReceivedSpan): boolean =>
 /** @hime5 msch.test.cli.traces-memory-per-project */
 const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
-  yield* mschIn(root, [CONCEPTS_SUBCOMMAND, FIXTURE_CONFIG]);
+  yield* recordIn(root, FIXTURE_CONFIG);
   const loads = yield* waitForSpans({ where: isProjectLoad });
   const load = yield* Effect.fromOption(Arr.head(loads));
   const measured = pipe(

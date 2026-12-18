@@ -1,14 +1,6 @@
 import { Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import { writeCompatPlan } from "./compat-plan.ts";
-import { checkCompat } from "./compat.ts";
-import { dispatchPending } from "./dispatch.ts";
-import { publishToNpm } from "./npm.ts";
-import { planOf, writePlan } from "./plan.ts";
-import { proposeRelease } from "./propose.ts";
-import { publishRelease } from "./release.ts";
-
 /** @hime5 msch.publish-command.directory-argument */
 const directory = Argument.String("directory").pipe(
   Argument.withDescription("The workspace directory"),
@@ -16,23 +8,33 @@ const directory = Argument.String("directory").pipe(
 
 /** @hime5 msch.publish-command.plan */
 const plan = Command.make("plan", { directory }, (input) =>
-  planOf(input.directory).pipe(Effect.flatMap(writePlan)),
+  Effect.promise(() => import("./plan.ts")).pipe(
+    Effect.flatMap((loaded) =>
+      loaded.planOf(input.directory).pipe(Effect.flatMap(loaded.writePlan)),
+    ),
+  ),
 ).pipe(Command.withDescription("Decides what publishing the workspace takes"));
 
 /** @hime5 msch.publish-command.npm */
-const npm = Command.make("npm", { directory }, (input) => publishToNpm(input.directory)).pipe(
-  Command.withDescription("Publishes the workspace to npm"),
-);
+const npm = Command.make("npm", { directory }, (input) =>
+  Effect.promise(() => import("./npm.ts")).pipe(
+    Effect.flatMap((loaded) => loaded.publishToNpm(input.directory)),
+  ),
+).pipe(Command.withDescription("Publishes the workspace to npm"));
 
 /** @hime5 msch.publish-command.release */
 const release = Command.make("release", { directory }, (input) =>
-  publishRelease(input.directory),
+  Effect.promise(() => import("./release.ts")).pipe(
+    Effect.flatMap((loaded) => loaded.publishRelease(input.directory)),
+  ),
 ).pipe(Command.withDescription("Publishes the workspace as a GitHub Release"));
 
 /** @hime5 msch.publish-command.compat */
-const compat = Command.make("compat", { directory }, (input) => checkCompat(input.directory)).pipe(
-  Command.withDescription("Checks the packed workspace against what it says it supports"),
-);
+const compat = Command.make("compat", { directory }, (input) =>
+  Effect.promise(() => import("./compat.ts")).pipe(
+    Effect.flatMap((loaded) => loaded.checkCompat(input.directory)),
+  ),
+).pipe(Command.withDescription("Checks the packed workspace against what it says it supports"));
 
 /** @hime5 msch.publish-command.compat-plan */
 const compatPlan = Command.make(
@@ -45,7 +47,10 @@ const compatPlan = Command.make(
       Flag.optional,
     ),
   },
-  (input) => writeCompatPlan(input.since),
+  (input) =>
+    Effect.promise(() => import("./compat-plan.ts")).pipe(
+      Effect.flatMap((loaded) => loaded.writeCompatPlan(input.since)),
+    ),
 ).pipe(Command.withDescription("Lists the workspaces whose compatibility is checked"));
 
 /** @hime5 msch.publish-command.dispatch */
@@ -58,7 +63,10 @@ const dispatch = Command.make(
       Flag.withDefault(false),
     ),
   },
-  (input) => dispatchPending(input),
+  (input) =>
+    Effect.promise(() => import("./dispatch.ts")).pipe(
+      Effect.flatMap((loaded) => loaded.dispatchPending(input)),
+    ),
 ).pipe(
   Command.withDescription(
     "Dispatches the publish workflow in parallel for each dependency wave of unpublished workspaces",
@@ -69,7 +77,10 @@ const dispatch = Command.make(
 const propose = Command.make(
   "propose",
   { ref: Argument.String("ref").pipe(Argument.withDescription("The branch to raise versions on")) },
-  (input) => proposeRelease(input.ref),
+  (input) =>
+    Effect.promise(() => import("./propose.ts")).pipe(
+      Effect.flatMap((loaded) => loaded.proposeRelease(input.ref)),
+    ),
 ).pipe(
   Command.withDescription(
     "Opens the pull request that raises the version of every workspace changed since its release",

@@ -4,8 +4,7 @@ import { listConfigFiles } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, Schema } from "effect";
 
-import { CONCEPTS_SUBCOMMAND } from "#/cli-contract.ts";
-import { factsFileOf } from "#/concept-facts.ts";
+import { CONCEPTS_TASK, factsFileOf } from "#/concept-facts.ts";
 
 const taggedError = Schema.TaggedError;
 
@@ -16,10 +15,10 @@ export class ConceptFactsUnavailable extends taggedError<
 >()("ConceptFactsUnavailable", { message: Schema.String }) {}
 
 const recordAll = Effect.fn("recordAll")(function* recordAll(root: string) {
-  const run = yield* captured({ command: "vp", args: ["run", CONCEPTS_SUBCOMMAND], cwd: root });
+  const run = yield* captured({ command: "vp", args: ["run", CONCEPTS_TASK], cwd: root });
   if (!run.valid) {
     return yield* ConceptFactsUnavailable.make({
-      message: `vp run ${CONCEPTS_SUBCOMMAND} failed:\n${run.output}`,
+      message: `vp run ${CONCEPTS_TASK} failed:\n${run.output}`,
     });
   }
   return yield* Effect.void;

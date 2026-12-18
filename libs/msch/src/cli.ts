@@ -7,9 +7,7 @@ import { failWhenAny } from "#/output.ts";
 import { runCli } from "#/runtime.ts";
 import manifest from "#package.json" with { type: "json" };
 
-import { reportProblemCount, writeJson } from "./repository-report.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
-import { toolChecks } from "./tool-checks.ts";
 
 /** @hime5 msch.cli.prepare-flag */
 const PREPARE = "prepare";
@@ -30,8 +28,11 @@ const MESSAGE = "message";
 const FLAG_PREFIX = "--";
 
 const checkEverything = Effect.fn("checkEverything")(function* checkEverything(root: string) {
-  const problemCount = yield* reportProblemCount(root);
-  const toolFailures = yield* toolChecks(root, []);
+  const [report, tools] = yield* Effect.promise(() =>
+    Promise.all([import("./repository-report.ts"), import("./tool-checks.ts")]),
+  );
+  const problemCount = yield* report.reportProblemCount(root);
+  const toolFailures = yield* tools.toolChecks(root, []);
   return yield* failWhenAny(problemCount + toolFailures);
 });
 
@@ -70,10 +71,12 @@ const checks = Effect.fn("checks")(function* checks(input: HookInput) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   if (input.json) {
+    const { writeJson } = yield* Effect.promise(() => import("./repository-report.ts"));
     return yield* writeJson(root);
   }
   const args = hookArguments(input);
   if (Arr.isReadonlyArrayNonEmpty(args)) {
+    const { toolChecks } = yield* Effect.promise(() => import("./tool-checks.ts"));
     return yield* toolChecks(root, args).pipe(Effect.flatMap(failWhenAny));
   }
   return yield* checkEverything(root);

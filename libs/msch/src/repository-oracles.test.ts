@@ -76,7 +76,7 @@ const oracleOverridesOf = (oracles: readonly string[]): readonly OxlintOverride[
     workspace: { ...WORKSPACE, lint: { ...WORKSPACE.lint, oracles } },
     cargo: Option.none<CargoInputs>(),
     units: [{ name: ".", paths: ["README.md"] }],
-    concepts: [],
+    concepts: { script: "record-concepts.mjs", configs: [] },
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
   });

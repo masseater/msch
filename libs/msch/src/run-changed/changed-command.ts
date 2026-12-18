@@ -4,8 +4,6 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import { ProblemsFound } from "#/output.ts";
 
-import { runChanged } from "./run.ts";
-
 /** @hime5 msch.changed-command.success */
 const SUCCESS = 0;
 
@@ -30,6 +28,7 @@ const changed = Effect.fn("changed")(function* changed(input: {
   readonly rest: readonly string[];
 }) {
   const files = yield* RepositoryFiles;
+  const { runChanged } = yield* Effect.promise(() => import("./run.ts"));
   const code = yield* runChanged(files.resolve("."), {
     batchSources: input.batchSources,
     command: [input.program, ...input.rest],

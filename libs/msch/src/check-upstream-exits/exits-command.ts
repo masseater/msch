@@ -5,7 +5,6 @@ import { Command } from "effect/cli";
 import { lookupReport } from "#/lookup-report.ts";
 
 import type { MetExit } from "./met-exits.ts";
-import { upstreamExitsMet } from "./upstream-exits.ts";
 import type { FileExit } from "./upstream-exits.ts";
 
 /** @hime5 msch.exits-command.met-row-type */
@@ -29,6 +28,7 @@ const describeRow = (row: MetRowType): string =>
 
 const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
   const files = yield* RepositoryFiles;
+  const { upstreamExitsMet } = yield* Effect.promise(() => import("./upstream-exits.ts"));
   const met = yield* upstreamExitsMet(root);
   return pipe(
     met,

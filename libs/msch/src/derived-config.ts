@@ -3,6 +3,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
+import { recordScriptFrom } from "#/concept-facts.ts";
 import { cargoInputs } from "#/derive-cargo-inputs/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
@@ -70,13 +71,16 @@ const derivedRun = (
     }),
   );
 
-const conceptConfigsOf = Effect.fn("conceptConfigsOf")(function* conceptConfigsOf(root: string) {
+const conceptUnitsOf = Effect.fn("conceptUnitsOf")(function* conceptUnitsOf(root: string) {
   const files = yield* RepositoryFiles;
   const configs = yield* listConfigFiles(root);
-  return pipe(
-    configs,
-    Arr.map((config) => files.relative(root, config)),
-  );
+  return {
+    script: recordScriptFrom(root),
+    configs: pipe(
+      configs,
+      Arr.map((config) => files.relative(root, config)),
+    ),
+  };
 });
 
 /** @internal */
@@ -91,7 +95,7 @@ export const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig(
       derivedCargo(root),
       derivedRun(root, run),
       unitPathsOf(root),
-      conceptConfigsOf(root),
+      conceptUnitsOf(root),
     ],
     { concurrency: "unbounded" },
   );

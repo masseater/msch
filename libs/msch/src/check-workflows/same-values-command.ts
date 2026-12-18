@@ -5,8 +5,6 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, writeProblems } from "#/output.ts";
 
-import { checkSameValues } from "./same-values.ts";
-
 const sameValues = Effect.fn("sameValues")(function* sameValues(input: {
   readonly checkouts: readonly string[];
 }) {
@@ -16,6 +14,7 @@ const sameValues = Effect.fn("sameValues")(function* sameValues(input: {
     input.checkouts,
     Arr.map((checkout) => files.resolve(checkout)),
   );
+  const { checkSameValues } = yield* Effect.promise(() => import("./same-values.ts"));
   const found = yield* checkSameValues(checkouts);
   const problems = sortProblems(found);
   yield* writeProblems(root)(problems);

@@ -10,34 +10,34 @@ import { expect } from "vite-plus/test";
 
 import { USAGE_SPOOL } from "#/config/index.ts";
 
-import { sendUsage } from "./usage-command.ts";
+import { sendUsage } from "./send-usage.ts";
 
-/** @hime5 msch.test.usage-command.unavailable */
+/** @hime5 msch.test.send-usage.unavailable */
 const UNAVAILABLE = 503;
 
-/** @hime5 msch.test.usage-command.unauthorized */
+/** @hime5 msch.test.send-usage.unauthorized */
 const UNAUTHORIZED = 401;
 
-/** @hime5 msch.test.usage-command.first-calls */
+/** @hime5 msch.test.send-usage.first-calls */
 const FIRST_CALLS = 2;
 
-/** @hime5 msch.test.usage-command.second-calls */
+/** @hime5 msch.test.send-usage.second-calls */
 const SECOND_CALLS = 3;
 
-/** @hime5 msch.test.usage-command.spool-files */
+/** @hime5 msch.test.send-usage.spool-files */
 const SPOOL_FILES = 2;
 
-/** @hime5 msch.test.usage-command.target */
+/** @hime5 msch.test.send-usage.target */
 const TARGET = { endpoint: "https://usage.example" };
 
-/** @hime5 msch.test.usage-command.sent */
+/** @hime5 msch.test.send-usage.sent */
 interface Sent {
   readonly url: string;
   readonly authorization: string;
   readonly text: string;
 }
 
-/** @hime5 msch.test.usage-command.outcome */
+/** @hime5 msch.test.send-usage.outcome */
 interface Outcome {
   readonly sent: readonly Sent[];
   readonly left: readonly string[];

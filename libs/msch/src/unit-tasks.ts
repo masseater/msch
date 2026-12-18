@@ -2,6 +2,7 @@ import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { conceptsTaskOf, factsFileOf } from "#/concept-facts.ts";
+import type { ConceptUnits } from "#/concept-facts.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 
 export type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
@@ -51,8 +52,8 @@ export const ENTRIES_TASK = "entries";
 /** @hime5 msch.unit-tasks.check-unit-prefix */
 const CHECK_UNIT = "check:";
 
-/** @hime5 msch.unit-tasks.concepts-command */
-const CONCEPTS = "msch concepts";
+/** @hime5 msch.unit-tasks.node */
+const NODE = "node";
 
 /** @hime5 msch.unit-tasks.compat-command */
 const COMPAT = "msch publish compat";
@@ -104,11 +105,11 @@ const conceptUnitsOf = ({
   inputs,
 }: Pick<UnitOptions, "concepts" | "native" | "run" | "inputs">): Tasks =>
   pipe(
-    concepts,
+    concepts.configs,
     Arr.map((config): readonly [string, Task] => [
       conceptsTaskOf(config),
       {
-        command: run(`${CONCEPTS} ${quoted(config)}`),
+        command: run(`${NODE} ${quoted(concepts.script)} ${quoted(config)}`),
         dependsOn: [...native],
         cache: { input: [...inputs], output: [factsFileOf(config)], untrackedEnv: UNTRACKED_ENV },
       },
@@ -163,7 +164,7 @@ const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
 /** @hime5 msch.unit-tasks.unit-options */
 export interface UnitOptions {
   readonly units: readonly UnitPaths[];
-  readonly concepts: readonly string[];
+  readonly concepts: ConceptUnits;
   readonly native: readonly string[];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];

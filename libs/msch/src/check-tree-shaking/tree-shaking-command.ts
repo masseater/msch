@@ -5,13 +5,12 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, writeProblems } from "#/output.ts";
 
-import { checkTreeShaking } from "./tree-shaking.ts";
-
 const treeShaking = Effect.fn("treeShaking")(function* treeShaking(input: {
   readonly directories: readonly string[];
 }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
+  const { checkTreeShaking } = yield* Effect.promise(() => import("./tree-shaking.ts"));
   const found = yield* checkTreeShaking(root, input.directories);
   const problems = sortProblems(found);
   yield* writeProblems(root)(problems);

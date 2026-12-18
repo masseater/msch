@@ -1,8 +1,8 @@
+import { Effect } from "effect";
 import { Command } from "effect/cli";
 
 import { lookupReport } from "#/lookup-report.ts";
 
-import { undecidedUpdates } from "./undecided-updates.ts";
 import type { UndecidedUpdate } from "./undecided-updates.ts";
 
 /** @hime5 msch.upstream-command.verdicts */
@@ -11,6 +11,11 @@ const VERDICTS: Readonly<Record<UndecidedUpdate["outcome"], string>> = {
     "has changes nobody decided on. Read them, then set reviewed, verdict and reason of the record.",
   unchecked: "could not be checked. Check it by hand or rerun where the lookup is reachable.",
 };
+
+const undecidedIn = Effect.fn("undecidedIn")(function* undecidedIn(root: string) {
+  const { undecidedUpdates } = yield* Effect.promise(() => import("./undecided-updates.ts"));
+  return yield* undecidedUpdates(root);
+});
 
 const describeRow = (row: UndecidedUpdate): string =>
   `${row.file}:${String(row.line)} upstream ${row.upstream} after ${row.reviewed}: ${row.detail}. It ${VERDICTS[row.outcome]}`;
@@ -21,7 +26,7 @@ const describeRow = (row: UndecidedUpdate): string =>
  */
 export const upstreamCommand = Command.make("upstream", {}, () =>
   lookupReport({
-    rows: undecidedUpdates,
+    rows: undecidedIn,
     describe: describeRow,
   }),
 ).pipe(

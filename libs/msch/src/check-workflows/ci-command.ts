@@ -2,9 +2,6 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, Schema } from "effect";
 import { Command } from "effect/cli";
 
-import { installedVersionProblem } from "./installed-version.ts";
-import { syncCi } from "./sync-ci.ts";
-
 const taggedError = Schema.TaggedError;
 
 /** @internal */
@@ -16,11 +13,14 @@ export class StaleInstall extends taggedError<StaleInstall, { readonly brand: un
 const ci = Effect.fn("ci")(function* ci() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  const problem = yield* installedVersionProblem(root);
+  const [installed, sync] = yield* Effect.promise(() =>
+    Promise.all([import("./installed-version.ts"), import("./sync-ci.ts")]),
+  );
+  const problem = yield* installed.installedVersionProblem(root);
   if (Option.isSome(problem)) {
     return yield* StaleInstall.make({ message: problem.value });
   }
-  return yield* syncCi(root);
+  return yield* sync.syncCi(root);
 });
 
 /**

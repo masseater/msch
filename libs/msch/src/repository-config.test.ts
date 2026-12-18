@@ -77,7 +77,7 @@ const builtWith = (
     workspace: { ...WORKSPACE, tasks: { ...WORKSPACE.tasks, native: nativeTasks } },
     cargo: Option.none<CargoInputs>(),
     units: [{ name: ".", paths: ["README.md"] }],
-    concepts: [],
+    concepts: { script: "record-concepts.mjs", configs: [] },
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
   });

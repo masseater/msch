@@ -51,7 +51,7 @@ const findsUnused = Effect.gen(function* findsUnused() {
   const config = configOf({
     cargo: NO_CARGO,
     units: [],
-    concepts: [],
+    concepts: { script: "record-concepts.mjs", configs: [] },
     compat: NO_COMPAT,
     treeShaking: [],
     workspace: WORKSPACE,

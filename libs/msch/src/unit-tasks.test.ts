@@ -238,7 +238,7 @@ oracleProperty({
     );
     const result = unitTasksOf({
       units: checkUnitsFor(plan.includeQuotedPath),
-      concepts: [],
+      concepts: { script: "record-concepts.mjs", configs: [] },
       native: [],
       compat: { workspaces: packages, inCi: plan.inCi },
       treeShaking: packages,
