@@ -11,9 +11,6 @@ const RULE: RuleName = "project-claude-extensions";
 /** @hime5 msch.project-extensions.settings-file */
 const SETTINGS_FILE = ".claude/settings.json";
 
-/** @hime5 msch.project-extensions.setup-event */
-const SETUP_EVENT = "SessionStart";
-
 /** @hime5 msch.project-extensions.extension-directories */
 const EXTENSION_DIRECTORIES = [
   ".claude/skills/",
@@ -25,7 +22,7 @@ const EXTENSION_DIRECTORIES = [
 
 /** @hime5 msch.project-extensions.reason */
 const REASON =
-  "A Claude Code hook, skill, agent, command, rule or output style kept in one repository is copied into the next repository that needs it, and the copies drift apart. Put it in a plugin, enable the plugin in .claude/settings.json, and keep only the settings and the SessionStart environment setup in the repository.";
+  "A Claude Code hook, skill, agent, command, rule or output style kept in one repository is copied into the next repository that needs it, and the copies drift apart. Put it in a plugin, enable the plugin in .claude/settings.json, and keep only the settings in the repository. The cloud environment's setup script and vp install set up a session.";
 
 /** @hime5 msch.project-extensions.settings */
 const Settings = Schema.Struct({
@@ -40,7 +37,6 @@ const hookProblems = (file: string, source: string): readonly Problem[] =>
     Option.flatMap(({ hooks }) => Option.fromUndefinedOr(hooks)),
     Option.map(Rec.keys),
     Option.getOrElse((): readonly string[] => []),
-    Arr.filter((event) => event !== SETUP_EVENT),
     Arr.map((event) => {
       const message = `runs a ${event} hook from the project settings. ${REASON}`;
       return pipe(

@@ -7,12 +7,6 @@ import { expect } from "vite-plus/test";
 
 import { checkShellScripts } from "./shell-scripts.ts";
 
-/** @hime5 msch.test.shell-scripts.session-start-hook */
-const SESSION_START_HOOK = ".claude/hooks/session-start.sh";
-
-const settingsWith = (command: string): string =>
-  `{ "hooks": { "SessionStart": [{ "hooks": [{ "type": "command", "command": ${command} }] }] } }`;
-
 const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   files: Readonly<Record<string, string>>,
 ) {
@@ -49,20 +43,16 @@ const flagsShellFiles = Effect.gen(function* flagsShellFiles() {
   ]);
 });
 
-/** @hime5 msch.test.shell-scripts.passes-the-session-start-hook-and-vite-hooks */
-const passesTheSessionStartHookAndViteHooks = Effect.gen(
-  function* passesTheSessionStartHookAndViteHooks() {
+/** @hime5 msch.test.shell-scripts.flags-project-hooks-and-passes-vite-hooks */
+const flagsProjectHooksAndPassesViteHooks = Effect.gen(
+  function* flagsProjectHooksAndPassesViteHooks() {
     const findings = yield* findingsFor({
-      ".claude/settings.json": settingsWith(
-        String.raw`"\"$CLAUDE_PROJECT_DIR\"/${SESSION_START_HOOK}"`,
-      ),
-      [SESSION_START_HOOK]: "#!/bin/bash\nvp install\n",
-      ".claude/hooks/gate.sh": "#!/bin/bash\nexit 0\n",
+      ".claude/hooks/session-start.sh": "#!/bin/bash\nvp install\n",
       ".vite-hooks/pre-push": "vp run verify\n",
       "tools/sts2-mcp/vm/host.ps1": "Write-Output 1\n",
     });
 
-    expect(findings).toStrictEqual([".claude/hooks/gate.sh:1 shell-script"]);
+    expect(findings).toStrictEqual([".claude/hooks/session-start.sh:1 shell-script"]);
   },
 );
 
@@ -100,8 +90,8 @@ layer(fixtureLayer)("shell scripts are not kept", (it) => {
   it.effect("flags shell files by extension and by shebang", () => flagsShellFiles);
 
   it.effect(
-    "passes the SessionStart hook, Vite+ hooks and PowerShell",
-    () => passesTheSessionStartHookAndViteHooks,
+    "flags a project hook script and passes Vite+ hooks and PowerShell",
+    () => flagsProjectHooksAndPassesViteHooks,
   );
 
   it.effect(

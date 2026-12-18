@@ -11,11 +11,6 @@ const SETTINGS = ".claude/settings.json";
 
 const encode = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/** @hime5 msch.test.project-extensions.setup */
-const SETUP = {
-  hooks: [{ type: "command", command: "$CLAUDE_PROJECT_DIR/.claude/hooks/setup.sh" }],
-};
-
 /** @hime5 msch.test.project-extensions.gate */
 const GATE = { hooks: [{ type: "command", command: "node gate.ts" }] };
 
@@ -34,27 +29,24 @@ const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
   );
 });
 
-/** @hime5 msch.test.project-extensions.passes-settings-and-setup */
-const passesSettingsAndSetup = Effect.gen(function* passesSettingsAndSetup() {
+/** @hime5 msch.test.project-extensions.passes-settings */
+const passesSettings = Effect.gen(function* passesSettings() {
   const found = yield* findingsFor({
-    [SETTINGS]: yield* encode({
-      enabledPlugins: { "gate@tools": true },
-      hooks: { SessionStart: [SETUP] },
-    }),
-    ".claude/hooks/setup.sh": "#!/bin/sh\n",
+    [SETTINGS]: yield* encode({ enabledPlugins: { "gate@tools": true } }),
     ".agents/skills/build/SKILL.md": "---\nname: build\n---\n",
   });
 
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.project-extensions.flags-hooks-other-than-session-start */
-const flagsHooksOtherThanSessionStart = Effect.gen(function* flagsHooksOtherThanSessionStart() {
+/** @hime5 msch.test.project-extensions.flags-every-hook */
+const flagsEveryHook = Effect.gen(function* flagsEveryHook() {
   const found = yield* findingsFor({
     [SETTINGS]: `{\n  "hooks": {\n    "SessionStart": [],\n    "PreToolUse": [],\n    "Stop": []\n  }\n}\n`,
   });
 
   expect(found).toStrictEqual([
+    `project-claude-extensions ${SETTINGS}:3`,
     `project-claude-extensions ${SETTINGS}:4`,
     `project-claude-extensions ${SETTINGS}:5`,
   ]);
@@ -88,15 +80,9 @@ const passesAnUnreadableSettingsFile = Effect.gen(function* passesAnUnreadableSe
 });
 
 layer(fixtureLayer)("Claude Code extensions live in plugins, not in the project", (it) => {
-  it.effect(
-    "passes settings, the SessionStart setup and skills outside .claude",
-    () => passesSettingsAndSetup,
-  );
+  it.effect("passes settings and skills outside .claude", () => passesSettings);
 
-  it.effect(
-    "flags every hook event but SessionStart in the project settings",
-    () => flagsHooksOtherThanSessionStart,
-  );
+  it.effect("flags every hook event in the project settings", () => flagsEveryHook);
 
   it.effect(
     "flags skills, agents, commands, rules and output styles in .claude",
