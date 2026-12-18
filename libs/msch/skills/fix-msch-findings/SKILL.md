@@ -17,6 +17,8 @@ vp exec msch
 
 Each finding is one line, `<file>:<line>:<column> [<rule>] <message>`, with the path relative to the root ([output.ts](../../src/output.ts)). After the findings, msch runs the tools it configures through Vite+ and prints `✓ tools` or `Failed: <tool>` with that tool's own report above it. The command exits non-zero when anything failed. `vp exec msch --json` prints the findings as a JSON array of `{ file, line, column, rule, message }`.
 
+The findings include those of the concept check hime5. msch first runs `vp run concepts`, which records what each `tsconfig.json` project declares and replays from the cache every project whose files did not change, then judges all the projects together across the whole repository.
+
 The same checks run inside other commands, so a failure there is fixed the same way:
 
 | Where it ran    | Command                                                             |
@@ -60,7 +62,7 @@ A repository adds forms to the list through `comments.allow` of its root config;
 
 ### Give every concept one tag
 
-msch runs the concept check hime5. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
+msch runs the concept check hime5 over the whole repository. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
 
 ## Common Mistakes
 

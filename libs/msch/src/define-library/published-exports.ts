@@ -35,36 +35,22 @@ const DIRECTORY_SEPARATOR = "/";
 
 const beforeWildcard = (target: string): string => Arr.headNonEmpty(Str.split(target, WILDCARD));
 
-const declarationExtensionOf = (extension: string): Option.Option<string> => {
-  if (extension === ".mjs") {
-    return Option.some(".d.mts");
-  }
-  if (extension === ".cjs") {
-    return Option.some(".d.cts");
-  }
-  if (extension === ".js") {
-    return Option.some(".d.ts");
-  }
-  return Option.none();
-};
+/**
+ * @hime5 msch.published-exports.declaration-extension-by-built
+ * @hime5-distinct the declaration file that vite-plus pack writes beside each built entry, named by the bundler rather than by the resolver of TypeScript
+ */
+const DECLARATION_EXTENSION = { ".mjs": ".d.mts", ".cjs": ".d.cts", ".js": ".d.ts" } as const;
 
-const declarationOf = (built: string): string => {
-  const extensions = [".mjs", ".cjs", ".js"] as const;
-  return pipe(
-    extensions,
-    Arr.findFirst((extension) => Str.endsWith(extension)(built)),
-    Option.flatMap((extension) =>
-      pipe(
-        declarationExtensionOf(extension),
-        Option.map(
-          (declaration) =>
-            `${Str.slice(START, built.length - extension.length)(built)}${declaration}`,
-        ),
-      ),
+const declarationOf = (built: string): string =>
+  pipe(
+    Rec.toEntries(DECLARATION_EXTENSION),
+    Arr.findFirst(([extension]) => Str.endsWith(extension)(built)),
+    Option.map(
+      ([extension, declaration]) =>
+        `${Str.slice(START, built.length - extension.length)(built)}${declaration}`,
     ),
     Option.getOrElse(() => built),
   );
-};
 
 const isEntryOf =
   (source: string) =>

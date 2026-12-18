@@ -4,6 +4,7 @@ import { Array as Arr, Option, pipe } from "effect";
 import { array, boolean, constantFrom, integer, record } from "fast-check";
 
 import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
+import type { Bump } from "./bump.ts";
 
 /** @hime5 msch.test.bump.runs */
 const RUNS = 100;
@@ -31,9 +32,6 @@ const MAX_PATCH = 50;
 
 /** @hime5 msch.test.bump.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
-
-/** @hime5 msch.test.bump.bump-kind */
-type BumpKind = "patch" | "minor" | "major";
 
 /** @hime5 msch.test.bump.commit-kind */
 type CommitKind = "feat" | "fix" | "refactor" | "chore" | "plain";
@@ -68,7 +66,7 @@ const optionLabel = (value: Option.Option<string>): string =>
   );
 
 /** @hime5 msch.test.bump.bump-arb */
-const bumpArb = constantFrom<BumpKind>("patch", "minor", "major");
+const bumpArb = constantFrom<Bump>("patch", "minor", "major");
 
 /** @hime5 msch.test.bump.commit-plan-arb */
 const commitPlanArb = record({
@@ -126,7 +124,7 @@ const formatCommit = ({ kind, scope, bang, breakingFooter, subject }: CommitPlan
   return `${kind}${scopePart}${bangPart}: ${subject}${footer}`;
 };
 
-const expectedBump = ({ kind, bang, breakingFooter }: CommitPlan): BumpKind => {
+const expectedBump = ({ kind, bang, breakingFooter }: CommitPlan): Bump => {
   if (breakingFooter || (kind !== "plain" && bang)) {
     return "major";
   }
@@ -136,7 +134,7 @@ const expectedBump = ({ kind, bang, breakingFooter }: CommitPlan): BumpKind => {
   return "patch";
 };
 
-const expectedStrongest = (bumps: readonly BumpKind[]): string => {
+const expectedStrongest = (bumps: readonly Bump[]): string => {
   if (Arr.isReadonlyArrayEmpty(bumps)) {
     return "none";
   }
@@ -155,7 +153,7 @@ interface VersionPlan {
   readonly major: number;
   readonly minor: number;
   readonly patch: number;
-  readonly bump: BumpKind;
+  readonly bump: Bump;
 }
 
 const formatVersion = ({ kind, major, minor, patch }: VersionPlan): string => {

@@ -123,6 +123,7 @@ const buildFixture = (): ReturnType<typeof configOf> =>
   configOf({
     cargo: Option.none<CargoInputs>(),
     units: [{ name: ".", paths: ["README.md"] }],
+    concepts: [],
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
     workspace: WORKSPACE,
@@ -277,6 +278,7 @@ oracleProperty({
     const droppedHooks = configOf({
       cargo: Option.none<CargoInputs>(),
       units: [{ name: ".", paths: ["README.md"] }],
+      concepts: [],
       compat: { workspaces: [], inCi: false },
       treeShaking: [],
       workspace: WORKSPACE,
@@ -285,6 +287,7 @@ oracleProperty({
     const wrappedHooks = configOf({
       cargo: Option.none<CargoInputs>(),
       units: [{ name: ".", paths: ["README.md"] }],
+      concepts: [],
       compat: { workspaces: [], inCi: false },
       treeShaking: [],
       workspace: WORKSPACE,

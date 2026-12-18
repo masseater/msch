@@ -1,4 +1,4 @@
-import { DECLARATION_SUFFIXES } from "@r_masseater/hime5";
+import { DECLARATION_SUFFIXES } from "@r_masseater/hime5/declaration-files";
 import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { segments, SEPARATOR, withoutPrefix } from "@r_masseater/quinvaro";

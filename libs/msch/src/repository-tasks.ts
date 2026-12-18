@@ -26,6 +26,7 @@ export interface TaskOptions {
   readonly usage: Option.Option<UsageOptions>;
   readonly cargo: Option.Option<CargoInputs>;
   readonly units: readonly UnitPaths[];
+  readonly concepts: readonly string[];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
 }
@@ -124,7 +125,7 @@ export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 const USAGE_TASK = "usage";
 
 /** @hime5 msch.repository-tasks.metered-tasks */
-const METERED_TASKS = ["check", "msch", "tree-shaking", "y8", "wism", "fu4"] as const;
+const METERED_TASKS = ["check", "concepts", "msch", "tree-shaking", "y8", "wism", "fu4"] as const;
 
 export const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
@@ -162,31 +163,49 @@ const lintTaskOf = (
   },
 });
 
+const toolChecksOf = (
+  run: (command: string) => string,
+  native: readonly string[],
+  inputs: Readonly<TaskInputs>,
+): Tasks => ({
+  msch: {
+    command: run(MSCH_VERIFY_COMMANDS.msch),
+    dependsOn: ["check", "concepts", ...native],
+    cache: false,
+  },
+  audit: { command: AUDIT, cache: false },
+  y8: lintTaskOf(run(Y8), native, inputs),
+  wism: lintTaskOf(run(WISM), native, inputs),
+  fu4: lintTaskOf(run(FU4), native, inputs),
+  published: { command: MSCH_TASK_COMMANDS.published, cache: false },
+});
+
 export const tasksOf = ({
   workspace,
   commands,
   usage,
   cargo,
   units,
+  concepts,
   compat,
   treeShaking,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
   const run = commandOf(usage);
-  const unitTasks = unitTasksOf({ units, compat, treeShaking, run, inputs });
+  const unitTasks = unitTasksOf({
+    units,
+    concepts,
+    native: workspace.tasks.native,
+    compat,
+    treeShaking,
+    run,
+    inputs,
+  });
   const checks: Tasks = {
     ...commands,
     check: unitTasks.check,
-    msch: {
-      command: run(MSCH_VERIFY_COMMANDS.msch),
-      dependsOn: ["check", ...workspace.tasks.native],
-      cache: false,
-    },
-    audit: { command: AUDIT, cache: false },
-    y8: lintTaskOf(run(Y8), workspace.tasks.native, inputs),
-    wism: lintTaskOf(run(WISM), workspace.tasks.native, inputs),
-    fu4: lintTaskOf(run(FU4), workspace.tasks.native, inputs),
-    published: { command: MSCH_TASK_COMMANDS.published, cache: false },
+    concepts: unitTasks.concepts,
+    ...toolChecksOf(run, workspace.tasks.native, inputs),
     compat: unitTasks.compat,
     "tree-shaking": unitTasks.treeShaking,
     ...cargoTasks(cargo),

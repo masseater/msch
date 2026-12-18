@@ -187,6 +187,7 @@ export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
   readonly workspace: WorkspaceSettings;
   readonly cargo: Option.Option<CargoInputs>;
   readonly units: TaskOptions["units"];
+  readonly concepts: TaskOptions["concepts"];
   readonly compat: TaskOptions["compat"];
   readonly treeShaking: TaskOptions["treeShaking"];
 }
@@ -197,6 +198,7 @@ const runOf = ({
   usage,
   cargo,
   units,
+  concepts,
   compat,
   treeShaking,
 }: DerivedOptions): NonNullable<UserConfig["run"]> => ({
@@ -207,6 +209,7 @@ const runOf = ({
     usage: Option.fromUndefinedOr(usage),
     cargo,
     units,
+    concepts,
     compat,
     treeShaking,
   }),

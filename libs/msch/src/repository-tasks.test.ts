@@ -29,12 +29,19 @@ const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 /** @hime5 msch.test.repository-tasks.unit-names */
 const UNIT_NAMES: readonly string[] = [".", "libs/app", "libs/kit", "apps/web"];
 
+/** @hime5 msch.test.repository-tasks.concept-configs */
+const CONCEPT_CONFIGS: readonly string[] = ["tsconfig.json", "libs/app/tsconfig.json"];
+
+/** @hime5 msch.test.repository-tasks.concept-units */
+const CONCEPT_UNITS: readonly string[] = ["concepts:.", "concepts:libs/app"];
+
 /** @hime5 msch.test.repository-tasks.package-dirs */
 const PACKAGE_DIRS: readonly string[] = ["libs/app", "libs/kit", "libs/core"];
 
 /** @hime5 msch.test.repository-tasks.core-checks */
 const CORE_CHECKS: readonly string[] = [
   "check",
+  "concepts",
   "msch",
   "audit",
   "y8",
@@ -181,6 +188,7 @@ const expectedReachableOf = (plan: {
       ...CORE_CHECKS,
       ...optionalList(plan.nonEmptyUnits.length > ZERO, ["entries"]),
       ...unitChecks,
+      ...CONCEPT_UNITS,
       ...optionalList(!plan.inCi, compatChecks),
       ...treeShakingChecks,
       ...optionalList(plan.hasCargo, ["cargo"]),
@@ -234,6 +242,7 @@ const buildTasksForPlan = (plan: {
     usage,
     cargo,
     units,
+    concepts: CONCEPT_CONFIGS,
     compat: { workspaces: packageUnits, inCi: plan.inCi },
     treeShaking: packageUnits,
   });
@@ -250,7 +259,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, and msch metered iff usage is configured.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), one concept unit per tsconfig.json, compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, and msch metered iff usage is configured.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },

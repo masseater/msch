@@ -1,4 +1,4 @@
-import { DECLARATION_SUFFIXES as DECLARATION_EXTENSIONS } from "@r_masseater/hime5";
+import { DECLARATION_SUFFIXES as DECLARATION_EXTENSIONS } from "@r_masseater/hime5/declaration-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";

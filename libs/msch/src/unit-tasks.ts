@@ -1,6 +1,7 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
+import { conceptsTaskOf, factsFileOf } from "#/concept-facts.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 
 export type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
@@ -37,6 +38,7 @@ export const UNTRACKED_ENV = [
   "NODE_EXTRA_CA_CERTS",
   "NODE_COMPILE_CACHE",
   "NODE_USE_ENV_PROXY",
+  "OTEL_*",
 ];
 
 /** @hime5 msch.unit-tasks.check-command */
@@ -48,6 +50,9 @@ export const ENTRIES_TASK = "entries";
 
 /** @hime5 msch.unit-tasks.check-unit-prefix */
 const CHECK_UNIT = "check:";
+
+/** @hime5 msch.unit-tasks.concepts-command */
+const CONCEPTS = "msch concepts";
 
 /** @hime5 msch.unit-tasks.compat-command */
 const COMPAT = "msch publish compat";
@@ -89,6 +94,25 @@ const checkUnitsOf = (
         },
       ];
     }),
+    Rec.fromEntries,
+  );
+
+const conceptUnitsOf = ({
+  concepts,
+  native,
+  run,
+  inputs,
+}: Pick<UnitOptions, "concepts" | "native" | "run" | "inputs">): Tasks =>
+  pipe(
+    concepts,
+    Arr.map((config): readonly [string, Task] => [
+      conceptsTaskOf(config),
+      {
+        command: run(`${CONCEPTS} ${quoted(config)}`),
+        dependsOn: [...native],
+        cache: { input: [...inputs], output: [factsFileOf(config)], untrackedEnv: UNTRACKED_ENV },
+      },
+    ]),
     Rec.fromEntries,
   );
 
@@ -139,6 +163,8 @@ const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
 /** @hime5 msch.unit-tasks.unit-options */
 export interface UnitOptions {
   readonly units: readonly UnitPaths[];
+  readonly concepts: readonly string[];
+  readonly native: readonly string[];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
   readonly run: (command: string) => string;
@@ -149,18 +175,22 @@ export interface UnitOptions {
 export interface UnitTasks {
   readonly units: Tasks;
   readonly check: Task;
+  readonly concepts: Task;
   readonly compat: Task;
   readonly treeShaking: Task;
 }
 
 export const unitTasksOf = ({
   units,
+  concepts,
+  native,
   compat,
   treeShaking,
   run,
   inputs,
 }: UnitOptions): UnitTasks => {
   const checkUnits = checkUnitsOf(units, run, inputs);
+  const conceptUnits = conceptUnitsOf({ concepts, native, run, inputs });
   const compatUnits = chainedUnitsOf(compat.workspaces, {
     prefix: COMPAT_UNIT,
     command: COMPAT,
@@ -174,8 +204,9 @@ export const unitTasksOf = ({
     inputs,
   });
   return {
-    units: { ...checkUnits, ...compatUnits, ...treeShakingUnits },
+    units: { ...checkUnits, ...conceptUnits, ...compatUnits, ...treeShakingUnits },
     check: { command: [], dependsOn: Rec.keys(checkUnits) },
+    concepts: { command: [], dependsOn: Rec.keys(conceptUnits) },
     compat: compatOf(compat, compatUnits),
     treeShaking: { command: [], dependsOn: Rec.keys(treeShakingUnits) },
   };

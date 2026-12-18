@@ -1,4 +1,4 @@
-import { CONCEPT_DISTINCT_TAG, CONCEPT_TAG } from "@r_masseater/hime5";
+import { CONCEPT_DISTINCT_TAG, CONCEPT_TAG } from "@r_masseater/hime5/tool-name";
 
 import { WORKSPACE_SECTIONS } from "#/check-upstream-exits/index.ts";
 

@@ -89,6 +89,7 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
     usage: Option.none(),
     cargo: Option.none(),
     units: [{ name: ".", paths: ["src/index.ts"] }],
+    concepts: ["tsconfig.json", "libs/kit/tsconfig.json"],
     compat: { workspaces: [{ directory: "libs/kit", unrelated: [] }], inCi: false },
     treeShaking: [{ directory: "libs/kit", unrelated: [] }],
   });

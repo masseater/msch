@@ -238,6 +238,8 @@ oracleProperty({
     );
     const result = unitTasksOf({
       units: checkUnitsFor(plan.includeQuotedPath),
+      concepts: [],
+      native: [],
       compat: { workspaces: packages, inCi: plan.inCi },
       treeShaking: packages,
       run: (command: string): string => command,

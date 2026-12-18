@@ -66,7 +66,10 @@ const checkResult = (
 ): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
 
 const builtWith = (
-  options: Omit<DerivedOptions, "workspace" | "cargo" | "units" | "compat" | "treeShaking">,
+  options: Omit<
+    DerivedOptions,
+    "workspace" | "cargo" | "units" | "concepts" | "compat" | "treeShaking"
+  >,
   nativeTasks: readonly string[],
 ): UserConfig =>
   configOf({
@@ -74,6 +77,7 @@ const builtWith = (
     workspace: { ...WORKSPACE, tasks: { ...WORKSPACE.tasks, native: nativeTasks } },
     cargo: Option.none<CargoInputs>(),
     units: [{ name: ".", paths: ["README.md"] }],
+    concepts: [],
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
   });

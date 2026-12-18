@@ -19,7 +19,7 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { JSON_FLAG } from "#/cli-contract.ts";
+import { CONCEPTS_SUBCOMMAND, JSON_FLAG } from "#/cli-contract.ts";
 import { RENOVATE_PRESET } from "#/config/index.ts";
 import { renovatePresetOf } from "#/package/index.ts";
 
@@ -31,9 +31,19 @@ const FAILED = 1;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
+/** @hime5 msch.test.cli.fixture-config */
+const FIXTURE_CONFIG = "tsconfig.json";
+
+/** @hime5 msch.test.cli.vite-config */
+const VITE_CONFIG =
+  'import { repositoryConfig } from "@r_masseater/msch/config";\n\nexport default await repositoryConfig({ root: import.meta.dirname });\n';
+
+/** @hime5 msch.test.cli.executable-mode */
+const EXECUTABLE_MODE = 0o755;
+
 /** @hime5 msch.test.cli.fixture-files */
 const fixtureFiles = Effect.gen(function* fixtureFiles() {
-  const manifest = yield* encodeJson({ name: "fixture", private: true });
+  const manifest = yield* encodeJson({ name: "fixture", private: true, type: "module" });
   const tsconfig = yield* encodeJson({
     compilerOptions: {
       strict: true,
@@ -50,11 +60,32 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
     extends: [RENOVATE_PRESET, ...Option.toArray(adopter)],
   });
   return {
+    ".gitignore": "node_modules\n",
     "package.json": manifest,
-    "tsconfig.json": tsconfig,
+    [FIXTURE_CONFIG]: tsconfig,
     "renovate.json": renovate,
+    "vite.config.ts": VITE_CONFIG,
   };
 }).pipe(Effect.orDie);
+
+const installMsch = Effect.fn("installMsch")(function* installMsch(root: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const msch = path.join(import.meta.dirname, "..");
+  const link = path.join(root, "node_modules", "@r_masseater/msch");
+  const shim = path.join(root, "node_modules", ".bin", "msch");
+  yield* Effect.forEach(
+    [link, shim],
+    (file) => fs.makeDirectory(path.dirname(file), { recursive: true }),
+    { concurrency: 1, discard: true },
+  );
+  yield* fs.symlink(msch, link);
+  yield* fs.writeFileString(
+    shim,
+    `#!/bin/sh\nexec '${process.execPath}' '${path.join(msch, "bin", "msch.ts")}' "$@"\n`,
+  );
+  yield* fs.chmod(shim, EXECUTABLE_MODE);
+});
 
 /** @hime5 msch.test.cli.duplicated-sets */
 const DUPLICATED_SETS: Readonly<Record<string, string>> = {
@@ -90,6 +121,7 @@ const repositoryWith = Effect.fn("repositoryWith")(function* repositoryWith(
     },
     { concurrency: 1, discard: true },
   );
+  yield* installMsch(root);
   yield* Effect.forEach(
     [
       ["init", "-q"],
@@ -132,9 +164,9 @@ const mschIn = (root: string, args: readonly string[]): ReturnType<typeof binIn>
 /** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
-  const run = yield* mschIn(root, []);
+  const run = yield* mschIn(root, [JSON_FLAG]);
 
-  expect(run).toStrictEqual({ stdout: "", stderr: "", status: PASSED });
+  expect(run).toStrictEqual({ stdout: "[]", stderr: "", status: PASSED });
 });
 
 /** @hime5 msch.test.cli.fails-one-line-per-problem */
@@ -143,7 +175,6 @@ const failsWithOneLinePerProblem = Effect.gen(function* failsWithOneLinePerProbl
   const run = yield* mschIn(root, []);
 
   expect(run.status).toBe(FAILED);
-  expect(run.stderr).toBe("");
 
   const lines = pipe(Str.trimEnd(run.stdout), Str.split("\n"));
   const flagged = pipe(lines, Arr.map(Str.includes("duplicate-value-set")));
@@ -184,7 +215,7 @@ const isProjectLoad = (span: ReceivedSpan): boolean =>
 /** @hime5 msch.test.cli.traces-memory-per-project */
 const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   const root = yield* repositoryWith(DUPLICATED_SETS);
-  yield* mschIn(root, [JSON_FLAG]);
+  yield* mschIn(root, [CONCEPTS_SUBCOMMAND, FIXTURE_CONFIG]);
   const loads = yield* waitForSpans({ where: isProjectLoad });
   const load = yield* Effect.fromOption(Arr.head(loads));
   const measured = pipe(
