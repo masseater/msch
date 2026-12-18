@@ -196,49 +196,104 @@ const scenarioArb = oneof(
   }),
   record({ kind: constant("growth"), key: constantFrom(...OVERRIDE_NAMES) }),
   record({ kind: constant("peer-context"), key: constantFrom(...OVERRIDE_NAMES) }),
+  record({ kind: constant("split"), key: constantFrom(...OVERRIDE_NAMES) }),
+  record({ kind: constant("relink"), key: constantFrom(...OVERRIDE_NAMES) }),
 );
 
 /** @hime5 msch.test.override-resolution.no-findings */
 const NO_FINDINGS = { peerIssues: EMPTY_STRINGS, advisories: EMPTY_STRINGS };
-/** @hime5 msch.test.override-resolution.base-lockfile */
-const BASE_LOCKFILE: readonly string[] = ["@img/sharp-linux-x64@0.35.5", "zod@4.6.7"];
+/** @hime5 msch.test.override-resolution.locked-node */
+interface LockedNode {
+  readonly id: string;
+  readonly dependencies: readonly string[];
+}
+
+const node = (id: string, dependencies: readonly string[] = EMPTY_STRINGS): LockedNode => ({
+  id,
+  dependencies,
+});
+
+/** @hime5 msch.test.override-resolution.base-graph */
+const BASE_GRAPH: readonly LockedNode[] = [
+  node("package.json", ["zod@4.6.7"]),
+  node("@img/sharp-linux-x64@0.35.5"),
+  node("zod@4.6.7"),
+  node("zod@3.25.0"),
+  node("tar@7.0.0"),
+  node("tar@7.1.0"),
+  node("eden@1.0.0", ["tar@7.0.0", "zod@4.6.7"]),
+  node("elysia@1.0.0", ["tar@7.1.0", "zod@3.25.0"]),
+];
+
+const replaced =
+  (id: string, by: LockedNode) =>
+  (graph: readonly LockedNode[]): readonly LockedNode[] =>
+    pipe(
+      graph,
+      Arr.map((entry) => {
+        if (entry.id === id) {
+          return by;
+        }
+        return entry;
+      }),
+    );
+
+/** @hime5 msch.test.override-resolution.candidate-graphs */
+const CANDIDATE_GRAPHS: Readonly<Record<string, readonly LockedNode[]>> = {
+  unused: BASE_GRAPH,
+  advisory: pipe(
+    BASE_GRAPH,
+    replaced("@img/sharp-linux-x64@0.35.5", node("@img/sharp-linux-x64@0.35.2")),
+  ),
+  growth: [...BASE_GRAPH, node("zod@3.24.0")],
+  "peer-context": pipe(BASE_GRAPH, replaced("zod@4.6.7", node("zod@4.6.7(typescript@7.1.0)"))),
+  split: pipe(BASE_GRAPH, replaced("eden@1.0.0", node("eden@1.0.0", ["tar@7.0.0", "zod@3.25.0"]))),
+  relink: pipe(BASE_GRAPH, replaced("eden@1.0.0", node("eden@1.0.0", ["tar@7.1.0", "zod@4.6.7"]))),
+};
 
 const candidateFor = (plan: {
-  readonly kind: "unused" | "advisory" | "growth" | "peer-context";
+  readonly kind: string;
   readonly moduleName?: string;
   readonly advisoryId?: string;
 }): ReturnType<ReturnType<typeof resolutionOf>> => {
+  const graph = CANDIDATE_GRAPHS[plan.kind] ?? BASE_GRAPH;
   if (plan.kind === "advisory") {
     const audit = formatAuditJson([
       { moduleName: plan.moduleName ?? "sharp", advisoryId: plan.advisoryId ?? "GHSA-1" },
     ]);
-    return resolutionOf({ peerIssues: EMPTY_STRINGS, advisories: advisoriesIn(audit) })([
-      "@img/sharp-linux-x64@0.35.2",
-      "zod@4.6.7",
-    ]);
+    return resolutionOf({ peerIssues: EMPTY_STRINGS, advisories: advisoriesIn(audit) })(graph);
   }
-  if (plan.kind === "growth") {
-    return resolutionOf(NO_FINDINGS)([...BASE_LOCKFILE, "zod@3.25.0"]);
-  }
-  if (plan.kind === "peer-context") {
-    return resolutionOf(NO_FINDINGS)([
-      "@img/sharp-linux-x64@0.35.5",
-      "zod@4.6.7(typescript@7.1.0)",
-    ]);
-  }
-  return resolutionOf(NO_FINDINGS)(BASE_LOCKFILE);
+  return resolutionOf(NO_FINDINGS)(graph);
 };
 
-const judgeOutcome = (
-  verdict: string,
-  peerContextsChanged: boolean,
-  changeCount: number,
-): Readonly<Record<string, unknown>> => ({
-  verdict,
-  peerContextsChanged,
-  changeCount,
+/** @hime5 msch.test.override-resolution.judge-outcome */
+interface JudgeOutcome {
+  readonly verdict: string;
+  readonly peerContextsChanged: boolean;
+  readonly changeCount: number;
+  readonly splits?: readonly string[];
+}
+
+const judgeOutcome = (outcome: JudgeOutcome): Readonly<Record<string, unknown>> => ({
+  splits: EMPTY_STRINGS,
   advisories: EMPTY_STRINGS,
+  ...outcome,
 });
+
+/** @hime5 msch.test.override-resolution.judge-outcomes */
+const JUDGE_OUTCOMES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  unused: judgeOutcome({ verdict: "unused", peerContextsChanged: false, changeCount: ZERO }),
+  advisory: judgeOutcome({ verdict: "keep", peerContextsChanged: true, changeCount: ONE }),
+  growth: judgeOutcome({ verdict: "keep", peerContextsChanged: true, changeCount: ONE }),
+  "peer-context": judgeOutcome({ verdict: "verify", peerContextsChanged: true, changeCount: ZERO }),
+  split: judgeOutcome({
+    verdict: "keep",
+    peerContextsChanged: false,
+    changeCount: ZERO,
+    splits: ["eden@1.0.0 -> zod@3.25.0"],
+  }),
+  relink: judgeOutcome({ verdict: "verify", peerContextsChanged: false, changeCount: ZERO }),
+};
 
 oracleProperty({
   id: "msch.check-overrides.judge-verdicts",
@@ -248,31 +303,24 @@ oracleProperty({
   ],
   law: {
     statement:
-      "judge classifies an override as unused when nothing changes, keep when removal introduces a new advisory or installs more versions, and verify when only peer contexts change.",
+      "judge classifies an override as unused when no version, peer context or dependency link changes, keep when removal introduces a new advisory, installs more versions or makes a package link a version of a package that the workspaces link at another version, and verify when only peer contexts or other links change.",
     authority: AUTHORITY,
     limits: "Evaluated across representative lockfile diff scenarios.",
   },
   histories: { arbitrary: scenarioArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => {
-    if (plan.kind === "unused") {
-      return judgeOutcome("unused", false, ZERO);
-    }
+    const expected = JUDGE_OUTCOMES[plan.kind] ?? {};
     if (plan.kind === "advisory") {
-      return {
-        ...judgeOutcome("keep", true, ONE),
-        advisories: [`${plan.moduleName} ${plan.advisoryId}`],
-      };
+      return { ...expected, advisories: [`${plan.moduleName} ${plan.advisoryId}`] };
     }
-    if (plan.kind === "growth") {
-      return judgeOutcome("keep", true, ONE);
-    }
-    return judgeOutcome("verify", true, ZERO);
+    return expected;
   },
   driver: (plan, observe) => {
-    const report = judge(resolutionOf(NO_FINDINGS)(BASE_LOCKFILE))(plan.key, candidateFor(plan));
+    const report = judge(resolutionOf(NO_FINDINGS)(BASE_GRAPH))(plan.key, candidateFor(plan));
     observe("verdict", report.verdict);
     observe("peerContextsChanged", report.peerContextsChanged);
     observe("changeCount", report.changes.length);
+    observe("splits", [...report.splits]);
     observe("advisories", [...report.advisories]);
   },
   check: (_plan, observations, expected) => checkExpected(observations, expected),

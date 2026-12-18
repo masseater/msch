@@ -1,4 +1,5 @@
-import { lockedPackageIds, updateWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import type { LockedNode } from "@r_masseater/node-repo/kestrion/pnpm";
 import { plainText } from "@r_masseater/node-repo/process";
 import type { Problem } from "@r_masseater/repo-kit/problem";
 import {
@@ -130,13 +131,13 @@ const copyFiles = Effect.fn("copyFiles")(function* copyFiles(
   yield* Effect.forEach(workspace.files, copyOne, { concurrency: 1, discard: true });
 });
 
-const depPathsIn = (
+const lockedNodesIn = (
   directory: string,
   override: string,
-): Effect.Effect<readonly string[], OverrideResolutionFailed> =>
-  lockedPackageIds(directory).pipe(
+): Effect.Effect<readonly LockedNode[], OverrideResolutionFailed> =>
+  lockedGraph(directory).pipe(
     Effect.mapBoth({
-      onSuccess: Option.getOrElse((): readonly string[] => []),
+      onSuccess: Option.getOrElse((): readonly LockedNode[] => []),
       onFailure: ({ reason }) => OverrideResolutionFailed.make({ override, output: reason }),
     }),
   );
@@ -153,10 +154,10 @@ const resolutionWith = Effect.fn("resolutionWith")(function* resolutionWith(
     Effect.mapError(({ reason }) => OverrideResolutionFailed.make({ override, output: reason })),
   );
   const output = yield* resolveIn(directory, override);
-  const depPaths = yield* depPathsIn(directory, override);
+  const nodes = yield* lockedNodesIn(directory, override);
   yield* Effect.annotateCurrentSpan({ "msch.override": override });
   const advisories = yield* auditIn(directory);
-  return resolutionOf({ peerIssues: peerIssuesIn(output), advisories })(depPaths);
+  return resolutionOf({ peerIssues: peerIssuesIn(output), advisories })(nodes);
 }, Effect.scoped);
 
 const problemsFor = Effect.fn("problemsFor")(function* problemsFor(

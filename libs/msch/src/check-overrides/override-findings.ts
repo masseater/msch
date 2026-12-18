@@ -19,7 +19,11 @@ const describeChanges = (report: OverrideReport): string => {
     ),
   );
   const contexts = Arr.filter(["the peer contexts"], () => report.peerContextsChanged);
-  return Arr.join([...versions, ...contexts], "; ");
+  const links = pipe(
+    report.relinked,
+    Arr.map((dependent) => `the dependencies of ${dependent}`),
+  );
+  return Arr.join([...versions, ...contexts, ...links], "; ");
 };
 
 /** @hime5 msch.override-findings.located-override */

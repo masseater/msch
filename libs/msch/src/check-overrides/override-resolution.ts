@@ -1,8 +1,10 @@
+import type { LockedNode } from "@r_masseater/node-repo/kestrion/pnpm";
 import {
   Array as Arr,
   Effect,
   Option,
   Order,
+  Predicate,
   Record as Rec,
   Schema,
   String as Str,
@@ -32,6 +34,8 @@ const OverrideReportSchema = Schema.Struct({
   verdict: VerdictSchema,
   changes: Schema.Array(PackageChangeSchema),
   peerContextsChanged: Schema.Boolean,
+  relinked: Schema.Array(Schema.String),
+  splits: Schema.Array(Schema.String),
   peerIssues: Schema.Array(Schema.String),
   advisories: Schema.Array(Schema.String),
 });
@@ -79,6 +83,8 @@ export interface Findings {
 export interface Resolution extends Findings {
   readonly versions: Readonly<Record<string, readonly string[]>>;
   readonly snapshots: readonly string[];
+  readonly links: Readonly<Record<string, readonly string[]>>;
+  readonly direct: Readonly<Record<string, readonly string[]>>;
 }
 
 /** @hime5 msch.override-resolution.advisory-schema */
@@ -179,26 +185,48 @@ const packageOf = (key: string): Option.Option<readonly [string, string]> =>
     withoutPeerContext(Str.slice(separator + SEPARATOR_LENGTH)(key)),
   ]);
 
+const versionsByName = (
+  packages: readonly (readonly [string, string])[],
+): Readonly<Record<string, readonly string[]>> =>
+  Rec.map(
+    Arr.groupBy(packages, ([name]) => name),
+    (entries) =>
+      sorted(
+        pipe(
+          entries,
+          Arr.map(([, version]) => version),
+        ),
+      ),
+  );
+
+const isPackageNode = (node: LockedNode): boolean => Option.isSome(packageOf(node.id));
+
 export const resolutionOf =
   (findings: Findings) =>
-  (depPaths: readonly string[]): Resolution => {
-    const packages = Arr.getSomes(
+  (nodes: readonly LockedNode[]): Resolution => {
+    const packageNodes = pipe(nodes, Arr.filter(isPackageNode));
+    const importers = pipe(nodes, Arr.filter(Predicate.not(isPackageNode)));
+    const depPaths = pipe(
+      packageNodes,
+      Arr.map((node) => node.id),
+    );
+    const directPaths = pipe(
+      importers,
+      Arr.flatMap((node) => node.dependencies),
+    );
+    const links = Rec.fromEntries(
       pipe(
-        depPaths,
-        Arr.map((key) => packageOf(key)),
+        packageNodes,
+        Arr.map((node) => [node.id, sorted(node.dependencies)] as const),
       ),
     );
-    const versions = Rec.map(
-      Arr.groupBy(packages, ([name]) => name),
-      (entries) =>
-        sorted(
-          pipe(
-            entries,
-            Arr.map(([, version]) => version),
-          ),
-        ),
-    );
-    return { ...findings, versions, snapshots: sorted(depPaths) };
+    return {
+      ...findings,
+      versions: versionsByName(pipe(depPaths, Arr.map(packageOf), Arr.getSomes)),
+      snapshots: sorted(depPaths),
+      links,
+      direct: versionsByName(pipe(directPaths, Arr.map(packageOf), Arr.getSomes)),
+    };
   };
 
 const changesBetween = (baseline: Resolution, candidate: Resolution): readonly PackageChange[] =>
@@ -215,26 +243,76 @@ const changesBetween = (baseline: Resolution, candidate: Resolution): readonly P
 const growsThePackageSet = (change: PackageChange): boolean =>
   change.after.length > change.before.length;
 
+const linksOf = (resolution: Resolution, dependent: string): readonly string[] =>
+  resolution.links[dependent] ?? [];
+
+const relinkedBetween = (baseline: Resolution, candidate: Resolution): readonly string[] =>
+  pipe(
+    sorted([...Rec.keys(baseline.links), ...Rec.keys(candidate.links)]),
+    Arr.filter(
+      (dependent) =>
+        Arr.join(linksOf(baseline, dependent), " ") !==
+        Arr.join(linksOf(candidate, dependent), " "),
+    ),
+  );
+
+const isSplitFromWorkspaces =
+  (candidate: Resolution) =>
+  ([name, version]: readonly [string, string]): boolean =>
+    pipe(
+      Option.fromUndefinedOr(candidate.direct[name]),
+      Option.exists((versions) => !Arr.contains(versions, version)),
+    );
+
+const splitsBetween =
+  (baseline: Resolution, candidate: Resolution) =>
+  (dependent: string): readonly string[] =>
+    pipe(
+      Arr.difference(linksOf(candidate, dependent), linksOf(baseline, dependent)),
+      Arr.filter((dependency) =>
+        pipe(packageOf(dependency), Option.exists(isSplitFromWorkspaces(candidate))),
+      ),
+      Arr.map((dependency) => `${dependent} -> ${dependency}`),
+    );
+
 const needsTheOverride = (
-  found: Pick<OverrideReport, "changes" | "peerIssues" | "advisories">,
+  found: Pick<OverrideReport, "changes" | "splits" | "peerIssues" | "advisories">,
 ): boolean =>
   pipe(
     found.changes,
     Arr.some((change) => growsThePackageSet(change)),
   ) ||
+  Arr.isReadonlyArrayNonEmpty(found.splits) ||
   Arr.isReadonlyArrayNonEmpty(found.peerIssues) ||
   Arr.isReadonlyArrayNonEmpty(found.advisories);
+
+const differenceBetween = (
+  baseline: Resolution,
+  candidate: Resolution,
+): Omit<OverrideReport, "key" | "verdict"> => {
+  const relinked = relinkedBetween(baseline, candidate);
+  return {
+    changes: changesBetween(baseline, candidate),
+    peerContextsChanged: Arr.join(baseline.snapshots, " ") !== Arr.join(candidate.snapshots, " "),
+    relinked,
+    splits: pipe(relinked, Arr.flatMap(splitsBetween(baseline, candidate))),
+    peerIssues: Arr.difference(candidate.peerIssues, baseline.peerIssues),
+    advisories: Arr.difference(candidate.advisories, baseline.advisories),
+  };
+};
+
+const changesNothing = (
+  found: Pick<OverrideReport, "changes" | "peerContextsChanged" | "relinked">,
+): boolean =>
+  !Arr.isReadonlyArrayNonEmpty(found.changes) &&
+  !found.peerContextsChanged &&
+  !Arr.isReadonlyArrayNonEmpty(found.relinked);
 
 export const judge =
   (baseline: Resolution) =>
   (key: string, candidate: Resolution): OverrideReport => {
-    const changes = changesBetween(baseline, candidate);
-    const peerIssues = Arr.difference(candidate.peerIssues, baseline.peerIssues);
-    const advisories = Arr.difference(candidate.advisories, baseline.advisories);
-    const peerContextsChanged =
-      Arr.join(baseline.snapshots, " ") !== Arr.join(candidate.snapshots, " ");
-    const found = { key, changes, peerContextsChanged, peerIssues, advisories };
-    if (!Arr.isReadonlyArrayNonEmpty(changes) && !peerContextsChanged) {
+    const found = { key, ...differenceBetween(baseline, candidate) };
+    if (changesNothing(found)) {
       return { ...found, verdict: VerdictSchema.enums.unused };
     }
     if (needsTheOverride(found)) {
