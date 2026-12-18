@@ -93,7 +93,7 @@ const checkUnitsOf = (
   );
 
 /** @hime5 msch.unit-tasks.skill-links */
-const SKILL_LINKS = ["!.agents/skills/*/**", "!.claude/skills/*/**"];
+export const SKILL_LINKS = ["!.agents/skills/*/**", "!.claude/skills/*/**"];
 
 const notUnder = (directory: string): string => `!${directory}/**`;
 

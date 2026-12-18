@@ -4,9 +4,11 @@ import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, p
 import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
+import { USAGE_SPOOL } from "#/config/index.ts";
 
-import { gitHooksOf, tasksOf } from "./repository-tasks.ts";
+import { MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./repository-tasks.ts";
 import type { CargoInputs, GitHooksSection } from "./repository-tasks.ts";
+import { SKILL_LINKS, UNTRACKED_ENV } from "./unit-tasks.ts";
 import type { Tasks } from "./unit-tasks.ts";
 
 /** @hime5 msch.test.repository-tasks.runs */
@@ -294,6 +296,106 @@ oracleProperty({
   },
   check: (_plan, observations, expected) =>
     checkResult(observations, "verify task DAG exact reachability and acyclicity", expected),
+});
+
+/** @hime5 msch.test.repository-tasks.required-lint-exclusions */
+const REQUIRED_LINT_EXCLUSIONS: readonly string[] = [
+  `!${USAGE_SPOOL}`,
+  `!${USAGE_SPOOL}/**`,
+  "!**/node_modules/.cache/**",
+  "!.git/**",
+  ...SKILL_LINKS,
+];
+
+/** @hime5 msch.test.repository-tasks.daily-fu4-suffix */
+const DAILY_FU4_SUFFIX = `; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" ${MSCH_VERIFY_COMMANDS.fu4} --online`;
+
+const taskCacheOf = (
+  tasks: Tasks,
+  name: string,
+): Option.Option<Readonly<Record<string, unknown>>> => {
+  const task = tasks[name];
+  if (Predicate.isObject(task) && "cache" in task && Predicate.isObject(task.cache)) {
+    return Option.some(task.cache);
+  }
+  return Option.none();
+};
+
+const hasAutoInput = (cache: Readonly<Record<string, unknown>>): boolean =>
+  Arr.isArray(cache["input"]) &&
+  pipe(
+    cache["input"],
+    Arr.some((entry) => Predicate.isObject(entry) && entry["auto"] === true),
+  );
+
+const hasRequiredExclusions = (cache: Readonly<Record<string, unknown>>): boolean => {
+  if (!Arr.isArray(cache["input"])) {
+    return false;
+  }
+  const strings = pipe(cache["input"], Arr.filter(Predicate.isString));
+  return pipe(
+    REQUIRED_LINT_EXCLUSIONS,
+    Arr.every((required) => Arr.contains(strings, required)),
+  );
+};
+
+const hasEmptyOutput = (cache: Readonly<Record<string, unknown>>): boolean =>
+  Arr.isArray(cache["output"]) && cache["output"].length === ZERO;
+
+const hasUntrackedEnv = (cache: Readonly<Record<string, unknown>>): boolean =>
+  Arr.isArray(cache["untrackedEnv"]) &&
+  Arr.join(pipe(cache["untrackedEnv"], Arr.filter(Predicate.isString)), "|") ===
+    Arr.join(UNTRACKED_ENV, "|");
+
+const linterCacheValid = (tasks: Tasks, name: string): boolean =>
+  Option.exists(
+    taskCacheOf(tasks, name),
+    (cache) =>
+      hasAutoInput(cache) &&
+      hasRequiredExclusions(cache) &&
+      hasEmptyOutput(cache) &&
+      hasUntrackedEnv(cache),
+  );
+
+oracleProperty({
+  id: "msch.repository-tasks.lint-caches-and-daily-online",
+  owns: ["src/repository-tasks.ts#tasksOf"],
+  law: {
+    statement:
+      "tasksOf enables task caching on y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, while appending broker-authenticated fu4 --online to daily.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
+  },
+  histories: {
+    arbitrary: record({
+      nonEmptyUnits: unitsArb,
+      includeEmptyUnit: boolean(),
+      packages: packagesArb,
+      inCi: boolean(),
+      hasCargo: boolean(),
+      hasUsage: boolean(),
+      hasExtraVerify: boolean(),
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: () => ({
+    y8Cached: true,
+    wismCached: true,
+    fu4Cached: true,
+    dailyEndsWithOnlineFu4: true,
+  }),
+  driver: (plan, observe) => {
+    const tasks = buildTasksForPlan(plan);
+    observe("result", {
+      y8Cached: linterCacheValid(tasks, "y8"),
+      wismCached: linterCacheValid(tasks, "wism"),
+      fu4Cached: linterCacheValid(tasks, "fu4"),
+      dailyEndsWithOnlineFu4: Str.endsWith(DAILY_FU4_SUFFIX)(commandOfTask(tasks, "daily")),
+    });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "linter task caches and daily fu4 --online command", expected),
 });
 
 oracleProperty({
