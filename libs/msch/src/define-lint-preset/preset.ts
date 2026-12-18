@@ -170,6 +170,14 @@ const overrides = [
     files: ["**/*.config.ts", "**/alchemy.*.ts", "**/decision-rules.ts"],
     rules: { "import/no-default-export": "off" },
   },
+  {
+    files: ["**/*.worker.ts"],
+    rules: {
+      "import/no-default-export": "off",
+      "effecttsgo/api-stability-leak": "off",
+      "effecttsgo/strict-effect-provide": "off",
+    },
+  },
   commandsOverride,
   {
     files: [...TESTS, "**/vite.config.ts"],

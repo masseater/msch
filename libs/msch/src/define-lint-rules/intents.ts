@@ -4,7 +4,7 @@ import type { Intent } from "./intent-rule.ts";
 
 /** @hime5 msch.intents.run-message */
 const RUN_MESSAGE =
-  "Run Effects with run or runner from @r_masseater/workers-otel/workers-tracing/effect, so their spans reach the Workers trace.";
+  "Write a Worker's handlers as an Alchemy Effect Worker in a *.worker.ts file that provides Cloudflare.Telemetry(), or run Effects with run or runner from @r_masseater/workers-otel/workers-tracing/effect, so their spans reach the Workers trace.";
 
 /** @hime5 msch.intents.run-functions */
 const RUN_FUNCTIONS: readonly string[] = [
