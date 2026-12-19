@@ -43,7 +43,7 @@ const WORKSPACE: WorkspaceSettings = {
   members: ["apps/web", "libs/kit"],
   plugins: [],
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
-  testProjects: ["apps/web"],
+  testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
   devDependencies: {},
   dependencies: {},

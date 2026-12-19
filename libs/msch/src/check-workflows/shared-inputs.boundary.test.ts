@@ -1,12 +1,12 @@
-import { layer } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { groupOf } from "@r_masseater/node-repo/text";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, Option, String as Str, pipe } from "effect";
-import { expect } from "vite-plus/test";
 
+import { GivenPinnedFiles } from "./pinned-catalog.ts";
 import { actionPath, pinned } from "./shared-actions.ts";
 import { checkSharedInputs } from "./shared-inputs.ts";
 
@@ -15,6 +15,71 @@ const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n
 const inputName = groupOf("name");
 /** @hime5 msch.test.shared-inputs.input */
 const INPUT = /the input `(?<name>[^`]+)`/u;
+
+/** @hime5 msch.test.shared-inputs.pinned-actions */
+const PINNED_ACTIONS = [
+  {
+    name: ".github/shared-actions/verify/action.yml",
+    source: lines(
+      "inputs:",
+      "  task:",
+      "    required: true",
+      "  full-history:",
+      "    required: true",
+      "  save-caches:",
+      "    required: true",
+      "  shard:",
+      "    required: true",
+      "  shards:",
+      "    required: true",
+    ),
+  },
+  {
+    name: ".github/shared-actions/credentials/action.yml",
+    source: lines("inputs:", "  only:", "    required: true"),
+  },
+  {
+    name: ".github/shared-actions/setup/action.yml",
+    source: lines(
+      "inputs:",
+      "  cache:",
+      "    required: true",
+      "  toolchain:",
+      "    required: true",
+      "  root:",
+      "    required: false",
+    ),
+  },
+  {
+    name: ".github/workflows/verify.yml",
+    source: lines(
+      "jobs:",
+      "  shard:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: $/.github/shared-actions/verify",
+      "        with:",
+      '          full-history: "true"',
+      "          task: ci",
+      '          save-caches: "false"',
+      "  compat:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: $/.github/shared-actions/credentials",
+      "        with:",
+      '          only: ""',
+      "  deploy:",
+      "    runs-on: ubuntu-latest",
+      "    steps:",
+      "      - uses: $/.github/shared-actions/credentials",
+      "        with:",
+      "          only: claude",
+    ),
+  },
+];
+
+/** @hime5 msch.test.shared-inputs.pinned-actions-layer */
+const pinnedActionsLayer = Layer.succeed(GivenPinnedFiles, Option.some(PINNED_ACTIONS));
 
 /** @hime5 msch.test.shared-inputs.broken-deploy */
 const BROKEN_DEPLOY = lines(
@@ -94,14 +159,17 @@ const flagsTheCallsThatBrokeMain = Effect.gen(function* flagsTheCallsThatBrokeMa
   ]);
 });
 
-layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("shared inputs", (it) => {
-  it.effect(
-    "flags each required input of the pinned version that a call leaves out, as when main failed with VERIFY_TASK unset",
-    () => flagsTheCallsThatBrokeMain,
-  );
+layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer, pinnedActionsLayer))(
+  "shared inputs",
+  (it) => {
+    it.effect(
+      "flags each required input of the pinned version that a call leaves out, as when main failed with VERIFY_TASK unset",
+      () => flagsTheCallsThatBrokeMain,
+    );
 
-  it.effect(
-    "flags an input that the pinned version does not declare and passes the inputs it declares",
-    () => flagsUndeclaredInputs,
-  );
-});
+    it.effect(
+      "flags an input that the pinned version does not declare and passes the inputs it declares",
+      () => flagsUndeclaredInputs,
+    );
+  },
+);

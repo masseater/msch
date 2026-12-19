@@ -24,6 +24,11 @@ const REUSABLE = "workflow_call:";
 const READ_CONCURRENCY = 8;
 
 const fetchPinned = Effect.fn("fetchPinned")(function* fetchPinned(root: string) {
+  const files = yield* RepositoryFiles;
+  const present = yield* files.gitOutput(root, ["cat-file", "-e", `${ACTIONS_REF}^{commit}`]);
+  if (Option.isSome(present)) {
+    return;
+  }
   const handle = yield* ChildProcess.make("git", ["fetch", "--depth=1", "origin", ACTIONS_REF], {
     cwd: root,
     stdin: "ignore",

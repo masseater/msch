@@ -175,7 +175,11 @@ const sharesTestWorkers = Effect.gen(function* sharesTestWorkers() {
   });
 
   expect(settings.testProjects).toStrictEqual([
-    "apps/isolated",
+    {
+      extends: "apps/isolated/vite.config.ts",
+      root: "apps/isolated",
+      test: { name: "isolated", isolate: true },
+    },
     {
       extends: "apps/shared/vite.config.ts",
       root: "apps/shared",

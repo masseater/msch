@@ -73,6 +73,7 @@ The `package.json` above is the root one; `scripts` holds only lifecycle scripts
 | `comments.allow`                       | Adds comment allowances to the defaults msch allows.                                            |
 | `textlint`                             | `properNouns`, extra `rules`, `pluginModules` and `sources` for the Japanese checks.            |
 | `markdown`, `fallow`, `tools`, `usage` | Options of the Markdown checks, fallow, the tool installer and the usage meter.                 |
+| `testProjects`                         | Adds Vitest projects of the repository's own after the workspace projects.                      |
 
 A full example that adds a verify command, keeps the pre-commit commands msch needs while wrapping one, turns on an extra rule and shares the cache:
 
@@ -100,31 +101,20 @@ A hook list passed in `gitHooks` replaces the built list for that hook, so it mu
 
 ### Add settings next to the built ones
 
-Spread the built object first and change only what it does not build. Test projects are added after the built projects, and `passWithNoTests` stays as built. Sections `repositoryConfig` does not build, such as `skills`, are added freely.
+Spread the built object first and change only what it does not build. A test project that belongs to no workspace, such as one for tests under `.github`, goes in `testProjects`. msch puts every test project, the workspaces' first, in a Vitest group of its own (`sequence.groupOrder`), so the projects run one after another instead of competing for the CPU. `passWithNoTests` stays as built. Sections `repositoryConfig` does not build, such as `skills`, are added freely.
 
 ```ts
 import { repositoryConfig } from "@r_masseater/msch/config";
-import { Option } from "effect";
 import { defineConfig } from "vite-plus";
 
 /** @hime5 acme.vite-config.built */
-const built = await repositoryConfig({ root: import.meta.dirname });
-
-/** @hime5 acme.vite-config.built-projects */
-const builtProjects = Option.fromNullishOr(built.test).pipe(
-  Option.flatMap((test) => Option.fromNullishOr(test.projects)),
-  Option.getOrElse(() => []),
-);
+const built = await repositoryConfig({
+  root: import.meta.dirname,
+  testProjects: [{ test: { name: "actions", root: ".github/actions", include: ["*/*.test.ts"] } }],
+});
 
 export default defineConfig({
   ...built,
-  test: {
-    ...built.test,
-    projects: [
-      ...builtProjects,
-      { test: { name: "actions", root: ".github/actions", include: ["*/*.test.ts"] } },
-    ],
-  },
   skills: {
     "cloudflare/skills": {
       commit: "a1a43d22585ad23bc4e51dc45dd70be030315939",
@@ -144,7 +134,7 @@ Unless a rule is named, each of these is reported as `disabled-rule` on the root
 - **Exporting a config without `repositoryConfig`.** msch cannot tell what was left out and reports that `vite.config.ts does not call repositoryConfig`. Spread its result into `defineConfig`.
 - **Replacing a built section.** Writing `lint`, `fmt`, `staged`, `textlint`, `y8`, `wism`, `fu4`, `h56m`, `commitlint` or `dependencyRules` by hand, even as `{ ...built.lint, overrides: [...] }`, is reported as `<section> differs from what repositoryConfig builds`. Pass the change through the matching option.
 - **Turning a rule off or down.** An override that sets a rule to `"off"`, `"warn"` or `"allow"`, or changes the options of a rule the preset already sets, is reported by the rule's name. Fix what the rule reports instead.
-- **Replacing `test.projects`.** `test: { projects: [extra] }` drops the workspace projects, so their tests never run, and drops `passWithNoTests`. Keep `...built.test` and the built projects first.
+- **Replacing `test.projects`.** `test: { projects: [extra] }` drops the workspace projects, so their tests never run, and drops `passWithNoTests`. Pass the extra project in `testProjects` instead, which also gives it a Vitest group of its own.
 - **Editing a built task.** Changing the `command`, `cache` or `dependsOn` of `verify`, `test`, `msch` or another built task is reported; making `verify` depend on `test` is reported too, because tests run in CI through `ci`. Add work as another task through `run.tasks`.
 - **Keeping a side config.** `.oxlintrc.json`, `eslint.config.*`, `.textlintrc`, `.markdownlint*`, `knip.json` and similar files are reported, because msch cannot see whether they turn rules off. Delete them; every check setting comes from `vite.config.ts`.
 - **Using a package msch applies.** Listing `@r_masseater/h56m`, `@r_masseater/vite-plus-adopt` or another package msch applies in a `package.json`, or importing it, is reported as `applied-package`. Remove the use; msch applies it.

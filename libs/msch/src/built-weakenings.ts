@@ -89,7 +89,7 @@ const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weake
       }),
       Arr.map((project): Weakening => ({
         anchor: "test",
-        message: `test.projects leaves out ${projectName(project)}, which repositoryConfig builds from the workspaces, so its tests never run. Keep every project repositoryConfig builds and add others after them.`,
+        message: `test.projects leaves out ${projectName(project)}, which repositoryConfig builds, so its tests never run. Keep every project repositoryConfig builds and pass others in the testProjects option.`,
       })),
     ),
     ...Arr.filter(

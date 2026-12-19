@@ -34,7 +34,7 @@ import {
   rootAllowances,
 } from "./dependency-allowances.ts";
 import type { DependencyAllowances } from "./dependency-allowances.ts";
-import { sharedTestProject, testProjectOf, vitestProjectOf } from "./test-project.ts";
+import { testProjectAt, testProjectOf, vitestProjectOf } from "./test-project.ts";
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
 
@@ -195,7 +195,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
     devDependencies: {},
     dependencies: {},
     ownTests: false,
-    testProject: sharedTestProject(manifest)({ directory, config: false, mods }),
+    testProject: testProjectAt(manifest)({ directory, config: false, mods, isolate: false }),
     tasks: NO_TASKS,
     publicEntries,
   };

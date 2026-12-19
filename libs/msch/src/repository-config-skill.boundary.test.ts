@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 import { expect } from "vite-plus/test";
 
@@ -50,28 +50,16 @@ const builtFor = Effect.fn("builtFor")(function* builtFor(
   return yield* Effect.promise(() => repositoryConfig({ root, ...options }));
 });
 
-type TestProjects = NonNullable<NonNullable<UserConfig["test"]>["projects"]>;
-
-const projectsOf = (built: UserConfig): TestProjects =>
-  pipe(
-    Option.fromNullishOr(built.test),
-    Option.flatMap((test) => Option.fromNullishOr(test.projects)),
-    Option.getOrElse((): TestProjects => []),
-  );
-
 /** @hime5 msch.test.repository-config-skill.accepts-options-and-additions */
 const acceptsOptionsAndAdditions = Effect.gen(function* acceptsOptionsAndAdditions() {
   const built = yield* builtFor({
     run: { tasks: { "db-check": "vp run -r db:check" } },
     gitHooks: { "pre-commit": ["GOMEMLIMIT=4GiB vp staged", "vp exec msch --staged"] },
     overrides: [{ files: ["libs/kit/src/**"], rules: { "eslint/no-console": "error" } }],
+    testProjects: [ACTIONS_PROJECT],
   });
-  const config: UserConfig = {
-    ...built,
-    test: { ...built.test, projects: [...projectsOf(built), ACTIONS_PROJECT] },
-  };
 
-  expect(anchorsOf(config)).toStrictEqual([]);
+  expect(anchorsOf(built)).toStrictEqual([]);
 });
 
 /** @hime5 msch.test.repository-config-skill.flags-replaced-sections */
@@ -102,7 +90,7 @@ const flagsDroppedHookCommands = Effect.gen(function* flagsDroppedHookCommands()
 
 layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   it.effect(
-    "accepts changes passed through the options and test projects added after the built ones",
+    "accepts changes passed through the options",
     () => acceptsOptionsAndAdditions,
     TIMEOUT,
   );

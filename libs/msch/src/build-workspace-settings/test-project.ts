@@ -1,7 +1,7 @@
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
-import type { UserConfig } from "vite-plus";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import type { TestProjectInlineConfiguration } from "vite-plus";
 
 import { literalSettings, modDirectories } from "#/workspace/index.ts";
 import type { WorkspaceSource } from "#/workspace/index.ts";
@@ -9,25 +9,23 @@ import type { WorkspaceSource } from "#/workspace/index.ts";
 /** @hime5 msch.test-project.test-isolation */
 const TEST_ISOLATION = ["test", "isolate"] as const;
 
-/** @hime5 msch.test-project.shared-test-project */
-export interface SharedTestProject {
+/** @hime5 msch.test-project.test-project */
+export interface TestProject {
   readonly extends: string | false;
   readonly root: string;
   readonly test: {
     readonly name: string;
-    readonly isolate: false;
+    readonly isolate: boolean;
     readonly exclude?: readonly string[];
   };
 }
-
-/** @hime5 msch.test-project.test-project */
-export type TestProject = string | SharedTestProject;
 
 /** @hime5 msch.test-project.project-place */
 export interface ProjectPlace {
   readonly directory: string;
   readonly config: string | false;
   readonly mods: readonly string[];
+  readonly isolate: boolean;
 }
 
 /** @hime5 msch.test-project.default-exclude */
@@ -51,9 +49,9 @@ const excludeOf = (mods: readonly string[]): { readonly exclude?: readonly strin
     }),
   );
 
-export const sharedTestProject =
+export const testProjectAt =
   (manifest: Option.Option<PackageJson>) =>
-  ({ directory, config, mods }: ProjectPlace): TestProject => ({
+  ({ directory, config, mods, isolate }: ProjectPlace): TestProject => ({
     extends: config,
     root: directory,
     test: {
@@ -62,7 +60,7 @@ export const sharedTestProject =
         Option.flatMap(({ name }) => Option.fromUndefinedOr(name)),
         Option.getOrElse(() => directory),
       ),
-      isolate: false,
+      isolate,
       ...excludeOf(mods),
     },
   });
@@ -77,15 +75,18 @@ export const testProjectOf = Effect.fn("testProjectOf")(function* testProjectOf(
     path: TEST_ISOLATION,
     decode: Schema.decodeUnknownEffect(Schema.Boolean),
   });
-  if (Option.getOrElse(isolated, () => false)) {
-    return source.directory;
-  }
   const files = yield* RepositoryFiles;
   const mods = yield* modDirectories(files.dirname(source.file));
-  return sharedTestProject(manifest)({ directory: source.directory, config, mods });
+  return testProjectAt(manifest)({
+    directory: source.directory,
+    config,
+    mods,
+    isolate: Option.getOrElse(isolated, () => false),
+  });
 });
 
-export type VitestProject = NonNullable<NonNullable<UserConfig["test"]>["projects"]>[number];
+/** @hime5 msch.test-project.vitest-project */
+export type VitestProject = TestProjectInlineConfiguration;
 
 const excludeCopy = (exclude: readonly string[] | undefined): { exclude?: string[] } =>
   pipe(
@@ -95,9 +96,6 @@ const excludeCopy = (exclude: readonly string[] | undefined): { exclude?: string
 
 /** @internal */
 export const vitestProjectOf = (project: TestProject): VitestProject => {
-  if (Predicate.isString(project)) {
-    return project;
-  }
   const { name, isolate, exclude } = project.test;
   return {
     extends: project.extends,

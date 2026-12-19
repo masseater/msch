@@ -1,5 +1,5 @@
 import { Array as Arr, Option, pipe } from "effect";
-import type { UserConfig } from "vite-plus";
+import type { TestProjectInlineConfiguration, UserConfig } from "vite-plus";
 
 import type { AddedRulesValue, WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import type { MarkdownOptions, FallowConfig } from "#/define-lint-preset/index.ts";
@@ -52,6 +52,7 @@ export interface RepositoryOptions {
   readonly gitHooks?: GitHooksSection;
   readonly fallow?: FallowConfig;
   readonly comments?: CommentOptions;
+  readonly testProjects?: readonly TestProjectInlineConfiguration[];
 }
 
 /** @hime5 msch.repository-config.built-config */
@@ -215,9 +216,17 @@ const runOf = ({
   }),
 });
 
+const inGroup = (
+  { test = {}, ...project }: TestProjectInlineConfiguration,
+  groupOrder: number,
+): TestProjectInlineConfiguration => ({
+  ...project,
+  test: { ...test, sequence: { ...test.sequence, groupOrder } },
+});
+
 /** @internal */
 export const configOf = (options: DerivedOptions): BuiltConfig => {
-  const { workspace, textlint = {}, markdown = {}, gitHooks, fallow } = options;
+  const { workspace, textlint = {}, markdown = {}, gitHooks, fallow, testProjects = [] } = options;
   const derivedFallow = [
     boundariesOf([...workspace.members, ...workspace.plugins]),
     { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
@@ -239,7 +248,10 @@ export const configOf = (options: DerivedOptions): BuiltConfig => {
       fu4: fu4Of(),
       fallow: fallowOf([...derivedFallow, ...ownFallows]),
       tools: toolsOf(options.tools),
-      test: { projects: [...workspace.testProjects], passWithNoTests: true },
+      test: {
+        projects: Arr.map([...workspace.testProjects, ...testProjects], inGroup),
+        passWithNoTests: true,
+      },
       staged: STAGED,
       gitHooks: gitHooksOf(gitHooks),
       fmt: FORMAT,

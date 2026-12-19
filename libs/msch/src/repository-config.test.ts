@@ -42,7 +42,7 @@ const WORKSPACE: WorkspaceSettings = {
   members: ["apps/web", "libs/kit"],
   plugins: [],
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
-  testProjects: ["apps/web"],
+  testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
   devDependencies: {},
   dependencies: {},
@@ -208,6 +208,13 @@ const h56mMatches = (config: UserConfig): boolean =>
     Option.exists((filter) => Str.includes("fixtures")(filter) && filter === secretsOf().filter),
   );
 
+const testProjectsOf = (config: UserConfig): readonly unknown[] =>
+  pipe(
+    Option.fromNullishOr(config.test),
+    Option.flatMap(({ projects }) => Option.fromNullishOr(projects)),
+    Option.getOrElse((): readonly unknown[] => []),
+  );
+
 const buildConfigForPlan = (plan: {
   readonly withRemoteCache: boolean;
   readonly withNative: boolean;
@@ -229,6 +236,7 @@ const buildConfigForPlan = (plan: {
         rules: { "@r_masseater/preset-ja": { "no-taigendome": false } },
       },
       run: runSection,
+      testProjects: [{ test: { name: "actions", sequence: { groupOrder: 9 } } }],
     },
     nativeTasks,
   );
@@ -239,7 +247,7 @@ oracleProperty({
   owns: ["src/repository-config.ts#configOf"],
   law: {
     statement:
-      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, and keeps msch-owned tasks and textlint rules over user overrides.",
+      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, keeps msch-owned tasks and textlint rules over user overrides, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
     authority: AUTHORITY,
     limits: "Evaluated over remoteCache, native task, and proper noun toggles.",
   },
@@ -261,6 +269,10 @@ oracleProperty({
     h56mMatchesSecretsOf: true,
     defaultExportsAllowed: true,
     keepsMschRulesAndTasks: true,
+    testProjects: [
+      { root: "apps/web", test: { name: "apps/web", sequence: { groupOrder: 0 } } },
+      { test: { name: "actions", sequence: { groupOrder: 1 } } },
+    ],
   }),
   driver: (plan, observe) => {
     const config = buildConfigForPlan(plan);
@@ -284,6 +296,7 @@ oracleProperty({
         Arr.contains(allowedDefaults, "apps/web/src/app/worker.ts") &&
         Arr.contains(allowedDefaults, "apps/docs/src/app/entry.server.ts"),
       keepsMschRulesAndTasks: keepsMschSettings(config),
+      testProjects: testProjectsOf(config),
     });
   },
   check: (_plan, observations, expected) =>

@@ -5,8 +5,9 @@ import {
   fixtureLayer as repoFixtureLayer,
   gitRepositoryWith,
 } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, FileSystem, Layer, Path, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Layer, Option, Path, String as Str, pipe } from "effect";
 
+import { GivenPinnedFiles } from "./pinned-catalog.ts";
 import {
   CACHE_WORKFLOW_SOURCE,
   SETUP_ACTION,
@@ -17,7 +18,11 @@ import {
 import { findCiDrift, syncCi } from "./sync-ci.ts";
 
 /** @hime5 msch.test.apply-template.fixture-layer */
-const fixtureLayer = Layer.merge(repoFixtureLayer, nodeServicesLayer);
+const fixtureLayer = Layer.mergeAll(
+  repoFixtureLayer,
+  nodeServicesLayer,
+  Layer.succeed(GivenPinnedFiles, Option.some([])),
+);
 
 const directoryWith = gitRepositoryWith;
 

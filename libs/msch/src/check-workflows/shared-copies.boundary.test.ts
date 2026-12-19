@@ -10,6 +10,7 @@ import {
   Effect,
   FileSystem,
   Layer,
+  Option,
   Path,
   Record as Rec,
   String as Str,
@@ -18,6 +19,7 @@ import {
 import type { Scope, Stdio } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { GivenPinnedFiles } from "./pinned-catalog.ts";
 import { rewriteDocument } from "./rewrite-document.ts";
 import {
   SETUP_ACTION,
@@ -36,7 +38,10 @@ type FixtureServices =
   | Scope.Scope;
 
 /** @hime5 msch.test.shared-copies.fixture-layer */
-const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
+const fixtureLayer = Layer.mergeAll(
+  Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer),
+  Layer.succeed(GivenPinnedFiles, Option.some([])),
+);
 
 const writeFiles = (
   root: string,

@@ -108,7 +108,7 @@ const workspaceFixture = (verifyTasks: readonly string[]): WorkspaceSettings => 
   members: ["libs/kit"],
   plugins: [],
   ignoredDirectories: [],
-  testProjects: ["libs/kit"],
+  testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: verifyTasks, test: [], native: [] },
   devDependencies: {},
   dependencies: {},

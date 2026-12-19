@@ -9,6 +9,7 @@ import {
   Effect,
   FileSystem,
   Layer,
+  Option,
   Path,
   Record as Rec,
   String as Str,
@@ -17,6 +18,7 @@ import {
 import type { Scope } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { GivenPinnedFiles } from "./pinned-catalog.ts";
 import { CACHE_WORKFLOW_SOURCE, ACTIONS_REF, actionPath } from "./shared-actions.ts";
 import { findCiDrift, syncCi } from "./sync-ci.ts";
 
@@ -28,7 +30,10 @@ type FixtureServices =
   | Scope.Scope;
 
 /** @hime5 msch.test.find-drift.fixture-layer */
-const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
+const fixtureLayer = Layer.mergeAll(
+  Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer),
+  Layer.succeed(GivenPinnedFiles, Option.some([])),
+);
 
 const writeFiles = (
   root: string,
