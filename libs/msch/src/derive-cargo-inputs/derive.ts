@@ -1,38 +1,25 @@
-import { plainText } from "@r_masseater/node-repo/process";
 import {
   nodeRepositoryFiles,
   nodeServicesLayer,
 } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Console, Effect, Layer, Option, Schema, String as Str, pipe } from "effect";
-import { ChildProcess } from "effect/process";
+import { Array as Arr, Console, Effect, Layer, Option, Schema, pipe } from "effect";
 
 import { collectPlacedIgnoredDirectories } from "#/ignored-directories.ts";
 import { startedOnce } from "#/started-once.ts";
 
 import { cargoInputsOf } from "./cargo-inputs.ts";
 import type { CargoInput, DerivedInputs } from "./cargo-inputs.ts";
-import {
-  CargoMetadataSchema,
-  CargoSourceSchema,
-  LOCK_FILE,
-  MANIFEST_FILE,
-  WORKSPACE_CACHE,
-} from "./cargo-metadata.ts";
+import { CargoSourceSchema, LOCK_FILE, MANIFEST_FILE, WORKSPACE_CACHE } from "./cargo-metadata.ts";
 import type { CargoSource, CargoWorkspace } from "./cargo-metadata.ts";
+import { metadataIn, quietWhileUnwritten } from "./read-metadata.ts";
 import { readManifest } from "./root-manifest.ts";
 
 /** @hime5 msch.derive.key-separator */
 const KEY_SEPARATOR = "\u0000";
 
-/** @hime5 msch.derive.success */
-const SUCCESS = 0;
-
 /** @hime5 msch.derive.keys */
 const KEYS = [LOCK_FILE, MANIFEST_FILE] as const;
-
-/** @hime5 msch.derive.metadata-args */
-const METADATA_ARGS = ["metadata", "--format-version", "1", "--offline", "--locked"];
 
 /** @hime5 msch.derive.cached-source */
 const CachedSource = Schema.fromJsonString(
@@ -42,18 +29,9 @@ const CachedSource = Schema.fromJsonString(
   }),
 );
 
-const decodeMetadata = Schema.decodeUnknownEffect(Schema.fromJsonString(CargoMetadataSchema));
-
 const decodeCached = Schema.decodeUnknownOption(CachedSource);
 
 const encodeCached = Schema.encodeEffect(CachedSource);
-
-const taggedError = Schema.TaggedError;
-
-class MetadataFailed extends taggedError<MetadataFailed, { readonly brand: unique symbol }>()(
-  "MetadataFailed",
-  { output: Schema.String },
-) {}
 
 /** @hime5 msch.derive.auto */
 const AUTO: readonly CargoInput[] = [{ auto: true }];
@@ -92,23 +70,6 @@ const cachedSource = Effect.fn(function* cachedSource(root: string) {
   );
 });
 
-const metadataIn = Effect.fn(function* metadataIn(root: string) {
-  const handle = yield* ChildProcess.make("cargo", METADATA_ARGS, {
-    cwd: root,
-    extendEnv: true,
-    stdin: "ignore",
-  });
-  const [output, problem] = yield* Effect.all(
-    [plainText(handle.stdout), plainText(handle.stderr)],
-    { concurrency: "unbounded" },
-  );
-  const code = yield* handle.exitCode;
-  if (code !== SUCCESS) {
-    return yield* MetadataFailed.make({ output: Str.trim(problem) });
-  }
-  return yield* decodeMetadata(output);
-}, Effect.scoped);
-
 const readSource = Effect.fn(function* readSource(root: string) {
   const files = yield* RepositoryFiles;
   const source: CargoSource = {
@@ -143,7 +104,7 @@ const loaded = (
 ): Effect.Effect<Option.Option<CargoWorkspace>, never, Layer.Success<typeof nodeLayer>> =>
   workspaceIn(root).pipe(
     Effect.asSome,
-    Effect.catchTag("MetadataFailed", ({ output }) => Effect.fail(output)),
+    Effect.catchTag("MetadataFailed", quietWhileUnwritten),
     Effect.tapError((cause) => warn(root, String(cause))),
     Effect.orElseSucceed(() => Option.none<CargoWorkspace>()),
   );
