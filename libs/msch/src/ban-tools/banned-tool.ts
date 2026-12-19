@@ -1,8 +1,8 @@
-import { baseName } from "@r_masseater/quinvaro";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
+import { isConfigSource } from "#/check-placement/index.ts";
 import {
   isScannedText,
   isToolVersions,
@@ -31,24 +31,6 @@ const PROGRAM_EXTENSIONS = new Set([
   ".cs",
   ".go",
 ]);
-
-/** @hime5 msch.banned-tool.config-suffixes */
-const CONFIG_SUFFIXES = [
-  ".config.js",
-  ".config.mjs",
-  ".config.cjs",
-  ".config.ts",
-  ".config.mts",
-  ".config.cts",
-];
-
-const isConfigSource = (name: string): boolean => {
-  const base = baseName(name);
-  return pipe(
-    CONFIG_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(base)),
-  );
-};
 
 export const isProgramSource = ({ name }: Listed): boolean =>
   PROGRAM_EXTENSIONS.has(extname(name)) && !isConfigSource(name);

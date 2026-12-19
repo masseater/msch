@@ -9,9 +9,10 @@ import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
-import { isTestOnlyScript } from "#/check-placement/index.ts";
+import { isConfigSource, isTestOnlyScript } from "#/check-placement/index.ts";
 import { modDirectories } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
+import { PLUGIN_DEFINITION_FILE } from "#/write-plugin-definition/index.ts";
 
 /** @hime5 msch.plugin-dependencies.source-extensions */
 const SOURCE_EXTENSIONS = new Set([
@@ -37,6 +38,9 @@ const isSourceFile = hasExtension(SOURCE_EXTENSIONS);
 const isTestFile = (name: string): boolean =>
   isSourceFile(name) &&
   (isTestOnlyScript(name) || endsWithAny(TEST_SUFFIXES)(withoutExtension(name)));
+
+const isDevelopmentFile = (name: string): boolean =>
+  name === PLUGIN_DEFINITION_FILE || isConfigSource(name);
 
 const installs = (prefix: string, file: string): boolean =>
   file === `${prefix}${PACKAGE_JSON_FILE}` ||
@@ -65,7 +69,13 @@ export const bundledEntries = (
 ): readonly string[] =>
   pipe(
     names,
-    Arr.filter((name) => isSourceFile(name) && !isTestFile(name) && !underAny(mods)(name)),
+    Arr.filter(
+      (name) =>
+        isSourceFile(name) &&
+        !isTestFile(name) &&
+        !isDevelopmentFile(name) &&
+        !underAny(mods)(name),
+    ),
   );
 
 /** @internal */

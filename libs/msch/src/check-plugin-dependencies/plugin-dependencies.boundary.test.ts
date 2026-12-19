@@ -111,4 +111,16 @@ describe("bundledEntries", () => {
       ).toStrictEqual(["related/hook.ts", "skills/pages/scripts/build.ts"]);
     },
   );
+
+  plain(
+    "leaves out the plugin definition and tool configs, which only development tools load",
+    () => {
+      expect(
+        bundledEntries(
+          ["plugin.ts", "drizzle.config.ts", "vite.config.mts", "hooks/prompt.ts"],
+          [],
+        ),
+      ).toStrictEqual(["hooks/prompt.ts"]);
+    },
+  );
 });
