@@ -4,7 +4,7 @@ import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fi
 import { Effect, Schema } from "effect";
 import { expect } from "vite-plus/test";
 
-import { LOCKABLE_PLUGIN, WIDEN_RANGES } from "./pack-hook.ts";
+import { lockablePlugin, widenRanges } from "./pack-hook.ts";
 
 /** @hime5 msch.test.pack-hook.before-packing */
 type BeforePacking = (manifest: Readonly<Record<string, unknown>>) => unknown;
@@ -27,7 +27,7 @@ const hooksOf = Effect.fn("hooksOf")(function* hooksOf(source: string) {
 
 /** @hime5 msch.test.pack-hook.widens-unscoped-package */
 const widensUnscopedPackage = Effect.gen(function* widensUnscopedPackage() {
-  const hooks = yield* hooksOf(WIDEN_RANGES);
+  const hooks = yield* hooksOf(widenRanges("{}"));
 
   expect(
     hooks.beforePacking({
@@ -44,7 +44,7 @@ const widensUnscopedPackage = Effect.gen(function* widensUnscopedPackage() {
 
 /** @hime5 msch.test.pack-hook.keeps-plugin-versions-exact */
 const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact() {
-  const hooks = yield* hooksOf(LOCKABLE_PLUGIN);
+  const hooks = yield* hooksOf(lockablePlugin("{}"));
 
   expect(
     hooks.beforePacking({
@@ -57,7 +57,7 @@ const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact()
 
 /** @hime5 msch.test.pack-hook.widens-exact-versions */
 const widensExactVersions = Effect.gen(function* widensExactVersions() {
-  const hooks = yield* hooksOf(WIDEN_RANGES);
+  const hooks = yield* hooksOf(widenRanges("{}"));
 
   expect(
     hooks.beforePacking({
@@ -88,7 +88,46 @@ const widensExactVersions = Effect.gen(function* widensExactVersions() {
   });
 });
 
+/** @hime5 msch.test.pack-hook.pins-workspace-versions */
+const pinsWorkspaceVersions = Effect.gen(function* pinsWorkspaceVersions() {
+  const hooks = yield* hooksOf(
+    widenRanges('{"peerDependencies":{"@own/host":"1.0.0"},"dependencies":{}}'),
+  );
+
+  expect(
+    hooks.beforePacking({
+      name: "@own/x",
+      dependencies: { "@own/sibling": "0.4.1" },
+      peerDependencies: { "@own/host": "0.9.0", peer: "4.1.4" },
+    }),
+  ).toStrictEqual({
+    name: "@own/x",
+    dependencies: { "@own/sibling": "0.4.1" },
+    peerDependencies: { "@own/host": "1.0.0", peer: "^4.1.4" },
+  });
+});
+
+/** @hime5 msch.test.pack-hook.pins-plugin-versions */
+const pinsPluginVersions = Effect.gen(function* pinsPluginVersions() {
+  const hooks = yield* hooksOf(lockablePlugin('{"dependencies":{"sibling":"2.0.0"}}'));
+
+  expect(
+    hooks.beforePacking({
+      name: "x",
+      dependencies: { sibling: "1.0.0", exact: "1.2.3" },
+      devDependencies: { sibling: "1.0.0" },
+    }),
+  ).toStrictEqual({ name: "x", dependencies: { sibling: "2.0.0", exact: "1.2.3" } });
+});
+
 layer(fixtureLayer)("widened ranges", (it) => {
+  it.effect(
+    "replaces a workspace:* entry that pnpm took from an installed copy with the workspace's own version",
+    () => pinsWorkspaceVersions,
+  );
+
+  it.effect("pins the workspace versions of a plugin's dependencies", () => pinsPluginVersions);
+
   it.effect(
     "widens exact dependencies and peers of other scopes to caret ranges and keeps its own scope exact",
     () => widensExactVersions,

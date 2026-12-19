@@ -5,6 +5,7 @@ import { MDLCT_BIN } from "#/publish-workspace/mdlct.ts";
 
 import { packHookEnv } from "./pack-hook.ts";
 import { isPlugin, lockPlugin, unpacked } from "./plugin-lock.ts";
+import { workspacePins } from "./workspace-pins.ts";
 
 /** @hime5 msch.pack.tarball */
 const TARBALL = "package.tgz";
@@ -48,7 +49,8 @@ export const pack = Effect.fn("publish.pack")(function* pack(directory: string) 
   const temporary = yield* fileSystem.makeTempDirectoryScoped();
   const tarball = path.join(temporary, TARBALL);
   const plugin = yield* isPlugin(directory);
-  const env = yield* packHookEnv(temporary, plugin);
+  const pins = yield* workspacePins(directory);
+  const env = yield* packHookEnv(temporary, { plugin, pins });
   yield* mustSucceed({
     command: "vp",
     args: ["pm", "pack", "--out", tarball],
