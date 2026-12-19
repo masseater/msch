@@ -37,7 +37,8 @@
   "imports": {
     "#/*": "./src/*",
     "#package.json": "./package.json",
-    "#renovate.json": "./renovate.json"
+    "#renovate.json": "./renovate.json",
+    "#shared-actions.json": "./shared-actions.json"
   },
   "exports": {
     "./cli": "./bin/msch.ts",

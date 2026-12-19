@@ -4,8 +4,9 @@ import { Array as Arr, String as Str, pipe } from "effect";
 import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
+import { withVersion } from "./json-field.ts";
 import { describeRaises } from "./propose.ts";
-import { followingRaises, isShipped, shippedMessages, withVersion } from "./release-changes.ts";
+import { followingRaises, isShipped, shippedMessages } from "./release-changes.ts";
 
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
@@ -179,7 +180,7 @@ oracleProperty({
 oracleProperty({
   id: "msch.publish-workspace.version-rewrites-and-raises",
   owns: [
-    "src/publish-workspace/release-changes.ts#withVersion",
+    "src/publish-workspace/json-field.ts#withVersion",
     "src/publish-workspace/propose.ts#describeRaises",
     "src/publish-workspace/crate-versions.ts#withCrateVersion",
     "src/publish-workspace/crate-versions.ts#withLockedVersion",

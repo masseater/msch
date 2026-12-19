@@ -3,7 +3,6 @@ import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS, namesIn } from "@r_masseater/nod
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
-import { isMap, isScalar, parseDocument } from "yaml";
 
 import { manifestTexts } from "#/manifest-texts.ts";
 import type { ManifestText } from "#/manifest-texts.ts";
@@ -12,6 +11,7 @@ import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import type { Bump } from "./bump.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
 import { reachCommits, tagCommit } from "./history.ts";
+import { withVersion } from "./json-field.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
 /** @hime5 msch.release-changes.unshipped */
@@ -29,12 +29,6 @@ const UNIT = "\u001F";
 /** @hime5 msch.release-changes.root */
 const ROOT = ".";
 
-/** @hime5 msch.release-changes.version-key */
-const VERSION_KEY = "version";
-
-/** @hime5 msch.release-changes.start */
-const START = 0;
-
 /** @hime5 msch.release-changes.files-part */
 const FILES_PART = 1;
 
@@ -46,9 +40,6 @@ const FOLLOWING_BUMP: Bump = "patch";
 
 /** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
-
-const encodeJsonString = (value: string): string =>
-  `"${pipe(value, Str.replaceAll("\\", String.raw`\\`), Str.replaceAll('"', String.raw`\"`))}"`;
 
 /**
  * @hime5 msch.release-changes.package
@@ -78,6 +69,21 @@ interface Hidden {
 
 /** @hime5 msch.release-changes.hidden-packages */
 type HiddenPackages = ReadonlyMap<string, Hidden>;
+
+/**
+ * @hime5 msch.release-changes.followed
+ * @internal
+ */
+export interface Followed {
+  readonly name: string;
+  readonly paths: readonly string[];
+}
+
+/** @hime5 msch.release-changes.scope */
+interface Scope {
+  readonly hidden: HiddenPackages;
+  readonly followed: Followed;
+}
 
 /**
  * @hime5 msch.release-changes.raise
@@ -215,32 +221,6 @@ export const shippedMessages = (log: string, paths: readonly string[]): readonly
     }),
   );
 
-/** @internal */
-export const withVersion = (text: string, version: string): string => {
-  const document = parseDocument(text);
-  if (!isMap(document.contents)) {
-    return text;
-  }
-  const pair = pipe(
-    document.contents.items,
-    Arr.findFirst(
-      (item) => isScalar(item.key) && item.key.value === VERSION_KEY && isScalar(item.value),
-    ),
-  );
-  if (Option.isNone(pair) || !isScalar(pair.value.value)) {
-    return text;
-  }
-  const { range } = pair.value.value;
-  return pipe(
-    Option.fromNullishOr(range),
-    Option.match({
-      onNone: () => text,
-      onSome: ([start, end]) =>
-        `${Str.slice(START, start)(text)}${encodeJsonString(version)}${Str.slice(end)(text)}`,
-    }),
-  );
-};
-
 const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
   outputOf({ command: "git", args });
 
@@ -265,12 +245,23 @@ const releasedOf = Effect.fn("publish.releasedOf")(function* releasedOf(pack: Pa
   );
 });
 
+const followedBy = (followed: Followed, pack: Package): readonly string[] => {
+  if (pack.name !== followed.name) {
+    return [];
+  }
+  return followed.paths;
+};
+
 const raiseOf = Effect.fn("publish.raiseOf")(function* raiseOf(
-  hidden: HiddenPackages,
+  scope: Scope,
   head: string,
   { pack, since }: Released,
 ) {
-  const paths = [pack.directory, ...bundledDirectories(hidden, pack)];
+  const paths = [
+    pack.directory,
+    ...bundledDirectories(scope.hidden, pack),
+    ...followedBy(scope.followed, pack),
+  ];
   const format = `--format=${RECORD}%B${UNIT}`;
   const log = yield* git(["log", format, "--name-only", `${since}..${head}`, "--", ...paths]);
   const bumps = pipe(shippedMessages(log, paths), Arr.map(bumpOf));
@@ -312,7 +303,10 @@ export const followingRaises = (
 };
 
 /** @internal */
-export const raisesAt = Effect.fn("publish.raisesAt")(function* raisesAt(head: string) {
+export const raisesAt = Effect.fn("publish.raisesAt")(function* raisesAt(
+  head: string,
+  followed: Followed,
+) {
   const listed = yield* manifestTexts(ROOT);
   const manifests = pipe(
     listed,
@@ -337,7 +331,8 @@ export const raisesAt = Effect.fn("publish.raisesAt")(function* raisesAt(head: s
       Arr.map(({ since }) => since),
     ),
   );
-  const found = yield* Effect.forEach(released, (entry) => raiseOf(hidden, head, entry), {
+  const scope: Scope = { hidden, followed };
+  const found = yield* Effect.forEach(released, (entry) => raiseOf(scope, head, entry), {
     concurrency: LOOKUP_CONCURRENCY,
   });
   return followingRaises(

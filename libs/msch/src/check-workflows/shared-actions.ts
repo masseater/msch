@@ -2,9 +2,10 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { SELF_REPOSITORY } from "#/config/index.ts";
 import { indexFrom } from "#/text-position.ts";
+import sharedActions from "#shared-actions.json" with { type: "json" };
 
 /** @hime5 msch.shared-actions.ref */
-export const ACTIONS_REF = "ccc2b1b226c41ae5852cf3b6687090247f31774c";
+export const ACTIONS_REF = sharedActions.ref;
 
 /** @hime5 msch.shared-actions.repository */
 const REPOSITORY = `${SELF_REPOSITORY}/.github`;
