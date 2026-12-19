@@ -239,11 +239,17 @@ export const tasksOf = ({
 /** @hime5 msch.repository-tasks.reinstall-command */
 const REINSTALL = "vp install";
 
+/** @hime5 msch.repository-tasks.verify-entry */
+export const VERIFY_ENTRY = "vp exec msch verify ";
+
+/** @hime5 msch.repository-tasks.pre-push-verify */
+const PRE_PUSH_VERIFY = `${VERIFY_ENTRY}verify`;
+
 /** @hime5 msch.repository-tasks.git-hooks */
 export const GIT_HOOKS = {
   "pre-commit": ["vp staged", "vp exec msch --staged"],
   "commit-msg": ['vp exec msch --commit-msg "$1"'],
-  "pre-push": ["vp exec msch --pre-push", "vp exec msch verify verify"],
+  "pre-push": ["vp exec msch --pre-push", PRE_PUSH_VERIFY],
   "post-checkout": [`[ "$3" = 0 ] || ${REINSTALL}`],
   "post-merge": [REINSTALL],
   "post-rewrite": [REINSTALL],

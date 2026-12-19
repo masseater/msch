@@ -263,6 +263,7 @@ oracleProperty({
     ),
     droppedHookAnchors: ["gitHooks", "gitHooks"],
     wrappedHookAnchors: [],
+    bypassedHookAnchors: ["gitHooks"],
   }),
   driver: (plan, observe) => {
     const built = buildFixture();
@@ -291,6 +292,15 @@ oracleProperty({
       compat: { workspaces: [], inCi: false },
       treeShaking: [],
       workspace: WORKSPACE,
+      gitHooks: { "pre-push": ["vp exec msch --pre-push", "vp exec msch verify ci"] },
+    });
+    const bypassedHooks = configOf({
+      cargo: Option.none<CargoInputs>(),
+      units: [{ name: ".", paths: ["README.md"] }],
+      concepts: { script: "record-concepts.mjs", configs: [] },
+      compat: { workspaces: [], inCi: false },
+      treeShaking: [],
+      workspace: WORKSPACE,
       gitHooks: { "pre-push": ["vp exec msch --pre-push", "vp run ci"] },
     });
     observe("result", {
@@ -301,6 +311,7 @@ oracleProperty({
       taskAnchors: anchorsFor(mutateTask(built, plan.taskMutation), built),
       droppedHookAnchors: anchorsFor(droppedHooks, droppedHooks),
       wrappedHookAnchors: anchorsFor(wrappedHooks, wrappedHooks),
+      bypassedHookAnchors: anchorsFor(bypassedHooks, bypassedHooks),
     });
   },
   check: (_plan, observations, expected) =>
