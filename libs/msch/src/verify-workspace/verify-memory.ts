@@ -1,0 +1,130 @@
+import { availableParallelism, totalmem } from "node:os";
+import { constrainedMemory } from "node:process";
+
+import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe } from "effect";
+
+import { reachable } from "./load-scheduler.ts";
+import type { NumberRecord } from "./verify-json.ts";
+
+/** @hime5 msch.verify-memory.none */
+const NONE = 0;
+
+/** @hime5 msch.verify-memory.kibibyte */
+const KIBIBYTE = 1024;
+
+/** @hime5 msch.verify-memory.margin-share */
+const MARGIN_SHARE = 0.1;
+
+/** @hime5 msch.verify-memory.process-row */
+export interface ProcessRow {
+  readonly pid: number;
+  readonly parent: number;
+  readonly bytes: number;
+}
+
+/** @hime5 msch.verify-memory.peaks */
+export type Peaks = NumberRecord;
+
+/** @hime5 msch.verify-memory.headroom */
+export interface Headroom {
+  readonly availableBytes: number;
+  readonly reservedBytes: number;
+  readonly limitBytes: number;
+}
+
+const rowOf = (line: string): Option.Option<ProcessRow> => {
+  const [pid, parent, kibibytes] = pipe(
+    Str.split(line, " "),
+    Arr.filter(Str.isNonEmpty),
+    Arr.map(Number),
+  );
+  return pipe(
+    Option.all([
+      Option.fromNullishOr(pid),
+      Option.fromNullishOr(parent),
+      Option.fromNullishOr(kibibytes),
+    ]),
+    Option.filter((found) =>
+      pipe(
+        found,
+        Arr.every((column) => Number.isFinite(column)),
+      ),
+    ),
+    Option.map(([id, ppid, size]) => ({ pid: id, parent: ppid, bytes: size * KIBIBYTE })),
+  );
+};
+
+export const rowsOf = (text: string): readonly ProcessRow[] =>
+  pipe(
+    Str.split(text, "\n"),
+    Arr.flatMap((line) => Arr.fromOption(rowOf(line))),
+  );
+
+export const treeBytes = (rows: readonly ProcessRow[], root: number): number => {
+  const groups = pipe(
+    rows,
+    Arr.groupBy((row) => String(row.parent)),
+  );
+  const members = reachable(
+    (pid: number) =>
+      pipe(
+        Rec.get(groups, String(pid)),
+        Option.getOrElse((): readonly ProcessRow[] => []),
+        Arr.map((row) => row.pid),
+      ),
+    [root],
+  );
+  return pipe(
+    rows,
+    Arr.filter((row) => members.has(row.pid)),
+    Arr.map((row) => row.bytes),
+    Num.sumAll,
+  );
+};
+
+export const expectedBytes = (peaks: Peaks, task: string, share: number): number =>
+  pipe(
+    Rec.get(peaks, task),
+    Option.getOrElse(() => share),
+  );
+
+export const reservedBytes = (
+  current: ReadonlyMap<string, number>,
+  peaks: Peaks,
+  share: number,
+): number =>
+  pipe(
+    [...current],
+    Arr.map(([task, bytes]) => Math.max(NONE, expectedBytes(peaks, task, share) - bytes)),
+    Num.sumAll,
+  );
+
+export const headroomBytes = ({
+  availableBytes,
+  reservedBytes: reserved,
+  limitBytes,
+}: Headroom): number => availableBytes - reserved - limitBytes * MARGIN_SHARE;
+
+export const mergedPeaks = (peaks: Peaks, observed: ReadonlyMap<string, number>): Peaks =>
+  Arr.reduce([...observed], peaks, (merged, [task, bytes]) => ({
+    ...merged,
+    [task]: Math.max(
+      bytes,
+      Option.getOrElse(Rec.get(merged, task), () => NONE),
+    ),
+  }));
+
+export const limitBytes = (): number => {
+  const constrained = constrainedMemory();
+  if (constrained > NONE) {
+    return Math.min(constrained, totalmem());
+  }
+  return totalmem();
+};
+
+export const shareBytes = (): number => limitBytes() / availableParallelism();
+
+export const priorBytes = (share: number, observed: ReadonlyMap<string, number>): number =>
+  Arr.reduce(Arr.fromIterable(observed.values()), share, (heaviest, bytes) =>
+    Math.max(heaviest, bytes),
+  );

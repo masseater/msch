@@ -1,0 +1,343 @@
+import { availableMemory } from "node:process";
+
+import { outputOf, plainText } from "@r_masseater/node-repo/process";
+import {
+  Array as Arr,
+  Config,
+  Console,
+  Duration,
+  Effect,
+  Option,
+  Queue,
+  Ref,
+  Stream,
+  pipe,
+} from "effect";
+import { ChildProcess } from "effect/process";
+import type { ChildProcessSpawner } from "effect/process";
+
+import {
+  admits,
+  blocked,
+  idleCoresBetween,
+  idsIn,
+  ready,
+  sampleCpu,
+  withState,
+  withoutKey,
+} from "./load-scheduler.ts";
+import type { Board, CpuSample, Load, TaskState } from "./load-scheduler.ts";
+import {
+  expectedBytes,
+  headroomBytes,
+  limitBytes,
+  priorBytes,
+  reservedBytes,
+  rowsOf,
+  shareBytes,
+  treeBytes,
+} from "./verify-memory.ts";
+import type { Peaks, ProcessRow } from "./verify-memory.ts";
+import { boardOf, weigher } from "./verify-plan.ts";
+import type { Durations, Plan, ScheduledTask } from "./verify-plan.ts";
+
+/** @hime5 msch.verify-run.none */
+const NONE = 0;
+
+/** @hime5 msch.verify-run.one */
+const ONE = 1;
+
+/** @hime5 msch.verify-run.sample-seconds */
+const SAMPLE_SECONDS = 1;
+
+/** @hime5 msch.verify-run.mebibyte */
+const MEBIBYTE = 1_048_576;
+
+/** @hime5 msch.verify-run.spawner */
+type Spawner = ChildProcessSpawner.ChildProcessSpawner;
+
+/** @hime5 msch.verify-run.finished */
+interface Finished {
+  readonly id: string;
+  readonly verdict: TaskState;
+}
+
+/** @hime5 msch.verify-run.run-context */
+interface RunContext {
+  readonly tasks: ReadonlyMap<string, ScheduledTask>;
+  readonly peaks: Peaks;
+  readonly pids: Ref.Ref<ReadonlyMap<string, number>>;
+  readonly finished: Queue.Queue<Finished>;
+}
+
+/** @hime5 msch.verify-run.run */
+export interface Run {
+  readonly board: Board;
+  readonly current: ReadonlyMap<string, number>;
+  readonly observed: ReadonlyMap<string, number>;
+  readonly deferred: ReadonlySet<string>;
+}
+
+/** @hime5 msch.verify-run.advanced */
+interface Advanced {
+  readonly run: Run;
+  readonly sample: CpuSample;
+}
+
+/** @hime5 msch.verify-run.load-query */
+interface LoadQuery {
+  readonly ctx: RunContext;
+  readonly run: Run;
+  readonly idleCores: number;
+  readonly id: string;
+}
+
+/** @hime5 msch.verify-run.schedule */
+export interface Schedule {
+  readonly plan: Plan;
+  readonly durations: Durations;
+  readonly tasks: readonly ScheduledTask[];
+  readonly peaks: Peaks;
+}
+
+const megabytes = (bytes: number): string => String(Math.round(bytes / MEBIBYTE));
+
+const running = (run: Run): readonly string[] => idsIn(run.board, "running");
+
+/** @hime5 msch.verify-run.process-rows */
+const processRows = outputOf({ command: "ps", args: ["-eo", "pid=,ppid=,rss="] }).pipe(
+  Effect.map(rowsOf),
+  Effect.orElseSucceed((): readonly ProcessRow[] => []),
+);
+
+const verdictOf = (code: number): TaskState => {
+  if (code === NONE) {
+    return "passed";
+  }
+  return "failed";
+};
+
+const failedVerdict = (): TaskState => "failed";
+
+/** @hime5 msch.verify-run.grouped */
+const grouped = Config.Boolean("GITHUB_ACTIONS").pipe(Config.withDefault(false));
+
+const logged = (task: ScheduledTask, verdict: TaskState, text: string): Effect.Effect<void> =>
+  pipe(
+    grouped,
+    Effect.orElseSucceed(() => false),
+    Effect.flatMap((inGroup) => {
+      if (inGroup) {
+        return Console.log(`::group::${task.id} ${verdict}\n${text}\n::endgroup::`);
+      }
+      return Console.log(`msch verify: ${task.id} ${verdict}\n${text}`);
+    }),
+  );
+
+const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState, never, Spawner> =>
+  Effect.gen(function* executing() {
+    const handle = yield* ChildProcess.make(
+      "vp",
+      ["run", "--ignore-depends-on", "--log", "grouped", ...task.args],
+      { stdin: "ignore", stdout: "pipe", stderr: "pipe", extendEnv: true },
+    );
+    yield* Ref.update(
+      ctx.pids,
+      (pids) => new Map<string, number>([...pids, [task.id, Number(handle.pid)]]),
+    );
+    const output = plainText(handle.stdout.pipe(Stream.merge(handle.stderr)));
+    const [text, code] = yield* Effect.all([output, handle.exitCode], { concurrency: "unbounded" });
+    const verdict = verdictOf(Number(code));
+    yield* logged(task, verdict, text);
+    return verdict;
+  }).pipe(
+    Effect.scoped,
+    Effect.tapError((failure) =>
+      Console.error(`msch verify: ${task.id} could not run: ${String(failure)}`),
+    ),
+    Effect.orElseSucceed(failedVerdict),
+  );
+
+const launched = (ctx: RunContext, task: ScheduledTask): Effect.Effect<void, never, Spawner> =>
+  pipe(
+    executed(ctx, task),
+    Effect.ensuring(Ref.update(ctx.pids, (pids) => withoutKey(pids, task.id))),
+    Effect.flatMap((verdict) => Queue.offer(ctx.finished, { id: task.id, verdict })),
+    Effect.asVoid,
+  );
+
+const launch = (ctx: RunContext, id: string): Effect.Effect<void, never, Spawner> =>
+  pipe(
+    Option.fromNullishOr(ctx.tasks.get(id)),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: (task) => launched(ctx, task).pipe(Effect.forkChild, Effect.asVoid),
+    }),
+  );
+
+const settled = (run: Run, event: Option.Option<Finished>): Run =>
+  Option.match(event, {
+    onNone: () => run,
+    onSome: ({ id, verdict }) => ({ ...run, board: withState(run.board, id, verdict) }),
+  });
+
+const skippedBlocked = (run: Run): Run => {
+  const targets = pipe(
+    idsIn(run.board, "waiting"),
+    Arr.filter((task) => blocked(run.board, task)),
+  );
+  return Arr.matchLeft(targets, {
+    onEmpty: () => run,
+    onNonEmpty: () =>
+      skippedBlocked({
+        ...run,
+        board: Arr.reduce(targets, run.board, (board, task) => withState(board, task, "skipped")),
+      }),
+  });
+};
+
+const bytesOf = (
+  rows: readonly ProcessRow[],
+  pids: ReadonlyMap<string, number>,
+): ReadonlyMap<string, number> =>
+  new Map(
+    pipe(
+      [...pids],
+      Arr.map(([task, pid]): readonly [string, number] => [task, treeBytes(rows, pid)]),
+    ),
+  );
+
+const observing = (run: Run, bytes: ReadonlyMap<string, number>): Run => {
+  const seen = pipe(
+    [...bytes],
+    Arr.map(([task, size]): readonly [string, number] => [
+      task,
+      Math.max(size, run.observed.get(task) ?? NONE),
+    ]),
+  );
+  return { ...run, current: bytes, observed: new Map([...run.observed, ...seen]) };
+};
+
+const currentOf = (run: Run): ReadonlyMap<string, number> =>
+  new Map(
+    pipe(
+      running(run),
+      Arr.map((task): readonly [string, number] => [task, run.current.get(task) ?? NONE]),
+    ),
+  );
+
+const loadOf = ({ ctx, run, idleCores, id }: LoadQuery): Load => {
+  const share = priorBytes(shareBytes(), run.observed);
+  const reserved = reservedBytes(currentOf(run), ctx.peaks, share);
+  return {
+    running: running(run).length,
+    idleCores,
+    headroomBytes: headroomBytes({
+      availableBytes: availableMemory(),
+      reservedBytes: reserved,
+      limitBytes: limitBytes(),
+    }),
+    expectedBytes: expectedBytes(ctx.peaks, id, share),
+  };
+};
+
+const announced = (query: LoadQuery): Effect.Effect<void> => {
+  const load = loadOf(query);
+  const cores = load.idleCores.toFixed(ONE);
+  const free = megabytes(load.headroomBytes);
+  const needed = megabytes(load.expectedBytes);
+  return Console.error(
+    `msch verify: ${query.id} waits until the load allows it (${cores} idle cores, ${free} MiB of memory free, ${needed} MiB expected)`,
+  );
+};
+
+const deferring = (ctx: RunContext, run: Run, idleCores: number): Effect.Effect<Run> =>
+  Option.match(Arr.head(ready(run.board)), {
+    onNone: () => Effect.succeed(run),
+    onSome: (id) => {
+      if (run.deferred.has(id)) {
+        return Effect.succeed(run);
+      }
+      return announced({ ctx, run, idleCores, id }).pipe(
+        Effect.as({ ...run, deferred: new Set([...run.deferred, id]) }),
+      );
+    },
+  });
+
+const started = (ctx: RunContext, run: Run, id: string): Effect.Effect<Run, never, Spawner> =>
+  launch(ctx, id).pipe(Effect.as({ ...run, board: withState(run.board, id, "running") }));
+
+const admitted = (
+  ctx: RunContext,
+  run: Run,
+  idleCores: number,
+): Effect.Effect<Run, never, Spawner> =>
+  pipe(
+    ready(run.board),
+    Arr.findFirst((id) => admits(loadOf({ ctx, run, idleCores, id }))),
+    Option.match({
+      onNone: () => deferring(ctx, run, idleCores),
+      onSome: (id) => started(ctx, run, id),
+    }),
+  );
+
+const waitedFor = (ctx: RunContext, run: Run): Effect.Effect<Option.Option<Finished>> => {
+  if (running(run).length === NONE) {
+    return Effect.succeedNone;
+  }
+  return Queue.take(ctx.finished).pipe(Effect.timeoutOption(Duration.seconds(SAMPLE_SECONDS)));
+};
+
+const advanced = (
+  ctx: RunContext,
+  run: Run,
+  before: CpuSample,
+): Effect.Effect<Advanced, never, Spawner> =>
+  Effect.gen(function* advancing() {
+    const event = yield* waitedFor(ctx, run);
+    const rows = yield* processRows;
+    const pids = yield* Ref.get(ctx.pids);
+    const after = sampleCpu();
+    const idleCores = idleCoresBetween(before, after);
+    const observed = observing(settled(run, event), bytesOf(rows, pids));
+    const next = yield* admitted(ctx, skippedBlocked(observed), idleCores);
+    return { run: next, sample: after };
+  });
+
+const finishedRun = (run: Run): boolean =>
+  running(run).length === NONE && ready(run.board).length === NONE;
+
+const looped = (ctx: RunContext, run: Run, sample: CpuSample): Effect.Effect<Run, never, Spawner> =>
+  Effect.suspend(() => {
+    if (finishedRun(run)) {
+      return Effect.succeed(run);
+    }
+    return advanced(ctx, run, sample).pipe(
+      Effect.flatMap((next) => looped(ctx, next.run, next.sample)),
+    );
+  });
+
+const runOf = (board: Board): Run => ({
+  board,
+  current: new Map<string, number>(),
+  observed: new Map<string, number>(),
+  deferred: new Set<string>(),
+});
+
+/** @internal */
+export const scheduled = Effect.fn(function* scheduled({
+  plan,
+  durations,
+  tasks,
+  peaks,
+}: Schedule) {
+  const pids = yield* Ref.make<ReadonlyMap<string, number>>(new Map<string, number>());
+  const finished = yield* Queue.unbounded<Finished>();
+  const entries = pipe(
+    tasks,
+    Arr.map((task): readonly [string, ScheduledTask] => [task.id, task]),
+  );
+  const ctx: RunContext = { tasks: new Map(entries), peaks, pids, finished };
+  const board = boardOf(plan, tasks, weigher(durations));
+  return yield* looped(ctx, runOf(board), sampleCpu());
+});

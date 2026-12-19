@@ -243,7 +243,7 @@ const REINSTALL = "vp install";
 export const GIT_HOOKS = {
   "pre-commit": ["vp staged", "vp exec msch --staged"],
   "commit-msg": ['vp exec msch --commit-msg "$1"'],
-  "pre-push": ["vp exec msch --pre-push", "vp run verify"],
+  "pre-push": ["vp exec msch --pre-push", "vp exec msch verify verify"],
   "post-checkout": [`[ "$3" = 0 ] || ${REINSTALL}`],
   "post-merge": [REINSTALL],
   "post-rewrite": [REINSTALL],
