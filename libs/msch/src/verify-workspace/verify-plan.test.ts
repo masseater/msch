@@ -281,3 +281,74 @@ oracleProperty({
     ) ??
     pass,
 });
+
+/** @hime5 msch.test.verify-plan.once-authority */
+const ONCE_AUTHORITY =
+  "the owner's 2026-12-19 request that the remote cache work, after shards that ran the same tasks used up the daily upload and read caps of task-cache";
+
+const scheduledIds = (plan: Plan, shards: readonly (readonly string[])[]): readonly string[] =>
+  pipe(
+    shards,
+    Arr.flatMap((roots, index) =>
+      shardTasks({
+        plan,
+        verifyTask: VERIFY_TASK,
+        roots,
+        slice: Option.some({ index, count: shards.length }),
+      }),
+    ),
+    Arr.map(({ id }) => id),
+  );
+
+const onSeveralShards = (ids: readonly string[]): readonly string[] =>
+  pipe(
+    Arr.groupBy(ids, (id) => id),
+    Rec.filter((runs) => runs.length > ONE),
+    Rec.keys,
+    Arr.sortBy(Order.String),
+  );
+
+const everyShardRuns = (dag: DagCase): readonly string[] => {
+  const executable = specExecutableRoots(dag.plan, VERIFY_TASK);
+  if (dag.count <= ONE || !Arr.contains(executable, SLICED_TASK)) {
+    return [];
+  }
+  return pipe(
+    [...reachableFrom(dag.plan, [SLICED_TASK])],
+    Arr.filter((id) => runsOrUnknown(dag.plan, id)),
+    Arr.sortBy(Order.String),
+  );
+};
+
+oracleProperty({
+  id: "verify.partition-runs-each-task-once",
+  owns: ["src/verify-workspace/verify-plan.ts#partition"],
+  law: {
+    statement:
+      "For any acyclic task DAG, duration map, and shard count >= 1, a task is scheduled on more than one shard only when every shard runs it for its slice of the test task, so each task outside the test task's dependencies runs on exactly one shard.",
+    authority: ONCE_AUTHORITY,
+    limits: "Assumes an acyclic task dependency graph (DAG) with finite non-negative durations.",
+  },
+  histories: {
+    arbitrary: dagArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (dag) => ({ onSeveral: everyShardRuns(dag) }),
+  driver: (dag, observe) => {
+    const shards = partition({
+      plan: dag.plan,
+      durations: dag.durations,
+      count: dag.count,
+      verifyTask: VERIFY_TASK,
+    });
+    observe("onSeveral", onSeveralShards(scheduledIds(dag.plan, shards)));
+  },
+  check: (_dag, observations, expected): Verdict =>
+    differs(
+      "onSeveral",
+      "only the tasks every shard runs for its slice of the test task appear on several shards",
+      observedAt(observations, "onSeveral"),
+      expected.onSeveral,
+    ) ?? pass,
+});

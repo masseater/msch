@@ -1,3 +1,4 @@
+import { outputOf } from "@r_masseater/node-repo/github-workflow";
 import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
@@ -6,12 +7,17 @@ import { PUBLIC_REGISTRY } from "#/registries.ts";
 
 import { captureCommand, classifyNpmView } from "./existence.ts";
 import { goesToNpm } from "./manifest.ts";
+import { changedSinceRelease } from "./release-changes.ts";
+import { followedPaths } from "./served-actions.ts";
 
 /** @hime5 msch.dependencies.workspace-protocol */
 const WORKSPACE_PROTOCOL = "workspace:";
 
 /** @hime5 msch.dependencies.read-concurrency */
 const READ_CONCURRENCY = 8;
+
+/** @hime5 msch.dependencies.checked-out-ref */
+const CHECKED_OUT = "HEAD";
 
 /**
  * @hime5 msch.dependencies.registry-flags
@@ -89,6 +95,34 @@ const failWhenMissing = (
   );
 };
 
+const failWhenChanged = (
+  changed: readonly string[],
+  manifest: VersionedPackageJson,
+): Effect.Effect<void, UnpublishedDependencies> => {
+  if (Arr.isReadonlyArrayEmpty(changed)) {
+    return Effect.void;
+  }
+  const names = Arr.join(changed, ", ");
+  return Effect.fail(
+    UnpublishedDependencies.make({
+      message: `${manifest.name} depends on ${names}, which changed since their last release, so their versions on npm lack what ${manifest.name} was built with. Merge the release pull request that raises them; ${manifest.name} is published after them.`,
+    }),
+  );
+};
+
+/** @internal */
+export const changedDependencies = Effect.fn(function* changedDependencies(
+  ref: string,
+  names: readonly string[],
+) {
+  if (Arr.isReadonlyArrayEmpty(names)) {
+    return [];
+  }
+  const head = yield* outputOf({ command: "git", args: ["rev-parse", `${ref}^{commit}`] });
+  const followed = yield* followedPaths();
+  return yield* changedSinceRelease(head, followed, names);
+});
+
 /**
  * @hime5 msch.dependencies.dependent
  * @internal
@@ -119,6 +153,14 @@ const missingDependencies = Effect.fn(function* missingDependencies({
     { concurrency: READ_CONCURRENCY },
   );
   yield* failWhenMissing(missing, manifest);
+  const changed = yield* changedDependencies(
+    CHECKED_OUT,
+    pipe(
+      internal,
+      Arr.map(({ name }) => name),
+    ),
+  );
+  yield* failWhenChanged(changed, manifest);
 });
 
 /** @internal */

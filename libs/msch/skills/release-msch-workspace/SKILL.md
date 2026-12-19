@@ -5,7 +5,7 @@ description: Use when a workspace of a repository that uses @r_masseater/msch is
 
 # release-msch-workspace
 
-msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts)).
+msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts)).
 
 ## 前提
 
@@ -59,9 +59,9 @@ A published package names the other packages of its own scope by their exact ver
 1. Merge the pull request with the code change and its Conventional Commit title.
 2. The `release` workflow on the default branch runs `msch publish propose main`, which opens or updates the pull request `chore(release): 公開する版を上げる` from the branch `msch/release`, raising every changed workspace.
 3. Merge that pull request; its commits start with `chore(release):`, so msch accepts the raised versions.
-4. The same workflow runs `msch publish dispatch main`, which starts in parallel the `publish` workflow for each version that has no tag yet and whose dependencies are out, skipping a workspace whose publish run is still going or failed on that commit. Each `publish` run that publishes starts the `release` workflow again, which starts the next dependency wave, so nothing runs by hand. Each `publish` run plans with `msch publish plan <directory>`, publishes with `msch publish npm <directory>` and `msch publish release <directory>`, and tags the published commit `<unscoped name>-v<version>`. A GitHub Release is made for the root package and for a workspace whose release build leaves assets.
+4. The same workflow runs `msch publish dispatch main`, which starts in parallel the `publish` workflow for each version that has no tag yet and whose dependencies are out, skipping a workspace whose publish run is still going or failed on that commit. A workspace whose dependency changed since its last release waits until the release pull request raises that dependency, because its published version would name a version on npm that lacks the change. Each `publish` run that publishes starts the `release` workflow again, which starts the next dependency wave, so nothing runs by hand. Each `publish` run plans with `msch publish plan <directory>`, publishes with `msch publish npm <directory>` and `msch publish release <directory>`, and tags the published commit `<unscoped name>-v<version>`. A GitHub Release is made for the root package and for a workspace whose release build leaves assets.
 
-To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`.
+To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`. Its plan fails while a dependency is not out or changed since its release.
 
 ## Common Mistakes
 

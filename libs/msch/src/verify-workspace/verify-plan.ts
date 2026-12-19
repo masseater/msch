@@ -69,13 +69,18 @@ export interface ShardScope {
 /** @hime5 msch.verify-plan.shard */
 interface Shard {
   readonly roots: readonly string[];
-  readonly tasks: ReadonlySet<string>;
   readonly load: number;
+}
+
+/** @hime5 msch.verify-plan.root-group */
+interface RootGroup {
+  readonly roots: readonly string[];
+  readonly tasks: ReadonlySet<string>;
 }
 
 /** @hime5 msch.verify-plan.weighted */
 interface Weighted {
-  readonly root: string;
+  readonly roots: readonly string[];
   readonly weight: number;
 }
 
@@ -92,7 +97,7 @@ interface Weighing {
 }
 
 /** @hime5 msch.verify-plan.empty-shard */
-const EMPTY_SHARD: Shard = { roots: [], tasks: new Set<string>(), load: NONE };
+const EMPTY_SHARD: Shard = { roots: [], load: NONE };
 
 const at = (value: unknown, key: string): Option.Option<unknown> =>
   pipe(
@@ -205,23 +210,84 @@ export const weigher = (durations: Durations): ((task: string) => number) => {
 
 const byWeight = Order.mapInput(Order.flip(Order.Number), (entry: Weighted) => entry.weight);
 
-const byRoot = Order.mapInput(Order.String, (entry: Weighted) => entry.root);
+const byRoots = Order.mapInput(Arr.makeOrder(Order.String), (entry: Weighted) => entry.roots);
 
-const weightOfRoot = (weighing: Weighing, root: string): number =>
-  Num.sumAll(
+const sharedTasks = (plan: Plan, verifyTask: string): ReadonlySet<string> => {
+  if (isSliced(plan, verifyTask)) {
+    return closureOf(plan, SLICED_TASK);
+  }
+  return new Set<string>();
+};
+
+const ownTasks = (plan: Plan, root: string, shared: ReadonlySet<string>): ReadonlySet<string> =>
+  new Set(
     pipe(
-      [...closureOf(weighing.plan, root)],
-      Arr.map((task) => weighing.weightOf(task)),
+      [...closureOf(plan, root)],
+      Arr.filter((task) => !shared.has(task)),
     ),
   );
 
-const heaviestFirst = (weighing: Weighing, verifyTask: string): readonly string[] =>
+const overlaps = (group: RootGroup, tasks: ReadonlySet<string>): boolean =>
   pipe(
-    rootsOf(weighing.plan, verifyTask),
+    [...tasks],
+    Arr.some((task) => group.tasks.has(task)),
+  );
+
+const joined = (
+  groups: readonly RootGroup[],
+  root: string,
+  tasks: ReadonlySet<string>,
+): readonly RootGroup[] => {
+  const touching = pipe(
+    groups,
+    Arr.filter((group) => overlaps(group, tasks)),
+  );
+  const apart = pipe(
+    groups,
+    Arr.filter((group) => !overlaps(group, tasks)),
+  );
+  const touchingRoots = pipe(
+    touching,
+    Arr.flatMap((group) => group.roots),
+  );
+  const touchingTasks = pipe(
+    touching,
+    Arr.flatMap((group) => [...group.tasks]),
+  );
+  const merged: RootGroup = {
+    roots: [root, ...touchingRoots],
+    tasks: new Set([...tasks, ...touchingTasks]),
+  };
+  return [...apart, merged];
+};
+
+const groupsOf = (plan: Plan, verifyTask: string): readonly RootGroup[] => {
+  const shared = sharedTasks(plan, verifyTask);
+  const none: readonly RootGroup[] = [];
+  const roots = pipe(
+    rootsOf(plan, verifyTask),
     Arr.filter((root) => root !== SLICED_TASK),
-    Arr.map((root) => ({ root, weight: weightOfRoot(weighing, root) })),
-    Arr.sortBy(byWeight, byRoot),
-    Arr.map(({ root }) => root),
+  );
+  return Arr.reduce(roots, none, (groups, root) =>
+    joined(groups, root, ownTasks(plan, root, shared)),
+  );
+};
+
+const weighed = (weighing: Weighing, group: RootGroup): Weighted => ({
+  roots: Arr.sort(group.roots, Order.String),
+  weight: Num.sumAll(
+    pipe(
+      [...group.tasks],
+      Arr.map((task) => weighing.weightOf(task)),
+    ),
+  ),
+});
+
+const heaviestFirst = (weighing: Weighing, verifyTask: string): readonly Weighted[] =>
+  pipe(
+    groupsOf(weighing.plan, verifyTask),
+    Arr.map((group) => weighed(weighing, group)),
+    Arr.sortBy(byWeight, byRoots),
   );
 
 const byLoad = Order.mapInput(Order.Number, (entry: ShardLoad) => entry.load);
@@ -237,28 +303,14 @@ const lightest = (shards: readonly Shard[]): number =>
     Option.match({ onNone: () => NONE, onSome: ({ index }) => index }),
   );
 
-const placedIn = (shard: Shard, root: string, weighing: Weighing): Shard => {
-  const fresh = pipe(
-    [...closureOf(weighing.plan, root)],
-    Arr.filter((task) => !shard.tasks.has(task)),
-  );
-  return {
-    roots: [...shard.roots, root],
-    tasks: new Set([...shard.tasks, ...fresh]),
-    load:
-      shard.load +
-      Num.sumAll(
-        pipe(
-          fresh,
-          Arr.map((task) => weighing.weightOf(task)),
-        ),
-      ),
-  };
-};
+const placedIn = (shard: Shard, group: Weighted): Shard => ({
+  roots: [...shard.roots, ...group.roots],
+  load: shard.load + group.weight,
+});
 
-const placed = (shards: readonly Shard[], root: string, weighing: Weighing): readonly Shard[] =>
+const placed = (shards: readonly Shard[], group: Weighted): readonly Shard[] =>
   pipe(
-    Arr.modify(shards, lightest(shards), (shard) => placedIn(shard, root, weighing)),
+    Arr.modify(shards, lightest(shards), (shard) => placedIn(shard, group)),
     Option.getOrElse(() => shards),
   );
 
@@ -270,8 +322,8 @@ export const partition = ({
 }: Split): readonly (readonly string[])[] => {
   const weighing: Weighing = { plan, weightOf: weigher(durations) };
   const initial: readonly Shard[] = Arr.makeBy(count, () => EMPTY_SHARD);
-  const shards = Arr.reduce(heaviestFirst(weighing, verifyTask), initial, (current, root) =>
-    placed(current, root, weighing),
+  const shards = Arr.reduce(heaviestFirst(weighing, verifyTask), initial, (current, group) =>
+    placed(current, group),
   );
   return pipe(
     shards,

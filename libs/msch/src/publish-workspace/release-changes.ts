@@ -298,8 +298,7 @@ export const followingRaises = (
   return followingRaises(released, [...raises, ...following]);
 };
 
-/** @internal */
-export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Followed) {
+const repositoryPackages = Effect.fn(function* repositoryPackages() {
   const listed = yield* manifestTexts(ROOT);
   const manifests = pipe(
     listed,
@@ -315,6 +314,14 @@ export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Fol
     manifests,
     Arr.flatMap((manifest) => Option.toArray(packageAt(manifest))),
   );
+  return { hidden, packages };
+});
+
+const ownRaises = Effect.fn(function* ownRaises(
+  head: string,
+  scope: Scope,
+  packages: readonly Package[],
+) {
   const looked = yield* Effect.forEach(packages, releasedOf, { concurrency: LOOKUP_CONCURRENCY });
   const released = Arr.getSomes(looked);
   yield* reachCommits(
@@ -324,15 +331,39 @@ export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Fol
       Arr.map(({ since }) => since),
     ),
   );
-  const scope: Scope = { hidden, followed };
   const found = yield* Effect.forEach(released, (entry) => raiseOf(scope, head, entry), {
     concurrency: LOOKUP_CONCURRENCY,
   });
-  return followingRaises(
-    pipe(
+  return {
+    released: pipe(
       released,
       Arr.map(({ pack }) => pack),
     ),
-    Arr.getSomes(found),
+    raises: Arr.getSomes(found),
+  };
+});
+
+/** @internal */
+export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Followed) {
+  const { hidden, packages } = yield* repositoryPackages();
+  const { released, raises } = yield* ownRaises(head, { hidden, followed }, packages);
+  return followingRaises(released, raises);
+});
+
+/** @internal */
+export const changedSinceRelease = Effect.fn(function* changedSinceRelease(
+  head: string,
+  followed: Followed,
+  names: readonly string[],
+) {
+  const { hidden, packages } = yield* repositoryPackages();
+  const named = pipe(
+    packages,
+    Arr.filter(({ name }) => Arr.contains(names, name)),
+  );
+  const { raises } = yield* ownRaises(head, { hidden, followed }, named);
+  return pipe(
+    raises,
+    Arr.map(({ name }) => name),
   );
 });

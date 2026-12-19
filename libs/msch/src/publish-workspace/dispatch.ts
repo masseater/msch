@@ -12,7 +12,7 @@ import {
   pipe,
 } from "effect";
 
-import { workspaceDependencies } from "./dependencies.ts";
+import { changedDependencies, workspaceDependencies } from "./dependencies.ts";
 import { repositoryOf } from "./existence.ts";
 import type { Step } from "./order.ts";
 import { wavesOf } from "./order.ts";
@@ -178,6 +178,78 @@ export const stepsOf = (due: readonly Due[]): readonly Step[] =>
       };
     }),
   );
+
+const publishingOf = (due: readonly Due[]): readonly Due[] =>
+  pipe(
+    due,
+    Arr.filter(({ npm }) => npm),
+  );
+
+const dependsOnAny =
+  (names: readonly string[]) =>
+  ({ manifest }: Due): boolean =>
+    pipe(
+      workspaceDependencies(manifest),
+      Arr.some((name) => Arr.contains(names, name)),
+    );
+
+const spread = (steps: readonly Step[], held: readonly string[]): readonly string[] => {
+  const more = pipe(
+    steps,
+    Arr.filter(
+      ({ directory, needs }) =>
+        !Arr.contains(held, directory) &&
+        pipe(
+          needs,
+          Arr.some((need) => Arr.contains(held, need)),
+        ),
+    ),
+    Arr.map(({ directory }) => directory),
+  );
+  if (Arr.isReadonlyArrayEmpty(more)) {
+    return held;
+  }
+  return spread(steps, [...held, ...more]);
+};
+
+/** @internal */
+export const heldBack = (due: readonly Due[], changed: readonly string[]): readonly string[] => {
+  const publishing = publishingOf(due);
+  const pinning = pipe(
+    publishing,
+    Arr.filter(dependsOnAny(changed)),
+    Arr.map(({ directory }) => directory),
+  );
+  return spread(stepsOf(publishing), pinning);
+};
+
+const pinnedNames = (due: readonly Due[]): readonly string[] => {
+  const publishing = publishingOf(due);
+  const published = pipe(
+    publishing,
+    Arr.map(({ manifest }) => manifest.name),
+  );
+  return pipe(
+    publishing,
+    Arr.flatMap(({ manifest }) => workspaceDependencies(manifest)),
+    Arr.dedupe,
+    Arr.filter((name) => !Arr.contains(published, name)),
+  );
+};
+
+const releasable = Effect.fn(function* releasable(ref: string, due: readonly Due[]) {
+  const changed = yield* changedDependencies(ref, pinnedNames(due));
+  const held = heldBack(due, changed);
+  if (Arr.isReadonlyArrayNonEmpty(held)) {
+    yield* Effect.logInfo(
+      `not dispatching ${Arr.join(held, ", ")}: ${Arr.join(changed, ", ")} changed since their last release, and their versions on npm lack those changes. These wait until the release pull request that raises them is merged and they are published.`,
+    );
+  }
+  return pipe(
+    due,
+    Arr.filter(({ directory }) => !Arr.contains(held, directory)),
+  );
+});
 
 const taggedError = Schema.TaggedError;
 
@@ -494,5 +566,6 @@ export interface DispatchRequest {
 /** @internal */
 export const dispatchPending = Effect.fn(function* dispatchPending({ ref, wait }: DispatchRequest) {
   const due = yield* pendingDue();
-  yield* publishInWaves({ ref, due, wait });
+  const ready = yield* releasable(ref, due);
+  yield* publishInWaves({ ref, due: ready, wait });
 });

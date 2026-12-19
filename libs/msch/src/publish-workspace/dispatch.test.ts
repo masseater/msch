@@ -23,6 +23,7 @@ import { array, boolean, constantFrom, record } from "fast-check";
 
 import {
   PublishFailed,
+  heldBack,
   RUN_NAME_PREFIX,
   onlyUnacquired,
   publishInWaves,
@@ -57,6 +58,9 @@ const WATCHED = "1 hour";
 
 /** @hime5 msch.test.dispatch.max-jobs */
 const MAX_JOBS = 6;
+
+/** @hime5 msch.test.dispatch.released-workspace */
+const RELEASED = "@r_masseater/node-repo";
 
 /** @hime5 msch.test.dispatch.fixed-seeds */
 const FIXED_SEEDS: readonly number[] = [ONE];
@@ -108,6 +112,14 @@ interface StepsPlan {
   readonly mschNpm: boolean;
   readonly fu4Npm: boolean;
   readonly wismNpm: boolean;
+}
+
+/** @hime5 msch.test.dispatch.held-plan */
+interface HeldPlan extends StepsPlan {
+  readonly mschUsesReleased: boolean;
+  readonly fu4UsesReleased: boolean;
+  readonly wismUsesReleased: boolean;
+  readonly releasedChanged: boolean;
 }
 
 /** @hime5 msch.test.dispatch.waves-plan */
@@ -195,6 +207,20 @@ const stepsPlanArb = record({
   wismNpm: boolean(),
 });
 
+/** @hime5 msch.test.dispatch.held-plan-arb */
+const heldPlanArb = record({
+  mschNeedsFu4: boolean(),
+  mschNeedsWism: boolean(),
+  fu4NeedsWism: boolean(),
+  mschNpm: boolean(),
+  fu4Npm: boolean(),
+  wismNpm: boolean(),
+  mschUsesReleased: boolean(),
+  fu4UsesReleased: boolean(),
+  wismUsesReleased: boolean(),
+  releasedChanged: boolean(),
+});
+
 /** @hime5 msch.test.dispatch.job-arb */
 const jobArb = record({
   conclusion: constantFrom<Conclusion>("success", "failure", "cancelled", "skipped"),
@@ -240,6 +266,75 @@ const depsForFu4 = (plan: Pick<StepsPlan, "fu4NeedsWism">): Readonly<Record<stri
     return { "@r_masseater/wism": "workspace:*" };
   }
   return {};
+};
+
+const withReleased = (
+  dependencies: Readonly<Record<string, string>>,
+  uses: boolean,
+): Readonly<Record<string, string>> => {
+  if (uses) {
+    return { ...dependencies, [RELEASED]: "workspace:*" };
+  }
+  return dependencies;
+};
+
+const changedFor = (plan: HeldPlan): readonly string[] => {
+  if (plan.releasedChanged) {
+    return [RELEASED];
+  }
+  return [];
+};
+
+const heldDueFor = (plan: HeldPlan): readonly Due[] => [
+  {
+    directory: "libs/msch",
+    manifest: {
+      name: "@r_masseater/msch",
+      version: "1.0.0",
+      dependencies: withReleased(depsForMsch(plan), plan.mschUsesReleased),
+    },
+    npm: plan.mschNpm,
+  },
+  {
+    directory: "libs/fu4",
+    manifest: {
+      name: "@r_masseater/fu4",
+      version: "1.0.0",
+      dependencies: withReleased(depsForFu4(plan), plan.fu4UsesReleased),
+    },
+    npm: plan.fu4Npm,
+  },
+  {
+    directory: "libs/wism",
+    manifest: {
+      name: "@r_masseater/wism",
+      version: "1.0.0",
+      dependencies: withReleased({}, plan.wismUsesReleased),
+    },
+    npm: plan.wismNpm,
+  },
+];
+
+const heldDirectories = (plan: HeldPlan): readonly string[] => {
+  const usesChanged = (npm: boolean, uses: boolean): boolean => npm && uses && plan.releasedChanged;
+  const wism = usesChanged(plan.wismNpm, plan.wismUsesReleased);
+  const fu4 =
+    plan.fu4Npm && (usesChanged(plan.fu4Npm, plan.fu4UsesReleased) || (plan.fu4NeedsWism && wism));
+  const msch =
+    plan.mschNpm &&
+    (usesChanged(plan.mschNpm, plan.mschUsesReleased) ||
+      (plan.mschNeedsFu4 && fu4) ||
+      (plan.mschNeedsWism && wism));
+  const held = pipe(
+    [
+      { directory: "libs/msch", held: msch },
+      { directory: "libs/fu4", held: fu4 },
+      { directory: "libs/wism", held: wism },
+    ],
+    Arr.filter((entry) => entry.held),
+    Arr.map(({ directory }) => directory),
+  );
+  return Arr.sort(held, Str.Order);
 };
 
 const dueWorkspacesFor = (plan: WavesPlan): readonly Due[] => {
@@ -822,5 +917,35 @@ oracleProperty({
       checkpoint: "started",
       law: "startedAlready predicate",
       expected: expected.started,
+    }),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.held-back",
+  owns: ["src/publish-workspace/dispatch.ts#heldBack"],
+  law: {
+    statement:
+      "heldBack holds back every due workspace that publishes to npm and depends on a workspace changed since its release, then every due npm workspace that needs one held back, and nothing else, so no published version pins a dependency whose version on npm lacks the changes it was built with.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on 3 due workspaces with random npm flags, workspace:* edges among them, and random use of one released workspace that may have changed.",
+  },
+  histories: {
+    arbitrary: heldPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ held: heldDirectories(plan) }),
+  driver: (plan, observe) => {
+    const due = heldDueFor(plan);
+    const changed = changedFor(plan);
+    observe("held", Arr.sort(heldBack(due, changed), Str.Order));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "held",
+      law: "heldBack holds back npm workspaces whose dependencies changed since their release",
+      expected: expected.held,
     }),
 });
