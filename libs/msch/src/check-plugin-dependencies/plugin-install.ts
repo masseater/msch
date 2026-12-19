@@ -1,0 +1,137 @@
+import {
+  INSTALL_DEPS_FILE,
+  INSTALL_PATCHES_DIRECTORY,
+} from "@r_masseater/agent-effect-plugins/dependency-install";
+import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { plainText } from "@r_masseater/node-repo/process";
+import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
+import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { ChildProcess } from "effect/process";
+
+import { isTestOnlyScript } from "#/check-placement/index.ts";
+import { modDirectories } from "#/workspace/index.ts";
+import type { WorkspaceProject } from "#/workspace/index.ts";
+
+/** @hime5 msch.plugin-dependencies.source-extensions */
+const SOURCE_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".mjsx",
+  ".cjs",
+  ".cjsx",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".mtsx",
+  ".cts",
+  ".ctsx",
+]);
+
+/** @hime5 msch.plugin-dependencies.test-suffixes */
+const TEST_SUFFIXES = [".test", ".spec", ".test.fixture"];
+
+const isSourceFile = hasExtension(SOURCE_EXTENSIONS);
+
+const isTestFile = (name: string): boolean =>
+  isSourceFile(name) &&
+  (isTestOnlyScript(name) || endsWithAny(TEST_SUFFIXES)(withoutExtension(name)));
+
+const installs = (prefix: string, file: string): boolean =>
+  file === `${prefix}${PACKAGE_JSON_FILE}` ||
+  file === `${prefix}${INSTALL_DEPS_FILE}` ||
+  Str.startsWith(`${prefix}${INSTALL_PATCHES_DIRECTORY}/`)(file);
+
+const needed =
+  (project: WorkspaceProject) =>
+  (file: string): boolean => {
+    const prefix = `${project.directory}/`;
+    return Str.startsWith(prefix)(file) && (isSourceFile(file) || installs(prefix, file));
+  };
+
+const underAny =
+  (directories: readonly string[]) =>
+  (name: string): boolean =>
+    pipe(
+      directories,
+      Arr.some((directory) => Str.startsWith(directory)(name)),
+    );
+
+/** @internal */
+export const bundledEntries = (
+  names: readonly string[],
+  mods: readonly string[],
+): readonly string[] =>
+  pipe(
+    names,
+    Arr.filter((name) => isSourceFile(name) && !isTestFile(name) && !underAny(mods)(name)),
+  );
+
+/** @internal */
+export const copied = Effect.fn(function* copied(
+  root: string,
+  project: WorkspaceProject,
+  sandbox: string,
+) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const copies = pipe(
+    listed,
+    Arr.filter(needed(project)),
+    Arr.map((file) => ({
+      from: files.join(root, file),
+      name: files.relative(project.directory, file),
+    })),
+  );
+  yield* Effect.forEach(
+    copies,
+    ({ from, name }) =>
+      files.readFile(from).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.void,
+            onSome: (source) => files.writeFile(files.join(sandbox, name), source),
+          }),
+        ),
+      ),
+    { concurrency: 1, discard: true },
+  );
+  const mods = yield* modDirectories(files.join(root, project.directory));
+  const names = pipe(
+    copies,
+    Arr.map(({ name }) => name),
+  );
+  return pipe(
+    bundledEntries(names, mods),
+    Arr.map((name) => files.join(sandbox, name)),
+  );
+});
+
+/** @hime5 msch.plugin-dependencies.sandbox */
+export interface Sandbox {
+  readonly plugin: string;
+  readonly data: string;
+}
+
+/** @hime5 msch.plugin-dependencies.installed */
+export interface Installed {
+  readonly linked: boolean;
+  readonly detail: string;
+}
+
+/** @internal */
+export const installed = Effect.fn(function* installed({ plugin, data }: Sandbox) {
+  const handle = yield* ChildProcess.make("sh", [INSTALL_DEPS_FILE], {
+    cwd: plugin,
+    env: { CLAUDE_PLUGIN_ROOT: plugin, CLAUDE_PLUGIN_DATA: data },
+    extendEnv: true,
+    stdin: "ignore",
+    stdout: "ignore",
+  });
+  const detail = yield* plainText(handle.stderr);
+  yield* handle.exitCode;
+  const files = yield* RepositoryFiles;
+  const linked = yield* files.exists(files.join(plugin, NODE_MODULES));
+  return { linked, detail } satisfies Installed;
+}, Effect.scoped);

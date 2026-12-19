@@ -86,8 +86,8 @@ const flagsFilesPnpmReplaces = Effect.gen(function* flagsFilesPnpmReplaces() {
   ]);
 });
 
-/** @hime5 msch.test.unneeded-files.keeps-lockfiles-of-plugins */
-const keepsLockfilesOfPlugins = Effect.gen(function* keepsLockfilesOfPlugins() {
+/** @hime5 msch.test.unneeded-files.flags-lockfiles-of-plugins */
+const flagsLockfilesOfPlugins = Effect.gen(function* flagsLockfilesOfPlugins() {
   const findings = yield* findingsFor({
     "pnpm-workspace.yaml": PNPM_ONLY,
     "plugins/mod/.claude-plugin/plugin.json": "{}\n",
@@ -97,6 +97,7 @@ const keepsLockfilesOfPlugins = Effect.gen(function* keepsLockfilesOfPlugins() {
   });
 
   expect(findings).toStrictEqual([
+    "plugins/mod/bun.lock:1 unneeded-file",
     "plugins/mod/package-lock.json:1 unneeded-file",
     "plugins/other/bun.lock:1 unneeded-file",
   ]);
@@ -193,8 +194,8 @@ layer(fixtureLayer)("files pnpm makes unneeded", (it) => {
   );
 
   it.effect(
-    "keeps the bun.lock that Claude Code installs a plugin's dependencies from, and flags every other lockfile",
-    () => keepsLockfilesOfPlugins,
+    "flags the lockfiles of a plugin, because Claude Code installs dependencies from them into every cached copy without the patches",
+    () => flagsLockfilesOfPlugins,
   );
 
   it.effect(

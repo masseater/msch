@@ -321,7 +321,7 @@ const cargoProblems = (
 const unneededIn = Effect.fn(function* unneededIn(root: string, enabled: boolean) {
   const listed = yield* listedFiles(root);
   const present = yield* presentFiles(listed);
-  const lockfiles = pipe(present, Arr.filter(unneededLockfile(present)), Arr.map(foreignLockfile));
+  const lockfiles = pipe(present, Arr.filter(unneededLockfile), Arr.map(foreignLockfile));
   if (!pipe(present, Arr.some(isCargoManifest))) {
     return lockfiles;
   }

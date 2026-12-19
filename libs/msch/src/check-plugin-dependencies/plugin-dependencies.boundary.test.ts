@@ -2,17 +2,25 @@ import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Layer, pipe } from "effect";
+import { Array as Arr, Effect, Layer, String as Str, pipe } from "effect";
 import { describe, expect, it as plain } from "vite-plus/test";
 
-import { bundledEntries, checkPluginDependencies } from "./plugin-dependencies.ts";
+import { checkPluginDependencies } from "./plugin-dependencies.ts";
+import { bundledEntries } from "./plugin-install.ts";
 
 /** @hime5 msch.plugin-dependencies.test.plugin */
 const PLUGIN = '{ "name": "plugin" }\n';
 
-/** @hime5 msch.plugin-dependencies.test.asks-for-lockfile */
-const asksForALockfileOnlyWhereDependenciesNeedInstalling = Effect.gen(
-  function* asksForALockfileOnlyWhereDependenciesNeedInstalling() {
+/** @hime5 msch.plugin-dependencies.test.dependencies */
+const DEPENDENCIES = '"private": true, "dependencies": { "dep": "1.0.0" } }\n';
+
+/** @hime5 msch.plugin-dependencies.test.linking-installer */
+const LINKING_INSTALLER =
+  'mkdir -p "$CLAUDE_PLUGIN_DATA/node_modules"\nln -s "$CLAUDE_PLUGIN_DATA/node_modules" "$CLAUDE_PLUGIN_ROOT/node_modules"\n';
+
+/** @hime5 msch.plugin-dependencies.test.asks-for-installer */
+const asksForTheInstallerOnlyWhereDependenciesNeedInstalling = Effect.gen(
+  function* asksForTheInstallerOnlyWhereDependenciesNeedInstalling() {
     const root = yield* gitRepositoryWith({
       "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
       "package.json": '{ "name": "root", "private": true }\n',
@@ -39,10 +47,46 @@ const asksForALockfileOnlyWhereDependenciesNeedInstalling = Effect.gen(
   },
 );
 
+/** @hime5 msch.plugin-dependencies.test.runs-installer */
+const runsTheInstallerOfEachPlugin = Effect.gen(function* runsTheInstallerOfEachPlugin() {
+  const root = yield* gitRepositoryWith({
+    "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
+    "package.json": '{ "name": "root", "private": true }\n',
+    "plugins/broken/package.json": `{ "name": "broken", ${DEPENDENCIES}`,
+    "plugins/broken/.claude-plugin/plugin.json": PLUGIN,
+    "plugins/broken/hooks/install-deps.sh": 'echo "registry unreachable" >&2\n',
+    "plugins/linked/package.json": `{ "name": "linked", ${DEPENDENCIES}`,
+    "plugins/linked/.claude-plugin/plugin.json": PLUGIN,
+    "plugins/linked/hooks/install-deps.sh": LINKING_INSTALLER,
+    "plugins/linked/hooks/start.ts": 'import { loaded } from "dep";\n\nconsole.log(loaded);\n',
+  });
+  const files = yield* RepositoryFiles;
+  const problems = yield* checkPluginDependencies(root);
+
+  expect(
+    pipe(
+      problems,
+      Arr.map(({ file, message }) => [
+        files.relative(root, file),
+        Str.includes("registry unreachable")(message),
+        Str.startsWith("dep cannot be resolved")(message),
+      ]),
+    ),
+  ).toStrictEqual([
+    ["plugins/broken/package.json", true, false],
+    ["plugins/linked/package.json", false, true],
+  ]);
+});
+
 layer(Layer.merge(fixtureLayer, nodeServices))("plugin dependencies", (it) => {
   it.effect(
-    "asks for bun.lock only from a git plugin that has dependencies",
-    () => asksForALockfileOnlyWhereDependenciesNeedInstalling,
+    "asks for the installer only from a git plugin that has dependencies",
+    () => asksForTheInstallerOnlyWhereDependenciesNeedInstalling,
+  );
+
+  it.effect(
+    "reports an installer that links no node_modules with what it printed, and imports that the installed dependencies leave unresolved",
+    () => runsTheInstallerOfEachPlugin,
   );
 });
 

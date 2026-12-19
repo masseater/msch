@@ -1,6 +1,6 @@
+import { INSTALL_DEPS_FILE } from "@r_masseater/agent-effect-plugins/dependency-install";
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -14,44 +14,15 @@ import {
   pipe,
 } from "effect";
 
-import { isTestOnlyScript } from "#/check-placement/index.ts";
-import { PLUGIN_FILE, modDirectories, workspaceProjects } from "#/workspace/index.ts";
+import { PLUGIN_FILE, workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 
-import { installed } from "./bun-install.ts";
-import type { Installed } from "./bun-install.ts";
+import { copied, installed } from "./plugin-install.ts";
+import type { Installed, Sandbox } from "./plugin-install.ts";
 import { unresolvedFrom } from "./unresolved-imports.ts";
 
 /** @hime5 msch.plugin-dependencies.rule */
 const RULE: RuleName = "plugin-dependencies";
-
-/** @hime5 msch.plugin-dependencies.lock-file */
-const LOCK_FILE = "bun.lock";
-
-/** @hime5 msch.plugin-dependencies.source-extensions */
-const SOURCE_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
-]);
-
-/** @hime5 msch.plugin-dependencies.test-suffixes */
-const TEST_SUFFIXES = [".test", ".spec", ".test.fixture"];
-
-/** @hime5 msch.plugin-dependencies.success */
-const SUCCESS = 0;
-
-/** @hime5 msch.plugin-dependencies.not-started */
-const NOT_STARTED = -1;
 
 /** @hime5 msch.plugin-dependencies.detail-lines */
 const DETAIL_LINES = 3;
@@ -60,12 +31,6 @@ const DETAIL_LINES = 3;
 const PLUGIN_CONCURRENCY = 2;
 
 const problemFor = problemInFile(RULE);
-
-const isSourceFile = hasExtension(SOURCE_EXTENSIONS);
-
-const isTestFile = (name: string): boolean =>
-  isSourceFile(name) &&
-  (isTestOnlyScript(name) || endsWithAny(TEST_SUFFIXES)(withoutExtension(name)));
 
 const hasDependencies = Effect.fn(function* hasDependencies(directory: string) {
   const files = yield* RepositoryFiles;
@@ -94,79 +59,9 @@ const shipsDependencies = Effect.fn(function* shipsDependencies(
   return yield* hasDependencies(directory);
 });
 
-const needed =
-  (project: WorkspaceProject) =>
-  (file: string): boolean => {
-    const prefix = `${project.directory}/`;
-    return (
-      Str.startsWith(prefix)(file) &&
-      (isSourceFile(file) ||
-        file === `${prefix}${PACKAGE_JSON_FILE}` ||
-        file === `${prefix}${LOCK_FILE}`)
-    );
-  };
-
-const underAny =
-  (directories: readonly string[]) =>
-  (name: string): boolean =>
-    pipe(
-      directories,
-      Arr.some((directory) => Str.startsWith(directory)(name)),
-    );
-
-/** @internal */
-export const bundledEntries = (
-  names: readonly string[],
-  mods: readonly string[],
-): readonly string[] =>
-  pipe(
-    names,
-    Arr.filter((name) => isSourceFile(name) && !isTestFile(name) && !underAny(mods)(name)),
-  );
-
-const copied = Effect.fn(function* copied(
-  root: string,
-  project: WorkspaceProject,
-  sandbox: string,
-) {
-  const files = yield* RepositoryFiles;
-  const listed = yield* files.listedFiles(root);
-  const copies = pipe(
-    listed,
-    Arr.filter(needed(project)),
-    Arr.map((file) => ({
-      from: files.join(root, file),
-      name: files.relative(project.directory, file),
-    })),
-  );
-  yield* Effect.forEach(
-    copies,
-    ({ from, name }) =>
-      files.readFile(from).pipe(
-        Effect.flatMap(
-          Option.match({
-            onNone: () => Effect.void,
-            onSome: (source) => files.writeFile(files.join(sandbox, name), source),
-          }),
-        ),
-      ),
-    { concurrency: 1, discard: true },
-  );
-  const mods = yield* modDirectories(files.join(root, project.directory));
-  const names = pipe(
-    copies,
-    Arr.map(({ name }) => name),
-  );
-  return pipe(
-    bundledEntries(names, mods),
-    Arr.map((name) => files.join(sandbox, name)),
-  );
-});
-
-const bunNotStarted = (): Installed => ({
-  code: NOT_STARTED,
-  detail:
-    "bun could not be started. Install bun, because Claude Code installs plugin dependencies with it.",
+const installerNotStarted = (): Installed => ({
+  linked: false,
+  detail: "sh could not be started.",
 });
 
 const firstLines = (detail: string): string =>
@@ -175,19 +70,19 @@ const firstLines = (detail: string): string =>
 const installProblem = (file: string, { detail }: Installed): Problem =>
   problemFor(
     file,
-    `\`bun install --frozen-lockfile\` with only package.json and ${LOCK_FILE} fails, and Claude Code installs a plugin's dependencies this way. ${firstLines(detail)}`,
+    `\`sh ${INSTALL_DEPS_FILE}\` with only the plugin's committed files does not install its dependencies, and every hook of the installed plugin starts through it. ${firstLines(detail)}`,
   );
 
-const missingLock = (file: string): Problem =>
+const missingInstaller = (file: string): Problem =>
   problemFor(
     file,
-    `Claude Code installs a plugin's dependencies from package.json and a lockfile only. Commit ${LOCK_FILE}, which \`bun install\` writes in the plugin directory.`,
+    `Claude Code installs a plugin's dependencies only from a committed lockfile, into every cached copy of the plugin and without the patches of pnpm-workspace.yaml. Set \`installDependencies: true\` in the plugin's \`definePlugin\`, so that msch writes ${INSTALL_DEPS_FILE}, which installs them with pnpm once into the plugin data directory.`,
   );
 
 const unresolvedProblem = (file: string, names: readonly string[]): Problem =>
   problemFor(
     file,
-    `${Arr.join(names, ", ")} cannot be resolved after installing only the dependencies in package.json and ${LOCK_FILE}, so a hook that loads it fails in the plugin cache, where optional peers are not installed. List each package the plugin or a dependency imports in "dependencies", or bundle it into the dependency.`,
+    `${Arr.join(names, ", ")} cannot be resolved after ${INSTALL_DEPS_FILE} installs only the dependencies in package.json, so a hook that loads it fails in the installed plugin, where optional peers are not installed. List each package the plugin or a dependency imports in "dependencies", or bundle it into the dependency.`,
   );
 
 const bundleProblem = (file: string, detail: string): Problem =>
@@ -205,11 +100,11 @@ const unresolvedProblems = (file: string, names: readonly string[]): readonly Pr
 
 const checkInstalled = Effect.fn(function* checkInstalled(
   manifest: string,
-  sandbox: string,
+  sandbox: Sandbox,
   entries: readonly string[],
 ) {
-  const result = yield* installed(sandbox).pipe(Effect.orElseSucceed(bunNotStarted));
-  if (result.code !== SUCCESS) {
+  const result = yield* installed(sandbox).pipe(Effect.orElseSucceed(installerNotStarted));
+  if (!result.linked) {
     return [installProblem(manifest, result)];
   }
   if (!Arr.isReadonlyArrayNonEmpty(entries)) {
@@ -223,19 +118,28 @@ const checkInstalled = Effect.fn(function* checkInstalled(
   );
 });
 
+const checkSandboxed = Effect.fn(function* checkSandboxed(
+  root: string,
+  project: WorkspaceProject,
+  manifest: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const plugin = yield* fileSystem.makeTempDirectoryScoped({ prefix: "msch-plugin-" });
+  const data = yield* fileSystem.makeTempDirectoryScoped({ prefix: "msch-plugin-data-" });
+  const entries = yield* copied(root, project, plugin);
+  return yield* checkInstalled(manifest, { plugin, data }, entries);
+}, Effect.scoped);
+
 const checkPlugin = Effect.fn(function* checkPlugin(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
-  const fileSystem = yield* FileSystem.FileSystem;
   const directory = files.join(root, project.directory);
   const manifest = files.join(directory, PACKAGE_JSON_FILE);
-  const locked = yield* files.exists(files.join(directory, LOCK_FILE));
-  if (!locked) {
-    return [missingLock(manifest)];
+  const installer = yield* files.exists(files.join(directory, INSTALL_DEPS_FILE));
+  if (!installer) {
+    return [missingInstaller(manifest)];
   }
-  const sandbox = yield* fileSystem.makeTempDirectoryScoped({ prefix: "msch-plugin-" });
-  const entries = yield* copied(root, project, sandbox);
-  return yield* checkInstalled(manifest, sandbox, entries);
-}, Effect.scoped);
+  return yield* checkSandboxed(root, project, manifest);
+});
 
 /** @internal */
 export const checkPluginDependencies = Effect.fn(function* checkPluginDependencies(root: string) {
