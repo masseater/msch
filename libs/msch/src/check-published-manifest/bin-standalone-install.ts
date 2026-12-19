@@ -21,6 +21,7 @@ import {
   nearDirectories,
   requiredPeersOf,
   resolveInstalled,
+  sameScope,
   siblingsMapOf,
 } from "./installed-manifests.ts";
 import type { InstalledManifest, PublishedEntry } from "./installed-manifests.ts";
@@ -78,31 +79,41 @@ export const hasPublishedBin = (manifest: PackageJson): boolean =>
   hasBinEntries(manifest.bin) ||
   Option.exists(Option.fromUndefinedOr(manifest.publishConfig), ({ bin }) => hasBinEntries(bin));
 
+const normalizeWorkspace = (
+  rest: string,
+  installedVersion: Option.Option<string>,
+): Option.Option<string> => {
+  if (rest === "^" || rest === "~") {
+    return pipe(
+      installedVersion,
+      Option.map((version) => `${rest}${version}`),
+    );
+  }
+  if (rest === "*") {
+    return installedVersion;
+  }
+  return Option.some(rest);
+};
+
 /** @internal */
 export const normalizeSpecifier = (
   specifier: string,
   installedVersion: Option.Option<string>,
+  ownScope: boolean,
 ): Option.Option<string> => {
   if (Str.startsWith(WORKSPACE_PREFIX)(specifier)) {
-    const rest = Str.slice(WORKSPACE_PREFIX.length)(specifier);
-    if (rest === "^" || rest === "~") {
-      return pipe(
-        installedVersion,
-        Option.map((version) => `${rest}${version}`),
-      );
-    }
-    if (rest === "*") {
-      return installedVersion;
-    }
-    return Option.some(rest);
+    return normalizeWorkspace(Str.slice(WORKSPACE_PREFIX.length)(specifier), installedVersion);
   }
-  if (Str.startsWith(CATALOG_PREFIX)(specifier)) {
-    return pipe(
-      installedVersion,
-      Option.map((version) => `^${version}`),
-    );
+  if (!Str.startsWith(CATALOG_PREFIX)(specifier)) {
+    return Option.some(specifier);
   }
-  return Option.some(specifier);
+  if (ownScope) {
+    return installedVersion;
+  }
+  return pipe(
+    installedVersion,
+    Option.map((version) => `^${version}`),
+  );
 };
 
 const isConflictingPair = (left: StandaloneConstraint, right: StandaloneConstraint): boolean => {
@@ -169,6 +180,11 @@ const versionOf = (resolved: Option.Option<InstalledManifest>): Option.Option<st
     Option.flatMap(({ manifest }) => Option.fromUndefinedOr(manifest.version)),
   );
 
+const publishedRange =
+  (requirer: string, target: string) =>
+  (rawRange: string, resolved: Option.Option<InstalledManifest>): Option.Option<string> =>
+    normalizeSpecifier(rawRange, versionOf(resolved), sameScope(requirer, target));
+
 /** @hime5 msch.bin-standalone-install.walk-step */
 interface WalkStep {
   readonly currentName: string;
@@ -212,7 +228,7 @@ const makePeerWalker = (
               [files.join(binDirectory, NODE_MODULES, peerName), ...near],
               siblings,
             );
-            const normalized = normalizeSpecifier(rawRange, versionOf(resolved));
+            const normalized = publishedRange(currentName, peerName)(rawRange, resolved);
             if (Option.isSome(normalized)) {
               push({ requirer: currentName, listed, target: peerName, range: normalized.value });
             }
@@ -250,7 +266,7 @@ const constraintsForPackage = Effect.fn("binStandaloneConstraintsFor")(
             [files.join(binDirectory, NODE_MODULES, depName)],
             siblings,
           );
-          const normalized = normalizeSpecifier(rawRange, versionOf(resolved));
+          const normalized = publishedRange(ownName, depName)(rawRange, resolved);
           if (Option.isSome(normalized)) {
             walker.push({
               requirer: ownName,

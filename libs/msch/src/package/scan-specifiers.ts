@@ -1,4 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import type { DependencySection } from "@r_masseater/node-repo/kestrion";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
@@ -20,6 +21,9 @@ import type { Fields, Specified } from "./specifiers.ts";
 /** @hime5 msch.scan-specifiers.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
+/** @hime5 msch.scan-specifiers.one */
+const ONE = 1;
+
 /** @hime5 msch.scan-specifiers.excluded */
 const EXCLUDED: readonly string[] = [
   ":(exclude,attr:linguist-vendored)",
@@ -29,9 +33,11 @@ const EXCLUDED: readonly string[] = [
 /** @hime5 msch.scan-specifiers.options */
 export interface SpecifierScan {
   readonly rule: RuleName;
-  readonly matches: (specifier: string) => boolean;
+  readonly matches: (specifier: string, name: string) => boolean;
   readonly message: (entry: Specified) => string;
   readonly includeOverrides?: boolean;
+  readonly sections?: readonly DependencySection[];
+  readonly includeCatalogs?: boolean;
 }
 
 const problemsFor =
@@ -40,7 +46,7 @@ const problemsFor =
   (found: readonly Specified[]): readonly Problem[] =>
     pipe(
       found,
-      Arr.filter(({ specifier }) => scan.matches(specifier)),
+      Arr.filter(({ name, specifier }) => scan.matches(specifier, name)),
       Arr.map((entry): Problem => ({
         file,
         ...positionOf(source)(offsetOf(entry)),
@@ -79,6 +85,13 @@ const workspaceProblems = Effect.fn("workspaceSpecifierProblems")(function* work
   );
 });
 
+const onlySectionOf = ({ sections }: SpecifierScan): Option.Option<DependencySection> =>
+  pipe(
+    Option.fromUndefinedOr(sections),
+    Option.filter((held) => held.length === ONE),
+    Option.flatMap(Arr.head),
+  );
+
 export const scanDependencySpecifiers = Effect.fn("scanDependencySpecifiers")(
   function* scanDependencySpecifiers(root: string, scan: SpecifierScan) {
     const files = yield* RepositoryFiles;
@@ -91,8 +104,13 @@ export const scanDependencySpecifiers = Effect.fn("scanDependencySpecifiers")(
       Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
     );
     const fromManifests = yield* scanText(listed, (entry, source) =>
-      problemsFor(scan, entry.file, source)(manifestOffsetIn(source))(manifestSpecifiers(source)),
+      problemsFor(scan, entry.file, source)(manifestOffsetIn(source, onlySectionOf(scan)))(
+        manifestSpecifiers(source, scan.sections),
+      ),
     );
+    if (scan.includeCatalogs === false) {
+      return fromManifests;
+    }
     const fromWorkspace = yield* workspaceProblems(root, scan);
     return [...fromManifests, ...fromWorkspace];
   },

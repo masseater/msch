@@ -5,6 +5,13 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { PublishedFile } from "#/package/index.ts";
+import { scopeOfName } from "#/registries.ts";
+
+/** @internal */
+export const sameScope = (requirer: string, target: string): boolean =>
+  Option.exists(scopeOfName(requirer), (scope) =>
+    Option.exists(scopeOfName(target), (other) => other === scope),
+  );
 
 /**
  * @hime5 msch.installed-manifests.node-modules

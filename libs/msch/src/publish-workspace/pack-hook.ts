@@ -8,15 +8,21 @@ const HOOK_FILE = "pack-hook.mjs";
  * @internal
  */
 export const WIDEN_RANGES = `const EXACT = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/u;
-const widen = (held) =>
+const scopeOf = (name) => (name.startsWith("@") ? name.slice(0, name.indexOf("/") + 1) : undefined);
+const widen = (own, held) =>
   held === undefined
     ? undefined
-    : Object.fromEntries(Object.entries(held).map(([name, specifier]) => [name, EXACT.test(specifier) ? \`^\${specifier}\` : specifier]));
+    : Object.fromEntries(
+        Object.entries(held).map(([name, specifier]) => [
+          name,
+          EXACT.test(specifier) && (own === undefined || scopeOf(name) !== own) ? \`^\${specifier}\` : specifier,
+        ]),
+      );
 export const hooks = {
   beforePacking: (manifest) => ({
     ...manifest,
-    dependencies: widen(manifest.dependencies),
-    peerDependencies: widen(manifest.peerDependencies),
+    dependencies: widen(scopeOf(manifest.name), manifest.dependencies),
+    peerDependencies: widen(scopeOf(manifest.name), manifest.peerDependencies),
   }),
 };
 `;

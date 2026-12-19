@@ -29,6 +29,20 @@ const FIXTURE = {
     '  "peerDependencies": { "peer": "^4.0.0" }',
     "}",
   ]),
+  "libs/own/package.json": lines([
+    "{",
+    '  "name": "@own/own",',
+    '  "dependencies": { "@own/caret": "workspace:^" },',
+    '  "devDependencies": { "@own/floor": "workspace:>=0.1.0", "@own/guest": ">=0.1.0" },',
+    '  "peerDependencies": {',
+    '    "@own/host": "workspace:*",',
+    '    "@own/guest": ">=0.1.0",',
+    '    "@own/fixed": "0.3.0",',
+    '    "@own/pinned": "workspace:0.2.0",',
+    '    "@other/peer": "^1.0.0"',
+    "  }",
+    "}",
+  ]),
 };
 
 /** @hime5 msch.test.exact-versions.flags-ranges */
@@ -46,6 +60,10 @@ const flagsRanges = Effect.gen(function* flagsRanges() {
       ),
     ),
   ).toStrictEqual([
+    "libs/own/package.json:3 version-range",
+    "libs/own/package.json:4 version-range",
+    "libs/own/package.json:4 version-range",
+    "libs/own/package.json:7 version-range",
     "package.json:4 version-range",
     "pnpm-workspace.yaml:3 version-range",
     "pnpm-workspace.yaml:6 version-range",
@@ -54,7 +72,7 @@ const flagsRanges = Effect.gen(function* flagsRanges() {
 
 layer(fixtureLayer)("exact versions", (test) => {
   test.effect(
-    "flags ranges in manifests and catalogs but not peer dependencies",
+    "flags ranges in manifests, catalogs and workspace specifiers, and in peers only for the own scope",
     () => flagsRanges,
   );
 });

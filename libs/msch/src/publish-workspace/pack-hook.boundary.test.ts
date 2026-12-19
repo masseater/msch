@@ -25,6 +25,23 @@ const hooksOf = Effect.fn("hooksOf")(function* hooksOf(source: string) {
   return hooks;
 });
 
+/** @hime5 msch.test.pack-hook.widens-unscoped-package */
+const widensUnscopedPackage = Effect.gen(function* widensUnscopedPackage() {
+  const hooks = yield* hooksOf(WIDEN_RANGES);
+
+  expect(
+    hooks.beforePacking({
+      name: "x",
+      dependencies: { exact: "1.2.3", "@a/b": "1.0.0" },
+      peerDependencies: { "@a/c": "2.0.0" },
+    }),
+  ).toStrictEqual({
+    name: "x",
+    dependencies: { exact: "^1.2.3", "@a/b": "^1.0.0" },
+    peerDependencies: { "@a/c": "^2.0.0" },
+  });
+});
+
 /** @hime5 msch.test.pack-hook.keeps-plugin-versions-exact */
 const keepsPluginVersionsExact = Effect.gen(function* keepsPluginVersionsExact() {
   const hooks = yield* hooksOf(LOCKABLE_PLUGIN);
@@ -44,34 +61,40 @@ const widensExactVersions = Effect.gen(function* widensExactVersions() {
 
   expect(
     hooks.beforePacking({
-      name: "x",
+      name: "@own/x",
       dependencies: {
+        "@own/sibling": "0.4.1",
+        "@other/library": "2.0.0",
         exact: "1.2.3",
         pre: "1.0.0-rc.5-ab785fc",
         range: ">=2.0.0",
         git: "github:a/b",
       },
-      peerDependencies: { peer: "4.1.4" },
+      peerDependencies: { peer: "4.1.4", "@own/host": "0.9.0" },
       optionalDependencies: { native: "1.2.3" },
     }),
   ).toStrictEqual({
-    name: "x",
+    name: "@own/x",
     dependencies: {
+      "@own/sibling": "0.4.1",
+      "@other/library": "^2.0.0",
       exact: "^1.2.3",
       pre: "^1.0.0-rc.5-ab785fc",
       range: ">=2.0.0",
       git: "github:a/b",
     },
-    peerDependencies: { peer: "^4.1.4" },
+    peerDependencies: { peer: "^4.1.4", "@own/host": "0.9.0" },
     optionalDependencies: { native: "1.2.3" },
   });
 });
 
 layer(fixtureLayer)("widened ranges", (it) => {
   it.effect(
-    "widens exact dependencies and peers to caret ranges and leaves the rest",
+    "widens exact dependencies and peers of other scopes to caret ranges and keeps its own scope exact",
     () => widensExactVersions,
   );
+
+  it.effect("widens every exact version of an unscoped package", () => widensUnscopedPackage);
 
   it.effect(
     "keeps a plugin's dependencies exact and drops its devDependencies",

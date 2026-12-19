@@ -1,7 +1,8 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
+import type { DependencySection } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, Schema, pipe } from "effect";
-import { isScalar, parseDocument, visit } from "yaml";
+import { isPair, isScalar, parseDocument, visit } from "yaml";
 
 /** @hime5 msch.specifiers.start */
 const START = 0;
@@ -50,18 +51,38 @@ export const specifiedIn = (held: unknown): readonly Specified[] =>
     ),
   );
 
+/** @hime5 msch.specifiers.parent-pair-depth */
+const PARENT_PAIR_DEPTH = 2;
+
+const isInSection = (
+  path: readonly unknown[],
+  section: Option.Option<DependencySection>,
+): boolean =>
+  Option.match(section, {
+    onNone: () => true,
+    onSome: (name) => {
+      const parent = path.at(-PARENT_PAIR_DEPTH);
+      return isPair(parent) && isScalar(parent.key) && parent.key.value === name;
+    },
+  });
+
 const firstPairOffset = (
   source: string,
   matches: (key: string, value: unknown) => boolean,
+  section: Option.Option<DependencySection> = Option.none(),
 ): number => {
   const document = parseDocument(source);
   let found = Option.none<number>();
   visit(document, {
-    Pair: (_key, pair) => {
+    Pair: (_key, pair, path) => {
       if (Option.isSome(found) || !isScalar(pair.key) || !isScalar(pair.value)) {
         return;
       }
-      if (typeof pair.key.value === "string" && matches(pair.key.value, pair.value.value)) {
+      if (
+        typeof pair.key.value === "string" &&
+        matches(pair.key.value, pair.value.value) &&
+        isInSection(path, section)
+      ) {
         const { range } = pair.key;
         found = pipe(
           Option.fromNullishOr(range),
@@ -75,9 +96,9 @@ const firstPairOffset = (
 
 /** @internal */
 export const manifestOffsetIn =
-  (source: string) =>
+  (source: string, section: Option.Option<DependencySection> = Option.none()) =>
   ({ name, specifier }: Specified): number =>
-    firstPairOffset(source, (key, value) => key === name && value === specifier);
+    firstPairOffset(source, (key, value) => key === name && value === specifier, section);
 
 /** @internal */
 export const entryOffsetIn =
@@ -92,12 +113,15 @@ const SECTIONS = [
 ] as const;
 
 /** @internal */
-export const manifestSpecifiers = (source: string): readonly Specified[] =>
+export const manifestSpecifiers = (
+  source: string,
+  sections: readonly DependencySection[] = SECTIONS,
+): readonly Specified[] =>
   pipe(
     decodePackageJson(source),
     Option.map((manifest) =>
       pipe(
-        SECTIONS,
+        sections,
         Arr.flatMap((section) => specifiedIn(manifest[section])),
       ),
     ),

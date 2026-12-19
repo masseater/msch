@@ -58,6 +58,7 @@ type SpecifierKind =
 interface SpecifierPlan {
   readonly kind: SpecifierKind;
   readonly hasVersion: boolean;
+  readonly ownScope: boolean;
 }
 
 /** @hime5 msch.test.bin-standalone-install.specifier-plan-arb */
@@ -71,6 +72,7 @@ const specifierPlanArb = record({
     "plain",
   ),
   hasVersion: boolean(),
+  ownScope: boolean(),
 });
 
 /** @hime5 msch.test.bin-standalone-install.ranges */
@@ -151,9 +153,13 @@ const binFieldOf = (shape: BinShape): Pick<PackageJson, "bin"> => {
 
 const isPresentBin = (shape: BinShape): boolean => shape === "string" || shape === "record";
 
-const expectedNormalized = ({ kind, hasVersion }: SpecifierPlan): string =>
+const expectedNormalized = ({ kind, hasVersion, ownScope }: SpecifierPlan): string =>
   Bool.match(hasVersion, {
-    onTrue: () => EXPECTED_WITH_VERSION[kind],
+    onTrue: () =>
+      Bool.match(ownScope && kind === "catalog", {
+        onTrue: () => EXPECTED_WITH_VERSION["workspace-star"],
+        onFalse: () => EXPECTED_WITH_VERSION[kind],
+      }),
     onFalse: () => EXPECTED_WITHOUT_VERSION[kind],
   });
 
@@ -230,7 +236,7 @@ oracleProperty({
   owns: ["src/check-published-manifest/bin-standalone-install.ts#normalizeSpecifier"],
   law: {
     statement:
-      "normalizeSpecifier resolves workspace:^, workspace:~, workspace:*, and catalog: using the installed version when present, strips workspace: from explicit ranges, and returns plain specifiers unchanged.",
+      "normalizeSpecifier resolves workspace:^, workspace:~, workspace:*, and catalog: using the installed version when present, keeps catalog: exact for a target of the requirer's own scope as msch publish does, strips workspace: from explicit ranges, and returns plain specifiers unchanged.",
     authority: AUTHORITY,
     limits:
       "Evaluated on all workspace/catalog/plain specifier forms with and without an installed version.",
@@ -243,7 +249,7 @@ oracleProperty({
       onFalse: () => Option.none<string>(),
     });
     const result = pipe(
-      normalizeSpecifier(SPECIFIERS[plan.kind], version),
+      normalizeSpecifier(SPECIFIERS[plan.kind], version, plan.ownScope),
       Option.getOrElse(() => "none"),
     );
     observe("normalized", result);

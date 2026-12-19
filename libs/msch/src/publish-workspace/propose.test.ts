@@ -1,11 +1,11 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, pipe } from "effect";
-import { array, constantFrom, record } from "fast-check";
+import { Array as Arr, String as Str, pipe } from "effect";
+import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { describeRaises } from "./propose.ts";
-import { isShipped, shippedMessages, withVersion } from "./release-changes.ts";
+import { followingRaises, isShipped, shippedMessages, withVersion } from "./release-changes.ts";
 
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
@@ -249,4 +249,117 @@ oracleProperty({
         expected: expected.summary,
       }),
     ]),
+});
+
+/** @hime5 msch.test.propose.graph-names */
+const GRAPH_NAMES: readonly string[] = ["@own/a", "@own/b", "@own/c", "@own/d"];
+
+/** @hime5 msch.test.propose.graph-version */
+const GRAPH_VERSION = "0.4.2";
+
+/** @hime5 msch.test.propose.direct-version */
+const DIRECT_VERSION = "0.5.0";
+
+/** @hime5 msch.test.propose.following-version */
+const FOLLOWING_VERSION = "0.4.3";
+
+/** @hime5 msch.test.propose.graph-plan */
+interface GraphPlan {
+  readonly requires: readonly (readonly string[])[];
+  readonly direct: readonly boolean[];
+}
+
+/** @hime5 msch.test.propose.graph-plan-arb */
+const graphPlanArb = record({
+  requires: array(subarray([...GRAPH_NAMES]), {
+    minLength: GRAPH_NAMES.length,
+    maxLength: GRAPH_NAMES.length,
+  }),
+  direct: array(boolean(), { minLength: GRAPH_NAMES.length, maxLength: GRAPH_NAMES.length }),
+});
+
+const requiredBy = (plan: GraphPlan, name: string): readonly string[] => {
+  const found: string[] = [];
+  for (const [index, requirer] of GRAPH_NAMES.entries()) {
+    if ((plan.requires[index] ?? []).includes(name) && requirer !== name) {
+      found.push(requirer);
+    }
+  }
+  return found;
+};
+
+const reachedFrom = (plan: GraphPlan, start: ReadonlySet<string>): ReadonlySet<string> => {
+  const grown = new Set(start);
+  for (const name of start) {
+    for (const requirer of requiredBy(plan, name)) {
+      grown.add(requirer);
+    }
+  }
+  if (grown.size === start.size) {
+    return start;
+  }
+  return reachedFrom(plan, grown);
+};
+
+const expectedRaises = (plan: GraphPlan): readonly string[] => {
+  const direct = new Set(
+    pipe(
+      GRAPH_NAMES,
+      Arr.filter((_name, index) => plan.direct[index] === true),
+    ),
+  );
+  const raised = Arr.map([...reachedFrom(plan, direct)], (name) => {
+    if (direct.has(name)) {
+      return `${name}@${DIRECT_VERSION}`;
+    }
+    return `${name}@${FOLLOWING_VERSION}`;
+  });
+  return Arr.sort(raised, Str.Order);
+};
+
+oracleProperty({
+  id: "msch.publish-workspace.following-raises",
+  owns: ["src/publish-workspace/release-changes.ts#followingRaises"],
+  law: {
+    statement:
+      "followingRaises keeps every direct raise and adds a patch raise for each released package that requires a raised package through workspace:, repeated until no requirer is left, so a published package never names a stale exact version of its own scope.",
+    authority: AUTHORITY,
+    limits: "Evaluated on every requirement graph over four packages, cycles included.",
+  },
+  histories: { arbitrary: graphPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
+  model: (plan) => ({ raises: expectedRaises(plan) }),
+  driver: (plan, observe) => {
+    const released = pipe(
+      GRAPH_NAMES,
+      Arr.map((name, index) => ({
+        file: `libs/${name}/package.json`,
+        directory: `libs/${name}`,
+        name,
+        version: GRAPH_VERSION,
+        text: "",
+        depends: [],
+        requires: plan.requires[index] ?? [],
+      })),
+    );
+    const direct = pipe(
+      GRAPH_NAMES,
+      Arr.filter((_name, index) => plan.direct[index] === true),
+      Arr.map((name) => ({
+        name,
+        directory: `libs/${name}`,
+        from: GRAPH_VERSION,
+        to: DIRECT_VERSION,
+        manifest: { path: `libs/${name}/package.json`, text: "" },
+      })),
+    );
+    const raised = Arr.map(followingRaises(released, direct), ({ name, to }) => `${name}@${to}`);
+    observe("raises", Arr.sort(raised, Str.Order));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "raises",
+      law: "followingRaises raises every requirer of a raised package",
+      expected: expected.raises,
+    }),
 });

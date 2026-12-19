@@ -1,13 +1,15 @@
 import { outputOf } from "@r_masseater/node-repo/github-workflow";
-import { DEPENDENCY_SECTIONS, namesIn } from "@r_masseater/node-repo/kestrion";
+import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS, namesIn } from "@r_masseater/node-repo/kestrion";
+import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { isMap, isScalar, parseDocument } from "yaml";
 
 import { manifestTexts } from "#/manifest-texts.ts";
 import type { ManifestText } from "#/manifest-texts.ts";
 
 import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
+import type { Bump } from "./bump.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
 import { reachCommits, tagCommit } from "./history.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
@@ -36,20 +38,30 @@ const START = 0;
 /** @hime5 msch.release-changes.files-part */
 const FILES_PART = 1;
 
+/** @hime5 msch.release-changes.workspace-protocol */
+const WORKSPACE_PROTOCOL = "workspace:";
+
+/** @hime5 msch.release-changes.following-bump */
+const FOLLOWING_BUMP: Bump = "patch";
+
 /** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
 const encodeJsonString = (value: string): string =>
   `"${pipe(value, Str.replaceAll("\\", String.raw`\\`), Str.replaceAll('"', String.raw`\"`))}"`;
 
-/** @hime5 msch.release-changes.package */
-interface Package {
+/**
+ * @hime5 msch.release-changes.package
+ * @internal
+ */
+export interface Package {
   readonly file: string;
   readonly directory: string;
   readonly name: string;
   readonly version: string;
   readonly text: string;
   readonly depends: readonly string[];
+  readonly requires: readonly string[];
 }
 
 /** @hime5 msch.release-changes.released */
@@ -103,6 +115,14 @@ export const isShipped = (file: string): boolean => {
   );
 };
 
+const workspaceRequirements = (manifest: PackageJson): readonly string[] =>
+  pipe(
+    RUNTIME_SECTIONS,
+    Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
+    Arr.filter(([, specifier]) => Str.startsWith(WORKSPACE_PROTOCOL)(specifier)),
+    Arr.map(([name]) => name),
+  );
+
 const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
   pipe(
     decodeVersionedPackageJson(text),
@@ -114,6 +134,7 @@ const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
       version: manifest.version,
       text,
       depends: namesIn(manifest, DEPENDENCY_SECTIONS),
+      requires: workspaceRequirements(manifest),
     })),
   );
 
@@ -261,6 +282,36 @@ const raiseOf = Effect.fn("publish.raiseOf")(function* raiseOf(
 });
 
 /** @internal */
+export const followingRaises = (
+  released: readonly Package[],
+  raises: readonly Raise[],
+): readonly Raise[] => {
+  const raised = new Set(
+    pipe(
+      raises,
+      Arr.map(({ name }) => name),
+    ),
+  );
+  const following = pipe(
+    released,
+    Arr.filter((pack) => !raised.has(pack.name)),
+    Arr.filter(({ requires }) =>
+      pipe(
+        requires,
+        Arr.some((name) => raised.has(name)),
+      ),
+    ),
+    Arr.flatMap((pack) =>
+      pipe(nextVersion(pack.version, FOLLOWING_BUMP), Option.map(raiseFor(pack)), Option.toArray),
+    ),
+  );
+  if (Arr.isReadonlyArrayEmpty(following)) {
+    return raises;
+  }
+  return followingRaises(released, [...raises, ...following]);
+};
+
+/** @internal */
 export const raisesAt = Effect.fn("publish.raisesAt")(function* raisesAt(head: string) {
   const listed = yield* manifestTexts(ROOT);
   const manifests = pipe(
@@ -289,5 +340,11 @@ export const raisesAt = Effect.fn("publish.raisesAt")(function* raisesAt(head: s
   const found = yield* Effect.forEach(released, (entry) => raiseOf(hidden, head, entry), {
     concurrency: LOOKUP_CONCURRENCY,
   });
-  return Arr.getSomes(found);
+  return followingRaises(
+    pipe(
+      released,
+      Arr.map(({ pack }) => pack),
+    ),
+    Arr.getSomes(found),
+  );
 });

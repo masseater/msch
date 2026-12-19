@@ -52,6 +52,8 @@ For each released workspace, `msch publish propose` reads the full messages of t
 
 With squash merges, the pull request title becomes the commit header, so it carries the type. A prerelease version such as `1.0.0-rc.1` is not raised.
 
+A published package names the other packages of its own scope by their exact version: a dependency written `workspace:*` is packed as that workspace's version and kept exact, while packages of other scopes are widened to `^`. So when a workspace is raised, every released workspace that lists it through `workspace:*` in `dependencies`, `peerDependencies` or `optionalDependencies` is raised by a patch in the same release pull request, and its next version names the new one.
+
 ### Follow a change to npm
 
 1. Merge the pull request with the code change and its Conventional Commit title.
