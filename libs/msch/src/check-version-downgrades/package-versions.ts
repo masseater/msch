@@ -23,8 +23,17 @@ const READ_CONCURRENCY = 16;
 /** @hime5 msch.package-versions.release-prefix */
 const RELEASE_PREFIX = "chore(release):";
 
-/** @hime5 msch.package-versions.head-revision */
-const HEAD_REVISION = "HEAD";
+/** @hime5 msch.package-versions.subject-format */
+const SUBJECT_FORMAT = "--format=%H%x00%s";
+
+/** @hime5 msch.package-versions.field-separator */
+const FIELD_SEPARATOR = "\0";
+
+/** @hime5 msch.package-versions.commit-field */
+const COMMIT_FIELD = 0;
+
+/** @hime5 msch.package-versions.subject-field */
+const SUBJECT_FIELD = 1;
 
 /** @hime5 msch.package-versions.package */
 interface Package {
@@ -34,20 +43,21 @@ interface Package {
   readonly text: string;
 }
 
-const isReleaseOnly = (messages: readonly string[]): boolean => {
-  const nonEmpty = pipe(messages, Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
-  return (
-    Arr.isReadonlyArrayNonEmpty(nonEmpty) &&
-    pipe(nonEmpty, Arr.every(Str.startsWith(RELEASE_PREFIX)))
+const releaseCommit = (line: string): Option.Option<string> => {
+  const fields = Str.split(line, FIELD_SEPARATOR);
+  return pipe(
+    Arr.get(fields, SUBJECT_FIELD),
+    Option.filter(Str.startsWith(RELEASE_PREFIX)),
+    Option.flatMap(() => Arr.get(fields, COMMIT_FIELD)),
   );
 };
 
-const compareRevision = (base: string, messages: readonly string[]): string => {
-  if (isReleaseOnly(messages)) {
-    return HEAD_REVISION;
-  }
-  return base;
-};
+const latestRelease = (log: Option.Option<string>): Option.Option<string> =>
+  pipe(
+    log,
+    Option.map(Str.linesIterator),
+    Option.flatMap((lines) => Arr.findFirst(Arr.fromIterable(lines), releaseCommit)),
+  );
 
 const packageAt = (file: string, text: string): Option.Option<Package> =>
   pipe(
@@ -93,8 +103,11 @@ export const checkPackageVersions = Effect.fn("checkPackageVersions")(
     if (Option.isNone(base)) {
       return [];
     }
-    const messages = yield* files.commitMessages(root, base.value);
-    const compareTo = compareRevision(base.value, messages);
+    const log = yield* files.gitOutput(root, ["log", `${base.value}..HEAD`, SUBJECT_FORMAT]);
+    const compareTo = pipe(
+      latestRelease(log),
+      Option.getOrElse(() => base.value),
+    );
     const packages = yield* packagesIn(root);
     const found = yield* Effect.forEach(
       packages,
