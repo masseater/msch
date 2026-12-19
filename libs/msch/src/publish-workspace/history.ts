@@ -1,6 +1,9 @@
 import { outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
 import { Array as Arr, Config, Effect, Option, String as Str } from "effect";
 
+import { provenanceCommit } from "./provenance.ts";
+import type { Version } from "./provenance.ts";
+
 /** @hime5 msch.history.first-depth */
 const FIRST_DEPTH = 64;
 
@@ -29,6 +32,21 @@ export const tagCommit = Effect.fn(function* tagCommit(tag: string) {
     Effect.asSome,
     Effect.orElseSucceed(() => Option.none<string>()),
   );
+});
+
+/** @internal */
+export const releaseCommit = Effect.fn(function* releaseCommit(tag: string, published: Version) {
+  const tagged = yield* tagCommit(tag);
+  if (Option.isSome(tagged)) {
+    return tagged;
+  }
+  const built = yield* provenanceCommit(published);
+  if (Option.isSome(built)) {
+    yield* Effect.logInfo(
+      `${tag} is missing, so the npm provenance of ${published.name}@${published.version} gives its release commit ${built.value}`,
+    );
+  }
+  return built;
 });
 
 const isMissing = (sha: string): ReturnType<typeof succeeds> =>

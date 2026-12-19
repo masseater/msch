@@ -4,7 +4,15 @@ import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe
 import { constantFrom, dictionary, integer, record } from "fast-check";
 import type { Arbitrary } from "fast-check";
 
-import { mergedPeaks, priorBytes, reservedBytes, rowsOf, treeBytes } from "./verify-memory.ts";
+import {
+  headroomBytes,
+  mergedPeaks,
+  priorBytes,
+  reservedBytes,
+  rowsOf,
+  treeBytes,
+  usedBytes,
+} from "./verify-memory.ts";
 import type { ProcessRow } from "./verify-memory.ts";
 
 /** @hime5 msch.test.verify-memory.zero */
@@ -53,6 +61,12 @@ const MAX_BYTES = 50;
 /** @hime5 msch.test.verify-memory.pad */
 const PAD = 7;
 
+/** @hime5 msch.test.verify-memory.max-limit */
+const MAX_LIMIT = 67_108_864;
+
+/** @hime5 msch.test.verify-memory.margin-share */
+const MARGIN_SHARE = 0.1;
+
 /** @hime5 msch.test.verify-memory.tasks */
 const TASKS: readonly string[] = ["check:a", "check:b", "test:a", "test:b", "build"];
 
@@ -70,6 +84,7 @@ interface MemoryCase {
   readonly peaks: Readonly<Record<string, number>>;
   readonly observed: Readonly<Record<string, number>>;
   readonly share: number;
+  readonly limit: number;
 }
 
 const rowFrom = (spec: RowSpec, index: number): ProcessRow => {
@@ -105,7 +120,8 @@ const memoryArb: Arbitrary<MemoryCase> = integer({ min: ONE, max: MAX_ROWS }).ch
     peaks: bytesArb,
     observed: bytesArb,
     share: integer({ min: ONE, max: MAX_BYTES }),
-  }).map(({ specs, pick, current, peaks, observed, share }) => {
+    limit: integer({ min: ONE, max: MAX_LIMIT }),
+  }).map(({ specs, pick, current, peaks, observed, share, limit }) => {
     const rows = pipe(
       Rec.values(specs),
       Arr.take(count),
@@ -116,7 +132,7 @@ const memoryArb: Arbitrary<MemoryCase> = integer({ min: ONE, max: MAX_ROWS }).ch
       Option.map((row) => row.pid),
       Option.getOrElse(() => INIT_PID),
     );
-    return { rows, root, current, peaks, observed, share };
+    return { rows, root, current, peaks, observed, share, limit };
   }),
 );
 
@@ -188,17 +204,23 @@ const psText = (rows: readonly ProcessRow[]): string => {
 interface ObservedMemory {
   readonly rows: readonly ProcessRow[];
   readonly tree: number;
+  readonly used: number;
   readonly reserved: number;
+  readonly headroom: number;
   readonly merged: Readonly<Record<string, number>>;
   readonly prior: number;
 }
 
 const observedMemory = (input: MemoryCase): ObservedMemory => {
   const rows = rowsOf(psText(input.rows));
+  const used = usedBytes(rows);
+  const reserved = reservedBytes(new Map(Rec.toEntries(input.current)), input.peaks, input.share);
   return {
     rows,
     tree: treeBytes(rows, input.root),
-    reserved: reservedBytes(new Map(Rec.toEntries(input.current)), input.peaks, input.share),
+    used,
+    reserved,
+    headroom: headroomBytes({ usedBytes: used, reservedBytes: reserved, limitBytes: input.limit }),
     merged: mergedPeaks(input.peaks, new Map(Rec.toEntries(input.observed))),
     prior: priorBytes(input.share, new Map(Rec.toEntries(input.observed))),
   };
@@ -209,34 +231,48 @@ oracleProperty({
   owns: [
     "src/verify-workspace/verify-memory.ts#rowsOf",
     "src/verify-workspace/verify-memory.ts#treeBytes",
+    "src/verify-workspace/verify-memory.ts#usedBytes",
     "src/verify-workspace/verify-memory.ts#reservedBytes",
+    "src/verify-workspace/verify-memory.ts#headroomBytes",
     "src/verify-workspace/verify-memory.ts#mergedPeaks",
     "src/verify-workspace/verify-memory.ts#priorBytes",
   ],
   law: {
     statement:
-      "For any process table, rowsOf reads every row of the ps text in KiB and nothing else, and treeBytes of a process is the memory of that process and all its descendants. For any recorded peaks, reservedBytes is the sum, over the running tasks, of what each is still expected to grow by (never below zero, an equal share of the memory limit for each core for a task never seen), and mergedPeaks keeps the larger peak of every task. priorBytes of a run is the larger of the equal share and the heaviest peak seen in that run.",
+      "For any process table, rowsOf reads every row of the ps text in KiB and nothing else, treeBytes of a process is the memory of that process and all its descendants, and usedBytes is the memory of every process in the table. For any recorded peaks, reservedBytes is the sum, over the running tasks, of what each is still expected to grow by (never below zero, an equal share of the memory limit for each core for a task never seen), headroomBytes is the memory limit less usedBytes, that reservation and a tenth of the limit, so memory the kernel only caches is never counted as used, and mergedPeaks keeps the larger peak of every task. priorBytes of a run is the larger of the equal share and the heaviest peak seen in that run.",
     authority: AUTHORITY,
     limits:
-      "Assumes ps prints one row per process as pid, parent pid and resident KiB, and that a child never has a lower row than its parent.",
+      "Assumes ps prints one row per process as pid, parent pid and resident KiB, and that a child never has a lower row than its parent. Pages that processes share count once for each of them, so usedBytes can exceed what the kernel reports.",
   },
   histories: {
     arbitrary: memoryArb,
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (input) => ({
-    rows: input.rows,
-    tree: subtreeBytes(input.rows, input.root),
-    reserved: reservedIn(input.current, input.peaks, input.share),
-    merged: mergedIn(input.peaks, input.observed),
-    prior: Math.max(input.share, ...Rec.values(input.observed)),
-  }),
+  model: (input) => {
+    const used = pipe(
+      input.rows,
+      Arr.map((row) => row.bytes),
+      Num.sumAll,
+    );
+    const reserved = reservedIn(input.current, input.peaks, input.share);
+    return {
+      rows: input.rows,
+      tree: subtreeBytes(input.rows, input.root),
+      used,
+      reserved,
+      headroom: input.limit - used - reserved - input.limit * MARGIN_SHARE,
+      merged: mergedIn(input.peaks, input.observed),
+      prior: Math.max(input.share, ...Rec.values(input.observed)),
+    };
+  },
   driver: (input, observe) => {
     const seen = observedMemory(input);
     observe("rows", seen.rows);
     observe("tree", seen.tree);
+    observe("used", seen.used);
     observe("reserved", seen.reserved);
+    observe("headroom", seen.headroom);
     observe("merged", seen.merged);
     observe("prior", seen.prior);
   },
@@ -254,10 +290,22 @@ oracleProperty({
       expected.tree,
     ) ??
     differs(
+      "used",
+      "the memory in use is that of every process in the table",
+      observedAt(observations, "used"),
+      expected.used,
+    ) ??
+    differs(
       "reserved",
       "the reservation is what the running tasks are still expected to grow by",
       observedAt(observations, "reserved"),
       expected.reserved,
+    ) ??
+    differs(
+      "headroom",
+      "the headroom is the limit less the memory in use, the reservation and a tenth of the limit",
+      observedAt(observations, "headroom"),
+      expected.headroom,
     ) ??
     differs(
       "merged",

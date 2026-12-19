@@ -1,12 +1,13 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, String as Str, pipe } from "effect";
+import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
+import { followingRaises } from "./following-raises.ts";
 import { withVersion } from "./json-field.ts";
 import { describeRaises } from "./propose.ts";
-import { followingRaises, isShipped, shippedMessages } from "./release-changes.ts";
+import { isShipped, shippedMessages } from "./release-changes.ts";
 
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
@@ -264,42 +265,94 @@ const DIRECT_VERSION = "0.5.0";
 /** @hime5 msch.test.propose.following-version */
 const FOLLOWING_VERSION = "0.4.3";
 
+/** @hime5 msch.test.propose.stale-version */
+const STALE_VERSION = "0.4.1";
+
 /** @hime5 msch.test.propose.graph-plan */
 interface GraphPlan {
   readonly requires: readonly (readonly string[])[];
   readonly direct: readonly boolean[];
+  readonly released: readonly boolean[];
+  readonly pinned: readonly (readonly string[])[];
+  readonly stale: readonly (readonly string[])[];
 }
+
+/** @hime5 msch.test.propose.graph-names-arb */
+const graphNamesArb = array(subarray([...GRAPH_NAMES]), {
+  minLength: GRAPH_NAMES.length,
+  maxLength: GRAPH_NAMES.length,
+});
+
+/** @hime5 msch.test.propose.graph-flags-arb */
+const graphFlagsArb = array(boolean(), {
+  minLength: GRAPH_NAMES.length,
+  maxLength: GRAPH_NAMES.length,
+});
 
 /** @hime5 msch.test.propose.graph-plan-arb */
 const graphPlanArb = record({
-  requires: array(subarray([...GRAPH_NAMES]), {
-    minLength: GRAPH_NAMES.length,
-    maxLength: GRAPH_NAMES.length,
-  }),
-  direct: array(boolean(), { minLength: GRAPH_NAMES.length, maxLength: GRAPH_NAMES.length }),
+  requires: graphNamesArb,
+  direct: graphFlagsArb,
+  released: graphFlagsArb,
+  pinned: graphNamesArb,
+  stale: graphNamesArb,
 });
 
-const requiredBy = (plan: GraphPlan, name: string): readonly string[] => {
-  const found: string[] = [];
-  for (const [index, requirer] of GRAPH_NAMES.entries()) {
-    if ((plan.requires[index] ?? []).includes(name) && requirer !== name) {
-      found.push(requirer);
-    }
+const requiresOf = (plan: GraphPlan, index: number): readonly string[] =>
+  pipe(
+    plan.requires[index] ?? [],
+    Arr.filter((name) => name !== GRAPH_NAMES[index]),
+  );
+
+const pinOf = (plan: GraphPlan, index: number, name: string): string => {
+  if ((plan.stale[index] ?? []).includes(name)) {
+    return STALE_VERSION;
   }
-  return found;
+  return GRAPH_VERSION;
 };
 
-const reachedFrom = (plan: GraphPlan, start: ReadonlySet<string>): ReadonlySet<string> => {
-  const grown = new Set(start);
-  for (const name of start) {
-    for (const requirer of requiredBy(plan, name)) {
-      grown.add(requirer);
+const pinsOf = (plan: GraphPlan, index: number): Readonly<Record<string, string>> =>
+  pipe(
+    requiresOf(plan, index),
+    Arr.filter((name) => (plan.pinned[index] ?? []).includes(name)),
+    Arr.map((name): readonly [string, string] => [name, pinOf(plan, index, name)]),
+    Rec.fromEntries,
+  );
+
+/** @hime5 msch.test.propose.graph-raises */
+interface GraphRaises {
+  readonly direct: ReadonlySet<string>;
+  readonly following: ReadonlySet<string>;
+}
+
+const targetOf = ({ direct, following }: GraphRaises, name: string): string => {
+  if (direct.has(name)) {
+    return DIRECT_VERSION;
+  }
+  if (following.has(name)) {
+    return FOLLOWING_VERSION;
+  }
+  return GRAPH_VERSION;
+};
+
+const isStaleIn = (plan: GraphPlan, raises: GraphRaises, index: number): boolean =>
+  pipe(
+    Rec.toEntries(pinsOf(plan, index)),
+    Arr.some(([name, pin]) => pin !== targetOf(raises, name)),
+  );
+
+const followersOf = (plan: GraphPlan, raises: GraphRaises): ReadonlySet<string> => {
+  const grown = new Set(raises.following);
+  for (const [index, name] of GRAPH_NAMES.entries()) {
+    const open = plan.released[index] === true && !raises.direct.has(name);
+    if (open && isStaleIn(plan, raises, index)) {
+      grown.add(name);
     }
   }
-  if (grown.size === start.size) {
-    return start;
+  if (grown.size === raises.following.size) {
+    return raises.following;
   }
-  return reachedFrom(plan, grown);
+  return followersOf(plan, { direct: raises.direct, following: grown });
 };
 
 const expectedRaises = (plan: GraphPlan): readonly string[] => {
@@ -309,28 +362,28 @@ const expectedRaises = (plan: GraphPlan): readonly string[] => {
       Arr.filter((_name, index) => plan.direct[index] === true),
     ),
   );
-  const raised = Arr.map([...reachedFrom(plan, direct)], (name) => {
-    if (direct.has(name)) {
-      return `${name}@${DIRECT_VERSION}`;
-    }
-    return `${name}@${FOLLOWING_VERSION}`;
-  });
+  const following = followersOf(plan, { direct, following: new Set() });
+  const raised = [
+    ...Arr.map([...direct], (name) => `${name}@${DIRECT_VERSION}`),
+    ...Arr.map([...following], (name) => `${name}@${FOLLOWING_VERSION}`),
+  ];
   return Arr.sort(raised, Str.Order);
 };
 
 oracleProperty({
   id: "msch.publish-workspace.following-raises",
-  owns: ["src/publish-workspace/release-changes.ts#followingRaises"],
+  owns: ["src/publish-workspace/following-raises.ts#followingRaises"],
   law: {
     statement:
-      "followingRaises keeps every direct raise and adds a patch raise for each released package that requires a raised package through workspace:, repeated until no requirer is left, so a published package never names a stale exact version of its own scope.",
+      "followingRaises keeps every direct raise and adds a patch raise for each package on npm whose published manifest pins one of its workspace: requirements to a version other than the one the release leaves that requirement at, repeated until no such package is left, so no published package keeps naming a stale exact version of its own repository, whether the requirement is raised now or was raised earlier without it.",
     authority: AUTHORITY,
-    limits: "Evaluated on every requirement graph over four packages, cycles included.",
+    limits:
+      "Evaluated on every requirement graph over four packages, cycles included, with each requirement pinned fresh, pinned stale or not pinned by the published manifest; pins are exact versions, as the pack hook writes them.",
   },
   histories: { arbitrary: graphPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => ({ raises: expectedRaises(plan) }),
   driver: (plan, observe) => {
-    const released = pipe(
+    const packages = pipe(
       GRAPH_NAMES,
       Arr.map((name, index) => ({
         file: `libs/${name}/package.json`,
@@ -339,8 +392,14 @@ oracleProperty({
         version: GRAPH_VERSION,
         text: "",
         depends: [],
-        requires: plan.requires[index] ?? [],
+        requires: requiresOf(plan, index),
       })),
+    );
+    const shipped = pipe(
+      packages,
+      Arr.map((pack, index) => ({ pack, pins: pinsOf(plan, index), out: plan.released[index] })),
+      Arr.filter(({ out }) => out === true),
+      Arr.map(({ pack, pins }) => ({ pack, pins })),
     );
     const direct = pipe(
       GRAPH_NAMES,
@@ -353,14 +412,17 @@ oracleProperty({
         manifest: { path: `libs/${name}/package.json`, text: "" },
       })),
     );
-    const raised = Arr.map(followingRaises(released, direct), ({ name, to }) => `${name}@${to}`);
+    const raised = Arr.map(
+      followingRaises(packages, shipped, direct),
+      ({ name, to }) => `${name}@${to}`,
+    );
     observe("raises", Arr.sort(raised, Str.Order));
   },
   check: (_plan, observations, expected) =>
     checkField({
       observations,
       checkpoint: "raises",
-      law: "followingRaises raises every requirer of a raised package",
+      law: "followingRaises raises every package whose published pins the release leaves stale",
       expected: expected.raises,
     }),
 });

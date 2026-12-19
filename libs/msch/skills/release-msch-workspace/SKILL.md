@@ -5,7 +5,7 @@ description: Use when a workspace of a repository that uses @r_masseater/msch is
 
 # release-msch-workspace
 
-msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts)).
+msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts), [following-raises.ts](../../src/publish-workspace/following-raises.ts)).
 
 ## 前提
 
@@ -52,7 +52,7 @@ For each released workspace, `msch publish propose` reads the full messages of t
 
 With squash merges, the pull request title becomes the commit header, so it carries the type. A prerelease version such as `1.0.0-rc.1` is not raised.
 
-A published package names the other packages of its own scope by their exact version: a dependency written `workspace:*` is packed as that workspace's version and kept exact, while packages of other scopes are widened to `^`. So when a workspace is raised, every released workspace that lists it through `workspace:*` in `dependencies`, `peerDependencies` or `optionalDependencies` is raised by a patch in the same release pull request, and its next version names the new one.
+A published package names the other packages of its own scope by their exact version: a dependency written `workspace:*` is packed as that workspace's version and kept exact, while packages of other scopes are widened to `^`. So the release pull request raises by a patch every released workspace whose version on npm names a workspace it lists through `workspace:*` in `dependencies`, `peerDependencies` or `optionalDependencies` at a version other than the one the release leaves that workspace at, whether that workspace is raised in the same pull request or was raised earlier without it, and its next version names the new one. A version counts as released once its tag exists, or once npm holds its provenance while the tag is still missing.
 
 ### Follow a change to npm
 

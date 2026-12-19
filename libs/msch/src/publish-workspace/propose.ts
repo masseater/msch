@@ -3,9 +3,9 @@ import { Array as Arr, Config, Effect, Option, String as Str, pipe } from "effec
 
 import type { Edit } from "./crate-versions.ts";
 import { crateEdits } from "./crate-versions.ts";
+import { raisesAt } from "./following-raises.ts";
 import { pluginEdits } from "./plugin-versions.ts";
 import type { Raise } from "./release-changes.ts";
-import { raisesAt } from "./release-changes.ts";
 import { followedPaths, pinEdits } from "./served-actions.ts";
 
 /** @hime5 msch.propose.release-branch */

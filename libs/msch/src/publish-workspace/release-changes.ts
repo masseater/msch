@@ -8,9 +8,8 @@ import { manifestTexts } from "#/manifest-texts.ts";
 import type { ManifestText } from "#/manifest-texts.ts";
 
 import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
-import type { Bump } from "./bump.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
-import { reachCommits, tagCommit } from "./history.ts";
+import { reachCommits, releaseCommit } from "./history.ts";
 import { withVersion } from "./json-field.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
@@ -34,9 +33,6 @@ const FILES_PART = 1;
 
 /** @hime5 msch.release-changes.workspace-protocol */
 const WORKSPACE_PROTOCOL = "workspace:";
-
-/** @hime5 msch.release-changes.following-bump */
-const FOLLOWING_BUMP: Bump = "patch";
 
 /** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
@@ -224,7 +220,8 @@ export const shippedMessages = (log: string, paths: readonly string[]): readonly
 const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
   outputOf({ command: "git", args });
 
-const raiseFor =
+/** @internal */
+export const raiseFor =
   (pack: Package) =>
   (to: string): Raise => ({
     name: pack.name,
@@ -235,7 +232,7 @@ const raiseFor =
   });
 
 const releasedOf = Effect.fn(function* releasedOf(pack: Package) {
-  const since = yield* tagCommit(tagOf(pack));
+  const since = yield* releaseCommit(tagOf(pack), pack);
   if (Option.isNone(since)) {
     yield* Effect.logInfo(`${pack.name} ${pack.version} is not out yet, so it is released first`);
   }
@@ -267,36 +264,6 @@ const raiseOf = Effect.fn(function* raiseOf(scope: Scope, head: string, { pack, 
     Option.map(raiseFor(pack)),
   );
 });
-
-/** @internal */
-export const followingRaises = (
-  released: readonly Package[],
-  raises: readonly Raise[],
-): readonly Raise[] => {
-  const raised = new Set(
-    pipe(
-      raises,
-      Arr.map(({ name }) => name),
-    ),
-  );
-  const following = pipe(
-    released,
-    Arr.filter((pack) => !raised.has(pack.name)),
-    Arr.filter(({ requires }) =>
-      pipe(
-        requires,
-        Arr.some((name) => raised.has(name)),
-      ),
-    ),
-    Arr.flatMap((pack) =>
-      pipe(nextVersion(pack.version, FOLLOWING_BUMP), Option.map(raiseFor(pack)), Option.toArray),
-    ),
-  );
-  if (Arr.isReadonlyArrayEmpty(following)) {
-    return raises;
-  }
-  return followingRaises(released, [...raises, ...following]);
-};
 
 const repositoryPackages = Effect.fn(function* repositoryPackages() {
   const listed = yield* manifestTexts(ROOT);
@@ -344,10 +311,10 @@ const ownRaises = Effect.fn(function* ownRaises(
 });
 
 /** @internal */
-export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Followed) {
+export const ownRaisesAt = Effect.fn(function* ownRaisesAt(head: string, followed: Followed) {
   const { hidden, packages } = yield* repositoryPackages();
   const { released, raises } = yield* ownRaises(head, { hidden, followed }, packages);
-  return followingRaises(released, raises);
+  return { packages, released, raises };
 });
 
 /** @internal */

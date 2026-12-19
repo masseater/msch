@@ -27,7 +27,7 @@ export type Peaks = NumberRecord;
 
 /** @hime5 msch.verify-memory.headroom */
 export interface Headroom {
-  readonly availableBytes: number;
+  readonly usedBytes: number;
   readonly reservedBytes: number;
   readonly limitBytes: number;
 }
@@ -60,6 +60,13 @@ export const rowsOf = (text: string): readonly ProcessRow[] =>
     Arr.flatMap((line) => Arr.fromOption(rowOf(line))),
   );
 
+export const usedBytes = (rows: readonly ProcessRow[]): number =>
+  pipe(
+    rows,
+    Arr.map((row) => row.bytes),
+    Num.sumAll,
+  );
+
 export const treeBytes = (rows: readonly ProcessRow[], root: number): number => {
   const groups = pipe(
     rows,
@@ -74,11 +81,11 @@ export const treeBytes = (rows: readonly ProcessRow[], root: number): number => 
       ),
     [root],
   );
-  return pipe(
-    rows,
-    Arr.filter((row) => members.has(row.pid)),
-    Arr.map((row) => row.bytes),
-    Num.sumAll,
+  return usedBytes(
+    pipe(
+      rows,
+      Arr.filter((row) => members.has(row.pid)),
+    ),
   );
 };
 
@@ -100,10 +107,10 @@ export const reservedBytes = (
   );
 
 export const headroomBytes = ({
-  availableBytes,
+  usedBytes: used,
   reservedBytes: reserved,
-  limitBytes,
-}: Headroom): number => availableBytes - reserved - limitBytes * MARGIN_SHARE;
+  limitBytes: limit,
+}: Headroom): number => limit - used - reserved - limit * MARGIN_SHARE;
 
 export const mergedPeaks = (peaks: Peaks, observed: ReadonlyMap<string, number>): Peaks =>
   Arr.reduce([...observed], peaks, (merged, [task, bytes]) => ({

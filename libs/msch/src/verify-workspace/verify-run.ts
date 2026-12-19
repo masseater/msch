@@ -1,5 +1,3 @@
-import { availableMemory } from "node:process";
-
 import { outputOf, plainText } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
@@ -36,6 +34,7 @@ import {
   rowsOf,
   shareBytes,
   treeBytes,
+  usedBytes,
 } from "./verify-memory.ts";
 import type { Peaks, ProcessRow } from "./verify-memory.ts";
 import { boardOf, weigher } from "./verify-plan.ts";
@@ -76,6 +75,7 @@ export interface Run {
   readonly current: ReadonlyMap<string, number>;
   readonly observed: ReadonlyMap<string, number>;
   readonly deferred: ReadonlySet<string>;
+  readonly used: number;
 }
 
 /** @hime5 msch.verify-run.advanced */
@@ -233,7 +233,7 @@ const loadOf = ({ ctx, run, idleCores, id }: LoadQuery): Load => {
     running: running(run).length,
     idleCores,
     headroomBytes: headroomBytes({
-      availableBytes: availableMemory(),
+      usedBytes: run.used,
       reservedBytes: reserved,
       limitBytes: limitBytes(),
     }),
@@ -300,7 +300,11 @@ const advanced = (
     const after = sampleCpu();
     const idleCores = idleCoresBetween(before, after);
     const observed = observing(settled(run, event), bytesOf(rows, pids));
-    const next = yield* admitted(ctx, skippedBlocked(observed), idleCores);
+    const next = yield* admitted(
+      ctx,
+      skippedBlocked({ ...observed, used: usedBytes(rows) }),
+      idleCores,
+    );
     return { run: next, sample: after };
   });
 
@@ -322,6 +326,7 @@ const runOf = (board: Board): Run => ({
   current: new Map<string, number>(),
   observed: new Map<string, number>(),
   deferred: new Set<string>(),
+  used: NONE,
 });
 
 /** @internal */
