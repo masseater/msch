@@ -19,7 +19,7 @@ const OXLINT = pipe(
 /** @hime5 msch.test.web-guidance-config.config */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
-const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {
+const findingsIn = Effect.fn(function* findingsIn(source: string) {
   const config = yield* Schema.encodeEffect(Config)({
     plugins: ["jsx-a11y"],
     rules: webGuidanceRules,

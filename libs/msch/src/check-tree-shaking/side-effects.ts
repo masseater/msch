@@ -48,7 +48,7 @@ const beyond = (kept: Kept, ideal: Kept): Pick<Excess, "modules" | "packages"> =
   packages: Arr.difference(kept.packages, ideal.packages),
 });
 
-const memberExcess = Effect.fn("memberExcess")(function* memberExcess(
+const memberExcess = Effect.fn(function* memberExcess(
   { scope, effectful, entry }: Subject,
   member: string,
 ) {
@@ -63,7 +63,7 @@ const memberExcess = Effect.fn("memberExcess")(function* memberExcess(
   );
 });
 
-export const excessOf = Effect.fn("excessOf")(function* excessOf(subject: Subject) {
+export const excessOf = Effect.fn(function* excessOf(subject: Subject) {
   const names = yield* exportNamesOf(subject.scope, subject.entry.source);
   const found = yield* Effect.forEach(names, (name) => memberExcess(subject, name), {
     concurrency: BUNDLE_CONCURRENCY,

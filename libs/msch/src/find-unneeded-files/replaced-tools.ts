@@ -195,9 +195,7 @@ const problemFor = ({ name, file }: Listed): Option.Option<Problem> =>
   );
 
 /** @internal */
-export const checkReplacedTools = Effect.fn("checkReplacedTools")(function* checkReplacedTools(
-  root: string,
-) {
+export const checkReplacedTools = Effect.fn(function* checkReplacedTools(root: string) {
   const listed = yield* listedFiles(root);
   const present = yield* presentFiles(
     pipe(

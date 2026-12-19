@@ -216,9 +216,7 @@ const CACHE_WORKFLOW = lines(
   `    uses: ${workflowPath("finished.yml")}@${OLD_REF}`,
 );
 
-const repositoryWith = Effect.fn("repositoryWith")(function* repositoryWith(
-  files: Readonly<Record<string, string>>,
-) {
+const repositoryWith = Effect.fn(function* repositoryWith(files: Readonly<Record<string, string>>) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* gitRepositoryWith(files);

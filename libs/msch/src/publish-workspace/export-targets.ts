@@ -76,21 +76,19 @@ const missingMessage = (missing: readonly string[]): string =>
   `The published exports point to files the build did not write: ${Arr.join(missing, ", ")}`;
 
 /** @internal */
-export const checkExportTargets = Effect.fn("publish.checkExportTargets")(
-  function* checkExportTargets(directory: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const manifest = yield* readPackageJson(directory);
-    const missing = yield* Effect.filter(exportTargetsOf(publishedExportsOf(manifest)), (target) =>
-      Effect.map(fileSystem.exists(path.join(directory, target)), (found) => !found),
-    );
-    return yield* pipe(
-      missing,
-      Arr.match({
-        onEmpty: () => Effect.void,
-        onNonEmpty: (list) =>
-          Effect.fail(MissingExportTargets.make({ message: missingMessage(list) })),
-      }),
-    );
-  },
-);
+export const checkExportTargets = Effect.fn(function* checkExportTargets(directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const manifest = yield* readPackageJson(directory);
+  const missing = yield* Effect.filter(exportTargetsOf(publishedExportsOf(manifest)), (target) =>
+    Effect.map(fileSystem.exists(path.join(directory, target)), (found) => !found),
+  );
+  return yield* pipe(
+    missing,
+    Arr.match({
+      onEmpty: () => Effect.void,
+      onNonEmpty: (list) =>
+        Effect.fail(MissingExportTargets.make({ message: missingMessage(list) })),
+    }),
+  );
+});

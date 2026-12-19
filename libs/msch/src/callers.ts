@@ -25,7 +25,7 @@ export class RepositoriesUnlisted extends taggedError<
 >()("RepositoriesUnlisted", { message: Schema.String }) {}
 
 /** @internal */
-export const ownRepository = Effect.fn("ownRepository")(function* ownRepository() {
+export const ownRepository = Effect.fn(function* ownRepository() {
   const given = yield* Config.option(Config.String("GITHUB_REPOSITORY"));
   if (Option.isSome(given)) {
     return given;
@@ -34,7 +34,7 @@ export const ownRepository = Effect.fn("ownRepository")(function* ownRepository(
   return remoteOf(Str.trim(remote.output));
 });
 
-const textsOf = Effect.fn("textsOf")(function* textsOf(fullName: string) {
+const textsOf = Effect.fn(function* textsOf(fullName: string) {
   const fs = yield* FileSystem.FileSystem;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-callers-" });
   const fetched = yield* finished({
@@ -53,7 +53,7 @@ const textsOf = Effect.fn("textsOf")(function* textsOf(fullName: string) {
   return yield* textsUnder(directory, fullName);
 }, Effect.scoped);
 
-const otherTexts = Effect.fn("otherTexts")(function* otherTexts() {
+const otherTexts = Effect.fn(function* otherTexts() {
   const listed = yield* listRepositories(Option.none());
   const self = yield* ownRepository();
   if (Option.isNone(listed) || Option.isNone(self)) {
@@ -69,7 +69,7 @@ const otherTexts = Effect.fn("otherTexts")(function* otherTexts() {
 });
 
 /** @internal */
-export const callers = Effect.fn("callers")(function* callers() {
+export const callers = Effect.fn(function* callers() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const texts = yield* otherTexts();

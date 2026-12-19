@@ -68,7 +68,7 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
   };
 }).pipe(Effect.orDie);
 
-const installMsch = Effect.fn("installMsch")(function* installMsch(root: string) {
+const installMsch = Effect.fn(function* installMsch(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const msch = path.join(import.meta.dirname, "..");
@@ -104,7 +104,7 @@ const ReportedProblems = Schema.Struct({ rule: Schema.String }).pipe(
   Schema.fromJsonString,
 );
 
-const repositoryWith = Effect.fn("repositoryWith")(function* repositoryWith(
+const repositoryWith = Effect.fn(function* repositoryWith(
   sources: Readonly<Record<string, string>>,
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -140,7 +140,7 @@ const textOf = <Err, Req>(
   stream: Stream.Stream<Uint8Array, Err, Req>,
 ): Effect.Effect<string, Err, Req> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-const scriptIn = Effect.fn("scriptIn")(function* scriptIn(
+const scriptIn = Effect.fn(function* scriptIn(
   root: string,
   script: readonly string[],
   args: readonly string[],

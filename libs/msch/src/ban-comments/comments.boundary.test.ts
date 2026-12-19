@@ -22,7 +22,7 @@ const INTERNAL: Allowance = { files: TYPESCRIPT, above: "export", tag: "internal
 
 const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
+const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
   allow?: readonly Allowance[],
 ) {

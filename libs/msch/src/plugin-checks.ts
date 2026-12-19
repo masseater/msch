@@ -9,7 +9,7 @@ import { checkSkillStructure } from "#/check-skill-structure/index.ts";
 import { writePluginDefinitions } from "#/write-plugin-definition/index.ts";
 
 /** @internal */
-export const checkPlugins = Effect.fn("checkPlugins")(function* checkPlugins(root: string) {
+export const checkPlugins = Effect.fn(function* checkPlugins(root: string) {
   const generated = yield* writePluginDefinitions(root);
   const found = yield* Effect.all(
     [

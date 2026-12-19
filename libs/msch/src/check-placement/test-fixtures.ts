@@ -140,7 +140,7 @@ const fixturesSubtreeDirs = (repoRel: string): readonly string[] => {
   return dirs;
 };
 
-const hasLicenseInDirs = Effect.fn("hasLicenseInDirs")(function* hasLicenseInDirs(
+const hasLicenseInDirs = Effect.fn(function* hasLicenseInDirs(
   root: string,
   dirs: readonly string[],
 ) {
@@ -180,19 +180,17 @@ const pureFixtureProblem = (
   );
 };
 
-const checkPureFixtureContent = Effect.fn("checkPureFixtureContent")(
-  function* checkPureFixtureContent(file: string) {
-    const files = yield* RepositoryFiles;
-    const source = yield* files.readFile(file);
-    if (Option.isNone(source)) {
-      return Option.none<Problem>();
-    }
-    const parsed = yield* Effect.promise(() => parse(file, source.value, { lang: "ts" }));
-    return pureFixtureProblem(file, parsed.errors.length, parsed.program);
-  },
-);
+const checkPureFixtureContent = Effect.fn(function* checkPureFixtureContent(file: string) {
+  const files = yield* RepositoryFiles;
+  const source = yield* files.readFile(file);
+  if (Option.isNone(source)) {
+    return Option.none<Problem>();
+  }
+  const parsed = yield* Effect.promise(() => parse(file, source.value, { lang: "ts" }));
+  return pureFixtureProblem(file, parsed.errors.length, parsed.program);
+});
 
-const checkFixturesDirScript = Effect.fn("checkFixturesDirScript")(function* checkFixturesDirScript(
+const checkFixturesDirScript = Effect.fn(function* checkFixturesDirScript(
   root: string,
   repoRel: string,
   file: string,
@@ -211,10 +209,7 @@ const checkFixturesDirScript = Effect.fn("checkFixturesDirScript")(function* che
   return Option.some(problemInFile(FIXTURE_SCRIPT_RULE)(file, FIXTURE_SCRIPT_MESSAGE));
 });
 
-const checkFixtureFile = Effect.fn("checkFixtureFile")(function* checkFixtureFile(
-  file: string,
-  base: string,
-) {
+const checkFixtureFile = Effect.fn(function* checkFixtureFile(file: string, base: string) {
   if (!isFixtureFile(base)) {
     return Option.none<Problem>();
   }
@@ -224,7 +219,7 @@ const checkFixtureFile = Effect.fn("checkFixtureFile")(function* checkFixtureFil
   return yield* checkPureFixtureContent(file);
 });
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, repoRel: string) {
+const problemIn = Effect.fn(function* problemIn(root: string, repoRel: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, repoRel);
   const base = baseName(repoRel);
@@ -239,9 +234,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, repoR
 });
 
 /** @internal */
-export const checkTestFixtures = Effect.fn("checkTestFixtures")(function* checkTestFixtures(
-  root: string,
-) {
+export const checkTestFixtures = Effect.fn(function* checkTestFixtures(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.matchingFiles(root, EXCLUDED);
   const names = pipe(listed, Arr.filter(Str.isNonEmpty));

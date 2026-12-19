@@ -166,28 +166,29 @@ interface Selection {
   readonly entries: readonly string[];
 }
 
-const selectsOnlyDeployEntries = Effect.fn("selectsOnlyDeployEntries")(
-  function* selectsOnlyDeployEntries({ root, bases, entries }: Selection, pattern: Pattern) {
-    const files = yield* RepositoryFiles;
-    const pathspecs = pipe(
-      bases,
-      Arr.flatMap((base) =>
-        pipe(
-          expanded(pattern.text),
-          Arr.map((spec) => `:(glob)${files.join(base, spec)}`),
-        ),
-      ),
-    );
-    const matched = yield* files.matchingFiles(root, pathspecs);
-    const selects =
-      Arr.isReadonlyArrayNonEmpty(matched) &&
+const selectsOnlyDeployEntries = Effect.fn(function* selectsOnlyDeployEntries(
+  { root, bases, entries }: Selection,
+  pattern: Pattern,
+) {
+  const files = yield* RepositoryFiles;
+  const pathspecs = pipe(
+    bases,
+    Arr.flatMap((base) =>
       pipe(
-        matched,
-        Arr.every((file) => Arr.contains(entries, file)),
-      );
-    return Option.liftPredicate(pattern, () => selects);
-  },
-);
+        expanded(pattern.text),
+        Arr.map((spec) => `:(glob)${files.join(base, spec)}`),
+      ),
+    ),
+  );
+  const matched = yield* files.matchingFiles(root, pathspecs);
+  const selects =
+    Arr.isReadonlyArrayNonEmpty(matched) &&
+    pipe(
+      matched,
+      Arr.every((file) => Arr.contains(entries, file)),
+    );
+  return Option.liftPredicate(pattern, () => selects);
+});
 
 /** @hime5 msch.deploy-entry-patterns.config-request */
 interface ConfigRequest {
@@ -198,11 +199,7 @@ interface ConfigRequest {
   readonly entries: readonly string[];
 }
 
-const patternsOf = Effect.fn("patternsOf")(function* patternsOf(
-  file: string,
-  text: string,
-  kind: ConfigKind,
-) {
+const patternsOf = Effect.fn(function* patternsOf(file: string, text: string, kind: ConfigKind) {
   const parsed = yield* Effect.promise(() =>
     parse(`${file}.ts`, kind.sourceOf(text), { lang: "ts" }),
   );
@@ -213,7 +210,7 @@ const patternsOf = Effect.fn("patternsOf")(function* patternsOf(
   );
 });
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(request: ConfigRequest) {
+const problemsIn = Effect.fn(function* problemsIn(request: ConfigRequest) {
   const { root, file, kind, workspaces, entries } = request;
   const files = yield* RepositoryFiles;
   const path = files.join(root, file);
@@ -242,39 +239,37 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(request: ConfigR
 });
 
 /** @internal */
-export const checkDeployEntryPatterns = Effect.fn("checkDeployEntryPatterns")(
-  function* checkDeployEntryPatterns(root: string) {
-    const files = yield* RepositoryFiles;
-    const entries = yield* deployEntries(root);
-    if (!Arr.isReadonlyArrayNonEmpty(entries)) {
+export const checkDeployEntryPatterns = Effect.fn(function* checkDeployEntryPatterns(root: string) {
+  const files = yield* RepositoryFiles;
+  const entries = yield* deployEntries(root);
+  if (!Arr.isReadonlyArrayNonEmpty(entries)) {
+    return [];
+  }
+  const listed = yield* files.listedFiles(root);
+  const declared = yield* workspaceDirectories(root);
+  const workspaces = pipe(
+    declared,
+    Arr.filter((workspace) => workspace !== ROOT_WORKSPACE),
+  );
+  const configs = pipe(
+    listed,
+    Arr.flatMap((file) => {
+      if (isFallowConfig(file)) {
+        return [{ file, kind: FALLOW }];
+      }
+      if (isViteConfig(file)) {
+        return [
+          { file, kind: VITE },
+          { file, kind: FALLOW_IN_VITE },
+        ];
+      }
       return [];
-    }
-    const listed = yield* files.listedFiles(root);
-    const declared = yield* workspaceDirectories(root);
-    const workspaces = pipe(
-      declared,
-      Arr.filter((workspace) => workspace !== ROOT_WORKSPACE),
-    );
-    const configs = pipe(
-      listed,
-      Arr.flatMap((file) => {
-        if (isFallowConfig(file)) {
-          return [{ file, kind: FALLOW }];
-        }
-        if (isViteConfig(file)) {
-          return [
-            { file, kind: VITE },
-            { file, kind: FALLOW_IN_VITE },
-          ];
-        }
-        return [];
-      }),
-    );
-    const found = yield* Effect.forEach(
-      configs,
-      ({ file, kind }) => problemsIn({ root, file, kind, workspaces, entries }),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return Arr.flatten(found);
-  },
-);
+    }),
+  );
+  const found = yield* Effect.forEach(
+    configs,
+    ({ file, kind }) => problemsIn({ root, file, kind, workspaces, entries }),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});

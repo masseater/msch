@@ -135,13 +135,13 @@ const lockfileWith = ({ leaf, right }: Versions): string =>
 const closureOf = (leaf: string): string =>
   Arr.join(["deep@1.0.0", `leaf@${leaf}`, "left@1.0.0", "tester@1.0.0"], CLOSURE_LINE);
 
-const closureIn = Effect.fn("closureIn")(function* closureIn(root: string, file: string) {
+const closureIn = Effect.fn(function* closureIn(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
   return Option.getOrElse(text, () => MISSING);
 });
 
-const relock = Effect.fn("relock")(function* relock(root: string, versions: Versions) {
+const relock = Effect.fn(function* relock(root: string, versions: Versions) {
   const fixtures = yield* FixtureFiles;
   const files = yield* RepositoryFiles;
   yield* fixtures.writeFile(files.join(root, LOCK_FILE), lockfileWith(versions));

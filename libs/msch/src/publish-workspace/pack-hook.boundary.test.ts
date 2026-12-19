@@ -16,7 +16,7 @@ const HookModule = Schema.Struct({
   hooks: Schema.Struct({ beforePacking: Schema.declare(isBeforePacking) }),
 });
 
-const hooksOf = Effect.fn("hooksOf")(function* hooksOf(source: string) {
+const hooksOf = Effect.fn(function* hooksOf(source: string) {
   const files = yield* RepositoryFiles;
   const directory = yield* directoryWith({ "hook.mjs": source });
   const file = files.join(directory, "hook.mjs");

@@ -35,7 +35,7 @@ export class NotVisibleOnNpm extends taggedError<
 >()("NotVisibleOnNpm", { message: Schema.String }) {}
 
 /** @internal */
-export const untilVisible = Effect.fn("publish.untilVisible")(function* untilVisible(
+export const untilVisible = Effect.fn(function* untilVisible(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
@@ -54,7 +54,7 @@ export const untilVisible = Effect.fn("publish.untilVisible")(function* untilVis
   });
 });
 
-const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
+const verifyPackage = Effect.fn(function* verifyPackage(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
@@ -73,7 +73,7 @@ const verifyPackage = Effect.fn("publish.verify")(function* verifyPackage(
   yield* checkCompat(directory);
 });
 
-const publishNative = Effect.fn("publish.publishNative")(function* publishNative(target: string) {
+const publishNative = Effect.fn(function* publishNative(target: string) {
   const { name, version } = yield* readVersionedPackageJson(target);
   if (yield* onNpm({ directory: target, name, version })) {
     yield* Console.log(`${name}@${version} is already published, skipping`);
@@ -100,7 +100,7 @@ const addOptionalDependencies = (
     ),
   }).pipe(Effect.withSpan("publish.optionalDependencies"));
 
-const publishNatives = Effect.fn("publish.publishNatives")(function* publishNatives(
+const publishNatives = Effect.fn(function* publishNatives(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
@@ -125,7 +125,7 @@ const publishNatives = Effect.fn("publish.publishNatives")(function* publishNati
 });
 
 /** @internal */
-export const publishToNpm = Effect.fn("publish.npm")(function* publishToNpm(directory: string) {
+export const publishToNpm = Effect.fn(function* publishToNpm(directory: string) {
   const manifest = yield* readVersionedPackageJson(directory);
   if (yield* onNpm({ directory, ...manifest })) {
     return yield* Console.log(`${manifest.name}@${manifest.version} is already published`);

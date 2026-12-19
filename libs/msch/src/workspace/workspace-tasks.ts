@@ -72,12 +72,12 @@ const resolvedConfig = (file: string): Effect.Effect<Option.Option<unknown>> =>
     catch: () => settingsInvalid(file)("vite.config.ts does not load."),
   }).pipe(Effect.option);
 
-export const hasVerifyTask = Effect.fn("hasVerifyTask")(function* hasVerifyTask(file: string) {
+export const hasVerifyTask = Effect.fn(function* hasVerifyTask(file: string) {
   const config = yield* resolvedConfig(file);
   return Option.exists(config, isVerified);
 });
 
-export const hasCargoTask = Effect.fn("hasCargoTask")(function* hasCargoTask(file: string) {
+export const hasCargoTask = Effect.fn(function* hasCargoTask(file: string) {
   const config = yield* resolvedConfig(file);
   return Option.exists(config, checksCargo);
 });

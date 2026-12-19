@@ -145,10 +145,7 @@ const parseSubpathMap = (rawImports: unknown): readonly (readonly [string, strin
   return pipe(Rec.toEntries(rawImports), Arr.map(parseWildcardImport), Arr.getSomes);
 };
 
-const readSubpathImports = Effect.fn("readSubpathImports")(function* readSubpathImports(
-  root: string,
-  directory: string,
-) {
+const readSubpathImports = Effect.fn(function* readSubpathImports(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
   const parsed = pipe(text, Option.flatMap(decodePackageJson));
@@ -165,10 +162,7 @@ const readSubpathImports = Effect.fn("readSubpathImports")(function* readSubpath
   return { imports: parseSubpathMap(rawImports), extraEntries };
 });
 
-const parseEdgesFor = Effect.fn("parseEdgesFor")(function* parseEdgesFor(
-  context: EdgeContext,
-  relFile: string,
-) {
+const parseEdgesFor = Effect.fn(function* parseEdgesFor(context: EdgeContext, relFile: string) {
   const files = yield* RepositoryFiles;
   const absFile = files.join(context.root, context.directory, relFile);
   const text = yield* files.readFile(absFile);
@@ -195,7 +189,7 @@ const parseEdgesFor = Effect.fn("parseEdgesFor")(function* parseEdgesFor(
   return [relFile, targets] as const;
 });
 
-const declaredEntriesOf = Effect.fn("declaredEntriesOf")(function* declaredEntriesOf({
+const declaredEntriesOf = Effect.fn(function* declaredEntriesOf({
   root,
   workspace,
   extraEntries,
@@ -227,7 +221,7 @@ const declaredEntriesOf = Effect.fn("declaredEntriesOf")(function* declaredEntri
   return { inSrc: Arr.dedupe(inSrc), external: Arr.dedupe(external) };
 });
 
-const productionFilesOf = Effect.fn("productionFilesOf")(function* productionFilesOf(
+const productionFilesOf = Effect.fn(function* productionFilesOf(
   root: string,
   workspace: OracleWorkspace,
 ) {
@@ -243,7 +237,7 @@ const productionFilesOf = Effect.fn("productionFilesOf")(function* productionFil
   );
 });
 
-const reachableFilesOf = Effect.fn("reachableFilesOf")(function* reachableFilesOf(
+const reachableFilesOf = Effect.fn(function* reachableFilesOf(
   root: string,
   workspace: OracleWorkspace,
   productionFiles: readonly string[],
@@ -276,20 +270,21 @@ const reachableFilesOf = Effect.fn("reachableFilesOf")(function* reachableFilesO
   );
 });
 
-export const checkNoTestOnlyInternalModules = Effect.fn("checkNoTestOnlyInternalModules")(
-  function* checkNoTestOnlyInternalModules(root: string, workspace: OracleWorkspace) {
-    const files = yield* RepositoryFiles;
-    const productionFiles = yield* productionFilesOf(root, workspace);
-    const reachable = yield* reachableFilesOf(root, workspace, productionFiles);
-    return pipe(
-      productionFiles,
-      Arr.filter((relFile) => !reachable.has(relFile)),
-      Arr.map((relFile): Problem =>
-        problemInFile(RULE)(
-          files.join(root, workspace.directory, relFile),
-          `${relFile} is not reachable from any declared public entry of ${workspace.directory}. Remove test-only internal modules or expose shared helpers through a public entry.`,
-        ),
+export const checkNoTestOnlyInternalModules = Effect.fn(function* checkNoTestOnlyInternalModules(
+  root: string,
+  workspace: OracleWorkspace,
+) {
+  const files = yield* RepositoryFiles;
+  const productionFiles = yield* productionFilesOf(root, workspace);
+  const reachable = yield* reachableFilesOf(root, workspace, productionFiles);
+  return pipe(
+    productionFiles,
+    Arr.filter((relFile) => !reachable.has(relFile)),
+    Arr.map((relFile): Problem =>
+      problemInFile(RULE)(
+        files.join(root, workspace.directory, relFile),
+        `${relFile} is not reachable from any declared public entry of ${workspace.directory}. Remove test-only internal modules or expose shared helpers through a public entry.`,
       ),
-    );
-  },
-);
+    ),
+  );
+});

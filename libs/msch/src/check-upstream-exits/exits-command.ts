@@ -26,7 +26,7 @@ const VERDICTS: Readonly<Record<MetRowType["outcome"], string>> = {
 const describeRow = (row: MetRowType): string =>
   `${row.file}:${String(row.line)} ${row.section} ${row.key}: the exit condition ${row.condition} ${VERDICTS[row.outcome]}`;
 
-const rowsIn = Effect.fn("rowsIn")(function* rowsIn(root: string) {
+const rowsIn = Effect.fn(function* rowsIn(root: string) {
   const files = yield* RepositoryFiles;
   const { upstreamExitsMet } = yield* Effect.promise(() => import("./upstream-exits.ts"));
   const met = yield* upstreamExitsMet(root);

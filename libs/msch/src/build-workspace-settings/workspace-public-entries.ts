@@ -45,7 +45,7 @@ const entryFilesOf =
     );
   };
 
-export const publicEntryFiles = Effect.fn("publicEntryFiles")(function* publicEntryFiles(
+export const publicEntryFiles = Effect.fn(function* publicEntryFiles(
   root: string,
   directory: string,
   config: Option.Option<unknown>,

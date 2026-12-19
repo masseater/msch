@@ -9,7 +9,7 @@ import { workflowPolicy } from "./policy.ts";
 /** @hime5 msch.test.policy.rule-prefix */
 const RULE_PREFIX = "msch/";
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
+const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
   rules: readonly string[],
 ) {

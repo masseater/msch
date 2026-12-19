@@ -25,9 +25,7 @@ const GLOBALS = `${RESTRICTED}-globals`;
 /** @hime5 msch.test.restricted-rules.exports-rule */
 const EXPORTS = `${RESTRICTED}-exports`;
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkRestrictedRules(root);

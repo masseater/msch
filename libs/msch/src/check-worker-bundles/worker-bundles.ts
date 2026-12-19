@@ -56,9 +56,7 @@ const bundleProblem = (file: string): Effect.Effect<Option.Option<Problem>> =>
   );
 
 /** @internal */
-export const checkWorkerBundles = Effect.fn("checkWorkerBundles")(function* checkWorkerBundles(
-  root: string,
-) {
+export const checkWorkerBundles = Effect.fn(function* checkWorkerBundles(root: string) {
   const files = yield* RepositoryFiles;
   const entries = yield* bundledEntries(root);
   const found = yield* Effect.forEach(entries, (entry) => bundleProblem(files.join(root, entry)), {

@@ -8,10 +8,7 @@ const RepositoryField = Schema.Struct({ url: Schema.String, directory: Schema.St
 
 const decodeRepository = Schema.decodeUnknownOption(RepositoryField);
 
-export const renovatePresetOf = Effect.fn("renovatePresetOf")(function* renovatePresetOf(
-  name: string,
-  base: string,
-) {
+export const renovatePresetOf = Effect.fn(function* renovatePresetOf(name: string, base: string) {
   const manifest = yield* installedManifest(name, base);
   return pipe(
     manifest,

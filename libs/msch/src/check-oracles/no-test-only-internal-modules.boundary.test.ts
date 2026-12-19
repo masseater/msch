@@ -14,7 +14,7 @@ const ORACLE_CONFIG = `export default { msch: { oracles: true } };\n`;
 /** @hime5 msch.test.no-test-only-internal-modules.slash-offset */
 const SLASH_OFFSET = 1;
 
-const unreachableFiles = Effect.fn("unreachableFiles")(function* unreachableFiles(
+const unreachableFiles = Effect.fn(function* unreachableFiles(
   entries: Readonly<Record<string, string>>,
 ) {
   const root = yield* directoryWith({

@@ -59,7 +59,7 @@ const scanFile =
   };
 
 /** @internal */
-export const checkComments = Effect.fn("checkComments")(function* checkComments(root: string) {
+export const checkComments = Effect.fn(function* checkComments(root: string) {
   const files = yield* RepositoryFiles;
   const settings = yield* rootSettings(root);
   const scanned = yield* scannedFiles(root);

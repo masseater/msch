@@ -41,7 +41,7 @@ type Options = Readonly<Record<string, unknown>>;
 
 const decodeTsconfig = Schema.decodeUnknownOption(TsconfigJson);
 
-const readTsconfig = Effect.fn("readTsconfig")(function* readTsconfig(path: string) {
+const readTsconfig = Effect.fn(function* readTsconfig(path: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(path);
   return pipe(text, Option.flatMap(decodeTsconfig));
@@ -95,7 +95,7 @@ const keyOffset = (text: string, key: string): number =>
     Option.getOrElse(() => Str.length(SECTION)),
   );
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, file: string) {
+const problemsIn = Effect.fn(function* problemsIn(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const path = files.join(root, file);
   const text = yield* files.readFile(path);
@@ -119,15 +119,15 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, fi
 });
 
 /** @internal */
-export const checkInheritedCompilerOptions = Effect.fn("checkInheritedCompilerOptions")(
-  function* checkInheritedCompilerOptions(root: string) {
-    const files = yield* RepositoryFiles;
-    const listed = yield* files.listedFiles(root);
-    const found = yield* Effect.forEach(
-      pipe(listed, Arr.filter(isTsconfig)),
-      (file) => problemsIn(root, file),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return Arr.flatten(found);
-  },
-);
+export const checkInheritedCompilerOptions = Effect.fn(function* checkInheritedCompilerOptions(
+  root: string,
+) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const found = yield* Effect.forEach(
+    pipe(listed, Arr.filter(isTsconfig)),
+    (file) => problemsIn(root, file),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});

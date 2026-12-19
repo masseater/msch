@@ -90,7 +90,7 @@ const fallowBoundariesOf = (
     }),
   );
 
-export const fallowOf = Effect.fn("fallowOf")(function* fallowOf(source: WorkspaceSource) {
+export const fallowOf = Effect.fn(function* fallowOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,
     path: MSCH_FALLOW,

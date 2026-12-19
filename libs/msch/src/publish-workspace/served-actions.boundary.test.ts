@@ -32,7 +32,7 @@ const ACTION = ".github/shared-actions/setup/action.yml";
 
 const pinText = (ref: string): string => `{\n  "ref": "${ref}"\n}\n`;
 
-const write = Effect.fn("write")(function* write(root: string, file: string, text: string) {
+const write = Effect.fn(function* write(root: string, file: string, text: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const target = path.join(root, file);
@@ -40,7 +40,7 @@ const write = Effect.fn("write")(function* write(root: string, file: string, tex
   yield* fs.writeFileString(target, text);
 });
 
-const commit = Effect.fn("commit")(function* commit(root: string, message: string) {
+const commit = Effect.fn(function* commit(root: string, message: string) {
   const files = yield* RepositoryFiles;
   yield* files.gitOutput(root, ["add", "-A"]);
   yield* files.gitOutput(root, [
@@ -60,7 +60,7 @@ const commit = Effect.fn("commit")(function* commit(root: string, message: strin
   );
 });
 
-const repository = Effect.fn("repository")(function* repository() {
+const repository = Effect.fn(function* repository() {
   const fs = yield* FileSystem.FileSystem;
   const files = yield* RepositoryFiles;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-served-" });

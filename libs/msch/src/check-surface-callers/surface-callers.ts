@@ -110,7 +110,7 @@ const uncalledIn =
       ),
     );
 
-const commandProblems = Effect.fn("commandProblems")(function* commandProblems(
+const commandProblems = Effect.fn(function* commandProblems(
   context: CallerContext,
   { directory, manifest }: Workspace,
 ) {
@@ -153,7 +153,7 @@ const commandProblems = Effect.fn("commandProblems")(function* commandProblems(
 });
 
 /** @internal */
-export const surfaceProblems = Effect.fn("surfaceProblems")(function* surfaceProblems(
+export const surfaceProblems = Effect.fn(function* surfaceProblems(
   root: string,
   { reach, callers }: { readonly reach: Reach; readonly callers: readonly TextFile[] },
 ) {
@@ -190,9 +190,7 @@ export const surfaceProblems = Effect.fn("surfaceProblems")(function* surfacePro
 });
 
 /** @internal */
-export const checkSurfaceCallers = Effect.fn("checkSurfaceCallers")(function* checkSurfaceCallers(
-  root: string,
-) {
+export const checkSurfaceCallers = Effect.fn(function* checkSurfaceCallers(root: string) {
   const files = yield* RepositoryFiles;
   const skills = yield* textsUnder(files.join(root, INSTALLED_SKILLS), INSTALLED_SKILLS);
   return yield* surfaceProblems(root, { reach: "repository", callers: skills });

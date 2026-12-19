@@ -12,9 +12,7 @@ import { backfillTags, createTag, tagged } from "./tags.ts";
 /** @hime5 msch.release.assets-folder */
 const ASSETS = "release-assets";
 
-const revisionOf = Effect.fn("publish.revision")(function* revisionOf(
-  manifest: VersionedPackageJson,
-) {
+const revisionOf = Effect.fn(function* revisionOf(manifest: VersionedPackageJson) {
   const head = yield* Config.String("GITHUB_SHA");
   if (!goesToNpm(manifest)) {
     return head;
@@ -23,10 +21,7 @@ const revisionOf = Effect.fn("publish.revision")(function* revisionOf(
   return Option.getOrElse(published, () => head);
 });
 
-const tagRevision = Effect.fn("publish.tag")(function* tagRevision(
-  tag: string,
-  manifest: VersionedPackageJson,
-) {
+const tagRevision = Effect.fn(function* tagRevision(tag: string, manifest: VersionedPackageJson) {
   if (yield* tagged(tag)) {
     return;
   }
@@ -34,7 +29,7 @@ const tagRevision = Effect.fn("publish.tag")(function* tagRevision(
   yield* createTag({ tag, sha });
 });
 
-const assetsIn = Effect.fn("publish.assets")(function* assetsIn(directory: string) {
+const assetsIn = Effect.fn(function* assetsIn(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = path.join(directory, ASSETS);
@@ -75,10 +70,7 @@ interface Release {
   readonly manifest: VersionedPackageJson;
 }
 
-const createRelease = Effect.fn("publish.createRelease")(function* createRelease({
-  directory,
-  manifest,
-}: Release) {
+const createRelease = Effect.fn(function* createRelease({ directory, manifest }: Release) {
   const tag = tagOf({ directory, ...manifest });
   const notes = notesOf(directory);
   const repository = yield* repositoryOf;
@@ -102,10 +94,7 @@ const createRelease = Effect.fn("publish.createRelease")(function* createRelease
   });
 });
 
-const uploadAssets = Effect.fn("publish.uploadAssets")(function* uploadAssets({
-  directory,
-  manifest,
-}: Release) {
+const uploadAssets = Effect.fn(function* uploadAssets({ directory, manifest }: Release) {
   const tag = tagOf({ directory, ...manifest });
   const files = yield* assetsIn(directory);
   if (Arr.isReadonlyArrayEmpty(files) || (yield* releasedWithAssets(tag))) {
@@ -120,9 +109,7 @@ const uploadAssets = Effect.fn("publish.uploadAssets")(function* uploadAssets({
 });
 
 /** @internal */
-export const publishRelease = Effect.fn("publish.release")(function* publishRelease(
-  directory: string,
-) {
+export const publishRelease = Effect.fn(function* publishRelease(directory: string) {
   const manifest = yield* readVersionedPackageJson(directory);
   if (!isVersioned(manifest)) {
     yield* Effect.logInfo(`${manifest.name} has no version to publish`);

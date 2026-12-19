@@ -9,7 +9,7 @@ import { namespaceDestructuringIn } from "./namespace-destructuring.ts";
 
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: string) {
+const findingsFor = Effect.fn(function* findingsFor(source: string) {
   const files = yield* RepositoryFiles;
   const tsconfig = yield* stringifyUnknown({
     compilerOptions: {

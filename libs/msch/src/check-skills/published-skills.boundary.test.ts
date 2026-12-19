@@ -24,9 +24,7 @@ const SKILL = Arr.join("\n")([
 /** @hime5 msch.test.published-skills.task-file */
 const TASK = "Add a check to the kit.\n";
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
     "pnpm-workspace.yaml": "packages:\n  - libs/*\npermissions:\n  kit:\n    skills: true\n",

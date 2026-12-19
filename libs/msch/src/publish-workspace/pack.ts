@@ -16,10 +16,7 @@ const PACKED_ROOT = "package";
 /** @hime5 msch.pack.skills-directory */
 const SKILLS = "skills";
 
-const writeIntent = Effect.fn("publish.writeIntent")(function* writeIntent(
-  tarball: string,
-  temporary: string,
-) {
+const writeIntent = Effect.fn(function* writeIntent(tarball: string, temporary: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const unpackedTo = path.join(temporary, "intent");
@@ -31,7 +28,7 @@ const writeIntent = Effect.fn("publish.writeIntent")(function* writeIntent(
   yield* mustSucceed({ command: "tar", args: ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT] });
 });
 
-const finishTarball = Effect.fn("publish.finishTarball")(function* finishTarball(
+const finishTarball = Effect.fn(function* finishTarball(
   tarball: string,
   temporary: string,
   plugin: boolean,
@@ -43,7 +40,7 @@ const finishTarball = Effect.fn("publish.finishTarball")(function* finishTarball
 });
 
 /** @internal */
-export const pack = Effect.fn("publish.pack")(function* pack(directory: string) {
+export const pack = Effect.fn(function* pack(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const temporary = yield* fileSystem.makeTempDirectoryScoped();

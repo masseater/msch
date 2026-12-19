@@ -165,10 +165,7 @@ const withSkillsTable = ({ readme, table, heading }: Section): string => {
   );
 };
 
-const syncReadme = Effect.fn("syncReadme")(function* syncReadme(
-  { directory, skills }: Plugin,
-  labels: Labels,
-) {
+const syncReadme = Effect.fn(function* syncReadme({ directory, skills }: Plugin, labels: Labels) {
   const files = yield* RepositoryFiles;
   const file = files.join(directory, README_FILE);
   const text = yield* files.readFile(file);
@@ -197,9 +194,7 @@ const labelsOf = ({ published }: Plugin): Labels =>
   );
 
 /** @internal */
-export const checkReadmeSkills = Effect.fn("checkReadmeSkills")(function* checkReadmeSkills(
-  root: string,
-) {
+export const checkReadmeSkills = Effect.fn(function* checkReadmeSkills(root: string) {
   const plugins = yield* pluginsIn(root);
   const withSkills = pipe(
     plugins,

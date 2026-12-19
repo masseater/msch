@@ -29,7 +29,7 @@ const projectsMatching = (
 ): Effect.Effect<readonly Project[]> =>
   findWorkspaceProjects(root, patterns).pipe(Effect.orElseSucceed((): readonly Project[] => []));
 
-const workspacePatterns = Effect.fn("workspacePatterns")(function* workspacePatterns(root: string) {
+const workspacePatterns = Effect.fn(function* workspacePatterns(root: string) {
   const manifest = yield* workspaceManifest(root);
   return pipe(
     manifest,
@@ -39,9 +39,7 @@ const workspacePatterns = Effect.fn("workspacePatterns")(function* workspacePatt
 });
 
 /** @internal */
-export const workspaceProjects = Effect.fn("workspaceProjects")(function* workspaceProjects(
-  root: string,
-) {
+export const workspaceProjects = Effect.fn(function* workspaceProjects(root: string) {
   const files = yield* RepositoryFiles;
   const patterns = yield* workspacePatterns(root);
   if (!Arr.isReadonlyArrayNonEmpty(patterns)) {
@@ -65,17 +63,15 @@ export const workspaceProjects = Effect.fn("workspaceProjects")(function* worksp
 });
 
 /** @internal */
-export const workspaceDirectories = Effect.fn("workspaceDirectories")(
-  function* workspaceDirectories(root: string) {
-    const projects = yield* workspaceProjects(root);
-    return pipe(
-      projects,
-      Arr.map(({ directory }) => directory),
-    );
-  },
-);
+export const workspaceDirectories = Effect.fn(function* workspaceDirectories(root: string) {
+  const projects = yield* workspaceProjects(root);
+  return pipe(
+    projects,
+    Arr.map(({ directory }) => directory),
+  );
+});
 
-const rootProject = Effect.fn("rootProject")(function* rootProject(root: string) {
+const rootProject = Effect.fn(function* rootProject(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, PACKAGE_JSON_FILE));
   return pipe(
@@ -95,9 +91,7 @@ const rootProject = Effect.fn("rootProject")(function* rootProject(root: string)
 });
 
 /** @internal */
-export const publishedProjects = Effect.fn("publishedProjects")(function* publishedProjects(
-  root: string,
-) {
+export const publishedProjects = Effect.fn(function* publishedProjects(root: string) {
   const [own, members] = yield* Effect.all([rootProject(root), workspaceProjects(root)], {
     concurrency: "unbounded",
   });
@@ -115,25 +109,25 @@ const NEGATION = "!";
 const MATCH_CONCURRENCY = 8;
 
 /** @internal */
-export const unmatchedWorkspacePatterns = Effect.fn("unmatchedWorkspacePatterns")(
-  function* unmatchedWorkspacePatterns(root: string) {
-    const listed = yield* workspacePatterns(root);
-    const patterns = pipe(
-      listed,
-      Arr.filter((pattern) => !Str.startsWith(NEGATION)(pattern)),
-    );
-    const matched = yield* Effect.forEach(
-      patterns,
-      (pattern) =>
-        projectsMatching(root, [pattern]).pipe(
-          Effect.map((projects) => ({ pattern, matches: Arr.isReadonlyArrayNonEmpty(projects) })),
-        ),
-      { concurrency: MATCH_CONCURRENCY },
-    );
-    return pipe(
-      matched,
-      Arr.filter(({ matches }) => !matches),
-      Arr.map(({ pattern }) => pattern),
-    );
-  },
-);
+export const unmatchedWorkspacePatterns = Effect.fn(function* unmatchedWorkspacePatterns(
+  root: string,
+) {
+  const listed = yield* workspacePatterns(root);
+  const patterns = pipe(
+    listed,
+    Arr.filter((pattern) => !Str.startsWith(NEGATION)(pattern)),
+  );
+  const matched = yield* Effect.forEach(
+    patterns,
+    (pattern) =>
+      projectsMatching(root, [pattern]).pipe(
+        Effect.map((projects) => ({ pattern, matches: Arr.isReadonlyArrayNonEmpty(projects) })),
+      ),
+    { concurrency: MATCH_CONCURRENCY },
+  );
+  return pipe(
+    matched,
+    Arr.filter(({ matches }) => !matches),
+    Arr.map(({ pattern }) => pattern),
+  );
+});

@@ -14,9 +14,7 @@ const ORACLE_CONFIG = `export default { msch: { oracles: true } };\n`;
 /** @hime5 msch.test.allowed-src-files.slash-offset */
 const SLASH_OFFSET = 1;
 
-const rulesAndFiles = Effect.fn("rulesAndFiles")(function* rulesAndFiles(
-  entries: Readonly<Record<string, string>>,
-) {
+const rulesAndFiles = Effect.fn(function* rulesAndFiles(entries: Readonly<Record<string, string>>) {
   const root = yield* directoryWith({
     "pnpm-workspace.yaml": WORKSPACE_YAML,
     ...entries,

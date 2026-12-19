@@ -131,7 +131,7 @@ const pluginCommands = (hooksFile: string, source: string): readonly string[] =>
 
 const hasExtension = (name: string): boolean => Str.isNonEmpty(extname(baseName(name)));
 
-const pluginHookCommands = Effect.fn("pluginHookCommands")(function* pluginHookCommands(
+const pluginHookCommands = Effect.fn(function* pluginHookCommands(
   root: string,
   names: readonly string[],
 ) {
@@ -159,9 +159,7 @@ const runsIn =
     pipe(commands, Arr.some(Str.includes(name)));
 
 /** @internal */
-export const checkShellScripts = Effect.fn("checkShellScripts")(function* checkShellScripts(
-  root: string,
-) {
+export const checkShellScripts = Effect.fn(function* checkShellScripts(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.ownedFiles(root);
   const commands = yield* pluginHookCommands(root, names);

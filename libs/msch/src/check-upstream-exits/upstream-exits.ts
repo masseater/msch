@@ -87,7 +87,7 @@ const npmPairOf = (id: string): Option.Option<readonly [string, string]> => {
   return Option.all([Option.fromNullishOr(name), Option.fromNullishOr(version)]);
 };
 
-const npmLockedVersions = Effect.fn("npmLockedVersions")(function* npmLockedVersions(root: string) {
+const npmLockedVersions = Effect.fn(function* npmLockedVersions(root: string) {
   const ids = yield* lockedPackageIds(root).pipe(Effect.orElseSucceed(() => Option.none()));
   return pipe(
     Option.getOrElse(ids, (): readonly string[] => []),
@@ -97,9 +97,7 @@ const npmLockedVersions = Effect.fn("npmLockedVersions")(function* npmLockedVers
   );
 });
 
-const crateLockedVersions = Effect.fn("crateLockedVersions")(function* crateLockedVersions(
-  root: string,
-) {
+const crateLockedVersions = Effect.fn(function* crateLockedVersions(root: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, CARGO_LOCK));
   return pipe(
@@ -109,7 +107,7 @@ const crateLockedVersions = Effect.fn("crateLockedVersions")(function* crateLock
   );
 });
 
-const lockedVersionsIn = Effect.fn("lockedVersionsIn")(function* lockedVersionsIn(root: string) {
+const lockedVersionsIn = Effect.fn(function* lockedVersionsIn(root: string) {
   const [npm, crate] = yield* Effect.all([npmLockedVersions(root), crateLockedVersions(root)], {
     concurrency: "unbounded",
   });
@@ -197,7 +195,7 @@ const strayProblems = (read: ReadFile): readonly Problem[] => {
   );
 };
 
-const readRootFiles = Effect.fn("readRootFiles")(function* readRootFiles(root: string) {
+const readRootFiles = Effect.fn(function* readRootFiles(root: string) {
   const files = yield* RepositoryFiles;
   const read = yield* Effect.forEach(
     ROOT_FILES,
@@ -214,9 +212,7 @@ const readRootFiles = Effect.fn("readRootFiles")(function* readRootFiles(root: s
 });
 
 /** @internal */
-export const checkUpstreamExits = Effect.fn("checkUpstreamExits")(function* checkUpstreamExits(
-  root: string,
-) {
+export const checkUpstreamExits = Effect.fn(function* checkUpstreamExits(root: string) {
   const [read, locked] = yield* Effect.all([readRootFiles(root), lockedVersionsIn(root)], {
     concurrency: "unbounded",
   });
@@ -236,9 +232,7 @@ export interface FileExit {
 }
 
 /** @internal */
-export const upstreamExitsMet = Effect.fn("upstreamExitsMet")(function* upstreamExitsMet(
-  root: string,
-) {
+export const upstreamExitsMet = Effect.fn(function* upstreamExitsMet(root: string) {
   const read = yield* readRootFiles(root);
   const perFile = yield* Effect.forEach(
     read,

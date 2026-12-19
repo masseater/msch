@@ -87,9 +87,7 @@ const pluginProblems = (
 };
 
 /** @internal */
-export const checkKnownPlugins = Effect.fn("checkKnownPlugins")(function* checkKnownPlugins(
-  root: string,
-) {
+export const checkKnownPlugins = Effect.fn(function* checkKnownPlugins(root: string) {
   const files = yield* RepositoryFiles;
   const origin = yield* repositoryOrigin(root);
   const manifest = yield* files.readFile(files.join(root, MARKETPLACE_FILE));

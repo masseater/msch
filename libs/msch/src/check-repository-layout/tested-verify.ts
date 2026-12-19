@@ -102,7 +102,7 @@ const testedEdges = (tasks: readonly RunTask[]): readonly Edge[] => {
   return edgesFrom(byName, new Set())(TASK_NAMES.verify);
 };
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, directory: string) {
+const problemsIn = Effect.fn(function* problemsIn(root: string, directory: string) {
   const config = yield* workspaceConfigOf(root, directory);
   return pipe(
     Option.toArray(config),
@@ -121,9 +121,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, di
 });
 
 /** @internal */
-export const checkTestedVerify = Effect.fn("checkTestedVerify")(function* checkTestedVerify(
-  root: string,
-) {
+export const checkTestedVerify = Effect.fn(function* checkTestedVerify(root: string) {
   const directories = yield* workspaceDirectories(root);
   const found = yield* Effect.forEach(directories, (directory) => problemsIn(root, directory), {
     concurrency: READ_CONCURRENCY,

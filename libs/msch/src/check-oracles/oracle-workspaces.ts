@@ -86,10 +86,7 @@ export const isTestFixtureFile = (filePath: string): boolean =>
 export const isTestFile = (filePath: string): boolean =>
   isBoundaryTestFile(filePath) || isOracleTestFile(filePath) || isTestFixtureFile(filePath);
 
-export const parseProgram = Effect.fn("parseProgram")(function* parseProgram(
-  filePath: string,
-  source: string,
-) {
+export const parseProgram = Effect.fn(function* parseProgram(filePath: string, source: string) {
   const parsed = yield* Effect.promise(() => {
     if (JSX_EXTENSIONS.has(extname(filePath))) {
       return parse(filePath, source, { lang: "tsx" });
@@ -106,10 +103,7 @@ export const parseProgram = Effect.fn("parseProgram")(function* parseProgram(
   return Option.some(program);
 });
 
-const collectSrcFiles = Effect.fn("collectSrcFiles")(function* collectSrcFiles(
-  root: string,
-  directory: string,
-) {
+const collectSrcFiles = Effect.fn(function* collectSrcFiles(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const srcRoot = files.join(root, directory, SRC_DIR);
   const walked = yield* files.walkDirectory(srcRoot);
@@ -129,10 +123,7 @@ const collectSrcFiles = Effect.fn("collectSrcFiles")(function* collectSrcFiles(
   return Arr.sort(Arr.getSomes(checked), Order.String);
 });
 
-const oracleWorkspaceIn = Effect.fn("oracleWorkspaceIn")(function* oracleWorkspaceIn(
-  root: string,
-  directory: string,
-) {
+const oracleWorkspaceIn = Effect.fn(function* oracleWorkspaceIn(root: string, directory: string) {
   const config = yield* workspaceConfigOf(root, directory);
   if (Option.isNone(config)) {
     return Option.none<OracleWorkspace>();
@@ -155,9 +146,7 @@ const oracleWorkspaceIn = Effect.fn("oracleWorkspaceIn")(function* oracleWorkspa
   });
 });
 
-export const oracleWorkspaces = Effect.fn("oracleWorkspaces")(function* oracleWorkspaces(
-  root: string,
-) {
+export const oracleWorkspaces = Effect.fn(function* oracleWorkspaces(root: string) {
   const directories = yield* workspaceDirectories(root);
   const found = yield* Effect.forEach(
     directories,

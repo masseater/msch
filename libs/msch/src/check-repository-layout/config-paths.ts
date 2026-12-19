@@ -42,11 +42,7 @@ export const isTsconfig = (file: string): boolean => {
   return Str.isNonEmpty(middle) && !Str.includes(".")(middle);
 };
 
-const isMissing = Effect.fn("isMissing")(function* isMissing(
-  root: string,
-  file: string,
-  mention: PathMention,
-) {
+const isMissing = Effect.fn(function* isMissing(root: string, file: string, mention: PathMention) {
   const files = yield* RepositoryFiles;
   const relatives = pipe(
     mention.candidates,
@@ -79,14 +75,14 @@ const problemOf =
     message: `${mention.field} names ${mention.text}, which does not exist in this repository. Point it at a path that exists or remove the entry.`,
   });
 
-const mentionsIn = Effect.fn("mentionsIn")(function* mentionsIn(file: string, source: string) {
+const mentionsIn = Effect.fn(function* mentionsIn(file: string, source: string) {
   if (isCargoManifest(file)) {
     return cargoMentions(source);
   }
   return yield* tsconfigMentions(file, source);
 });
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, name: string) {
+const problemsIn = Effect.fn(function* problemsIn(root: string, name: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, name);
   const source = yield* files.readFile(file);
@@ -100,7 +96,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(root: string, na
   return pipe(Arr.sort(missing, byIndex), Arr.map(problemOf(file, source.value)));
 });
 
-const unmatchedPatterns = Effect.fn("unmatchedPatterns")(function* unmatchedPatterns(root: string) {
+const unmatchedPatterns = Effect.fn(function* unmatchedPatterns(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, WORKSPACE_FILE);
   const source = yield* files.readFile(file);
@@ -120,9 +116,7 @@ const unmatchedPatterns = Effect.fn("unmatchedPatterns")(function* unmatchedPatt
 });
 
 /** @internal */
-export const checkConfigPaths = Effect.fn("checkConfigPaths")(function* checkConfigPaths(
-  root: string,
-) {
+export const checkConfigPaths = Effect.fn(function* checkConfigPaths(root: string) {
   const files = yield* RepositoryFiles;
   const owned = yield* files.ownedFiles(root);
   const configs = pipe(

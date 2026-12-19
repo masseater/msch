@@ -101,7 +101,7 @@ const loadGrammar = (
     }),
   );
 
-export const loadGrammars = Effect.fn("loadGrammars")(function* loadGrammars() {
+export const loadGrammars = Effect.fn(function* loadGrammars() {
   const loaded = yield* Effect.forEach(GRAMMARS, (grammar) => loadGrammar(grammar), {
     concurrency: 1,
   });

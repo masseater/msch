@@ -27,7 +27,7 @@ const COMMANDS = Arr.join(
   "\n",
 );
 
-const foundIn = Effect.fn("foundIn")(function* foundIn(contents: Readonly<Record<string, string>>) {
+const foundIn = Effect.fn(function* foundIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkSurfaceCallers(root);
@@ -137,7 +137,7 @@ const readsCommandFilesAsCommands = Effect.gen(function* readsCommandFilesAsComm
 /** @hime5 msch.test.surface-callers.published-tool */
 const PUBLISHED_TOOL = `{ "name": "@fixture/tool", "bin": { "tool": "./bin/tool.ts" }, "exports": { "./colors": "./src/colors.ts" } }`;
 
-const publishedFoundWith = Effect.fn("publishedFoundWith")(function* publishedFoundWith(
+const publishedFoundWith = Effect.fn(function* publishedFoundWith(
   callers: readonly { readonly file: string; readonly text: string }[],
 ) {
   const root = yield* gitRepositoryWith({

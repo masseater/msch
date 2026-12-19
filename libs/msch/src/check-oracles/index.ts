@@ -10,7 +10,7 @@ import { checkVerifiedBoundaryCorpus } from "./verified-boundary-corpus.ts";
 /** @hime5 msch.check-oracles.workspace-concurrency */
 const WORKSPACE_CONCURRENCY = 8;
 
-const checkWorkspace = Effect.fn("checkOracleWorkspace")(function* checkOracleWorkspace(
+const checkWorkspace = Effect.fn(function* checkOracleWorkspace(
   root: string,
   workspace: OracleWorkspace,
 ) {
@@ -27,7 +27,7 @@ const checkWorkspace = Effect.fn("checkOracleWorkspace")(function* checkOracleWo
 });
 
 /** @internal */
-export const checkOracles = Effect.fn("checkOracles")(function* checkOracles(root: string) {
+export const checkOracles = Effect.fn(function* checkOracles(root: string) {
   const workspaces = yield* oracleWorkspaces(root);
   const found = yield* Effect.forEach(workspaces, (workspace) => checkWorkspace(root, workspace), {
     concurrency: WORKSPACE_CONCURRENCY,

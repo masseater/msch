@@ -27,7 +27,7 @@ const MESSAGE = "message";
 /** @hime5 msch.cli.flag-prefix */
 const FLAG_PREFIX = "--";
 
-const checkEverything = Effect.fn("checkEverything")(function* checkEverything(root: string) {
+const checkEverything = Effect.fn(function* checkEverything(root: string) {
   const [report, tools] = yield* Effect.promise(() =>
     Promise.all([import("./repository-report.ts"), import("./tool-checks.ts")]),
   );
@@ -67,7 +67,7 @@ const hookArguments = (input: HookInput): readonly string[] => [
   ...valued(input.message, MESSAGE),
 ];
 
-const checks = Effect.fn("checks")(function* checks(input: HookInput) {
+const checks = Effect.fn(function* checks(input: HookInput) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   if (input.json) {

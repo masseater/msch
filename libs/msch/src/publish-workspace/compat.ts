@@ -42,10 +42,7 @@ const IMPORT_ONLY = "await import(process.argv[1])";
 /** @hime5 msch.compat.versions */
 const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
-const installedNode = Effect.fn("compat.node")(function* installedNode(
-  directory: string,
-  range: string,
-) {
+const installedNode = Effect.fn(function* installedNode(directory: string, range: string) {
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
   yield* fileSystem.makeDirectory(directory, { recursive: true });
@@ -70,9 +67,7 @@ const installedNode = Effect.fn("compat.node")(function* installedNode(
   return { version, binary: path.join(directory, "node_modules", "node", "bin", "node") };
 });
 
-const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus(
-  directory: string,
-) {
+const withViteOfVitePlus = Effect.fn(function* withViteOfVitePlus(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const manifest = yield* Effect.fromOption(installedPackageJson(VITE_PLUS, directory)).pipe(
     Effect.orDie,
@@ -89,7 +84,7 @@ const withViteOfVitePlus = Effect.fn("compat.vite")(function* withViteOfVitePlus
   });
 });
 
-const installedConsumer = Effect.fn("compat.consumer")(function* installedConsumer(
+const installedConsumer = Effect.fn(function* installedConsumer(
   root: string,
   consumer: ConsumerSpec,
 ) {
@@ -124,12 +119,7 @@ const importsOf = (manifest: VersionedPackageJson, compat: CompatCase): readonly
   return smokeTargetsOf(manifest).imports;
 };
 
-const smoke = Effect.fn("compat.smoke")(function* smoke({
-  manifest,
-  compat,
-  runtime,
-  consumer,
-}: Smoke) {
+const smoke = Effect.fn(function* smoke({ manifest, compat, runtime, consumer }: Smoke) {
   const path = yield* Path.Path;
   const importer = ["--input-type=module", "-e", IMPORT_ONLY];
   const runs = pipe(
@@ -167,7 +157,7 @@ const tarballsForCase = ({ manifest, local, compat }: Run): Tarballs => {
   return tarballsFor(compat.peers)(local);
 };
 
-const runCase = Effect.fn("compat.case")(function* runCase(run: Run) {
+const runCase = Effect.fn(function* runCase(run: Run) {
   const { manifest, compat } = run;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -192,7 +182,7 @@ const runCase = Effect.fn("compat.case")(function* runCase(run: Run) {
 }, Effect.scoped);
 
 /** @internal */
-export const checkCompatPacking = Effect.fn("publish.compat")(function* checkCompatPacking(
+export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
   directory: string,
   packing: Semaphore.Semaphore,
 ) {
@@ -214,7 +204,7 @@ export const checkCompatPacking = Effect.fn("publish.compat")(function* checkCom
 }, Effect.scoped);
 
 /** @internal */
-export const checkCompat = Effect.fn("publish.compatOne")(function* checkCompat(directory: string) {
+export const checkCompat = Effect.fn(function* checkCompat(directory: string) {
   const packing = yield* Semaphore.make(SINGLE);
   return yield* checkCompatPacking(directory, packing);
 });

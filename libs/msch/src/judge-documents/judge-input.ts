@@ -39,17 +39,14 @@ export const isDecisionInput = (input: JudgeInput): input is DecisionInput =>
 export const isAgentInput = (input: JudgeInput): input is AgentInput => input.rule.kind === "agent";
 
 /** @internal */
-export const readJudgedFile = Effect.fn("readJudgedFile")(function* readJudgedFile(
-  root: string,
-  name: string,
-) {
+export const readJudgedFile = Effect.fn(function* readJudgedFile(root: string, name: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, name));
   return text.pipe(Option.map((found): JudgedFile => ({ name, text: found })));
 });
 
 /** @internal */
-export const readJudgedFiles = Effect.fn("readJudgedFiles")(function* readJudgedFiles(
+export const readJudgedFiles = Effect.fn(function* readJudgedFiles(
   root: string,
   names: readonly string[],
 ) {

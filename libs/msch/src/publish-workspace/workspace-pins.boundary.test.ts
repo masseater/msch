@@ -10,7 +10,7 @@ const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknow
 
 const parseUnknown = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 
-const pinsFor = Effect.fn("pinsFor")(function* pinsFor(published: unknown) {
+const pinsFor = Effect.fn(function* pinsFor(published: unknown) {
   const files = yield* RepositoryFiles;
   const root = yield* directoryWith({
     "package.json": yield* stringifyUnknown({ name: "root", private: true }),

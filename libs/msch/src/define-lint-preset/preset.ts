@@ -90,6 +90,8 @@ const rules = {
   "msch-lint/array-from-async": "error",
   "msch-lint/declared-arguments": "error",
   "msch-lint/ecosystem-readers": "error",
+  "msch-lint/effect-fn-named-generator": "error",
+  "msch-lint/effect-fn-unnamed": "error",
   "msch-lint/explicit-import-path": "error",
   "msch-lint/get-or-insert": "error",
   "msch-lint/namespace-as-value": "error",

@@ -23,7 +23,7 @@ const DOCUMENT_EXTENSIONS = new Set([".md", ".ts", ".tsx"]);
 
 const position = problemAtPosition(RULE);
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
+const problemsIn = Effect.fn(function* problemsIn(
   root: string,
   name: string,
   entities: readonly string[],
@@ -40,33 +40,31 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
 });
 
 /** @internal */
-export const checkSkillEnumerations = Effect.fn("checkSkillEnumerations")(
-  function* checkSkillEnumerations(root: string) {
-    const files = yield* RepositoryFiles;
-    const plugins = yield* pluginsIn(root);
-    const entities = Arr.dedupe(
-      pipe(
-        plugins,
-        Arr.flatMap(({ name, skills }) => [
-          name,
-          ...pipe(
-            skills,
-            Arr.map((skill) => skill.name),
-          ),
-        ]),
-      ),
-    );
-    if (!Arr.isReadonlyArrayNonEmpty(entities)) {
-      return [];
-    }
-    const listed = yield* files.listedFiles(root);
-    const documents = pipe(
-      listed,
-      Arr.filter((name) => DOCUMENT_EXTENSIONS.has(extname(name))),
-    );
-    const found = yield* Effect.forEach(documents, (name) => problemsIn(root, name, entities), {
-      concurrency: CONCURRENCY,
-    });
-    return Arr.flatten(found);
-  },
-);
+export const checkSkillEnumerations = Effect.fn(function* checkSkillEnumerations(root: string) {
+  const files = yield* RepositoryFiles;
+  const plugins = yield* pluginsIn(root);
+  const entities = Arr.dedupe(
+    pipe(
+      plugins,
+      Arr.flatMap(({ name, skills }) => [
+        name,
+        ...pipe(
+          skills,
+          Arr.map((skill) => skill.name),
+        ),
+      ]),
+    ),
+  );
+  if (!Arr.isReadonlyArrayNonEmpty(entities)) {
+    return [];
+  }
+  const listed = yield* files.listedFiles(root);
+  const documents = pipe(
+    listed,
+    Arr.filter((name) => DOCUMENT_EXTENSIONS.has(extname(name))),
+  );
+  const found = yield* Effect.forEach(documents, (name) => problemsIn(root, name, entities), {
+    concurrency: CONCURRENCY,
+  });
+  return Arr.flatten(found);
+});

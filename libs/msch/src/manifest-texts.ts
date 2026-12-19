@@ -16,7 +16,7 @@ export interface ManifestText {
 }
 
 /** @internal */
-export const manifestTexts = Effect.fn("manifestTexts")(function* manifestTexts(root: string) {
+export const manifestTexts = Effect.fn(function* manifestTexts(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const names = pipe(

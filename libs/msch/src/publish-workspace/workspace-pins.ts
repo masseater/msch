@@ -49,7 +49,7 @@ const pinsOf = (manifest: VersionedPackageJson, versions: Versions): typeof Pins
   );
 
 /** @internal */
-export const workspacePins = Effect.fn("publish.workspacePins")(function* workspacePins(
+export const workspacePins = Effect.fn(function* workspacePins(
   directory: string,
   root: string = ROOT,
 ) {

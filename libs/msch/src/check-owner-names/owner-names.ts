@@ -139,7 +139,7 @@ const manifestProblems = ({
     })),
   );
 
-const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProblems(
+const workspaceProblems = Effect.fn(function* workspaceProblems(
   root: string,
   owner: string,
   directory: string,
@@ -185,9 +185,7 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
 });
 
 /** @internal */
-export const checkOwnerNames = Effect.fn("checkOwnerNames")(function* checkOwnerNames(
-  root: string,
-) {
+export const checkOwnerNames = Effect.fn(function* checkOwnerNames(root: string) {
   const origin = yield* repositoryOrigin(root);
   if (Option.isNone(origin)) {
     return [];

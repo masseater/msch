@@ -13,7 +13,7 @@ export interface Listed {
   readonly file: string;
 }
 
-export const scannedFiles = Effect.fn("scannedFiles")(function* scannedFiles(root: string) {
+export const scannedFiles = Effect.fn(function* scannedFiles(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const generated = yield* files.generatedFiles(root);

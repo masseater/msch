@@ -19,9 +19,7 @@ const PUBLIC_PACKAGE = '{ "name": "published" }';
 /** @hime5 msch.test.nested-docs.private-package */
 const PRIVATE_PACKAGE = '{ "name": "site", "private": true }';
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACES, ...files });
   const problems = yield* checkNestedDocs(root);

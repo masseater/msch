@@ -190,7 +190,7 @@ interface Found {
   readonly marketplaces: readonly string[];
 }
 
-const pluginIn = Effect.fn("pluginIn")(function* pluginIn(root: string, project: WorkspaceProject) {
+const pluginIn = Effect.fn(function* pluginIn(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, project.directory, PLUGIN_FILE));
   return pipe(
@@ -238,7 +238,7 @@ const listing = (own: string, found: readonly Found[]): Listing => {
 
 const problem = problemInFile(RULE);
 
-const pluginsIn = Effect.fn("pluginsIn")(function* pluginsIn(root: string) {
+const pluginsIn = Effect.fn(function* pluginsIn(root: string) {
   const projects = yield* workspaceProjects(root);
   const found = yield* Effect.forEach(projects, (project) => pluginIn(root, project), {
     concurrency: "unbounded",
@@ -257,10 +257,7 @@ const described = (
     }),
   );
 
-const configuredNameIn = Effect.fn("configuredNameIn")(function* configuredNameIn(
-  root: string,
-  repository: string,
-) {
+const configuredNameIn = Effect.fn(function* configuredNameIn(root: string, repository: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, SETTINGS_FILE));
   return pipe(
@@ -279,7 +276,7 @@ const configuredNameIn = Effect.fn("configuredNameIn")(function* configuredNameI
   );
 });
 
-const ownerIn = Effect.fn("ownerIn")(function* ownerIn(root: string) {
+const ownerIn = Effect.fn(function* ownerIn(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, PACKAGE_JSON_FILE));
   const rootManifest = pipe(
@@ -308,7 +305,7 @@ const ownerIn = Effect.fn("ownerIn")(function* ownerIn(root: string) {
   });
 });
 
-const rewrite = Effect.fn("rewrite")(function* rewrite(file: string, expected: string) {
+const rewrite = Effect.fn(function* rewrite(file: string, expected: string) {
   const files = yield* RepositoryFiles;
   const written = yield* files.readFile(file);
   const laidOut = pipe(written, Option.flatMap(reformat));
@@ -324,7 +321,7 @@ const rewrite = Effect.fn("rewrite")(function* rewrite(file: string, expected: s
   ];
 });
 
-const withoutPlugins = Effect.fn("withoutPlugins")(function* withoutPlugins(file: string) {
+const withoutPlugins = Effect.fn(function* withoutPlugins(file: string) {
   const files = yield* RepositoryFiles;
   const present = yield* files.exists(file);
   if (!present) {
@@ -334,27 +331,25 @@ const withoutPlugins = Effect.fn("withoutPlugins")(function* withoutPlugins(file
 });
 
 /** @internal */
-export const checkPluginMarketplace = Effect.fn("checkPluginMarketplace")(
-  function* checkPluginMarketplace(root: string) {
-    const files = yield* RepositoryFiles;
-    const file = files.join(root, MARKETPLACE_FILE);
-    const found = yield* pluginsIn(root);
-    if (!Arr.isReadonlyArrayNonEmpty(found)) {
-      return yield* withoutPlugins(file);
-    }
-    const header = yield* ownerIn(root);
-    if (Option.isNone(header)) {
-      return [
-        problem(
-          files.join(root, PACKAGE_JSON_FILE),
-          `Workspaces ship Claude Code plugins, so ${MARKETPLACE_FILE} lists them. Add "author" to the root ${PACKAGE_JSON_FILE}; it becomes the marketplace owner.`,
-        ),
-      ];
-    }
-    const text = yield* encodeMarketplace({
-      ...header.value,
-      ...listing(header.value.name, found),
-    });
-    return yield* rewrite(file, `${text}\n`);
-  },
-);
+export const checkPluginMarketplace = Effect.fn(function* checkPluginMarketplace(root: string) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(root, MARKETPLACE_FILE);
+  const found = yield* pluginsIn(root);
+  if (!Arr.isReadonlyArrayNonEmpty(found)) {
+    return yield* withoutPlugins(file);
+  }
+  const header = yield* ownerIn(root);
+  if (Option.isNone(header)) {
+    return [
+      problem(
+        files.join(root, PACKAGE_JSON_FILE),
+        `Workspaces ship Claude Code plugins, so ${MARKETPLACE_FILE} lists them. Add "author" to the root ${PACKAGE_JSON_FILE}; it becomes the marketplace owner.`,
+      ),
+    ];
+  }
+  const text = yield* encodeMarketplace({
+    ...header.value,
+    ...listing(header.value.name, found),
+  });
+  return yield* rewrite(file, `${text}\n`);
+});

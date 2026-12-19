@@ -33,7 +33,7 @@ export interface Revision {
 }
 
 /** @internal */
-export const tagged = Effect.fn("publish.tagged")(function* tagged(tag: string) {
+export const tagged = Effect.fn(function* tagged(tag: string) {
   const repository = yield* repositoryOf;
   return yield* ghApiExists(`repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
 });
@@ -49,10 +49,7 @@ const tokenEnv = Config.option(Config.String("GITHUB_APP_TOKEN")).pipe(
 );
 
 /** @internal */
-export const createTag = Effect.fn("publish.createTag")(function* createTag({
-  tag,
-  sha,
-}: Revision) {
+export const createTag = Effect.fn(function* createTag({ tag, sha }: Revision) {
   const repository = yield* repositoryOf;
   const env = yield* tokenEnv;
   yield* Effect.logInfo(`tagging ${tag} at ${sha}`);
@@ -75,7 +72,7 @@ export const createTag = Effect.fn("publish.createTag")(function* createTag({
 const isRelease = (version: string): boolean =>
   version !== UNVERSIONED && semver.valid(version) !== null && semver.prerelease(version) === null;
 
-const publishedVersions = Effect.fn("publish.publishedVersions")(function* publishedVersions({
+const publishedVersions = Effect.fn(function* publishedVersions({
   directory,
   manifest,
 }: Workspace) {
@@ -95,9 +92,7 @@ const publishedVersions = Effect.fn("publish.publishedVersions")(function* publi
 });
 
 /** @internal */
-export const untaggedVersions = Effect.fn("publish.untaggedVersions")(function* untaggedVersions(
-  workspace: Workspace,
-) {
+export const untaggedVersions = Effect.fn(function* untaggedVersions(workspace: Workspace) {
   const versions = yield* publishedVersions(workspace);
   return yield* Effect.filter(
     versions,
@@ -109,10 +104,7 @@ export const untaggedVersions = Effect.fn("publish.untaggedVersions")(function* 
   );
 });
 
-const backfillVersion = Effect.fn("publish.backfillVersion")(function* backfillVersion(
-  workspace: Workspace,
-  version: string,
-) {
+const backfillVersion = Effect.fn(function* backfillVersion(workspace: Workspace, version: string) {
   const { directory, manifest } = workspace;
   const tag = tagOf({ directory, name: manifest.name, version });
   const commit = yield* provenanceCommit({ name: manifest.name, version });
@@ -124,9 +116,7 @@ const backfillVersion = Effect.fn("publish.backfillVersion")(function* backfillV
 });
 
 /** @internal */
-export const backfillTags = Effect.fn("publish.backfillTags")(function* backfillTags(
-  workspace: Workspace,
-) {
+export const backfillTags = Effect.fn(function* backfillTags(workspace: Workspace) {
   const versions = yield* untaggedVersions(workspace);
   yield* Effect.forEach(versions, (version) => backfillVersion(workspace, version), {
     concurrency: 1,

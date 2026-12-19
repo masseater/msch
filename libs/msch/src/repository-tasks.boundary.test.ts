@@ -31,7 +31,7 @@ const textOf = <Failure>(
 const fakeVp = (added: string): string =>
   `#!/bin/sh\nprintf '%s' '${added}' >> pnpm-workspace.yaml\n`;
 
-const fixtureWith = Effect.fn("fixtureWith")(function* fixtureWith(added: string) {
+const fixtureWith = Effect.fn(function* fixtureWith(added: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-audit-" });
@@ -53,7 +53,7 @@ const fixtureWith = Effect.fn("fixtureWith")(function* fixtureWith(added: string
   return { bin, repository };
 });
 
-const auditWith = Effect.fn("auditWith")(function* auditWith(added: string) {
+const auditWith = Effect.fn(function* auditWith(added: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const { bin, repository } = yield* fixtureWith(added);

@@ -20,9 +20,7 @@ const VITE_CACHES = [
 /** @hime5 msch.workspace-settings.test.shadcn */
 const SHADCN = `{ "aliases": { "ui": "#/shared/ui" } }`;
 
-const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
-  files: Readonly<Record<string, string>>,
-) {
+const settingsOf = Effect.fn(function* settingsOf(files: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...files });
   return yield* Effect.promise(() => workspaceSettings({ root }));
 });

@@ -48,9 +48,7 @@ const adopterPreset = renovatePresetOf("@r_masseater/vite-plus-adopt", import.me
   Effect.map(Option.getOrElse(() => "")),
 );
 
-const presetFindings = Effect.fn("presetFindings")(function* presetFindings(
-  files: Readonly<Record<string, string>>,
-) {
+const presetFindings = Effect.fn(function* presetFindings(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkRenovateSettings(root);

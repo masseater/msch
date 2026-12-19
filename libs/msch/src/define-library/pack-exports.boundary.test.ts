@@ -8,9 +8,7 @@ import { expect } from "vite-plus/test";
 import { packExportsOf } from "./published-exports.ts";
 
 /** @hime5 msch.test.pack-exports.pack-exports-with */
-const packExportsWith = Effect.fn("packExportsWith")(function* packExportsWith(
-  manifest: PackageJson,
-) {
+const packExportsWith = Effect.fn(function* packExportsWith(manifest: PackageJson) {
   const files = yield* RepositoryFiles;
   return packExportsOf({ root: import.meta.dirname, manifest, files });
 });

@@ -40,7 +40,7 @@ const problemIn = (root: string): Problem => ({
   message: "Remove it.",
 });
 
-const runsAfter = Effect.fn("runsAfter")(function* runsAfter(
+const runsAfter = Effect.fn(function* runsAfter(
   found: (root: string) => readonly Problem[],
   between: (root: string) => Effect.Effect<void, never, FixtureFiles | RepositoryFiles>,
 ) {
@@ -53,7 +53,7 @@ const runsAfter = Effect.fn("runsAfter")(function* runsAfter(
   return { first, second, runs: yield* Ref.get(runs) };
 });
 
-const rewriteLockfile = Effect.fn("rewriteLockfile")(function* rewriteLockfile(root: string) {
+const rewriteLockfile = Effect.fn(function* rewriteLockfile(root: string) {
   const fixtures = yield* FixtureFiles;
   const files = yield* RepositoryFiles;
   yield* fixtures.writeFile(files.join(root, LOCKFILE), "lockfileVersion: '9.1'\n");

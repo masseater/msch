@@ -9,9 +9,7 @@ const ROOT_WORKSPACE = ".";
 /** @hime5 msch.member-sources.first */
 const FIRST = 1;
 
-export const memberWorkspaces = Effect.fn("memberWorkspaces")(function* memberWorkspaces(
-  root: string,
-) {
+export const memberWorkspaces = Effect.fn(function* memberWorkspaces(root: string) {
   const declared = yield* workspaceDirectories(root);
   return pipe(
     declared,

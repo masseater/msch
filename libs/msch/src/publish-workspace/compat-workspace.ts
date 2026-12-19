@@ -76,9 +76,7 @@ const closureOf = (
 };
 
 /** @internal */
-export const workspacesBeside = Effect.fn("compat.workspaces")(function* workspacesBeside(
-  directory: string,
-) {
+export const workspacesBeside = Effect.fn(function* workspacesBeside(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const parent = path.dirname(path.resolve(directory));
@@ -107,12 +105,12 @@ type Entry = readonly [string, string];
 /** @hime5 msch.compat-workspace.build-args */
 const BUILD_ARGS = ["run", "--no-cache", "build"];
 
-const builtTarball = Effect.fn("compat.pack")(function* builtTarball(directory: string) {
+const builtTarball = Effect.fn(function* builtTarball(directory: string) {
   yield* mustSucceed({ command: "vp", args: BUILD_ARGS, cwd: directory });
   return yield* pack(directory);
 });
 
-const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf(
+const tarballsOf = Effect.fn(function* tarballsOf(
   { directory, manifest }: Workspace,
   required: boolean,
 ) {
@@ -128,7 +126,7 @@ const tarballsOf = Effect.fn("compat.tarballs")(function* tarballsOf(
 });
 
 /** @internal */
-export const workspaceTarballs = Effect.fn("compat.local")(function* workspaceTarballs(
+export const workspaceTarballs = Effect.fn(function* workspaceTarballs(
   directory: string,
   manifest: VersionedPackageJson,
 ) {

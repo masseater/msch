@@ -64,7 +64,7 @@ interface Scan {
 
 const bySkillName = Order.mapInput(Str.Order, ({ name }: PluginSkill) => name);
 
-const skillIn = Effect.fn("skillIn")(function* skillIn(
+const skillIn = Effect.fn(function* skillIn(
   scan: Scan,
   { plugin, skills }: { readonly plugin: string; readonly skills: string },
   name: string,
@@ -98,17 +98,13 @@ const skillIn = Effect.fn("skillIn")(function* skillIn(
   );
 });
 
-const filesUnder = Effect.fn("filesUnder")(function* filesUnder(scan: Scan, directory: string) {
+const filesUnder = Effect.fn(function* filesUnder(scan: Scan, directory: string) {
   const files = yield* RepositoryFiles;
   const prefix = `${files.relative(scan.root, directory)}${SEPARATOR}`;
   return pipe(scan.listed, Arr.filter(Str.startsWith(prefix)), Arr.map(Str.slice(prefix.length)));
 });
 
-const skillsOf = Effect.fn("skillsOf")(function* skillsOf(
-  scan: Scan,
-  plugin: string,
-  directory: string,
-) {
+const skillsOf = Effect.fn(function* skillsOf(scan: Scan, plugin: string, directory: string) {
   const files = yield* RepositoryFiles;
   const skills = files.join(directory, SKILLS_DIRECTORY);
   const names = yield* files.readDirectory(skills);
@@ -118,9 +114,7 @@ const skillsOf = Effect.fn("skillsOf")(function* skillsOf(
   return Arr.sort(Arr.getSomes(found), bySkillName);
 });
 
-const packageVersionAt = Effect.fn("packageVersionAt")(function* packageVersionAt(
-  directory: string,
-) {
+const packageVersionAt = Effect.fn(function* packageVersionAt(directory: string) {
   const manifest = yield* readManifest(directory);
   return pipe(
     manifest,
@@ -134,10 +128,7 @@ interface Workspace {
   readonly published: boolean;
 }
 
-const pluginAt = Effect.fn("pluginAt")(function* pluginAt(
-  scan: Scan,
-  { directory, published }: Workspace,
-) {
+const pluginAt = Effect.fn(function* pluginAt(scan: Scan, { directory, published }: Workspace) {
   const files = yield* RepositoryFiles;
   const manifest = yield* files.readFile(files.join(directory, PLUGIN_FILE));
   const decoded = pipe(manifest, Option.flatMap(decodeManifest));
@@ -161,7 +152,7 @@ const pluginAt = Effect.fn("pluginAt")(function* pluginAt(
 });
 
 /** @internal */
-export const pluginsIn = Effect.fn("pluginsIn")(function* pluginsIn(root: string) {
+export const pluginsIn = Effect.fn(function* pluginsIn(root: string) {
   const files = yield* RepositoryFiles;
   const projects = yield* workspaceProjects(root);
   const listed = yield* files.listedFiles(root);

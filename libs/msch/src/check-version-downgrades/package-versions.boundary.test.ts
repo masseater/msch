@@ -50,7 +50,7 @@ const flagsVersionsSetByHand = Effect.gen(function* flagsVersionsSetByHand() {
 /** @hime5 msch.test.package-versions.with-parent */
 const withParent = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD~1" });
 
-const commitAll = Effect.fn("commitAll")(function* commitAll(root: string, subject: string) {
+const commitAll = Effect.fn(function* commitAll(root: string, subject: string) {
   const repositoryFiles = yield* RepositoryFiles;
   yield* repositoryFiles.gitOutput(root, ["add", "-A"]);
   yield* repositoryFiles.gitOutput(root, [

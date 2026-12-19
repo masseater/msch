@@ -39,7 +39,7 @@ export const merged = <Value>(
   records: readonly Readonly<Record<string, Value>>[],
 ): Record<string, Value> => pipe(records, Arr.flatMap(Rec.toEntries), Rec.fromEntries);
 
-export const usedFrom = Effect.fn("usedFrom")(function* usedFrom<Value>(
+export const usedFrom = Effect.fn(function* usedFrom<Value>(
   file: string,
   sets: Readonly<Record<string, Value>>,
   used: readonly string[],
@@ -59,10 +59,7 @@ export const usedFrom = Effect.fn("usedFrom")(function* usedFrom<Value>(
   );
 });
 
-const singleValue = Effect.fn("singleValue")(function* singleValue(
-  source: WorkspaceSource,
-  path: SettingsPath,
-) {
+const singleValue = Effect.fn(function* singleValue(source: WorkspaceSource, path: SettingsPath) {
   const found = nestedValues(path)(source.program);
   if (found.length > SINGLE) {
     return yield* settingsInvalid(source.file)(`${Arr.join(path, ".")} appears more than once.`);
@@ -99,7 +96,7 @@ export const literalSettings = <Settings>({
     return Option.some(settings);
   });
 
-export const programOf = Effect.fn("programOf")(function* programOf(file: string, text: string) {
+export const programOf = Effect.fn(function* programOf(file: string, text: string) {
   const parsed = yield* Effect.promise(() => parse(file, text, { lang: "ts" }));
   if (Arr.isReadonlyArrayNonEmpty(parsed.errors)) {
     return yield* settingsInvalid(file)("vite.config.ts does not parse.");
@@ -118,7 +115,7 @@ export interface WorkspaceConfig {
   readonly program: unknown;
 }
 
-export const workspaceConfigOf = Effect.fn("workspaceConfigOf")(function* workspaceConfigOf(
+export const workspaceConfigOf = Effect.fn(function* workspaceConfigOf(
   root: string,
   directory: string,
 ) {

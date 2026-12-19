@@ -37,7 +37,7 @@ interface Shape {
   readonly entries: readonly PublicEntry[];
 }
 
-const shapeOf = Effect.fn("shapeOf")(function* shapeOf({ workspace, manifest }: Package) {
+const shapeOf = Effect.fn(function* shapeOf({ workspace, manifest }: Package) {
   const files = yield* RepositoryFiles;
   const join = (target: string): string => files.join(workspace.directory, target);
   const entries = pipe(
@@ -53,11 +53,7 @@ const shapeOf = Effect.fn("shapeOf")(function* shapeOf({ workspace, manifest }: 
   } satisfies Shape;
 });
 
-const excessesOf = Effect.fn("excessesOf")(function* excessesOf({
-  scope,
-  declared,
-  entries,
-}: Shape) {
+const excessesOf = Effect.fn(function* excessesOf({ scope, declared, entries }: Shape) {
   if (declared.complete) {
     return [];
   }
@@ -73,7 +69,7 @@ const excessesOf = Effect.fn("excessesOf")(function* excessesOf({
   return Arr.flatten(found);
 });
 
-const effectsOf = Effect.fn("effectsOf")(function* effectsOf(
+const effectsOf = Effect.fn(function* effectsOf(
   root: string,
   declared: Declared,
   used: readonly Used[],
@@ -84,7 +80,7 @@ const effectsOf = Effect.fn("effectsOf")(function* effectsOf(
   return yield* topLevelEffects(root, modulesToScan({ used, declared }));
 });
 
-const analyse = Effect.fn("analyse")(function* analyse(pack: Package) {
+const analyse = Effect.fn(function* analyse(pack: Package) {
   const { root, workspace, located, manifest } = pack;
   const shape = yield* shapeOf(pack);
   const excesses = yield* excessesOf(shape);
@@ -111,7 +107,7 @@ const bundleProblem = (file: string, error: BundleFailed): readonly Problem[] =>
   problemInFile(BUNDLE)(file, `does not bundle for the tree-shaking check. ${error.detail}`),
 ];
 
-const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProblems(
+const workspaceProblems = Effect.fn(function* workspaceProblems(
   root: string,
   workspace: PackedWorkspace,
 ) {
@@ -126,7 +122,7 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
 });
 
 /** @internal */
-export const checkTreeShaking = Effect.fn("checkTreeShaking")(function* checkTreeShaking(
+export const checkTreeShaking = Effect.fn(function* checkTreeShaking(
   root: string,
   directories: readonly string[] = [],
 ) {

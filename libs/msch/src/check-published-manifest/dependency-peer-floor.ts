@@ -64,7 +64,7 @@ interface TransitiveInput {
   readonly siblings: ReadonlyMap<string, PublishedEntry>;
 }
 
-const transitiveRequirements = Effect.fn("transitiveRequirements")(function* transitive({
+const transitiveRequirements = Effect.fn(function* transitive({
   directory,
   listed,
   skipped,
@@ -111,7 +111,7 @@ const transitiveRequirements = Effect.fn("transitiveRequirements")(function* tra
   return { manifest, nested: Arr.flatten(nested) };
 });
 
-const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
+const requirementsOf = Effect.fn(function* requirementsOf(
   found: PublishedEntry,
   siblings: ReadonlyMap<string, PublishedEntry>,
 ) {
@@ -141,7 +141,7 @@ const requirementsOf = Effect.fn("requirementsOf")(function* requirementsOf(
 });
 
 /** @internal */
-export const installedPeersOf = Effect.fn("installedPeersOf")(function* installedPeersOf(
+export const installedPeersOf = Effect.fn(function* installedPeersOf(
   found: readonly PublishedEntry[],
 ) {
   const siblings = siblingsMapOf(found);

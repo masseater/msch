@@ -53,9 +53,7 @@ const problemsIn = (file: string, source: string): readonly Problem[] => {
 };
 
 /** @internal */
-export const checkHiddenUnicode = Effect.fn("checkHiddenUnicode")(function* checkHiddenUnicode(
-  root: string,
-) {
+export const checkHiddenUnicode = Effect.fn(function* checkHiddenUnicode(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
   return yield* problemsInFiles(root, names, ({ file, source }) => problemsIn(file, source));

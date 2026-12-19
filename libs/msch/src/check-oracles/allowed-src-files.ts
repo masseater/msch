@@ -46,7 +46,7 @@ const DOT = ".";
 const isPloverPackage = (pkg: string): boolean =>
   pkg === PLOVER_NAME || Str.endsWith(PLOVER_SUFFIX)(pkg);
 
-const hasPloverDependency = Effect.fn("hasPloverDependency")(function* hasPloverDependency(
+const hasPloverDependency = Effect.fn(function* hasPloverDependency(
   root: string,
   directory: string,
 ) {
@@ -132,24 +132,25 @@ const serverNoteOf = (allowsServer: boolean): string => {
 const rejectionMessage = (relPath: string, allowsServer: boolean): string =>
   `${relPath} is not one of the allowed file kinds under src/ for an msch.oracles workspace. Use only production modules (<name>.ts/.tsx${serverNoteOf(allowsServer)}), pure oracle tests (<name>.test.ts/.tsx), boundary tests (<name>.boundary.test.ts/.tsx), or pure value fixtures (<name>.test.fixture.ts); remove test-support/spec/helper files.`;
 
-export const checkAllowedSrcFiles = Effect.fn("checkAllowedSrcFiles")(
-  function* checkAllowedSrcFiles(root: string, workspace: OracleWorkspace) {
-    const files = yield* RepositoryFiles;
-    const allowsServer = yield* hasPloverDependency(root, workspace.directory);
-    const candidates = pipe(
-      workspace.srcFiles,
-      Arr.filter(isScriptFile),
-      Arr.filter((relPath) => !isAllowedScriptName(baseName(relPath), allowsServer)),
-    );
-    const unbacked = yield* filterUnprovenancedFiles(root, workspace.directory, candidates);
-    return pipe(
-      unbacked,
-      Arr.map((relPath): Problem =>
-        problemInFile(RULE)(
-          files.join(root, workspace.directory, relPath),
-          rejectionMessage(relPath, allowsServer),
-        ),
+export const checkAllowedSrcFiles = Effect.fn(function* checkAllowedSrcFiles(
+  root: string,
+  workspace: OracleWorkspace,
+) {
+  const files = yield* RepositoryFiles;
+  const allowsServer = yield* hasPloverDependency(root, workspace.directory);
+  const candidates = pipe(
+    workspace.srcFiles,
+    Arr.filter(isScriptFile),
+    Arr.filter((relPath) => !isAllowedScriptName(baseName(relPath), allowsServer)),
+  );
+  const unbacked = yield* filterUnprovenancedFiles(root, workspace.directory, candidates);
+  return pipe(
+    unbacked,
+    Arr.map((relPath): Problem =>
+      problemInFile(RULE)(
+        files.join(root, workspace.directory, relPath),
+        rejectionMessage(relPath, allowsServer),
       ),
-    );
-  },
-);
+    ),
+  );
+});

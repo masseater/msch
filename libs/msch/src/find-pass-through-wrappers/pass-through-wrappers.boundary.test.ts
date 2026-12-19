@@ -31,7 +31,7 @@ const CALLEES = pipe(
   Arr.join("\n"),
 );
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: string) {
+const findingsFor = Effect.fn(function* findingsFor(source: string) {
   const files = yield* RepositoryFiles;
   const tsconfig = yield* stringifyUnknown({
     compilerOptions: {

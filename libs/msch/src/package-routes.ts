@@ -16,7 +16,7 @@ export interface PackageRoutes {
 }
 
 /** @internal */
-export const packageRoutes = Effect.fn("packageRoutes")(function* packageRoutes(root: string) {
+export const packageRoutes = Effect.fn(function* packageRoutes(root: string) {
   const manifests = yield* manifestTexts(root);
   const ownScopes = Arr.dedupe(
     pipe(

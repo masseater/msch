@@ -21,7 +21,7 @@ export type TaskGraph = typeof TaskGraphSchema.Type;
 const decodeGraph = Schema.decodeUnknownOption(Schema.fromJsonString(TaskGraphSchema));
 
 /** @internal */
-export const listedTasks = Effect.fn("listedTasks")(
+export const listedTasks = Effect.fn(
   function* listedTasks(root: string) {
     const handle = yield* ChildProcess.make("vp", ["run", "--json"], {
       cwd: root,

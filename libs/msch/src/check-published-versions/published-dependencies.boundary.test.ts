@@ -84,7 +84,7 @@ const repository = changedRepositoryWith(
   { "libs/bumped/package.json": manifest("@example-org/bumped", "1.1.0", {}) },
 );
 
-const missingIn = Effect.fn("missingIn")(function* missingIn(reach: Reach, elapsed: number) {
+const missingIn = Effect.fn(function* missingIn(reach: Reach, elapsed: number) {
   const root = yield* repository;
   const committed = yield* TestClock.withLive(Clock.currentTimeMillis);
   yield* TestClock.setTime(committed + elapsed);

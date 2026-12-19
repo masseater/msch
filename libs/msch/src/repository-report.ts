@@ -14,7 +14,7 @@ export const writeJson: (
   Effect.Success<ReturnType<typeof writeJsonProblems>>,
   Effect.Error<ReturnType<typeof checkAll> | ReturnType<typeof writeJsonProblems>>,
   Effect.Services<ReturnType<typeof checkAll> | ReturnType<typeof writeJsonProblems>>
-> = Effect.fn("writeJson")(function* writeJson(root: string) {
+> = Effect.fn(function* writeJson(root: string) {
   const found = yield* checkAll(root);
   return yield* writeJsonProblems(sortProblems(found));
 });
@@ -26,7 +26,7 @@ export const reportProblemCount: (
   number,
   Effect.Error<ReturnType<typeof checkAll>>,
   Effect.Services<ReturnType<typeof checkAll>> | RepositoryFiles | Stdio.Stdio
-> = Effect.fn("reportProblemCount")(function* reportProblemCount(root: string) {
+> = Effect.fn(function* reportProblemCount(root: string) {
   const found = yield* checkAll(root);
   const problems = sortProblems(found);
   yield* writeProblems(root)(problems);

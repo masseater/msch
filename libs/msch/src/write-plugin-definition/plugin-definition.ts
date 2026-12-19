@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 
 import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
 import type { PluginFile } from "@r_masseater/agent-effect-plugins";
+import { dependencyInstallAt } from "@r_masseater/agent-effect-plugins/dependency-install";
 import { reasonOf } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
@@ -31,10 +32,7 @@ const load = (file: string): Effect.Effect<unknown, string> =>
     catch: reasonOf,
   });
 
-const rewrite = Effect.fn("rewrite")(function* rewrite(
-  directory: string,
-  { path, text }: PluginFile,
-) {
+const rewrite = Effect.fn(function* rewrite(directory: string, { path, text }: PluginFile) {
   const files = yield* RepositoryFiles;
   const file = files.join(directory, path);
   const written = yield* files.readFile(file);
@@ -52,32 +50,38 @@ const rewrite = Effect.fn("rewrite")(function* rewrite(
 
 /** @internal */
 export const loadPluginFiles = (
-  definition: string,
+  directory: string,
   fields: Readonly<{
     name: string;
     description: Option.Option<string>;
     version: Option.Option<string>;
   }>,
-): Effect.Effect<readonly PluginFile[], string> =>
+): Effect.Effect<readonly PluginFile[], string, RepositoryFiles> =>
   Effect.gen(function* generate() {
-    const loaded = yield* load(definition);
-    return yield* moduleFiles(loaded, {
-      name: pluginNameOf(fields.name),
-      ...Option.match(fields.description, {
-        onNone: () => ({}),
-        onSome: (description) => ({ description }),
-      }),
-      ...Option.match(fields.version, {
-        onNone: () => ({}),
-        onSome: (shipped) => ({ version: shipped }),
-      }),
-    }).pipe(Effect.mapError(reasonOf));
+    const files = yield* RepositoryFiles;
+    const loaded = yield* load(files.join(directory, PLUGIN_DEFINITION_FILE));
+    const install = yield* dependencyInstallAt(directory).pipe(Effect.mapError(reasonOf));
+    return yield* moduleFiles(
+      loaded,
+      {
+        name: pluginNameOf(fields.name),
+        ...Option.match(fields.description, {
+          onNone: () => ({}),
+          onSome: (description) => ({ description }),
+        }),
+        ...Option.match(fields.version, {
+          onNone: () => ({}),
+          onSome: (shipped) => ({ version: shipped }),
+        }),
+      },
+      install,
+    ).pipe(Effect.mapError(reasonOf));
   });
 
 const filesOf = (
   project: WorkspaceProject,
-  definition: string,
-): Effect.Effect<readonly PluginFile[], string> =>
+  directory: string,
+): Effect.Effect<readonly PluginFile[], string, RepositoryFiles> =>
   Effect.gen(function* generate() {
     const name = yield* Effect.fromOption(project.packageName).pipe(
       Effect.mapError(() => `${project.directory}/package.json has no name for plugin.json.`),
@@ -86,14 +90,14 @@ const filesOf = (
       project.version,
       Option.filter(() => project.published),
     );
-    return yield* loadPluginFiles(definition, {
+    return yield* loadPluginFiles(directory, {
       name,
       description: project.description,
       version,
     });
   });
 
-const writeOne = Effect.fn("writeOne")(function* writeOne(root: string, project: WorkspaceProject) {
+const writeOne = Effect.fn(function* writeOne(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
   const definition = files.join(directory, PLUGIN_DEFINITION_FILE);
@@ -101,7 +105,7 @@ const writeOne = Effect.fn("writeOne")(function* writeOne(root: string, project:
   if (!present) {
     return [];
   }
-  const generated = yield* Effect.result(filesOf(project, definition));
+  const generated = yield* Effect.result(filesOf(project, directory));
   return yield* Result.match(generated, {
     onFailure: (reason) =>
       Effect.succeed([problem(definition, `msch could not load the plugin definition: ${reason}`)]),
@@ -113,12 +117,10 @@ const writeOne = Effect.fn("writeOne")(function* writeOne(root: string, project:
 });
 
 /** @internal */
-export const writePluginDefinitions = Effect.fn("writePluginDefinitions")(
-  function* writePluginDefinitions(root: string) {
-    const projects = yield* workspaceProjects(root);
-    const found = yield* Effect.forEach(projects, (project) => writeOne(root, project), {
-      concurrency: CONCURRENCY,
-    });
-    return Arr.flatten(found);
-  },
-);
+export const writePluginDefinitions = Effect.fn(function* writePluginDefinitions(root: string) {
+  const projects = yield* workspaceProjects(root);
+  const found = yield* Effect.forEach(projects, (project) => writeOne(root, project), {
+    concurrency: CONCURRENCY,
+  });
+  return Arr.flatten(found);
+});

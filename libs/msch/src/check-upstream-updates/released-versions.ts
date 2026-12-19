@@ -28,15 +28,12 @@ const Tags = Schema.Array(Schema.Struct({ name: Schema.String }));
 export const versionOfTag = (tag: string): Option.Option<string> =>
   pipe(Option.fromNullishOr(VERSION_AT_END.exec(tag)), Option.flatMap(groupOf("version")));
 
-const githubLookup = Effect.fn("githubLookup")(function* githubLookup(url: string) {
+const githubLookup = Effect.fn(function* githubLookup(url: string) {
   const token = yield* githubToken;
   return yield* fetched(jsonLookup({ url, token }));
 });
 
-const githubVersions = Effect.fn("githubVersions")(function* githubVersions({
-  owner,
-  repo,
-}: GithubSource) {
+const githubVersions = Effect.fn(function* githubVersions({ owner, repo }: GithubSource) {
   const base = `${GITHUB}${owner}/${repo}`;
   const releases = yield* githubLookup(`${base}/releases?${PAGE}`).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Releases)),

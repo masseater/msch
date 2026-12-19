@@ -45,9 +45,7 @@ const isReusable = (source: Option.Option<string>): boolean =>
   Option.exists(source, (text) => parseDocument(text).hasIn(REUSABLE));
 
 /** @internal */
-export const servedPaths = Effect.fn("publish.servedPaths")(function* servedPaths(
-  root: string = ROOT,
-) {
+export const servedPaths = Effect.fn(function* servedPaths(root: string = ROOT) {
   const files = yield* RepositoryFiles;
   const names = yield* files.readDirectory(files.join(root, WORKFLOWS));
   const workflows = pipe(
@@ -68,18 +66,13 @@ export const servedPaths = Effect.fn("publish.servedPaths")(function* servedPath
 });
 
 /** @internal */
-export const followedPaths = Effect.fn("publish.followedPaths")(function* followedPaths(
-  root: string = ROOT,
-) {
+export const followedPaths = Effect.fn(function* followedPaths(root: string = ROOT) {
   const paths = yield* servedPaths(root);
   const followed: Followed = { name: SELF_NAME, paths };
   return followed;
 });
 
-const lastServedCommit = Effect.fn("publish.lastServedCommit")(function* lastServedCommit(
-  range: PinRange,
-  root: string,
-) {
+const lastServedCommit = Effect.fn(function* lastServedCommit(range: PinRange, root: string) {
   const files = yield* RepositoryFiles;
   const served = yield* servedPaths(root);
   const last = yield* files.gitOutput(root, [
@@ -98,9 +91,7 @@ const pinnedTo = (path: string, text: string, commit: string): Option.Option<Edi
   return Option.liftPredicate({ path, text: next }, () => next !== text);
 };
 
-const releasedSelf = Effect.fn("publish.releasedSelf")(function* releasedSelf(
-  raises: readonly Raise[],
-) {
+const releasedSelf = Effect.fn(function* releasedSelf(raises: readonly Raise[]) {
   const own = Arr.findFirst(raises, ({ name }) => name === SELF_NAME);
   if (Option.isNone(own)) {
     return Option.none();
@@ -111,10 +102,7 @@ const releasedSelf = Effect.fn("publish.releasedSelf")(function* releasedSelf(
 });
 
 /** @internal */
-export const pinEditAt = Effect.fn("publish.pinEditAt")(function* pinEditAt(
-  range: PinRange,
-  root: string = ROOT,
-) {
+export const pinEditAt = Effect.fn(function* pinEditAt(range: PinRange, root: string = ROOT) {
   const last = yield* lastServedCommit(range, root);
   if (Option.isNone(last)) {
     return Option.none<Edit>();
@@ -126,10 +114,7 @@ export const pinEditAt = Effect.fn("publish.pinEditAt")(function* pinEditAt(
 });
 
 /** @internal */
-export const pinEdits = Effect.fn("publish.pinEdits")(function* pinEdits(
-  raises: readonly Raise[],
-  head: string,
-) {
+export const pinEdits = Effect.fn(function* pinEdits(raises: readonly Raise[], head: string) {
   const self = yield* releasedSelf(raises);
   if (Option.isNone(self)) {
     return [];

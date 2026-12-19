@@ -16,9 +16,7 @@ const MESSAGE =
   "is under src/ but .gitignore ignores it, so verify passes here while the file never reaches the commit. Narrow the pattern in .gitignore.";
 
 /** @internal */
-export const checkIgnoredSources = Effect.fn("checkIgnoredSources")(function* checkIgnoredSources(
-  root: string,
-) {
+export const checkIgnoredSources = Effect.fn(function* checkIgnoredSources(root: string) {
   const files = yield* RepositoryFiles;
   const ignored = yield* files.ignoredFiles(root, SOURCES);
   return pipe(

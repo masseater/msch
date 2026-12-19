@@ -50,7 +50,7 @@ const isShared = (call: Call): boolean => call.pinned || Str.startsWith(OWN_PREF
 
 const scalarOf = (text: string): string => String(parseYaml(text));
 
-const callsOf = Effect.fn("callsOf")(function* callsOf(checkout: string) {
+const callsOf = Effect.fn(function* callsOf(checkout: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(checkout);
   const read = yield* Effect.forEach(
@@ -113,7 +113,7 @@ const inputProblems = (target: string, calls: readonly PlacedCall[]): readonly P
   );
 };
 
-const configValuesOf = Effect.fn("configValuesOf")(function* configValuesOf(checkout: string) {
+const configValuesOf = Effect.fn(function* configValuesOf(checkout: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(checkout, CONFIG_FILE);
   const text = yield* files.readFile(file);
@@ -158,9 +158,7 @@ const optionProblems = (repositories: number, values: readonly PlacedValue[]): r
   );
 
 /** @internal */
-export const checkSameValues = Effect.fn("checkSameValues")(function* checkSameValues(
-  checkouts: readonly string[],
-) {
+export const checkSameValues = Effect.fn(function* checkSameValues(checkouts: readonly string[]) {
   const calls = yield* Effect.forEach(checkouts, callsOf, { concurrency: READ_CONCURRENCY });
   const configs = yield* Effect.forEach(checkouts, configValuesOf, {
     concurrency: READ_CONCURRENCY,

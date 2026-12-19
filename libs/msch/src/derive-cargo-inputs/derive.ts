@@ -67,7 +67,7 @@ export interface CargoInputOptions {
   readonly extras?: readonly string[];
 }
 
-const fingerprintOf = Effect.fn("fingerprintOf")(function* fingerprintOf(root: string) {
+const fingerprintOf = Effect.fn(function* fingerprintOf(root: string) {
   const files = yield* RepositoryFiles;
   const texts = yield* Effect.forEach(KEYS, (key) => files.readFile(files.join(root, key)), {
     concurrency: "unbounded",
@@ -81,7 +81,7 @@ const fingerprintOf = Effect.fn("fingerprintOf")(function* fingerprintOf(root: s
   );
 });
 
-const cachedSource = Effect.fn("cachedSource")(function* cachedSource(root: string) {
+const cachedSource = Effect.fn(function* cachedSource(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, WORKSPACE_CACHE));
   const fingerprint = yield* fingerprintOf(root);
@@ -92,7 +92,7 @@ const cachedSource = Effect.fn("cachedSource")(function* cachedSource(root: stri
   );
 });
 
-const metadataIn = Effect.fn("metadataIn")(function* metadataIn(root: string) {
+const metadataIn = Effect.fn(function* metadataIn(root: string) {
   const handle = yield* ChildProcess.make("cargo", METADATA_ARGS, {
     cwd: root,
     extendEnv: true,
@@ -109,7 +109,7 @@ const metadataIn = Effect.fn("metadataIn")(function* metadataIn(root: string) {
   return yield* decodeMetadata(output);
 }, Effect.scoped);
 
-const readSource = Effect.fn("readSource")(function* readSource(root: string) {
+const readSource = Effect.fn(function* readSource(root: string) {
   const files = yield* RepositoryFiles;
   const source: CargoSource = {
     metadata: yield* metadataIn(root),
@@ -120,7 +120,7 @@ const readSource = Effect.fn("readSource")(function* readSource(root: string) {
   return source;
 });
 
-const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(root: string) {
+const workspaceIn = Effect.fn(function* workspaceIn(root: string) {
   const cached = yield* cachedSource(root);
   const source = yield* Option.match(cached, {
     onNone: () => readSource(root),
@@ -168,10 +168,7 @@ const lockDirectory = (
     return yield* lockDirectory(parent);
   });
 
-const writeClosure = Effect.fn("writeClosure")(function* writeClosure(
-  root: string,
-  derived: DerivedInputs,
-) {
+const writeClosure = Effect.fn(function* writeClosure(root: string, derived: DerivedInputs) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, derived.closureFile);
   const written = yield* files.readFile(file);
@@ -181,7 +178,7 @@ const writeClosure = Effect.fn("writeClosure")(function* writeClosure(
   return derived.inputs;
 });
 
-const inputsIn = Effect.fn("inputsIn")(function* inputsIn(
+const inputsIn = Effect.fn(function* inputsIn(
   root: string,
   directory: string,
   extras: readonly string[],
@@ -193,7 +190,7 @@ const inputsIn = Effect.fn("inputsIn")(function* inputsIn(
   });
 });
 
-const deriveCargoInputs = Effect.fn("deriveCargoInputs")(function* deriveCargoInputs({
+const deriveCargoInputs = Effect.fn(function* deriveCargoInputs({
   directory,
   extras = [],
 }: CargoInputOptions) {

@@ -23,10 +23,7 @@ const EXPECTED: Readonly<Record<ReferenceKind, string>> = {
 /** @hime5 msch.workflow-path.resolver */
 type Resolver = (root: string, path: string) => Effect.Effect<boolean, never, RepositoryFiles>;
 
-const matchesAny = Effect.fn("matchesAny")(function* matchesAny(
-  root: string,
-  pathspecs: readonly string[],
-) {
+const matchesAny = Effect.fn(function* matchesAny(root: string, pathspecs: readonly string[]) {
   const files = yield* RepositoryFiles;
   const matched = yield* files.matchingFiles(root, pathspecs);
   return Arr.isReadonlyArrayNonEmpty(matched);
@@ -34,7 +31,7 @@ const matchesAny = Effect.fn("matchesAny")(function* matchesAny(
 
 const matchesGlob: Resolver = (root, path) => matchesAny(root, [`:(glob)${path}`]);
 
-const hasAction: Resolver = Effect.fn("hasAction")(function* hasAction(root: string, path: string) {
+const hasAction: Resolver = Effect.fn(function* hasAction(root: string, path: string) {
   const found = yield* Effect.forEach(
     ACTION_DEFINITIONS,
     (name) => existsAt(root, `${path}${SEPARATOR}${name}`),
@@ -48,10 +45,7 @@ const suffixAt =
   (index: number): string =>
     `:(glob)**/${pipe(segments, Arr.drop(index), Arr.join(SEPARATOR))}`;
 
-const findsScript: Resolver = Effect.fn("findsScript")(function* findsScript(
-  root: string,
-  path: string,
-) {
+const findsScript: Resolver = Effect.fn(function* findsScript(root: string, path: string) {
   if (yield* existsAt(root, path)) {
     return true;
   }
@@ -75,7 +69,7 @@ const overlaps =
     Str.startsWith(`${path}${SEPARATOR}`)(produced) ||
     Str.startsWith(`${produced}${SEPARATOR}`)(path);
 
-const isMissing = Effect.fn("isMissing")(function* isMissing(
+const isMissing = Effect.fn(function* isMissing(
   root: string,
   produced: readonly string[],
   found: WorkflowReference,

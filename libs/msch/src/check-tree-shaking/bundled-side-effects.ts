@@ -45,7 +45,7 @@ const packageDirectoryOf =
       Option.map((manifest) => files.dirname(manifest)),
     );
 
-const undeclaredAt = Effect.fn("undeclaredAt")(function* undeclaredAt(directory: string) {
+const undeclaredAt = Effect.fn(function* undeclaredAt(directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   return pipe(
@@ -68,38 +68,41 @@ const nameIndex = (source: string): number =>
   );
 
 /** @internal */
-export const bundledSideEffectProblems = Effect.fn("bundledSideEffectProblems")(
-  function* bundledSideEffectProblems({ root, directory, located, used }: Bundled) {
-    const files = yield* RepositoryFiles;
-    const names = yield* files.ownedFiles(root);
-    const owned = pipe(
-      names,
-      Arr.map((name) => files.join(root, name)),
-    );
-    const manifests = new Set(
-      pipe(
-        owned,
-        Arr.filter((file) => files.basename(file) === PACKAGE_JSON_FILE),
-      ),
-    );
-    const ownedSet = new Set(owned);
-    const directories = pipe(
-      used,
-      Arr.flatMap(({ modules }) => modules),
-      Arr.filter((module) => ownedSet.has(module)),
-      Arr.flatMap((module) => Option.toArray(packageDirectoryOf(manifests, files)(module))),
-      Arr.dedupe,
-      Arr.filter((found) => found !== directory),
-      Arr.sortBy(Order.String),
-    );
-    const undeclared = yield* Effect.forEach(directories, undeclaredAt, {
-      concurrency: READ_CONCURRENCY,
-    });
-    const at = problemAtIndex(BUNDLED_RULE)(located.file, located.source);
-    const index = nameIndex(located.source);
-    return pipe(
-      Arr.getSomes(undeclared),
-      Arr.map((found) => at(index, undeclaredMessage(files, root)(found))),
-    );
-  },
-);
+export const bundledSideEffectProblems = Effect.fn(function* bundledSideEffectProblems({
+  root,
+  directory,
+  located,
+  used,
+}: Bundled) {
+  const files = yield* RepositoryFiles;
+  const names = yield* files.ownedFiles(root);
+  const owned = pipe(
+    names,
+    Arr.map((name) => files.join(root, name)),
+  );
+  const manifests = new Set(
+    pipe(
+      owned,
+      Arr.filter((file) => files.basename(file) === PACKAGE_JSON_FILE),
+    ),
+  );
+  const ownedSet = new Set(owned);
+  const directories = pipe(
+    used,
+    Arr.flatMap(({ modules }) => modules),
+    Arr.filter((module) => ownedSet.has(module)),
+    Arr.flatMap((module) => Option.toArray(packageDirectoryOf(manifests, files)(module))),
+    Arr.dedupe,
+    Arr.filter((found) => found !== directory),
+    Arr.sortBy(Order.String),
+  );
+  const undeclared = yield* Effect.forEach(directories, undeclaredAt, {
+    concurrency: READ_CONCURRENCY,
+  });
+  const at = problemAtIndex(BUNDLED_RULE)(located.file, located.source);
+  const index = nameIndex(located.source);
+  return pipe(
+    Arr.getSomes(undeclared),
+    Arr.map((found) => at(index, undeclaredMessage(files, root)(found))),
+  );
+});

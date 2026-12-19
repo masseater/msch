@@ -68,16 +68,14 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
   );
 
 /** @internal */
-export const checkEffectDiagnostics = Effect.fn("checkEffectDiagnostics")(
-  function* checkEffectDiagnostics(root: string) {
-    const files = yield* RepositoryFiles;
-    const configs = yield* files.matchingFiles(root, [CONFIG_PATHSPEC, ...EXCLUDED]);
-    return yield* scanText(
-      pipe(
-        configs,
-        Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
-      ),
-      problemsIn,
-    );
-  },
-);
+export const checkEffectDiagnostics = Effect.fn(function* checkEffectDiagnostics(root: string) {
+  const files = yield* RepositoryFiles;
+  const configs = yield* files.matchingFiles(root, [CONFIG_PATHSPEC, ...EXCLUDED]);
+  return yield* scanText(
+    pipe(
+      configs,
+      Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
+    ),
+    problemsIn,
+  );
+});

@@ -187,11 +187,7 @@ export class PublishFailed extends taggedError<PublishFailed, { readonly brand: 
   { message: Schema.String },
 ) {}
 
-const dispatch = Effect.fn("publish.dispatch")(function* dispatch(
-  repository: string,
-  ref: string,
-  directory: string,
-) {
+const dispatch = Effect.fn(function* dispatch(repository: string, ref: string, directory: string) {
   const output = yield* outputOf({
     command: "gh",
     args: [
@@ -212,7 +208,7 @@ const dispatch = Effect.fn("publish.dispatch")(function* dispatch(
   return { directory, id: run.workflow_run_id, url: run.html_url } satisfies DispatchedRun;
 });
 
-const stateOf = Effect.fn("publish.state")(function* stateOf(repository: string, id: number) {
+const stateOf = Effect.fn(function* stateOf(repository: string, id: number) {
   return yield* outputOf({
     command: "gh",
     args: [
@@ -227,7 +223,7 @@ const stateOf = Effect.fn("publish.state")(function* stateOf(repository: string,
   );
 });
 
-const completedAfter = Effect.fn("publish.completedAfter")(function* completedAfter(
+const completedAfter = Effect.fn(function* completedAfter(
   repository: string,
   id: number,
   previous: number,
@@ -240,7 +236,7 @@ const completedAfter = Effect.fn("publish.completedAfter")(function* completedAf
   );
 });
 
-const jobsOf = Effect.fn("publish.jobs")(function* jobsOf(repository: string, id: number) {
+const jobsOf = Effect.fn(function* jobsOf(repository: string, id: number) {
   const output = yield* outputOf({
     command: "gh",
     args: ["api", `repos/${repository}/actions/runs/${String(id)}/jobs?per_page=100`],
@@ -249,7 +245,7 @@ const jobsOf = Effect.fn("publish.jobs")(function* jobsOf(repository: string, id
   return jobs;
 });
 
-const rerun = Effect.fn("publish.rerun")(function* rerun(repository: string, id: number) {
+const rerun = Effect.fn(function* rerun(repository: string, id: number) {
   yield* Effect.logWarning(`no runner took a job of run ${String(id)}, re-running it`);
   yield* outputOf({
     command: "gh",
@@ -262,11 +258,7 @@ const rerun = Effect.fn("publish.rerun")(function* rerun(repository: string, id:
   });
 });
 
-const attempt = Effect.fn("publish.attempt")(function* attempt(
-  repository: string,
-  id: number,
-  previous: number,
-) {
+const attempt = Effect.fn(function* attempt(repository: string, id: number, previous: number) {
   const finished = yield* completedAfter(repository, id, previous);
   const jobs = yield* jobsOf(repository, id);
   const retried = onlyUnacquired({ conclusion: finished.conclusion, jobs });
@@ -276,7 +268,7 @@ const attempt = Effect.fn("publish.attempt")(function* attempt(
   return { retried, attempt: finished.run_attempt, conclusion: finished.conclusion };
 });
 
-const watch = Effect.fn("publish.watch")(function* watch(repository: string, id: number) {
+const watch = Effect.fn(function* watch(repository: string, id: number) {
   const previous = yield* Ref.make(NO_ATTEMPT);
   const last = yield* Ref.get(previous).pipe(
     Effect.flatMap((done) => attempt(repository, id, done)),
@@ -286,7 +278,7 @@ const watch = Effect.fn("publish.watch")(function* watch(repository: string, id:
   return last.conclusion === SUCCESS;
 });
 
-const headOf = Effect.fn("publish.headOf")(function* headOf(repository: string, ref: string) {
+const headOf = Effect.fn(function* headOf(repository: string, ref: string) {
   const sha = yield* outputOf({
     command: "gh",
     args: ["api", `repos/${repository}/commits/${ref}`, "--jq", ".sha"],
@@ -294,7 +286,7 @@ const headOf = Effect.fn("publish.headOf")(function* headOf(repository: string, 
   return Str.trim(sha);
 });
 
-const movedOn = Effect.fn("publish.movedOn")(function* movedOn(repository: string, ref: string) {
+const movedOn = Effect.fn(function* movedOn(repository: string, ref: string) {
   const planned = yield* Config.option(Config.String("GITHUB_SHA"));
   const sha = pipe(planned, Option.filter(Str.isNonEmpty));
   if (Option.isNone(sha)) {
@@ -304,9 +296,7 @@ const movedOn = Effect.fn("publish.movedOn")(function* movedOn(repository: strin
   return head !== sha.value;
 });
 
-const publishRunsOf = Effect.fn("publish.publishRunsOf")(function* publishRunsOf(
-  repository: string,
-) {
+const publishRunsOf = Effect.fn(function* publishRunsOf(repository: string) {
   const output = yield* outputOf({
     command: "gh",
     args: ["api", `repos/${repository}/actions/workflows/${WORKFLOW}/runs?per_page=100`],
@@ -315,7 +305,7 @@ const publishRunsOf = Effect.fn("publish.publishRunsOf")(function* publishRunsOf
   return runs;
 });
 
-const notStarted = Effect.fn("publish.notStarted")(function* notStarted(
+const notStarted = Effect.fn(function* notStarted(
   repository: string,
   ref: string,
   wave: readonly string[],
@@ -337,7 +327,7 @@ const notStarted = Effect.fn("publish.notStarted")(function* notStarted(
   return waiting;
 });
 
-const dispatchWave = Effect.fn("publish.dispatchWave")(function* dispatchWave(
+const dispatchWave = Effect.fn(function* dispatchWave(
   repository: string,
   ref: string,
   wave: readonly string[],
@@ -347,7 +337,7 @@ const dispatchWave = Effect.fn("publish.dispatchWave")(function* dispatchWave(
   });
 });
 
-const watchWave = Effect.fn("publish.watchWave")(function* watchWave(
+const watchWave = Effect.fn(function* watchWave(
   repository: string,
   runs: readonly DispatchedRun[],
 ) {
@@ -376,7 +366,7 @@ interface FirstWave {
   readonly rest: readonly (readonly string[])[];
 }
 
-const dispatchFirstWave = Effect.fn("publish.dispatchFirstWave")(function* dispatchFirstWave({
+const dispatchFirstWave = Effect.fn(function* dispatchFirstWave({
   repository,
   ref,
   first,
@@ -407,7 +397,7 @@ const failedDirectoriesOf = (
     Arr.map(({ directory }) => directory),
   );
 
-const failOrSupersede = Effect.fn("publish.failOrSupersede")(function* failOrSupersede(
+const failOrSupersede = Effect.fn(function* failOrSupersede(
   repository: string,
   ref: string,
   failed: readonly string[],
@@ -422,7 +412,7 @@ const failOrSupersede = Effect.fn("publish.failOrSupersede")(function* failOrSup
   return yield* PublishFailed.make({ message: `not published: ${names}` });
 });
 
-const checkWaveResult = Effect.fn("publish.checkWaveResult")(function* checkWaveResult(
+const checkWaveResult = Effect.fn(function* checkWaveResult(
   repository: string,
   ref: string,
   runs: readonly DispatchedRun[],
@@ -435,7 +425,7 @@ const checkWaveResult = Effect.fn("publish.checkWaveResult")(function* checkWave
   return yield* failOrSupersede(repository, ref, failed);
 });
 
-const runWaitingWave = Effect.fn("publish.runWaitingWave")(function* runWaitingWave(
+const runWaitingWave = Effect.fn(function* runWaitingWave(
   repository: string,
   ref: string,
   wave: readonly string[],
@@ -452,7 +442,7 @@ const runWaitingWave = Effect.fn("publish.runWaitingWave")(function* runWaitingW
   return { continueNext, runs };
 });
 
-const dispatchAllWaves = Effect.fn("publish.dispatchAllWaves")(function* dispatchAllWaves(
+const dispatchAllWaves = Effect.fn(function* dispatchAllWaves(
   repository: string,
   ref: string,
   waves: readonly (readonly string[])[],
@@ -469,7 +459,7 @@ const dispatchAllWaves = Effect.fn("publish.dispatchAllWaves")(function* dispatc
 });
 
 /** @internal */
-export const publishInWaves = Effect.fn("publish.publishInWaves")(function* publishInWaves({
+export const publishInWaves = Effect.fn(function* publishInWaves({
   ref,
   due,
   wait,
@@ -502,10 +492,7 @@ export interface DispatchRequest {
 }
 
 /** @internal */
-export const dispatchPending = Effect.fn("publish.dispatchPending")(function* dispatchPending({
-  ref,
-  wait,
-}: DispatchRequest) {
+export const dispatchPending = Effect.fn(function* dispatchPending({ ref, wait }: DispatchRequest) {
   const due = yield* pendingDue();
   yield* publishInWaves({ ref, due, wait });
 });

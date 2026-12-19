@@ -19,9 +19,7 @@ const workspace = (name: string, tasks: string): Readonly<Record<string, string>
   [`apps/${name}/vite.config.ts`]: configWith(tasks),
 });
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
-  contents: Readonly<Record<string, string>>,
-) {
+const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkSharedUncachedTasks(root);

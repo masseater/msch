@@ -60,7 +60,7 @@ const closureOf =
   };
 
 /** @internal */
-export const lockedClosures = Effect.fn("lockedClosures")(function* lockedClosures(root: string) {
+export const lockedClosures = Effect.fn(function* lockedClosures(root: string) {
   const files = yield* RepositoryFiles;
   const lockfile = yield* readWantedLockfile(root);
   const nodesOf = (id: string, sections: Sections): readonly string[] => [

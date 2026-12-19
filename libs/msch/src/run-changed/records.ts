@@ -10,10 +10,7 @@ const RECORDS = [...MSCH_CACHE, "changed"] as const;
 /** @hime5 msch.records.argument-separator */
 const ARGUMENT_SEPARATOR = "\0";
 
-export const recordsOf = Effect.fn("recordsOf")(function* recordsOf(
-  root: string,
-  command: readonly string[],
-) {
+export const recordsOf = Effect.fn(function* recordsOf(root: string, command: readonly string[]) {
   const files = yield* RepositoryFiles;
   const name = yield* files.hash(Arr.join(command, ARGUMENT_SEPARATOR));
   return yield* recordsIn(files.join(root, ...RECORDS, name));

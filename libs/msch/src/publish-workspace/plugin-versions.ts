@@ -41,7 +41,7 @@ const descriptionOf = (text: string): Option.Option<string> =>
     Option.filter(Str.isNonEmpty),
   );
 
-const editsOf = Effect.fn("publish.pluginEditsOf")(function* editsOf(root: string, raise: Raise) {
+const editsOf = Effect.fn(function* editsOf(root: string, raise: Raise) {
   const files = yield* RepositoryFiles;
   const definitionPath = pathIn(raise.directory, PLUGIN_DEFINITION_FILE);
   const definition = files.resolve(root, definitionPath);
@@ -49,7 +49,7 @@ const editsOf = Effect.fn("publish.pluginEditsOf")(function* editsOf(root: strin
   if (!present) {
     return [];
   }
-  const generated = yield* loadPluginFiles(definition, {
+  const generated = yield* loadPluginFiles(files.resolve(root, raise.directory), {
     name: raise.name,
     description: descriptionOf(raise.manifest.text),
     version: Option.some(raise.to),
@@ -75,7 +75,7 @@ const editsOf = Effect.fn("publish.pluginEditsOf")(function* editsOf(root: strin
 });
 
 /** @internal */
-export const pluginEdits = Effect.fn("publish.pluginEdits")(function* pluginEdits(
+export const pluginEdits = Effect.fn(function* pluginEdits(
   raises: readonly Raise[],
   root: string = ROOT,
 ) {

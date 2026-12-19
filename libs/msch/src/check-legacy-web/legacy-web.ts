@@ -30,7 +30,7 @@ const Guide = Schema.Struct({ guideId: Schema.String, rules: Schema.Array(Rule) 
 /** @hime5 msch.legacy-web.scan */
 const Scan = Schema.fromJsonString(Schema.Struct({ guides: Schema.Array(Guide) }));
 
-const scanOutput = Effect.fn("scanOutput")(function* scanOutput(root: string) {
+const scanOutput = Effect.fn(function* scanOutput(root: string) {
   const handle = yield* ChildProcess.make("node", [SCANNER, "legacy-scan", ".", "--json"], {
     cwd: root,
     extendEnv: true,
@@ -41,7 +41,7 @@ const scanOutput = Effect.fn("scanOutput")(function* scanOutput(root: string) {
 }, Effect.scoped);
 
 /** @internal */
-export const checkLegacyWeb = Effect.fn("checkLegacyWeb")(function* checkLegacyWeb(root: string) {
+export const checkLegacyWeb = Effect.fn(function* checkLegacyWeb(root: string) {
   const files = yield* RepositoryFiles;
   const output = yield* scanOutput(root).pipe(Effect.orDie);
   const scan = yield* Schema.decodeEffect(Scan)(output).pipe(Effect.orDie);

@@ -56,10 +56,7 @@ const intoSource = ([key, target]: readonly [string, unknown]): boolean =>
     )
   ) && pipe(targetsOf(target), Arr.some(isIntoSourcePath));
 
-const aliasProblems = Effect.fn("aliasProblems")(function* aliasProblems(
-  root: string,
-  workspace: string,
-) {
+const aliasProblems = Effect.fn(function* aliasProblems(root: string, workspace: string) {
   const files = yield* RepositoryFiles;
   const manifest = files.join(root, workspace, PACKAGE_JSON_FILE);
   const text = yield* files.readFile(manifest);
@@ -75,9 +72,7 @@ const aliasProblems = Effect.fn("aliasProblems")(function* aliasProblems(
 });
 
 /** @internal */
-export const checkSourceAliases = Effect.fn("checkSourceAliases")(function* checkSourceAliases(
-  root: string,
-) {
+export const checkSourceAliases = Effect.fn(function* checkSourceAliases(root: string) {
   const workspaces = yield* memberWorkspaces(root);
   const found = yield* Effect.forEach(
     workspaces,

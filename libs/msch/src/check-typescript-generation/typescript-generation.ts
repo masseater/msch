@@ -77,23 +77,23 @@ const messageOf = (legacy: Legacy, dependents: readonly string[]): string =>
   `\`${legacy.id}\` is installed, pulled in by ${Arr.join(dependents, ", ")}. Only TypeScript ${String(CURRENT_MAJOR)} or newer is used: remove the dependency that needs the old compiler, move it to the TypeScript ${String(CURRENT_MAJOR)} API, or bundle or port it. Do not install an old compiler beside TypeScript ${String(CURRENT_MAJOR)}.`;
 
 /** @internal */
-export const checkTypescriptGeneration = Effect.fn("checkTypescriptGeneration")(
-  function* checkTypescriptGeneration(root: string) {
-    const files = yield* RepositoryFiles;
-    const file = files.join(root, LOCKFILE);
-    const nodes = yield* lockedGraph(root).pipe(Effect.orElseSucceed(() => Option.none()));
-    const read = yield* files.readFile(file);
-    const source = Option.getOrElse(read, () => "");
-    return pipe(
-      Option.getOrElse(nodes, (): readonly LockedNode[] => []),
-      Arr.flatMap(({ id }) => Option.toArray(legacyOf(id))),
-      Arr.map((legacy): Problem => ({
-        file,
-        line: lineOf(source)(legacy.id),
-        column: FIRST,
-        rule: RULE,
-        message: messageOf(legacy, dependentsOf(Option.getOrElse(nodes, () => []))(legacy.id)),
-      })),
-    );
-  },
-);
+export const checkTypescriptGeneration = Effect.fn(function* checkTypescriptGeneration(
+  root: string,
+) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(root, LOCKFILE);
+  const nodes = yield* lockedGraph(root).pipe(Effect.orElseSucceed(() => Option.none()));
+  const read = yield* files.readFile(file);
+  const source = Option.getOrElse(read, () => "");
+  return pipe(
+    Option.getOrElse(nodes, (): readonly LockedNode[] => []),
+    Arr.flatMap(({ id }) => Option.toArray(legacyOf(id))),
+    Arr.map((legacy): Problem => ({
+      file,
+      line: lineOf(source)(legacy.id),
+      column: FIRST,
+      rule: RULE,
+      message: messageOf(legacy, dependentsOf(Option.getOrElse(nodes, () => []))(legacy.id)),
+    })),
+  );
+});

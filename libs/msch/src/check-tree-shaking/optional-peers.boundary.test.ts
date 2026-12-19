@@ -37,9 +37,7 @@ const sources = {
   "libs/pkg/src/cli.ts": 'import { run } from "dep-cli";\nrun();\n',
 };
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
     ".gitignore": "node_modules\n",

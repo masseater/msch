@@ -35,11 +35,7 @@ const isSnapshot =
   (file: string): boolean =>
     basename(file) === SNAPSHOT;
 
-const migrationAt = Effect.fn("migrationAt")(function* migrationAt(
-  root: string,
-  base: string,
-  file: string,
-) {
+const migrationAt = Effect.fn(function* migrationAt(root: string, base: string, file: string) {
   const files = yield* RepositoryFiles;
   const folder = files.dirname(file);
   const sql = files.join(folder, MIGRATION);
@@ -105,9 +101,7 @@ const outOfOrder =
     );
 
 /** @internal */
-export const checkMigrationOrder = Effect.fn("checkMigrationOrder")(function* checkMigrationOrder(
-  root: string,
-) {
+export const checkMigrationOrder = Effect.fn(function* checkMigrationOrder(root: string) {
   const files = yield* RepositoryFiles;
   const base = yield* baseName;
   const found = yield* files.mergeBase(root, base);

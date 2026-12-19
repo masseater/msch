@@ -119,7 +119,7 @@ const requiredPeersOf = (dependent: string, manifest: PackageJson): readonly Req
     Arr.map((peer) => ({ peer, dependent })),
   );
 
-const mschPeers = Effect.fn("mschPeers")(function* mschPeers() {
+const mschPeers = Effect.fn(function* mschPeers() {
   const files = yield* RepositoryFiles;
   const own = findPackageJson(SELF_NAME, import.meta.url);
   if (Option.isNone(own)) {
@@ -147,9 +147,7 @@ const mschPeers = Effect.fn("mschPeers")(function* mschPeers() {
 });
 
 /** @internal */
-export const checkRemovedPeers = Effect.fn("checkRemovedPeers")(function* checkRemovedPeers(
-  root: string,
-) {
+export const checkRemovedPeers = Effect.fn(function* checkRemovedPeers(root: string) {
   const files = yield* RepositoryFiles;
   const overrides = yield* workspaceOverrides(root);
   if (!pipe(Rec.values(overrides), Arr.some(isRemoval))) {

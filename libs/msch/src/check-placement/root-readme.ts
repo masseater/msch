@@ -81,9 +81,7 @@ const pluginsOf = (plugins: readonly (typeof MarketplacePlugin.Type)[]): Plugins
   return { directories, names };
 };
 
-const marketplacePlugins = Effect.fn("marketplacePlugins")(function* marketplacePlugins(
-  root: string,
-) {
+const marketplacePlugins = Effect.fn(function* marketplacePlugins(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, MARKETPLACE));
   return pipe(
@@ -127,7 +125,7 @@ const problemsIn =
     );
   };
 
-const problemsInReadme = Effect.fn("problemsInReadme")(function* problemsInReadme(
+const problemsInReadme = Effect.fn(function* problemsInReadme(
   file: string,
   workspaces: readonly NamedWorkspace[],
   plugins: Plugins,
@@ -144,9 +142,7 @@ const problemsInReadme = Effect.fn("problemsInReadme")(function* problemsInReadm
 });
 
 /** @internal */
-export const checkRootReadme = Effect.fn("checkRootReadme")(function* checkRootReadme(
-  root: string,
-) {
+export const checkRootReadme = Effect.fn(function* checkRootReadme(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
   const readmes = pipe(names, Arr.filter(isRootDoc));

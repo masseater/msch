@@ -96,7 +96,7 @@ const profilesFor = (closure: readonly string[]): ((profiles: unknown) => unknow
 
 const withoutMemberLists = mapField(WORKSPACE, mapTable(withoutMembers));
 
-export const readManifest = Effect.fn("readManifest")(function* readManifest(root: string) {
+export const readManifest = Effect.fn(function* readManifest(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, MANIFEST_FILE);
   const text = yield* files.readFile(file);

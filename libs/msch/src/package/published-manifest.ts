@@ -28,27 +28,25 @@ export const publishedManifestOf = (source: Option.Option<string>): Option.Optio
   pipe(source, Option.flatMap(decodePackageJson), Option.filter(isPublished));
 
 /** @internal */
-export const scanPublishedManifests = Effect.fn("scanPublishedManifests")(
-  function* scanPublishedManifests(
-    root: string,
-    problemsIn: (found: PublishedFile) => readonly Problem[],
-  ) {
-    const files = yield* RepositoryFiles;
-    const manifests = yield* files.matchingFiles(root, [
-      `:(glob)**/${PACKAGE_JSON_FILE}`,
-      ...EXCLUDED,
-    ]);
-    return yield* scanText(
+export const scanPublishedManifests = Effect.fn(function* scanPublishedManifests(
+  root: string,
+  problemsIn: (found: PublishedFile) => readonly Problem[],
+) {
+  const files = yield* RepositoryFiles;
+  const manifests = yield* files.matchingFiles(root, [
+    `:(glob)**/${PACKAGE_JSON_FILE}`,
+    ...EXCLUDED,
+  ]);
+  return yield* scanText(
+    pipe(
+      manifests,
+      Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
+    ),
+    (entry, source) =>
       pipe(
-        manifests,
-        Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
+        publishedManifestOf(Option.some(source)),
+        Option.map((manifest) => problemsIn({ entry, source, manifest })),
+        Option.getOrElse((): readonly Problem[] => []),
       ),
-      (entry, source) =>
-        pipe(
-          publishedManifestOf(Option.some(source)),
-          Option.map((manifest) => problemsIn({ entry, source, manifest })),
-          Option.getOrElse((): readonly Problem[] => []),
-        ),
-    );
-  },
-);
+  );
+});

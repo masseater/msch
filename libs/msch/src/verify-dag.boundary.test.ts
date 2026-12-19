@@ -116,7 +116,7 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
   );
 };
 
-const viteConfigText = Effect.fn("viteConfigText")(function* viteConfigText() {
+const viteConfigText = Effect.fn(function* viteConfigText() {
   const json = yield* encodeJson({ run: { cache: false, tasks: executableDagFromTasksOf() } });
   return `export default ${json};\n`;
 });
@@ -125,7 +125,7 @@ const textOf = <Failure>(
   stream: Stream.Stream<Uint8Array, Failure>,
 ): Effect.Effect<string, Failure> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-const runVerifyOn = Effect.fn("runVerifyOn")(function* runVerifyOn(source: string) {
+const runVerifyOn = Effect.fn(function* runVerifyOn(source: string) {
   const fs = yield* FileSystem.FileSystem;
   const configText = yield* viteConfigText();
   const root = yield* gitRepositoryWith({

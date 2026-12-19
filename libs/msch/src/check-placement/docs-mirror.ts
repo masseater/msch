@@ -105,7 +105,7 @@ const problemIn =
     return problemFor(file, source, Arr.sort(mentions, byOffset));
   };
 
-const workspacesOf = Effect.fn("workspacesOf")(function* workspacesOf(root: string) {
+const workspacesOf = Effect.fn(function* workspacesOf(root: string) {
   const files = yield* RepositoryFiles;
   const directories = yield* workspaceDirectories(root);
   return yield* Effect.forEach(
@@ -129,9 +129,7 @@ const workspacesOf = Effect.fn("workspacesOf")(function* workspacesOf(root: stri
 });
 
 /** @internal */
-export const checkDocsMirror = Effect.fn("checkDocsMirror")(function* checkDocsMirror(
-  root: string,
-) {
+export const checkDocsMirror = Effect.fn(function* checkDocsMirror(root: string) {
   const files = yield* RepositoryFiles;
   const workspaces = yield* workspacesOf(root);
   const listed = yield* files.listedFiles(root);

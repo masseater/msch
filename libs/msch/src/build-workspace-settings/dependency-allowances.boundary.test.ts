@@ -8,9 +8,7 @@ import { workspaceSettings } from "./run-workspace-settings.ts";
 /** @hime5 msch.dependency-allowances.test.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
-const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
-  files: Readonly<Record<string, string>>,
-) {
+const settingsOf = Effect.fn(function* settingsOf(files: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...files });
   return yield* Effect.promise(() => workspaceSettings({ root }));
 });

@@ -85,7 +85,7 @@ const entryOf =
     });
   };
 
-const entriesIn = Effect.fn("entriesIn")(function* entriesIn(root: string, file: string) {
+const entriesIn = Effect.fn(function* entriesIn(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const absolute = files.join(root, file);
   const text = yield* files.readFile(absolute);
@@ -109,7 +109,7 @@ const misplacedMessage = (kind: string, workspaces: readonly string[]): string =
   return `matches paths inside the workspaces ${Arr.join(workspaces, ", ")}. Move it to the ${kind} of each workspace that needs it, or start it with **/ when it belongs to a tool any workspace can use.`;
 };
 
-const matchedAtDepth = Effect.fn("matchedAtDepth")(function* matchedAtDepth(
+const matchedAtDepth = Effect.fn(function* matchedAtDepth(
   root: string,
   segments: readonly string[],
   depth: number,
@@ -134,7 +134,7 @@ const deepestOf = (inner: readonly string[]): readonly string[] =>
     Arr.filter((workspace) => !pipe(inner, Arr.some(isInside(workspace)))),
   );
 
-const matchedWorkspaces = Effect.fn("matchedWorkspaces")(function* matchedWorkspaces(
+const matchedWorkspaces = Effect.fn(function* matchedWorkspaces(
   root: string,
   workspaces: readonly string[],
   entry: PatternEntry,
@@ -157,7 +157,7 @@ const matchedWorkspaces = Effect.fn("matchedWorkspaces")(function* matchedWorksp
   );
 });
 
-const misplaced = Effect.fn("misplaced")(function* misplaced(
+const misplaced = Effect.fn(function* misplaced(
   root: string,
   workspaces: readonly string[],
   entry: PatternEntry,
@@ -226,21 +226,21 @@ const repeated =
   };
 
 /** @internal */
-export const checkColocatedGitPatterns = Effect.fn("checkColocatedGitPatterns")(
-  function* checkColocatedGitPatterns(root: string) {
-    const files = yield* RepositoryFiles;
-    const patternFiles = yield* files.matchingFiles(root, PATTERN_FILES);
-    const read = yield* Effect.forEach(patternFiles, (file) => entriesIn(root, file), {
-      concurrency: READ_CONCURRENCY,
-    });
-    const entries = Arr.flatten(read);
-    const workspaces = yield* workspaceDirectories(root);
-    const misplacedFound = yield* Effect.forEach(
-      entries,
-      (entry) => misplaced(root, workspaces, entry),
-      { concurrency: READ_CONCURRENCY },
-    );
-    const repeatedFound = pipe(entries, Arr.map(repeated(entries)));
-    return Arr.getSomes([...misplacedFound, ...repeatedFound]);
-  },
-);
+export const checkColocatedGitPatterns = Effect.fn(function* checkColocatedGitPatterns(
+  root: string,
+) {
+  const files = yield* RepositoryFiles;
+  const patternFiles = yield* files.matchingFiles(root, PATTERN_FILES);
+  const read = yield* Effect.forEach(patternFiles, (file) => entriesIn(root, file), {
+    concurrency: READ_CONCURRENCY,
+  });
+  const entries = Arr.flatten(read);
+  const workspaces = yield* workspaceDirectories(root);
+  const misplacedFound = yield* Effect.forEach(
+    entries,
+    (entry) => misplaced(root, workspaces, entry),
+    { concurrency: READ_CONCURRENCY },
+  );
+  const repeatedFound = pipe(entries, Arr.map(repeated(entries)));
+  return Arr.getSomes([...misplacedFound, ...repeatedFound]);
+});

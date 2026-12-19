@@ -45,7 +45,7 @@ const problemFor = (crate: Crate, message: string): Problem => ({
   message: `crate ${crate.name} ${message}, so vp run verify never checks it.`,
 });
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(
+const problemIn = Effect.fn(function* problemIn(
   root: string,
   directories: readonly string[],
   crate: Crate,
@@ -66,7 +66,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
   );
 });
 
-const versionProblemIn = Effect.fn("versionProblemIn")(function* versionProblemIn(
+const versionProblemIn = Effect.fn(function* versionProblemIn(
   root: string,
   directories: readonly string[],
   crate: Crate,
@@ -110,7 +110,7 @@ const lintedPerWorkspace = (config: string): Effect.Effect<boolean> =>
   Effect.map(hasCargoTask(config), (atRoot) => !atRoot);
 
 /** @internal */
-export const checkCrates = Effect.fn("checkCrates")(function* checkCrates(root: string) {
+export const checkCrates = Effect.fn(function* checkCrates(root: string) {
   const files = yield* RepositoryFiles;
   const cargo = yield* files.exists(files.join(root, CARGO_FILE));
   if (!cargo) {

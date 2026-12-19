@@ -23,7 +23,7 @@ export const linkedPaths = (
   );
 
 /** @internal */
-export const workspaceLinks = Effect.fn("workspaceLinks")(function* workspaceLinks(root: string) {
+export const workspaceLinks = Effect.fn(function* workspaceLinks(root: string) {
   const files = yield* RepositoryFiles;
   const lockfile = yield* readWantedLockfile(root);
   const linksOf = (id: string, paths: readonly string[]): readonly WorkspaceLink[] => {

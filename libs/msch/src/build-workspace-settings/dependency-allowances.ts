@@ -34,7 +34,7 @@ const DependencySettings = Schema.Struct({ use: Names, dependencies: Names });
 /** @hime5 msch.dependency-allowances.workspace-dependency-allowances */
 const WorkspaceDependencyAllowances = Schema.Record(Schema.String, DependencySettings);
 
-const allowanceOf = Effect.fn("allowanceOf")(function* allowanceOf(
+const allowanceOf = Effect.fn(function* allowanceOf(
   source: WorkspaceSource,
   [reason, allowance]: readonly [string, typeof DependencySettings.Type],
 ) {
@@ -46,7 +46,7 @@ const allowanceOf = Effect.fn("allowanceOf")(function* allowanceOf(
   ] as const;
 });
 
-export const allowancesOf = Effect.fn("allowancesOf")(function* allowancesOf(
+export const allowancesOf = Effect.fn(function* allowancesOf(
   source: WorkspaceSource,
   path: typeof MSCH_DEV_DEPENDENCIES | typeof MSCH_DEPENDENCIES,
 ) {
@@ -71,7 +71,7 @@ const ROOT_DIRECTORY = ".";
 /** @hime5 msch.dependency-allowances.config-file */
 const CONFIG_FILE = "vite.config.ts";
 
-export const rootAllowances = Effect.fn("rootAllowances")(function* rootAllowances(root: string) {
+export const rootAllowances = Effect.fn(function* rootAllowances(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, CONFIG_FILE);
   const text = yield* files.readFile(file);

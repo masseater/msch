@@ -67,13 +67,13 @@ const ownerOf = (repository: string): string =>
     Option.getOrElse(() => repository),
   );
 
-const openPull = Effect.fn("publish.openPull")(function* openPull(repository: string) {
+const openPull = Effect.fn(function* openPull(repository: string) {
   const query = `state=open&head=${ownerOf(repository)}:${RELEASE_BRANCH}`;
   const number = yield* gh([`repos/${repository}/pulls?${query}`, "--jq", ".[0].number // empty"]);
   return Option.liftPredicate(number, Str.isNonEmpty);
 });
 
-const branchState = Effect.fn("publish.branchState")(function* branchState(repository: string) {
+const branchState = Effect.fn(function* branchState(repository: string) {
   return yield* gh([
     `repos/${repository}/commits/${RELEASE_BRANCH}`,
     "--jq",
@@ -84,10 +84,7 @@ const branchState = Effect.fn("publish.branchState")(function* branchState(repos
   );
 });
 
-const moveBranch = Effect.fn("publish.moveBranch")(function* moveBranch(
-  repository: string,
-  commit: string,
-) {
+const moveBranch = Effect.fn(function* moveBranch(repository: string, commit: string) {
   const ref = `repos/${repository}/git/refs`;
   const moved = yield* succeeds({
     command: "gh",
@@ -107,10 +104,7 @@ const moveBranch = Effect.fn("publish.moveBranch")(function* moveBranch(
   }
 });
 
-const offerPull = Effect.fn("publish.offerPull")(function* offerPull(
-  target: Target,
-  listed: string,
-) {
+const offerPull = Effect.fn(function* offerPull(target: Target, listed: string) {
   const { repository, base } = target;
   const body = `${INTRODUCTION}\n\n${listed}`;
   const open = yield* openPull(repository);
@@ -144,7 +138,7 @@ const offerPull = Effect.fn("publish.offerPull")(function* offerPull(
   yield* Effect.logInfo(`opened the release pull request ${url}`);
 });
 
-const withdraw = Effect.fn("publish.withdraw")(function* withdraw(repository: string) {
+const withdraw = Effect.fn(function* withdraw(repository: string) {
   const open = yield* openPull(repository);
   if (Option.isNone(open)) {
     return;
@@ -153,10 +147,7 @@ const withdraw = Effect.fn("publish.withdraw")(function* withdraw(repository: st
   yield* Effect.logInfo("closed the release pull request: no workspace waits for a new version");
 });
 
-const treeOf = Effect.fn("publish.treeOf")(function* treeOf(
-  target: Target,
-  edits: readonly Edit[],
-) {
+const treeOf = Effect.fn(function* treeOf(target: Target, edits: readonly Edit[]) {
   const baseTree = yield* git(["rev-parse", `${target.head}^{tree}`]);
   return yield* gh([
     "-X",
@@ -170,11 +161,7 @@ const treeOf = Effect.fn("publish.treeOf")(function* treeOf(
   ]);
 });
 
-const commitOf = Effect.fn("publish.commitOf")(function* commitOf(
-  target: Target,
-  tree: string,
-  listed: string,
-) {
+const commitOf = Effect.fn(function* commitOf(target: Target, tree: string, listed: string) {
   return yield* gh([
     "-X",
     "POST",
@@ -190,10 +177,7 @@ const commitOf = Effect.fn("publish.commitOf")(function* commitOf(
   ]);
 });
 
-const editsOf = Effect.fn("publish.editsOf")(function* editsOf(
-  raises: readonly Raise[],
-  head: string,
-) {
+const editsOf = Effect.fn(function* editsOf(raises: readonly Raise[], head: string) {
   const crates = yield* crateEdits(raises);
   const plugins = yield* pluginEdits(raises);
   const pins = yield* pinEdits(raises, head);
@@ -208,10 +192,7 @@ const editsOf = Effect.fn("publish.editsOf")(function* editsOf(
   ];
 });
 
-const propose = Effect.fn("publish.propose")(function* propose(
-  target: Target,
-  raises: readonly Raise[],
-) {
+const propose = Effect.fn(function* propose(target: Target, raises: readonly Raise[]) {
   const listed = describeRaises(raises);
   const edits = yield* editsOf(raises, target.head);
   const tree = yield* treeOf(target, edits);
@@ -225,9 +206,7 @@ const propose = Effect.fn("publish.propose")(function* propose(
 });
 
 /** @internal */
-export const proposeRelease = Effect.fn("publish.proposeRelease")(function* proposeRelease(
-  ref: string,
-) {
+export const proposeRelease = Effect.fn(function* proposeRelease(ref: string) {
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   const head = yield* git(["rev-parse", `${ref}^{commit}`]);
   const followed = yield* followedPaths();

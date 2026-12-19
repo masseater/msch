@@ -18,7 +18,7 @@ export class ProblemsFound extends taggedError<ProblemsFound, { readonly brand: 
 }
 
 /** @internal */
-export const writeStdout = Effect.fn("writeStdout")(function* writeStdout(text: string) {
+export const writeStdout = Effect.fn(function* writeStdout(text: string) {
   const stdio = yield* Stdio.Stdio;
   yield* Stream.make(text).pipe(Stream.run(stdio.stdout()), Effect.orDie);
 });
@@ -40,7 +40,7 @@ export const writeProblems =
     });
 
 /** @internal */
-export const writeJsonProblems = Effect.fn("writeJsonProblems")(function* writeJsonProblems(
+export const writeJsonProblems = Effect.fn(function* writeJsonProblems(
   problems: readonly Problem[],
 ) {
   const text = yield* Schema.encodeEffect(Schema.fromJsonString(ProblemList))(problems);
@@ -56,7 +56,7 @@ export const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> =
 };
 
 /** @internal */
-export const reportProblems = Effect.fn("reportProblems")(function* reportProblems(
+export const reportProblems = Effect.fn(function* reportProblems(
   root: string,
   { problems, json }: { readonly problems: readonly Problem[]; readonly json: boolean },
 ) {

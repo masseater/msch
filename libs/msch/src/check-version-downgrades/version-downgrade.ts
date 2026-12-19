@@ -149,9 +149,7 @@ const downgradesIn = ({
 };
 
 /** @internal */
-export const checkDowngrades = Effect.fn("checkDowngrades")(function* checkDowngrades(
-  root: string,
-) {
+export const checkDowngrades = Effect.fn(function* checkDowngrades(root: string) {
   const files = yield* RepositoryFiles;
   const base = yield* baseRevision(root);
   if (Option.isNone(base)) {

@@ -8,7 +8,7 @@ import { dependencyPeerFloorProblems, installedPeersOf } from "./dependency-peer
 import { platformNodeDependencyProblems } from "./platform-node-dependency.ts";
 
 /** @internal */
-export const installedChecksOf = Effect.fn("installedChecksOf")(function* installedChecksOf(
+export const installedChecksOf = Effect.fn(function* installedChecksOf(
   published: readonly PublishedFile[],
 ) {
   const installed = yield* installedPeersOf(published);

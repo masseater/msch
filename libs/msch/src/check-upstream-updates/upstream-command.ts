@@ -12,7 +12,7 @@ const VERDICTS: Readonly<Record<UndecidedUpdate["outcome"], string>> = {
   unchecked: "could not be checked. Check it by hand or rerun where the lookup is reachable.",
 };
 
-const undecidedIn = Effect.fn("undecidedIn")(function* undecidedIn(root: string) {
+const undecidedIn = Effect.fn(function* undecidedIn(root: string) {
   const { undecidedUpdates } = yield* Effect.promise(() => import("./undecided-updates.ts"));
   return yield* undecidedUpdates(root);
 });

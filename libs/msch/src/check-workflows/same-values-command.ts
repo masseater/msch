@@ -5,7 +5,7 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, writeProblems } from "#/output.ts";
 
-const sameValues = Effect.fn("sameValues")(function* sameValues(input: {
+const sameValues = Effect.fn(function* sameValues(input: {
   readonly checkouts: readonly string[];
 }) {
   const files = yield* RepositoryFiles;

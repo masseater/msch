@@ -26,7 +26,7 @@ interface CorpusContext {
   readonly vendoredPatterns: readonly string[];
 }
 
-const isVerifiedCorpusPath = Effect.fn("isVerifiedCorpusPath")(function* isVerifiedCorpusPath(
+const isVerifiedCorpusPath = Effect.fn(function* isVerifiedCorpusPath(
   context: CorpusContext,
   testRelPath: string,
   candidatePath: string,
@@ -42,7 +42,7 @@ const isVerifiedCorpusPath = Effect.fn("isVerifiedCorpusPath")(function* isVerif
   });
 });
 
-const verifyCandidatePaths = Effect.fn("verifyCandidatePaths")(function* verifyCandidatePaths(
+const verifyCandidatePaths = Effect.fn(function* verifyCandidatePaths(
   context: CorpusContext,
   relPath: string,
   candidatePaths: readonly string[],
@@ -73,7 +73,7 @@ const verifyCandidatePaths = Effect.fn("verifyCandidatePaths")(function* verifyC
   );
 });
 
-const readBoundaryProgram = Effect.fn("readBoundaryProgram")(function* readBoundaryProgram(
+const readBoundaryProgram = Effect.fn(function* readBoundaryProgram(
   context: CorpusContext,
   relPath: string,
 ) {
@@ -86,7 +86,7 @@ const readBoundaryProgram = Effect.fn("readBoundaryProgram")(function* readBound
   return yield* parseProgram(absFile, text.value);
 });
 
-const checkBoundaryFile = Effect.fn("checkBoundaryFile")(function* checkBoundaryFile(
+const checkBoundaryFile = Effect.fn(function* checkBoundaryFile(
   context: CorpusContext,
   relPath: string,
 ) {
@@ -101,19 +101,20 @@ const checkBoundaryFile = Effect.fn("checkBoundaryFile")(function* checkBoundary
   return yield* verifyCandidatePaths(context, relPath, analysis.candidatePaths);
 });
 
-export const checkVerifiedBoundaryCorpus = Effect.fn("checkVerifiedBoundaryCorpus")(
-  function* checkVerifiedBoundaryCorpus(root: string, workspace: OracleWorkspace) {
-    const boundaryFiles = pipe(workspace.srcFiles, Arr.filter(isBoundaryTestFile));
-    if (!Arr.isReadonlyArrayNonEmpty(boundaryFiles)) {
-      return EMPTY_PROBLEMS;
-    }
-    const vendoredPatterns = yield* vendoredPatternsIn(root, workspace.directory);
-    const context: CorpusContext = { root, workspace, vendoredPatterns };
-    const found = yield* Effect.forEach(
-      boundaryFiles,
-      (relPath) => checkBoundaryFile(context, relPath),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return Arr.getSomes(found);
-  },
-);
+export const checkVerifiedBoundaryCorpus = Effect.fn(function* checkVerifiedBoundaryCorpus(
+  root: string,
+  workspace: OracleWorkspace,
+) {
+  const boundaryFiles = pipe(workspace.srcFiles, Arr.filter(isBoundaryTestFile));
+  if (!Arr.isReadonlyArrayNonEmpty(boundaryFiles)) {
+    return EMPTY_PROBLEMS;
+  }
+  const vendoredPatterns = yield* vendoredPatternsIn(root, workspace.directory);
+  const context: CorpusContext = { root, workspace, vendoredPatterns };
+  const found = yield* Effect.forEach(
+    boundaryFiles,
+    (relPath) => checkBoundaryFile(context, relPath),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.getSomes(found);
+});

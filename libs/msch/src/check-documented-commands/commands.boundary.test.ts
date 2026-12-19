@@ -18,9 +18,7 @@ const GRAPH: TaskGraph = {
   },
 };
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkDocumentedCommands(root).pipe(

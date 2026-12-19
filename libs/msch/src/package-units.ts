@@ -11,7 +11,7 @@ import type { CompatUnits, PackageUnit } from "./unit-tasks.ts";
 /** @hime5 msch.package-units.root-unit */
 const ROOT_UNIT = ".";
 
-const unrelatedTo = Effect.fn("unrelatedTo")(function* unrelatedTo(
+const unrelatedTo = Effect.fn(function* unrelatedTo(
   root: string,
   members: readonly string[],
   directory: string,
@@ -29,10 +29,7 @@ const unrelatedTo = Effect.fn("unrelatedTo")(function* unrelatedTo(
   return { directory, unrelated } satisfies PackageUnit;
 });
 
-const derivedCompat = Effect.fn("derivedCompat")(function* derivedCompat(
-  root: string,
-  members: readonly string[],
-) {
+const derivedCompat = Effect.fn(function* derivedCompat(root: string, members: readonly string[]) {
   const files = yield* RepositoryFiles;
   const checked = yield* Effect.filter(
     members,
@@ -48,7 +45,7 @@ const derivedCompat = Effect.fn("derivedCompat")(function* derivedCompat(
   return { workspaces, inCi } satisfies CompatUnits;
 });
 
-const derivedTreeShaking = Effect.fn("derivedTreeShaking")(function* derivedTreeShaking(
+const derivedTreeShaking = Effect.fn(function* derivedTreeShaking(
   root: string,
   members: readonly string[],
 ) {
@@ -61,7 +58,7 @@ const derivedTreeShaking = Effect.fn("derivedTreeShaking")(function* derivedTree
   );
 });
 
-export const packageUnitsOf = Effect.fn("packageUnitsOf")(function* packageUnitsOf(
+export const packageUnitsOf = Effect.fn(function* packageUnitsOf(
   root: string,
   units: readonly UnitPaths[],
 ) {

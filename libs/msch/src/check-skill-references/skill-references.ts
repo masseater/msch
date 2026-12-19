@@ -146,7 +146,7 @@ const hubProblems = (hub: PluginSkill, names: ReadonlySet<string>): readonly Pro
     Arr.map((name) => problem(hub.file, `names ${name}, which is not a skill.`)),
   );
 
-const documentProblems = Effect.fn("documentProblems")(function* documentProblems(
+const documentProblems = Effect.fn(function* documentProblems(
   { file, hub }: { readonly file: string; readonly hub: PluginSkill },
   skill: PluginSkill,
   others: readonly PluginSkill[],
@@ -169,7 +169,7 @@ const documentProblems = Effect.fn("documentProblems")(function* documentProblem
   );
 });
 
-const spokeProblems = Effect.fn("spokeProblems")(function* spokeProblems(
+const spokeProblems = Effect.fn(function* spokeProblems(
   hub: PluginSkill,
   skill: PluginSkill,
   others: readonly PluginSkill[],
@@ -185,7 +185,7 @@ const spokeProblems = Effect.fn("spokeProblems")(function* spokeProblems(
   return Arr.flatten(found);
 });
 
-const referencesFrom = Effect.fn("referencesFrom")(function* referencesFrom(
+const referencesFrom = Effect.fn(function* referencesFrom(
   hub: PluginSkill,
   skills: readonly PluginSkill[],
 ) {
@@ -206,29 +206,27 @@ const referencesFrom = Effect.fn("referencesFrom")(function* referencesFrom(
 });
 
 /** @internal */
-export const checkSkillReferences = Effect.fn("checkSkillReferences")(
-  function* checkSkillReferences(root: string) {
-    const plugins = yield* pluginsIn(root);
-    const skills = pipe(
-      plugins,
-      Arr.flatMap(({ skills: own }) => own),
-    );
-    const qualified = new Set(
-      pipe(
-        skills,
-        Arr.map(({ plugin, name }) => `${plugin}${QUALIFIER}${name}`),
-      ),
-    );
-    const owners = pipe(
+export const checkSkillReferences = Effect.fn(function* checkSkillReferences(root: string) {
+  const plugins = yield* pluginsIn(root);
+  const skills = pipe(
+    plugins,
+    Arr.flatMap(({ skills: own }) => own),
+  );
+  const qualified = new Set(
+    pipe(
       skills,
-      Arr.flatMap((skill) => ownerProblems(skill, qualified)),
-    );
-    const hub = Arr.findFirst(skills, ({ file }) => isIndexSkill(file));
-    const hubbed = yield* Option.match(hub, {
-      onNone: () => Effect.succeed<readonly Problem[]>([]),
-      onSome: (found) => referencesFrom(found, skills),
-    });
-    const linked = yield* skillLinkProblems(skills);
-    return [...owners, ...hubbed, ...linked];
-  },
-);
+      Arr.map(({ plugin, name }) => `${plugin}${QUALIFIER}${name}`),
+    ),
+  );
+  const owners = pipe(
+    skills,
+    Arr.flatMap((skill) => ownerProblems(skill, qualified)),
+  );
+  const hub = Arr.findFirst(skills, ({ file }) => isIndexSkill(file));
+  const hubbed = yield* Option.match(hub, {
+    onNone: () => Effect.succeed<readonly Problem[]>([]),
+    onSome: (found) => referencesFrom(found, skills),
+  });
+  const linked = yield* skillLinkProblems(skills);
+  return [...owners, ...hubbed, ...linked];
+});

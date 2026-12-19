@@ -18,7 +18,7 @@ import {
 } from "#/check-workflows/index.ts";
 
 /** @internal */
-export const checkToolUse = Effect.fn("checkToolUse")(function* checkToolUse(root: string) {
+export const checkToolUse = Effect.fn(function* checkToolUse(root: string) {
   const found = yield* Effect.all(
     [
       checkVitePlus(root),

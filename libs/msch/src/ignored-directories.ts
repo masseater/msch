@@ -81,16 +81,13 @@ const globOf =
 
 const contentsOf = (glob: string): string => `:(glob)${glob}${CONTENTS}`;
 
-const keptGlob = Effect.fn("keptGlob")(function* keptGlob(root: string, glob: string) {
+const keptGlob = Effect.fn(function* keptGlob(root: string, glob: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.trackedFiles(root, [contentsOf(glob)]);
   return Option.some(glob).pipe(Option.filter(() => Arr.isReadonlyArrayEmpty(listed)));
 });
 
-const keptGlobs = Effect.fn("keptGlobs")(function* keptGlobs(
-  root: string,
-  candidates: readonly string[],
-) {
+const keptGlobs = Effect.fn(function* keptGlobs(root: string, candidates: readonly string[]) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.trackedFiles(root, pipe(candidates, Arr.map(contentsOf)));
   if (Arr.isReadonlyArrayEmpty(listed)) {
@@ -102,7 +99,7 @@ const keptGlobs = Effect.fn("keptGlobs")(function* keptGlobs(
   return Arr.getSomes(kept);
 });
 
-const globsIn = Effect.fn("globsIn")(function* globsIn(root: string, file: string) {
+const globsIn = Effect.fn(function* globsIn(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
   const toGlob = globOf(files.dirname(file));
@@ -114,7 +111,7 @@ const globsIn = Effect.fn("globsIn")(function* globsIn(root: string, file: strin
   );
 });
 
-const ignoredGlobs = Effect.fn("ignoredGlobs")(function* ignoredGlobs(root: string) {
+const ignoredGlobs = Effect.fn(function* ignoredGlobs(root: string) {
   const files = yield* RepositoryFiles;
   const ignoreFiles = yield* files.trackedFiles(root, [IGNORE_FILES]);
   const globs = yield* Effect.forEach(ignoreFiles, (file) => globsIn(root, file), {
@@ -168,10 +165,7 @@ const placesOf =
     );
   };
 
-const placedGlobs = Effect.fn("placedGlobs")(function* placedGlobs(
-  root: string,
-  globs: readonly string[],
-) {
+const placedGlobs = Effect.fn(function* placedGlobs(root: string, globs: readonly string[]) {
   const files = yield* RepositoryFiles;
   const parents = pipe(
     globs,
@@ -196,20 +190,20 @@ const placedGlobs = Effect.fn("placedGlobs")(function* placedGlobs(
   );
 });
 
-export const collectIgnoredDirectories = Effect.fn("collectIgnoredDirectories")(
-  function* collectIgnoredDirectories(root: string) {
-    const globs = yield* ignoredGlobs(root);
-    return exclusionsOf(globs);
-  },
-);
+export const collectIgnoredDirectories = Effect.fn(function* collectIgnoredDirectories(
+  root: string,
+) {
+  const globs = yield* ignoredGlobs(root);
+  return exclusionsOf(globs);
+});
 
-export const collectPlacedIgnoredDirectories = Effect.fn("collectPlacedIgnoredDirectories")(
-  function* collectPlacedIgnoredDirectories(root: string) {
-    const globs = yield* ignoredGlobs(root);
-    const placed = yield* placedGlobs(root, globs);
-    return exclusionsOf(placed);
-  },
-);
+export const collectPlacedIgnoredDirectories = Effect.fn(function* collectPlacedIgnoredDirectories(
+  root: string,
+) {
+  const globs = yield* ignoredGlobs(root);
+  const placed = yield* placedGlobs(root, globs);
+  return exclusionsOf(placed);
+});
 
 export const ignoredDirectories = (root: string): Promise<readonly IgnoredDirectory[]> =>
   Effect.runPromise(collectIgnoredDirectories(root).pipe(Effect.provide(nodeRepositoryFiles)));

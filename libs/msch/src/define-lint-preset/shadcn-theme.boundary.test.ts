@@ -42,7 +42,7 @@ const APP_THEME = `@import "tailwindcss";
 }
 `;
 
-const findingsIn = Effect.fn("findingsIn")(function* findingsIn(className: string) {
+const findingsIn = Effect.fn(function* findingsIn(className: string) {
   const config = yield* Schema.encodeEffect(Config)({
     jsPlugins: [{ name: "shadcn", specifier: SHADCN }],
     rules: { [RULE]: "error" },

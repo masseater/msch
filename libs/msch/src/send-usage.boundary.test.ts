@@ -64,7 +64,7 @@ const unavailable = (): Response => new Response("", { status: UNAVAILABLE });
 
 const refused = (): Response => new Response("", { status: UNAUTHORIZED });
 
-const sentFrom = Effect.fn("sentFrom")(function* sentFrom(respond: () => Response) {
+const sentFrom = Effect.fn(function* sentFrom(respond: () => Response) {
   const path = yield* Path.Path;
   const root = yield* directoryWith({});
   const inSpool = withSqliteStore({ file: path.join(root, USAGE_SPOOL) });

@@ -62,12 +62,7 @@ const referenceOf = (found: RegExpMatchArray): readonly Reference[] =>
 const referencesIn = (pattern: RegExp, source: string): readonly Reference[] =>
   pipe(Arr.fromIterable(Str.matchAll(pattern)(source)), Arr.flatMap(referenceOf));
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn({
-  root,
-  file,
-  base,
-  pattern,
-}: HookFile) {
+const problemsIn = Effect.fn(function* problemsIn({ root, file, base, pattern }: HookFile) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
   if (Option.isNone(text)) {
@@ -95,9 +90,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn({
 });
 
 /** @internal */
-export const checkMissingHooks = Effect.fn("checkMissingHooks")(function* checkMissingHooks(
-  root: string,
-) {
+export const checkMissingHooks = Effect.fn(function* checkMissingHooks(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const hookFiles = pipe(

@@ -69,7 +69,7 @@ interface Workspace {
   readonly overrides: Overrides;
 }
 
-const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, override: string) {
+const resolveIn = Effect.fn(function* resolveIn(directory: string, override: string) {
   const handle = yield* ChildProcess.make(
     "vp",
     [
@@ -91,7 +91,7 @@ const resolveIn = Effect.fn("resolveIn")(function* resolveIn(directory: string, 
   return output;
 });
 
-const auditIn = Effect.fn("auditIn")(function* auditIn(directory: string) {
+const auditIn = Effect.fn(function* auditIn(directory: string) {
   const handle = yield* ChildProcess.make("vp", ["pm", "audit", "--json"], {
     cwd: directory,
     extendEnv: true,
@@ -103,9 +103,7 @@ const auditIn = Effect.fn("auditIn")(function* auditIn(directory: string) {
   return advisoriesIn(report);
 }, Effect.scoped);
 
-const trackedResolutionFiles = Effect.fn("trackedResolutionFiles")(function* trackedFiles(
-  root: string,
-) {
+const trackedResolutionFiles = Effect.fn(function* trackedFiles(root: string) {
   const handle = yield* ChildProcess.make("git", ["ls-files", "-z", "--", ...RESOLUTION_FILES], {
     cwd: root,
   });
@@ -113,10 +111,7 @@ const trackedResolutionFiles = Effect.fn("trackedResolutionFiles")(function* tra
   return pipe(Str.split(listed, "\0"), Arr.filter(Str.isNonEmpty));
 }, Effect.scoped);
 
-const copyFiles = Effect.fn("copyFiles")(function* copyFiles(
-  workspace: Workspace,
-  directory: string,
-) {
+const copyFiles = Effect.fn(function* copyFiles(workspace: Workspace, directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const copyOne = (file: string): Effect.Effect<void, PlatformError.PlatformError> => {
@@ -142,7 +137,7 @@ const lockedNodesIn = (
     }),
   );
 
-const resolutionWith = Effect.fn("resolutionWith")(function* resolutionWith(
+const resolutionWith = Effect.fn(function* resolutionWith(
   workspace: Workspace,
   override: string,
   overrides: Overrides,
@@ -160,7 +155,7 @@ const resolutionWith = Effect.fn("resolutionWith")(function* resolutionWith(
   return resolutionOf({ peerIssues: peerIssuesIn(output), advisories })(nodes);
 }, Effect.scoped);
 
-const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
+const problemsFor = Effect.fn(function* problemsFor(
   workspace: Workspace,
   keys: readonly OverrideKey[],
 ) {
@@ -184,7 +179,7 @@ const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
 });
 
 /** @internal */
-export const checkOverrides = Effect.fn("checkOverrides")(function* checkOverrides(root: string) {
+export const checkOverrides = Effect.fn(function* checkOverrides(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const source = yield* fs.readFileString(path.join(root, WORKSPACE_FILE)).pipe(Effect.option);

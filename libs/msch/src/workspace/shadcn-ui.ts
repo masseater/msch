@@ -49,10 +49,7 @@ export type ShadcnUi = Readonly<{
   target: Option.Option<string>;
 }>;
 
-export const shadcnUiOf = Effect.fn("shadcnUiOf")(function* shadcnUiOf(
-  root: string,
-  directory: string,
-) {
+export const shadcnUiOf = Effect.fn(function* shadcnUiOf(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, directory, SHADCN_FILE);
   const configText = yield* files.readFile(file);
@@ -76,10 +73,7 @@ export const shadcnUiOf = Effect.fn("shadcnUiOf")(function* shadcnUiOf(
   );
 });
 
-export const shadcnUiIn = Effect.fn("shadcnUiIn")(function* shadcnUiIn(
-  root: string,
-  directory: string,
-) {
+export const shadcnUiIn = Effect.fn(function* shadcnUiIn(root: string, directory: string) {
   const found = yield* shadcnUiOf(root, directory);
   return pipe(
     found,

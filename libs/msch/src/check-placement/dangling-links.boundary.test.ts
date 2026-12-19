@@ -11,7 +11,7 @@ import { expect } from "vite-plus/test";
 
 import { checkDanglingLinks } from "./dangling-links.ts";
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
+const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
   links: Readonly<Record<string, string>>,
 ) {

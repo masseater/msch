@@ -5,9 +5,7 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, reportProblems } from "#/output.ts";
 
-const agents = Effect.fn("agents")(function* investigating(input: {
-  readonly stateDirectory: string;
-}) {
+const agents = Effect.fn(function* investigating(input: { readonly stateDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const [agentQuery, checking] = yield* Effect.promise(() =>

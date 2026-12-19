@@ -5,7 +5,7 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, writeProblems } from "#/output.ts";
 
-const treeShaking = Effect.fn("treeShaking")(function* treeShaking(input: {
+const treeShaking = Effect.fn(function* treeShaking(input: {
   readonly directories: readonly string[];
 }) {
   const files = yield* RepositoryFiles;

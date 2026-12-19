@@ -40,6 +40,7 @@ export const UNTRACKED_ENV = [
   "NODE_COMPILE_CACHE",
   "NODE_USE_ENV_PROXY",
   "OTEL_*",
+  "TRACEPARENT",
 ];
 
 /** @hime5 msch.unit-tasks.check-command */

@@ -89,7 +89,7 @@ const namesUnder = (node: SyntaxNode, enclosing: readonly string[]): readonly st
   return [...declared, ...Arr.flatMap(childrenOf(node), (child) => namesUnder(child, chain))];
 };
 
-export const declaredSymbols = Effect.fn("declaredSymbols")(function* declaredSymbols(
+export const declaredSymbols = Effect.fn(function* declaredSymbols(
   grammar: string,
   source: string,
 ) {

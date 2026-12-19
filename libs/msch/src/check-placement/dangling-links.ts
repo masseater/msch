@@ -20,14 +20,12 @@ const holds =
     name === target || Str.startsWith(`${target}${SEPARATOR}`)(name);
 
 /** @internal */
-export const checkDanglingLinks = Effect.fn("checkDanglingLinks")(function* checkDanglingLinks(
-  root: string,
-) {
+export const checkDanglingLinks = Effect.fn(function* checkDanglingLinks(root: string) {
   const files = yield* RepositoryFiles;
   const [links, listed] = yield* Effect.all([files.linkedFiles(root), files.listedFiles(root)], {
     concurrency: "unbounded",
   });
-  const problemOf = Effect.fn("problemOf")(function* problemOf(name: string) {
+  const problemOf = Effect.fn(function* problemOf(name: string) {
     const file = files.join(root, name);
     const link = yield* files.readLink(file);
     return pipe(

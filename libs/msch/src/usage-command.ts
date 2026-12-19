@@ -3,7 +3,7 @@ import { Command, Flag } from "effect/cli";
 
 import type { Target } from "./send-usage.ts";
 
-const usage = Effect.fn("usage")(function* usage(input: Target) {
+const usage = Effect.fn(function* usage(input: Target) {
   const loaded = yield* Effect.promise(() => import("./send-usage.ts"));
   return yield* loaded.usage(input);
 });

@@ -23,7 +23,7 @@ const EXECUTABLE_MODE = 0o755;
 /** @hime5 msch.native-package.kept-fields */
 const KEPT_FIELDS: readonly string[] = ["license", "repository", "homepage", "bugs", "engines"];
 
-const keptFields = Effect.fn("keptFields")(function* keptFields(directory: string) {
+const keptFields = Effect.fn(function* keptFields(directory: string) {
   const fields = yield* readRawPackageJson(directory);
   return pipe(
     fields,
@@ -31,11 +31,7 @@ const keptFields = Effect.fn("keptFields")(function* keptFields(directory: strin
   );
 });
 
-const copyNative = Effect.fn("publish.copyNative")(function* copyNative(
-  from: string,
-  to: string,
-  native: NativePackage,
-) {
+const copyNative = Effect.fn(function* copyNative(from: string, to: string, native: NativePackage) {
   const fileSystem = yield* FileSystem.FileSystem;
   yield* fileSystem.copyFile(from, to);
   yield* fileSystem
@@ -44,7 +40,7 @@ const copyNative = Effect.fn("publish.copyNative")(function* copyNative(
 });
 
 /** @internal */
-export const writeNative = Effect.fn("publish.writeNative")(function* writeNative(
+export const writeNative = Effect.fn(function* writeNative(
   directory: string,
   native: NativePackage,
   builtIn: string,

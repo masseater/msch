@@ -125,7 +125,7 @@ const npmRelease = (name: string): Effect.Effect<Release, LookupError, HttpClien
     }),
   );
 
-const crateRelease = Effect.fn("crateRelease")(function* lookupCrate(name: string) {
+const crateRelease = Effect.fn(function* lookupCrate(name: string) {
   const found = yield* fetched(publicLookup(`${CRATES}${name}`)).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(Crate)),
   );
@@ -150,7 +150,7 @@ const crateRelease = Effect.fn("crateRelease")(function* lookupCrate(name: strin
 });
 
 /** @internal */
-export const registryRelease = Effect.fn("registryRelease")(function* registryRelease(
+export const registryRelease = Effect.fn(function* registryRelease(
   registry: Registry,
   name: string,
 ) {

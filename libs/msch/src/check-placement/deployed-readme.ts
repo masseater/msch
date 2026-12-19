@@ -154,7 +154,7 @@ const returnsUrl = (node: unknown): boolean =>
 const servesAddress = (node: unknown): boolean =>
   isAddressProperty(node) || returnsUrl(node) || pipe(childrenOf(node), Arr.some(servesAddress));
 
-const deploysTo = Effect.fn("deploysTo")(function* deploysTo(root: string, file: string) {
+const deploysTo = Effect.fn(function* deploysTo(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
   if (Option.isNone(text)) {
@@ -164,7 +164,7 @@ const deploysTo = Effect.fn("deploysTo")(function* deploysTo(root: string, file:
   return importsAlchemy(parsed.program) && servesAddress(parsed.program);
 });
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, directory: string) {
+const problemIn = Effect.fn(function* problemIn(root: string, directory: string) {
   const readme = yield* readReadme({
     root,
     directory,
@@ -182,9 +182,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, direc
 });
 
 /** @internal */
-export const checkDeployedReadme = Effect.fn("checkDeployedReadme")(function* checkDeployedReadme(
-  root: string,
-) {
+export const checkDeployedReadme = Effect.fn(function* checkDeployedReadme(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const directories = yield* workspaceDirectories(root);

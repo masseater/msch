@@ -209,10 +209,7 @@ const taskSource =
       })),
     );
 
-const taskSources = Effect.fn("taskSources")(function* taskSources(
-  root: string,
-  directory: string,
-) {
+const taskSources = Effect.fn(function* taskSources(root: string, directory: string) {
   const found = yield* runTasksOf(root, directory);
   if (Option.isNone(found)) {
     return NO_SOURCES;
@@ -224,7 +221,7 @@ const taskSources = Effect.fn("taskSources")(function* taskSources(
   );
 });
 
-const workspaceTasks = Effect.fn("workspaceTasks")(function* workspaceTasks(
+const workspaceTasks = Effect.fn(function* workspaceTasks(
   root: string,
   directories: readonly string[],
 ) {
@@ -234,7 +231,7 @@ const workspaceTasks = Effect.fn("workspaceTasks")(function* workspaceTasks(
   return Arr.flatten(found);
 });
 
-const readSources = Effect.fn("readSources")(function* readSources(
+const readSources = Effect.fn(function* readSources(
   root: string,
   names: readonly string[],
   sourcesOf: (file: string, name: string) => (source: string) => readonly CommandSource[],
@@ -253,7 +250,7 @@ const readSources = Effect.fn("readSources")(function* readSources(
 });
 
 /** @internal */
-export const commandSources = Effect.fn("commandSources")(function* commandSources(root: string) {
+export const commandSources = Effect.fn(function* commandSources(root: string) {
   const files = yield* RepositoryFiles;
   const [manifests, steps, hooks, docs, workspaces] = yield* Effect.all(
     [

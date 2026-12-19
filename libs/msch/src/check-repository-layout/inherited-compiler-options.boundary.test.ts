@@ -38,9 +38,7 @@ const OWN = `{
 }
 `;
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
-  contents: Readonly<Record<string, string>>,
-) {
+const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith(contents);
   const files = yield* RepositoryFiles;
   const problems = yield* checkInheritedCompilerOptions(root);

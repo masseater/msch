@@ -31,9 +31,7 @@ const SNAPSHOT = "1.0.0-rc.5-ab785fc";
 /** @hime5 msch.version-downgrade.test.candidate */
 const CANDIDATE = "1.0.0-rc.6";
 
-const prereleaseFindings = Effect.fn("prereleaseFindings")(function* prereleaseFindings(
-  registry: HttpClient.HttpClient,
-) {
+const prereleaseFindings = Effect.fn(function* prereleaseFindings(registry: HttpClient.HttpClient) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(
     { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${SNAPSHOT}`]) },

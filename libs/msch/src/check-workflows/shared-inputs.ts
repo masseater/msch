@@ -77,9 +77,7 @@ const unreadable = ({ file, source }: Located): Problem =>
   );
 
 /** @internal */
-export const checkSharedInputs = Effect.fn("checkSharedInputs")(function* checkSharedInputs(
-  root: string,
-) {
+export const checkSharedInputs = Effect.fn(function* checkSharedInputs(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const names = pipe(

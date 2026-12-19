@@ -101,7 +101,7 @@ const memberOf =
 
 const entryOf = ([file, digest]: Entry): string => `${file}${FIELD_SEPARATOR}${digest}`;
 
-const digested = Effect.fn("digested")(function* digested(root: string, file: string) {
+const digested = Effect.fn(function* digested(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const digest = yield* files.hashFile(files.join(root, file));
   return [file, Option.getOrElse(digest, () => EMPTY)] as const;
@@ -125,7 +125,7 @@ const sourcesIn = (listing: Listing, name: string): number =>
     Arr.filter(([file]) => isSourceFile(file)),
   ).length;
 
-const closureOf = Effect.fn("closureOf")(function* closureOf(root: string, name: string) {
+const closureOf = Effect.fn(function* closureOf(root: string, name: string) {
   const files = yield* RepositoryFiles;
   const directories = yield* workspaceClosure(files.join(root, name));
   const names = pipe(
@@ -171,10 +171,7 @@ const linesOf = (found: readonly Member[]): readonly string[] => {
   return [...Arr.sort(installed, Order.String), ...digests];
 };
 
-const sharedKey = Effect.fn("sharedKey")(function* sharedKey(
-  listing: Listing,
-  members: readonly Member[],
-) {
+const sharedKey = Effect.fn(function* sharedKey(listing: Listing, members: readonly Member[]) {
   const installed = yield* installedPackages(listing.root, listing.root);
   const closure = yield* closureOf(listing.root, EMPTY);
   const config = pipe(
@@ -203,7 +200,7 @@ const rootPaths = (listing: Listing): readonly string[] =>
     Arr.dedupe,
   );
 
-const rootUnit = Effect.fn("rootUnit")(function* rootUnit(listing: Listing, shared: string) {
+const rootUnit = Effect.fn(function* rootUnit(listing: Listing, shared: string) {
   const key = yield* hashed([shared, ROOT_UNIT, ...entriesIn(listing, ROOT_UNIT)]);
   return {
     name: ROOT_UNIT,
@@ -225,7 +222,7 @@ const memberUnit =
       })),
     );
 
-export const unitsOf = Effect.fn("unitsOf")(function* unitsOf(root: string) {
+export const unitsOf = Effect.fn(function* unitsOf(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const names = yield* workspaceDirectories(root);
@@ -243,7 +240,7 @@ export const unitsOf = Effect.fn("unitsOf")(function* unitsOf(root: string) {
 });
 
 /** @internal */
-export const unitPathsOf = Effect.fn("unitPathsOf")(function* unitPathsOf(root: string) {
+export const unitPathsOf = Effect.fn(function* unitPathsOf(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const names = yield* workspaceDirectories(root);

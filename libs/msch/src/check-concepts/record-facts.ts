@@ -9,7 +9,7 @@ import { runCli } from "#/runtime.ts";
 import { SOURCE_CHECKS } from "#/source-checks.ts";
 import manifest from "#package.json" with { type: "json" };
 
-const recordFacts = Effect.fn("recordFacts")(function* recordFacts(config: string) {
+const recordFacts = Effect.fn(function* recordFacts(config: string) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const workspace = yield* openWorkspace(root);

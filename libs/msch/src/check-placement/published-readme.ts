@@ -22,10 +22,7 @@ const MESSAGE =
 const MISSING_MESSAGE =
   "is missing. This package is published to npm, so give it an English README.md.";
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(
-  root: string,
-  { directory }: WorkspaceProject,
-) {
+const problemIn = Effect.fn(function* problemIn(root: string, { directory }: WorkspaceProject) {
   const readme = yield* readReadme({
     root,
     directory,
@@ -46,12 +43,10 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
 });
 
 /** @internal */
-export const checkPublishedReadme = Effect.fn("checkPublishedReadme")(
-  function* checkPublishedReadme(root: string) {
-    const projects = yield* publishedProjects(root);
-    const found = yield* Effect.forEach(projects, (project) => problemIn(root, project), {
-      concurrency: READ_CONCURRENCY,
-    });
-    return Arr.getSomes(found);
-  },
-);
+export const checkPublishedReadme = Effect.fn(function* checkPublishedReadme(root: string) {
+  const projects = yield* publishedProjects(root);
+  const found = yield* Effect.forEach(projects, (project) => problemIn(root, project), {
+    concurrency: READ_CONCURRENCY,
+  });
+  return Arr.getSomes(found);
+});

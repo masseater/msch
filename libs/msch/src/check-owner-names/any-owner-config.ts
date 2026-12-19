@@ -38,14 +38,12 @@ const hasAnyOwnerTrue = (node: unknown): boolean => {
 };
 
 /** @internal */
-export const anyOwnerDirectories = Effect.fn("anyOwnerDirectories")(function* anyOwnerDirectories(
-  root: string,
-) {
+export const anyOwnerDirectories = Effect.fn(function* anyOwnerDirectories(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* workspaceConfigs(root);
   const found = yield* Effect.forEach(
     names,
-    Effect.fn("checkAnyOwnerConfig")(function* checkAnyOwnerConfig(name: string) {
+    Effect.fn(function* checkAnyOwnerConfig(name: string) {
       const file = files.join(root, name);
       const source = yield* files.readFile(file);
       if (Option.isNone(source)) {

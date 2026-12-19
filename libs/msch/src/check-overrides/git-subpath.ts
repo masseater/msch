@@ -22,9 +22,7 @@ const isGitSubpath = (specifier: string): boolean => {
 };
 
 /** @internal */
-export const checkGitSubpath = Effect.fn("checkGitSubpath")(function* checkGitSubpath(
-  root: string,
-) {
+export const checkGitSubpath = Effect.fn(function* checkGitSubpath(root: string) {
   return yield* scanDependencySpecifiers(root, {
     rule: RULE,
     matches: isGitSubpath,

@@ -24,7 +24,7 @@ const EVERYTHING = "everything";
 /** @hime5 msch.run-changed.single-batch */
 const SINGLE_BATCH = 1;
 
-const report = Effect.fn("report")(function* report(text: string) {
+const report = Effect.fn(function* report(text: string) {
   const stdio = yield* Stdio.Stdio;
   yield* Stream.make(`msch changed: ${text}\n`).pipe(Stream.run(stdio.stderr()), Effect.orDie);
 });
@@ -50,7 +50,7 @@ const namesOf = (units: readonly Unit[], changed: readonly Unit[]): string => {
   );
 };
 
-const exitCodeOf = Effect.fn("exitCodeOf")(function* exitCodeOf(
+const exitCodeOf = Effect.fn(function* exitCodeOf(
   root: string,
   [command, ...args]: readonly [string, ...string[]],
 ) {
@@ -86,7 +86,7 @@ const keysAfter = (plan: Plan, records: Records, batch: readonly Unit[]): readon
   return Arr.dedupe([...kept, ...pipe(batch, Arr.map(keyOf))]);
 };
 
-const ranBatch = Effect.fn("ranBatch")(function* ranBatch(plan: Plan, batch: readonly Unit[]) {
+const ranBatch = Effect.fn(function* ranBatch(plan: Plan, batch: readonly Unit[]) {
   const code = yield* exitCodeOf(plan.root, [...plan.command, ...pathsOf(plan.units, batch)]);
   const records = yield* recordsOf(plan.root, plan.command);
   const keys = keysAfter(plan, records, batch);
@@ -94,7 +94,7 @@ const ranBatch = Effect.fn("ranBatch")(function* ranBatch(plan: Plan, batch: rea
   return code;
 });
 
-const ran = Effect.fn("ran")(function* ran(plan: Plan, batchSources: number) {
+const ran = Effect.fn(function* ran(plan: Plan, batchSources: number) {
   const batches = batchesOf(plan.changed, batchSources);
   yield* Effect.when(
     report(`${String(batches.length)} batches of at most ${String(batchSources)} source files`),
@@ -111,7 +111,7 @@ const ran = Effect.fn("ran")(function* ran(plan: Plan, batchSources: number) {
 });
 
 /** @internal */
-export const runChanged = Effect.fn("runChanged")(function* runChanged(
+export const runChanged = Effect.fn(function* runChanged(
   root: string,
   { command, batchSources }: Invocation,
 ) {

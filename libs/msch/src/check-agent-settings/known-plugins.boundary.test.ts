@@ -28,10 +28,7 @@ const KNOWN = {
   "example-tools": { source: { source: "github", repo: "example-org/agent-tools" } },
 };
 
-const messagesFor = Effect.fn("messagesFor")(function* messagesFor(
-  settings: unknown,
-  marketplace: unknown,
-) {
+const messagesFor = Effect.fn(function* messagesFor(settings: unknown, marketplace: unknown) {
   const fixtures = yield* FixtureFiles;
   const root = yield* gitRepositoryWith({
     [SETTINGS]: yield* encode(settings),

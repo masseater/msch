@@ -12,9 +12,7 @@ const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 /** @hime5 msch.test.public-entries.module */
 const MODULE = "export const value = 1;\n";
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
-  contents: Readonly<Record<string, string>>,
-) {
+const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkPublicEntries(root);

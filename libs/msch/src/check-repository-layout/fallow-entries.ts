@@ -129,7 +129,7 @@ const LISTED_MESSAGE =
 const LAUNCHED_MESSAGE =
   "matches only files that msch already makes entries because a plugin's hooks.json or plugin.json or a command in SKILL.md starts them. Remove it.";
 
-const startsOnlyLaunched = Effect.fn("startsOnlyLaunched")(function* startsOnlyLaunched(
+const startsOnlyLaunched = Effect.fn(function* startsOnlyLaunched(
   scan: Scan,
   directory: string,
   pattern: string,
@@ -154,11 +154,7 @@ const startsOnlyLaunched = Effect.fn("startsOnlyLaunched")(function* startsOnlyL
   );
 });
 
-const messageOf = Effect.fn("messageOf")(function* messageOf(
-  scan: Scan,
-  directory: string,
-  pattern: Pattern,
-) {
+const messageOf = Effect.fn(function* messageOf(scan: Scan, directory: string, pattern: Pattern) {
   if (namesOneFile(scan.directories)(pattern)) {
     return Option.some(LISTED_MESSAGE);
   }
@@ -193,7 +189,7 @@ const problemsOf = (
     ),
   );
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(scan: Scan, file: string) {
+const problemsIn = Effect.fn(function* problemsIn(scan: Scan, file: string) {
   const files = yield* RepositoryFiles;
   const path = files.join(scan.root, file);
   const text = yield* files.readFile(path);
@@ -212,9 +208,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(scan: Scan, file
 });
 
 /** @internal */
-export const checkFallowEntries = Effect.fn("checkFallowEntries")(function* checkFallowEntries(
-  root: string,
-) {
+export const checkFallowEntries = Effect.fn(function* checkFallowEntries(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const scan: Scan = {

@@ -10,9 +10,7 @@ import { checkSkillFiles } from "./skill-files.ts";
 const skillWith = (frontmatter: readonly string[], body: readonly string[]): string =>
   pipe(["---", ...frontmatter, "---", "", ...body, ""], Arr.join("\n"));
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkSkillFiles(root);

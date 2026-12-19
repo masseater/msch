@@ -83,10 +83,7 @@ export const workspacesOf = (tasks: readonly (typeof Task.Type)[]): readonly str
     Arr.dedupe,
   );
 
-const allTagged = Effect.fn("publish.allTagged")(function* allTagged(
-  directory: string,
-  manifest: VersionedPackageJson,
-) {
+const allTagged = Effect.fn(function* allTagged(directory: string, manifest: VersionedPackageJson) {
   if (!isVersioned(manifest)) {
     return true;
   }
@@ -99,25 +96,21 @@ const workspaceOf = (directory: string): Effect.Effect<string, never, Path.Path>
   Path.Path.pipe(Effect.map((path) => withoutTrailingSlash(path.normalize(directory))));
 
 /** @internal */
-export const released = Effect.fn("publish.released")(function* released(tag: string) {
+export const released = Effect.fn(function* released(tag: string) {
   const repository = yield* repositoryOf;
   return yield* ghApiExists(`repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
 });
 
 /** @internal */
-export const releasedWithAssets = Effect.fn("publish.releasedWithAssets")(
-  function* releasedWithAssets(tag: string) {
-    const repository = yield* repositoryOf;
-    const found = yield* ghApiLookup(
-      `repos/${repository}/releases/tags/${encodeURIComponent(tag)}`,
-    );
-    if (Option.isNone(found)) {
-      return false;
-    }
-    const { assets } = yield* Schema.decodeEffect(ReleaseAssets)(found.value);
-    return assets.length > NONE;
-  },
-);
+export const releasedWithAssets = Effect.fn(function* releasedWithAssets(tag: string) {
+  const repository = yield* repositoryOf;
+  const found = yield* ghApiLookup(`repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
+  if (Option.isNone(found)) {
+    return false;
+  }
+  const { assets } = yield* Schema.decodeEffect(ReleaseAssets)(found.value);
+  return assets.length > NONE;
+});
 
 const keepWhen =
   (kept: boolean) =>
@@ -127,7 +120,7 @@ const keepWhen =
       Arr.filter(() => kept),
     );
 
-const unpublished = Effect.fn("publish.unpublished")(function* unpublished(
+const unpublished = Effect.fn(function* unpublished(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
@@ -137,7 +130,7 @@ const unpublished = Effect.fn("publish.unpublished")(function* unpublished(
   return !(yield* onNpm({ directory, ...manifest }));
 });
 
-const needsNpm = Effect.fn("publish.needsNpm")(function* needsNpm(
+const needsNpm = Effect.fn(function* needsNpm(
   directory: string,
   manifest: VersionedPackageJson,
   workspaces: readonly string[],
@@ -149,7 +142,7 @@ const needsNpm = Effect.fn("publish.needsNpm")(function* needsNpm(
   return true;
 });
 
-const needsRelease = Effect.fn("publish.needsRelease")(function* needsRelease(
+const needsRelease = Effect.fn(function* needsRelease(
   directory: string,
   manifest: VersionedPackageJson,
   builds: readonly unknown[],
@@ -175,7 +168,7 @@ const nativeOf = (manifest: VersionedPackageJson): readonly (typeof NativeTarget
   );
 
 /** @internal */
-export const planOf = Effect.fn("publish.plan")(function* planOf(directory: string) {
+export const planOf = Effect.fn(function* planOf(directory: string) {
   const workspace = yield* workspaceOf(directory);
   const manifest = yield* readVersionedPackageJson(workspace);
   const graph = yield* graphTasks;
@@ -200,7 +193,7 @@ export const planOf = Effect.fn("publish.plan")(function* planOf(directory: stri
   } satisfies Plan;
 });
 
-const untaggedCurrent = Effect.fn("publish.untaggedCurrent")(function* untaggedCurrent(
+const untaggedCurrent = Effect.fn(function* untaggedCurrent(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
@@ -210,10 +203,7 @@ const untaggedCurrent = Effect.fn("publish.untaggedCurrent")(function* untaggedC
   return !(yield* tagged(tagOf({ directory, ...manifest })));
 });
 
-const dueOf = Effect.fn("publish.dueOf")(function* dueOf(
-  graph: readonly (typeof Task.Type)[],
-  directory: string,
-) {
+const dueOf = Effect.fn(function* dueOf(graph: readonly (typeof Task.Type)[], directory: string) {
   const manifest = yield* readVersionedPackageJson(directory);
   const builds = buildsOf(tasksIn(graph, directory));
   const [npm, release, untagged] = yield* Effect.all(
@@ -228,7 +218,7 @@ const dueOf = Effect.fn("publish.dueOf")(function* dueOf(
 });
 
 /** @internal */
-export const pendingDue = Effect.fn("publish.pendingDue")(function* pendingDue() {
+export const pendingDue = Effect.fn(function* pendingDue() {
   const graph = yield* graphTasks;
   const workspaces = yield* Effect.forEach(
     workspacesOf(graph),
@@ -242,7 +232,7 @@ export const pendingDue = Effect.fn("publish.pendingDue")(function* pendingDue()
 });
 
 /** @internal */
-export const writePlan = Effect.fn("publish.writePlan")(function* writePlan(plan: Plan) {
+export const writePlan = Effect.fn(function* writePlan(plan: Plan) {
   const encoded = yield* Schema.encodeEffect(Schema.fromJsonString(PlanSchema))(plan);
   yield* Effect.logInfo(encoded);
   yield* writeOutputs({ plan: encoded });

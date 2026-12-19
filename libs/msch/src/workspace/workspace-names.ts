@@ -40,9 +40,7 @@ const namedIn =
   };
 
 /** @internal */
-export const namedWorkspaces = Effect.fn("namedWorkspaces")(function* namedWorkspaces(
-  root: string,
-) {
+export const namedWorkspaces = Effect.fn(function* namedWorkspaces(root: string) {
   const files = yield* RepositoryFiles;
   const projects = yield* workspaceProjects(root);
   return pipe(projects, Arr.map(namedIn((directory) => files.basename(directory))));

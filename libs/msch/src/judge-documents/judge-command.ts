@@ -5,7 +5,7 @@ import { Argument, Command } from "effect/cli";
 
 import { failWhenAny, reportProblems } from "#/output.ts";
 
-const judge = Effect.fn("judge")(function* judge(input: { readonly cacheDirectory: string }) {
+const judge = Effect.fn(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const [agentQuery, agent, decision, repository, rules] = yield* Effect.promise(() =>

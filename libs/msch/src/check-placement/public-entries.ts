@@ -20,10 +20,7 @@ const ENTRY_MESSAGE =
 /** @hime5 msch.check-public-entries.is-entry */
 const isEntry = isPublicEntry(moduleTree());
 
-const entryProblems = Effect.fn("entryProblems")(function* entryProblems(
-  root: string,
-  workspace: string,
-) {
+const entryProblems = Effect.fn(function* entryProblems(root: string, workspace: string) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, workspace);
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
@@ -41,9 +38,7 @@ const entryProblems = Effect.fn("entryProblems")(function* entryProblems(
 });
 
 /** @internal */
-export const checkPublicEntries = Effect.fn("checkPublicEntries")(function* checkPublicEntries(
-  root: string,
-) {
+export const checkPublicEntries = Effect.fn(function* checkPublicEntries(root: string) {
   const workspaces = yield* memberWorkspaces(root);
   const entries = yield* Effect.forEach(workspaces, (workspace) => entryProblems(root, workspace), {
     concurrency: 1,

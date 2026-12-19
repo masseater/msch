@@ -193,7 +193,7 @@ interface SkillText {
   readonly description: string;
 }
 
-const skillTextOf = Effect.fn("skillTextOf")(function* skillTextOf(plugin: Plugin, file: string) {
+const skillTextOf = Effect.fn(function* skillTextOf(plugin: Plugin, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(plugin.directory, file));
   return pipe(
@@ -246,7 +246,7 @@ const skillFilesOf = (plugin: Plugin): readonly string[] =>
     Arr.filter((file) => file === SKILL_FILE || Str.endsWith(`${SEPARATOR}${SKILL_FILE}`)(file)),
   );
 
-const violationsOf = Effect.fn("violationsOf")(function* violationsOf(
+const violationsOf = Effect.fn(function* violationsOf(
   root: string,
   plugin: Plugin,
   links: ReadonlySet<string>,
@@ -267,7 +267,7 @@ const violationsOf = Effect.fn("violationsOf")(function* violationsOf(
   ];
 });
 
-const rootProblems = Effect.fn("rootProblems")(function* rootProblems(root: string) {
+const rootProblems = Effect.fn(function* rootProblems(root: string) {
   const files = yield* RepositoryFiles;
   const marketplace = yield* files.exists(files.join(root, MARKETPLACE_FILE));
   const manifest = files.join(root, PLUGIN_FILE);
@@ -285,9 +285,7 @@ const rootProblems = Effect.fn("rootProblems")(function* rootProblems(root: stri
 });
 
 /** @internal */
-export const checkPluginLayout = Effect.fn("checkPluginLayout")(function* checkPluginLayout(
-  root: string,
-) {
+export const checkPluginLayout = Effect.fn(function* checkPluginLayout(root: string) {
   const files = yield* RepositoryFiles;
   const plugins = yield* pluginsIn(root);
   const linked = yield* files.linkedFiles(root);

@@ -13,7 +13,7 @@ interface Readme {
   readonly source: string;
 }
 
-export const readReadme = Effect.fn("readReadme")(function* readReadme({
+export const readReadme = Effect.fn(function* readReadme({
   root,
   directory,
   rule,

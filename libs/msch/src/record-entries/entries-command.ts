@@ -2,7 +2,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 
-const entries = Effect.fn("entries")(function* entries() {
+const entries = Effect.fn(function* entries() {
   const files = yield* RepositoryFiles;
   const { writeEntries } = yield* Effect.promise(() => import("#/workspace/index.ts"));
   yield* writeEntries(files.resolve("."));

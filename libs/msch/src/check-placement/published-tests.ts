@@ -44,7 +44,7 @@ const testedIn =
       Arr.some((file) => Str.startsWith(prefix)(file) && isTestFile(file)),
     );
 
-const problemFor = Effect.fn("problemFor")(function* problemFor(
+const problemFor = Effect.fn(function* problemFor(
   root: string,
   listed: readonly string[],
   { directory }: WorkspaceProject,
@@ -65,9 +65,7 @@ const problemFor = Effect.fn("problemFor")(function* problemFor(
 });
 
 /** @internal */
-export const checkPublishedTests = Effect.fn("checkPublishedTests")(function* checkPublishedTests(
-  root: string,
-) {
+export const checkPublishedTests = Effect.fn(function* checkPublishedTests(root: string) {
   const files = yield* RepositoryFiles;
   const projects = yield* publishedProjects(root);
   const listed = yield* files.listedFiles(root);

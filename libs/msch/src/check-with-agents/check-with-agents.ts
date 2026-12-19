@@ -20,7 +20,7 @@ export interface CheckWithAgentsSetup {
 }
 
 /** @internal */
-export const checkWithAgents = Effect.fn("checkWithAgents")(function* checkWithAgents(
+export const checkWithAgents = Effect.fn(function* checkWithAgents(
   root: string,
   { query, stateDirectory, checks = AGENT_CHECKS }: CheckWithAgentsSetup,
 ) {

@@ -165,9 +165,7 @@ const foundIn = (file: string, source: string): readonly Found[] =>
   );
 
 /** @internal */
-export const upstreamRecords = Effect.fn("upstreamRecords")(function* upstreamRecords(
-  root: string,
-) {
+export const upstreamRecords = Effect.fn(function* upstreamRecords(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.matchingFiles(root, [`:(glob)**/${PACKAGE_JSON_FILE}`, ...EXCLUDED]);
   const all = yield* scanText(

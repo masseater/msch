@@ -10,7 +10,7 @@ export class StaleInstall extends taggedError<StaleInstall, { readonly brand: un
   { message: Schema.String },
 ) {}
 
-const ci = Effect.fn("ci")(function* ci() {
+const ci = Effect.fn(function* ci() {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const [installed, sync] = yield* Effect.promise(() =>

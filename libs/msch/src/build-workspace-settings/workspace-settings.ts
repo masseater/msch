@@ -111,7 +111,7 @@ interface Workspace {
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
-const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
+const overrideOf = Effect.fn(function* overrideOf(
   source: WorkspaceSource,
   override: typeof WorkspaceOverride.Type,
 ) {
@@ -133,7 +133,7 @@ const overrideOf = Effect.fn("overrideOf")(function* overrideOf(
   );
 });
 
-const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
+const lintOf = Effect.fn(function* lintOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,
     path: MSCH_LINT,
@@ -148,7 +148,7 @@ const lintOf = Effect.fn("lintOf")(function* lintOf(source: WorkspaceSource) {
   return { overrides };
 });
 
-const oraclesOf = Effect.fn("oraclesOf")(function* oraclesOf(source: WorkspaceSource) {
+const oraclesOf = Effect.fn(function* oraclesOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
     source,
     path: MSCH_ORACLES,
@@ -157,7 +157,7 @@ const oraclesOf = Effect.fn("oraclesOf")(function* oraclesOf(source: WorkspaceSo
   return Option.isSome(settings);
 });
 
-const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: WorkspaceSource) {
+const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
   const lint = yield* lintOf(source);
   const oracles = yield* oraclesOf(source);
   const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
@@ -179,7 +179,7 @@ const settingsOf = Effect.fn("settingsOf")(function* settingsOf(source: Workspac
   };
 });
 
-const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* unconfiguredWorkspace(
+const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
   root: string,
   directory: string,
 ) {
@@ -201,10 +201,7 @@ const unconfiguredWorkspace = Effect.fn("unconfiguredWorkspace")(function* uncon
   };
 });
 
-const workspaceIn = Effect.fn("workspaceIn")(function* workspaceIn(
-  options: SettingsOptions,
-  directory: string,
-) {
+const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, directory: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(options.root, directory, CONFIG_FILE);
   const text = yield* files.readFile(file);
@@ -252,60 +249,60 @@ const mergedAllowances = (
   ),
 });
 
-const entryLists = Effect.fn("entryLists")(function* entryLists(root: string) {
+const entryLists = Effect.fn(function* entryLists(root: string) {
   const { deploy, site, launched } = yield* recordedEntries(root);
   return { deployEntries: deploy, siteEntries: site, launchedEntries: launched };
 });
 
-export const collectWorkspaceSettings = Effect.fn("collectWorkspaceSettings")(
-  function* collectWorkspaceSettings(options: SettingsOptions) {
-    yield* Effect.ignore(writeLockedClosures(options.root));
-    const directories = yield* workspaceDirectories(options.root);
-    const found: readonly Workspace[] = yield* Effect.forEach(
-      directories,
-      (directory) => workspaceIn(options, directory),
-      { concurrency: READ_CONCURRENCY },
-    );
-    const shadcnUi = yield* Effect.forEach(
-      directories,
-      (directory) => shadcnUiIn(options.root, directory),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return {
-      members: yield* structureMembers(options.root, directories),
-      plugins: yield* sourcePlugins(options.root, directories),
-      ignoredDirectories: yield* collectIgnoredDirectories(options.root),
-      lint: {
-        overrides: pipe(
-          found,
-          Arr.flatMap(({ overrides }) => overrides),
-        ),
-        oracles: pipe(
-          found,
-          Arr.filter(({ oracles }) => oracles),
-          Arr.map(({ directory }) => directory),
-        ),
-        shadcnUi: Arr.getSomes(shadcnUi),
-        publicEntries: pipe(
-          found,
-          Arr.flatMap(({ publicEntries }) => publicEntries),
-        ),
-        ...(yield* entryLists(options.root)),
-      },
-      testProjects: pipe(
+export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSettings(
+  options: SettingsOptions,
+) {
+  yield* Effect.ignore(writeLockedClosures(options.root));
+  const directories = yield* workspaceDirectories(options.root);
+  const found: readonly Workspace[] = yield* Effect.forEach(
+    directories,
+    (directory) => workspaceIn(options, directory),
+    { concurrency: READ_CONCURRENCY },
+  );
+  const shadcnUi = yield* Effect.forEach(
+    directories,
+    (directory) => shadcnUiIn(options.root, directory),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return {
+    members: yield* structureMembers(options.root, directories),
+    plugins: yield* sourcePlugins(options.root, directories),
+    ignoredDirectories: yield* collectIgnoredDirectories(options.root),
+    lint: {
+      overrides: pipe(
         found,
-        Arr.filter(({ ownTests }) => !ownTests),
-        Arr.map(({ testProject }) => vitestProjectOf(testProject)),
+        Arr.flatMap(({ overrides }) => overrides),
       ),
-      tasks: mergedTasks(found),
-      ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
-      indexSkill: yield* indexSkillIn(options.root),
-      fallow: pipe(
+      oracles: pipe(
         found,
-        Arr.flatMap(({ fallow }) => fallow),
+        Arr.filter(({ oracles }) => oracles),
+        Arr.map(({ directory }) => directory),
       ),
-    };
-  },
-);
+      shadcnUi: Arr.getSomes(shadcnUi),
+      publicEntries: pipe(
+        found,
+        Arr.flatMap(({ publicEntries }) => publicEntries),
+      ),
+      ...(yield* entryLists(options.root)),
+    },
+    testProjects: pipe(
+      found,
+      Arr.filter(({ ownTests }) => !ownTests),
+      Arr.map(({ testProject }) => vitestProjectOf(testProject)),
+    ),
+    tasks: mergedTasks(found),
+    ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
+    indexSkill: yield* indexSkillIn(options.root),
+    fallow: pipe(
+      found,
+      Arr.flatMap(({ fallow }) => fallow),
+    ),
+  };
+});
 
 export type { WorkspaceTasks } from "#/workspace/index.ts";

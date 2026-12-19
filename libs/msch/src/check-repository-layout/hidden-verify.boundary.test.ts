@@ -12,7 +12,7 @@ const WORKSPACE = "packages:\n  - apps/*\n";
 /** @hime5 msch.test.hidden-verify.verify-tasks */
 const VERIFY = `{ verify: { command: [], dependsOn: ["cargo"] }, cargo: "cargo test" }`;
 
-const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record<string, string>>) {
+const rulesIn = Effect.fn(function* rulesIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkHiddenVerify(root);

@@ -8,7 +8,7 @@ import { checkWorkerBundles } from "#/check-worker-bundles/index.ts";
 import { checkDisabledRules } from "./disabled-rules.ts";
 
 /** @internal */
-export const checkBuilds = Effect.fn("checkBuilds")(function* checkBuilds(root: string) {
+export const checkBuilds = Effect.fn(function* checkBuilds(root: string) {
   const found = yield* Effect.all(
     [
       checkTypescriptGeneration(root),

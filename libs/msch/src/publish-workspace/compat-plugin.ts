@@ -19,10 +19,7 @@ import { NPM_QUIET, PLUGIN_LOCK, installsDependencies, isPlugin, unpacked } from
 /** @hime5 msch.compat-plugin.npm-lock */
 const NPM_LOCK = "package-lock.json";
 
-const installed = Effect.fn("compat.pluginInstalled")(function* installed(
-  name: string,
-  root: string,
-) {
+const installed = Effect.fn(function* installed(name: string, root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const lock = path.join(root, PLUGIN_LOCK);
@@ -35,10 +32,7 @@ const installed = Effect.fn("compat.pluginInstalled")(function* installed(
   return yield* mustSucceed({ command: "npm", args: ["ci", ...NPM_QUIET], cwd: root });
 });
 
-const startsBins = Effect.fn("compat.pluginBins")(function* startsBins(
-  manifest: VersionedPackageJson,
-  root: string,
-) {
+const startsBins = Effect.fn(function* startsBins(manifest: VersionedPackageJson, root: string) {
   const path = yield* Path.Path;
   const startOf = (file: string): readonly (readonly string[])[] => {
     const started = Arr.prepend(path.join(root, file));
@@ -53,7 +47,7 @@ const startsBins = Effect.fn("compat.pluginBins")(function* startsBins(
 });
 
 /** @internal */
-export const checkPluginInstall = Effect.fn("compat.plugin")(function* checkPluginInstall(
+export const checkPluginInstall = Effect.fn(function* checkPluginInstall(
   directory: string,
   manifest: VersionedPackageJson,
   tarballs: Tarballs,

@@ -70,34 +70,32 @@ const unresolvedOf =
   };
 
 /** @internal */
-export const unresolvedReferences = Effect.fn("unresolvedReferences")(
-  function* unresolvedReferences(root: string) {
-    const files = yield* RepositoryFiles;
-    const texts = yield* markdownTexts(root);
-    const links = yield* linksIn(
-      pipe(
-        texts,
-        Arr.map(({ file, source }) => ({ path: files.relative(root, file), text: source })),
+export const unresolvedReferences = Effect.fn(function* unresolvedReferences(root: string) {
+  const files = yield* RepositoryFiles;
+  const texts = yield* markdownTexts(root);
+  const links = yield* linksIn(
+    pipe(
+      texts,
+      Arr.map(({ file, source }) => ({ path: files.relative(root, file), text: source })),
+    ),
+  );
+  const occurrences = occurrencesIn(links);
+  const distinct = pipe(
+    occurrences,
+    Arr.dedupeWith(
+      (left, right) => describeReference(left.reference) === describeReference(right.reference),
+    ),
+    Arr.map(({ reference }) => reference),
+  );
+  const resolved = yield* Effect.forEach(
+    distinct,
+    (reference) =>
+      Effect.map(
+        resolveReference(reference),
+        (outcome) => [describeReference(reference), outcome] as const,
       ),
-    );
-    const occurrences = occurrencesIn(links);
-    const distinct = pipe(
-      occurrences,
-      Arr.dedupeWith(
-        (left, right) => describeReference(left.reference) === describeReference(right.reference),
-      ),
-      Arr.map(({ reference }) => reference),
-    );
-    const resolved = yield* Effect.forEach(
-      distinct,
-      (reference) =>
-        Effect.map(
-          resolveReference(reference),
-          (outcome) => [describeReference(reference), outcome] as const,
-        ),
-      { concurrency: LOOKUP_CONCURRENCY },
-    );
-    const outcomes = HashMap.fromIterable(resolved);
-    return pipe(occurrences, Arr.flatMap(unresolvedOf(outcomes)));
-  },
-);
+    { concurrency: LOOKUP_CONCURRENCY },
+  );
+  const outcomes = HashMap.fromIterable(resolved);
+  return pipe(occurrences, Arr.flatMap(unresolvedOf(outcomes)));
+});

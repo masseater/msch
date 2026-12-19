@@ -11,7 +11,7 @@ const LINE = "\n";
 /** @hime5 msch.locked-closure-files.file-concurrency */
 const FILE_CONCURRENCY = 16;
 
-const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: string, text: string) {
+const writeChanged = Effect.fn(function* writeChanged(file: string, text: string) {
   const files = yield* RepositoryFiles;
   const written = yield* files.readFile(file);
   if (!Option.exists(written, (found) => found === text)) {
@@ -19,7 +19,7 @@ const writeChanged = Effect.fn("writeChanged")(function* writeChanged(file: stri
   }
 });
 
-const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, fingerprint: string) {
+const isWritten = Effect.fn(function* isWritten(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const recorded = yield* files.readFile(files.join(root, FINGERPRINT_FILE));
   const [hash, ...importers] = recorded.pipe(
@@ -37,7 +37,7 @@ const isWritten = Effect.fn("isWritten")(function* isWritten(root: string, finge
   return pipe(present, Arr.every(Boolean));
 });
 
-const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerprint: string) {
+const writeAll = Effect.fn(function* writeAll(root: string, fingerprint: string) {
   const files = yield* RepositoryFiles;
   const closures = yield* lockedClosures(root);
   const entries = closures.pipe(
@@ -61,9 +61,7 @@ const writeAll = Effect.fn("writeAll")(function* writeAll(root: string, fingerpr
 });
 
 /** @internal */
-export const writeLockedClosures = Effect.fn("writeLockedClosures")(function* writeLockedClosures(
-  root: string,
-) {
+export const writeLockedClosures = Effect.fn(function* writeLockedClosures(root: string) {
   const files = yield* RepositoryFiles;
   const fingerprint = yield* files.hashFile(files.join(root, LOCK_FILE));
   if (Option.isNone(fingerprint)) {

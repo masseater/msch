@@ -12,7 +12,7 @@ const RECORDS = [...MSCH_CACHE, "overrides"] as const;
 /** @hime5 msch.override-records.no-problems */
 const NO_PROBLEMS: readonly Problem[] = [];
 
-const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly string[]) {
+const keyOf = Effect.fn(function* keyOf(root: string, inputs: readonly string[]) {
   const files = yield* RepositoryFiles;
   const implementation = yield* implementationFingerprint(import.meta.filename);
   return yield* contentKey(
@@ -24,7 +24,7 @@ const keyOf = Effect.fn("keyOf")(function* keyOf(root: string, inputs: readonly 
   );
 });
 
-export const unlessPassed = Effect.fn("unlessPassed")(function* unlessPassed<Failure, Services>(
+export const unlessPassed = Effect.fn(function* unlessPassed<Failure, Services>(
   root: string,
   inputs: readonly string[],
   check: Effect.Effect<readonly Problem[], Failure, Services>,

@@ -149,7 +149,7 @@ const summarizeCargoOutputs = ({
   };
 };
 
-const deriveObservation = Effect.fn("deriveObservation")(function* deriveObservation(plan: {
+const deriveObservation = Effect.fn(function* deriveObservation(plan: {
   readonly keepNotesReference: boolean;
   readonly withRootManifest: boolean;
 }) {

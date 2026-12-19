@@ -53,7 +53,7 @@ const REPOSITORY: Readonly<Record<string, string>> = {
   "plugins/plain/README.md": "# plain\n",
 };
 
-const readmeOf = Effect.fn("readmeOf")(function* readmeOf(root: string, plugin: string) {
+const readmeOf = Effect.fn(function* readmeOf(root: string, plugin: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, "plugins", plugin, "README.md"));
   return Option.getOrElse(text, () => "");

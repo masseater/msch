@@ -174,9 +174,7 @@ const collectDeclarations = (
 };
 
 /** @internal */
-export const declarationsIn = Effect.fn("declarationsIn")(function* declarationsIn(
-  source: TextFile,
-) {
+export const declarationsIn = Effect.fn(function* declarationsIn(source: TextFile) {
   if (!Str.includes("Command.")(source.text) && !Str.includes("Flag.")(source.text)) {
     return EMPTY_DECLARATIONS;
   }

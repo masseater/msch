@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 
-const callers = Effect.fn("callers")(function* callers() {
+const callers = Effect.fn(function* callers() {
   const loaded = yield* Effect.promise(() => import("./callers.ts"));
   return yield* loaded.callers();
 });

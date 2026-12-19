@@ -242,63 +242,61 @@ const makePeerWalker = (
   return { collected, push, walk };
 };
 
-const constraintsForPackage = Effect.fn("binStandaloneConstraintsFor")(
-  function* constraintsForPackage(
-    item: PublishedEntry,
-    siblings: ReadonlyMap<string, PublishedEntry>,
-  ) {
-    if (!hasPublishedBin(item.manifest)) {
-      return [item.entry.file, [] as readonly StandaloneConstraint[]] as const;
-    }
-    const files = yield* RepositoryFiles;
-    const binDirectory = files.dirname(item.entry.file);
-    const ownName = Option.getOrElse(
-      Option.fromUndefinedOr(item.manifest.name),
-      () => item.entry.name,
-    );
-    const walker = makePeerWalker(binDirectory, siblings, ownName);
-    yield* Effect.forEach(
-      topLevelEntriesOf(item.manifest),
-      ([depName, rawRange]) =>
-        Effect.gen(function* inspectTopLevel() {
-          const resolved = yield* resolveInstalled(
-            depName,
-            [files.join(binDirectory, NODE_MODULES, depName)],
-            siblings,
-          );
-          const normalized = publishedRange(ownName, depName)(rawRange, resolved);
-          if (Option.isSome(normalized)) {
-            walker.push({
-              requirer: ownName,
-              listed: depName,
-              target: depName,
-              range: normalized.value,
-            });
-          }
-          if (Option.isSome(resolved)) {
-            yield* walker.walk({
-              currentName: depName,
-              listed: depName,
-              installed: resolved.value,
-            });
-          }
-        }),
-      { concurrency: 1, discard: true },
-    );
-    return [item.entry.file, walker.collected] as const;
-  },
-);
+const constraintsForPackage = Effect.fn(function* constraintsForPackage(
+  item: PublishedEntry,
+  siblings: ReadonlyMap<string, PublishedEntry>,
+) {
+  if (!hasPublishedBin(item.manifest)) {
+    return [item.entry.file, [] as readonly StandaloneConstraint[]] as const;
+  }
+  const files = yield* RepositoryFiles;
+  const binDirectory = files.dirname(item.entry.file);
+  const ownName = Option.getOrElse(
+    Option.fromUndefinedOr(item.manifest.name),
+    () => item.entry.name,
+  );
+  const walker = makePeerWalker(binDirectory, siblings, ownName);
+  yield* Effect.forEach(
+    topLevelEntriesOf(item.manifest),
+    ([depName, rawRange]) =>
+      Effect.gen(function* inspectTopLevel() {
+        const resolved = yield* resolveInstalled(
+          depName,
+          [files.join(binDirectory, NODE_MODULES, depName)],
+          siblings,
+        );
+        const normalized = publishedRange(ownName, depName)(rawRange, resolved);
+        if (Option.isSome(normalized)) {
+          walker.push({
+            requirer: ownName,
+            listed: depName,
+            target: depName,
+            range: normalized.value,
+          });
+        }
+        if (Option.isSome(resolved)) {
+          yield* walker.walk({
+            currentName: depName,
+            listed: depName,
+            installed: resolved.value,
+          });
+        }
+      }),
+    { concurrency: 1, discard: true },
+  );
+  return [item.entry.file, walker.collected] as const;
+});
 
 /** @internal */
-export const standaloneConstraintsOf = Effect.fn("standaloneConstraintsOf")(
-  function* standaloneConstraintsOf(found: readonly PublishedEntry[]) {
-    const siblings = siblingsMapOf(found);
-    const entries = yield* Effect.forEach(found, (item) => constraintsForPackage(item, siblings), {
-      concurrency: READ_CONCURRENCY,
-    });
-    return new Map(entries);
-  },
-);
+export const standaloneConstraintsOf = Effect.fn(function* standaloneConstraintsOf(
+  found: readonly PublishedEntry[],
+) {
+  const siblings = siblingsMapOf(found);
+  const entries = yield* Effect.forEach(found, (item) => constraintsForPackage(item, siblings), {
+    concurrency: READ_CONCURRENCY,
+  });
+  return new Map(entries);
+});
 
 const focusOf = (ownName: string, conflict: StandaloneConflict): string => {
   if (conflict.left.requirer === ownName) {

@@ -287,46 +287,44 @@ const isDocument = (file: string): boolean =>
   );
 
 /** @internal */
-export const checkDocumentedCommands = Effect.fn("checkDocumentedCommands")(
-  function* checkDocumentedCommands(root: string) {
-    const files = yield* RepositoryFiles;
-    const listed = yield* files.trackedFiles(root, DOCUMENTS);
-    const documents = yield* Effect.forEach(
-      pipe(listed, Arr.filter(isDocument)),
-      (file) =>
-        files
-          .readFile(files.join(root, file))
-          .pipe(Effect.map(Option.map((text): Document => ({ file, text })))),
-      { concurrency: "unbounded" },
-    );
-    const commanded = pipe(
-      Arr.getSomes(documents),
-      Arr.filter(({ text }) => Str.includes(COMMAND_START)(text)),
-    );
-    if (!Arr.isReadonlyArrayNonEmpty(commanded)) {
-      return [];
-    }
-    const given = yield* GivenTaskGraph;
-    const graph = yield* Option.match(given, {
-      onNone: () => listedTasks(root),
-      onSome: Effect.succeedSome,
-    });
-    const absolute = (file: string): string => files.join(root, file);
-    return Option.match(graph, {
-      onNone: (): readonly Problem[] => [
-        {
-          file: absolute(Arr.headNonEmpty(commanded).file),
-          line: ONE,
-          column: ONE,
-          rule: RULE,
-          message: "msch could not list the tasks with `vp run --json`",
-        },
-      ],
-      onSome: (found) =>
-        pipe(
-          commanded,
-          Arr.flatMap((document) => problemsIn(found, absolute, document)),
-        ),
-    });
-  },
-);
+export const checkDocumentedCommands = Effect.fn(function* checkDocumentedCommands(root: string) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.trackedFiles(root, DOCUMENTS);
+  const documents = yield* Effect.forEach(
+    pipe(listed, Arr.filter(isDocument)),
+    (file) =>
+      files
+        .readFile(files.join(root, file))
+        .pipe(Effect.map(Option.map((text): Document => ({ file, text })))),
+    { concurrency: "unbounded" },
+  );
+  const commanded = pipe(
+    Arr.getSomes(documents),
+    Arr.filter(({ text }) => Str.includes(COMMAND_START)(text)),
+  );
+  if (!Arr.isReadonlyArrayNonEmpty(commanded)) {
+    return [];
+  }
+  const given = yield* GivenTaskGraph;
+  const graph = yield* Option.match(given, {
+    onNone: () => listedTasks(root),
+    onSome: Effect.succeedSome,
+  });
+  const absolute = (file: string): string => files.join(root, file);
+  return Option.match(graph, {
+    onNone: (): readonly Problem[] => [
+      {
+        file: absolute(Arr.headNonEmpty(commanded).file),
+        line: ONE,
+        column: ONE,
+        rule: RULE,
+        message: "msch could not list the tasks with `vp run --json`",
+      },
+    ],
+    onSome: (found) =>
+      pipe(
+        commanded,
+        Arr.flatMap((document) => problemsIn(found, absolute, document)),
+      ),
+  });
+});

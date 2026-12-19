@@ -81,10 +81,7 @@ const problemFor = (test: TestFile, message: string): Problem => ({
   message: `${test.base} ${message}`,
 });
 
-const ownSpecifiers = Effect.fn("ownSpecifiers")(function* ownSpecifiers(
-  context: Context,
-  test: TestFile,
-) {
+const ownSpecifiers = Effect.fn(function* ownSpecifiers(context: Context, test: TestFile) {
   const files = yield* RepositoryFiles;
   const byLength = Order.mapInput(Order.Number, (directory: string) => directory.length);
   const owners = pipe(
@@ -119,7 +116,7 @@ const hasNonTestSibling = (siblings: readonly string[]): boolean =>
     Arr.some((name) => !hasScriptSuffix(name, ".test")),
   );
 
-const matchesOwnSpecifiers = Effect.fn("matchesOwnSpecifiers")(function* matchesOwnSpecifiers(
+const matchesOwnSpecifiers = Effect.fn(function* matchesOwnSpecifiers(
   context: Context,
   test: TestFile,
   specifiers: readonly string[],
@@ -134,7 +131,7 @@ const matchesOwnSpecifiers = Effect.fn("matchesOwnSpecifiers")(function* matches
   );
 });
 
-const refersIn = Effect.fn("refersIn")(function* refersIn(context: Context, test: TestFile) {
+const refersIn = Effect.fn(function* refersIn(context: Context, test: TestFile) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(test.file);
   if (Option.isNone(source)) {
@@ -167,7 +164,7 @@ const inSeparateTestDirectory = (name: string): boolean => {
   );
 };
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(context: Context, test: TestFile) {
+const problemIn = Effect.fn(function* problemIn(context: Context, test: TestFile) {
   if (inSeparateTestDirectory(test.name)) {
     return Option.some(problemFor(test, DIRECTORY_MESSAGE));
   }
@@ -182,9 +179,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(context: Context, t
 });
 
 /** @internal */
-export const checkColocatedTests = Effect.fn("checkColocatedTests")(function* checkColocatedTests(
-  root: string,
-) {
+export const checkColocatedTests = Effect.fn(function* checkColocatedTests(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.matchingFiles(root, EXCLUDED);
   const names = pipe(listed, Arr.filter(Str.isNonEmpty));

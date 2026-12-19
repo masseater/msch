@@ -24,9 +24,7 @@ import { checkDocuments } from "./document-checks.ts";
 import { checkManifests } from "./manifest-checks.ts";
 
 /** @internal */
-export const checkTrackedText = Effect.fn("checkTrackedText")(function* checkTrackedText(
-  root: string,
-) {
+export const checkTrackedText = Effect.fn(function* checkTrackedText(root: string) {
   const found = yield* Effect.all(
     [
       checkDocuments(root),

@@ -27,7 +27,7 @@ export const waitForRequest = (): Promise<void> =>
   });
 `;
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(source: string) {
+const findingsFor = Effect.fn(function* findingsFor(source: string) {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ "src/request.ts": source });
   const problems = yield* checkComments(root);

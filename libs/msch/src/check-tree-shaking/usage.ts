@@ -25,7 +25,7 @@ const inputOf = (entry: PublicEntry): BundleInput => {
   };
 };
 
-export const usedBy = Effect.fn("usedBy")(function* usedBy(scope: BundleScope, entry: PublicEntry) {
+export const usedBy = Effect.fn(function* usedBy(scope: BundleScope, entry: PublicEntry) {
   const kept = yield* keptIn(scope, inputOf(entry), always);
   return {
     entry,

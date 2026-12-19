@@ -81,7 +81,7 @@ const problemAt =
     message,
   });
 
-const declaredSkills = Effect.fn("declaredSkills")(function* declaredSkills(root: string) {
+const declaredSkills = Effect.fn(function* declaredSkills(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, CONFIG_FILE);
   const text = yield* files.readFile(file);
@@ -160,11 +160,7 @@ const hasVisibleEntry = (node: unknown, repository: string, commit: string): boo
   );
 };
 
-const visibleProblems = Effect.fn("visibleProblems")(function* visibleProblems({
-  file,
-  text,
-  sources,
-}: Declared) {
+const visibleProblems = Effect.fn(function* visibleProblems({ file, text, sources }: Declared) {
   const parsed = yield* Effect.promise(() => parse(file, text, { lang: "ts" }));
   return pipe(
     Rec.toEntries(sources),
@@ -186,9 +182,7 @@ const visibleProblems = Effect.fn("visibleProblems")(function* visibleProblems({
 });
 
 /** @internal */
-export const checkSkillEntry = Effect.fn("checkSkillEntry")(function* checkSkillEntry(
-  root: string,
-) {
+export const checkSkillEntry = Effect.fn(function* checkSkillEntry(root: string) {
   const declared = yield* declaredSkills(root);
   if (Option.isNone(declared)) {
     return [];

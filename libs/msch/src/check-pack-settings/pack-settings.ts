@@ -64,7 +64,7 @@ const problemFor = (file: string, source: string): Problem => ({
     "This package is published, so its pack must run publint with `publint: { strict: true }`. Without it, publishConfig can point at files vp pack never writes, and the published package fails to import.",
 });
 
-const strictPublintIn = Effect.fn("strictPublintIn")(function* strictPublintIn(configFile: string) {
+const strictPublintIn = Effect.fn(function* strictPublintIn(configFile: string) {
   const config = yield* Effect.tryPromise({
     try: () => resolvedConfig(configFile),
     catch: () => PackConfigUnreadable.make({ file: configFile }),
@@ -72,7 +72,7 @@ const strictPublintIn = Effect.fn("strictPublintIn")(function* strictPublintIn(c
   return Option.exists(config, runsStrictPublint);
 });
 
-const configProblems = Effect.fn("configProblems")(function* configProblems(configFile: string) {
+const configProblems = Effect.fn(function* configProblems(configFile: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(configFile);
   if (Option.isNone(source)) {
@@ -85,10 +85,7 @@ const configProblems = Effect.fn("configProblems")(function* configProblems(conf
   return [problemFor(configFile, source.value)];
 });
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
-  root: string,
-  manifestName: string,
-) {
+const problemsIn = Effect.fn(function* problemsIn(root: string, manifestName: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, manifestName));
   const manifest = publishedManifestOf(source);
@@ -99,9 +96,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
 });
 
 /** @internal */
-export const checkPackSettings = Effect.fn("checkPackSettings")(function* checkPackSettings(
-  root: string,
-) {
+export const checkPackSettings = Effect.fn(function* checkPackSettings(root: string) {
   const files = yield* RepositoryFiles;
   const manifests = yield* files.matchingFiles(root, [
     `:(glob)**/${PACKAGE_JSON_FILE}`,

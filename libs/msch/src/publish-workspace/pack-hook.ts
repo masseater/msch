@@ -60,7 +60,7 @@ const hookOf = (plugin: boolean, pins: string): string => {
 };
 
 /** @internal */
-export const packHookEnv = Effect.fn("publish.packHook")(function* packHookEnv(
+export const packHookEnv = Effect.fn(function* packHookEnv(
   directory: string,
   { plugin, pins }: { readonly plugin: boolean; readonly pins: string },
 ) {

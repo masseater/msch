@@ -14,7 +14,7 @@ const IMPORTS = `{ "name": "web", "imports": { "#/*": "./src/*" } }`;
 
 const shadcnConfig = (ui: string): string => `{ "aliases": { "ui": "${ui}" } }`;
 
-const rulesIn = Effect.fn("rulesIn")(function* rulesIn(contents: Readonly<Record<string, string>>) {
+const rulesIn = Effect.fn(function* rulesIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkSourceAliases(root);

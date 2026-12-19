@@ -41,7 +41,7 @@ export const isApplied = ({
 const declaredNames = (manifest: PackageJson): readonly string[] =>
   namesIn(manifest, DEPENDENCY_FIELDS);
 
-const installedPackage = Effect.fn("installedPackage")(function* installedPackage(name: string) {
+const installedPackage = Effect.fn(function* installedPackage(name: string) {
   const manifest = yield* installedManifest(name, import.meta.url);
   return pipe(
     manifest,
@@ -58,7 +58,7 @@ const installedPackage = Effect.fn("installedPackage")(function* installedPackag
   );
 });
 
-const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
+const appliedByMsch = Effect.fn(function* appliedByMsch() {
   const manifest = yield* installedManifest(SELF_NAME, import.meta.url);
   const names = pipe(
     manifest,
@@ -73,10 +73,7 @@ const appliedByMsch = Effect.fn("appliedByMsch")(function* appliedByMsch() {
   return Arr.getSomes(found);
 });
 
-const consumersIn = Effect.fn("consumersIn")(function* consumersIn(
-  root: string,
-  directories: readonly string[],
-) {
+const consumersIn = Effect.fn(function* consumersIn(root: string, directories: readonly string[]) {
   const files = yield* RepositoryFiles;
   return yield* pipe(
     directories,
@@ -94,22 +91,21 @@ const consumersIn = Effect.fn("consumersIn")(function* consumersIn(
 });
 
 /** @internal */
-export const appliedPackageProblems = Effect.fn("appliedPackageProblems")(
-  function* appliedPackageProblems(root: string, applied: readonly AppliedPackage[]) {
-    if (!Arr.isReadonlyArrayNonEmpty(applied)) {
-      return [];
-    }
-    const workspaces = yield* workspaceDirectories(root);
-    const directories = ["", ...workspaces];
-    const consumers = yield* consumersIn(root, directories);
-    return yield* appliedUses({ root, applied, directories, consumers });
-  },
-);
+export const appliedPackageProblems = Effect.fn(function* appliedPackageProblems(
+  root: string,
+  applied: readonly AppliedPackage[],
+) {
+  if (!Arr.isReadonlyArrayNonEmpty(applied)) {
+    return [];
+  }
+  const workspaces = yield* workspaceDirectories(root);
+  const directories = ["", ...workspaces];
+  const consumers = yield* consumersIn(root, directories);
+  return yield* appliedUses({ root, applied, directories, consumers });
+});
 
 /** @internal */
-export const checkAppliedPackages = Effect.fn("checkAppliedPackages")(
-  function* checkAppliedPackages(root: string) {
-    const applied = yield* appliedByMsch();
-    return yield* appliedPackageProblems(root, applied);
-  },
-);
+export const checkAppliedPackages = Effect.fn(function* checkAppliedPackages(root: string) {
+  const applied = yield* appliedByMsch();
+  return yield* appliedPackageProblems(root, applied);
+});

@@ -37,7 +37,7 @@ export default defineConfig({
 });
 `;
 
-const repositoryWith = Effect.fn("repositoryWith")(function* repositoryWith(config: string) {
+const repositoryWith = Effect.fn(function* repositoryWith(config: string) {
   return yield* gitRepositoryWith({
     "pnpm-workspace.yaml": WORKSPACE,
     "libs/core/package.json": MANIFEST,
@@ -46,7 +46,7 @@ const repositoryWith = Effect.fn("repositoryWith")(function* repositoryWith(conf
   });
 });
 
-const failureOf = Effect.fn("failureOf")(function* failureOf(config: string) {
+const failureOf = Effect.fn(function* failureOf(config: string) {
   const root = yield* repositoryWith(config);
   const failure = yield* Effect.promise(() => workspaceSettings({ root })).pipe(
     Effect.flip,
@@ -87,7 +87,7 @@ const rejectsRulesTurnedOff = Effect.gen(function* rejectsRulesTurnedOff() {
   expect(failure).toContain("libs/core/vite.config.ts");
 });
 
-const unlockedIn = Effect.fn("unlockedIn")(function* unlockedIn(config: string) {
+const unlockedIn = Effect.fn(function* unlockedIn(config: string) {
   const files = yield* RepositoryFiles;
   const root = yield* repositoryWith(config);
   const problems = yield* checkUnlockedTasks(root);

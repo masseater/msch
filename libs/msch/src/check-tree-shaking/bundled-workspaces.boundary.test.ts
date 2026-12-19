@@ -17,7 +17,7 @@ const PACKAGE = `{
 
 const hostManifest = (fields: string): string => `{ "name": "host", "private": true${fields} }\n`;
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(host: string) {
+const findingsFor = Effect.fn(function* findingsFor(host: string) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
     ".gitignore": "node_modules\n",

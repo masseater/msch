@@ -10,7 +10,7 @@ const ONE_FAILURE = 1;
 /** @hime5 msch.tool-checks.no-config */
 const NO_CONFIG = "config-missing";
 
-const writeStderr = Effect.fn("writeStderr")(function* writeStderr(text: string) {
+const writeStderr = Effect.fn(function* writeStderr(text: string) {
   const stdio = yield* Stdio.Stdio;
   yield* Stream.make(text).pipe(Stream.run(stdio.stderr()), Effect.orDie);
 });

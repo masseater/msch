@@ -29,9 +29,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
   );
 
 /** @internal */
-export const checkRestrictedRules = Effect.fn("checkRestrictedRules")(
-  function* checkRestrictedRules(root: string) {
-    const listed = yield* listedFiles(root);
-    return yield* scanText(pipe(listed, Arr.filter(isScannedText)), problemsIn);
-  },
-);
+export const checkRestrictedRules = Effect.fn(function* checkRestrictedRules(root: string) {
+  const listed = yield* listedFiles(root);
+  return yield* scanText(pipe(listed, Arr.filter(isScannedText)), problemsIn);
+});

@@ -9,7 +9,7 @@ const AGENT_DOCS = new Set(["AGENTS.md", "CLAUDE.md"]);
 /** @hime5 msch.agent-docs.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-export const agentDocProblems = Effect.fn("agentDocProblems")(function* agentDocProblems(
+export const agentDocProblems = Effect.fn(function* agentDocProblems(
   root: string,
   problemIn: (file: string) => (source: string) => Option.Option<Problem>,
 ) {

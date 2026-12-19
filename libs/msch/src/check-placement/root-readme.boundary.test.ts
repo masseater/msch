@@ -10,9 +10,7 @@ import { checkRootReadme } from "./root-readme.ts";
 /** @hime5 msch.test.root-readme.pnpm-workspace */
 const PNPM_WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n  - plugins/*\n";
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": PNPM_WORKSPACE, ...files });
   const problems = yield* checkRootReadme(root);

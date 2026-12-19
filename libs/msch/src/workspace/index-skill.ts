@@ -23,7 +23,7 @@ const READ_CONCURRENCY = 16;
 const nameOf = ({ fields }: Frontmatter): Option.Option<string> =>
   Option.filter(Option.fromNullishOr(fields["name"]), Predicate.isString);
 
-const skillDirectories = Effect.fn("skillDirectories")(function* skillDirectories(root: string) {
+const skillDirectories = Effect.fn(function* skillDirectories(root: string) {
   const files = yield* RepositoryFiles;
   const plugins = yield* files.readDirectory(files.join(root, PLUGINS));
   return [
@@ -35,7 +35,7 @@ const skillDirectories = Effect.fn("skillDirectories")(function* skillDirectorie
   ];
 });
 
-const skillFiles = Effect.fn("skillFiles")(function* skillFiles(root: string) {
+const skillFiles = Effect.fn(function* skillFiles(root: string) {
   const files = yield* RepositoryFiles;
   const directories = yield* skillDirectories(root);
   const found = yield* Effect.forEach(
@@ -49,7 +49,7 @@ const skillFiles = Effect.fn("skillFiles")(function* skillFiles(root: string) {
   return pipe(Arr.flatten(found), Arr.sortBy(Order.String));
 });
 
-const indexNameAt = Effect.fn("indexNameAt")(function* indexNameAt(root: string, file: string) {
+const indexNameAt = Effect.fn(function* indexNameAt(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, file));
   return pipe(
@@ -60,7 +60,7 @@ const indexNameAt = Effect.fn("indexNameAt")(function* indexNameAt(root: string,
   );
 });
 
-export const indexSkillIn = Effect.fn("indexSkillIn")(function* indexSkillIn(root: string) {
+export const indexSkillIn = Effect.fn(function* indexSkillIn(root: string) {
   const found = yield* skillFiles(root);
   const names = yield* Effect.forEach(found, (file) => indexNameAt(root, file), {
     concurrency: READ_CONCURRENCY,

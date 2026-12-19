@@ -227,9 +227,7 @@ const isVersionSource = (entry: Listed): boolean =>
   isToolVersions(entry);
 
 /** @internal */
-export const checkNodeVersion = Effect.fn("checkNodeVersion")(function* checkNodeVersion(
-  root: string,
-) {
+export const checkNodeVersion = Effect.fn(function* checkNodeVersion(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* listedFiles(root);
   const manifests = yield* files.matchingFiles(root, [

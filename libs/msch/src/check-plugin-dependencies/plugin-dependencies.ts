@@ -67,7 +67,7 @@ const isTestFile = (name: string): boolean =>
   isSourceFile(name) &&
   (isTestOnlyScript(name) || endsWithAny(TEST_SUFFIXES)(withoutExtension(name)));
 
-const hasDependencies = Effect.fn("hasDependencies")(function* hasDependencies(directory: string) {
+const hasDependencies = Effect.fn(function* hasDependencies(directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   return pipe(
@@ -78,7 +78,7 @@ const hasDependencies = Effect.fn("hasDependencies")(function* hasDependencies(d
   );
 });
 
-const shipsDependencies = Effect.fn("shipsDependencies")(function* shipsDependencies(
+const shipsDependencies = Effect.fn(function* shipsDependencies(
   root: string,
   project: WorkspaceProject,
 ) {
@@ -124,7 +124,7 @@ export const bundledEntries = (
     Arr.filter((name) => isSourceFile(name) && !isTestFile(name) && !underAny(mods)(name)),
   );
 
-const copied = Effect.fn("copied")(function* copied(
+const copied = Effect.fn(function* copied(
   root: string,
   project: WorkspaceProject,
   sandbox: string,
@@ -203,7 +203,7 @@ const unresolvedProblems = (file: string, names: readonly string[]): readonly Pr
   return [unresolvedProblem(file, names)];
 };
 
-const checkInstalled = Effect.fn("checkInstalled")(function* checkInstalled(
+const checkInstalled = Effect.fn(function* checkInstalled(
   manifest: string,
   sandbox: string,
   entries: readonly string[],
@@ -223,10 +223,7 @@ const checkInstalled = Effect.fn("checkInstalled")(function* checkInstalled(
   );
 });
 
-const checkPlugin = Effect.fn("checkPlugin")(function* checkPlugin(
-  root: string,
-  project: WorkspaceProject,
-) {
+const checkPlugin = Effect.fn(function* checkPlugin(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const fileSystem = yield* FileSystem.FileSystem;
   const directory = files.join(root, project.directory);
@@ -241,15 +238,13 @@ const checkPlugin = Effect.fn("checkPlugin")(function* checkPlugin(
 }, Effect.scoped);
 
 /** @internal */
-export const checkPluginDependencies = Effect.fn("checkPluginDependencies")(
-  function* checkPluginDependencies(root: string) {
-    const projects = yield* workspaceProjects(root);
-    const plugins = yield* Effect.filter(projects, (project) => shipsDependencies(root, project), {
-      concurrency: "unbounded",
-    });
-    const found = yield* Effect.forEach(plugins, (project) => checkPlugin(root, project), {
-      concurrency: PLUGIN_CONCURRENCY,
-    });
-    return Arr.flatten(found);
-  },
-);
+export const checkPluginDependencies = Effect.fn(function* checkPluginDependencies(root: string) {
+  const projects = yield* workspaceProjects(root);
+  const plugins = yield* Effect.filter(projects, (project) => shipsDependencies(root, project), {
+    concurrency: "unbounded",
+  });
+  const found = yield* Effect.forEach(plugins, (project) => checkPlugin(root, project), {
+    concurrency: PLUGIN_CONCURRENCY,
+  });
+  return Arr.flatten(found);
+});

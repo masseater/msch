@@ -11,7 +11,7 @@ import { checkSourceAliases } from "./source-aliases.ts";
 import { checkTestFixtures } from "./test-fixtures.ts";
 
 /** @internal */
-export const checkPlacement = Effect.fn("checkPlacement")(function* checkPlacement(root: string) {
+export const checkPlacement = Effect.fn(function* checkPlacement(root: string) {
   const found = yield* Effect.all(
     [
       checkDocPlacement(root),

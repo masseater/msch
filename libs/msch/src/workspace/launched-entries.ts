@@ -28,16 +28,13 @@ const decodeJson = Schema.decodeUnknownOption(JsonText);
 const isInside = (file: string, name: string): boolean =>
   file === name || Str.endsWith(`/${name}`)(file);
 
-const readJson = Effect.fn("readJson")(function* readJson(file: string) {
+const readJson = Effect.fn(function* readJson(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
   return pipe(text, Option.flatMap(decodeJson), Option.getOrUndefined);
 });
 
-const pluginEntries = Effect.fn("pluginEntries")(function* pluginEntries(
-  root: string,
-  manifest: string,
-) {
+const pluginEntries = Effect.fn(function* pluginEntries(root: string, manifest: string) {
   const files = yield* RepositoryFiles;
   const plugin = files.dirname(files.dirname(manifest));
   const hooks = yield* readJson(files.join(root, plugin, HOOKS_FILE));
@@ -55,7 +52,7 @@ const skillPathOf = (text: string): Option.Option<string> =>
     Option.map((word) => Str.slice(SKILL_DIRECTORY.length)(word)),
   );
 
-const skillEntries = Effect.fn("skillEntries")(function* skillEntries(root: string, skill: string) {
+const skillEntries = Effect.fn(function* skillEntries(root: string, skill: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, skill));
   const directory = files.dirname(skill);
@@ -78,9 +75,7 @@ const skillEntries = Effect.fn("skillEntries")(function* skillEntries(root: stri
  * @hime5 msch.launched-entries.launched-entries
  * @internal
  */
-export const launchedEntries = Effect.fn("launchedEntries")(function* launchedEntries(
-  root: string,
-) {
+export const launchedEntries = Effect.fn(function* launchedEntries(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const fromPlugins = yield* Effect.forEach(

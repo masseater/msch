@@ -43,9 +43,7 @@ const anchorsOf = (config: UserConfig): readonly string[] => {
   );
 };
 
-const builtFor = Effect.fn("builtFor")(function* builtFor(
-  options: Omit<RepositoryOptions, "root">,
-) {
+const builtFor = Effect.fn(function* builtFor(options: Omit<RepositoryOptions, "root">) {
   const root = yield* gitRepositoryWith(REPOSITORY);
   return yield* Effect.promise(() => repositoryConfig({ root, ...options }));
 });

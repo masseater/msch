@@ -43,10 +43,7 @@ const lineOf =
       Option.match({ onNone: () => FIRST_LINE, onSome: (index) => index + FIRST_LINE }),
     );
 
-const pruneProblems = Effect.fn("pruneProblems")(function* pruneProblems(
-  file: string,
-  settings: Fields,
-) {
+const pruneProblems = Effect.fn(function* pruneProblems(file: string, settings: Fields) {
   const files = yield* RepositoryFiles;
   const read = yield* files.readFile(file);
   const at = lineOf(Option.getOrElse(read, () => ""));
@@ -64,9 +61,7 @@ const pruneProblems = Effect.fn("pruneProblems")(function* pruneProblems(
 });
 
 /** @internal */
-export const checkCatalogEntries = Effect.fn("checkCatalogEntries")(function* checkCatalogEntries(
-  root: string,
-) {
+export const checkCatalogEntries = Effect.fn(function* checkCatalogEntries(root: string) {
   const files = yield* RepositoryFiles;
   const manifest = yield* workspaceManifest(root);
   const pruned = yield* Option.match(manifest, {

@@ -11,9 +11,7 @@ import { checkRootDocs } from "./root-docs.ts";
 import { checkRootReadme } from "./root-readme.ts";
 
 /** @internal */
-export const checkDocPlacement = Effect.fn("checkDocPlacement")(function* checkDocPlacement(
-  root: string,
-) {
+export const checkDocPlacement = Effect.fn(function* checkDocPlacement(root: string) {
   const found = yield* Effect.all(
     [
       checkNestedDocs(root),

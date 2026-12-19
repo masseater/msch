@@ -37,9 +37,7 @@ const NAMED_SOURCE = Arr.join("\n")([
   "",
 ]);
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const fixtures = yield* FixtureFiles;
   const root = yield* gitRepositoryWith({

@@ -54,7 +54,7 @@ const removed = (
     ),
   );
 
-const posted = Effect.fn("posted")(function* posted(input: {
+const posted = Effect.fn(function* posted(input: {
   readonly endpoint: string;
   readonly body: unknown;
 }) {
@@ -73,9 +73,7 @@ export interface Target {
   readonly endpoint: string;
 }
 
-const spooledTallies = Effect.fn("spooledTallies")(function* spooledTallies(
-  keys: readonly string[],
-) {
+const spooledTallies = Effect.fn(function* spooledTallies(keys: readonly string[]) {
   const store = yield* KeyValueStore.KeyValueStore;
   const textOf = (key: string): Effect.Effect<string> =>
     store.get(key).pipe(
@@ -86,7 +84,7 @@ const spooledTallies = Effect.fn("spooledTallies")(function* spooledTallies(
   return mergeTallies(pipe(texts, Arr.flatMap(talliesIn)));
 });
 
-const bodyOf = Effect.fn("bodyOf")(function* bodyOf(tallies: readonly Tally[]) {
+const bodyOf = Effect.fn(function* bodyOf(tallies: readonly Tally[]) {
   const millis = yield* Clock.currentTimeMillis;
   const now = BigInt(millis) * NANOS_PER_MILLI;
   const name = yield* ownRepository().pipe(Effect.orElseSucceed(() => Option.none<string>()));
@@ -119,7 +117,7 @@ const answered = (
   );
 };
 
-const sentOrKept = Effect.fn("sentOrKept")(function* sentOrKept(
+const sentOrKept = Effect.fn(function* sentOrKept(
   target: Target,
   files: readonly string[],
   tallies: readonly Tally[],
@@ -134,7 +132,7 @@ const sentOrKept = Effect.fn("sentOrKept")(function* sentOrKept(
   return yield* answered(files, sent.value.status);
 });
 
-const spoolSent = Effect.fn("spoolSent")(function* spoolSent(target: Target) {
+const spoolSent = Effect.fn(function* spoolSent(target: Target) {
   const keys = yield* spoolKeys;
   const tallies = yield* spooledTallies(keys);
   if (Arr.isReadonlyArrayEmpty(tallies)) {
@@ -144,14 +142,14 @@ const spoolSent = Effect.fn("spoolSent")(function* spoolSent(target: Target) {
 });
 
 /** @internal */
-export const sendUsage = Effect.fn("sendUsage")(function* sendUsage(root: string, target: Target) {
+export const sendUsage = Effect.fn(function* sendUsage(root: string, target: Target) {
   const path = yield* Path.Path;
   const inSpool = withSqliteStore({ file: path.join(root, USAGE_SPOOL) });
   return yield* spoolSent(target).pipe(inSpool, Effect.orDie);
 });
 
 /** @internal */
-export const usage = Effect.fn("usage")(function* usage(target: Target) {
+export const usage = Effect.fn(function* usage(target: Target) {
   const repository = yield* RepositoryFiles;
   return yield* sendUsage(repository.resolve("."), target);
 });

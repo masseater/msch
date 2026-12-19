@@ -97,7 +97,7 @@ const isGitHubNotFound = (stdout: string): boolean =>
   );
 
 /** @internal */
-export const captureCommand = Effect.fn("publish.captureCommand")(function* captureCommand({
+export const captureCommand = Effect.fn(function* captureCommand({
   command,
   args,
   env,
@@ -204,17 +204,13 @@ export const classifyGitHubApi = (
 };
 
 /** @internal */
-export const ghApiLookup = Effect.fn("publish.ghApiLookup")(function* ghApiLookup(
-  endpoint: string,
-) {
+export const ghApiLookup = Effect.fn(function* ghApiLookup(endpoint: string) {
   const result = yield* captureCommand({ command: "gh", args: ["api", endpoint] });
   return yield* classifyGitHubApi(result, endpoint);
 });
 
 /** @internal */
-export const ghApiExists = Effect.fn("publish.ghApiExists")(function* ghApiExists(
-  endpoint: string,
-) {
+export const ghApiExists = Effect.fn(function* ghApiExists(endpoint: string) {
   return yield* ghApiLookup(endpoint).pipe(Effect.map(Option.isSome));
 });
 

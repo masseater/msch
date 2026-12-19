@@ -14,11 +14,7 @@ const globsOf = (patterns: readonly string[]): readonly string[] =>
     Arr.map((pattern) => `${GLOB}${pattern}`),
   );
 
-const contextNames = Effect.fn("contextNames")(function* contextNames(
-  root: string,
-  rule: JudgeRule,
-  name: string,
-) {
+const contextNames = Effect.fn(function* contextNames(root: string, rule: JudgeRule, name: string) {
   if (rule.kind === "decision") {
     return [];
   }
@@ -38,7 +34,7 @@ const contextNames = Effect.fn("contextNames")(function* contextNames(
   );
 });
 
-const inputOf = Effect.fn("inputOf")(function* inputOf(
+const inputOf = Effect.fn(function* inputOf(
   root: string,
   { rule, name }: { readonly rule: JudgeRule; readonly name: string },
 ) {
@@ -51,7 +47,7 @@ const inputOf = Effect.fn("inputOf")(function* inputOf(
   return Option.some<JudgeInput>({ rule, target: target.value, context });
 });
 
-const inputsOf = Effect.fn("inputsOf")(function* inputsOf(root: string, rule: JudgeRule) {
+const inputsOf = Effect.fn(function* inputsOf(root: string, rule: JudgeRule) {
   const files = yield* RepositoryFiles;
   const names = yield* files.matchingFiles(root, globsOf(rule.files));
   const inputs = yield* Effect.forEach(names, (name) => inputOf(root, { rule, name }), {
@@ -61,7 +57,7 @@ const inputsOf = Effect.fn("inputsOf")(function* inputsOf(root: string, rule: Ju
 });
 
 /** @internal */
-export const judgeInputs = Effect.fn("judgeInputs")(function* judgeInputs(
+export const judgeInputs = Effect.fn(function* judgeInputs(
   root: string,
   rules: readonly JudgeRule[],
 ) {

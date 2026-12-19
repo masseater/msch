@@ -99,7 +99,7 @@ const repositoryOutcome = (
   return found;
 };
 
-const symbolOutcome = Effect.fn("symbolOutcome")(function* symbolOutcome(
+const symbolOutcome = Effect.fn(function* symbolOutcome(
   { path }: GithubReference,
   symbol: string,
   source: string,
@@ -143,9 +143,7 @@ const repositoryContentsOutcome = (
   });
 };
 
-const githubOutcome = Effect.fn("githubOutcome")(function* githubOutcome(
-  reference: GithubReference,
-) {
+const githubOutcome = Effect.fn(function* githubOutcome(reference: GithubReference) {
   const token = yield* githubToken;
   const lookup = jsonLookup({ url: `${GITHUB}${reference.owner}/${reference.repo}`, token });
   const missing = `${reference.owner}/${reference.repo} does not exist, or the token in GH_TOKEN cannot read it.`;

@@ -50,33 +50,31 @@ const hookProblems = (file: string, source: string): readonly Problem[] =>
     }),
   );
 
-export const checkProjectExtensions = Effect.fn("checkProjectExtensions")(
-  function* checkProjectExtensions(root: string) {
-    const files = yield* RepositoryFiles;
-    const settingsFile = files.join(root, SETTINGS_FILE);
-    const settings = yield* files.readFile(settingsFile);
-    const tracked = yield* files.trackedFiles(root, EXTENSION_DIRECTORIES);
-    const extensionProblems = pipe(
-      tracked,
-      Arr.filter((name) =>
-        pipe(
-          EXTENSION_DIRECTORIES,
-          Arr.some((directory) => Str.startsWith(directory)(name)),
-        ),
+export const checkProjectExtensions = Effect.fn(function* checkProjectExtensions(root: string) {
+  const files = yield* RepositoryFiles;
+  const settingsFile = files.join(root, SETTINGS_FILE);
+  const settings = yield* files.readFile(settingsFile);
+  const tracked = yield* files.trackedFiles(root, EXTENSION_DIRECTORIES);
+  const extensionProblems = pipe(
+    tracked,
+    Arr.filter((name) =>
+      pipe(
+        EXTENSION_DIRECTORIES,
+        Arr.some((directory) => Str.startsWith(directory)(name)),
       ),
-      Arr.map((name) =>
-        problemInFile(RULE)(
-          files.join(root, name),
-          `is a Claude Code extension in .claude. ${REASON}`,
-        ),
+    ),
+    Arr.map((name) =>
+      problemInFile(RULE)(
+        files.join(root, name),
+        `is a Claude Code extension in .claude. ${REASON}`,
       ),
-    );
-    return [
-      ...Option.match(settings, {
-        onNone: (): readonly Problem[] => [],
-        onSome: (source) => hookProblems(settingsFile, source),
-      }),
-      ...extensionProblems,
-    ];
-  },
-);
+    ),
+  );
+  return [
+    ...Option.match(settings, {
+      onNone: (): readonly Problem[] => [],
+      onSome: (source) => hookProblems(settingsFile, source),
+    }),
+    ...extensionProblems,
+  ];
+});

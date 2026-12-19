@@ -14,7 +14,7 @@ const ORACLE_CONFIG = `export default { msch: { oracles: true } };\n`;
 /** @hime5 msch.test.verified-boundary-corpus.slash-offset */
 const SLASH_OFFSET = 1;
 
-const corpusProblems = Effect.fn("corpusProblems")(function* corpusProblems(
+const corpusProblems = Effect.fn(function* corpusProblems(
   entries: Readonly<Record<string, string>>,
 ) {
   const root = yield* directoryWith({

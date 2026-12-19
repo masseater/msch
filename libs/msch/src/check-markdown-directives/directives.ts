@@ -132,17 +132,15 @@ const isChecked = (name: string): boolean =>
   );
 
 /** @internal */
-export const checkMarkdownDirectives = Effect.fn("checkMarkdownDirectives")(
-  function* checkMarkdownDirectives(root: string) {
-    const files = yield* RepositoryFiles;
-    const names = yield* files.listedFiles(root);
-    return yield* scanText(
-      pipe(
-        names,
-        Arr.filter((name) => isChecked(name)),
-        Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
-      ),
-      ({ file }, source) => problemsIn(file, source),
-    );
-  },
-);
+export const checkMarkdownDirectives = Effect.fn(function* checkMarkdownDirectives(root: string) {
+  const files = yield* RepositoryFiles;
+  const names = yield* files.listedFiles(root);
+  return yield* scanText(
+    pipe(
+      names,
+      Arr.filter((name) => isChecked(name)),
+      Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
+    ),
+    ({ file }, source) => problemsIn(file, source),
+  );
+});

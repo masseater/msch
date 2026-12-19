@@ -48,7 +48,7 @@ const severityOf = (value: unknown): unknown =>
     Option.getOrElse(() => value),
   );
 
-const printedConfig = Effect.fn("printedConfig")(function* printedConfig(root: string) {
+const printedConfig = Effect.fn(function* printedConfig(root: string) {
   const handle = yield* ChildProcess.make("vp", ["lint", "--print-config"], {
     cwd: root,
     extendEnv: true,
@@ -59,7 +59,7 @@ const printedConfig = Effect.fn("printedConfig")(function* printedConfig(root: s
   return yield* Schema.decodeEffect(PrintedConfig)(text);
 }, Effect.scoped);
 
-const enabledRulesIn = Effect.fn("enabledRulesIn")(function* enabledRulesIn(root: string) {
+const enabledRulesIn = Effect.fn(function* enabledRulesIn(root: string) {
   const printed = yield* printedConfig(root).pipe(Effect.option);
   return pipe(
     printed,
@@ -76,7 +76,7 @@ const enabledRulesIn = Effect.fn("enabledRulesIn")(function* enabledRulesIn(root
 });
 
 /** @internal */
-export const expectationsIn = Effect.fn("expectationsIn")(function* expectationsIn(root: string) {
+export const expectationsIn = Effect.fn(function* expectationsIn(root: string) {
   const enabledRules = yield* enabledRulesIn(root);
   const expected: Expectations = {
     enabledRules,

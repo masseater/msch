@@ -57,7 +57,7 @@ const checkedFiles = (textlint: unknown, listed: readonly string[]): readonly st
 };
 
 /** @internal */
-export const unusedProperNouns = Effect.fn("unusedProperNouns")(function* unusedProperNouns({
+export const unusedProperNouns = Effect.fn(function* unusedProperNouns({
   root,
   file,
   source,

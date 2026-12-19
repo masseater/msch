@@ -48,7 +48,7 @@ const isStrayRootDoc = (name: string): boolean => {
 };
 
 /** @internal */
-export const checkRootDocs = Effect.fn("checkRootDocs")(function* checkRootDocs(root: string) {
+export const checkRootDocs = Effect.fn(function* checkRootDocs(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
   return pipe(

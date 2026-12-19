@@ -42,24 +42,22 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
   );
 
 /** @internal */
-export const uncatalogedDependencies = Effect.fn("uncatalogedDependencies")(
-  function* uncatalogedDependencies(root: string) {
-    const files = yield* RepositoryFiles;
-    const projects = yield* workspaceProjects(root);
-    const installed = yield* pipe(
-      projects,
-      Effect.filter(({ directory, published }) =>
-        isPlugin(root, directory).pipe(Effect.map((found) => published || !found)),
-      ),
-      Effect.map(Arr.map(({ directory }) => directory)),
-    );
-    const listed = pipe(
-      [ROOT_DIRECTORY, ...installed],
-      Arr.map((directory): Listed => {
-        const name = files.join(directory, PACKAGE_JSON_FILE);
-        return { name, file: files.join(root, name) };
-      }),
-    );
-    return yield* scanText(listed, problemsIn);
-  },
-);
+export const uncatalogedDependencies = Effect.fn(function* uncatalogedDependencies(root: string) {
+  const files = yield* RepositoryFiles;
+  const projects = yield* workspaceProjects(root);
+  const installed = yield* pipe(
+    projects,
+    Effect.filter(({ directory, published }) =>
+      isPlugin(root, directory).pipe(Effect.map((found) => published || !found)),
+    ),
+    Effect.map(Arr.map(({ directory }) => directory)),
+  );
+  const listed = pipe(
+    [ROOT_DIRECTORY, ...installed],
+    Arr.map((directory): Listed => {
+      const name = files.join(directory, PACKAGE_JSON_FILE);
+      return { name, file: files.join(root, name) };
+    }),
+  );
+  return yield* scanText(listed, problemsIn);
+});

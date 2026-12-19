@@ -81,10 +81,7 @@ const patternRoot = (text: string): readonly string[] =>
   pipe([leadingDirectory(text)], Arr.filter(Str.isNonEmpty));
 
 /** @internal */
-export const tsconfigMentions = Effect.fn("tsconfigMentions")(function* tsconfigMentions(
-  file: string,
-  source: string,
-) {
+export const tsconfigMentions = Effect.fn(function* tsconfigMentions(file: string, source: string) {
   const parsed = yield* Effect.promise(() => parse(`${file}.ts`, `(${source})`, { lang: "ts" }));
   const program: unknown = parsed.program;
   const root = firstObject(program);

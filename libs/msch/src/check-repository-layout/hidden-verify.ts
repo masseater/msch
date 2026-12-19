@@ -21,7 +21,7 @@ const FIRST = 1;
 /** @hime5 msch.hidden-verify.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, directory: string) {
+const problemIn = Effect.fn(function* problemIn(root: string, directory: string) {
   const config = yield* workspaceConfigOf(root, directory);
   if (Option.isNone(config)) {
     return Option.none<Problem>();
@@ -41,9 +41,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(root: string, direc
 });
 
 /** @internal */
-export const checkHiddenVerify = Effect.fn("checkHiddenVerify")(function* checkHiddenVerify(
-  root: string,
-) {
+export const checkHiddenVerify = Effect.fn(function* checkHiddenVerify(root: string) {
   const directories = yield* workspaceDirectories(root);
   const found = yield* Effect.forEach(directories, (directory) => problemIn(root, directory), {
     concurrency: READ_CONCURRENCY,

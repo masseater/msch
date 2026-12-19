@@ -263,7 +263,7 @@ const missingIn =
       Option.toArray,
     );
 
-const wantedIn = Effect.fn("wantedIn")(function* wantedIn(root: string) {
+const wantedIn = Effect.fn(function* wantedIn(root: string) {
   const manifests = yield* manifestTexts(root);
   const packages = pipe(
     manifests,
@@ -298,10 +298,7 @@ const dueIn = (reach: Reach, due: Due): ReturnType<typeof overdue> => {
 };
 
 /** @internal */
-export const missingVersions = Effect.fn("missingVersions")(function* missingVersions(
-  root: string,
-  reach: Reach,
-) {
+export const missingVersions = Effect.fn(function* missingVersions(root: string, reach: Reach) {
   const tip = yield* baseName;
   const wanted = yield* wantedIn(root);
   const due = yield* Effect.filter(wanted, ({ sibling }) => dueIn(reach, { root, tip, sibling }), {

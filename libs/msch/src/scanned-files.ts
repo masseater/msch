@@ -86,7 +86,7 @@ export const isToolVersions = ({ name }: Listed): boolean => {
 };
 
 /** @internal */
-export const listedFiles = Effect.fn("listedFiles")(function* listedFiles(root: string) {
+export const listedFiles = Effect.fn(function* listedFiles(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.ownedFiles(root);
   return pipe(
@@ -96,9 +96,7 @@ export const listedFiles = Effect.fn("listedFiles")(function* listedFiles(root: 
 });
 
 /** @internal */
-export const presentFiles = Effect.fn("presentFiles")(function* presentFiles(
-  listed: readonly Listed[],
-) {
+export const presentFiles = Effect.fn(function* presentFiles(listed: readonly Listed[]) {
   const files = yield* RepositoryFiles;
   return yield* pipe(
     listed,
@@ -107,7 +105,7 @@ export const presentFiles = Effect.fn("presentFiles")(function* presentFiles(
 });
 
 /** @internal */
-export const scanText = Effect.fn("scanText")(function* scanText<Found>(
+export const scanText = Effect.fn(function* scanText<Found>(
   listed: readonly Listed[],
   foundIn: (entry: Listed, source: string) => readonly Found[],
 ) {
@@ -134,7 +132,7 @@ export interface ReadFile extends Listed {
 }
 
 /** @internal */
-export const problemsInFiles = Effect.fn("problemsInFiles")(function* problemsInFiles(
+export const problemsInFiles = Effect.fn(function* problemsInFiles(
   root: string,
   names: readonly string[],
   problemsIn: (read: ReadFile) => readonly Problem[],

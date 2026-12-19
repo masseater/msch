@@ -22,7 +22,7 @@ const ruleKey = ({ rule }: JudgeInput): unknown => {
 };
 
 /** @internal */
-export const cacheKeyOf = Effect.fn("cacheKeyOf")(function* cacheKeyOf(
+export const cacheKeyOf = Effect.fn(function* cacheKeyOf(
   input: JudgeInput,
   identity: JudgeIdentity,
 ) {
@@ -47,14 +47,14 @@ export const inVerdictStore = (directory: string): ReturnType<typeof withSqliteS
   withSqliteStore({ file: `${directory}/${CACHE_FILE}` });
 
 /** @internal */
-export const readCached = Effect.fn("readCached")(function* readCached(key: string) {
+export const readCached = Effect.fn(function* readCached(key: string) {
   const store = yield* KeyValueStore.KeyValueStore;
   const text = yield* store.get(key).pipe(Effect.orDie);
   return pipe(Option.fromUndefinedOr(text), Option.flatMap(decodeCached));
 });
 
 /** @internal */
-export const writeCached = Effect.fn("writeCached")(function* writeCached({
+export const writeCached = Effect.fn(function* writeCached({
   key,
   verdict,
 }: {

@@ -105,7 +105,7 @@ const listed = ({ largest, entryCount }: Overrun): string =>
     Arr.join(", "),
   );
 
-const budgetProblem = Effect.fn("budgetProblem")(function* budgetProblem(overrun: Overrun) {
+const budgetProblem = Effect.fn(function* budgetProblem(overrun: Overrun) {
   const files = yield* RepositoryFiles;
   const { workspace, total } = overrun;
   const config = yield* files.readFile(workspace.configFile);
@@ -119,7 +119,7 @@ const budgetProblem = Effect.fn("budgetProblem")(function* budgetProblem(overrun
   } satisfies Problem;
 });
 
-const measure = Effect.fn("measure")(function* measure(
+const measure = Effect.fn(function* measure(
   { workspace, provided }: Published,
   direct: readonly string[],
 ) {
@@ -156,10 +156,7 @@ const measure = Effect.fn("measure")(function* measure(
   return { closures, sizeOf, total: sizeOf(everything) } satisfies Measured;
 });
 
-const importersOf = Effect.fn("importersOf")(function* importersOf({
-  workspace,
-  entries,
-}: Published) {
+const importersOf = Effect.fn(function* importersOf({ workspace, entries }: Published) {
   const compiler = yield* typeScriptCompiler;
   const sources = pipe(
     entries,
@@ -184,7 +181,7 @@ const bySizeDescending = Order.mapInput(
   (dependency: DependencySize) => dependency.size,
 );
 
-const sizeProblems = Effect.fn("sizeProblems")(function* sizeProblems(
+const sizeProblems = Effect.fn(function* sizeProblems(
   published: Published,
   direct: readonly string[],
 ) {
@@ -238,7 +235,7 @@ const stackProblems = (
   );
 };
 
-const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
+const problemsOf = Effect.fn(function* problemsOf(
   workspace: PublishedWorkspace,
   file: string,
   source: string,
@@ -262,9 +259,7 @@ const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
   return [...stackProblems(file, source, dependencies), ...sized];
 });
 
-const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProblems(
-  workspace: PublishedWorkspace,
-) {
+const workspaceProblems = Effect.fn(function* workspaceProblems(workspace: PublishedWorkspace) {
   const files = yield* RepositoryFiles;
   const file = files.join(workspace.directory, PACKAGE_JSON_FILE);
   const source = yield* files.readFile(file);
@@ -275,10 +270,8 @@ const workspaceProblems = Effect.fn("workspaceProblems")(function* workspaceProb
 });
 
 /** @internal */
-export const checkPublishedPackages = Effect.fn("checkPublishedPackages")(
-  function* checkPublishedPackages(root: string) {
-    const workspaces = yield* publishedWorkspaces(root);
-    const found = yield* Effect.forEach(workspaces, workspaceProblems, { concurrency: 1 });
-    return Arr.flatten(found);
-  },
-);
+export const checkPublishedPackages = Effect.fn(function* checkPublishedPackages(root: string) {
+  const workspaces = yield* publishedWorkspaces(root);
+  const found = yield* Effect.forEach(workspaces, workspaceProblems, { concurrency: 1 });
+  return Arr.flatten(found);
+});

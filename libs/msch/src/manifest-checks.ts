@@ -12,7 +12,7 @@ import { checkUpstream } from "./upstream-checks.ts";
 import { checkUsage } from "./usage-checks.ts";
 
 /** @internal */
-export const checkManifests = Effect.fn("checkManifests")(function* checkManifests(root: string) {
+export const checkManifests = Effect.fn(function* checkManifests(root: string) {
   const found = yield* Effect.all(
     [
       checkNodeVersion(root),

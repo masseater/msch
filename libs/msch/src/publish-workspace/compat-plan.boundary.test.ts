@@ -5,7 +5,7 @@ import { expect } from "vite-plus/test";
 
 import { isChecked } from "./compat-plan.ts";
 
-const workspaceWith = Effect.fn("workspaceWith")(function* workspaceWith(manifest: string) {
+const workspaceWith = Effect.fn(function* workspaceWith(manifest: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-compat-" });

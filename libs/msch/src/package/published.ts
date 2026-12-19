@@ -180,7 +180,7 @@ const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly (string | R
     Arr.dedupe,
   );
 
-const settingsIn = Effect.fn("settingsIn")(function* settingsIn(file: string) {
+const settingsIn = Effect.fn(function* settingsIn(file: string) {
   const config = yield* Effect.tryPromise({
     try: () => resolvedConfig(file),
     catch: () => WorkspaceConfigUnreadable.make({ file }),
@@ -188,7 +188,7 @@ const settingsIn = Effect.fn("settingsIn")(function* settingsIn(file: string) {
   return config;
 });
 
-const isPublicPackage = Effect.fn("isPublicPackage")(function* isPublicPackage(directory: string) {
+const isPublicPackage = Effect.fn(function* isPublicPackage(directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   return pipe(
@@ -217,7 +217,7 @@ const budgetOf = ({
   return { installSize: `${amount} ${unit}`, installBudget: amount * bytesPer(unit) };
 };
 
-const packedIn = Effect.fn("packedIn")(function* packedIn(root: string, configName: string) {
+const packedIn = Effect.fn(function* packedIn(root: string, configName: string) {
   const files = yield* RepositoryFiles;
   const configFile = files.join(root, configName);
   const directory = files.dirname(configFile);
@@ -241,9 +241,7 @@ const packedIn = Effect.fn("packedIn")(function* packedIn(root: string, configNa
 });
 
 /** @internal */
-export const workspaceConfigs = Effect.fn("workspaceConfigs")(function* workspaceConfigs(
-  root: string,
-) {
+export const workspaceConfigs = Effect.fn(function* workspaceConfigs(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
   return pipe(
@@ -252,7 +250,7 @@ export const workspaceConfigs = Effect.fn("workspaceConfigs")(function* workspac
   );
 });
 
-const packedPairs = Effect.fn("packedPairs")(function* packedPairs(root: string) {
+const packedPairs = Effect.fn(function* packedPairs(root: string) {
   const configs = yield* workspaceConfigs(root);
   const found = yield* Effect.forEach(configs, (name) => packedIn(root, name), {
     concurrency: READ_CONCURRENCY,
@@ -261,9 +259,7 @@ const packedPairs = Effect.fn("packedPairs")(function* packedPairs(root: string)
 });
 
 /** @internal */
-export const packedWorkspaces = Effect.fn("packedWorkspaces")(function* packedWorkspaces(
-  root: string,
-) {
+export const packedWorkspaces = Effect.fn(function* packedWorkspaces(root: string) {
   const pairs = yield* packedPairs(root);
   return pipe(
     pairs,
@@ -272,9 +268,7 @@ export const packedWorkspaces = Effect.fn("packedWorkspaces")(function* packedWo
 });
 
 /** @internal */
-export const publishedWorkspaces = Effect.fn("publishedWorkspaces")(function* publishedWorkspaces(
-  root: string,
-) {
+export const publishedWorkspaces = Effect.fn(function* publishedWorkspaces(root: string) {
   const pairs = yield* packedPairs(root);
   return pipe(
     pairs,

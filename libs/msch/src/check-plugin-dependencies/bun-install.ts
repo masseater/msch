@@ -9,7 +9,7 @@ export interface Installed {
 }
 
 /** @internal */
-export const installed = Effect.fn("installed")(function* installed(sandbox: string) {
+export const installed = Effect.fn(function* installed(sandbox: string) {
   const handle = yield* ChildProcess.make("bun", ["install", "--frozen-lockfile"], {
     cwd: sandbox,
     extendEnv: true,

@@ -22,7 +22,7 @@ const RULE = "import/no-unassigned-import";
 /** @hime5 msch.test.preset.config */
 const Config = Schema.fromJsonString(Schema.Unknown);
 
-const findingsIn = Effect.fn("findingsIn")(function* findingsIn(source: string) {
+const findingsIn = Effect.fn(function* findingsIn(source: string) {
   const config = yield* Schema.encodeEffect(Config)({
     plugins: ["import"],
     rules: { [RULE]: lint.rules[RULE] },

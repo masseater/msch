@@ -63,7 +63,7 @@ const parseOwnedTarget = (spec: string): Option.Option<OwnedTarget> => {
   return Option.some({ prodPath, symbol });
 };
 
-const loadProductionFile = Effect.fn("loadProductionFile")(function* loadProductionFile(
+const loadProductionFile = Effect.fn(function* loadProductionFile(
   root: string,
   directory: string,
   prodPath: string,
@@ -117,28 +117,26 @@ const checkOwnedSpec = (
   );
 };
 
-const loadReferencedProdFiles = Effect.fn("loadReferencedProdFiles")(
-  function* loadReferencedProdFiles(
-    root: string,
-    directory: string,
-    oracleCalls: readonly OracleCall[],
-  ) {
-    const prodPaths = pipe(
-      oracleCalls,
-      Arr.flatMap((call) => call.owns),
-      Arr.map(parseOwnedTarget),
-      Arr.getSomes,
-      Arr.map((target) => target.prodPath),
-      Arr.dedupe,
-    );
-    const entries = yield* Effect.forEach(
-      prodPaths,
-      (prodPath) => loadProductionFile(root, directory, prodPath),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return new Map<string, ReadonlyMap<string, AstNode>>(entries);
-  },
-);
+const loadReferencedProdFiles = Effect.fn(function* loadReferencedProdFiles(
+  root: string,
+  directory: string,
+  oracleCalls: readonly OracleCall[],
+) {
+  const prodPaths = pipe(
+    oracleCalls,
+    Arr.flatMap((call) => call.owns),
+    Arr.map(parseOwnedTarget),
+    Arr.getSomes,
+    Arr.map((target) => target.prodPath),
+    Arr.dedupe,
+  );
+  const entries = yield* Effect.forEach(
+    prodPaths,
+    (prodPath) => loadProductionFile(root, directory, prodPath),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return new Map<string, ReadonlyMap<string, AstNode>>(entries);
+});
 
 const evaluateOracleCalls = (
   context: TestFileContext,
@@ -155,9 +153,7 @@ const evaluateOracleCalls = (
     ),
   );
 
-const readOracleTestProgram = Effect.fn("readOracleTestProgram")(function* readOracleTestProgram(
-  absTestFile: string,
-) {
+const readOracleTestProgram = Effect.fn(function* readOracleTestProgram(absTestFile: string) {
   const files = yield* RepositoryFiles;
   const testText = yield* files.readFile(absTestFile);
   if (Option.isNone(testText)) {
@@ -173,7 +169,7 @@ const readOracleTestProgram = Effect.fn("readOracleTestProgram")(function* readO
   );
 });
 
-const checkOracleTestFile = Effect.fn("checkOracleTestFile")(function* checkOracleTestFile(
+const checkOracleTestFile = Effect.fn(function* checkOracleTestFile(
   root: string,
   workspace: OracleWorkspace,
   relPath: string,
@@ -189,17 +185,18 @@ const checkOracleTestFile = Effect.fn("checkOracleTestFile")(function* checkOrac
   return evaluateOracleCalls({ absTestFile, testSource, prodByPath }, oracleCalls);
 });
 
-export const checkNoCopiedOracleModel = Effect.fn("checkNoCopiedOracleModel")(
-  function* checkNoCopiedOracleModel(root: string, workspace: OracleWorkspace) {
-    const testFiles = pipe(workspace.srcFiles, Arr.filter(isOracleTestFile));
-    if (!Arr.isReadonlyArrayNonEmpty(testFiles)) {
-      return EMPTY_PROBLEMS;
-    }
-    const found = yield* Effect.forEach(
-      testFiles,
-      (relPath) => checkOracleTestFile(root, workspace, relPath),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return Arr.flatten(found);
-  },
-);
+export const checkNoCopiedOracleModel = Effect.fn(function* checkNoCopiedOracleModel(
+  root: string,
+  workspace: OracleWorkspace,
+) {
+  const testFiles = pipe(workspace.srcFiles, Arr.filter(isOracleTestFile));
+  if (!Arr.isReadonlyArrayNonEmpty(testFiles)) {
+    return EMPTY_PROBLEMS;
+  }
+  const found = yield* Effect.forEach(
+    testFiles,
+    (relPath) => checkOracleTestFile(root, workspace, relPath),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});

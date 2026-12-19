@@ -41,7 +41,7 @@ jobs:
 const configWith = (options: string): string =>
   `import { repositoryConfig } from "@r_masseater/msch/config";\n\nexport default await repositoryConfig({\n  root: import.meta.dirname,\n${options}});\n`;
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
+const locationsIn = Effect.fn(function* locationsIn(
   checkouts: readonly Readonly<Record<string, string>>[],
 ) {
   const roots = yield* Effect.forEach(checkouts, gitRepositoryWith, { concurrency: 1 });

@@ -31,7 +31,7 @@ export const checkAll: (
     | ReturnType<typeof checkOracles>
     | ReturnType<typeof checkToolUse>
   >
-> = Effect.fn("checkAll")(function* checkAll(root: string) {
+> = Effect.fn(function* checkAll(root: string) {
   const found = yield* Effect.all(
     [
       checkConcepts(root),

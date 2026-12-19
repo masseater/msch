@@ -110,11 +110,7 @@ const missingProblems = ({ directories, present, join }: Workspaces): readonly P
     Arr.map((directory) => problemInFile(MISSING_RULE)(join(directory, MANIFEST), MISSING_MESSAGE)),
   );
 
-const problemIn = Effect.fn("problemIn")(function* problemIn(
-  root: string,
-  allowed: Allowed,
-  name: string,
-) {
+const problemIn = Effect.fn(function* problemIn(root: string, allowed: Allowed, name: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, name);
   const doc: NestedDoc = { file, base: files.basename(name), directory: files.dirname(file) };
@@ -125,9 +121,7 @@ const problemIn = Effect.fn("problemIn")(function* problemIn(
 });
 
 /** @internal */
-export const checkNestedDocs = Effect.fn("checkNestedDocs")(function* checkNestedDocs(
-  root: string,
-) {
+export const checkNestedDocs = Effect.fn(function* checkNestedDocs(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.ownedFiles(root);
   const nested = pipe(names, Arr.filter(isNested));

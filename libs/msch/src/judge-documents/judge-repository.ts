@@ -80,7 +80,7 @@ const problemOf = (
 };
 
 /** @internal */
-export const judgeRepository = Effect.fn("judgeRepository")(function* judgeRepository<Requirements>(
+export const judgeRepository = Effect.fn(function* judgeRepository<Requirements>(
   root: string,
   setup: JudgeSetup<Requirements>,
 ) {

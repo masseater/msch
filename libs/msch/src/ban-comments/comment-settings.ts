@@ -37,7 +37,7 @@ class CommentConfigUnreadable extends taggedError<
 const settingsOf = ({ comments }: RootConfigType): RootSettings =>
   Option.getOrElse(Option.fromUndefinedOr(comments), () => NO_SETTINGS);
 
-export const rootSettings = Effect.fn("rootSettings")(function* rootSettings(root: string) {
+export const rootSettings = Effect.fn(function* rootSettings(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, CONFIG_FILE);
   const exists = yield* files.exists(file);
@@ -109,7 +109,7 @@ const writtenStarts = (source: string): Effect.Effect<readonly number[]> =>
     Effect.orElseSucceed(() => []),
   );
 
-export const unusedAllowances = Effect.fn("unusedAllowances")(function* unusedAllowances(
+export const unusedAllowances = Effect.fn(function* unusedAllowances(
   root: string,
   settings: RootSettings,
   used: HashSet.HashSet<number>,

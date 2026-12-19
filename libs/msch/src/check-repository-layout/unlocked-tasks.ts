@@ -73,9 +73,7 @@ const problemsOf = ({ file, source, tasks }: RunTasks): readonly Problem[] =>
   );
 
 /** @internal */
-export const checkUnlockedTasks = Effect.fn("checkUnlockedTasks")(function* checkUnlockedTasks(
-  root: string,
-) {
+export const checkUnlockedTasks = Effect.fn(function* checkUnlockedTasks(root: string) {
   const directories = yield* workspaceDirectories(root);
   const found = yield* Effect.forEach(directories, (directory) => runTasksOf(root, directory), {
     concurrency: READ_CONCURRENCY,

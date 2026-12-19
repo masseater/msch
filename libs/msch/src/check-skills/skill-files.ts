@@ -66,9 +66,7 @@ const licensesIn =
   };
 
 /** @internal */
-export const checkSkillFiles = Effect.fn("checkSkillFiles")(function* checkSkillFiles(
-  root: string,
-) {
+export const checkSkillFiles = Effect.fn(function* checkSkillFiles(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   return pipe(

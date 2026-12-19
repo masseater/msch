@@ -34,7 +34,7 @@ const builtOf = (directory: string, manifest: VersionedPackageJson): Option.Opti
     ),
   );
 
-const packedNative = Effect.fn("compat.packedNative")(function* packedNative({
+const packedNative = Effect.fn(function* packedNative({
   directory,
   manifest,
   binary,
@@ -53,7 +53,7 @@ const packedNative = Effect.fn("compat.packedNative")(function* packedNative({
 });
 
 /** @internal */
-export const nativeTarballs = Effect.fn("compat.native")(function* nativeTarballs(
+export const nativeTarballs = Effect.fn(function* nativeTarballs(
   directory: string,
   manifest: VersionedPackageJson,
 ) {

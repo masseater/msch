@@ -54,9 +54,7 @@ const updateOf = (
 };
 
 /** @internal */
-export const undecidedUpdates = Effect.fn("undecidedUpdates")(function* undecidedUpdates(
-  root: string,
-) {
+export const undecidedUpdates = Effect.fn(function* undecidedUpdates(root: string) {
   const { records } = yield* upstreamRecords(root);
   const found = yield* Effect.forEach(records, updateOf, { concurrency: LOOKUP_CONCURRENCY });
   return Arr.getSomes(found);

@@ -112,7 +112,7 @@ const indexSkillsOf = (
   );
 
 /** @internal */
-export const repositoryContext = Effect.fn("repositoryContext")(function* gathering(root: string) {
+export const repositoryContext = Effect.fn(function* gathering(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const installed = yield* installedSkills(root);

@@ -94,7 +94,7 @@ const subpathTarget = (
     }),
   );
 
-const existingSource = Effect.fn("existingSource")(function* existingSource(base: string) {
+const existingSource = Effect.fn(function* existingSource(base: string) {
   const files = yield* RepositoryFiles;
   const found = yield* Effect.forEach(
     SOURCE_SUFFIXES,
@@ -115,7 +115,7 @@ const existingSource = Effect.fn("existingSource")(function* existingSource(base
   return Arr.head(Arr.getSomes(found));
 });
 
-const localFile = Effect.fn("localFile")(function* localFile(
+const localFile = Effect.fn(function* localFile(
   { directory, imports }: Graph,
   from: string,
   specifier: string,
@@ -143,7 +143,7 @@ const referenceOf = (
   return Effect.succeedSome(Result.fail(name));
 };
 
-const referencesIn = Effect.fn("referencesIn")(function* referencesIn(graph: Graph, file: string) {
+const referencesIn = Effect.fn(function* referencesIn(graph: Graph, file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
   const specifiers = Option.match(text, {
@@ -182,7 +182,7 @@ const packagesFrom = (
   });
 
 /** @internal */
-export const packagesByEntry = Effect.fn("packagesByEntry")(function* packagesByEntry(
+export const packagesByEntry = Effect.fn(function* packagesByEntry(
   api: API,
   directory: string,
   entries: readonly string[],

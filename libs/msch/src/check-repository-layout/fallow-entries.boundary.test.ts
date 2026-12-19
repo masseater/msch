@@ -9,9 +9,7 @@ import { checkFallowEntries } from "./fallow-entries.ts";
 /** @hime5 msch.test.fallow-entries.workspace-manifest */
 const WORKSPACE = "packages:\n  - apps/*\n";
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
-  contents: Readonly<Record<string, string>>,
-) {
+const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({
     "pnpm-workspace.yaml": WORKSPACE,
     "apps/web/package.json": `{ "name": "web" }`,

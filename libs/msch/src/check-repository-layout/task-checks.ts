@@ -6,7 +6,7 @@ import { checkTestedVerify } from "./tested-verify.ts";
 import { checkUnlockedTasks } from "./unlocked-tasks.ts";
 
 /** @internal */
-export const checkTasks = Effect.fn("checkTasks")(function* checkTasks(root: string) {
+export const checkTasks = Effect.fn(function* checkTasks(root: string) {
   const found = yield* Effect.all(
     [
       checkHiddenVerify(root),

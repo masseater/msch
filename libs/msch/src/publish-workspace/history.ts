@@ -20,7 +20,7 @@ const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
   outputOf({ command: "git", args });
 
 /** @internal */
-export const tagCommit = Effect.fn("publish.tagCommit")(function* tagCommit(tag: string) {
+export const tagCommit = Effect.fn(function* tagCommit(tag: string) {
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   return yield* outputOf({
     command: "gh",
@@ -36,7 +36,7 @@ const isMissing = (sha: string): ReturnType<typeof succeeds> =>
     Effect.map((found) => !found),
   );
 
-const authEnv = Effect.fn("publish.authEnv")(function* authEnv() {
+const authEnv = Effect.fn(function* authEnv() {
   const token = yield* Config.String("GH_TOKEN");
   const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
   return {
@@ -46,7 +46,7 @@ const authEnv = Effect.fn("publish.authEnv")(function* authEnv() {
   };
 });
 
-const deepen = Effect.fn("publish.deepen")(function* deepen(head: string, depth: number) {
+const deepen = Effect.fn(function* deepen(head: string, depth: number) {
   const env = yield* authEnv();
   yield* Effect.logInfo(`fetching ${depth} more commits before the shallow boundary`);
   yield* outputOf({
@@ -69,7 +69,7 @@ const missingOf = (
   Effect.filter(commits, isMissing, { concurrency: LOOKUP_CONCURRENCY });
 
 /** @internal */
-export const reachCommits = Effect.fn("publish.reachCommits")(function* reachCommits(
+export const reachCommits = Effect.fn(function* reachCommits(
   head: string,
   commits: readonly string[],
 ) {

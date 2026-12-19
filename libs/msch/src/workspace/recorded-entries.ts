@@ -28,7 +28,7 @@ const decodeEntries = Schema.decodeUnknownOption(EntriesJson);
 
 const storeOf = (root: string): SqliteStoreOptions => ({ file: `${root}/${ENTRIES_FILE}` });
 
-export const writeEntries = Effect.fn("writeEntries")(function* writeEntries(root: string) {
+export const writeEntries = Effect.fn(function* writeEntries(root: string) {
   const entries: Entries = {
     deploy: yield* deployEntries(root),
     site: yield* siteEntries(root),
@@ -39,9 +39,7 @@ export const writeEntries = Effect.fn("writeEntries")(function* writeEntries(roo
   return entries;
 });
 
-export const recordedEntries = Effect.fn("recordedEntries")(function* recordedEntries(
-  root: string,
-) {
+export const recordedEntries = Effect.fn(function* recordedEntries(root: string) {
   const text = yield* inSqliteStore(storeOf(root), (store) => store.get(ENTRIES_KEY)).pipe(
     Effect.orDie,
   );

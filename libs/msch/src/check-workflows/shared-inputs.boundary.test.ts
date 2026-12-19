@@ -116,7 +116,7 @@ const OLD_SETUP = lines(
   '          toolchain: "native"',
 );
 
-const reportedInputs = Effect.fn("reportedInputs")(function* reportedInputs(source: string) {
+const reportedInputs = Effect.fn(function* reportedInputs(source: string) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ ".github/workflows/verify.yml": source });
   const problems = yield* checkSharedInputs(root);

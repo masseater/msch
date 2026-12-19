@@ -226,7 +226,7 @@ const generate = (options: InputOptions): Effect.Effect<readonly OutputChunk[], 
     (bundle) => Effect.promise(() => bundle.close()),
   ).pipe(Effect.map(({ output }) => pipe(output, Arr.filter(isChunk))));
 
-export const keptIn = Effect.fn("keptIn")(function* keptIn(
+export const keptIn = Effect.fn(function* keptIn(
   scope: BundleScope,
   input: BundleInput,
   effectful: Effectful,
@@ -235,10 +235,7 @@ export const keptIn = Effect.fn("keptIn")(function* keptIn(
   return keptBy(chunks);
 });
 
-export const exportNamesOf = Effect.fn("exportNamesOf")(function* exportNamesOf(
-  scope: BundleScope,
-  entry: string,
-) {
+export const exportNamesOf = Effect.fn(function* exportNamesOf(scope: BundleScope, entry: string) {
   const chunks = yield* generate(optionsFor(scope, { kind: "program", file: entry }, always));
   return pipe(
     chunks,

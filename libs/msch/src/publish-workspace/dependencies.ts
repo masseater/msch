@@ -36,11 +36,7 @@ export interface Published {
 }
 
 /** @internal */
-export const onNpm = Effect.fn("publish.onNpm")(function* onNpm({
-  directory,
-  name,
-  version,
-}: Published) {
+export const onNpm = Effect.fn(function* onNpm({ directory, name, version }: Published) {
   const spec = `${name}@${version}`;
   const result = yield* captureCommand({
     command: "npm",
@@ -102,7 +98,7 @@ export interface Dependent {
   readonly workspaces: readonly string[];
 }
 
-const missingDependencies = Effect.fn("publish.missingDependencies")(function* missingDependencies({
+const missingDependencies = Effect.fn(function* missingDependencies({
   manifest,
   workspaces,
 }: Dependent) {

@@ -96,38 +96,36 @@ const packagesIn = (
   );
 
 /** @internal */
-export const checkPackageVersions = Effect.fn("checkPackageVersions")(
-  function* checkPackageVersions(root: string) {
-    const files = yield* RepositoryFiles;
-    const base = yield* baseRevision(root);
-    if (Option.isNone(base)) {
-      return [];
-    }
-    const log = yield* files.gitOutput(root, ["log", `${base.value}..HEAD`, SUBJECT_FORMAT]);
-    const compareTo = pipe(
-      latestRelease(log),
-      Option.getOrElse(() => base.value),
-    );
-    const packages = yield* packagesIn(root);
-    const found = yield* Effect.forEach(
-      packages,
-      (pack) =>
-        Effect.map(files.readAtRevision(root, compareTo, pack.file), (before) =>
-          pipe(
-            releasedAt(pack.name, before),
-            Option.filter((version) => version !== pack.version),
-            Option.map((version): Problem => ({
-              file: files.join(root, pack.file),
-              line: versionLine(pack.text),
-              column: FIRST_COLUMN,
-              rule: RULE,
-              message: message(pack, version),
-            })),
-            Option.toArray,
-          ),
+export const checkPackageVersions = Effect.fn(function* checkPackageVersions(root: string) {
+  const files = yield* RepositoryFiles;
+  const base = yield* baseRevision(root);
+  if (Option.isNone(base)) {
+    return [];
+  }
+  const log = yield* files.gitOutput(root, ["log", `${base.value}..HEAD`, SUBJECT_FORMAT]);
+  const compareTo = pipe(
+    latestRelease(log),
+    Option.getOrElse(() => base.value),
+  );
+  const packages = yield* packagesIn(root);
+  const found = yield* Effect.forEach(
+    packages,
+    (pack) =>
+      Effect.map(files.readAtRevision(root, compareTo, pack.file), (before) =>
+        pipe(
+          releasedAt(pack.name, before),
+          Option.filter((version) => version !== pack.version),
+          Option.map((version): Problem => ({
+            file: files.join(root, pack.file),
+            line: versionLine(pack.text),
+            column: FIRST_COLUMN,
+            rule: RULE,
+            message: message(pack, version),
+          })),
+          Option.toArray,
         ),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return Arr.flatten(found);
-  },
-);
+      ),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});

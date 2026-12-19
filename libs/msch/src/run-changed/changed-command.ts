@@ -22,7 +22,7 @@ const atLeastOne = Schema.isGreaterThanOrEqualTo(SMALLEST_LIMIT);
 /** @hime5 msch.changed-command.batch-size */
 const BatchSize = Schema.Int.check(atLeastOne);
 
-const changed = Effect.fn("changed")(function* changed(input: {
+const changed = Effect.fn(function* changed(input: {
   readonly batchSources: number;
   readonly program: string;
   readonly rest: readonly string[];

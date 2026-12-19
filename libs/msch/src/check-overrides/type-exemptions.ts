@@ -30,9 +30,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
   );
 
 /** @internal */
-export const checkTypeExemptions = Effect.fn("checkTypeExemptions")(function* checkTypeExemptions(
-  root: string,
-) {
+export const checkTypeExemptions = Effect.fn(function* checkTypeExemptions(root: string) {
   const listed = yield* listedFiles(root);
   return yield* scanText(pipe(listed, Arr.filter(isScannedText)), problemsIn);
 });

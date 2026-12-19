@@ -64,6 +64,6 @@ const collectWaves = (
 };
 
 /** @internal */
-export const wavesOf = Effect.fn("publish.wavesOf")(function* wavesOf(steps: readonly Step[]) {
+export const wavesOf = Effect.fn(function* wavesOf(steps: readonly Step[]) {
   return yield* collectWaves(known(steps));
 });

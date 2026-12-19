@@ -101,7 +101,7 @@ const npmrcProblems = (entry: Listed, source: string): readonly Problem[] => {
   return problems;
 };
 
-const checkWorkspace = Effect.fn("checkWorkspace")(function* checkWorkspace(root: string) {
+const checkWorkspace = Effect.fn(function* checkWorkspace(root: string) {
   const files = yield* RepositoryFiles;
   const manifest = yield* workspaceManifest(root);
   const registry = pipe(manifest, Option.flatMap(registryOf));
@@ -119,17 +119,15 @@ const checkWorkspace = Effect.fn("checkWorkspace")(function* checkWorkspace(root
 });
 
 /** @internal */
-export const checkPackageRegistry = Effect.fn("checkPackageRegistry")(
-  function* checkPackageRegistry(root: string) {
-    const listed = yield* listedFiles(root);
-    const overrides = yield* scanText(
-      pipe(
-        listed,
-        Arr.filter(({ name }) => baseName(name) === NPMRC),
-      ),
-      npmrcProblems,
-    );
-    const workspace = yield* checkWorkspace(root);
-    return [...workspace, ...overrides];
-  },
-);
+export const checkPackageRegistry = Effect.fn(function* checkPackageRegistry(root: string) {
+  const listed = yield* listedFiles(root);
+  const overrides = yield* scanText(
+    pipe(
+      listed,
+      Arr.filter(({ name }) => baseName(name) === NPMRC),
+    ),
+    npmrcProblems,
+  );
+  const workspace = yield* checkWorkspace(root);
+  return [...workspace, ...overrides];
+});

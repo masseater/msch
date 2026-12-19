@@ -7,9 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkPublishedManifests } from "./published-manifests.ts";
 
-const scopeFindings = Effect.fn("scopeFindings")(function* scopeFindings(
-  files: Readonly<Record<string, string>>,
-) {
+const scopeFindings = Effect.fn(function* scopeFindings(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkPublishedManifests(root);

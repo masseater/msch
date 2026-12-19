@@ -336,9 +336,7 @@ const PREVIOUS = 1;
 /** @hime5 msch.override-resolution.overrides */
 export type Overrides = Readonly<Record<string, string>>;
 
-export const workspaceOverrides = Effect.fn("workspaceOverrides")(function* workspaceOverrides(
-  root: string,
-) {
+export const workspaceOverrides = Effect.fn(function* workspaceOverrides(root: string) {
   const manifest = yield* workspaceManifest(root);
   return pipe(
     manifest,

@@ -126,10 +126,7 @@ const commandProblems =
     );
 
 /** @internal */
-export const checkBannedTool = Effect.fn("checkBannedTool")(function* checkBannedTool(
-  root: string,
-  tool: BannedTool,
-) {
+export const checkBannedTool = Effect.fn(function* checkBannedTool(root: string, tool: BannedTool) {
   const listed = yield* listedFiles(root);
   const isScanned = (entry: Listed): boolean => !tool.isFile(entry) && isScannedText(entry);
   const scanned = yield* scanText(pipe(listed, Arr.filter(isScanned)), commandProblems(tool));

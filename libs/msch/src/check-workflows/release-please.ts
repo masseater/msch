@@ -20,9 +20,7 @@ const MESSAGE =
   "releases with release-please. `msch publish propose` already opens the release pull request that raises the versions by Conventional Commits, and after it merges `msch publish dispatch` publishes every workspace whose version is not out yet. Remove these files.";
 
 /** @internal */
-export const checkReleasePlease = Effect.fn("checkReleasePlease")(function* checkReleasePlease(
-  root: string,
-) {
+export const checkReleasePlease = Effect.fn(function* checkReleasePlease(root: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.listedFiles(root);
   return pipe(

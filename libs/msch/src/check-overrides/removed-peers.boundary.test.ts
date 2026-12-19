@@ -7,7 +7,7 @@ import { expect } from "vite-plus/test";
 
 import { checkRemovedPeers } from "./removed-peers.ts";
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(overrides: readonly string[]) {
+const findingsFor = Effect.fn(function* findingsFor(overrides: readonly string[]) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
     "package.json": '{ "private": true }\n',

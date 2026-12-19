@@ -25,7 +25,7 @@ const AGENT_MAX_TURNS = 50;
 /** @hime5 msch.agent-judge.agent-timeout */
 const AGENT_TIMEOUT = "10 minutes";
 
-const sandboxOf = Effect.fn("sandboxOf")(function* sandboxOf(files: readonly JudgedFile[]) {
+const sandboxOf = Effect.fn(function* sandboxOf(files: readonly JudgedFile[]) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-judge-" });
@@ -60,7 +60,7 @@ const verdictOf = (target: JudgedFile, answer: typeof AgentAnswer.Type): Verdict
   });
 };
 
-const judgeIn = Effect.fn("agentJudge")(function* judging(query: AgentQuery, input: AgentInput) {
+const judgeIn = Effect.fn(function* judging(query: AgentQuery, input: AgentInput) {
   const directory = yield* sandboxOf([input.target, ...input.context]);
   const output = yield* query({
     directory,

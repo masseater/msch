@@ -12,10 +12,7 @@ const manifest = (version: string): string =>
 /** @hime5 msch.test.package-versions-skill.base */
 const BASE = ConfigProvider.fromUnknown({ VPA_BASE: "HEAD" });
 
-const findingsAfter = Effect.fn("findingsAfter")(function* findingsAfter(
-  before: string,
-  after: string,
-) {
+const findingsAfter = Effect.fn(function* findingsAfter(before: string, after: string) {
   const files = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(
     { "libs/kit/package.json": manifest(before), "libs/kit/src/index.ts": "export const a = 1;\n" },

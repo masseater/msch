@@ -138,10 +138,7 @@ const entriesOf = (manifest: PackageJson): Entries => {
   return { all: [...bins, ...targetPaths(manifest.main), ...targetPaths(manifest.exports)], bins };
 };
 
-const declaredEntries = Effect.fn("declaredEntries")(function* declaredEntries(
-  root: string,
-  directory: string,
-) {
+const declaredEntries = Effect.fn(function* declaredEntries(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(files.join(root, directory));
   return pipe(
@@ -153,10 +150,7 @@ const declaredEntries = Effect.fn("declaredEntries")(function* declaredEntries(
 
 const isCommand = (path: string): boolean => isCommandPath(path) && !isNotCommand(path);
 
-const commandFilesIn = Effect.fn("commandFilesIn")(function* commandFilesIn(
-  root: string,
-  directory: string,
-) {
+const commandFilesIn = Effect.fn(function* commandFilesIn(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.readDirectory(files.join(root, directory, BIN));
   return pipe(
@@ -166,7 +160,7 @@ const commandFilesIn = Effect.fn("commandFilesIn")(function* commandFilesIn(
   );
 });
 
-const workflowText = Effect.fn("workflowText")(function* workflowText(root: string) {
+const workflowText = Effect.fn(function* workflowText(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const workflows = pipe(listed, Arr.filter(Str.startsWith(WORKFLOW_DIRECTORY)));
@@ -202,7 +196,7 @@ const outsideProblems = ({ file, source, runs, entries }: OutsideInput): readonl
 const runsOf = (program: unknown): readonly CommandRun[] =>
   pipe(nestedValues(RUN_TASKS)(program), Arr.flatMap(stringsIn), Arr.flatMap(runsIn));
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
+const problemsIn = Effect.fn(function* problemsIn(
   root: string,
   directory: string,
   workflows: string,
@@ -243,10 +237,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
   return [...outside, ...unrun];
 });
 
-const scriptsProblem = Effect.fn("scriptsProblem")(function* scriptsProblem(
-  root: string,
-  directory: string,
-) {
+const scriptsProblem = Effect.fn(function* scriptsProblem(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, directory, SCRIPTS_DIRECTORY);
   const isDirectory = yield* files.isDirectory(file);
@@ -266,10 +257,7 @@ const scriptsProblem = Effect.fn("scriptsProblem")(function* scriptsProblem(
 const isCommandFile = (path: string): boolean =>
   isCommand(path) || (isCommandFilePath(path) && isNotCommand(path));
 
-const codeInBinProblems = Effect.fn("codeInBinProblems")(function* codeInBinProblems(
-  root: string,
-  directory: string,
-) {
+const codeInBinProblems = Effect.fn(function* codeInBinProblems(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const prefix = workspacePath(directory, `${BIN}${SEPARATOR}`);
@@ -288,9 +276,7 @@ const codeInBinProblems = Effect.fn("codeInBinProblems")(function* codeInBinProb
 });
 
 /** @internal */
-export const checkCommandEntries = Effect.fn("checkCommandEntries")(function* checkCommandEntries(
-  root: string,
-) {
+export const checkCommandEntries = Effect.fn(function* checkCommandEntries(root: string) {
   const directories = yield* workspaceDirectories(root);
   const all = ["", ...directories];
   const workflows = yield* workflowText(root);

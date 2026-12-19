@@ -146,7 +146,7 @@ export const isMet =
       }),
     );
 
-const issueClosed = Effect.fn("issueClosed")(function* lookupIssue(condition: Closed) {
+const issueClosed = Effect.fn(function* lookupIssue(condition: Closed) {
   const token = yield* githubToken;
   const issue = yield* fetched(
     jsonLookup({
@@ -205,7 +205,7 @@ const metOf = (
 };
 
 /** @internal */
-export const metExits = Effect.fn("metExits")(function* metExits(entries: readonly ExitEntry[]) {
+export const metExits = Effect.fn(function* metExits(entries: readonly ExitEntry[]) {
   const checksOf = (entry: ExitEntry): readonly ReturnType<typeof metOf>[] =>
     pipe(
       entry.conditions,

@@ -89,7 +89,7 @@ const WrittenMarketplace = Schema.fromJsonString(
 
 const decodeWrittenMarketplace = Schema.decodeUnknownOption(WrittenMarketplace);
 
-const writtenHeaderFor = Effect.fn("writtenHeaderFor")(function* writtenHeaderFor(
+const writtenHeaderFor = Effect.fn(function* writtenHeaderFor(
   packageName: string,
   extraFiles: Readonly<Record<string, string>> = {},
 ) {

@@ -61,19 +61,14 @@ const problemsIn =
     );
 
 /** @internal */
-export const checkRootWorkspacePaths = Effect.fn("checkRootWorkspacePaths")(
-  function* checkRootWorkspacePaths(root: string) {
-    const files = yield* RepositoryFiles;
-    const file = files.join(root, CONFIG_FILE);
-    const source = yield* files.readFile(file);
-    if (Option.isNone(source)) {
-      return [];
-    }
-    const directories = yield* workspaceDirectories(root);
-    const parsed = yield* Effect.promise(() => parse(file, source.value, { lang: "ts" }));
-    return pipe(
-      stringsIn(parsed.program),
-      Arr.flatMap(problemsIn(file, source.value, directories)),
-    );
-  },
-);
+export const checkRootWorkspacePaths = Effect.fn(function* checkRootWorkspacePaths(root: string) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(root, CONFIG_FILE);
+  const source = yield* files.readFile(file);
+  if (Option.isNone(source)) {
+    return [];
+  }
+  const directories = yield* workspaceDirectories(root);
+  const parsed = yield* Effect.promise(() => parse(file, source.value, { lang: "ts" }));
+  return pipe(stringsIn(parsed.program), Arr.flatMap(problemsIn(file, source.value, directories)));
+});

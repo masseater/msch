@@ -244,10 +244,7 @@ const isAllowedVersionsCap = (name: Option.Option<string>, value: unknown): bool
   typeof value["value"] === "string" &&
   Str.includes("<")(value["value"]);
 
-const propertyOffsetsIn = Effect.fn("propertyOffsetsIn")(function* propertyOffsetsIn(
-  file: string,
-  source: string,
-) {
+const propertyOffsetsIn = Effect.fn(function* propertyOffsetsIn(file: string, source: string) {
   const parsed = yield* Effect.promise(() => parse(`${file}.ts`, `(${source})`, { lang: "ts" }));
   const automergeOffsets: number[] = [];
   const capOffsets: number[] = [];
@@ -271,7 +268,7 @@ const propertyOffsetsIn = Effect.fn("propertyOffsetsIn")(function* propertyOffse
   return { automergeOffsets, capOffsets };
 });
 
-const problemsIn = Effect.fn("renovateProblemsIn")(function* problemsIn(
+const problemsIn = Effect.fn(function* problemsIn(
   adopter: Option.Option<string>,
   file: string,
   source: string,
@@ -323,31 +320,29 @@ const problemsIn = Effect.fn("renovateProblemsIn")(function* problemsIn(
 });
 
 /** @internal */
-export const checkRenovateSettings = Effect.fn("checkRenovateSettings")(
-  function* checkRenovateSettings(root: string) {
-    const files = yield* RepositoryFiles;
-    const listed = yield* files.listedFiles(root);
-    const adopter = yield* renovatePresetOf(ADOPTER, import.meta.url);
-    const configs = pipe(listed, Arr.filter(isRenovateFile));
-    if (Arr.isReadonlyArrayEmpty(configs)) {
-      const file = files.join(root, DEFAULT_FILE);
-      return [{ file, ...positionOf("")(START), rule: PRESET_RULE, message: MISSING_MESSAGE }];
-    }
-    const found = yield* Effect.forEach(
-      configs,
-      (name) => {
-        const file = files.join(root, name);
-        return files.readFile(file).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.succeed<readonly Problem[]>([]),
-              onSome: (source) => problemsIn(adopter, file, source),
-            }),
-          ),
-        );
-      },
-      { concurrency: READ_CONCURRENCY },
-    );
-    return Arr.flatten(found);
-  },
-);
+export const checkRenovateSettings = Effect.fn(function* checkRenovateSettings(root: string) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const adopter = yield* renovatePresetOf(ADOPTER, import.meta.url);
+  const configs = pipe(listed, Arr.filter(isRenovateFile));
+  if (Arr.isReadonlyArrayEmpty(configs)) {
+    const file = files.join(root, DEFAULT_FILE);
+    return [{ file, ...positionOf("")(START), rule: PRESET_RULE, message: MISSING_MESSAGE }];
+  }
+  const found = yield* Effect.forEach(
+    configs,
+    (name) => {
+      const file = files.join(root, name);
+      return files.readFile(file).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.succeed<readonly Problem[]>([]),
+            onSome: (source) => problemsIn(adopter, file, source),
+          }),
+        ),
+      );
+    },
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});

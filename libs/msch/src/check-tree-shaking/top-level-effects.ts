@@ -61,7 +61,7 @@ const problemsIn =
   };
 
 /** @internal */
-export const topLevelEffects = Effect.fn("topLevelEffects")(function* topLevelEffects(
+export const topLevelEffects = Effect.fn(function* topLevelEffects(
   root: string,
   modules: readonly string[],
 ) {

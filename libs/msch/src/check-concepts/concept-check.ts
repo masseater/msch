@@ -14,7 +14,7 @@ export class ConceptFactsUnavailable extends taggedError<
   { readonly brand: unique symbol }
 >()("ConceptFactsUnavailable", { message: Schema.String }) {}
 
-const recordAll = Effect.fn("recordAll")(function* recordAll(root: string) {
+const recordAll = Effect.fn(function* recordAll(root: string) {
   const run = yield* captured({ command: "vp", args: ["run", CONCEPTS_TASK], cwd: root });
   if (!run.valid) {
     return yield* ConceptFactsUnavailable.make({
@@ -24,7 +24,7 @@ const recordAll = Effect.fn("recordAll")(function* recordAll(root: string) {
   return yield* Effect.void;
 });
 
-const recordedFacts = Effect.fn("recordedFacts")(function* recordedFacts(root: string) {
+const recordedFacts = Effect.fn(function* recordedFacts(root: string) {
   const files = yield* RepositoryFiles;
   const codec = yield* projectFactsJson(root);
   const configs = yield* listConfigFiles(root);
@@ -45,7 +45,7 @@ const recordedFacts = Effect.fn("recordedFacts")(function* recordedFacts(root: s
 });
 
 /** @internal */
-export const checkConcepts = Effect.fn("checkConcepts")(function* checkConcepts(root: string) {
+export const checkConcepts = Effect.fn(function* checkConcepts(root: string) {
   yield* recordAll(root);
   const facts = yield* recordedFacts(root);
   return yield* repositoryProblemsAt(root, facts);

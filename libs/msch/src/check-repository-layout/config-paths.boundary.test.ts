@@ -30,9 +30,7 @@ const TSCONFIG = `{
 }
 `;
 
-const problemsFor = Effect.fn("problemsFor")(function* problemsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const problemsFor = Effect.fn(function* problemsFor(files: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkConfigPaths(root);
   return pipe(

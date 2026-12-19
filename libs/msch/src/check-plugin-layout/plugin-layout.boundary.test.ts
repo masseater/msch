@@ -21,9 +21,7 @@ const BASE: Readonly<Record<string, string>> = {
   "plugins/sample/skills/build/SKILL.md": SKILL,
 };
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  extra: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(extra: Readonly<Record<string, string>>) {
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({ ...BASE, ...extra });
   const problems = yield* checkPluginLayout(root);

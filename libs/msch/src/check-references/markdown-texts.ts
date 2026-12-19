@@ -23,7 +23,7 @@ export interface MarkdownText {
 const isFixture = (file: string): boolean => Arr.contains(segments(file), FIXTURE);
 
 /** @internal */
-export const markdownTexts = Effect.fn("markdownTexts")(function* markdownTexts(root: string) {
+export const markdownTexts = Effect.fn(function* markdownTexts(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const documents = pipe(

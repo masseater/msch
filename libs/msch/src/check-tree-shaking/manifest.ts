@@ -70,9 +70,7 @@ export interface LocatedManifest {
   readonly manifest: PackageJson;
 }
 
-export const locatedManifest = Effect.fn("locatedManifest")(function* locatedManifest(
-  workspace: PackedWorkspace,
-) {
+export const locatedManifest = Effect.fn(function* locatedManifest(workspace: PackedWorkspace) {
   const files = yield* RepositoryFiles;
   const file = files.join(workspace.directory, PACKAGE_JSON_FILE);
   const text = yield* files.readFile(file);

@@ -14,9 +14,7 @@ const COMMAND = "export {};\n";
 
 const configWith = (tasks: string): string => `export default { run: { tasks: { ${tasks} } } };\n`;
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
-  contents: Readonly<Record<string, string>>,
-) {
+const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkCommandEntries(root);

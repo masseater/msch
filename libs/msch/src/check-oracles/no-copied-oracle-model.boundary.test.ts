@@ -29,7 +29,7 @@ const BRANCHY_PROD = `export const classify = (value: number): string => {
 };
 `;
 
-const copiedModelProblems = Effect.fn("copiedModelProblems")(function* copiedModelProblems(
+const copiedModelProblems = Effect.fn(function* copiedModelProblems(
   entries: Readonly<Record<string, string>>,
 ) {
   const root = yield* directoryWith({

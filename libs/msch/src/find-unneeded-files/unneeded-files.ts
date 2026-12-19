@@ -254,9 +254,7 @@ const directoriesOf = (entries: readonly Listed[]): readonly string[] =>
     Arr.map(({ name }) => parent(name)),
   );
 
-const cargoWorkspaces = Effect.fn("cargoWorkspaces")(function* cargoWorkspaces(
-  manifests: readonly Listed[],
-) {
+const cargoWorkspaces = Effect.fn(function* cargoWorkspaces(manifests: readonly Listed[]) {
   const files = yield* RepositoryFiles;
   const roots = yield* pipe(
     manifests,
@@ -320,7 +318,7 @@ const cargoProblems = (
   });
 };
 
-const unneededIn = Effect.fn("unneededIn")(function* unneededIn(root: string, enabled: boolean) {
+const unneededIn = Effect.fn(function* unneededIn(root: string, enabled: boolean) {
   const listed = yield* listedFiles(root);
   const present = yield* presentFiles(listed);
   const lockfiles = pipe(present, Arr.filter(unneededLockfile(present)), Arr.map(foreignLockfile));
@@ -332,9 +330,7 @@ const unneededIn = Effect.fn("unneededIn")(function* unneededIn(root: string, en
 });
 
 /** @internal */
-export const checkUnneededFiles = Effect.fn("checkUnneededFiles")(function* checkUnneededFiles(
-  root: string,
-) {
+export const checkUnneededFiles = Effect.fn(function* checkUnneededFiles(root: string) {
   const workspace = yield* workspaceManifest(root);
   if (Option.isNone(workspace)) {
     return [];

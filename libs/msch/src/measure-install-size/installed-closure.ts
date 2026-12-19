@@ -22,7 +22,7 @@ const installedNames = (manifest: PackageJson): readonly string[] => [
   ...pipe(namesIn(manifest, ["peerDependencies"]), Arr.difference(optionalPeerNames(manifest))),
 ];
 
-const childrenOf = Effect.fn("childrenOf")(function* childrenOf(directory: string) {
+const childrenOf = Effect.fn(function* childrenOf(directory: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(directory, PACKAGE_JSON_FILE));
   return pipe(

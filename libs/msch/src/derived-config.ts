@@ -15,7 +15,7 @@ import type { CargoInputs } from "./repository-tasks.ts";
 /** @hime5 msch.derived-config.cargo-manifest */
 const CARGO_MANIFEST = "Cargo.toml";
 
-const derivedCargo = Effect.fn("derivedCargo")(function* derivedCargo(root: string) {
+const derivedCargo = Effect.fn(function* derivedCargo(root: string) {
   const files = yield* RepositoryFiles;
   const present = yield* files.exists(files.join(root, CARGO_MANIFEST));
   if (!present) {
@@ -28,7 +28,7 @@ const derivedCargo = Effect.fn("derivedCargo")(function* derivedCargo(root: stri
 /** @hime5 msch.derived-config.manifest */
 const Manifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }));
 
-const repositoryName = Effect.fn("repositoryName")(function* repositoryName(root: string) {
+const repositoryName = Effect.fn(function* repositoryName(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, "package.json"));
   const manifest = yield* text.pipe(
@@ -45,10 +45,7 @@ const START = 0;
 /** @hime5 msch.derived-config.slash */
 const SLASH = "/";
 
-const remoteCacheOf = Effect.fn("remoteCacheOf")(function* remoteCacheOf(
-  root: string,
-  base: string,
-) {
+const remoteCacheOf = Effect.fn(function* remoteCacheOf(root: string, base: string) {
   const name = yield* repositoryName(root);
   let trimmed = base;
   while (Str.endsWith(SLASH)(trimmed)) {
@@ -71,7 +68,7 @@ const derivedRun = (
     }),
   );
 
-const conceptUnitsOf = Effect.fn("conceptUnitsOf")(function* conceptUnitsOf(root: string) {
+const conceptUnitsOf = Effect.fn(function* conceptUnitsOf(root: string) {
   const files = yield* RepositoryFiles;
   const configs = yield* listConfigFiles(root);
   return {
@@ -84,7 +81,7 @@ const conceptUnitsOf = Effect.fn("conceptUnitsOf")(function* conceptUnitsOf(root
 });
 
 /** @internal */
-export const derivedConfig = Effect.fn("derivedConfig")(function* derivedConfig({
+export const derivedConfig = Effect.fn(function* derivedConfig({
   root,
   run = {},
   ...options

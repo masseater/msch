@@ -104,7 +104,7 @@ export const parseScript = (file: string, source: string): ReturnType<typeof par
   return parse(file, source, { lang: "ts" });
 };
 
-const declaredIn = Effect.fn("declaredIn")(function* declaredIn({ root, file, skip }: Declaring) {
+const declaredIn = Effect.fn(function* declaredIn({ root, file, skip }: Declaring) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, file));
   if (
@@ -128,10 +128,7 @@ const declaredIn = Effect.fn("declaredIn")(function* declaredIn({ root, file, sk
   );
 });
 
-const entriesOutside = Effect.fn("entriesOutside")(function* entriesOutside(
-  root: string,
-  skip: Skip,
-) {
+const entriesOutside = Effect.fn(function* entriesOutside(root: string, skip: Skip) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const declaring = pipe(
@@ -148,10 +145,10 @@ const entriesOutside = Effect.fn("entriesOutside")(function* entriesOutside(
   );
 });
 
-export const deployEntries = Effect.fn("deployEntries")(function* deployEntries(root: string) {
+export const deployEntries = Effect.fn(function* deployEntries(root: string) {
   return yield* entriesOutside(root, skipNothing);
 });
 
-export const bundledEntries = Effect.fn("bundledEntries")(function* bundledEntries(root: string) {
+export const bundledEntries = Effect.fn(function* bundledEntries(root: string) {
   return yield* entriesOutside(root, isFrameworkSite);
 });

@@ -101,9 +101,7 @@ const messageOf =
   };
 
 /** @internal */
-export const checkExactVersions = Effect.fn("checkExactVersions")(function* checkExactVersions(
-  root: string,
-) {
+export const checkExactVersions = Effect.fn(function* checkExactVersions(root: string) {
   const routes = yield* packageRoutes(root);
   const installed = yield* scanDependencySpecifiers(root, {
     rule: RULE,

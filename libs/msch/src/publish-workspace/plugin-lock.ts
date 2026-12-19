@@ -52,17 +52,14 @@ export const PLUGIN_LOCK = "npm-shrinkwrap.json";
 export const NPM_QUIET = ["--ignore-scripts", "--no-audit", "--no-fund"];
 
 /** @internal */
-export const isPlugin = Effect.fn("publish.isPlugin")(function* isPlugin(directory: string) {
+export const isPlugin = Effect.fn(function* isPlugin(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   return yield* fileSystem.exists(path.join(directory, PLUGIN_FILE));
 });
 
 /** @internal */
-export const unpacked = Effect.fn("publish.unpacked")(function* unpacked(
-  tarball: string,
-  directory: string,
-) {
+export const unpacked = Effect.fn(function* unpacked(tarball: string, directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fileSystem.makeDirectory(directory, { recursive: true });
@@ -71,15 +68,13 @@ export const unpacked = Effect.fn("publish.unpacked")(function* unpacked(
 });
 
 /** @internal */
-export const installsDependencies = Effect.fn("publish.installsDependencies")(
-  function* installsDependencies(root: string) {
-    const { dependencies } = yield* readVersionedPackageJson(root);
-    return pipe(
-      Option.fromUndefinedOr(dependencies),
-      Option.exists((held) => !Rec.isEmptyRecord(held)),
-    );
-  },
-);
+export const installsDependencies = Effect.fn(function* installsDependencies(root: string) {
+  const { dependencies } = yield* readVersionedPackageJson(root);
+  return pipe(
+    Option.fromUndefinedOr(dependencies),
+    Option.exists((held) => !Rec.isEmptyRecord(held)),
+  );
+});
 
 /**
  * @hime5 msch.plugin-lock.locked
@@ -114,7 +109,7 @@ const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof must
     cwd: root,
   });
 
-const lockedOf = Effect.fn("publish.lockedOf")(function* lockedOf(root: string) {
+const lockedOf = Effect.fn(function* lockedOf(root: string) {
   const { name, dependencies } = yield* readVersionedPackageJson(root);
   const direct = Rec.keys(dependencies ?? {});
   if (Arr.isReadonlyArrayEmpty(direct)) {
@@ -135,10 +130,7 @@ const writeLock = (root: string, locked: Locked): ReturnType<typeof npmLock> =>
   );
 
 /** @internal */
-export const lockPlugin = Effect.fn("publish.lockPlugin")(function* lockPlugin(
-  tarball: string,
-  temporary: string,
-) {
+export const lockPlugin = Effect.fn(function* lockPlugin(tarball: string, temporary: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const unpackedTo = path.join(temporary, "locked");

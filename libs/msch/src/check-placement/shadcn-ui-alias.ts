@@ -20,7 +20,7 @@ const problemOf = (directory: string, { file, alias }: ShadcnUi): Problem => ({
 });
 
 /** @internal */
-export const shadcnAliasProblems = Effect.fn("shadcnAliasProblems")(function* shadcnAliasProblems(
+export const shadcnAliasProblems = Effect.fn(function* shadcnAliasProblems(
   root: string,
   directory: string,
 ) {

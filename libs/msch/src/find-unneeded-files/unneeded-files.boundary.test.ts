@@ -41,9 +41,7 @@ const MEMBER_MANIFEST = '[package]\nname = "mosaic"\n';
 /** @hime5 msch.test.unneeded-files.tools-manifest */
 const TOOLS_MANIFEST = '[package]\nname = "cargo-tools"\n\n[workspace]\n';
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(files);
   const problems = yield* checkUnneededFiles(root);

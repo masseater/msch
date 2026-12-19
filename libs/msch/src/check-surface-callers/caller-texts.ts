@@ -85,7 +85,7 @@ const isCallerText = (file: string): boolean =>
   (TEXT_EXTENSIONS.has(extname(file)) || isViteHook(file)) &&
   !NOT_A_CALLER_FILES.has(baseName(file));
 
-const readTexts = Effect.fn("readTexts")(function* readTexts(
+const readTexts = Effect.fn(function* readTexts(
   root: string,
   listed: readonly string[],
   label: (file: string) => string,
@@ -103,7 +103,7 @@ const readTexts = Effect.fn("readTexts")(function* readTexts(
 });
 
 /** @internal */
-export const ownTexts = Effect.fn("ownTexts")(function* ownTexts(root: string) {
+export const ownTexts = Effect.fn(function* ownTexts(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   return yield* readTexts(root, listed, (file) => file);
@@ -205,10 +205,7 @@ export const commandFileNameOf = (relative: string): Option.Option<string> => {
 };
 
 /** @internal */
-export const textsUnder = Effect.fn("textsUnder")(function* textsUnder(
-  directory: string,
-  label: string,
-) {
+export const textsUnder = Effect.fn(function* textsUnder(directory: string, label: string) {
   const files = yield* RepositoryFiles;
   const walked = yield* files.walkDirectory(directory);
   const tracked = pipe(

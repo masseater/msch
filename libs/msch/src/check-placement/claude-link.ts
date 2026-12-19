@@ -21,14 +21,12 @@ const READ_CONCURRENCY = 16;
 const MESSAGE = "CLAUDE.md must be a symbolic link to AGENTS.md";
 
 /** @internal */
-export const checkClaudeLinks = Effect.fn("checkClaudeLinks")(function* checkClaudeLinks(
-  root: string,
-) {
+export const checkClaudeLinks = Effect.fn(function* checkClaudeLinks(root: string) {
   const files = yield* RepositoryFiles;
   const [listed, links] = yield* Effect.all([files.listedFiles(root), files.linkedFiles(root)], {
     concurrency: "unbounded",
   });
-  const problemOf = Effect.fn("problemOf")(function* problemOf(name: string) {
+  const problemOf = Effect.fn(function* problemOf(name: string) {
     const file = files.join(root, name);
     const target = yield* files.readLink(file);
     const isLink = pipe(links, Arr.contains(name));

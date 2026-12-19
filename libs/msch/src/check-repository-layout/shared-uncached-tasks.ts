@@ -79,10 +79,7 @@ const definitionOf =
       };
     });
 
-const definitionsIn = Effect.fn("definitionsIn")(function* definitionsIn(
-  root: string,
-  directory: string,
-) {
+const definitionsIn = Effect.fn(function* definitionsIn(root: string, directory: string) {
   const found = yield* runTasksOf(root, directory);
   if (Option.isNone(found)) {
     return [];
@@ -115,19 +112,15 @@ const problemsOf = (definitions: readonly UncachedDefinition[]): readonly Proble
 };
 
 /** @internal */
-export const checkSharedUncachedTasks = Effect.fn("checkSharedUncachedTasks")(
-  function* checkSharedUncachedTasks(root: string) {
-    const directories = yield* workspaceDirectories(root);
-    const found = yield* Effect.forEach(
-      directories,
-      (directory) => definitionsIn(root, directory),
-      { concurrency: READ_CONCURRENCY },
-    );
-    return pipe(
-      Arr.flatten(found),
-      Arr.groupBy(({ name, definition }) => `${name}\u0000${definition}`),
-      Rec.values,
-      Arr.flatMap(problemsOf),
-    );
-  },
-);
+export const checkSharedUncachedTasks = Effect.fn(function* checkSharedUncachedTasks(root: string) {
+  const directories = yield* workspaceDirectories(root);
+  const found = yield* Effect.forEach(directories, (directory) => definitionsIn(root, directory), {
+    concurrency: READ_CONCURRENCY,
+  });
+  return pipe(
+    Arr.flatten(found),
+    Arr.groupBy(({ name, definition }) => `${name}\u0000${definition}`),
+    Rec.values,
+    Arr.flatMap(problemsOf),
+  );
+});

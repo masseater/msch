@@ -61,7 +61,7 @@ const crateOf = (crate: typeof CrateEntry.Type): Crate => ({
 });
 
 /** @internal */
-export const cratesIn = Effect.fn("cratesIn")(function* cratesIn(root: string) {
+export const cratesIn = Effect.fn(function* cratesIn(root: string) {
   const handle = yield* ChildProcess.make(
     "cargo",
     ["metadata", "--no-deps", "--format-version", "1", "--offline"],

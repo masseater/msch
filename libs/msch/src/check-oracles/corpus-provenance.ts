@@ -51,7 +51,7 @@ const parseGitattributesLines = (text: string, prefix: string): readonly string[
     Arr.getSomes,
   );
 
-export const vendoredPatternsIn = Effect.fn("vendoredPatternsIn")(function* vendoredPatternsIn(
+export const vendoredPatternsIn = Effect.fn(function* vendoredPatternsIn(
   root: string,
   directory: string,
 ) {
@@ -89,7 +89,7 @@ const ancestorDirsBelowPath = (normalizedPath: string, stopAt: string): readonly
   return dirs;
 };
 
-const hasAnyFileInDirs = Effect.fn("hasAnyFileInDirs")(function* hasAnyFileInDirs(
+const hasAnyFileInDirs = Effect.fn(function* hasAnyFileInDirs(
   root: string,
   dirs: readonly string[],
   filenames: readonly string[],
@@ -121,7 +121,7 @@ export interface ProvenanceOptions {
   readonly allowDist: boolean;
 }
 
-export const hasCorpusProvenance = Effect.fn("hasCorpusProvenance")(function* hasCorpusProvenance({
+export const hasCorpusProvenance = Effect.fn(function* hasCorpusProvenance({
   root,
   repoRel,
   stopAtDir,
@@ -145,25 +145,23 @@ export const hasCorpusProvenance = Effect.fn("hasCorpusProvenance")(function* ha
 /** @hime5 msch.corpus-provenance.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-export const filterUnprovenancedFiles = Effect.fn("filterUnprovenancedFiles")(
-  function* filterUnprovenancedFiles(
-    root: string,
-    workspaceDirectory: string,
-    candidates: readonly string[],
-  ) {
-    const vendoredPatterns = yield* vendoredPatternsIn(root, workspaceDirectory);
-    const wsDir = toPosix(workspaceDirectory);
-    return yield* Effect.filter(
-      candidates,
-      (relPath) =>
-        hasCorpusProvenance({
-          root,
-          repoRel: `${wsDir}/${toPosix(relPath)}`,
-          stopAtDir: wsDir,
-          vendoredPatterns,
-          allowDist: false,
-        }).pipe(Effect.map((backed) => !backed)),
-      { concurrency: READ_CONCURRENCY },
-    );
-  },
-);
+export const filterUnprovenancedFiles = Effect.fn(function* filterUnprovenancedFiles(
+  root: string,
+  workspaceDirectory: string,
+  candidates: readonly string[],
+) {
+  const vendoredPatterns = yield* vendoredPatternsIn(root, workspaceDirectory);
+  const wsDir = toPosix(workspaceDirectory);
+  return yield* Effect.filter(
+    candidates,
+    (relPath) =>
+      hasCorpusProvenance({
+        root,
+        repoRel: `${wsDir}/${toPosix(relPath)}`,
+        stopAtDir: wsDir,
+        vendoredPatterns,
+        allowDist: false,
+      }).pipe(Effect.map((backed) => !backed)),
+    { concurrency: READ_CONCURRENCY },
+  );
+});

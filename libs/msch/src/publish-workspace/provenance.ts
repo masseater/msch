@@ -63,10 +63,7 @@ export const commitOf =
     );
 
 /** @internal */
-export const provenanceCommit = Effect.fn("publish.provenanceCommit")(function* provenanceCommit({
-  name,
-  version,
-}: Version) {
+export const provenanceCommit = Effect.fn(function* provenanceCommit({ name, version }: Version) {
   const client = yield* HttpClient.HttpClient;
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   const url = `${ATTESTATIONS}${Str.replace("/", "%2f")(name)}@${version}`;

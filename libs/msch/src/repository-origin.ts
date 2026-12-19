@@ -69,9 +69,7 @@ export const originOf = (url: string): Option.Option<Origin> => {
 };
 
 /** @internal */
-export const repositoryOrigin = Effect.fn("repositoryOrigin")(function* repositoryOrigin(
-  root: string,
-) {
+export const repositoryOrigin = Effect.fn(function* repositoryOrigin(root: string) {
   const files = yield* RepositoryFiles;
   const url = yield* files.originUrl(root);
   return pipe(url, Option.flatMap(originOf));

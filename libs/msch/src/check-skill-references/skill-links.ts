@@ -73,7 +73,7 @@ const reachedBy =
     );
   };
 
-const linkProblems = Effect.fn("linkProblems")(function* linkProblems(
+const linkProblems = Effect.fn(function* linkProblems(
   file: string,
   owner: PluginSkill,
   skills: readonly PluginSkill[],
@@ -92,7 +92,7 @@ const linkProblems = Effect.fn("linkProblems")(function* linkProblems(
   );
 });
 
-const skillFileProblems = Effect.fn("skillFileProblems")(function* skillFileProblems(
+const skillFileProblems = Effect.fn(function* skillFileProblems(
   owner: PluginSkill,
   skills: readonly PluginSkill[],
 ) {
@@ -104,7 +104,7 @@ const skillFileProblems = Effect.fn("skillFileProblems")(function* skillFileProb
 });
 
 /** @internal */
-export const skillLinkProblems = Effect.fn("skillLinkProblems")(function* skillLinkProblems(
+export const skillLinkProblems = Effect.fn(function* skillLinkProblems(
   skills: readonly PluginSkill[],
 ) {
   const found = yield* Effect.forEach(skills, (owner) => skillFileProblems(owner, skills), {

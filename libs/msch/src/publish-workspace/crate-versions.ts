@@ -83,7 +83,7 @@ const crateIn = (moved: Moved, path: string, own: string): Option.Option<Crate> 
   );
 };
 
-const cratesOf = Effect.fn("publish.cratesOf")(function* cratesOf(moved: Moved) {
+const cratesOf = Effect.fn(function* cratesOf(moved: Moved) {
   const files = yield* RepositoryFiles;
   const found = yield* Effect.forEach(
     CRATE_DIRECTORIES,
@@ -108,9 +108,7 @@ const lockedText = (text: string, crates: readonly Crate[]): string => {
 };
 
 /** @internal */
-export const crateEdits = Effect.fn("publish.crateEdits")(function* crateEdits(
-  moves: readonly Moved[],
-) {
+export const crateEdits = Effect.fn(function* crateEdits(moves: readonly Moved[]) {
   const files = yield* RepositoryFiles;
   const nested = yield* Effect.forEach(moves, cratesOf, { concurrency: READ_CONCURRENCY });
   const crates = Arr.flatten(nested);

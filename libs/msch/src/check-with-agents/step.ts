@@ -146,10 +146,7 @@ const failedStep = (key: string, failures: readonly string[]): StepFailed =>
   });
 
 /** @internal */
-export const runStep = Effect.fn("runStep")(function* running<Answer>(
-  setup: StepSetup,
-  step: Step<Answer>,
-) {
+export const runStep = Effect.fn(function* running<Answer>(setup: StepSetup, step: Step<Answer>) {
   const files = yield* RepositoryFiles;
   const record = recordOf(step.answer);
   const { key, file } = yield* stateFileOf(setup, step);

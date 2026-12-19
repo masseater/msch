@@ -20,7 +20,7 @@ const reachOf = (landed: boolean): Reach => {
   return "change";
 };
 
-const missingIn = Effect.fn("missingIn")(function* missingIn(root: string, reach: Reach) {
+const missingIn = Effect.fn(function* missingIn(root: string, reach: Reach) {
   const { missingVersions } = yield* Effect.promise(() => import("./published-dependencies.ts"));
   return yield* missingVersions(root, reach);
 });

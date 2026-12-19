@@ -79,9 +79,7 @@ const problemsIn = (file: string, name: string, source: string): readonly Proble
 };
 
 /** @internal */
-export const checkOptionalInputs = Effect.fn("checkOptionalInputs")(function* checkOptionalInputs(
-  root: string,
-) {
+export const checkOptionalInputs = Effect.fn(function* checkOptionalInputs(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const names = pipe(

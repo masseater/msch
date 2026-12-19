@@ -14,7 +14,7 @@ export const baseName = Config.option(Config.String("VPA_BASE")).pipe(
 );
 
 /** @internal */
-export const baseRevision = Effect.fn("baseRevision")(function* baseRevision(root: string) {
+export const baseRevision = Effect.fn(function* baseRevision(root: string) {
   const files = yield* RepositoryFiles;
   const base = yield* baseName;
   return yield* files.mergeBase(root, base);

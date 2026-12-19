@@ -6,7 +6,7 @@ import { packageScriptProblems } from "./package-scripts.ts";
 import { checkVitePlusBlock } from "./vite-plus-block.ts";
 
 /** @internal */
-export const checkVitePlus = Effect.fn("checkVitePlus")(function* checkVitePlus(root: string) {
+export const checkVitePlus = Effect.fn(function* checkVitePlus(root: string) {
   const [sources, blocks] = yield* Effect.all([commandSources(root), checkVitePlusBlock(root)], {
     concurrency: "unbounded",
   });

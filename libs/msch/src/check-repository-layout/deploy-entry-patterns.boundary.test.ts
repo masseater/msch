@@ -28,9 +28,7 @@ const SITE: Readonly<Record<string, string>> = {
   "apps/site/src/features/edit-page/index.server.ts": MODULE,
 };
 
-const locationsIn = Effect.fn("locationsIn")(function* locationsIn(
-  contents: Readonly<Record<string, string>>,
-) {
+const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ ...SITE, ...contents });
   const files = yield* RepositoryFiles;
   const problems = yield* checkDeployEntryPatterns(root);

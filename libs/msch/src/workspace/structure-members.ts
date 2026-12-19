@@ -10,12 +10,12 @@ const ROOT_WORKSPACE = ".";
 /** @hime5 msch.structure-members.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-export const isPlugin = Effect.fn("isPlugin")(function* isPlugin(root: string, directory: string) {
+export const isPlugin = Effect.fn(function* isPlugin(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   return yield* files.exists(files.join(root, directory, PLUGIN_FILE));
 });
 
-export const pluginWorkspaces = Effect.fn("pluginWorkspaces")(function* pluginWorkspaces(
+export const pluginWorkspaces = Effect.fn(function* pluginWorkspaces(
   root: string,
   directories: readonly string[],
 ) {
@@ -24,7 +24,7 @@ export const pluginWorkspaces = Effect.fn("pluginWorkspaces")(function* pluginWo
   });
 });
 
-export const sourcePlugins = Effect.fn("sourcePlugins")(function* sourcePlugins(
+export const sourcePlugins = Effect.fn(function* sourcePlugins(
   root: string,
   directories: readonly string[],
 ) {
@@ -41,7 +41,7 @@ export const sourcePlugins = Effect.fn("sourcePlugins")(function* sourcePlugins(
   );
 });
 
-export const structureMembers = Effect.fn("structureMembers")(function* structureMembers(
+export const structureMembers = Effect.fn(function* structureMembers(
   root: string,
   directories: readonly string[],
 ) {

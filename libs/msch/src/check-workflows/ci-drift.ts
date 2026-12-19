@@ -47,7 +47,7 @@ const problemOf = ({ file, reason, actual, expected }: CiDrift): Problem =>
   );
 
 /** @internal */
-export const checkCiDrift = Effect.fn("checkCiDrift")(function* checkCiDrift(root: string) {
+export const checkCiDrift = Effect.fn(function* checkCiDrift(root: string) {
   const drifts = yield* findCiDrift(root);
   return pipe(drifts, Arr.map(problemOf));
 });

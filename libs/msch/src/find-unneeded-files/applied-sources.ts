@@ -54,7 +54,7 @@ const isScannedSource = (entry: Listed): boolean =>
   !Str.endsWith(PACKAGE_JSON_FILE)(entry.name) &&
   entry.name !== WORKSPACE_FILE;
 
-const manifestProblems = Effect.fn("manifestProblems")(function* manifestProblems(
+const manifestProblems = Effect.fn(function* manifestProblems(
   root: string,
   directory: string,
   findUses: (source: string) => readonly Use[],
@@ -84,7 +84,7 @@ const problemsIn = (
   toProblem: (use: Use) => Problem,
 ): Effect.Effect<readonly Problem[]> => uses.pipe(Effect.map(Arr.map(toProblem)));
 
-const sourceUses = Effect.fn("sourceUses")(function* sourceUses({
+const sourceUses = Effect.fn(function* sourceUses({
   root,
   applied,
   directories,
@@ -115,7 +115,7 @@ const sourceUses = Effect.fn("sourceUses")(function* sourceUses({
   return Arr.flatten(found);
 });
 
-export const appliedUses = Effect.fn("appliedUses")(function* appliedUses(scope: Scope) {
+export const appliedUses = Effect.fn(function* appliedUses(scope: Scope) {
   const bash = yield* loadLanguage(BASH);
   const inManifests = yield* Effect.forEach(
     scope.consumers,

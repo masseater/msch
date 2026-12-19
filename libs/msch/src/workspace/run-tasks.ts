@@ -45,10 +45,7 @@ export const runTasksIn = (program: unknown): readonly RunTask[] =>
     Arr.flatMap((property) => Option.toArray(decodeTaskProperty(property))),
   );
 
-export const runTasksOf = Effect.fn("runTasksOf")(function* runTasksOf(
-  root: string,
-  directory: string,
-) {
+export const runTasksOf = Effect.fn(function* runTasksOf(root: string, directory: string) {
   const config = yield* workspaceConfigOf(root, directory);
   return pipe(
     config,

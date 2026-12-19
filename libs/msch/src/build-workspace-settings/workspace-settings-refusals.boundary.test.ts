@@ -8,9 +8,7 @@ import { workspaceSettings } from "./run-workspace-settings.ts";
 /** @hime5 msch.workspace-settings-refusals.test.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
-const settingsOf = Effect.fn("settingsOf")(function* settingsOf(
-  files: Readonly<Record<string, string>>,
-) {
+const settingsOf = Effect.fn(function* settingsOf(files: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...files });
   return yield* Effect.promise(() => workspaceSettings({ root }));
 });
@@ -39,7 +37,7 @@ const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   expect(String(failure)).toContain("missing");
 });
 
-const rejectsWeakening = Effect.fn("rejectsWeakening")(function* rejectsWeakening(lint: string) {
+const rejectsWeakening = Effect.fn(function* rejectsWeakening(lint: string) {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
     "libs/core/vite.config.ts": `export default { msch: { lint: ${lint} } };\n`,

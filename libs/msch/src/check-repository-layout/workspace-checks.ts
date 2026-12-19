@@ -10,9 +10,7 @@ import { checkRootWorkspacePaths } from "./root-workspace-paths.ts";
 import { checkTasks } from "./task-checks.ts";
 
 /** @internal */
-export const checkWorkspaces = Effect.fn("checkWorkspaces")(function* checkWorkspaces(
-  root: string,
-) {
+export const checkWorkspaces = Effect.fn(function* checkWorkspaces(root: string) {
   const found = yield* Effect.all(
     [
       checkCommandEntries(root),

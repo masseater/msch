@@ -12,7 +12,7 @@ import { homepageProblems } from "./package-homepage.ts";
 import { scopeProblems, sharedScope } from "./package-scope.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
 
-const privateNamesIn = Effect.fn("privateNamesIn")(function* privateNamesIn(root: string) {
+const privateNamesIn = Effect.fn(function* privateNamesIn(root: string) {
   const manifests = yield* manifestTexts(root);
   return new Set(
     pipe(
@@ -29,7 +29,7 @@ const privateNamesIn = Effect.fn("privateNamesIn")(function* privateNamesIn(root
   );
 });
 
-const publishedIn = Effect.fn("publishedIn")(function* publishedIn(root: string) {
+const publishedIn = Effect.fn(function* publishedIn(root: string) {
   const published: PublishedFile[] = [];
   yield* scanPublishedManifests(root, (found) => {
     published.push(found);
@@ -50,20 +50,18 @@ const scopeCheckerOf = (
   );
 
 /** @internal */
-export const checkPublishedManifests = Effect.fn("checkPublishedManifests")(
-  function* checkPublishedManifests(root: string) {
-    const files = yield* RepositoryFiles;
-    const homepage = homepageProblems(files.dirname);
-    const privateNames = yield* privateNamesIn(root);
-    const privateDependencies = privateDependencyProblems(privateNames);
-    const published = yield* publishedIn(root);
-    const installedChecks = yield* installedChecksOf(published);
-    const scoped = scopeCheckerOf(published);
-    return yield* scanPublishedManifests(root, (found) => [
-      ...scoped(found),
-      ...homepage(found),
-      ...privateDependencies(found),
-      ...installedChecks(found),
-    ]);
-  },
-);
+export const checkPublishedManifests = Effect.fn(function* checkPublishedManifests(root: string) {
+  const files = yield* RepositoryFiles;
+  const homepage = homepageProblems(files.dirname);
+  const privateNames = yield* privateNamesIn(root);
+  const privateDependencies = privateDependencyProblems(privateNames);
+  const published = yield* publishedIn(root);
+  const installedChecks = yield* installedChecksOf(published);
+  const scoped = scopeCheckerOf(published);
+  return yield* scanPublishedManifests(root, (found) => [
+    ...scoped(found),
+    ...homepage(found),
+    ...privateDependencies(found),
+    ...installedChecks(found),
+  ]);
+});

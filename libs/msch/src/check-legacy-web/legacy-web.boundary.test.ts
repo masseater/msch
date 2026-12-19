@@ -11,9 +11,7 @@ import { checkLegacyWeb } from "./legacy-web.ts";
 /** @hime5 msch.test.legacy-web.reversed-header */
 const REVERSED = "export const reversed = (items: readonly number[]): number[] =>";
 
-const findingsFor = Effect.fn("findingsFor")(function* findingsFor(
-  files: Readonly<Record<string, string>>,
-) {
+const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
     "package.json": '{ "name": "repo", "private": true }',

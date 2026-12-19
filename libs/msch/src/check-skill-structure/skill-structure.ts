@@ -179,10 +179,7 @@ const hasWriteCall = (node: unknown): boolean => {
   return pipe(Rec.values(node), Arr.some(hasWriteCall));
 };
 
-const isSelfWritingScript = Effect.fn("isSelfWritingScript")(function* isSelfWritingScript(
-  file: string,
-  text: string,
-) {
+const isSelfWritingScript = Effect.fn(function* isSelfWritingScript(file: string, text: string) {
   if (!isScriptFile(file) || isTestFile(file) || !Str.includes("import.meta.dirname")(text)) {
     return false;
   }
@@ -190,7 +187,7 @@ const isSelfWritingScript = Effect.fn("isSelfWritingScript")(function* isSelfWri
   return hasWriteCall(parsed.program);
 });
 
-const signalsOf = Effect.fn("signalsOf")(function* signalsOf(file: string, text: string) {
+const signalsOf = Effect.fn(function* signalsOf(file: string, text: string) {
   const selfWriting = yield* isSelfWritingScript(file, text);
   return [
     ...pipe(
@@ -217,7 +214,7 @@ const signalsOf = Effect.fn("signalsOf")(function* signalsOf(file: string, text:
   ];
 });
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(file: string) {
+const problemsIn = Effect.fn(function* problemsIn(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
   const source = pipe(
@@ -235,9 +232,7 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(file: string) {
 });
 
 /** @internal */
-export const checkSkillStructure = Effect.fn("checkSkillStructure")(function* checkSkillStructure(
-  root: string,
-) {
+export const checkSkillStructure = Effect.fn(function* checkSkillStructure(root: string) {
   const plugins = yield* pluginsIn(root);
   const inside = pipe(
     plugins,

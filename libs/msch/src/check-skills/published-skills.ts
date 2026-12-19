@@ -58,7 +58,7 @@ const Permissions = Schema.Struct({
   permissions: Schema.Record(Schema.String, Schema.Unknown),
 });
 
-const approvedIn = Effect.fn("approvedIn")(function* approvedIn(root: string) {
+const approvedIn = Effect.fn(function* approvedIn(root: string) {
   const manifest = yield* workspaceManifest(root);
   return pipe(
     manifest,
@@ -105,10 +105,7 @@ const packagingMessages = (
   return Arr.getSomes([keyword, unshipped, unapproved]);
 };
 
-const taskFilesIn = Effect.fn("taskFilesIn")(function* taskFilesIn(
-  root: string,
-  project: WorkspaceProject,
-) {
+const taskFilesIn = Effect.fn(function* taskFilesIn(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
   const tracked = yield* files.trackedFiles(root, [project.directory]);
@@ -174,7 +171,7 @@ const taskMessages = (
   return [...misplaced, ...untested, ...orphaned];
 };
 
-const validationOf = Effect.fn("validationOf")(function* validationOf(directory: string) {
+const validationOf = Effect.fn(function* validationOf(directory: string) {
   const handle = yield* ChildProcess.make("node", [INTENT_CLI, "validate", SKILLS], {
     cwd: directory,
     extendEnv: true,
@@ -186,7 +183,7 @@ const validationOf = Effect.fn("validationOf")(function* validationOf(directory:
   return Option.liftPredicate(Str.trim(output), () => Number(status) !== SUCCEEDED);
 }, Effect.scoped);
 
-const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
+const problemsIn = Effect.fn(function* problemsIn(
   root: string,
   approved: ReadonlySet<string>,
   project: WorkspaceProject,
@@ -223,17 +220,15 @@ const problemsIn = Effect.fn("problemsIn")(function* problemsIn(
 });
 
 /** @internal */
-export const checkPublishedSkills = Effect.fn("checkPublishedSkills")(
-  function* checkPublishedSkills(root: string) {
-    const projects = yield* publishedProjects(root);
-    const approved = yield* approvedIn(root);
-    const problems = yield* Effect.forEach(
-      projects,
-      (project) => problemsIn(root, approved, project),
-      {
-        concurrency: 1,
-      },
-    );
-    return Arr.flatten(problems);
-  },
-);
+export const checkPublishedSkills = Effect.fn(function* checkPublishedSkills(root: string) {
+  const projects = yield* publishedProjects(root);
+  const approved = yield* approvedIn(root);
+  const problems = yield* Effect.forEach(
+    projects,
+    (project) => problemsIn(root, approved, project),
+    {
+      concurrency: 1,
+    },
+  );
+  return Arr.flatten(problems);
+});

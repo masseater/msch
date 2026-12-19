@@ -49,7 +49,7 @@ const REPOSITORY_FALLOW = {
   ...boundariesOf(["apps/sample", "tools/sample", "infra/sample", "libs/fixture"]),
 };
 
-const writeConfig = Effect.fn("writeConfig")(function* writeConfig(root: string) {
+const writeConfig = Effect.fn(function* writeConfig(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = path.join(root, "fallow.config.json");
@@ -60,10 +60,7 @@ const writeConfig = Effect.fn("writeConfig")(function* writeConfig(root: string)
   return config;
 });
 
-const findingsOf = Effect.fn("findingsOf")(function* findingsOf(
-  root: string,
-  args: readonly string[],
-) {
+const findingsOf = Effect.fn(function* findingsOf(root: string, args: readonly string[]) {
   const path = yield* Path.Path;
   const repository = path.resolve(import.meta.dirname, "..", "..", "..", "..");
   const fallow = path.join(repository, "node_modules", ".bin", "fallow");

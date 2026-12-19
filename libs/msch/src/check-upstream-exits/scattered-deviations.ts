@@ -114,9 +114,7 @@ const isScanned = ({ name }: Listed): boolean =>
   isCargoConfig(name);
 
 /** @internal */
-export const checkScatteredDeviations = Effect.fn("checkScatteredDeviations")(
-  function* checkScatteredDeviations(root: string) {
-    const listed = yield* listedFiles(root);
-    return yield* scanText(pipe(listed, Arr.filter(isScanned)), problemsIn);
-  },
-);
+export const checkScatteredDeviations = Effect.fn(function* checkScatteredDeviations(root: string) {
+  const listed = yield* listedFiles(root);
+  return yield* scanText(pipe(listed, Arr.filter(isScanned)), problemsIn);
+});

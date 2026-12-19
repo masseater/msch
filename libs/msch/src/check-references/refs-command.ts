@@ -11,7 +11,7 @@ const VERDICTS: Readonly<Record<UnresolvedReference["outcome"], string>> = {
   unchecked: "could not be checked:",
 };
 
-const unresolvedIn = Effect.fn("unresolvedIn")(function* unresolvedIn(root: string) {
+const unresolvedIn = Effect.fn(function* unresolvedIn(root: string) {
   const { unresolvedReferences } = yield* Effect.promise(
     () => import("./unresolved-references.ts"),
   );

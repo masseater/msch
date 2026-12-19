@@ -111,7 +111,7 @@ const packsOf = (
   return pipe([...restPackOf(rest, shared, exports), ...groupPacks], Arr.map(checkedOnce));
 };
 
-const libraryPacks = Effect.fn("libraryPacks")(function* libraryPacks(options: LibraryOptions) {
+const libraryPacks = Effect.fn(function* libraryPacks(options: LibraryOptions) {
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(options.directory);
   return Option.match(manifest, {

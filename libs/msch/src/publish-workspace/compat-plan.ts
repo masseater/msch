@@ -14,7 +14,7 @@ import { graphTasks, workspacesOf } from "./plan.ts";
 const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 /** @internal */
-export const isChecked = Effect.fn("compat.isChecked")(function* isChecked(directory: string) {
+export const isChecked = Effect.fn(function* isChecked(directory: string) {
   const plain = yield* readPackageJson(directory);
   if (!goesToNpm(plain)) {
     return false;
@@ -88,7 +88,7 @@ export const touchedBy = (
   );
 };
 
-const fetchCommit = Effect.fn("compat.fetchCommit")(function* fetchCommit(commit: string) {
+const fetchCommit = Effect.fn(function* fetchCommit(commit: string) {
   const present = yield* succeeds({
     command: "git",
     args: ["cat-file", "-e", `${commit}^{commit}`],
@@ -98,7 +98,7 @@ const fetchCommit = Effect.fn("compat.fetchCommit")(function* fetchCommit(commit
   }
 });
 
-const changedPaths = Effect.fn("compat.changedPaths")(function* changedPaths(since: string) {
+const changedPaths = Effect.fn(function* changedPaths(since: string) {
   yield* fetchCommit(since);
   const output = yield* outputOf({ command: "git", args: ["diff", "--name-only", since, "HEAD"] });
   return pipe(Str.split(output, "\n"), Arr.filter(Str.isNonEmpty));
@@ -112,7 +112,7 @@ const changedSince = (
   ChildProcessSpawner.ChildProcessSpawner
 > => changedPaths(since).pipe(Effect.option);
 
-const reachOf = Effect.fn("compat.reachOf")(function* reachOf(workspace: string) {
+const reachOf = Effect.fn(function* reachOf(workspace: string) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const directories = yield* workspaceClosure(files.join(root, workspace));
@@ -123,7 +123,7 @@ const reachOf = Effect.fn("compat.reachOf")(function* reachOf(workspace: string)
   return { workspace, closure } satisfies Reach;
 });
 
-const touchedSince = Effect.fn("compat.touchedSince")(function* touchedSince(
+const touchedSince = Effect.fn(function* touchedSince(
   workspaces: readonly string[],
   since: string,
 ) {
@@ -136,9 +136,7 @@ const touchedSince = Effect.fn("compat.touchedSince")(function* touchedSince(
 });
 
 /** @internal */
-export const writeCompatPlan = Effect.fn("publish.compatPlan")(function* writeCompatPlan(
-  since: Option.Option<string>,
-) {
+export const writeCompatPlan = Effect.fn(function* writeCompatPlan(since: Option.Option<string>) {
   const graph = yield* graphTasks;
   const listed = yield* Effect.filter(workspacesOf(graph), isChecked, { concurrency: 1 });
   const checked = yield* Option.match(since, {

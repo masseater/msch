@@ -110,11 +110,7 @@ const pointsAt =
     return !relative || normalize(join(parent(referer), path)) === target;
   };
 
-const readStrings = Effect.fn("readStrings")(function* readStrings(
-  root: string,
-  name: string,
-  script: string,
-) {
+const readStrings = Effect.fn(function* readStrings(root: string, name: string, script: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, name));
   if (Option.isNone(source) || !Str.includes(baseName(withoutExtension(script)))(source.value)) {
@@ -130,7 +126,7 @@ interface Loader {
   readonly strings: readonly string[];
 }
 
-const loadersOf = Effect.fn("loadersOf")(function* loadersOf(
+const loadersOf = Effect.fn(function* loadersOf(
   root: string,
   script: string,
   candidates: readonly string[],
@@ -168,7 +164,7 @@ const misplacedUse =
     );
   };
 
-const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
+const problemsOf = Effect.fn(function* problemsOf(
   root: string,
   script: string,
   candidates: readonly string[],
@@ -192,21 +188,20 @@ const problemsOf = Effect.fn("problemsOf")(function* problemsOf(
 });
 
 /** @internal */
-export const checkTestOnlyScripts = Effect.fn("checkTestOnlyScripts")(
-  function* checkTestOnlyScripts(root: string, names: readonly string[]) {
-    const scripts = pipe(
-      names,
-      Arr.filter((name) => isTestOnlyScript(baseName(name))),
-    );
-    const candidates = pipe(
-      names,
-      Arr.filter(
-        (name) => SCRIPT_EXTENSIONS.has(extname(name)) && !isTestOnlyScript(baseName(name)),
-      ),
-    );
-    const found = yield* Effect.forEach(scripts, (script) => problemsOf(root, script, candidates), {
-      concurrency: READ_CONCURRENCY,
-    });
-    return Arr.flatten(found);
-  },
-);
+export const checkTestOnlyScripts = Effect.fn(function* checkTestOnlyScripts(
+  root: string,
+  names: readonly string[],
+) {
+  const scripts = pipe(
+    names,
+    Arr.filter((name) => isTestOnlyScript(baseName(name))),
+  );
+  const candidates = pipe(
+    names,
+    Arr.filter((name) => SCRIPT_EXTENSIONS.has(extname(name)) && !isTestOnlyScript(baseName(name))),
+  );
+  const found = yield* Effect.forEach(scripts, (script) => problemsOf(root, script, candidates), {
+    concurrency: READ_CONCURRENCY,
+  });
+  return Arr.flatten(found);
+});

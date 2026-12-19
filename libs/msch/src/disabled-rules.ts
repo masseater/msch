@@ -80,7 +80,7 @@ const isSideConfig = (name: string): boolean => {
 const SIDE_CONFIG_MESSAGE =
   "This file configures a check outside vite.config.ts, where msch cannot see whether it turns rules off. Delete it; msch builds every check setting in vite.config.ts.";
 
-const sideConfigs = Effect.fn("sideConfigs")(function* sideConfigs(root: string) {
+const sideConfigs = Effect.fn(function* sideConfigs(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const isExempt = matcher(exempt);
@@ -91,10 +91,7 @@ const sideConfigs = Effect.fn("sideConfigs")(function* sideConfigs(root: string)
   );
 });
 
-const configWeakenings = Effect.fn("configWeakenings")(function* configWeakenings(
-  root: string,
-  source: string,
-) {
+const configWeakenings = Effect.fn(function* configWeakenings(root: string, source: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, CONFIG_FILE);
   const config = yield* resolvedConfig(file);
@@ -116,9 +113,7 @@ const configWeakenings = Effect.fn("configWeakenings")(function* configWeakening
 });
 
 /** @internal */
-export const checkDisabledRules = Effect.fn("checkDisabledRules")(function* checkDisabledRules(
-  root: string,
-) {
+export const checkDisabledRules = Effect.fn(function* checkDisabledRules(root: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.join(root, CONFIG_FILE));
   if (Option.isNone(text)) {

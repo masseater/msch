@@ -49,7 +49,7 @@ const PASSED = 0;
 /** @hime5 msch.test.run.failed */
 const FAILED = 1;
 
-const installed = Effect.fn("installed")(function* installed(root: string, version: string) {
+const installed = Effect.fn(function* installed(root: string, version: string) {
   const fixtures = yield* FixtureFiles;
   const files = yield* RepositoryFiles;
   const store = files.join(root, "node_modules", ".pnpm", `dep@${version}`, "node_modules", "dep");
@@ -76,7 +76,7 @@ const repository = Effect.gen(function* repository() {
   return root;
 });
 
-const runsOf = Effect.fn("runsOf")(function* runsOf(
+const runsOf = Effect.fn(function* runsOf(
   script: string,
   change: (root: string) => Effect.Effect<void, never, FixtureFiles | RepositoryFiles>,
 ) {
@@ -178,7 +178,7 @@ const BATCHED = 2;
 /** @hime5 msch.test.run.fail-in-one-batch */
 const FAIL_IN_ONE_BATCH = String.raw`${RECORD}; if (process.argv.includes("apps/b")) process.exit(1)`;
 
-const batchedRuns = Effect.fn("batchedRuns")(function* batchedRuns(script: string) {
+const batchedRuns = Effect.fn(function* batchedRuns(script: string) {
   const files = yield* RepositoryFiles;
   const root = yield* repository;
   const runs = files.join(root, "node_modules", ".runs");
