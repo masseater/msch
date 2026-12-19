@@ -34,7 +34,7 @@ const MAX_PATCH = 50;
 const AUTHORITY = "libs/msch/AGENTS.md";
 
 /** @hime5 msch.test.bump.commit-kind */
-type CommitKind = "feat" | "fix" | "refactor" | "chore" | "plain";
+type CommitKind = "feat" | "fix" | "refactor" | "chore" | "plain" | "revert";
 
 /** @hime5 msch.test.bump.version-kind */
 type VersionKind = "stable" | "prerelease" | "invalid";
@@ -70,10 +70,11 @@ const bumpArb = constantFrom<Bump>("patch", "minor", "major");
 
 /** @hime5 msch.test.bump.commit-plan-arb */
 const commitPlanArb = record({
-  kind: constantFrom<CommitKind>("feat", "fix", "refactor", "chore", "plain"),
+  kind: constantFrom<CommitKind>("feat", "fix", "refactor", "chore", "plain", "revert"),
   scope: constantFrom("", "msch", "msch,mdlct", "shared"),
   bang: boolean(),
   breakingFooter: boolean(),
+  breakingMention: boolean(),
   subject: constantFrom("add a check (#1)", "read the base", "drop consumers", "Update everything"),
 });
 
@@ -97,6 +98,7 @@ interface CommitPlan {
   readonly scope: string;
   readonly bang: boolean;
   readonly breakingFooter: boolean;
+  readonly breakingMention: boolean;
   readonly subject: string;
 }
 
@@ -114,18 +116,28 @@ const flagPartOf = (enabled: boolean, text: string): string => {
   return "";
 };
 
-const formatCommit = ({ kind, scope, bang, breakingFooter, subject }: CommitPlan): string => {
-  const footer = flagPartOf(breakingFooter, "\n\nBREAKING CHANGE: the entry moved");
+const formatCommit = ({
+  kind,
+  scope,
+  bang,
+  breakingFooter,
+  breakingMention,
+  subject,
+}: CommitPlan): string => {
+  const footer = `${flagPartOf(breakingMention, "\n\nThis is no BREAKING CHANGE: the entry stays")}${flagPartOf(breakingFooter, "\n\nBREAKING CHANGE: the entry moved")}`;
   if (kind === "plain") {
     return `${subject}${footer}`;
   }
   const scopePart = scopePartOf(scope);
   const bangPart = flagPartOf(bang, "!");
+  if (kind === "revert") {
+    return `Revert "feat${scopePart}${bangPart}: ${subject}"${footer}`;
+  }
   return `${kind}${scopePart}${bangPart}: ${subject}${footer}`;
 };
 
 const expectedBump = ({ kind, bang, breakingFooter }: CommitPlan): Bump => {
-  if (breakingFooter || (kind !== "plain" && bang)) {
+  if (breakingFooter || (kind !== "plain" && kind !== "revert" && bang)) {
     return "major";
   }
   if (kind === "feat") {
@@ -185,9 +197,10 @@ oracleProperty({
   owns: ["src/publish-workspace/bump.ts#bumpOf"],
   law: {
     statement:
-      "bumpOf classifies breaking Conventional Commits or BREAKING CHANGE footers as major, non-breaking feat commits as minor, and all other commits as patch.",
+      "bumpOf classifies breaking Conventional Commits or BREAKING CHANGE footers as major, non-breaking feat commits as minor, and all other commits as patch, reading the type only from the start of the header and BREAKING CHANGE only at the start of a line, so a GitHub revert of a feat and a body that mentions BREAKING CHANGE mid-line stay patch.",
     authority: AUTHORITY,
-    limits: "Evaluated on generated Conventional Commit and plain-subject commit messages.",
+    limits:
+      "Evaluated on generated Conventional Commit, GitHub revert and plain-subject commit messages, with and without a mid-line BREAKING CHANGE mention.",
   },
   histories: {
     arbitrary: commitPlanArb,

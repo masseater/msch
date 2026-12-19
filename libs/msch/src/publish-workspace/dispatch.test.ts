@@ -4,6 +4,7 @@ import {
   Array as Arr,
   ConfigProvider,
   Effect,
+  Fiber,
   Number as Num,
   Option,
   Predicate,
@@ -17,6 +18,7 @@ import {
 } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import type { ChildProcess } from "effect/process";
+import { TestClock } from "effect/testing";
 import { array, boolean, constantFrom, record } from "fast-check";
 
 import {
@@ -46,6 +48,12 @@ const RUNNER = 7;
 
 /** @hime5 msch.test.dispatch.fake-pid */
 const FAKE_PID = 99;
+
+/** @hime5 msch.test.dispatch.rerun-lag */
+const RERUN_LAG = 2;
+
+/** @hime5 msch.test.dispatch.watched */
+const WATCHED = "1 hour";
 
 /** @hime5 msch.test.dispatch.max-jobs */
 const MAX_JOBS = 6;
@@ -126,6 +134,7 @@ interface FieldCheck {
 interface RunEntry {
   readonly directory: string;
   readonly attempt: number;
+  readonly lag: number;
 }
 
 /** @hime5 msch.test.dispatch.sim-state */
@@ -310,7 +319,7 @@ interface ExpectedDispatch {
   readonly outcome: WaveOutcome;
   readonly dispatched: readonly string[];
   readonly polled: boolean;
-  readonly reranWism: boolean;
+  readonly wismReruns: number;
 }
 
 const expectedWaitingResult = (
@@ -318,17 +327,17 @@ const expectedWaitingResult = (
   waves: readonly (readonly string[])[],
 ): ExpectedDispatch => {
   const dispatched: string[] = [];
-  let reranWism = false;
+  let wismReruns = ZERO;
   for (const wave of waves) {
     dispatched.push(...wave);
     if (Arr.contains(wave, "libs/wism") && plan.wismOutcome === "unacquired-then-success") {
-      reranWism = true;
+      wismReruns = ONE;
     }
     if (waveFailsIn(plan, wave)) {
-      return { outcome: "publish-failed", dispatched, polled: true, reranWism };
+      return { outcome: "publish-failed", dispatched, polled: true, wismReruns };
     }
   }
-  return { outcome: "succeeded", dispatched, polled: true, reranWism };
+  return { outcome: "succeeded", dispatched, polled: true, wismReruns };
 };
 
 const expectedDispatchResult = (plan: WavesPlan): ExpectedDispatch =>
@@ -337,7 +346,7 @@ const expectedDispatchResult = (plan: WavesPlan): ExpectedDispatch =>
       outcome: "succeeded" as const,
       dispatched: [],
       polled: false,
-      reranWism: false,
+      wismReruns: ZERO,
     }),
     onNonEmpty: (first, rest) => {
       if (plan.wait) {
@@ -350,7 +359,7 @@ const expectedDispatchResult = (plan: WavesPlan): ExpectedDispatch =>
           Arr.filter((directory) => !(plan.wismRunning && directory === "libs/wism")),
         ),
         polled: false,
-        reranWism: false,
+        wismReruns: ZERO,
       };
     },
   });
@@ -400,7 +409,7 @@ const runIdFromEndpoint = (endpoint: string): number => {
 const entryFor = (state: SimState, id: number): RunEntry => {
   const entry = state.runs[id];
   if (Predicate.isUndefined(entry)) {
-    return { directory: "", attempt: ONE };
+    return { directory: "", attempt: ONE, lag: ZERO };
   }
   return entry;
 };
@@ -456,7 +465,7 @@ const handleDispatchCall = (
         ...state,
         nextId: state.nextId + ONE,
         dispatched: [...state.dispatched, directory],
-        runs: { ...state.runs, [state.nextId]: { directory, attempt: ONE } },
+        runs: { ...state.runs, [state.nextId]: { directory, attempt: ONE, lag: ZERO } },
       },
     ]);
     return yield* jsonHandle({
@@ -470,8 +479,31 @@ const withAttemptTwo = (state: SimState, id: number): SimState => {
   if (Predicate.isUndefined(current)) {
     return { ...state, rerunIds: [...state.rerunIds, id] };
   }
-  const runs = { ...state.runs, [id]: { ...current, attempt: TWO } };
+  const runs = { ...state.runs, [id]: { ...current, attempt: TWO, lag: RERUN_LAG } };
   return { ...state, rerunIds: [...state.rerunIds, id], runs };
+};
+
+const runStateOf = (
+  plan: WavesPlan,
+  { directory, attempt, lag }: RunEntry,
+): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> => {
+  if (lag === RERUN_LAG) {
+    return jsonHandle({
+      status: "completed",
+      conclusion: conclusionOf(plan, directory, attempt - ONE),
+      run_attempt: attempt - ONE,
+    });
+  }
+  if (lag > ZERO) {
+    return Effect.succeed(
+      okHandle(`{"status":"queued","conclusion":null,"run_attempt":${String(attempt)}}`),
+    );
+  }
+  return jsonHandle({
+    status: "completed",
+    conclusion: conclusionOf(plan, directory, attempt),
+    run_attempt: attempt,
+  });
 };
 
 const pollRunState = (
@@ -480,16 +512,12 @@ const pollRunState = (
   id: number,
 ): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> =>
   Effect.gen(function* readState() {
-    const state = yield* Ref.updateAndGet(stateRef, (current) => ({
-      ...current,
-      polled: [...current.polled, id],
-    }));
-    const entry = entryFor(state, id);
-    return yield* jsonHandle({
-      status: "completed",
-      conclusion: conclusionOf(plan, entry.directory, entry.attempt),
-      run_attempt: entry.attempt,
+    const entry = yield* Ref.modify(stateRef, (current) => {
+      const polled = entryFor(current, id);
+      const runs = { ...current.runs, [id]: { ...polled, lag: Num.max(ZERO, polled.lag - ONE) } };
+      return [polled, { ...current, polled: [...current.polled, id], runs }];
     });
+    return yield* runStateOf(plan, entry);
   });
 
 const handleRunCall = (
@@ -545,12 +573,19 @@ const spawnerForPlan = (
     return handleRunCall(plan, stateRef, endpoint);
   });
 
-const reranWismIn = (state: SimState): boolean =>
+const wismRerunsIn = (state: SimState): number =>
   pipe(
     Rec.toEntries(state.runs),
     Arr.findFirst(([, value]) => value.directory === "libs/wism"),
     Option.map(([key]) => Number(key)),
-    Option.exists((id) => Arr.contains(state.rerunIds, id)),
+    Option.match({
+      onNone: () => ZERO,
+      onSome: (id) =>
+        pipe(
+          state.rerunIds,
+          Arr.filter((rerun) => rerun === id),
+        ).length,
+    }),
   );
 
 /** @hime5 msch.test.dispatch.initial-sim-state */
@@ -679,10 +714,10 @@ oracleProperty({
   owns: ["src/publish-workspace/dispatch.ts#publishInWaves"],
   law: {
     statement:
-      "publishInWaves dispatches independent publish.yml runs per workspace in topological dependency waves; without --wait it dispatches in parallel, with zero polling, the workspaces of wave 1 that have no publish run still going, and with --wait it dispatches wave by wave, auto-reruns unacquired runs, and fails with PublishFailed without dispatching downstream waves when a wave fails.",
+      "publishInWaves dispatches independent publish.yml runs per workspace in topological dependency waves; without --wait it dispatches in parallel, with zero polling, the workspaces of wave 1 that have no publish run still going, and with --wait it dispatches wave by wave, re-runs an unacquired run once and waits for its new attempt even while GitHub still reports the old one, and fails with PublishFailed without dispatching downstream waves when a wave fails.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on 3-workspace dependency graphs with wait on/off, unacquired rerun, and wave failure scenarios using an in-memory ChildProcessSpawner.",
+      "Evaluated on 3-workspace dependency graphs with wait on/off, unacquired rerun whose new attempt shows only after the old one and a queued state, and wave failure scenarios using an in-memory ChildProcessSpawner under a test clock.",
   },
   histories: {
     arbitrary: wavesPlanArb,
@@ -693,7 +728,7 @@ oracleProperty({
   driver: (plan, observe) =>
     Effect.gen(function* runWaves() {
       const stateRef = yield* Ref.make<SimState>(INITIAL_SIM);
-      const outcome = yield* publishInWaves({
+      const fiber = yield* publishInWaves({
         ref: "main",
         due: dueWorkspacesFor(plan),
         wait: plan.wait,
@@ -706,13 +741,16 @@ oracleProperty({
           spawnerForPlan(plan, stateRef),
         ),
         Effect.provideService(ConfigProvider.ConfigProvider, repoConfig),
+        Effect.forkChild,
       );
+      yield* TestClock.adjust(WATCHED);
+      const outcome = yield* Fiber.join(fiber);
       const finalState = yield* Ref.get(stateRef);
       observe("outcome", outcome);
       observe("dispatched", [...finalState.dispatched]);
       observe("polled", Arr.isReadonlyArrayNonEmpty(finalState.polled));
-      observe("reranWism", reranWismIn(finalState));
-    }).pipe(Effect.runPromise),
+      observe("wismReruns", wismRerunsIn(finalState));
+    }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise),
   check: (_plan, observations, expected) =>
     combineVerdicts([
       checkField({
@@ -735,9 +773,9 @@ oracleProperty({
       }),
       checkField({
         observations,
-        checkpoint: "reranWism",
-        law: "publishInWaves reruns unacquired runs only when waiting",
-        expected: expected.reranWism,
+        checkpoint: "wismReruns",
+        law: "publishInWaves reruns an unacquired run once, only when waiting, and waits for the new attempt before reading it",
+        expected: expected.wismReruns,
       }),
     ]),
 });
