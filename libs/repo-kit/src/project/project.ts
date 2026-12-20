@@ -7,8 +7,9 @@ import { dependencyEntries, readManifest, workspaceDependencies } from "#/packag
 import type { Problem } from "#/problem.ts";
 import { NODE_MODULES, RepositoryFiles } from "#/repository-files.ts";
 
-import { libraryCache, libraryIndex } from "./library.ts";
-import type { LibraryCache, LibraryIndex } from "./library.ts";
+import { libraryCache, libraryIndexOf, optionsKeyOf } from "./library-cache.ts";
+import type { LibraryCache } from "./library-cache.ts";
+import type { LibraryIndex } from "./library.ts";
 import { memoizedChecker } from "./memo-checker.ts";
 import { annotateResources } from "./telemetry.ts";
 
@@ -19,6 +20,11 @@ export interface Project {
   readonly program: Program;
   readonly checker: Checker;
   readonly sourceFiles: readonly SourceFile[];
+  readonly indexLibrary: Effect.Effect<LibraryIndex, never, RepositoryFiles>;
+}
+
+/** @hime5 repo-kit.project.indexed-project */
+export interface IndexedProject extends Project {
   readonly library: LibraryIndex;
 }
 
@@ -150,7 +156,7 @@ const projectSourceFiles = (
 };
 
 const buildProject = Effect.fn(function* buildProject(
-  { compiler: { api, libraries }, generated }: Workspace,
+  { compiler: { api, libraries }, generated, root }: Workspace,
   parsed: ParsedCommandLine,
   info: PackageInfo,
 ) {
@@ -168,23 +174,14 @@ const buildProject = Effect.fn(function* buildProject(
     ),
   ).pipe(Effect.withSpan("createProgram"));
   const checker = memoizedChecker(api, program.getProject().checker);
-  const computedLibrary = new Map<true, LibraryIndex>();
+  const options = yield* optionsKeyOf(parsed.options);
   return {
     packageName: info.name,
     workspaceDependencies: info.workspaceDependencies,
     program,
     checker,
     sourceFiles: projectSourceFiles(program, parsed.fileNames, generated),
-    get library(): LibraryIndex {
-      return Option.match(Option.fromUndefinedOr(computedLibrary.get(true)), {
-        onSome: (index) => index,
-        onNone: () => {
-          const index = libraryIndex(libraries)(checker)(entries);
-          computedLibrary.set(true, index);
-          return index;
-        },
-      });
-    },
+    indexLibrary: libraryIndexOf({ cache: libraries, root, options }, checker, entries),
   } satisfies Project;
 });
 
@@ -257,6 +254,16 @@ export const withProject =
           onSome: (project) => work(project).pipe(Effect.asSome),
         }),
       (loaded) => Option.match(loaded, { onNone: () => Effect.void, onSome: releaseProject }),
+    );
+
+export const withIndexedProject =
+  (workspace: Workspace) =>
+  (configPath: string) =>
+  <Value, Failure, Requirements>(
+    work: (project: IndexedProject) => Effect.Effect<Value, Failure, Requirements>,
+  ): Effect.Effect<Option.Option<Value>, Failure, Requirements | RepositoryFiles> =>
+    withProject(workspace)(configPath)((project) =>
+      project.indexLibrary.pipe(Effect.flatMap((library) => work({ ...project, library }))),
     );
 
 export const mentions =

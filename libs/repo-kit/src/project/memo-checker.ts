@@ -1,7 +1,7 @@
 import { Array as Arr, Function as Fn, Option, Record as Rec, pipe } from "effect";
 
-import { Checker } from "#/compiler.ts";
-import type { AnyAPIRequestGenerator, API, Expression, Node } from "#/compiler.ts";
+import { Checker, TypeFlags } from "#/compiler.ts";
+import type { AnyAPIRequestGenerator, API, Expression, Node, Type, UnionType } from "#/compiler.ts";
 
 /** @hime5 repo-kit.memo-checker.method */
 type Method = ((...args: readonly unknown[]) => unknown) & {
@@ -49,6 +49,19 @@ const BULK_METHODS: ReadonlySet<string> = new Set([
   "getTypeOfSymbol",
 ]);
 
+/** @hime5 repo-kit.memo-checker.primitive-keyed-methods */
+const PRIMITIVE_KEYED_METHODS: ReadonlySet<string> = new Set([
+  "getPropertyOfType",
+  "isArrayLikeType",
+]);
+
+/** @hime5 repo-kit.memo-checker.primitive-classes */
+const PRIMITIVE_CLASSES: readonly (readonly [string, (type: Type) => boolean])[] = [
+  ["string", (type): boolean => type.isStringLiteralType() || type.flags === TypeFlags.String],
+  ["number", (type): boolean => type.isNumberLiteralType() || type.flags === TypeFlags.Number],
+  ["symbol", (type): boolean => type.flags === TypeFlags.ESSymbol],
+];
+
 /** @hime5 repo-kit.memo-checker.batch-size */
 const BATCH_SIZE = 1000;
 
@@ -60,7 +73,9 @@ const FIRST_IDENTITY = 1;
 
 /** @hime5 repo-kit.memo-checker.prefetch */
 export interface Prefetch {
-  readonly typesAt: (nodes: readonly Node[]) => void;
+  readonly typesAt: (nodes: readonly Node[]) => readonly Type[];
+  readonly ahead: (method: string, argLists: readonly (readonly unknown[])[]) => void;
+  readonly unionMembers: (types: readonly Type[]) => void;
   readonly symbolsAt: (nodes: readonly Node[]) => void;
   readonly contextualTypes: (nodes: readonly Expression[]) => void;
   readonly resolvedSignatures: (nodes: readonly Node[]) => void;
@@ -68,7 +83,9 @@ export interface Prefetch {
 
 /** @hime5 repo-kit.memo-checker.no-prefetch */
 const NO_PREFETCH: Prefetch = {
-  typesAt: Fn.constVoid,
+  typesAt: (): readonly Type[] => [],
+  ahead: Fn.constVoid,
+  unionMembers: Fn.constVoid,
   symbolsAt: Fn.constVoid,
   contextualTypes: Fn.constVoid,
   resolvedSignatures: Fn.constVoid,
@@ -90,6 +107,24 @@ const identityOf = (value: object): number =>
     return identity;
   });
 
+const isTypeObject = (value: unknown): value is Type =>
+  typeof value === "object" &&
+  value !== null &&
+  "flags" in value &&
+  "isStringLiteralType" in value &&
+  "isNumberLiteralType" in value;
+
+const primitiveClassOf = (argument: unknown): Option.Option<string> => {
+  if (!isTypeObject(argument)) {
+    return Option.none();
+  }
+  return pipe(
+    PRIMITIVE_CLASSES,
+    Arr.findFirst(([, matches]) => matches(argument)),
+    Option.map(([name]) => name),
+  );
+};
+
 const partOf = (argument: unknown): string => {
   if (typeof argument === "object" && argument !== null) {
     return `#${identityOf(argument)}`;
@@ -100,27 +135,48 @@ const partOf = (argument: unknown): string => {
 const keyOf = (args: readonly unknown[]): string =>
   pipe(args, Arr.map(partOf), Arr.join(SEPARATOR));
 
+const primitiveKeyOf = (args: readonly unknown[]): string =>
+  Arr.matchLeft(args, {
+    onEmpty: () => keyOf(args),
+    onNonEmpty: (first, rest) =>
+      Option.match(primitiveClassOf(first), {
+        onNone: () => keyOf(args),
+        onSome: (name) =>
+          pipe([`primitive:${name}`, ...pipe(rest, Arr.map(partOf))], Arr.join(SEPARATOR)),
+      }),
+  });
+
 /** @hime5 repo-kit.memo-checker.memo */
 interface Memo {
   readonly name: string;
   readonly original: Method;
+  readonly key: (args: readonly unknown[]) => string;
   readonly has: (args: readonly unknown[]) => boolean;
   readonly get: (args: readonly unknown[]) => unknown;
   readonly set: (args: readonly unknown[], value: unknown) => void;
   readonly through: (args: readonly unknown[]) => unknown;
 }
 
+const keyFunctionOf = (name: string): ((args: readonly unknown[]) => string) => {
+  if (PRIMITIVE_KEYED_METHODS.has(name)) {
+    return primitiveKeyOf;
+  }
+  return keyOf;
+};
+
 const memoOf = (name: string, original: Method): Memo => {
   const cache = new Map<string, unknown>();
+  const keyFor = keyFunctionOf(name);
   return {
     name,
     original,
-    has: (args): boolean => cache.has(keyOf(args)),
-    get: (args): unknown => cache.get(keyOf(args)),
+    key: keyFor,
+    has: (args): boolean => cache.has(keyFor(args)),
+    get: (args): unknown => cache.get(keyFor(args)),
     set: (args, value): void => {
-      cache.set(keyOf(args), value);
+      cache.set(keyFor(args), value);
     },
-    through: (args): unknown => cache.getOrInsertComputed(keyOf(args), () => original(...args)),
+    through: (args): unknown => cache.getOrInsertComputed(keyFor(args), () => original(...args)),
   };
 };
 
@@ -156,12 +212,21 @@ const wrapperOf =
     return memo.through(args);
   };
 
+const missingCalls = (
+  memo: Memo,
+  argLists: readonly (readonly unknown[])[],
+): readonly (readonly unknown[])[] => {
+  const unique = new Map<string, readonly unknown[]>();
+  for (const args of argLists) {
+    if (!memo.has(args)) {
+      unique.getOrInsert(memo.key(args), args);
+    }
+  }
+  return [...unique.values()];
+};
+
 const batchedCalls = (api: API, memo: Memo, argLists: readonly (readonly unknown[])[]): void => {
-  const missing = pipe(
-    argLists,
-    Arr.filter((args) => !memo.has(args)),
-    Arr.dedupeWith((left, right) => keyOf(left) === keyOf(right)),
-  );
+  const missing = missingCalls(memo, argLists);
   for (const chunk of Arr.chunksOf(missing, BATCH_SIZE)) {
     const results: readonly unknown[] = api.batch(
       ...pipe(
@@ -195,6 +260,54 @@ const memosOf = (checker: Checker): ReadonlyMap<string, Memo> =>
     ),
   );
 
+const unionMembersAhead =
+  (api: API) =>
+  (types: readonly Type[]): void => {
+    const unions = new Set(
+      pipe(
+        types,
+        Arr.filter((type): type is UnionType => type.isUnionType()),
+      ),
+    );
+    for (const chunk of Arr.chunksOf([...unions], BATCH_SIZE)) {
+      api.batch(
+        ...pipe(
+          chunk,
+          Arr.map((union) => union.getTypes.gen()),
+        ),
+      );
+    }
+  };
+
+const prefetchOver = (api: API, memos: ReadonlyMap<string, Memo>, derived: Checker): Prefetch => {
+  const ahead = (name: string, argLists: readonly (readonly unknown[])[]): void => {
+    for (const memo of Option.toArray(Option.fromUndefinedOr(memos.get(name)))) {
+      batchedCalls(api, memo, argLists);
+    }
+  };
+  const batched =
+    (name: string) =>
+    (nodes: readonly Node[]): void => {
+      ahead(name, singles(nodes));
+    };
+  return {
+    typesAt: (nodes) =>
+      pipe(
+        Arr.chunksOf(nodes, BATCH_SIZE),
+        Arr.flatMap((chunk) => derived.getTypeAtLocation(chunk)),
+      ),
+    ahead,
+    unionMembers: unionMembersAhead(api),
+    symbolsAt: (nodes): void => {
+      for (const chunk of Arr.chunksOf(nodes, BATCH_SIZE)) {
+        derived.getSymbolAtLocation(chunk);
+      }
+    },
+    contextualTypes: batched("getContextualType"),
+    resolvedSignatures: batched("getResolvedSignature"),
+  };
+};
+
 /** @internal */
 export const memoizedChecker = (api: API, checker: Checker): Checker => {
   const memos = memosOf(checker);
@@ -211,27 +324,7 @@ export const memoizedChecker = (api: API, checker: Checker): Checker => {
   if (!(derived instanceof Checker)) {
     return checker;
   }
-  const batched =
-    (name: string) =>
-    (nodes: readonly Node[]): void => {
-      for (const memo of Option.toArray(Option.fromUndefinedOr(memos.get(name)))) {
-        batchedCalls(api, memo, singles(nodes));
-      }
-    };
-  PREFETCHES.set(derived, {
-    typesAt: (nodes) => {
-      for (const chunk of Arr.chunksOf(nodes, BATCH_SIZE)) {
-        derived.getTypeAtLocation(chunk);
-      }
-    },
-    symbolsAt: (nodes) => {
-      for (const chunk of Arr.chunksOf(nodes, BATCH_SIZE)) {
-        derived.getSymbolAtLocation(chunk);
-      }
-    },
-    contextualTypes: batched("getContextualType"),
-    resolvedSignatures: batched("getResolvedSignature"),
-  });
+  PREFETCHES.set(derived, prefetchOver(api, memos, derived));
   return derived;
 };
 

@@ -13,7 +13,7 @@ export interface Vocabulary {
 }
 
 /** @hime5 repo-kit.values.schema-type-properties */
-const SCHEMA_TYPE_PROPERTIES = ["Type", "_output"] as const;
+export const SCHEMA_TYPE_PROPERTIES = ["Type", "_output"] as const;
 
 /** @hime5 repo-kit.values.minimum-set-size */
 const MINIMUM_SET_SIZE = 2;
@@ -75,12 +75,7 @@ export const finiteValuesOf =
 export const objectValuesOf =
   (checker: Checker) =>
   (type: Type): Option.Option<readonly Value[]> =>
-    literalValuesOf(
-      pipe(
-        checker.getPropertiesOfType(type),
-        Arr.map((property) => checker.getTypeOfSymbol(property)),
-      ),
-    );
+    literalValuesOf(checker.getTypeOfSymbol(checker.getPropertiesOfType(type)));
 
 export const finiteOrObjectValuesOf =
   (checker: Checker) =>

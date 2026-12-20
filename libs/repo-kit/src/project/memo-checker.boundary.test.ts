@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { isIdentifier } from "#/compiler.ts";
+import { isIdentifier, isStringLiteral } from "#/compiler.ts";
 import type { API, Node, Type } from "#/compiler.ts";
 import { RepositoryFiles } from "#/repository-files.ts";
 import { directoryWith, fixtureLayer } from "#/repository-fixtures.ts";
@@ -15,7 +15,10 @@ import type { Project } from "./project.ts";
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 /** @hime5 repo-kit.test.memo-checker.source */
-const SOURCE = 'const names = ["a", "b"] as const;\nexport const first = names[0];\n';
+const SOURCE = 'const names = ["a", "b", "c"] as const;\nexport const first = names[0];\n';
+
+/** @hime5 repo-kit.test.memo-checker.probed-property */
+const PROBED_PROPERTY = "length";
 
 /** @hime5 repo-kit.test.memo-checker.none */
 const NONE = 0;
@@ -111,8 +114,81 @@ const prefetchesInOneRequest = Effect.gen(function* prefetchesInOneRequest() {
   expect(outcome.afterwards).toBe(NONE);
 }).pipe(Effect.scoped);
 
+/** @hime5 repo-kit.test.memo-checker.shares-primitive-answers */
+const sharesAnswersAcrossLiteralsOfOneKind = Effect.gen(
+  function* sharesAnswersAcrossLiteralsOfOneKind() {
+    const { root, config } = yield* fixtureConfig();
+    const workspace = yield* openWorkspace(root);
+    const { api } = workspace.compiler;
+
+    const outcome = yield* withProject(workspace)(config)((project) =>
+      Effect.sync(() => {
+        const literals = pipe(
+          project.sourceFiles,
+          Arr.flatMap((file) => descendantsOf(file)),
+          Arr.filter(isStringLiteral),
+          Arr.map((node) => project.checker.getTypeAtLocation(node)),
+        );
+        const requests = pipe(
+          literals,
+          Arr.map((type) =>
+            requestsDuring(api, () => project.checker.getPropertyOfType(type, PROBED_PROPERTY)),
+          ),
+        );
+        return { literals: literals.length, requests };
+      }),
+    ).pipe(Effect.map(Option.getOrThrow));
+
+    expect(outcome.literals).toBeGreaterThan(ONE);
+    expect(outcome.requests.at(NONE)).toBeGreaterThan(NONE);
+    expect(Arr.drop(outcome.requests, ONE)).toStrictEqual(
+      Arr.makeBy(outcome.literals - ONE, () => NONE),
+    );
+  },
+).pipe(Effect.scoped);
+
+/** @hime5 repo-kit.test.memo-checker.asks-ahead-in-one-request */
+const asksAheadInOneRequest = Effect.gen(function* asksAheadInOneRequest() {
+  const { root, config } = yield* fixtureConfig();
+  const workspace = yield* openWorkspace(root);
+  const { api } = workspace.compiler;
+
+  const outcome = yield* withProject(workspace)(config)((project) =>
+    Effect.sync(() => {
+      const prefetch = prefetchOf(project.checker);
+      const types = prefetch.typesAt(identifiersOf(project));
+      const asked = requestsDuring(api, () => {
+        prefetch.ahead(
+          "getApparentType",
+          pipe(
+            types,
+            Arr.map((type): readonly unknown[] => [type]),
+          ),
+        );
+      });
+      const afterwards = requestsDuring(api, () => {
+        for (const type of types) {
+          project.checker.getApparentType(type);
+        }
+      });
+      return { types: types.length, asked, afterwards };
+    }),
+  ).pipe(Effect.map(Option.getOrThrow));
+
+  expect(outcome.types).toBeGreaterThan(ONE);
+  expect(outcome.asked).toBeLessThanOrEqual(ONE);
+  expect(outcome.afterwards).toBe(NONE);
+}).pipe(Effect.scoped);
+
 layer(fixtureLayer)("memoized checker", (it) => {
   it.effect("answers a repeated query without asking tsrs again", () => answersRepeatsFromMemory);
 
   it.effect("fetches the types of many nodes in one request", () => prefetchesInOneRequest);
+
+  it.effect(
+    "answers a property probe of one literal kind once",
+    () => sharesAnswersAcrossLiteralsOfOneKind,
+  );
+
+  it.effect("asks for many queries ahead in one request", () => asksAheadInOneRequest);
 });

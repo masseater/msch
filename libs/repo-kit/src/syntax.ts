@@ -125,15 +125,16 @@ const aliasesAnEntity = (declaration: Node): boolean =>
 const isAliasDeclaration = (declaration: Node): boolean =>
   ALIAS_KINDS.has(declaration.kind) && aliasesAnEntity(declaration);
 
+export const isAliasSymbol = (symbol: TypeSymbol): boolean =>
+  pipe(
+    declarationsOf(symbol),
+    Arr.some((declaration) => isAliasDeclaration(declaration)),
+  );
+
 export const resolvedSymbol =
   (checker: Checker) =>
   (symbol: TypeSymbol): TypeSymbol => {
-    if (
-      !pipe(
-        declarationsOf(symbol),
-        Arr.some((declaration) => isAliasDeclaration(declaration)),
-      )
-    ) {
+    if (!isAliasSymbol(symbol)) {
       return symbol;
     }
     return checker.getAliasedSymbol(symbol);

@@ -15,6 +15,8 @@ import {
 import { schemaTypeOf, vocabularyOf } from "#/values.ts";
 import type { Vocabulary } from "#/values.ts";
 
+import { warmLevel } from "./library-warm.ts";
+
 /** @hime5 repo-kit.library.library-type */
 export interface LibraryType {
   readonly specifier: string;
@@ -98,17 +100,18 @@ type ShapeSource = LibraryType & Pick<LibraryShape, "form">;
 
 const shapeOf =
   (checker: Checker) =>
-  (source: ShapeSource, declaration: Declaration, type: Type): readonly LibraryShape[] =>
-    Arr.filter(
-      [
-        {
-          ...source,
-          declaration: locationOf(declaration),
-          propertyNames: propertyNamesOf(checker)(type),
-        },
-      ],
-      () => isObjectType(checker)(type),
-    );
+  (source: ShapeSource, declaration: Declaration, type: Type): readonly LibraryShape[] => {
+    if (!isObjectType(checker)(type)) {
+      return [];
+    }
+    return [
+      {
+        ...source,
+        declaration: locationOf(declaration),
+        propertyNames: propertyNamesOf(checker)(type),
+      },
+    ];
+  };
 
 const declaredTypeIndex = (walk: Walk, exported: Exported): LibraryIndex => {
   const declaration = Arr.findFirst(declarationsOf(exported.symbol), isTypeDeclaration);
@@ -152,7 +155,7 @@ const schemaValueIndex = (walk: Walk, exported: Exported): LibraryIndex => {
   });
 };
 
-const mergeIndexes = (indexes: readonly LibraryIndex[]): LibraryIndex => ({
+export const mergeIndexes = (indexes: readonly LibraryIndex[]): LibraryIndex => ({
   vocabularies: pipe(
     indexes,
     Arr.flatMap((index) => index.vocabularies),
@@ -202,8 +205,10 @@ const indexUnder = (walk: Walk, visit: Visit): LibraryIndex => {
   ) {
     return own;
   }
+  const members = walk.checker.getExportsOfModule(symbol);
+  warmLevel(walk.checker, members);
   const nested = pipe(
-    walk.checker.getExportsOfModule(symbol),
+    members,
     Arr.map((member) =>
       indexUnder(walk, {
         exported: member,
@@ -218,7 +223,7 @@ const indexUnder = (walk: Walk, visit: Visit): LibraryIndex => {
 const exportAssignmentOf = (moduleSymbol: TypeSymbol): Option.Option<TypeSymbol> =>
   Option.fromUndefinedOr(moduleSymbol.getExports().get(InternalSymbolName.ExportEquals));
 
-const indexOfEntry =
+export const indexOfEntry =
   (checker: Checker) =>
   (entry: DependencyEntry): LibraryIndex => {
     const moduleSymbol = Option.fromUndefinedOr(
@@ -232,6 +237,7 @@ const indexOfEntry =
       onNone: () => checker.getExportsOfModule(moduleSymbol.value),
       onSome: (assigned) => [resolvedSymbol(checker)(assigned)],
     });
+    warmLevel(checker, roots);
     return mergeIndexes(
       pipe(
         roots,
@@ -239,34 +245,3 @@ const indexOfEntry =
       ),
     );
   };
-
-/** @hime5 repo-kit.library.library-cache */
-export interface LibraryCache {
-  readonly indexOf: (entry: DependencyEntry, compute: () => LibraryIndex) => LibraryIndex;
-}
-
-export const libraryCache = (): LibraryCache => {
-  const indexes = new Map<string, LibraryIndex>();
-  return {
-    indexOf: (entry, compute) =>
-      Option.match(Option.fromUndefinedOr(indexes.get(entry.declarationsPath)), {
-        onSome: (index) => index,
-        onNone: () => {
-          const index = compute();
-          indexes.set(entry.declarationsPath, index);
-          return index;
-        },
-      }),
-  };
-};
-
-export const libraryIndex =
-  (cache: LibraryCache) =>
-  (checker: Checker) =>
-  (entries: readonly DependencyEntry[]): LibraryIndex =>
-    mergeIndexes(
-      pipe(
-        entries,
-        Arr.map((entry) => cache.indexOf(entry, () => indexOfEntry(checker)(entry))),
-      ),
-    );
