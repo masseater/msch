@@ -23,10 +23,7 @@ export interface RegistrySource {
   readonly name: string;
 }
 
-/**
- * @hime5 msch.upstream-source.github-source
- * @internal
- */
+/** @internal */
 export interface GithubSource extends Pick<GithubReference, "kind" | "owner" | "repo"> {}
 
 /**

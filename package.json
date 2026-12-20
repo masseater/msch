@@ -23,6 +23,7 @@
     "oxlint-tsgolint": "catalog:",
     "tsrs": "catalog:stack",
     "typescript": "catalog:stack",
+    "vite": "catalog:",
     "vite-plus": "catalog:stack"
   },
   "devEngines": {

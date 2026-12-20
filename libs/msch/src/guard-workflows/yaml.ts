@@ -4,7 +4,6 @@ import { pairsOf, valueAt } from "@r_masseater/fu4/rules";
 import type { ScriptMention } from "@r_masseater/mdlct/skill-scripts";
 import { Array as Arr, Option, pipe } from "effect";
 
-/** @hime5 msch.yaml.located */
 export interface Located extends Pick<ScriptMention, "text" | "line" | "column"> {}
 
 export const rootOf = ({ source }: RuleContext): Option.Option<YamlNode> =>
