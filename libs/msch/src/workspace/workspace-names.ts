@@ -13,6 +13,7 @@ export interface NamedWorkspace {
   readonly directory: string;
   readonly names: readonly string[];
   readonly packageName: Option.Option<string>;
+  readonly published: boolean;
 }
 
 /** @internal */
@@ -29,14 +30,14 @@ export const patternOf = (names: readonly string[]): RegExp => {
 
 const namedIn =
   (basename: (directory: string) => string) =>
-  ({ directory, packageName }: WorkspaceProject): NamedWorkspace => {
+  ({ directory, packageName, published }: WorkspaceProject): NamedWorkspace => {
     const unscoped = pipe(packageName, Option.map(unscopedNameOf));
     const names = pipe(
       [Option.some(directory), Option.some(basename(directory)), packageName, unscoped],
       Arr.getSomes,
       Arr.dedupe,
     );
-    return { directory, names, packageName };
+    return { directory, names, packageName, published };
   };
 
 /** @internal */

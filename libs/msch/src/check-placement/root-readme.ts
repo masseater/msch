@@ -102,13 +102,19 @@ const ownNames = (plugins: Plugins, names: readonly string[]): readonly string[]
   return pipe(names, Arr.filter(ownName));
 };
 
+const isNamedByPathOnly =
+  (plugins: Plugins) =>
+  ({ directory, published }: NamedWorkspace): boolean =>
+    published || Arr.contains(plugins.directories, directory);
+
 const patternFor =
   (plugins: Plugins) =>
-  ({ directory, names }: NamedWorkspace): RegExp =>
-    Arr.findFirst(plugins.directories, (plugin) => plugin === directory).pipe(
+  (workspace: NamedWorkspace): RegExp =>
+    Option.some(workspace).pipe(
+      Option.filter(isNamedByPathOnly(plugins)),
       Option.match({
-        onNone: () => ownNames(plugins, names),
-        onSome: () => [directory],
+        onNone: () => ownNames(plugins, workspace.names),
+        onSome: ({ directory }) => [directory],
       }),
       patternOf,
     );

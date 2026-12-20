@@ -26,9 +26,9 @@ const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<strin
 /** @hime5 msch.test.root-readme.workspaces */
 const WORKSPACES = {
   "package.json": '{ "name": "repo" }',
-  "apps/site/package.json": '{ "name": "@repo/site" }',
-  "apps/site-demo/package.json": '{ "name": "@repo/site-demo" }',
-  "libs/kit/package.json": '{ "name": "toolkit" }',
+  "apps/site/package.json": '{ "name": "@repo/site", "private": true }',
+  "apps/site-demo/package.json": '{ "name": "@repo/site-demo", "private": true }',
+  "libs/kit/package.json": '{ "name": "toolkit", "private": true }',
 } as const;
 
 /** @hime5 msch.test.root-readme.flags-workspace-names */
@@ -97,7 +97,7 @@ const namesMarketplacePluginsButNotTheirPaths = Effect.gen(
     const findings = yield* findingsFor({
       "package.json": '{ "name": "repo" }',
       "plugins/teacher/package.json": '{ "name": "teacher" }',
-      "apps/harbor/package.json": '{ "name": "@repo/harbor" }',
+      "apps/harbor/package.json": '{ "name": "@repo/harbor", "private": true }',
       "plugins/harbor/package.json": '{ "name": "plugin-harbor" }',
       ".claude-plugin/marketplace.json":
         '{ "plugins": [{ "name": "teacher", "source": "./plugins/teacher" }, { "name": "harbor", "source": "./plugins/harbor" }] }',
@@ -114,10 +114,35 @@ const namesMarketplacePluginsButNotTheirPaths = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.root-readme.names-published-workspaces-but-not-their-paths */
+const namesPublishedWorkspacesButNotTheirPaths = Effect.gen(
+  function* namesPublishedWorkspacesButNotTheirPaths() {
+    const findings = yield* findingsFor({
+      "package.json": '{ "name": "repo" }',
+      "libs/kit/package.json": '{ "name": "@repo/kit" }',
+      "libs/internal/package.json": '{ "name": "internal", "private": true }',
+      "README.md": Arr.join("\n")([
+        "# repo",
+        "",
+        "Install @repo/kit or kit.",
+        "Source is in libs/kit.",
+        "The helper is internal.",
+      ]),
+    });
+
+    expect(findings).toStrictEqual(["README.md:4:14 root-readme", "README.md:5:15 root-readme"]);
+  },
+);
+
 layer(fixtureLayer)("root readme", (it) => {
   it.effect(
     "lets the root README name a marketplace plugin, even one sharing an app's name, but not a path inside it",
     () => namesMarketplacePluginsButNotTheirPaths,
+  );
+
+  it.effect(
+    "lets the root README name a published workspace, but not its path, and flags a private workspace's name",
+    () => namesPublishedWorkspacesButNotTheirPaths,
   );
 
   it.effect(
