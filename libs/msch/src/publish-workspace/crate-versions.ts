@@ -14,7 +14,7 @@ const ROOT = ".";
 const SEPARATOR = "/";
 
 /** @hime5 msch.crate-versions.crate-directories */
-const CRATE_DIRECTORIES: readonly string[] = ["", "src-tauri"];
+const CRATE_DIRECTORIES: readonly string[] = ["", "src-tauri", "crate"];
 
 /** @hime5 msch.crate-versions.crate-manifest */
 const CRATE_MANIFEST = "Cargo.toml";

@@ -118,6 +118,7 @@ const rules = {
   ...jsdocRules,
   ...resourceRules,
   "effecttsgo/missing-pipeable-signature": "off",
+  "effecttsgo/experimental-api-usage": "off",
   "effecttsgo/unstable-api-usage": "off",
   "typescript/prefer-readonly-parameter-types": "off",
   "eslint/no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],

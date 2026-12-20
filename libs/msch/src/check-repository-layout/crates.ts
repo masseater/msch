@@ -20,7 +20,7 @@ const RULE: RuleName = "unverified-crate";
 const VERSION_RULE: RuleName = "release-version";
 
 /** @hime5 msch.crates.app-directories */
-const APP_DIRECTORIES: readonly string[] = ["", "src-tauri"];
+const APP_DIRECTORIES: readonly string[] = ["", "src-tauri", "crate"];
 
 /** @hime5 msch.crates.cargo-file */
 const CARGO_FILE = "Cargo.toml";

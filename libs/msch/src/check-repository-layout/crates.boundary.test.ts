@@ -40,6 +40,30 @@ const skipsInstalledCrate = Effect.gen(function* skipsInstalledCrate() {
   expect(problems).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.crates.version-in-crate-directory */
+const versionInCrateDirectory = Effect.gen(function* versionInCrateDirectory() {
+  const root = yield* gitRepositoryWith({
+    "Cargo.toml": '[workspace]\nmembers = ["libs/linter/crate"]\nresolver = "3"\n',
+    "package.json": "{}",
+    "pnpm-workspace.yaml": "packages:\n  - libs/*\n",
+    "vite.config.ts": "export default {};\n",
+    "libs/linter/package.json": '{ "name": "linter", "version": "0.2.0" }',
+    "libs/linter/vite.config.ts":
+      'export default { run: { tasks: { verify: { command: "true" } } } };\n',
+    "libs/linter/crate/Cargo.toml":
+      '[package]\nname = "linter"\nversion = "0.1.0"\nedition = "2024"\n',
+    "libs/linter/crate/src/lib.rs": "",
+  });
+  const problems = yield* checkCrates(root);
+
+  expect(problems).toStrictEqual([
+    expect.objectContaining({
+      rule: "release-version",
+      file: `${root}/libs/linter/crate/Cargo.toml`,
+    }),
+  ]);
+});
+
 layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("crates", (it) => {
   it.effect(
     "reports nothing instead of failing when cargo cannot read the workspace",
@@ -49,5 +73,10 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("crates", (it) => {
   it.effect(
     "leaves a crate installed under node_modules to the package that publishes it",
     () => skipsInstalledCrate,
+  );
+
+  it.effect(
+    "requires the version of a crate in the crate directory to equal the package version",
+    () => versionInCrateDirectory,
   );
 });
