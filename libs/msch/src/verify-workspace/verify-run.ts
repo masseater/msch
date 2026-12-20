@@ -1,4 +1,6 @@
 import { plainText } from "@r_masseater/node-repo/process";
+import { idleCoresBetween, sampleCpu } from "@r_masseater/repo-kit/load";
+import type { CpuSample } from "@r_masseater/repo-kit/load";
 import type { FileSystem } from "effect";
 import {
   Array as Arr,
@@ -16,17 +18,8 @@ import {
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
-import {
-  admittedIn,
-  blocked,
-  idleCoresBetween,
-  idsIn,
-  ready,
-  sampleCpu,
-  withState,
-  withoutKey,
-} from "./load-scheduler.ts";
-import type { Board, Capacity, CpuSample, Load, TaskState } from "./load-scheduler.ts";
+import { admittedIn, blocked, idsIn, ready, withState, withoutKey } from "./load-scheduler.ts";
+import type { Board, Capacity, Load, TaskState } from "./load-scheduler.ts";
 import { cacheReportOf } from "./verify-cache.ts";
 import {
   expectedBytes,

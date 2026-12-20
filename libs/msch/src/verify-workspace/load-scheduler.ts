@@ -1,6 +1,4 @@
-import { availableParallelism, cpus } from "node:os";
-
-import { Array as Arr, Number as Num, Option, Order, pipe } from "effect";
+import { Array as Arr, Option, Order, pipe } from "effect";
 
 /** @hime5 msch.load-scheduler.none */
 const NONE = 0;
@@ -19,12 +17,6 @@ export interface Board {
   readonly dependsOn: ReadonlyMap<string, readonly string[]>;
   readonly states: ReadonlyMap<string, TaskState>;
   readonly rankOf: (task: string) => number;
-}
-
-/** @hime5 msch.load-scheduler.cpu-sample */
-export interface CpuSample {
-  readonly idle: number;
-  readonly total: number;
 }
 
 /** @hime5 msch.load-scheduler.load */
@@ -202,35 +194,4 @@ export const rankedBy = (
     rankIn(graph, current, task),
   );
   return (task) => ranks.get(task) ?? weightOf(task);
-};
-
-const busyTime = (times: ReturnType<typeof cpus>[number]["times"]): number =>
-  times.user + times.nice + times.sys + times.irq;
-
-export const sampleCpu = (): CpuSample => {
-  const times = pipe(
-    cpus(),
-    Arr.map((cpu) => cpu.times),
-  );
-  const idle = Num.sumAll(
-    pipe(
-      times,
-      Arr.map((time) => time.idle),
-    ),
-  );
-  const busy = Num.sumAll(
-    pipe(
-      times,
-      Arr.map((time) => busyTime(time)),
-    ),
-  );
-  return { idle, total: idle + busy };
-};
-
-export const idleCoresBetween = (before: CpuSample, after: CpuSample): number => {
-  const elapsed = after.total - before.total;
-  if (elapsed <= NONE) {
-    return NONE;
-  }
-  return (availableParallelism() * (after.idle - before.idle)) / elapsed;
 };
