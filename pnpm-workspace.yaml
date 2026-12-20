@@ -66,6 +66,7 @@ catalog:
   oxlint-plugin-eslint: 1.98.0
   oxlint-tsgolint: 7.1.2000
   pathe: 2.0.3
+  publint: 0.3.25
   rolldown: 1.5.0
   semver: 7.8.6
   sentence-splitter: 5.1.0
@@ -90,7 +91,6 @@ catalogs:
     typescript: 7.1.0-dev.20261129.1
     vite-plus: 1.11.1
 overrides:
-  vite@*: "catalog:" # exit: unused
   glob@>=13.0.5 <=14.0.5: ^14.0.6 # exit: unused
 allowBuilds:
   "@r_masseater/vite-plus-adopt": true
@@ -127,17 +127,17 @@ permissions:
     skills: true
   "@r_masseater/vite-plus-adopt":
     skills: true
-  "@r_masseater/vpa":
-    skills: true
-  "@r_masseater/vpa-lintframe":
-    skills: true
   "@r_masseater/wism":
     skills: true
   "@r_masseater/workers-otel":
     skills: true
   "@r_masseater/y8":
     skills: true
+  "@tanstack/oracles":
+    skills: true
   fallow:
+    skills: true
+  modern-web-guidance:
     skills: true
 audit:
   ignorePrune: true

@@ -213,18 +213,21 @@ const psText = (rows: readonly ProcessRow[]): string => {
     rows,
     Arr.map((row) => `${padded(row.pid)} ${padded(row.parent)} ${padded(row.bytes / KIBIBYTE)}`),
   );
-  return ["  PID  PPID   RSS", ...lines, ""].join("\n");
+  return pipe(["  PID  PPID   RSS", ...lines, ""], Arr.join("\n"));
 };
 
 const rollupText = (row: ProcessRow, bytes: number): string =>
-  [
-    "55d1c0000000-7ffc9a5f2000 ---p 00000000 00:00 0                          [rollup]",
-    `Rss:            ${padded(row.bytes / KIBIBYTE)} kB`,
-    `Pss_Anon:       ${padded(bytes / KIBIBYTE + ONE)} kB`,
-    `Pss:            ${padded(bytes / KIBIBYTE)} kB`,
-    `Pss_File:       ${padded(ZERO)} kB`,
-    "",
-  ].join("\n");
+  pipe(
+    [
+      "55d1c0000000-7ffc9a5f2000 ---p 00000000 00:00 0                          [rollup]",
+      `Rss:            ${padded(row.bytes / KIBIBYTE)} kB`,
+      `Pss_Anon:       ${padded(bytes / KIBIBYTE + ONE)} kB`,
+      `Pss:            ${padded(bytes / KIBIBYTE)} kB`,
+      `Pss_File:       ${padded(ZERO)} kB`,
+      "",
+    ],
+    Arr.join("\n"),
+  );
 
 const rollupOf = (input: MemoryCase, row: ProcessRow): Option.Option<string> =>
   pipe(

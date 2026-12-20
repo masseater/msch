@@ -24,7 +24,6 @@
     "./repository-files": "./src/repository-files.ts",
     "./repository-fixtures": "./src/repository-fixtures.ts",
     "./syntax": "./src/syntax.ts",
-    "./values": "./src/values.ts",
     "./package.json": "./package.json"
   },
   "devDependencies": {

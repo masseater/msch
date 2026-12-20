@@ -1,14 +1,11 @@
 import { YAML_KIND } from "@r_masseater/fu4";
 import type { RuleContext, YamlNode } from "@r_masseater/fu4";
 import { pairsOf, valueAt } from "@r_masseater/fu4/rules";
+import type { ScriptMention } from "@r_masseater/mdlct/skill-scripts";
 import { Array as Arr, Option, pipe } from "effect";
 
 /** @hime5 msch.yaml.located */
-export interface Located {
-  readonly text: string;
-  readonly line: number;
-  readonly column: number;
-}
+export interface Located extends Pick<ScriptMention, "text" | "line" | "column"> {}
 
 export const rootOf = ({ source }: RuleContext): Option.Option<YamlNode> =>
   Option.fromNullishOr(source.yaml);

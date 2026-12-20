@@ -22,7 +22,7 @@ const built = await repositoryConfig({
         ],
       },
     ],
-    ignoreDependencies: ["@effect/language-service", "@tanstack/oracles"],
+    ignoreDependencies: ["@effect/language-service", "@tanstack/oracles", "modern-web-guidance"],
     typeAware: {
       apiEntryPoints: ["vite.config.ts"],
     },

@@ -1,4 +1,5 @@
 import { groupOf } from "@r_masseater/node-repo/text";
+import type { GithubReference } from "@r_masseater/y8";
 import { Match, Option, pipe } from "effect";
 
 import type { Registry } from "#/registry-releases.ts";
@@ -26,11 +27,7 @@ export interface RegistrySource {
  * @hime5 msch.upstream-source.github-source
  * @internal
  */
-export interface GithubSource {
-  readonly kind: "github";
-  readonly owner: string;
-  readonly repo: string;
-}
+export interface GithubSource extends Pick<GithubReference, "kind" | "owner" | "repo"> {}
 
 /**
  * @hime5 msch.upstream-source.upstream-source

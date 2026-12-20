@@ -1,5 +1,5 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Console, Effect, FileSystem, Option, pipe } from "effect";
+import { Array as Arr, Console, Effect, FileSystem, Option, pipe } from "effect";
 
 import { failWhenAny } from "#/output.ts";
 import { snapshotEnv } from "#/run-snapshot.ts";
@@ -59,11 +59,11 @@ const concluded = Effect.fn(function* concluded(outcome: Outcome) {
   const failed = idsIn(outcome.board, "failed");
   const notRun = [...idsIn(outcome.board, "skipped"), ...idsIn(outcome.board, "waiting")];
   if (failed.length > NONE) {
-    yield* Console.error(`msch verify: failed ${pipe(failed, (ids) => ids.join(", "))}`);
+    yield* Console.error(`msch verify: failed ${pipe(failed, Arr.join(", "))}`);
   }
   if (notRun.length > NONE) {
     yield* Console.error(
-      `msch verify: not run because a task they depend on failed: ${pipe(notRun, (ids) => ids.join(", "))}`,
+      `msch verify: not run because a task they depend on failed: ${pipe(notRun, Arr.join(", "))}`,
     );
   }
   yield* failWhenAny(failed.length + notRun.length);
