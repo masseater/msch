@@ -9,7 +9,9 @@ import { checkDocsMirror } from "./docs-mirror.ts";
 
 const lines = (text: readonly string[]): string => pipe([...text, ""], Arr.join("\n"));
 
-const manifest = (name: string): string => lines([`{ "name": "${name}" }`]);
+const manifest = (name: string): string => lines([`{ "name": "${name}", "private": true }`]);
+
+const publishedManifest = (name: string): string => lines([`{ "name": "${name}" }`]);
 
 /** @hime5 msch.test.docs-mirror.flags-mirrored-lists */
 const flagsMirroredLists = Effect.gen(function* flagsMirroredLists() {
@@ -42,6 +44,36 @@ const flagsMirroredLists = Effect.gen(function* flagsMirroredLists() {
   ).toStrictEqual(["AGENTS.md:3 docs-mirror"]);
 });
 
+/** @hime5 msch.test.docs-mirror.passes-published-package-names */
+const passesPublishedPackageNames = Effect.gen(function* passesPublishedPackageNames() {
+  const repositoryFiles = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith({
+    "pnpm-workspace.yaml": lines(["packages:", "  - libs/*"]),
+    "libs/alpha/package.json": publishedManifest("@scope/alpha"),
+    "libs/beta/package.json": publishedManifest("@scope/beta"),
+    "libs/gamma/package.json": publishedManifest("@scope/gamma"),
+    "libs/delta/package.json": publishedManifest("@scope/delta"),
+    "README.md": lines(["Install @scope/alpha, @scope/beta, @scope/gamma or @scope/delta."]),
+    "AGENTS.md": lines(["The sources are libs/alpha, libs/beta and libs/gamma"]),
+  });
+  const problems = yield* checkDocsMirror(root);
+
+  expect(
+    pipe(
+      sortProblems(problems),
+      Arr.map(
+        (problem) =>
+          `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
+      ),
+    ),
+  ).toStrictEqual(["AGENTS.md:1 docs-mirror"]);
+});
+
 layer(fixtureLayer)("docs mirror", (it) => {
   it.effect("flags docs that list three or more other workspaces", () => flagsMirroredLists);
+
+  it.effect(
+    "lets docs name published packages, but still flags three or more directories",
+    () => passesPublishedPackageNames,
+  );
 });

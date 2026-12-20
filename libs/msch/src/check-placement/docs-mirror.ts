@@ -3,9 +3,9 @@ import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/package/index.ts";
 import { positionOf } from "#/text-position.ts";
-import { workspaceDirectories } from "#/workspace/index.ts";
+import { workspaceProjects } from "#/workspace/index.ts";
+import type { WorkspaceProject } from "#/workspace/index.ts";
 
 /** @hime5 msch.docs-mirror.rule */
 const RULE: RuleName = "docs-mirror";
@@ -105,26 +105,19 @@ const problemIn =
     return problemFor(file, source, Arr.sort(mentions, byOffset));
   };
 
+const namesOf = ({ directory, packageName, published }: WorkspaceProject): readonly string[] =>
+  pipe(
+    packageName,
+    Option.filter(() => !published),
+    Option.toArray,
+    Arr.prepend(directory),
+  );
+
 const workspacesOf = Effect.fn(function* workspacesOf(root: string) {
-  const files = yield* RepositoryFiles;
-  const directories = yield* workspaceDirectories(root);
-  return yield* Effect.forEach(
-    directories,
-    (directory) =>
-      readManifest(files.join(root, directory)).pipe(
-        Effect.map((manifest): Workspace => ({
-          directory,
-          names: [
-            directory,
-            ...pipe(
-              manifest,
-              Option.flatMap(({ name }) => Option.fromUndefinedOr(name)),
-              Option.toArray,
-            ),
-          ],
-        })),
-      ),
-    { concurrency: READ_CONCURRENCY },
+  const projects = yield* workspaceProjects(root);
+  return pipe(
+    projects,
+    Arr.map((project): Workspace => ({ directory: project.directory, names: namesOf(project) })),
   );
 });
 
