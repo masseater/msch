@@ -35,6 +35,9 @@ const CONCEPT_CONFIGS: readonly string[] = ["tsconfig.json", "libs/app/tsconfig.
 /** @hime5 msch.test.repository-tasks.record-script */
 const RECORD_SCRIPT = "node_modules/@r_masseater/msch/dist/check-concepts/record-concepts.mjs";
 
+/** @hime5 msch.test.repository-tasks.package-name-prefix */
+const PACKAGE_NAME_PREFIX = "@test/";
+
 /** @hime5 msch.test.repository-tasks.concept-units */
 const CONCEPT_UNITS: readonly string[] = ["concepts:.", "concepts:libs/app"];
 
@@ -187,6 +190,10 @@ const expectedReachableOf = (plan: {
     plan.packages,
     Arr.map((dir) => `tree-shaking:${dir}`),
   );
+  const packageBuilds = pipe(
+    plan.packages,
+    Arr.map((dir) => `${PACKAGE_NAME_PREFIX}${dir}#build`),
+  );
   return Arr.sort(
     Arr.dedupe([
       "verify",
@@ -196,6 +203,7 @@ const expectedReachableOf = (plan: {
       ...CONCEPT_UNITS,
       ...optionalList(!plan.inCi, compatChecks),
       ...treeShakingChecks,
+      ...packageBuilds,
       ...optionalList(plan.hasCargo, ["cargo"]),
       ...optionalList(plan.hasUsage, ["usage"]),
       ...optionalList(plan.hasExtraVerify, ["custom-verify"]),
@@ -226,6 +234,7 @@ const buildTasksForPlan = (plan: {
     plan.packages,
     Arr.map((directory) => ({
       directory,
+      name: `${PACKAGE_NAME_PREFIX}${directory}`,
       unrelated: pipe(
         plan.packages,
         Arr.filter((other) => other !== directory),
@@ -266,7 +275,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), one concept unit per tsconfig.json, compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), one concept unit per tsconfig.json, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -381,7 +390,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "tasksOf enables task caching on y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, while appending broker-authenticated fu4 --online to daily.",
+      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, while appending broker-authenticated fu4 --online to daily.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -399,6 +408,8 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: () => ({
+    mschCached: true,
+    mschIndependentOfCheck: true,
     y8Cached: true,
     wismCached: true,
     fu4Cached: true,
@@ -407,6 +418,8 @@ oracleProperty({
   driver: (plan, observe) => {
     const tasks = buildTasksForPlan({ ...plan, rootTests: true });
     observe("result", {
+      mschCached: linterCacheValid(tasks, "msch"),
+      mschIndependentOfCheck: !Arr.contains(dependsOnOf(tasks, "msch"), "check"),
       y8Cached: linterCacheValid(tasks, "y8"),
       wismCached: linterCacheValid(tasks, "wism"),
       fu4Cached: linterCacheValid(tasks, "fu4"),
@@ -414,7 +427,11 @@ oracleProperty({
     });
   },
   check: (_plan, observations, expected) =>
-    checkResult(observations, "linter task caches and daily fu4 --online command", expected),
+    checkResult(
+      observations,
+      "linter task caches, msch not waiting for check, and daily fu4 --online command",
+      expected,
+    ),
 });
 
 oracleProperty({

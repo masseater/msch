@@ -113,13 +113,21 @@ const expectedChainDeps = (
     Rec.fromEntries,
   );
 
-const expectedAfterMschDeps = (
+/** @hime5 msch.test.unit-tasks.package-name-prefix */
+const PACKAGE_NAME_PREFIX = "@test/";
+
+const nameOf = (directory: string): string => `${PACKAGE_NAME_PREFIX}${directory}`;
+
+const expectedBuildDeps = (
   prefix: string,
   dirs: readonly string[],
 ): Readonly<Record<string, readonly string[]>> =>
   pipe(
     dirs,
-    Arr.map((dir): readonly [string, readonly string[]] => [`${prefix}${dir}`, ["msch"]]),
+    Arr.map((dir): readonly [string, readonly string[]] => [
+      `${prefix}${dir}`,
+      [`${nameOf(dir)}#build`],
+    ]),
     Rec.fromEntries,
   );
 
@@ -210,7 +218,7 @@ oracleProperty({
   owns: ["src/unit-tasks.ts#unitTasksOf"],
   law: {
     statement:
-      "unitTasksOf chains compat tasks sequentially after msch, makes every tree-shaking task depend on msch alone, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
+      "unitTasksOf chains compat tasks sequentially after msch, makes every tree-shaking task depend on the build of its own package alone, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
     authority: AUTHORITY,
     limits: "Evaluated on generated subsets of workspace directories with CI toggle.",
   },
@@ -225,7 +233,7 @@ oracleProperty({
   },
   model: (plan) => ({
     compatChain: expectedChainDeps("compat:", plan.directories),
-    treeShakingDeps: expectedAfterMschDeps("tree-shaking:", plan.directories),
+    treeShakingDeps: expectedBuildDeps("tree-shaking:", plan.directories),
     compatInputs: expectedStringInputs(plan.directories, true),
     treeShakingInputs: expectedStringInputs(plan.directories, false),
     allOutputsEmpty: true,
@@ -240,6 +248,7 @@ oracleProperty({
       plan.directories,
       Arr.map((directory) => ({
         directory,
+        name: nameOf(directory),
         unrelated: pipe(
           plan.directories,
           Arr.filter((other) => other !== directory),

@@ -160,11 +160,11 @@ const usageTasks = (usage: Option.Option<UsageOptions>): Tasks =>
 
 const lintTaskOf = (
   command: string,
-  native: readonly string[],
+  dependsOn: readonly string[],
   inputs: Readonly<TaskInputs>,
 ): Task => ({
   command,
-  dependsOn: [...native],
+  dependsOn: [...dependsOn],
   cache: {
     input: [...inputs, ...LINT_TASK_EXCLUSIONS],
     output: [],
@@ -177,11 +177,7 @@ const toolChecksOf = (
   native: readonly string[],
   inputs: Readonly<TaskInputs>,
 ): Tasks => ({
-  msch: {
-    command: run(MSCH_VERIFY_COMMANDS.msch),
-    dependsOn: ["check", "concepts", ...native],
-    cache: false,
-  },
+  msch: lintTaskOf(run(MSCH_VERIFY_COMMANDS.msch), ["concepts", ...native], inputs),
   audit: { command: AUDIT, cache: false },
   deprecations: { command: MSCH_VERIFY_COMMANDS.deprecations, cache: false },
   y8: lintTaskOf(run(Y8), native, inputs),

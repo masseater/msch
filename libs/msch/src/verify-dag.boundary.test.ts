@@ -33,10 +33,17 @@ const TIMEOUT = 60_000;
 /** @hime5 msch.test.verify-dag.package-json */
 const PACKAGE_JSON = '{"name":"verify-dag-fixture","private":true,"type":"module"}\n';
 
+/** @hime5 msch.test.verify-dag.kit-package-json */
+const KIT_PACKAGE_JSON =
+  '{"name":"@fixture/kit","version":"0.0.0","private":true,"scripts":{"build":"node ../../scripts/trace.mjs build"}}\n';
+
+/** @hime5 msch.test.verify-dag.pnpm-workspace */
+const PNPM_WORKSPACE = "packages:\n  - libs/*\n";
+
 /** @hime5 msch.test.verify-dag.trace-script */
 const TRACE_SCRIPT = `import { appendFileSync, readFileSync } from "node:fs";
 const [, , taskName] = process.argv;
-appendFileSync("dag-trace.log", taskName + "\\n");
+appendFileSync(new URL("../dag-trace.log", import.meta.url), taskName + "\\n");
 if (taskName === "check:.") {
   const content = readFileSync("src/index.ts", "utf8");
   if (content.includes("FORBIDDEN_VIOLATION")) {
@@ -94,8 +101,11 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
       script: "record-concepts.mjs",
       configs: ["tsconfig.json", "libs/kit/tsconfig.json"],
     },
-    compat: { workspaces: [{ directory: "libs/kit", unrelated: [] }], inCi: false },
-    treeShaking: [{ directory: "libs/kit", unrelated: [] }],
+    compat: {
+      workspaces: [{ directory: "libs/kit", name: "@fixture/kit", unrelated: [] }],
+      inCi: false,
+    },
+    treeShaking: [{ directory: "libs/kit", name: "@fixture/kit", unrelated: [] }],
     rootTests: true,
   });
   return pipe(
@@ -132,6 +142,8 @@ const runVerifyOn = Effect.fn(function* runVerifyOn(source: string) {
   const configText = yield* viteConfigText();
   const root = yield* gitRepositoryWith({
     "package.json": PACKAGE_JSON,
+    "pnpm-workspace.yaml": PNPM_WORKSPACE,
+    "libs/kit/package.json": KIT_PACKAGE_JSON,
     "vite.config.ts": configText,
     "scripts/trace.mjs": TRACE_SCRIPT,
     "src/index.ts": source,
@@ -157,9 +169,10 @@ const orderedChainSatisfied = (executed: readonly string[]): boolean => {
   return (
     indexOf("entries") > MISSING &&
     indexOf("check:.") > indexOf("entries") &&
-    indexOf("msch") > indexOf("check:.") &&
+    indexOf("msch") > MISSING &&
     indexOf("compat:libs/kit") > indexOf("msch") &&
-    indexOf("tree-shaking:libs/kit") > indexOf("msch") &&
+    indexOf("build") > MISSING &&
+    indexOf("tree-shaking:libs/kit") > indexOf("build") &&
     indexOf("custom-verify") > MISSING &&
     indexOf("audit") > MISSING &&
     indexOf("deprecations") > MISSING &&
@@ -184,7 +197,6 @@ const violatingRepoFails = Effect.gen(function* violatingRepoFails() {
   expect(result.status).not.toBe(PASSED);
   expect(result.executed).toContain("entries");
   expect(result.executed).toContain("check:.");
-  expect(result.executed).not.toContain("msch");
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("vp run verify DAG boundary", (it) => {

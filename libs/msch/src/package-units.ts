@@ -1,6 +1,7 @@
+import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Config, Effect, pipe } from "effect";
+import { Array as Arr, Config, Effect, Option, pipe } from "effect";
 
 import { packedWorkspaces } from "#/package/index.ts";
 import { isChecked } from "#/publish-workspace/index.ts";
@@ -18,6 +19,7 @@ const unrelatedTo = Effect.fn(function* unrelatedTo(
 ) {
   const files = yield* RepositoryFiles;
   const closure = yield* workspaceClosure(files.join(root, directory));
+  const manifest = yield* readManifest(files.join(root, directory));
   const related = pipe(
     closure,
     Arr.map((reached) => files.relative(root, reached)),
@@ -26,7 +28,12 @@ const unrelatedTo = Effect.fn(function* unrelatedTo(
     members,
     Arr.filter((member) => !Arr.contains(related, member)),
   );
-  return { directory, unrelated } satisfies PackageUnit;
+  const name = pipe(
+    manifest,
+    Option.flatMapNullishOr(({ name: declared }) => declared),
+    Option.getOrElse(() => directory),
+  );
+  return { directory, name, unrelated } satisfies PackageUnit;
 });
 
 const derivedCompat = Effect.fn(function* derivedCompat(root: string, members: readonly string[]) {
