@@ -14,7 +14,7 @@ const ANSWERED_YES = "The decision model answered yes.";
 const judgeDecision = ({ rule, target: { text } }: DecisionInput): Effect.Effect<Verdict> =>
   Effect.sync((): Verdict => {
     const judged = judgeText({
-      rule: { id: rule.id, question: rule.question, cutoff: rule.cutoff },
+      rule: { id: rule.id, question: rule.question },
       text,
       model: DECISION_MODEL,
       timeoutMs: DECISION_TIMEOUT_MS,

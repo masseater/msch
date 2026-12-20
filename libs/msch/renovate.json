@@ -42,6 +42,7 @@
         "@r_masseater/mdlct",
         "@r_masseater/node-repo",
         "@r_masseater/oxlint-plugin-decision",
+        "@r_masseater/oxlint-plugin-decision-preset",
         "@r_masseater/oxlint-typed-rules",
         "@r_masseater/quinvaro",
         "@r_masseater/textlint-rule-preset-ja",

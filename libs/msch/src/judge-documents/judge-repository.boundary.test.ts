@@ -24,7 +24,6 @@ const decisionRule: DecisionJudgeRule = {
   files: ["**/AGENTS.md"],
   question: "Does it record finished work?",
   message: "Do not record finished work.",
-  cutoff: 0.8,
 };
 
 /** @hime5 msch.test.judge-repository.agent-rule */

@@ -16,7 +16,7 @@ const encodeCached = Schema.encodeEffect(Schema.fromJsonString(DecidedVerdictSch
 
 const ruleKey = ({ rule }: JudgeInput): unknown => {
   if (rule.kind === "decision") {
-    return { kind: rule.kind, id: rule.id, question: rule.question, cutoff: rule.cutoff };
+    return { kind: rule.kind, id: rule.id, question: rule.question };
   }
   return { kind: rule.kind, id: rule.id, question: rule.question, context: rule.context };
 };

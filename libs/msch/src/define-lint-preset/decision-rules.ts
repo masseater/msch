@@ -1,5 +1,6 @@
 import { createDecisionPlugin, defineDecisionRule } from "@r_masseater/oxlint-plugin-decision";
 import type { SelectMatch } from "@r_masseater/oxlint-plugin-decision";
+import { exclusiveStatus } from "@r_masseater/oxlint-plugin-decision-preset";
 import { Array as Arr } from "effect";
 
 import { appliesRegExpIn } from "./regexp-use.ts";
@@ -7,30 +8,16 @@ import { appliesRegExpIn } from "./regexp-use.ts";
 export default createDecisionPlugin({
   name: "stack",
   rules: [
-    defineDecisionRule({
-      id: "exclusive-status",
-      target: "file",
-      question:
-        "Does this code represent one piece of state with several boolean flags or optional fields whose combinations can contradict each other, instead of one exclusive status expressed as a discriminated union? Answer no when every state is a single exclusive status, or when the file holds no such state. A violation needs two or more booleans or optional fields that describe the same piece of state; a single boolean value, parameter, return value or field is not a violation, and a union of objects told apart by a status or kind field is already an exclusive status. A constant configuration object whose shape a library fixes, such as an OpenFeature flag definition, holds no state and is not a violation. Fields that each stand on their own, so that every combination of them is valid, such as the optional filters of a search, the options of a request or independent settings, describe separate things and are not a violation.",
-      message: "状態は排他的なstatusを持つ判別共用体で表し、booleanフラグの組を使わない。",
-      cutoff: 0.8,
-      location: {
-        question:
-          "Select the declaration of the boolean flags or optional fields that describe one piece of state.",
-        cutoff: 0.8,
-      },
-    }),
+    exclusiveStatus,
     defineDecisionRule({
       id: "server-state-tanstack-query",
       target: "file",
       question:
         "Does this code, running in the browser, fetch, cache or synchronize server data with something other than TanStack Query or the Query and Command of Effect UI, such as fetch inside useEffect, SWR or a hand-written cache? Answer no when server data in the browser goes only through TanStack Query or Effect UI, when the file runs only on a server, in a Worker or in a command-line tool, when the file is part of plover, the framework that carries Effect UI queries between the Worker and the browser, or when the file handles no server data. A file that a static site built with it, such as a search index that a plain script of that site loads, is part of the site and not server data. Creating an API client such as a better-auth or Eden client, which fetches nothing until a query calls it, is not a violation.",
       message: "ブラウザのサーバー状態はTanStack QueryかEffect UIのQuery・Commandだけで扱う。",
-      cutoff: 0.8,
       location: {
         question:
           "Select the code that fetches, caches or synchronizes server data outside TanStack Query and Effect UI.",
-        cutoff: 0.8,
       },
     }),
     defineDecisionRule({
@@ -39,10 +26,8 @@ export default createDecisionPlugin({
       question:
         "Does this code hold client-side UI state with something other than effect-atom, such as useState, useReducer, React context used as a store, zustand, jotai or redux? Answer no when client-side UI state is held only by effect-atom, or when the file holds none. effect-atom is Atom from effect/reactivity, read and written through @effect/atom-react hooks such as useAtomValue and useAtomSet. Creating a TanStack Query QueryClient or configuring the router, which hold no UI state, is not a violation.",
       message: "UI状態はeffect-atomだけで扱う。",
-      cutoff: 0.8,
       location: {
         question: "Select the code that holds client-side UI state outside effect-atom.",
-        cutoff: 0.8,
       },
     }),
     defineDecisionRule({
@@ -64,11 +49,9 @@ export default createDecisionPlugin({
       ]),
       message:
         "構造や文法、型がある対象や自前出力の読み戻しに正規表現を使わず、公式リーダーやパーサー、標準API、構造化データで扱う。",
-      cutoff: 0.8,
       location: {
         question:
           "Select the code that applies a regular expression to structured input, paths, URLs, ISO dates, or self-emitted display strings.",
-        cutoff: 0.8,
       },
     }),
   ],

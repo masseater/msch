@@ -11,7 +11,6 @@ export interface RuleBase {
 /** @hime5 msch.judge-rule.decision-judge-rule */
 export interface DecisionJudgeRule extends RuleBase {
   readonly kind: "decision";
-  readonly cutoff: number;
 }
 
 /** @hime5 msch.judge-rule.agent-judge-rule */
