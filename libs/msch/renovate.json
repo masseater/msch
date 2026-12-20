@@ -54,7 +54,7 @@
       "automerge": false
     },
     {
-      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。Alchemy は @distilled.cloud を固定の版で使い、利用側の版が遅れると Credentials などのタグが 2 つに分かれて型が合わなくなるので、@distilled.cloud も同じに扱う。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。@effect/tsgo は oxlint-tsgolint と組で上がるので、ここから外して同じ待機期間を掛ける。",
+      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。Alchemy は @distilled.cloud を固定の版で使い、利用側の版が遅れると Credentials などのタグが 2 つに分かれて型が合わなくなるので、@distilled.cloud も同じに扱う。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。@effect/tsgo は oxlint-tsgolint と組で上がるので、ここから外し、待機期間は組の規則に任せる。",
       "matchPackageNames": [
         "effect",
         "@effect/**",
@@ -105,7 +105,7 @@
       "enabled": false
     },
     {
-      "description": "vite-plus は oxlint と tsrs の版を固定し（tsrs はルートの devDependencies にも入れてあり、oxlint と同時に上げる）、@effect/tsgo は対応している版の oxlint と oxlint-tsgolint にしかパッチを当てられない。合わないと prepare が落ちて vp install が失敗する。catalog の vite は @voidzero-dev/vite-plus-core の別名で、vite-plus は同じ版の core しか受け付けない（vite-plus 1.10.0 が core 8.4.2000 を求め、別の PR に分かれて両方の verify が落ちた）。vite-plus は vitest の版も固定し、@vitest/* だけが上がると vitest が 2 つ入って @effect/vitest のテストが suite を見つけられずに落ちる (#1479)。組で上げ、up-to-date の install が通ったときだけマージする。@effect/tsgo は tsrs や oxlint より後に対応版を出すので、日次の全体の PR に入れると、合う版がそろうまで全体が止まる。全体の PR から分ける。",
+      "description": "vite-plus は oxlint と tsrs の版を固定し（tsrs はルートの devDependencies にも入れてあり、oxlint と同時に上げる）、@effect/tsgo は対応している版の oxlint と oxlint-tsgolint にしかパッチを当てられない。合わないと prepare が落ちて vp install が失敗する。catalog の vite は @voidzero-dev/vite-plus-core の別名で、vite-plus は同じ版の core しか受け付けない（vite-plus 1.10.0 が core 8.4.2000 を求め、別の PR に分かれて両方の verify が落ちた）。vite-plus は vitest の版も固定し、@vitest/* だけが上がると vitest が 2 つ入って @effect/vitest のテストが suite を見つけられずに落ちる (#1479)。組で上げ、up-to-date の install が通ったときだけマージする。@effect/tsgo は tsrs や oxlint より後に対応版を出すので、日次の全体の PR に入れると、合う版がそろうまで全体が止まる。全体の PR から分ける。組の全部に公開後の待機期間を掛けない。一部だけ待たせると、Renovate が各パッケージの待機の明けた最新の版を選び、vite-plus が固定する版とずれる。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
       "matchPackageNames": [
         "vite-plus",
         "@voidzero-dev/vite-plus-core",
@@ -118,7 +118,8 @@
         "vitest",
         "@vitest/**"
       ],
-      "groupName": "oxlint and effect-tsgo"
+      "groupName": "oxlint and effect-tsgo",
+      "minimumReleaseAge": null
     },
     {
       "description": "公開日時の無い種類の更新は待機期間を判定できず、掛けると止まったままになるので外す。",
