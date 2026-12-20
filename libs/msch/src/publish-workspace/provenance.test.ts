@@ -63,6 +63,9 @@ const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Ve
 /** @hime5 msch.test.provenance.repo-arb */
 const repoArb = constantFrom("example-org/tools", "example-org/site", "acme/ecosystems");
 
+/** @hime5 msch.test.provenance.id-arb */
+const idArb = constantFrom("1413881435", "1473813525");
+
 /** @hime5 msch.test.provenance.sha-arb */
 const shaArb = array(constantFrom(...HEX_CHARS), {
   minLength: SHA_LENGTH,
@@ -73,38 +76,49 @@ const shaArb = array(constantFrom(...HEX_CHARS), {
 const planArb = record({
   targetRepo: repoArb,
   builtRepo: repoArb,
+  targetId: idArb,
+  builtId: idArb,
+  idKnown: boolean(),
   commit: shaArb,
   validPayload: boolean(),
 });
 
-const encodeStatement = (repository: string, commit: string): string =>
+const encodeStatement = (repository: string, repositoryId: string, commit: string): string =>
   btoa(
-    `{"predicate":{"buildDefinition":{"resolvedDependencies":[{"uri":"git+https://github.com/${repository}@refs/heads/main","digest":{"gitCommit":"${commit}"}}]}}}`,
+    `{"predicate":{"buildDefinition":{"resolvedDependencies":[{"uri":"git+https://github.com/${repository}@refs/heads/main","digest":{"gitCommit":"${commit}"}}],"internalParameters":{"github":{"repository_id":"${repositoryId}"}}}}}`,
   );
 
-const payloadFor = (validPayload: boolean, repository: string, commit: string): string => {
-  if (validPayload) {
-    return encodeStatement(repository, commit);
+const payloadFor = (plan: ProvenancePlan): string => {
+  if (plan.validPayload) {
+    return encodeStatement(plan.builtRepo, plan.builtId, plan.commit);
   }
   return "not-valid-base64!!!";
+};
+
+const knownId = (plan: ProvenancePlan): Option.Option<string> => {
+  if (plan.idKnown) {
+    return Option.some(plan.targetId);
+  }
+  return Option.none();
 };
 
 /** @hime5 msch.test.provenance.plan */
 interface ProvenancePlan {
   readonly targetRepo: string;
   readonly builtRepo: string;
+  readonly targetId: string;
+  readonly builtId: string;
+  readonly idKnown: boolean;
   readonly commit: string;
   readonly validPayload: boolean;
 }
 
-const expectedCommit = ({
-  validPayload,
-  targetRepo,
-  builtRepo,
-  commit,
-}: ProvenancePlan): string => {
-  if (validPayload && builtRepo === targetRepo) {
-    return commit;
+const sameId = ({ idKnown, targetId, builtId }: ProvenancePlan): boolean =>
+  !idKnown || targetId === builtId;
+
+const expectedCommit = (plan: ProvenancePlan): string => {
+  if (plan.validPayload && plan.builtRepo === plan.targetRepo && sameId(plan)) {
+    return plan.commit;
   }
   return "none";
 };
@@ -114,7 +128,7 @@ oracleProperty({
   owns: ["src/publish-workspace/provenance.ts#commitOf"],
   law: {
     statement:
-      "commitOf decodes a base64 SLSA statement and returns the gitCommit when the first resolved dependency URI belongs to the target GitHub repository, and none otherwise or on invalid payloads.",
+      "commitOf decodes a base64 SLSA statement and returns the gitCommit when the first resolved dependency URI belongs to the target GitHub repository and, when the target repository id is known, the statement names the same repository id; otherwise, or on invalid payloads, it returns none.",
     authority: AUTHORITY,
     limits:
       "Evaluated on valid single-dependency SLSA statements and malformed base64/JSON payloads.",
@@ -128,10 +142,10 @@ oracleProperty({
     commit: expectedCommit(plan),
   }),
   driver: (plan, observe) => {
-    const payload = payloadFor(plan.validPayload, plan.builtRepo, plan.commit);
+    const payload = payloadFor(plan);
     return Effect.runPromise(
       Effect.gen(function* runCommitOf() {
-        const found = yield* commitOf(plan.targetRepo)(payload);
+        const found = yield* commitOf(plan.targetRepo, knownId(plan))(payload);
         observe(
           "commit",
           pipe(

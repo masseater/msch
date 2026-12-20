@@ -96,7 +96,7 @@
     "@r_masseater/hime5": "workspace:*",
     "@r_masseater/mdlct": "workspace:*",
     "@r_masseater/node-repo": "workspace:*",
-    "@r_masseater/oxlint-plugin-decision": "workspace:*",
+    "@r_masseater/oxlint-plugin-decision": "catalog:",
     "@r_masseater/oxlint-typed-rules": "catalog:",
     "@r_masseater/quinvaro": "workspace:*",
     "@r_masseater/textlint-rule-preset-ja": "workspace:*",

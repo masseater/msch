@@ -219,6 +219,7 @@ const buildTasksForPlan = (plan: {
   readonly hasCargo: boolean;
   readonly hasUsage: boolean;
   readonly hasExtraVerify: boolean;
+  readonly rootTests: boolean;
 }): Tasks => {
   const cargoInputs: CargoInputs = [{ pattern: "libs/**", base: "workspace" }];
   const packageUnits = pipe(
@@ -250,6 +251,7 @@ const buildTasksForPlan = (plan: {
     concepts: { script: RECORD_SCRIPT, configs: CONCEPT_CONFIGS },
     compat: { workspaces: packageUnits, inCi: plan.inCi },
     treeShaking: packageUnits,
+    rootTests: plan.rootTests,
   });
 };
 
@@ -264,7 +266,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), one concept unit per tsconfig.json, compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, and msch metered iff usage is configured.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), one concept unit per tsconfig.json, compat units outside CI, tree-shaking units, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -277,6 +279,7 @@ oracleProperty({
       hasCargo: boolean(),
       hasUsage: boolean(),
       hasExtraVerify: boolean(),
+      rootTests: boolean(),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -290,6 +293,7 @@ oracleProperty({
     dailyHasCallers: false,
     testWaitsForChecks: false,
     emptyUnitDefined: false,
+    testRunsVitest: plan.rootTests,
   }),
   driver: (plan, observe) => {
     const tasks = buildTasksForPlan(plan);
@@ -306,6 +310,7 @@ oracleProperty({
         Arr.some((task) => task === "check" || task === "msch"),
       ),
       emptyUnitDefined: Rec.has(tasks, "check:empty"),
+      testRunsVitest: Str.includes("vp test run")(commandOfTask(tasks, "test")),
     });
   },
   check: (_plan, observations, expected) =>
@@ -400,7 +405,7 @@ oracleProperty({
     dailyEndsWithOnlineFu4: true,
   }),
   driver: (plan, observe) => {
-    const tasks = buildTasksForPlan(plan);
+    const tasks = buildTasksForPlan({ ...plan, rootTests: true });
     observe("result", {
       y8Cached: linterCacheValid(tasks, "y8"),
       wismCached: linterCacheValid(tasks, "wism"),

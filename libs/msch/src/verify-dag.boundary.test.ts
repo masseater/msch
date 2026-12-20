@@ -96,6 +96,7 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
     },
     compat: { workspaces: [{ directory: "libs/kit", unrelated: [] }], inCi: false },
     treeShaking: [{ directory: "libs/kit", unrelated: [] }],
+    rootTests: true,
   });
   return pipe(
     Rec.toEntries(generated),

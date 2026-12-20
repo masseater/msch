@@ -2,7 +2,7 @@
 
 This workspace is `msch`, the owner's check policy. It finds problems in a repository, runs the concept check hime5, and provides the shared oxlint settings.
 
-Some packages are useful on their own in repositories that do not use msch: vite-plus-adopt, the lint rule packages (oxlint-typed-rules and oxlint-plugin-decision) and the textlint rule preset. Keep publishing them to npm as separate packages.
+Some packages are useful on their own in repositories that do not use msch: vite-plus-adopt, the lint rule packages (oxlint-typed-rules and oxlint-plugin-decision) and the textlint rule preset. The two lint rule packages live in their own repositories and msch reads them from npm; keep publishing the others to npm as separate packages.
 
 msch depends on these packages and applies them itself. A repository with msch gets these rules and checks through msch alone.
 

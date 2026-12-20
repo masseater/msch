@@ -207,6 +207,7 @@ const runOf = ({
   concepts,
   compat,
   treeShaking,
+  testProjects = [],
 }: DerivedOptions): NonNullable<UserConfig["run"]> => ({
   cache: cacheOf(run.remoteCache),
   tasks: tasksOf({
@@ -218,6 +219,7 @@ const runOf = ({
     concepts,
     compat,
     treeShaking,
+    rootTests: Arr.isReadonlyArrayNonEmpty([...workspace.testProjects, ...testProjects]),
   }),
 });
 
