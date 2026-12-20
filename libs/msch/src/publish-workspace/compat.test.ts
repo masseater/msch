@@ -58,6 +58,7 @@ interface CasesPlan {
   readonly hasVitePlus: boolean;
   readonly viteMode: ViteMode;
   readonly hasOdd: boolean;
+  readonly hasBin: boolean;
 }
 
 /** @hime5 msch.test.compat.smoke-plan */
@@ -144,6 +145,7 @@ const casesPlanArb = record({
   hasVitePlus: boolean(),
   viteMode: constantFrom<ViteMode>("none", "star", "caret"),
   hasOdd: boolean(),
+  hasBin: boolean(),
 });
 
 /** @hime5 msch.test.compat.alias-plan-arb */
@@ -239,22 +241,25 @@ oracleProperty({
   owns: ["src/publish-workspace/compat-manifest.ts#compatCasesOf"],
   law: {
     statement:
-      "compatCasesOf returns empty when engines.node is absent, otherwise emits floor/latest/npx cases where floor pins valid peer minima with ~, omits unparseable peer ranges, and drops vite when vite-plus is also a peer.",
+      "compatCasesOf returns empty when engines.node is absent, otherwise emits floor and latest cases, and an npx case only when the package has a bin to run, where floor pins valid peer minima with ~, omits unparseable peer ranges, and drops vite when vite-plus is also a peer.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on generated Node ranges and combinations of effect, vite-plus, vite, and workspace:^ peers.",
+      "Evaluated on generated Node ranges, with and without a bin, and combinations of effect, vite-plus, vite, and workspace:^ peers.",
   },
   histories: { arbitrary: casesPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => {
     if (plan.node.range === "") {
       return { cases: [] };
     }
+    const installed = [
+      { label: "floor", node: plan.node.floor, peers: peersFor(plan, "floor") },
+      { label: "latest", node: plan.node.latest, peers: peersFor(plan, "latest") },
+    ];
     return {
-      cases: [
-        { label: "floor", node: plan.node.floor, peers: peersFor(plan, "floor") },
-        { label: "latest", node: plan.node.latest, peers: peersFor(plan, "latest") },
-        { label: "npx", node: plan.node.latest, peers: {} },
-      ],
+      cases: Bool.match(plan.hasBin, {
+        onTrue: () => [...installed, { label: "npx", node: plan.node.latest, peers: {} }],
+        onFalse: () => installed,
+      }),
     };
   },
   driver: (plan, observe) => {
@@ -268,6 +273,10 @@ oracleProperty({
       name: "@scope/pkg",
       version: "1.0.0",
       ...enginesField,
+      ...Bool.match(plan.hasBin, {
+        onTrue: (): Pick<VersionedPackageJson, "bin"> => ({ bin: { tool: "./bin/tool.ts" } }),
+        onFalse: (): Pick<VersionedPackageJson, "bin"> => ({}),
+      }),
       peerDependencies: peersFor(plan, "declared"),
     });
     observe(

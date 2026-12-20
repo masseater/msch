@@ -120,26 +120,6 @@ export const viteAliasOf = (vitePlusManifest: string): Option.Option<string> =>
     Option.map((spec) => `${VITE}@${spec}`),
   );
 
-const casesOf = (manifest: VersionedPackageJson, floor: string): readonly CompatCase[] => {
-  const declared = withoutViteOfVitePlus(manifest.peerDependencies ?? {});
-  const latest = `^${String(semver.major(floor))}`;
-  return [
-    { label: "floor", node: floorOf(floor), peers: floorPeers(declared) },
-    { label: "latest", node: latest, peers: declared },
-    { label: "npx", node: latest, peers: {} },
-  ];
-};
-
-/** @internal */
-export const compatCasesOf = (manifest: VersionedPackageJson): readonly CompatCase[] =>
-  pipe(
-    nodeFloorOf(manifest),
-    Option.match({
-      onNone: (): readonly CompatCase[] => [],
-      onSome: (floor): readonly CompatCase[] => casesOf(manifest, floor),
-    }),
-  );
-
 const loadsAModule = (target: unknown): boolean =>
   pipe(
     exportTargetsOf(target),
@@ -196,6 +176,29 @@ export const smokeTargetsOf = (manifest: VersionedPackageJson): SmokeTargets => 
     bins: binFilesOf(bin),
   };
 };
+
+const casesOf = (manifest: VersionedPackageJson, floor: string): readonly CompatCase[] => {
+  const declared = withoutViteOfVitePlus(manifest.peerDependencies ?? {});
+  const latest = `^${String(semver.major(floor))}`;
+  const installed: readonly CompatCase[] = [
+    { label: "floor", node: floorOf(floor), peers: floorPeers(declared) },
+    { label: "latest", node: latest, peers: declared },
+  ];
+  if (Arr.isReadonlyArrayEmpty(smokeTargetsOf(manifest).bins)) {
+    return installed;
+  }
+  return [...installed, { label: "npx", node: latest, peers: {} }];
+};
+
+/** @internal */
+export const compatCasesOf = (manifest: VersionedPackageJson): readonly CompatCase[] =>
+  pipe(
+    nodeFloorOf(manifest),
+    Option.match({
+      onNone: (): readonly CompatCase[] => [],
+      onSome: (floor): readonly CompatCase[] => casesOf(manifest, floor),
+    }),
+  );
 
 /**
  * @hime5 msch.compat-manifest.consumer-spec
