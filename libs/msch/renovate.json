@@ -54,15 +54,28 @@
       "automerge": false
     },
     {
-      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。Alchemy は @distilled.cloud を固定の版で使い、利用側の版が遅れると Credentials などのタグが 2 つに分かれて型が合わなくなるので、@distilled.cloud も同じに扱う。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
+      "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。Alchemy は @distilled.cloud を固定の版で使い、利用側の版が遅れると Credentials などのタグが 2 つに分かれて型が合わなくなるので、@distilled.cloud も同じに扱う。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。@effect/tsgo は oxlint-tsgolint と組で上がるので、ここから外して同じ待機期間を掛ける。",
       "matchPackageNames": [
         "effect",
         "@effect/**",
+        "!@effect/tsgo",
         "alchemy",
         "@alchemy.run/**",
         "@distilled.cloud/**"
       ],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "Alchemy は @distilled.cloud を固定の版で使い、Alchemy が固定する版より先に利用側の @distilled.cloud だけが上がると、型が 2 つに分かれて typecheck が落ちる。Effect も Alchemy の peer の範囲に収まる必要がある。組で別の PR に分け、Alchemy が追いつくまで全体の PR を止めない。",
+      "matchPackageNames": [
+        "effect",
+        "@effect/**",
+        "!@effect/tsgo",
+        "alchemy",
+        "@alchemy.run/**",
+        "@distilled.cloud/**"
+      ],
+      "groupName": "effect and alchemy"
     },
     {
       "description": "Node.js 本体（engines.node、node のイメージ、setup-node の node-version）は公開後の待機期間を掛けない。Node のセキュリティリリースは npm の脆弱性通知に載らず、待機期間と日次の PR の分だけ修正版の取り込みが遅れる。待機期間が防ぐ npm パッケージの乗っ取りや取り下げは、nodejs.org が出す本体には当たらない。",
