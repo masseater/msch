@@ -8,6 +8,7 @@ import { isChecked } from "#/publish-workspace/index.ts";
 import { ROOT_UNIT } from "#/run-changed/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 
+import { compatUnitOf } from "./compat-units.ts";
 import type { CompatUnits, PackageUnit } from "./unit-tasks.ts";
 
 const unrelatedTo = Effect.fn(function* unrelatedTo(
@@ -43,7 +44,10 @@ const derivedCompat = Effect.fn(function* derivedCompat(root: string, members: r
   );
   const workspaces = yield* Effect.forEach(
     checked,
-    (directory) => unrelatedTo(root, members, directory),
+    (directory) =>
+      unrelatedTo(root, members, directory).pipe(
+        Effect.flatMap((unit) => compatUnitOf(root, unit)),
+      ),
     { concurrency: 1 },
   );
   const inCi = yield* Config.Boolean("GITHUB_ACTIONS").pipe(Config.withDefault(false));
@@ -63,6 +67,7 @@ const derivedTreeShaking = Effect.fn(function* derivedTreeShaking(
   );
 });
 
+/** @internal */
 export const packageUnitsOf = Effect.fn(function* packageUnitsOf(
   root: string,
   units: readonly UnitPaths[],

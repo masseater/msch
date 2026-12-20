@@ -102,7 +102,14 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
       configs: ["tsconfig.json", "libs/kit/tsconfig.json"],
     },
     compat: {
-      workspaces: [{ directory: "libs/kit", name: "@fixture/kit", unrelated: [] }],
+      workspaces: [
+        {
+          directory: "libs/kit",
+          name: "@fixture/kit",
+          unrelated: [],
+          builds: ["@fixture/kit#build"],
+        },
+      ],
       inCi: false,
     },
     treeShaking: [{ directory: "libs/kit", name: "@fixture/kit", unrelated: [] }],

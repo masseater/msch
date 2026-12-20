@@ -70,7 +70,7 @@ const verifyPackage = Effect.fn(function* verifyPackage(
     { concurrency: 1, discard: true },
   );
   yield* checkExportTargets(directory);
-  yield* checkCompat(directory);
+  yield* checkCompat(directory, false);
 });
 
 const publishNative = Effect.fn(function* publishNative(target: string) {
@@ -114,7 +114,7 @@ const publishNatives = Effect.fn(function* publishNatives(
       writeNative(
         directory,
         { name: manifest.name, version: manifest.version, binary, target, executable },
-        RELEASE_DIR,
+        { builtIn: RELEASE_DIR, root: directory },
       ),
     { concurrency: 1 },
   );

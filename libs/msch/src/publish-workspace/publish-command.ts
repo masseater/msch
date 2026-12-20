@@ -30,10 +30,21 @@ const release = Command.make("release", { directory }, (input) =>
 ).pipe(Command.withDescription("Publishes the workspace as a GitHub Release"));
 
 /** @hime5 msch.publish-command.compat */
-const compat = Command.make("compat", { directory }, (input) =>
-  Effect.promise(() => import("./compat.ts")).pipe(
-    Effect.flatMap((loaded) => loaded.checkCompat(input.directory)),
-  ),
+const compat = Command.make(
+  "compat",
+  {
+    directory,
+    built: Flag.Boolean("built").pipe(
+      Flag.withDescription(
+        "Packs the workspace and its dependencies from their existing build outputs instead of building them",
+      ),
+      Flag.withDefault(false),
+    ),
+  },
+  (input) =>
+    Effect.promise(() => import("./compat.ts")).pipe(
+      Effect.flatMap((loaded) => loaded.checkCompat(input.directory, input.built)),
+    ),
 ).pipe(Command.withDescription("Checks the packed workspace against what it says it supports"));
 
 /** @hime5 msch.publish-command.compat-plan */

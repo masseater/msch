@@ -19,9 +19,14 @@ export interface PackageUnit {
   readonly unrelated: readonly string[];
 }
 
+/** @hime5 msch.unit-tasks.compat-unit */
+export interface CompatUnit extends PackageUnit {
+  readonly builds: readonly string[];
+}
+
 /** @hime5 msch.unit-tasks.compat-units */
 export interface CompatUnits {
-  readonly workspaces: readonly PackageUnit[];
+  readonly workspaces: readonly CompatUnit[];
   readonly inCi: boolean;
 }
 
@@ -61,6 +66,12 @@ const NODE = "node";
 /** @hime5 msch.unit-tasks.compat-command */
 const COMPAT = "msch publish compat";
 
+/** @hime5 msch.unit-tasks.compat-built-command */
+const COMPAT_BUILT = "msch publish compat --built";
+
+/** @hime5 msch.unit-tasks.msch-task */
+const MSCH_TASK = "msch";
+
 /** @hime5 msch.unit-tasks.compat-unit-prefix */
 const COMPAT_UNIT = "compat:";
 
@@ -69,6 +80,12 @@ const TREE_SHAKING = "msch tree-shaking";
 
 /** @hime5 msch.unit-tasks.tree-shaking-unit-prefix */
 const TREE_SHAKING_UNIT = "tree-shaking:";
+
+/** @hime5 msch.unit-tasks.dist-exclusions */
+const DIST_EXCLUSIONS = ["!**/dist", "!**/dist/**"];
+
+/** @hime5 msch.unit-tasks.installed-dist-exclusions */
+const INSTALLED_DIST_EXCLUSIONS = ["!**/node_modules/**/dist", "!**/node_modules/**/dist/**"];
 
 /** @hime5 msch.unit-tasks.compat-root-inputs */
 const COMPAT_ROOT_INPUTS = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
@@ -149,12 +166,12 @@ interface UnitFamily {
 const unitOf = (
   family: UnitFamily,
   { directory, unrelated }: PackageUnit,
-  before: string,
+  before: readonly string[],
 ): readonly [string, Task] => [
   `${family.prefix}${directory}`,
   {
     command: `${family.command} ${quoted(directory)}`,
-    dependsOn: [before],
+    dependsOn: [...before],
     cache: {
       input: [...family.inputs, ...SKILL_LINKS, ...pipe(unrelated, Arr.map(notUnder))],
       output: [],
@@ -163,32 +180,45 @@ const unitOf = (
   },
 ];
 
-const chainedUnitsOf = (
-  packages: readonly PackageUnit[],
+const unitsAfterOf = <Unit extends PackageUnit>(
+  packages: readonly Unit[],
   family: UnitFamily,
-  first: string,
-): Tasks => {
-  const names = pipe(
-    packages,
-    Arr.map(({ directory }) => `${family.prefix}${directory}`),
-  );
-  return pipe(
-    Arr.zip(packages, [first, ...names]),
-    Arr.map(([unit, before]) => unitOf(family, unit, before)),
-    Rec.fromEntries,
-  );
-};
-
-const unitsAfterOf = (
-  packages: readonly PackageUnit[],
-  family: UnitFamily,
-  after: (unit: PackageUnit) => string,
+  after: (unit: Unit) => readonly string[],
 ): Tasks =>
   pipe(
     packages,
     Arr.map((unit) => unitOf(family, unit, after(unit))),
     Rec.fromEntries,
   );
+
+const readsBuiltOutputs = (inputs: Readonly<TaskInputs>): Readonly<TaskInputs> =>
+  pipe(
+    inputs,
+    Arr.flatMap((entry): Readonly<TaskInputs> => {
+      if (
+        typeof entry === "object" &&
+        "pattern" in entry &&
+        Arr.contains(DIST_EXCLUSIONS, entry.pattern)
+      ) {
+        return [];
+      }
+      return [entry];
+    }),
+    (kept) => [
+      ...kept,
+      ...pipe(
+        INSTALLED_DIST_EXCLUSIONS,
+        Arr.map((pattern) => ({ pattern, base: "workspace" as const })),
+      ),
+    ],
+  );
+
+const compatCommandOf = ({ inCi }: CompatUnits): string => {
+  if (inCi) {
+    return COMPAT;
+  }
+  return COMPAT_BUILT;
+};
 
 const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
   if (inCi) {
@@ -228,19 +258,19 @@ export const unitTasksOf = ({
 }: UnitOptions): UnitTasks => {
   const checkUnits = checkUnitsOf(units, run, inputs);
   const conceptUnits = conceptUnitsOf({ concepts, native, run, inputs });
-  const compatUnits = chainedUnitsOf(
+  const compatUnits = unitsAfterOf(
     compat.workspaces,
     {
       prefix: COMPAT_UNIT,
-      command: COMPAT,
-      inputs: [...inputs, ...COMPAT_ROOT_INPUTS],
+      command: compatCommandOf(compat),
+      inputs: [...readsBuiltOutputs(inputs), ...COMPAT_ROOT_INPUTS],
     },
-    "msch",
+    ({ builds }) => [MSCH_TASK, ...builds],
   );
   const treeShakingUnits = unitsAfterOf(
     treeShaking,
     { prefix: TREE_SHAKING_UNIT, command: run(TREE_SHAKING), inputs },
-    ({ name }) => `${name}#build`,
+    ({ name }) => [`${name}#build`],
   );
   return {
     units: { ...checkUnits, ...conceptUnits, ...compatUnits, ...treeShakingUnits },

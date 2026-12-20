@@ -190,6 +190,7 @@ const runCase = Effect.fn(function* runCase(run: Run) {
 export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
   directory: string,
   packing: Semaphore.Semaphore,
+  alreadyBuilt: boolean,
 ) {
   const manifest = yield* readVersionedPackageJson(directory);
   if (Arr.isReadonlyArrayEmpty(compatCasesOf(manifest))) {
@@ -197,7 +198,7 @@ export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
       message: `${manifest.name} declares no engines.node, so there is no supported Node.js range to check`,
     });
   }
-  const local = yield* workspaceTarballs(directory, manifest).pipe(
+  const local = yield* workspaceTarballs(directory, manifest, alreadyBuilt).pipe(
     Semaphore.withPermits(packing, SINGLE),
   );
   const packed = yield* packedManifestOf(local, manifest);
@@ -210,7 +211,10 @@ export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
 }, Effect.scoped);
 
 /** @internal */
-export const checkCompat = Effect.fn(function* checkCompat(directory: string) {
+export const checkCompat = Effect.fn(function* checkCompat(
+  directory: string,
+  alreadyBuilt: boolean,
+) {
   const packing = yield* Semaphore.make(SINGLE);
-  return yield* checkCompatPacking(directory, packing);
+  return yield* checkCompatPacking(directory, packing, alreadyBuilt);
 });

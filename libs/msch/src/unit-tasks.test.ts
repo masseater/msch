@@ -32,6 +32,15 @@ const COMPAT_ROOT_INPUTS: readonly string[] = [
   ".npmrc",
 ];
 
+/** @hime5 msch.test.unit-tasks.dist-patterns */
+const DIST_PATTERNS: readonly string[] = ["!**/dist", "!**/dist/**"];
+
+/** @hime5 msch.test.unit-tasks.installed-dist-patterns */
+const INSTALLED_DIST_PATTERNS: readonly string[] = [
+  "!**/node_modules/**/dist",
+  "!**/node_modules/**/dist/**",
+];
+
 /** @hime5 msch.test.unit-tasks.skill-links */
 const SKILL_LINKS: readonly string[] = ["!.agents/skills/*/**", "!.claude/skills/*/**"];
 
@@ -68,6 +77,29 @@ const taskStringInputsOf = (task: unknown): readonly string[] => {
   return pipe(input, Arr.filter(Predicate.isString));
 };
 
+const taskPatternsOf = (task: unknown): readonly string[] => {
+  if (!Predicate.isObject(task)) {
+    return [];
+  }
+  const { cache } = task;
+  if (!Predicate.isObject(cache)) {
+    return [];
+  }
+  const { input } = cache;
+  if (!Arr.isArray(input)) {
+    return [];
+  }
+  return pipe(
+    input,
+    Arr.flatMap((entry): readonly string[] => {
+      if (Predicate.isObject(entry) && typeof entry["pattern"] === "string") {
+        return [entry["pattern"]];
+      }
+      return [];
+    }),
+  );
+};
+
 const hasEmptyOutput = (task: unknown): boolean => {
   if (!Predicate.isObject(task)) {
     return false;
@@ -98,25 +130,43 @@ const taskCommandOf = (task: unknown): string => {
   return "";
 };
 
-const expectedChainDeps = (
-  prefix: string,
-  dirs: readonly string[],
-): Readonly<Record<string, readonly string[]>> =>
-  pipe(
-    dirs,
-    Arr.map((dir, index): readonly [string, readonly string[]] => {
-      if (index === ZERO) {
-        return [`${prefix}${dir}`, ["msch"]];
-      }
-      return [`${prefix}${dir}`, [`${prefix}${dirs[index - ONE]}`]];
-    }),
-    Rec.fromEntries,
-  );
-
 /** @hime5 msch.test.unit-tasks.package-name-prefix */
 const PACKAGE_NAME_PREFIX = "@test/";
 
 const nameOf = (directory: string): string => `${PACKAGE_NAME_PREFIX}${directory}`;
+
+/** @hime5 msch.test.unit-tasks.shared-build */
+const SHARED_BUILD = "@test/shared#build";
+
+const buildsOf = (directory: string): readonly string[] => [
+  `${nameOf(directory)}#build`,
+  SHARED_BUILD,
+];
+
+const expectedCompatDeps = (dirs: readonly string[]): Readonly<Record<string, readonly string[]>> =>
+  pipe(
+    dirs,
+    Arr.map((dir): readonly [string, readonly string[]] => [
+      `compat:${dir}`,
+      ["msch", ...buildsOf(dir)],
+    ]),
+    Rec.fromEntries,
+  );
+
+const expectedCompatCommands = (
+  dirs: readonly string[],
+  inCi: boolean,
+): Readonly<Record<string, string>> =>
+  pipe(
+    dirs,
+    Arr.map((dir): readonly [string, string] => {
+      if (inCi) {
+        return [`compat:${dir}`, `msch publish compat '${dir}'`];
+      }
+      return [`compat:${dir}`, `msch publish compat --built '${dir}'`];
+    }),
+    Rec.fromEntries,
+  );
 
 const expectedBuildDeps = (
   prefix: string,
@@ -141,6 +191,37 @@ const observedChainDeps = (
     Arr.map((dir): readonly [string, readonly string[]] => [
       `${prefix}${dir}`,
       taskDepsOf(units[`${prefix}${dir}`]),
+    ]),
+    Rec.fromEntries,
+  );
+
+const patternsOf = (
+  units: Tasks,
+  prefix: string,
+  dirs: readonly string[],
+): Readonly<Record<string, readonly string[]>> =>
+  pipe(
+    dirs,
+    Arr.map((dir): readonly [string, readonly string[]] => [
+      dir,
+      pipe(
+        taskPatternsOf(units[`${prefix}${dir}`]),
+        Arr.filter((pattern) => Str.includes("dist")(pattern)),
+      ),
+    ]),
+    Rec.fromEntries,
+  );
+
+const observedCommands = (
+  units: Tasks,
+  prefix: string,
+  dirs: readonly string[],
+): Readonly<Record<string, string>> =>
+  pipe(
+    dirs,
+    Arr.map((dir): readonly [string, string] => [
+      `${prefix}${dir}`,
+      taskCommandOf(units[`${prefix}${dir}`]),
     ]),
     Rec.fromEntries,
   );
@@ -213,12 +294,42 @@ const checkUnitsFor = (
   return [{ name: "empty", paths: [] }];
 };
 
+const packagesOver = (
+  directories: readonly string[],
+): readonly {
+  readonly directory: string;
+  readonly name: string;
+  readonly unrelated: readonly string[];
+  readonly builds: readonly string[];
+}[] =>
+  pipe(
+    directories,
+    Arr.map((directory) => ({
+      directory,
+      name: nameOf(directory),
+      unrelated: pipe(
+        directories,
+        Arr.filter((other) => other !== directory),
+      ),
+      builds: buildsOf(directory),
+    })),
+  );
+
+/** @hime5 msch.test.unit-tasks.dist-inputs */
+const DIST_INPUTS = [
+  { auto: true as const },
+  ...pipe(
+    DIST_PATTERNS,
+    Arr.map((pattern) => ({ pattern, base: "workspace" as const })),
+  ),
+];
+
 oracleProperty({
   id: "msch.unit-tasks.chain-dag-and-cache-exclusion",
   owns: ["src/unit-tasks.ts#unitTasksOf"],
   law: {
     statement:
-      "unitTasksOf chains compat tasks sequentially after msch, makes every tree-shaking task depend on the build of its own package alone, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
+      "unitTasksOf makes every compat task depend on msch and the builds of its own dependency closure and on no other compat task, runs it from the existing builds outside CI and builds in the task in CI, lets a compat task read built outputs outside node_modules while a tree-shaking task keeps the repository-wide exclusion of them, makes every tree-shaking task depend on the build of its own package alone, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
     authority: AUTHORITY,
     limits: "Evaluated on generated subsets of workspace directories with CI toggle.",
   },
@@ -232,10 +343,21 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
-    compatChain: expectedChainDeps("compat:", plan.directories),
+    compatDeps: expectedCompatDeps(plan.directories),
+    compatCommands: expectedCompatCommands(plan.directories, plan.inCi),
     treeShakingDeps: expectedBuildDeps("tree-shaking:", plan.directories),
     compatInputs: expectedStringInputs(plan.directories, true),
     treeShakingInputs: expectedStringInputs(plan.directories, false),
+    compatPatterns: pipe(
+      plan.directories,
+      Arr.map((dir): readonly [string, readonly string[]] => [dir, [...INSTALLED_DIST_PATTERNS]]),
+      Rec.fromEntries,
+    ),
+    treeShakingPatterns: pipe(
+      plan.directories,
+      Arr.map((dir): readonly [string, readonly string[]] => [dir, [...DIST_PATTERNS]]),
+      Rec.fromEntries,
+    ),
     allOutputsEmpty: true,
     compatDepends: expectedAggregatorDeps("compat:", plan.directories, plan.inCi),
     treeShakingDepends: expectedAggregatorDeps("tree-shaking:", plan.directories, false),
@@ -244,17 +366,7 @@ oracleProperty({
     hasEmptyCheck: false,
   }),
   driver: (plan, observe) => {
-    const packages = pipe(
-      plan.directories,
-      Arr.map((directory) => ({
-        directory,
-        name: nameOf(directory),
-        unrelated: pipe(
-          plan.directories,
-          Arr.filter((other) => other !== directory),
-        ),
-      })),
-    );
+    const packages = packagesOver(plan.directories);
     const result = unitTasksOf({
       units: checkUnitsFor(plan.includeQuotedPath),
       concepts: { script: "record-concepts.mjs", configs: [] },
@@ -262,7 +374,7 @@ oracleProperty({
       compat: { workspaces: packages, inCi: plan.inCi },
       treeShaking: packages,
       run: (command: string): string => command,
-      inputs: [{ auto: true }],
+      inputs: DIST_INPUTS,
     });
     const dotCommand = taskCommandOf(result.units["check:."]);
     const allOutputsEmpty = pipe(
@@ -274,10 +386,13 @@ oracleProperty({
       ),
     );
     observe("result", {
-      compatChain: observedChainDeps(result.units, "compat:", plan.directories),
+      compatDeps: observedChainDeps(result.units, "compat:", plan.directories),
+      compatCommands: observedCommands(result.units, "compat:", plan.directories),
       treeShakingDeps: observedChainDeps(result.units, "tree-shaking:", plan.directories),
       compatInputs: observedStringInputs(result.units, "compat:", plan.directories),
       treeShakingInputs: observedStringInputs(result.units, "tree-shaking:", plan.directories),
+      compatPatterns: patternsOf(result.units, "compat:", plan.directories),
+      treeShakingPatterns: patternsOf(result.units, "tree-shaking:", plan.directories),
       allOutputsEmpty,
       compatDepends: taskDepsOf(result.compat),
       treeShakingDepends: taskDepsOf(result.treeShaking),
@@ -346,7 +461,13 @@ oracleProperty({
       compat: { workspaces: [], inCi: false },
       treeShaking: [],
       run: (command: string): string => command,
-      inputs: [{ auto: true }],
+      inputs: [
+        { auto: true },
+        ...pipe(
+          DIST_PATTERNS,
+          Arr.map((pattern) => ({ pattern, base: "workspace" as const })),
+        ),
+      ],
     });
     observe(
       "result",

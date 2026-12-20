@@ -258,7 +258,13 @@ const buildTasksForPlan = (plan: {
     cargo,
     units,
     concepts: { script: RECORD_SCRIPT, configs: CONCEPT_CONFIGS },
-    compat: { workspaces: packageUnits, inCi: plan.inCi },
+    compat: {
+      workspaces: pipe(
+        packageUnits,
+        Arr.map((unit) => ({ ...unit, builds: [`${unit.name}#build`] })),
+      ),
+      inCi: plan.inCi,
+    },
     treeShaking: packageUnits,
     rootTests: plan.rootTests,
   });

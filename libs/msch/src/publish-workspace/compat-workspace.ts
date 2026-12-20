@@ -107,17 +107,24 @@ type Entry = readonly [string, string];
 /** @hime5 msch.compat-workspace.build-args */
 const BUILD_ARGS = ["run", "--no-cache", "build"];
 
-const builtTarball = Effect.fn(function* builtTarball(directory: string) {
-  yield* mustSucceed({ command: "vp", args: BUILD_ARGS, cwd: directory });
+const builtTarball = Effect.fn(function* builtTarball(directory: string, alreadyBuilt: boolean) {
+  if (!alreadyBuilt) {
+    yield* mustSucceed({ command: "vp", args: BUILD_ARGS, cwd: directory });
+  }
   return yield* pack(directory);
 });
 
+/** @hime5 msch.compat-workspace.member */
+interface Member extends Workspace {
+  readonly required: boolean;
+}
+
 const tarballsOf = Effect.fn(function* tarballsOf(
-  { directory, manifest }: Workspace,
-  required: boolean,
+  { directory, manifest, required }: Member,
+  alreadyBuilt: boolean,
 ) {
-  const tarball = yield* builtTarball(directory);
-  const natives = yield* nativeTarballs(directory, manifest);
+  const tarball = yield* builtTarball(directory, alreadyBuilt);
+  const natives = yield* nativeTarballs(directory, manifest, alreadyBuilt);
   const own: readonly Entry[] = [[manifest.name, tarball]];
   return {
     name: manifest.name,
@@ -128,7 +135,7 @@ const tarballsOf = Effect.fn(function* tarballsOf(
 });
 
 /** @internal */
-export const workspaceTarballs = Effect.fn(function* workspaceTarballs(
+export const compatMembers = Effect.fn(function* compatMembers(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
@@ -150,11 +157,25 @@ export const workspaceTarballs = Effect.fn(function* workspaceTarballs(
     runtimeDependencyNames(manifest),
     root,
   );
-  return yield* Effect.forEach(
+  return pipe(
     reached,
-    (workspace) => tarballsOf(workspace, requiredNames.has(workspace.manifest.name)),
-    { concurrency: 1 },
+    Arr.map((workspace): Member => ({
+      ...workspace,
+      required: requiredNames.has(workspace.manifest.name),
+    })),
   );
+});
+
+/** @internal */
+export const workspaceTarballs = Effect.fn(function* workspaceTarballs(
+  directory: string,
+  manifest: VersionedPackageJson,
+  alreadyBuilt: boolean,
+) {
+  const members = yield* compatMembers(directory, manifest);
+  return yield* Effect.forEach(members, (member) => tarballsOf(member, alreadyBuilt), {
+    concurrency: 1,
+  });
 });
 
 /** @internal */

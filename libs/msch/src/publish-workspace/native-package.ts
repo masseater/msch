@@ -43,12 +43,12 @@ const copyNative = Effect.fn(function* copyNative(from: string, to: string, nati
 export const writeNative = Effect.fn(function* writeNative(
   directory: string,
   native: NativePackage,
-  builtIn: string,
+  { builtIn, root }: { readonly builtIn: string; readonly root: string },
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const kept = yield* keptFields(directory);
-  const target = path.resolve(directory, NPM_DIR, native.target);
+  const target = path.resolve(root, NPM_DIR, native.target);
   const file = nativeFileOf(native);
   yield* fileSystem.makeDirectory(target, { recursive: true });
   yield* copyNative(path.join(directory, builtIn, file), path.join(target, file), native);
