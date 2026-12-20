@@ -23,10 +23,6 @@ const RULE: RuleName = "prune-setting-off";
 /** @hime5 msch.catalog-entries.prune-settings */
 const PRUNE_SETTINGS: readonly [string, string][] = [
   [
-    "catalogPrune",
-    "removes catalog entries no package refers to, so the catalog holds only versions in use.",
-  ],
-  [
     "minimumReleaseAgeExcludePrune",
     "removes `minimumReleaseAgeExclude` entries the lockfile no longer resolves, which only exempted that one version while it was new.",
   ],

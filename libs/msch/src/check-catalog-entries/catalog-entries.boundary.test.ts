@@ -34,16 +34,13 @@ const flagsPruneSettingsThatAreOff = Effect.gen(function* flagsPruneSettingsThat
           `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
       ),
     ),
-  ).toStrictEqual([
-    "pnpm-workspace.yaml:1 prune-setting-off",
-    "pnpm-workspace.yaml:5 prune-setting-off",
-  ]);
+  ).toStrictEqual(["pnpm-workspace.yaml:5 prune-setting-off"]);
 });
 
 /** @hime5 msch.test.catalog-entries.accepts-prune-settings-that-are-on */
 const acceptsPruneSettingsThatAreOn = Effect.gen(function* acceptsPruneSettingsThatAreOn() {
   const root = yield* gitRepositoryWith({
-    "pnpm-workspace.yaml": lines(["catalogPrune: true", "minimumReleaseAgeExcludePrune: true"]),
+    "pnpm-workspace.yaml": lines(["minimumReleaseAgeExcludePrune: true"]),
   });
   const problems = yield* checkCatalogEntries(root);
 
@@ -79,7 +76,6 @@ const flagsDependenciesWrittenOutsideTheCatalog = Effect.gen(
         "catalog:",
         "  listed: 1.0.0",
         "  other: 1.0.0",
-        "catalogPrune: true",
         "minimumReleaseAgeExcludePrune: true",
       ]),
       "package.json": lines([

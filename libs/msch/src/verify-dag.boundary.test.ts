@@ -161,6 +161,7 @@ const orderedChainSatisfied = (executed: readonly string[]): boolean => {
     indexOf("tree-shaking:libs/kit") > indexOf("msch") &&
     indexOf("custom-verify") > MISSING &&
     indexOf("audit") > MISSING &&
+    indexOf("deprecations") > MISSING &&
     indexOf("published") > MISSING
   );
 };

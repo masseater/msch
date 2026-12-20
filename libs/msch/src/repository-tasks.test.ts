@@ -47,6 +47,7 @@ const CORE_CHECKS: readonly string[] = [
   "concepts",
   "msch",
   "audit",
+  "deprecations",
   "y8",
   "wism",
   "fu4",
