@@ -1,17 +1,17 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Number as Num, Option, Record as Rec, String as Str, pipe } from "effect";
-import { constantFrom, dictionary, integer, record } from "fast-check";
+import { boolean, constantFrom, dictionary, integer, record } from "fast-check";
 import type { Arbitrary } from "fast-check";
 
 import {
   headroomBytes,
   mergedPeaks,
-  priorBytes,
   reservedBytes,
   rowsOf,
   treeBytes,
   usedBytes,
+  weighedRow,
 } from "./verify-memory.ts";
 import type { ProcessRow } from "./verify-memory.ts";
 
@@ -29,7 +29,7 @@ const FIXED_SEEDS: readonly number[] = [ONE];
 
 /** @hime5 msch.test.verify-memory.authority */
 const AUTHORITY =
-  "the load scheduler of the shared verify action before it moved into msch, extended with the memory condition decided on 2026-12-19";
+  "the load scheduler of the shared verify action before it moved into msch, extended with the memory condition decided on 2026-12-19 and weighed by proportional set size since 2026-12-20";
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
   for (const entry of observations) {
@@ -74,11 +74,14 @@ const TASKS: readonly string[] = ["check:a", "check:b", "test:a", "test:b", "bui
 interface RowSpec {
   readonly parentIndex: number;
   readonly kib: number;
+  readonly pss: number;
+  readonly measured: boolean;
 }
 
 /** @hime5 msch.test.verify-memory.memory-case */
 interface MemoryCase {
   readonly rows: readonly ProcessRow[];
+  readonly proportional: Readonly<Record<string, number>>;
   readonly root: number;
   readonly current: Readonly<Record<string, number>>;
   readonly peaks: Readonly<Record<string, number>>;
@@ -95,6 +98,16 @@ const rowFrom = (spec: RowSpec, index: number): ProcessRow => {
   return { pid: FIRST_PID + index, parent, bytes: spec.kib * KIBIBYTE };
 };
 
+const proportionalEntry = (
+  spec: RowSpec,
+  index: number,
+): readonly (readonly [string, number])[] => {
+  if (!spec.measured) {
+    return [];
+  }
+  return [[String(FIRST_PID + index), spec.pss * KIBIBYTE]];
+};
+
 const bytesArb: Arbitrary<Readonly<Record<string, number>>> = dictionary(
   constantFrom(...TASKS),
   integer({ min: ZERO, max: MAX_BYTES }),
@@ -105,6 +118,8 @@ const specEntry = (index: number): readonly [string, Arbitrary<RowSpec>] => [
   record({
     parentIndex: integer({ min: ZERO, max: index }),
     kib: integer({ min: ONE, max: MAX_KIB }),
+    pss: integer({ min: ZERO, max: MAX_KIB }),
+    measured: boolean(),
   }),
 ];
 
@@ -122,17 +137,18 @@ const memoryArb: Arbitrary<MemoryCase> = integer({ min: ONE, max: MAX_ROWS }).ch
     share: integer({ min: ONE, max: MAX_BYTES }),
     limit: integer({ min: ONE, max: MAX_LIMIT }),
   }).map(({ specs, pick, current, peaks, observed, share, limit }) => {
+    const taken = pipe(Rec.values(specs), Arr.take(count));
     const rows = pipe(
-      Rec.values(specs),
-      Arr.take(count),
+      taken,
       Arr.map((spec, index) => rowFrom(spec, index)),
     );
+    const proportional = pipe(taken, Arr.flatMap(proportionalEntry), Rec.fromEntries);
     const root = pipe(
       Arr.get(rows, pick % count),
       Option.map((row) => row.pid),
       Option.getOrElse(() => INIT_PID),
     );
-    return { rows, root, current, peaks, observed, share, limit };
+    return { rows, proportional, root, current, peaks, observed, share, limit };
   }),
 );
 
@@ -200,6 +216,27 @@ const psText = (rows: readonly ProcessRow[]): string => {
   return ["  PID  PPID   RSS", ...lines, ""].join("\n");
 };
 
+const rollupText = (row: ProcessRow, bytes: number): string =>
+  [
+    "55d1c0000000-7ffc9a5f2000 ---p 00000000 00:00 0                          [rollup]",
+    `Rss:            ${padded(row.bytes / KIBIBYTE)} kB`,
+    `Pss_Anon:       ${padded(bytes / KIBIBYTE + ONE)} kB`,
+    `Pss:            ${padded(bytes / KIBIBYTE)} kB`,
+    `Pss_File:       ${padded(ZERO)} kB`,
+    "",
+  ].join("\n");
+
+const rollupOf = (input: MemoryCase, row: ProcessRow): Option.Option<string> =>
+  pipe(
+    Rec.get(input.proportional, String(row.pid)),
+    Option.map((bytes) => rollupText(row, bytes)),
+  );
+
+const weightOf = (input: MemoryCase, row: ProcessRow): ProcessRow => ({
+  ...row,
+  bytes: Option.getOrElse(Rec.get(input.proportional, String(row.pid)), () => row.bytes),
+});
+
 /** @hime5 msch.test.verify-memory.observed-memory */
 interface ObservedMemory {
   readonly rows: readonly ProcessRow[];
@@ -208,11 +245,13 @@ interface ObservedMemory {
   readonly reserved: number;
   readonly headroom: number;
   readonly merged: Readonly<Record<string, number>>;
-  readonly prior: number;
 }
 
 const observedMemory = (input: MemoryCase): ObservedMemory => {
-  const rows = rowsOf(psText(input.rows));
+  const rows = pipe(
+    rowsOf(psText(input.rows)),
+    Arr.map((row) => weighedRow(row, rollupOf(input, row))),
+  );
   const used = usedBytes(rows);
   const reserved = reservedBytes(new Map(Rec.toEntries(input.current)), input.peaks, input.share);
   return {
@@ -222,7 +261,6 @@ const observedMemory = (input: MemoryCase): ObservedMemory => {
     reserved,
     headroom: headroomBytes({ usedBytes: used, reservedBytes: reserved, limitBytes: input.limit }),
     merged: mergedPeaks(input.peaks, new Map(Rec.toEntries(input.observed))),
-    prior: priorBytes(input.share, new Map(Rec.toEntries(input.observed))),
   };
 };
 
@@ -230,19 +268,20 @@ oracleProperty({
   id: "verify.memory-accounting",
   owns: [
     "src/verify-workspace/verify-memory.ts#rowsOf",
+    "src/verify-workspace/verify-memory.ts#weighedRow",
+    "src/verify-workspace/verify-memory.ts#proportionalBytes",
     "src/verify-workspace/verify-memory.ts#treeBytes",
     "src/verify-workspace/verify-memory.ts#usedBytes",
     "src/verify-workspace/verify-memory.ts#reservedBytes",
     "src/verify-workspace/verify-memory.ts#headroomBytes",
     "src/verify-workspace/verify-memory.ts#mergedPeaks",
-    "src/verify-workspace/verify-memory.ts#priorBytes",
   ],
   law: {
     statement:
-      "For any process table, rowsOf reads every row of the ps text in KiB and nothing else, treeBytes of a process is the memory of that process and all its descendants, and usedBytes is the memory of every process in the table. For any recorded peaks, reservedBytes is the sum, over the running tasks, of what each is still expected to grow by (never below zero, an equal share of the memory limit for each core for a task never seen), headroomBytes is the memory limit less usedBytes, that reservation and a tenth of the limit, so memory the kernel only caches is never counted as used, and mergedPeaks keeps the larger peak of every task. priorBytes of a run is the larger of the equal share and the heaviest peak seen in that run.",
+      "For any process table, rowsOf reads every row of the ps text in KiB and nothing else, and weighedRow weighs each process by the proportional set size its smaps_rollup reports, so a page that processes share counts once in all, or by its resident size when the kernel gives no rollup for it. treeBytes of a process is the weight of that process and all its descendants, and usedBytes is the weight of every process in the table. For any recorded peaks, reservedBytes is the sum, over the running tasks, of what each is still expected to grow by (never below zero, an equal share of the memory limit for each core for a task never seen, whatever the other tasks of the run weigh), headroomBytes is the memory limit less usedBytes, that reservation and a tenth of the limit, so memory the kernel only caches is never counted as used, and mergedPeaks keeps the larger peak of every task.",
     authority: AUTHORITY,
     limits:
-      "Assumes ps prints one row per process as pid, parent pid and resident KiB, and that a child never has a lower row than its parent. Pages that processes share count once for each of them, so usedBytes can exceed what the kernel reports.",
+      "Assumes ps prints one row per process as pid, parent pid and resident KiB, that a child never has a lower row than its parent, and that smaps_rollup gives the proportional set size on a line named Pss in KiB. A process whose rollup cannot be read, such as another user's, one that has exited or any process on a system without /proc, weighs its resident size, so the pages it shares count once for each such process.",
   },
   histories: {
     arbitrary: memoryArb,
@@ -250,20 +289,23 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (input) => {
-    const used = pipe(
+    const weights = pipe(
       input.rows,
+      Arr.map((row) => weightOf(input, row)),
+    );
+    const used = pipe(
+      weights,
       Arr.map((row) => row.bytes),
       Num.sumAll,
     );
     const reserved = reservedIn(input.current, input.peaks, input.share);
     return {
-      rows: input.rows,
-      tree: subtreeBytes(input.rows, input.root),
+      rows: weights,
+      tree: subtreeBytes(weights, input.root),
       used,
       reserved,
       headroom: input.limit - used - reserved - input.limit * MARGIN_SHARE,
       merged: mergedIn(input.peaks, input.observed),
-      prior: Math.max(input.share, ...Rec.values(input.observed)),
     };
   },
   driver: (input, observe) => {
@@ -274,12 +316,11 @@ oracleProperty({
     observe("reserved", seen.reserved);
     observe("headroom", seen.headroom);
     observe("merged", seen.merged);
-    observe("prior", seen.prior);
   },
   check: (_input, observations, expected): Verdict =>
     differs(
       "rows",
-      "every row of the ps text is read with its memory in bytes",
+      "every row of the ps text is read and weighed by its proportional or resident size in bytes",
       observedAt(observations, "rows"),
       expected.rows,
     ) ??
@@ -312,12 +353,6 @@ oracleProperty({
       "the merged peaks keep the larger value of every task",
       observedAt(observations, "merged"),
       expected.merged,
-    ) ??
-    differs(
-      "prior",
-      "a task never seen is expected to need at least the heaviest task seen in this run",
-      observedAt(observations, "prior"),
-      expected.prior,
     ) ??
     pass,
 });

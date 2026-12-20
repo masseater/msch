@@ -16,7 +16,7 @@ const NONE = 0;
 const ONE = 1;
 
 /** @hime5 msch.verify-scope.peaks-file */
-const PEAKS_FILE = "verify-peaks.json";
+const PEAKS_FILE = "verify-weights.json";
 
 /** @hime5 msch.verify-scope.verify-input */
 export interface VerifyInput {

@@ -1,4 +1,5 @@
-import { outputOf, plainText } from "@r_masseater/node-repo/process";
+import { plainText } from "@r_masseater/node-repo/process";
+import type { FileSystem } from "effect";
 import {
   Array as Arr,
   Config,
@@ -29,9 +30,8 @@ import {
   expectedBytes,
   headroomBytes,
   limitBytes,
-  priorBytes,
+  processRows,
   reservedBytes,
-  rowsOf,
   shareBytes,
   treeBytes,
   usedBytes,
@@ -103,12 +103,6 @@ export interface Schedule {
 const megabytes = (bytes: number): string => String(Math.round(bytes / MEBIBYTE));
 
 const running = (run: Run): readonly string[] => idsIn(run.board, "running");
-
-/** @hime5 msch.verify-run.process-rows */
-const processRows = outputOf({ command: "ps", args: ["-eo", "pid=,ppid=,rss="] }).pipe(
-  Effect.map(rowsOf),
-  Effect.orElseSucceed((): readonly ProcessRow[] => []),
-);
 
 const verdictOf = (code: number): TaskState => {
   if (code === NONE) {
@@ -227,7 +221,7 @@ const currentOf = (run: Run): ReadonlyMap<string, number> =>
   );
 
 const loadOf = ({ ctx, run, idleCores, id }: LoadQuery): Load => {
-  const share = priorBytes(shareBytes(), run.observed);
+  const share = shareBytes();
   const reserved = reservedBytes(currentOf(run), ctx.peaks, share);
   return {
     running: running(run).length,
@@ -292,7 +286,7 @@ const advanced = (
   ctx: RunContext,
   run: Run,
   before: CpuSample,
-): Effect.Effect<Advanced, never, Spawner> =>
+): Effect.Effect<Advanced, never, Spawner | FileSystem.FileSystem> =>
   Effect.gen(function* advancing() {
     const event = yield* waitedFor(ctx, run);
     const rows = yield* processRows;
@@ -311,7 +305,11 @@ const advanced = (
 const finishedRun = (run: Run): boolean =>
   running(run).length === NONE && ready(run.board).length === NONE;
 
-const looped = (ctx: RunContext, run: Run, sample: CpuSample): Effect.Effect<Run, never, Spawner> =>
+const looped = (
+  ctx: RunContext,
+  run: Run,
+  sample: CpuSample,
+): Effect.Effect<Run, never, Spawner | FileSystem.FileSystem> =>
   Effect.suspend(() => {
     if (finishedRun(run)) {
       return Effect.succeed(run);
