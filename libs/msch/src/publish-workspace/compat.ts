@@ -27,7 +27,12 @@ import {
 import type { CompatCase, ConsumerSpec } from "./compat-manifest.ts";
 import { checkPluginInstall } from "./compat-plugin.ts";
 import { BIN_ARGUMENTS, CRASH, LOAD_FAILURE, loadsCleanly } from "./compat-start.ts";
-import { standaloneTarballsFor, tarballsFor, workspaceTarballs } from "./compat-workspace.ts";
+import {
+  packedManifestOf,
+  standaloneTarballsFor,
+  tarballsFor,
+  workspaceTarballs,
+} from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 
 /** @hime5 msch.compat.install-flags */
@@ -187,8 +192,7 @@ export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
   packing: Semaphore.Semaphore,
 ) {
   const manifest = yield* readVersionedPackageJson(directory);
-  const cases = compatCasesOf(manifest);
-  if (Arr.isReadonlyArrayEmpty(cases)) {
+  if (Arr.isReadonlyArrayEmpty(compatCasesOf(manifest))) {
     return yield* IncompatiblePackage.make({
       message: `${manifest.name} declares no engines.node, so there is no supported Node.js range to check`,
     });
@@ -196,6 +200,8 @@ export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
   const local = yield* workspaceTarballs(directory, manifest).pipe(
     Semaphore.withPermits(packing, SINGLE),
   );
+  const packed = yield* packedManifestOf(local, manifest);
+  const cases = compatCasesOf(packed);
   yield* Effect.forEach(cases, (compat) => runCase({ manifest, local, compat }), {
     concurrency: "unbounded",
     discard: true,

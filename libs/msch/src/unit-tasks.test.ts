@@ -293,3 +293,73 @@ oracleProperty({
       expected,
     ),
 });
+
+const expectedConfigExclusions = (
+  dirs: readonly string[],
+): Readonly<Record<string, readonly string[]>> =>
+  pipe(
+    [".", ...dirs],
+    Arr.map((unit): readonly [string, readonly string[]] => [
+      unit,
+      Arr.sort(
+        pipe(
+          dirs,
+          Arr.filter((other) => other !== unit),
+          Arr.map((other) => `!${other}/vite.config.ts`),
+        ),
+        Order.String,
+      ),
+    ]),
+    Rec.fromEntries,
+  );
+
+const checkedUnitsOver = (
+  dirs: readonly string[],
+): readonly { readonly name: string; readonly paths: readonly string[] }[] => [
+  { name: ".", paths: ["README.md"] },
+  ...pipe(
+    dirs,
+    Arr.map((directory) => ({ name: directory, paths: [directory] })),
+  ),
+];
+
+oracleProperty({
+  id: "msch.unit-tasks.check-ignores-other-workspace-configs",
+  owns: ["src/unit-tasks.ts#unitTasksOf"],
+  law: {
+    statement:
+      "unitTasksOf keeps the vite.config.ts of every other workspace out of a check unit's cache inputs and keeps its own, so that changing one workspace's vite.config.ts leaves the checks of the other workspaces cached.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated subsets of workspace directories next to the root unit.",
+  },
+  histories: {
+    arbitrary: record({ directories: dirsArb }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => expectedConfigExclusions(plan.directories),
+  driver: (plan, observe) => {
+    const result = unitTasksOf({
+      units: checkedUnitsOver(plan.directories),
+      concepts: { script: "record-concepts.mjs", configs: [] },
+      native: [],
+      compat: { workspaces: [], inCi: false },
+      treeShaking: [],
+      run: (command: string): string => command,
+      inputs: [{ auto: true }],
+    });
+    observe(
+      "result",
+      pipe(
+        [".", ...plan.directories],
+        Arr.map((unit): readonly [string, readonly string[]] => [
+          unit,
+          Arr.sort(taskStringInputsOf(result.units[`check:${unit}`]), Order.String),
+        ]),
+        Rec.fromEntries,
+      ),
+    );
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "check units exclude the other workspaces' vite.config.ts", expected),
+});

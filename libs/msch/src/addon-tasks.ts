@@ -30,9 +30,6 @@ const NATIVE_OUTPUT = "native/*.node";
 /** @hime5 msch.addon-tasks.release-output */
 const RELEASE_OUTPUT = "native/release/*.node";
 
-/** @hime5 msch.addon-tasks.manifest */
-const MANIFEST = "package.json";
-
 /** @hime5 msch.addon-tasks.addon-locked */
 const ADDON_LOCKED = [...LOCKED.input, ...DERIVATION_READS];
 
@@ -58,7 +55,7 @@ export const addonTasksOf = ({
   native: {
     command: `${command} --profile dev`,
     cache: {
-      input: [...inputs, MANIFEST],
+      input: [...inputs],
       output: [NATIVE_OUTPUT],
       untrackedEnv: [...untrackedEnv],
     },
@@ -66,7 +63,7 @@ export const addonTasksOf = ({
   "native:release": {
     command: `${command} --profile release`,
     cache: {
-      input: [...inputs, MANIFEST],
+      input: [...inputs],
       output: [RELEASE_OUTPUT],
       untrackedEnv: [...untrackedEnv],
     },

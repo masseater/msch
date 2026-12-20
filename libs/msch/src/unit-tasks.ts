@@ -3,6 +3,7 @@ import type { UserConfig } from "vite-plus";
 
 import { conceptsTaskOf, factsFileOf } from "#/concept-facts.ts";
 import type { ConceptUnits } from "#/concept-facts.ts";
+import { ROOT_UNIT } from "#/run-changed/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 
 export type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
@@ -72,11 +73,21 @@ const TREE_SHAKING_UNIT = "tree-shaking:";
 /** @hime5 msch.unit-tasks.compat-root-inputs */
 const COMPAT_ROOT_INPUTS = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
 
+/** @hime5 msch.unit-tasks.config-file */
+const CONFIG_FILE = "vite.config.ts";
+
 /** @hime5 msch.unit-tasks.quote */
 const QUOTE = "'";
 
 const quoted = (path: string): string =>
   `${QUOTE}${Str.replaceAll(QUOTE, `${QUOTE}\\${QUOTE}${QUOTE}`)(path)}${QUOTE}`;
+
+const otherConfigsOf = (units: readonly UnitPaths[], own: string): readonly string[] =>
+  pipe(
+    units,
+    Arr.filter(({ name }) => name !== own && name !== ROOT_UNIT),
+    Arr.map(({ name }) => `!${name}/${CONFIG_FILE}`),
+  );
 
 const checkUnitsOf = (
   units: readonly UnitPaths[],
@@ -93,7 +104,11 @@ const checkUnitsOf = (
         {
           command: run(command),
           dependsOn: [ENTRIES_TASK],
-          cache: { input: [...inputs], output: [], untrackedEnv: UNTRACKED_ENV },
+          cache: {
+            input: [...inputs, ...otherConfigsOf(units, name)],
+            output: [],
+            untrackedEnv: UNTRACKED_ENV,
+          },
         },
       ];
     }),

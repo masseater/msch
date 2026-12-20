@@ -14,8 +14,10 @@ import {
 } from "effect";
 import semver from "semver";
 
+import { IncompatiblePackage } from "./compat-manifest.ts";
 import { nativeTarballs } from "./compat-native.ts";
 import { pack } from "./pack.ts";
+import { unpacked } from "./plugin-lock.ts";
 
 /** @hime5 msch.compat-workspace.workspace */
 interface Workspace {
@@ -153,6 +155,27 @@ export const workspaceTarballs = Effect.fn(function* workspaceTarballs(
     (workspace) => tarballsOf(workspace, requiredNames.has(workspace.manifest.name)),
     { concurrency: 1 },
   );
+});
+
+/** @internal */
+export const packedManifestOf = Effect.fn(function* packedManifestOf(
+  local: readonly LocalPackage[],
+  manifest: VersionedPackageJson,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const tarball = pipe(
+    local,
+    Arr.findFirst(({ name }) => name === manifest.name),
+    Option.flatMap(({ tarballs }) => Rec.get(tarballs, manifest.name)),
+  );
+  const file = yield* Effect.fromOption(tarball).pipe(
+    Effect.mapError(() =>
+      IncompatiblePackage.make({ message: `${manifest.name} has no packed tarball to read` }),
+    ),
+  );
+  const temporary = yield* fileSystem.makeTempDirectoryScoped();
+  const root = yield* unpacked(file, temporary);
+  return yield* readVersionedPackageJson(root);
 });
 
 const meetsPeer =

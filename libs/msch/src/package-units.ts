@@ -5,12 +5,10 @@ import { Array as Arr, Config, Effect, Option, pipe } from "effect";
 
 import { packedWorkspaces } from "#/package/index.ts";
 import { isChecked } from "#/publish-workspace/index.ts";
+import { ROOT_UNIT } from "#/run-changed/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 
 import type { CompatUnits, PackageUnit } from "./unit-tasks.ts";
-
-/** @hime5 msch.package-units.root-unit */
-const ROOT_UNIT = ".";
 
 const unrelatedTo = Effect.fn(function* unrelatedTo(
   root: string,

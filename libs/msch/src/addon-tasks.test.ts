@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Record as Rec } from "effect";
+import { Option, Record as Rec, Schema } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { ADDON_TEST, addonTasksOf } from "./addon-tasks.ts";
@@ -16,6 +16,9 @@ const FIXED_SEEDS: readonly number[] = [ONE];
 
 /** @hime5 msch.test.addon-tasks.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
+
+/** @hime5 msch.test.addon-tasks.crate-inputs */
+const CRATE_INPUTS = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
 
 /** @hime5 msch.test.addon-tasks.crates */
 const CRATES: readonly string[] = ["lint", "parser", "checker"];
@@ -49,22 +52,26 @@ const envListFor = (withEnv: boolean): readonly string[] => {
   return [];
 };
 
-const taskField = (task: unknown, field: "command" | "output" | "untrackedEnv"): unknown => {
-  if (typeof task !== "object" || task === null) {
+/** @hime5 msch.test.addon-tasks.fields */
+const Fields = Schema.Record(Schema.String, Schema.Unknown);
+
+const isFields = Schema.is(Fields);
+
+const taskField = (
+  task: unknown,
+  field: "command" | "input" | "output" | "untrackedEnv",
+): unknown => {
+  if (!isFields(task)) {
     return "";
   }
-  if (field === "command" && "command" in task) {
-    return task.command;
+  if (field === "command") {
+    return Rec.get(task, field).pipe(Option.getOrElse((): unknown => []));
   }
-  if ("cache" in task && typeof task.cache === "object" && task.cache !== null) {
-    if (field === "output" && "output" in task.cache) {
-      return task.cache.output;
-    }
-    if (field === "untrackedEnv" && "untrackedEnv" in task.cache) {
-      return task.cache.untrackedEnv;
-    }
-  }
-  return [];
+  return Option.fromNullishOr(task["cache"]).pipe(
+    Option.filter(isFields),
+    Option.flatMap(Rec.get(field)),
+    Option.getOrElse((): unknown => []),
+  );
 };
 
 oracleProperty({
@@ -72,7 +79,7 @@ oracleProperty({
   owns: ["src/addon-tasks.ts#addonTasksOf", "src/addon-tasks.ts#ADDON_TEST"],
   law: {
     statement:
-      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects release and untrackedEnv options, and ADDON_TEST depends on native and cargo-test.",
+      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects release and untrackedEnv options, gives native and native:release exactly the inputs of cargo-test so that a change outside the crates, such as the package.json, keeps them cached, and ADDON_TEST depends on native and cargo-test.",
     authority: AUTHORITY,
     limits: "Evaluated over generated crate names, release flags, and untracked env toggles.",
   },
@@ -90,17 +97,19 @@ oracleProperty({
     cargoTestCommand: cargoTestCommandFor(plan.crate, plan.release),
     nativeCommand: "node bin/build-native.ts --profile dev",
     nativeReleaseCommand: "node bin/build-native.ts --profile release",
+    cargoTestInputs: CRATE_INPUTS,
+    nativeInputs: CRATE_INPUTS,
+    nativeReleaseInputs: CRATE_INPUTS,
     nativeOutputs: ["native/*.node"],
     nativeReleaseOutputs: ["native/release/*.node"],
     untrackedEnv: envListFor(plan.withEnv),
     addonTestDependsOn: ["native", "cargo-test"],
   }),
   driver: (plan, observe) => {
-    const inputs = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
     const tasks = addonTasksOf({
       crate: plan.crate,
       command: "node bin/build-native.ts",
-      inputs,
+      inputs: CRATE_INPUTS,
       release: plan.release,
       untrackedEnv: envListFor(plan.withEnv),
     });
@@ -109,6 +118,9 @@ oracleProperty({
       cargoTestCommand: taskField(tasks["cargo-test"], "command"),
       nativeCommand: taskField(tasks["native"], "command"),
       nativeReleaseCommand: taskField(tasks["native:release"], "command"),
+      cargoTestInputs: taskField(tasks["cargo-test"], "input"),
+      nativeInputs: taskField(tasks["native"], "input"),
+      nativeReleaseInputs: taskField(tasks["native:release"], "input"),
       nativeOutputs: taskField(tasks["native"], "output"),
       nativeReleaseOutputs: taskField(tasks["native:release"], "output"),
       untrackedEnv: taskField(tasks["cargo-test"], "untrackedEnv"),
