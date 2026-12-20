@@ -8,7 +8,7 @@ import {
   pipe,
 } from "effect";
 
-import { median, reachable } from "./load-scheduler.ts";
+import { median, rankedBy, reachable } from "./load-scheduler.ts";
 import type { Board, TaskState } from "./load-scheduler.ts";
 import { fieldsOf, itemsOf, namesOf, parsedJson } from "./verify-json.ts";
 import type { NumberRecord } from "./verify-json.ts";
@@ -200,10 +200,14 @@ const isSliced = (plan: Plan, verifyTask: string): boolean =>
   Arr.contains(rootsOf(plan, verifyTask), SLICED_TASK);
 
 export const weigher = (durations: Durations): ((task: string) => number) => {
-  const fallback = median(Rec.values(durations), ONE);
+  const known = pipe(
+    durations,
+    Rec.filter((duration) => duration > NONE),
+  );
+  const fallback = median(Rec.values(known), ONE);
   return (task) =>
     pipe(
-      Rec.get(durations, task),
+      Rec.get(known, task),
       Option.getOrElse(() => fallback),
     );
 };
@@ -396,5 +400,6 @@ export const boardOf = (
     tasks,
     Arr.map(({ id }): readonly [string, TaskState] => [id, "waiting"]),
   );
-  return { dependsOn: new Map(dependencies), states: new Map(states), weightOf };
+  const dependsOn = new Map(dependencies);
+  return { dependsOn, states: new Map(states), rankOf: rankedBy(dependsOn, weightOf) };
 };

@@ -123,37 +123,49 @@ export const SKILL_LINKS = ["!.agents/skills/*/**", "!.claude/skills/*/**"];
 
 const notUnder = (directory: string): string => `!${directory}/**`;
 
-/** @hime5 msch.unit-tasks.chain */
-interface Chain {
+/** @hime5 msch.unit-tasks.unit-family */
+interface UnitFamily {
   readonly prefix: string;
   readonly command: string;
   readonly after: string;
   readonly inputs: Readonly<TaskInputs>;
 }
 
-const chainedUnitsOf = (packages: readonly PackageUnit[], chain: Chain): Tasks => {
+const unitOf = (
+  family: UnitFamily,
+  { directory, unrelated }: PackageUnit,
+  before: string,
+): readonly [string, Task] => [
+  `${family.prefix}${directory}`,
+  {
+    command: `${family.command} ${quoted(directory)}`,
+    dependsOn: [before],
+    cache: {
+      input: [...family.inputs, ...SKILL_LINKS, ...pipe(unrelated, Arr.map(notUnder))],
+      output: [],
+      untrackedEnv: UNTRACKED_ENV,
+    },
+  },
+];
+
+const chainedUnitsOf = (packages: readonly PackageUnit[], family: UnitFamily): Tasks => {
   const names = pipe(
     packages,
-    Arr.map(({ directory }) => `${chain.prefix}${directory}`),
+    Arr.map(({ directory }) => `${family.prefix}${directory}`),
   );
   return pipe(
-    Arr.zip(names, [chain.after, ...names]),
-    Arr.zip(packages),
-    Arr.map(([[name, before], { directory, unrelated }]): readonly [string, Task] => [
-      name,
-      {
-        command: `${chain.command} ${quoted(directory)}`,
-        dependsOn: [before],
-        cache: {
-          input: [...chain.inputs, ...SKILL_LINKS, ...pipe(unrelated, Arr.map(notUnder))],
-          output: [],
-          untrackedEnv: UNTRACKED_ENV,
-        },
-      },
-    ]),
+    Arr.zip(packages, [family.after, ...names]),
+    Arr.map(([unit, before]) => unitOf(family, unit, before)),
     Rec.fromEntries,
   );
 };
+
+const unitsAfterOf = (packages: readonly PackageUnit[], family: UnitFamily): Tasks =>
+  pipe(
+    packages,
+    Arr.map((unit) => unitOf(family, unit, family.after)),
+    Rec.fromEntries,
+  );
 
 const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
   if (inCi) {
@@ -199,7 +211,7 @@ export const unitTasksOf = ({
     after: "msch",
     inputs: [...inputs, ...COMPAT_ROOT_INPUTS],
   });
-  const treeShakingUnits = chainedUnitsOf(treeShaking, {
+  const treeShakingUnits = unitsAfterOf(treeShaking, {
     prefix: TREE_SHAKING_UNIT,
     command: run(TREE_SHAKING),
     after: "msch",

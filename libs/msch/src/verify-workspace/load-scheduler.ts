@@ -18,7 +18,7 @@ export type TaskState = "waiting" | "running" | "passed" | "failed" | "skipped";
 export interface Board {
   readonly dependsOn: ReadonlyMap<string, readonly string[]>;
   readonly states: ReadonlyMap<string, TaskState>;
-  readonly weightOf: (task: string) => number;
+  readonly rankOf: (task: string) => number;
 }
 
 /** @hime5 msch.load-scheduler.cpu-sample */
@@ -35,6 +35,20 @@ export interface Load {
   readonly expectedBytes: number;
 }
 
+export type Capacity = Omit<Load, "expectedBytes">;
+
+/** @hime5 msch.load-scheduler.rank-graph */
+interface RankGraph {
+  readonly dependents: ReadonlyMap<string, readonly string[]>;
+  readonly weightOf: (task: string) => number;
+}
+
+/** @hime5 msch.load-scheduler.admitting */
+interface Admitting {
+  readonly capacity: Capacity;
+  readonly admitted: readonly string[];
+}
+
 const stateOf = (board: Board, task: string): TaskState => board.states.get(task) ?? "passed";
 
 const dependenciesOf = (board: Board, task: string): readonly string[] =>
@@ -48,15 +62,15 @@ export const blocked = (board: Board, task: string): boolean =>
 const dependenciesPassed = (board: Board, task: string): boolean =>
   Arr.every(dependenciesOf(board, task), (dependency) => stateOf(board, dependency) === "passed");
 
-const heaviestFirst = (weightOf: (task: string) => number): Order.Order<string> =>
-  Order.combine(Order.mapInput(Order.flip(Order.Number), weightOf), Order.String);
+const highestRankFirst = (rankOf: (task: string) => number): Order.Order<string> =>
+  Order.combine(Order.mapInput(Order.flip(Order.Number), rankOf), Order.String);
 
 export const ready = (board: Board): readonly string[] =>
   pipe(
     [...board.states],
     Arr.filter(([task, state]) => state === "waiting" && dependenciesPassed(board, task)),
     Arr.map(([task]) => task),
-    Arr.sortBy(heaviestFirst(board.weightOf)),
+    Arr.sortBy(highestRankFirst(board.rankOf)),
   );
 
 export const idsIn = (board: Board, wanted: TaskState): readonly string[] =>
@@ -85,6 +99,32 @@ export const withoutKey = <Value>(
 export const admits = ({ running, idleCores, headroomBytes, expectedBytes }: Load): boolean =>
   running === NONE || (idleCores >= ONE_CORE && headroomBytes >= expectedBytes);
 
+const reservedFor = (capacity: Capacity, bytes: number): Capacity => ({
+  running: capacity.running + ONE_CORE,
+  idleCores: capacity.idleCores - ONE_CORE,
+  headroomBytes: capacity.headroomBytes - bytes,
+});
+
+export const admittedIn = (
+  candidates: readonly string[],
+  capacity: Capacity,
+  expectedOf: (task: string) => number,
+): readonly string[] =>
+  Arr.reduce(
+    candidates,
+    { capacity, admitted: [] } satisfies Admitting,
+    (admitting: Admitting, task): Admitting => {
+      const expectedBytes = expectedOf(task);
+      if (!admits({ ...admitting.capacity, expectedBytes })) {
+        return admitting;
+      }
+      return {
+        capacity: reservedFor(admitting.capacity, expectedBytes),
+        admitted: [...admitting.admitted, task],
+      };
+    },
+  ).admitted;
+
 export const median = (values: readonly number[], fallback: number): number =>
   pipe(
     values,
@@ -112,6 +152,57 @@ export const reachable = <Node>(
   next: (node: Node) => readonly Node[],
   start: readonly Node[],
 ): ReadonlySet<Node> => visited(next, start, new Set<Node>());
+
+const dependentsOf = (
+  dependsOn: ReadonlyMap<string, readonly string[]>,
+): ReadonlyMap<string, readonly string[]> =>
+  new Map(
+    pipe(
+      [...dependsOn.keys()],
+      Arr.map((task): readonly [string, readonly string[]] => [
+        task,
+        pipe(
+          [...dependsOn],
+          Arr.filter(([, dependencies]) => Arr.contains(dependencies, task)),
+          Arr.map(([dependent]) => dependent),
+        ),
+      ]),
+    ),
+  );
+
+const rankIn = (
+  graph: RankGraph,
+  ranks: ReadonlyMap<string, number>,
+  task: string,
+): ReadonlyMap<string, number> => {
+  if (ranks.has(task)) {
+    return ranks;
+  }
+  const dependents = graph.dependents.get(task) ?? [];
+  const known = Arr.reduce(dependents, ranks, (current, dependent) =>
+    rankIn(graph, current, dependent),
+  );
+  const highest = Math.max(
+    NONE,
+    ...pipe(
+      dependents,
+      Arr.map((dependent) => known.get(dependent) ?? NONE),
+    ),
+  );
+  return new Map([...known, [task, graph.weightOf(task) + highest]]);
+};
+
+export const rankedBy = (
+  dependsOn: ReadonlyMap<string, readonly string[]>,
+  weightOf: (task: string) => number,
+): ((task: string) => number) => {
+  const graph: RankGraph = { dependents: dependentsOf(dependsOn), weightOf };
+  const unranked: ReadonlyMap<string, number> = new Map<string, number>();
+  const ranks = Arr.reduce([...dependsOn.keys()], unranked, (current, task) =>
+    rankIn(graph, current, task),
+  );
+  return (task) => ranks.get(task) ?? weightOf(task);
+};
 
 const busyTime = (times: ReturnType<typeof cpus>[number]["times"]): number =>
   times.user + times.nice + times.sys + times.irq;

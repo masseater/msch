@@ -113,6 +113,16 @@ const expectedChainDeps = (
     Rec.fromEntries,
   );
 
+const expectedAfterMschDeps = (
+  prefix: string,
+  dirs: readonly string[],
+): Readonly<Record<string, readonly string[]>> =>
+  pipe(
+    dirs,
+    Arr.map((dir): readonly [string, readonly string[]] => [`${prefix}${dir}`, ["msch"]]),
+    Rec.fromEntries,
+  );
+
 const observedChainDeps = (
   units: Tasks,
   prefix: string,
@@ -200,7 +210,7 @@ oracleProperty({
   owns: ["src/unit-tasks.ts#unitTasksOf"],
   law: {
     statement:
-      "unitTasksOf chains compat and tree-shaking tasks sequentially after msch, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
+      "unitTasksOf chains compat tasks sequentially after msch, makes every tree-shaking task depend on msch alone, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
     authority: AUTHORITY,
     limits: "Evaluated on generated subsets of workspace directories with CI toggle.",
   },
@@ -215,7 +225,7 @@ oracleProperty({
   },
   model: (plan) => ({
     compatChain: expectedChainDeps("compat:", plan.directories),
-    treeShakingChain: expectedChainDeps("tree-shaking:", plan.directories),
+    treeShakingDeps: expectedAfterMschDeps("tree-shaking:", plan.directories),
     compatInputs: expectedStringInputs(plan.directories, true),
     treeShakingInputs: expectedStringInputs(plan.directories, false),
     allOutputsEmpty: true,
@@ -256,7 +266,7 @@ oracleProperty({
     );
     observe("result", {
       compatChain: observedChainDeps(result.units, "compat:", plan.directories),
-      treeShakingChain: observedChainDeps(result.units, "tree-shaking:", plan.directories),
+      treeShakingDeps: observedChainDeps(result.units, "tree-shaking:", plan.directories),
       compatInputs: observedStringInputs(result.units, "compat:", plan.directories),
       treeShakingInputs: observedStringInputs(result.units, "tree-shaking:", plan.directories),
       allOutputsEmpty,

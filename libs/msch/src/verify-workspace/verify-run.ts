@@ -17,7 +17,7 @@ import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
 import {
-  admits,
+  admittedIn,
   blocked,
   idleCoresBetween,
   idsIn,
@@ -26,7 +26,7 @@ import {
   withState,
   withoutKey,
 } from "./load-scheduler.ts";
-import type { Board, CpuSample, Load, TaskState } from "./load-scheduler.ts";
+import type { Board, Capacity, CpuSample, Load, TaskState } from "./load-scheduler.ts";
 import {
   expectedBytes,
   headroomBytes,
@@ -269,20 +269,25 @@ const currentOf = (run: Run): ReadonlyMap<string, number> =>
     ),
   );
 
-const loadOf = ({ ctx, run, idleCores, id }: LoadQuery): Load => {
-  const share = shareBytes();
-  const reserved = reservedBytes(currentOf(run), ctx.peaks, share);
-  return {
-    running: running(run).length,
-    idleCores,
-    headroomBytes: headroomBytes({
-      usedBytes: run.used,
-      reservedBytes: reserved,
-      limitBytes: limitBytes(),
-    }),
-    expectedBytes: expectedBytes(ctx.peaks, id, share),
-  };
-};
+const capacityOf = (ctx: RunContext, run: Run, idleCores: number): Capacity => ({
+  running: running(run).length,
+  idleCores,
+  headroomBytes: headroomBytes({
+    usedBytes: run.used,
+    reservedBytes: reservedBytes(currentOf(run), ctx.peaks, shareBytes()),
+    limitBytes: limitBytes(),
+  }),
+});
+
+const expectedOf =
+  (ctx: RunContext) =>
+  (id: string): number =>
+    expectedBytes(ctx.peaks, id, shareBytes());
+
+const loadOf = ({ ctx, run, idleCores, id }: LoadQuery): Load => ({
+  ...capacityOf(ctx, run, idleCores),
+  expectedBytes: expectedOf(ctx)(id),
+});
 
 const announced = (query: LoadQuery): Effect.Effect<void> => {
   const load = loadOf(query);
@@ -309,7 +314,7 @@ const deferring = (ctx: RunContext, run: Run, idleCores: number): Effect.Effect<
 
 const admissionOf = (ctx: RunContext, run: Run, id: string): Admission => ({
   waitedMillis: run.sampledAt - (run.readySince.get(id) ?? run.sampledAt),
-  expectedBytes: expectedBytes(ctx.peaks, id, shareBytes()),
+  expectedBytes: expectedOf(ctx)(id),
 });
 
 const started = (ctx: RunContext, run: Run, id: string): Effect.Effect<Run, never, Spawner> =>
@@ -322,14 +327,15 @@ const admitted = (
   run: Run,
   idleCores: number,
 ): Effect.Effect<Run, never, Spawner> =>
-  pipe(
-    ready(run.board),
-    Arr.findFirst((id) => admits(loadOf({ ctx, run, idleCores, id }))),
-    Option.match({
-      onNone: () => deferring(ctx, run, idleCores),
-      onSome: (id) => started(ctx, run, id),
-    }),
-  );
+  Arr.matchLeft(admittedIn(ready(run.board), capacityOf(ctx, run, idleCores), expectedOf(ctx)), {
+    onEmpty: () => deferring(ctx, run, idleCores),
+    onNonEmpty: (first, rest) =>
+      Effect.reduce(
+        [first, ...rest],
+        () => run,
+        (current, id) => started(ctx, current, id),
+      ),
+  });
 
 const waitedFor = (ctx: RunContext, run: Run): Effect.Effect<Option.Option<Finished>> => {
   if (running(run).length === NONE) {

@@ -65,10 +65,16 @@ export const planFor = Effect.fn(function* planFor(
   return planOf(text);
 });
 
-export const durationsFrom = Effect.fn(function* durationsFrom(file: Option.Option<string>) {
+export const durationsFrom = Effect.fn(function* durationsFrom(
+  file: Option.Option<string>,
+  plan: Plan,
+) {
   const files = yield* RepositoryFiles;
   if (Option.isNone(file)) {
-    return {} satisfies Durations;
+    return pipe(
+      plan,
+      Rec.map((planned): number => planned.durationMs),
+    ) satisfies Durations;
   }
   const text = yield* files.readFile(files.resolve(file.value));
   return Option.match(text, { onNone: (): Durations => ({}), onSome: numbersFromText });
