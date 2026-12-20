@@ -137,6 +137,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "catalog:",
+    "@bufbuild/protobuf": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",

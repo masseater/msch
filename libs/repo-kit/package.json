@@ -27,6 +27,7 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
+    "@bufbuild/protobuf": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@effect/vitest": "catalog:",
