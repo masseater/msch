@@ -129,6 +129,7 @@
     "textlint-filter-rule-node-types": "catalog:",
     "textlint-rule-preset-ja-technical-writing": "catalog:",
     "toml-eslint-parser": "catalog:",
+    "unbash": "catalog:",
     "yaml": "catalog:"
   },
   "devDependencies": {
