@@ -13,7 +13,7 @@ export default defineConfig({
     oracles: true,
     fallow: {
       dynamicallyLoaded: ["src/check-concepts/record-concepts.ts"],
-      ignoreDependencies: ["oxlint-plugin-eslint"],
+      ignoreDependencies: ["@r_masseater/oxlint-typed-rules-drizzle", "oxlint-plugin-eslint"],
     },
     publish: { installSize: "350 MB", anyOwner: true },
   },

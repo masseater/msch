@@ -198,7 +198,8 @@ const propose = Effect.fn(function* propose(target: Target, raises: readonly Rai
   const tree = yield* treeOf(target, edits);
   const current = yield* branchState(target.repository);
   if (Option.exists(current, (state) => state === `${tree} ${target.head}`)) {
-    return yield* Effect.logInfo(`the release pull request already raises:\n${listed}`);
+    yield* Effect.logInfo(`the release branch already raises:\n${listed}`);
+    return yield* offerPull(target, listed);
   }
   const commit = yield* commitOf(target, tree, listed);
   yield* moveBranch(target.repository, commit);

@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
-import tanstackQuery from "@r_masseater/oxlint-typed-rules/tanstack-query";
-import tanstackRouter from "@r_masseater/oxlint-typed-rules/tanstack-router";
+import tanstackQuery from "@r_masseater/oxlint-typed-rules-tanstack/query";
+import tanstackRouter from "@r_masseater/oxlint-typed-rules-tanstack/router";
 import { plugin as shadcn } from "@shadcn/lint";
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
@@ -32,19 +32,18 @@ const PACKAGE_STYLESHEETS_BUT_TAILWIND = "^(?!tailwindcss(?:/|$))";
 
 const resolved = (specifier: string): string => fileURLToPath(import.meta.resolve(specifier));
 
-/** @hime5 msch.preset.typed-rules-package */
-const typedRules = "@r_masseater/oxlint-typed-rules";
+/** @hime5 msch.preset.tanstack-rules-package */
+const tanstackRules = "@r_masseater/oxlint-typed-rules-tanstack";
 
 /** @hime5 msch.preset.js-plugins */
 const jsPlugins = [
   { name: "vite-plus", specifier: resolved("vite-plus/oxlint-plugin") },
-  { name: "tanstack-query", specifier: resolved(`${typedRules}/tanstack-query`) },
-  { name: "tanstack-router", specifier: resolved(`${typedRules}/tanstack-router`) },
-  { name: "tanstack-start", specifier: resolved(`${typedRules}/tanstack-start`) },
-  { name: "drizzle", specifier: resolved(`${typedRules}/drizzle`) },
+  { name: "tanstack-query", specifier: resolved(`${tanstackRules}/query`) },
+  { name: "tanstack-router", specifier: resolved(`${tanstackRules}/router`) },
+  { name: "tanstack-start", specifier: resolved(`${tanstackRules}/start`) },
+  { name: "drizzle", specifier: resolved("@r_masseater/oxlint-typed-rules-drizzle") },
   { name: "react-hooks-js", specifier: resolved("eslint-plugin-react-hooks") },
-  { name: "@eslint-react", specifier: resolved(`${typedRules}/react`) },
-  { name: "@remotion", specifier: resolved(`${typedRules}/remotion`) },
+  { name: "@eslint-react", specifier: resolved("@r_masseater/oxlint-typed-rules-react") },
   { name: "shadcn", specifier: resolved("@shadcn/lint") },
   { name: "baseline-js", specifier: resolved("@r_masseater/msch/baseline-rules") },
   { name: "@html-eslint/react", specifier: resolved("@html-eslint/eslint-plugin-react") },
