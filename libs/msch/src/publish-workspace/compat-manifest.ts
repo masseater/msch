@@ -240,6 +240,9 @@ export const consumerFieldsOf = ({
         Rec.map((file) => `file:${file}`),
       ),
     },
-    overrides: Rec.fromIterableWith(Rec.keys(tarballs), (sibling) => [sibling, `$${sibling}`]),
+    overrides: Rec.fromIterableWith([...Rec.keys(peers), ...Rec.keys(tarballs)], (dependency) => [
+      dependency,
+      `$${dependency}`,
+    ]),
   };
 };

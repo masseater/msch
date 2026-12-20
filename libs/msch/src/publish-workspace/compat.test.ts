@@ -404,7 +404,7 @@ oracleProperty({
   owns: ["src/publish-workspace/compat-manifest.ts#consumerFieldsOf"],
   law: {
     statement:
-      "consumerFieldsOf lists only the package under test in dependencies for npx mode and places required local siblings only in overrides (omitting overrides when empty), while floor/latest modes include peers and all local tarballs in dependencies with $ overrides.",
+      "consumerFieldsOf lists only the package under test in dependencies for npx mode and places required local siblings only in overrides (omitting overrides when empty), while floor/latest modes include peers and all local tarballs in dependencies and take each of them back with a $ override, so that the peer ranges upstream packages declare against each other cannot stop the install.",
     authority: AUTHORITY,
     limits:
       "Evaluated across floor, latest, and npx modes with and without a local sibling tarball.",
@@ -443,7 +443,7 @@ oracleProperty({
         private: true,
         type: "module",
         dependencies: { effect: "^4.1.0", "@scope/pkg": "file:pkg.tgz", ...siblingDep },
-        overrides: { "@scope/pkg": "$@scope/pkg", ...siblingOverride },
+        overrides: { effect: "$effect", "@scope/pkg": "$@scope/pkg", ...siblingOverride },
       },
     };
   },
