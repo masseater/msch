@@ -1,0 +1,16 @@
+name: verify-renovate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  verify-renovate:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: masseater/ecosystems/.github/workflows/verify-renovate.yml@dd90faea872954e51ba59553c822c30ed3ffc723
+    secrets:
+      TAKUMI_GUARD_TOKEN: ${{ secrets.TAKUMI_GUARD_TOKEN }}

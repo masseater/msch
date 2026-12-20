@@ -1,0 +1,18 @@
+name: up-to-date
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+
+permissions: {}
+
+jobs:
+  up-to-date:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: masseater/ecosystems/.github/workflows/up-to-date.yml@dd90faea872954e51ba59553c822c30ed3ffc723
+    with:
+      full-check: false
+    secrets:
+      TAKUMI_GUARD_TOKEN: ${{ secrets.TAKUMI_GUARD_TOKEN }}
