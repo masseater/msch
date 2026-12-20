@@ -151,14 +151,18 @@ export const installedPeersOf = Effect.fn(function* installedPeersOf(
   return new Map(entries);
 });
 
-const acceptsFloor = (needs: string, accepts: string): boolean =>
-  pipe(
+const acceptsFloor = (needs: string, accepts: string): boolean => {
+  if (semver.validRange(accepts) === null || semver.validRange(needs) === null) {
+    return true;
+  }
+  return pipe(
     Option.fromNullishOr(semver.minVersion(accepts)),
     Option.match({
       onNone: () => true,
-      onSome: (floor) => semver.validRange(needs) === null || semver.satisfies(floor, needs),
+      onSome: (floor) => semver.satisfies(floor, needs),
     }),
   );
+};
 
 const mismatchOf =
   (own: Peers) =>

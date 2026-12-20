@@ -82,7 +82,7 @@ const PRESET: FallowConfig = {
       ],
     },
   },
-  duplicates: { threshold: 1, ignore: generated },
+  duplicates: { threshold: 1, ignore: [...generated, "**/vite.config.ts"] },
   flags: {
     sdkPatterns: [
       { function: "getBooleanValue", nameArg: 0, provider: "OpenFeature" },
