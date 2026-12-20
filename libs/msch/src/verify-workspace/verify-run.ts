@@ -27,6 +27,7 @@ import {
   withoutKey,
 } from "./load-scheduler.ts";
 import type { Board, Capacity, CpuSample, Load, TaskState } from "./load-scheduler.ts";
+import { cacheReportOf } from "./verify-cache.ts";
 import {
   expectedBytes,
   headroomBytes,
@@ -175,6 +176,16 @@ const peakNoted = (observed: ReadonlyMap<string, number>, id: string): Effect.Ef
     onSome: (peak) => Effect.annotateCurrentSpan({ "msch.verify.memory.peak": peak }),
   });
 
+const cacheNoted = (ctx: RunContext, task: ScheduledTask): Effect.Effect<void, never, Spawner> =>
+  cacheReportOf({ args: task.args, env: ctx.env, cwd: Option.none() }).pipe(
+    Effect.flatMap(({ status, reason }) =>
+      Effect.annotateCurrentSpan({
+        "msch.verify.cache.status": status,
+        "msch.verify.cache.reason": reason,
+      }),
+    ),
+  );
+
 const launched = Effect.fn(function* launched(
   ctx: RunContext,
   task: ScheduledTask,
@@ -185,6 +196,7 @@ const launched = Effect.fn(function* launched(
     "msch.verify.wait.duration": Duration.toSeconds(Duration.millis(admission.waitedMillis)),
     "msch.verify.memory.expected": admission.expectedBytes,
   });
+  yield* cacheNoted(ctx, task);
   const verdict = yield* executed(ctx, task).pipe(
     Effect.ensuring(Ref.update(ctx.pids, (pids) => withoutKey(pids, task.id))),
   );
