@@ -69,6 +69,7 @@ interface RunContext {
   readonly pids: Ref.Ref<ReadonlyMap<string, number>>;
   readonly observed: Ref.Ref<ReadonlyMap<string, number>>;
   readonly finished: Queue.Queue<Finished>;
+  readonly env: Readonly<Record<string, string>>;
 }
 
 /** @hime5 msch.verify-run.run */
@@ -113,6 +114,7 @@ export interface Schedule {
   readonly durations: Durations;
   readonly tasks: readonly ScheduledTask[];
   readonly peaks: Peaks;
+  readonly env: Readonly<Record<string, string>>;
 }
 
 const megabytes = (bytes: number): string => String(Math.round(bytes / MEBIBYTE));
@@ -148,7 +150,7 @@ const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState
     const handle = yield* ChildProcess.make(
       "vp",
       ["run", "--ignore-depends-on", "--log", "grouped", ...task.args],
-      { stdin: "ignore", stdout: "pipe", stderr: "pipe", extendEnv: true },
+      { stdin: "ignore", stdout: "pipe", stderr: "pipe", extendEnv: true, env: ctx.env },
     );
     yield* Ref.update(
       ctx.pids,
@@ -390,6 +392,7 @@ export const scheduled = Effect.fn(function* scheduled({
   durations,
   tasks,
   peaks,
+  env,
 }: Schedule) {
   const pids = yield* Ref.make<ReadonlyMap<string, number>>(new Map<string, number>());
   const observed = yield* Ref.make<ReadonlyMap<string, number>>(new Map<string, number>());
@@ -398,7 +401,7 @@ export const scheduled = Effect.fn(function* scheduled({
     tasks,
     Arr.map((task): readonly [string, ScheduledTask] => [task.id, task]),
   );
-  const ctx: RunContext = { tasks: new Map(entries), peaks, pids, observed, finished };
+  const ctx: RunContext = { tasks: new Map(entries), peaks, pids, observed, finished, env };
   const board = boardOf(plan, tasks, weigher(durations));
   const run = yield* looped(ctx, runOf(board), sampleCpu());
   const seen = yield* Ref.get(observed);

@@ -47,14 +47,20 @@ export interface ShardReport {
   readonly assignment: readonly (readonly string[])[];
   readonly verifyTask: string;
   readonly cwd: string;
+  readonly env: Readonly<Record<string, string>>;
 }
 
 /** @internal */
-export const planFor = Effect.fn(function* planFor(verifyTask: string, cwd: string) {
+export const planFor = Effect.fn(function* planFor(
+  verifyTask: string,
+  cwd: string,
+  env: Readonly<Record<string, string>>,
+) {
   const text = yield* outputOf({
     command: "vp",
     args: ["run", "--dry-run", "--json", verifyTask],
     cwd,
+    env,
   });
   return planOf(text);
 });
@@ -104,9 +110,10 @@ export const reported = Effect.fn(function* reported({
   assignment,
   verifyTask,
   cwd,
+  env,
 }: ShardReport) {
   const files = yield* RepositoryFiles;
-  const after = yield* planFor(verifyTask, cwd);
+  const after = yield* planFor(verifyTask, cwd, env);
   const digest = yield* files.hash(jsonText(assignment));
   const roots = Option.getOrElse(Arr.get(assignment, index), (): readonly string[] => []);
   const durations = measured(after, roots);
