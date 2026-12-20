@@ -2,6 +2,7 @@ import { plainText } from "@r_masseater/node-repo/process";
 import type { FileSystem } from "effect";
 import {
   Array as Arr,
+  Clock,
   Config,
   Console,
   Duration,
@@ -66,16 +67,30 @@ interface RunContext {
   readonly tasks: ReadonlyMap<string, ScheduledTask>;
   readonly peaks: Peaks;
   readonly pids: Ref.Ref<ReadonlyMap<string, number>>;
+  readonly observed: Ref.Ref<ReadonlyMap<string, number>>;
   readonly finished: Queue.Queue<Finished>;
 }
 
 /** @hime5 msch.verify-run.run */
-export interface Run {
+interface Run {
   readonly board: Board;
   readonly current: ReadonlyMap<string, number>;
-  readonly observed: ReadonlyMap<string, number>;
+  readonly readySince: ReadonlyMap<string, number>;
   readonly deferred: ReadonlySet<string>;
   readonly used: number;
+  readonly sampledAt: number;
+}
+
+/** @hime5 msch.verify-run.outcome */
+export interface Outcome {
+  readonly board: Board;
+  readonly observed: ReadonlyMap<string, number>;
+}
+
+/** @hime5 msch.verify-run.admission */
+interface Admission {
+  readonly waitedMillis: number;
+  readonly expectedBytes: number;
 }
 
 /** @hime5 msch.verify-run.advanced */
@@ -152,20 +167,40 @@ const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState
     Effect.orElseSucceed(failedVerdict),
   );
 
-const launched = (ctx: RunContext, task: ScheduledTask): Effect.Effect<void, never, Spawner> =>
-  pipe(
-    executed(ctx, task),
-    Effect.ensuring(Ref.update(ctx.pids, (pids) => withoutKey(pids, task.id))),
-    Effect.flatMap((verdict) => Queue.offer(ctx.finished, { id: task.id, verdict })),
-    Effect.asVoid,
-  );
+const peakNoted = (observed: ReadonlyMap<string, number>, id: string): Effect.Effect<void> =>
+  Option.match(Option.fromNullishOr(observed.get(id)), {
+    onNone: () => Effect.void,
+    onSome: (peak) => Effect.annotateCurrentSpan({ "msch.verify.memory.peak": peak }),
+  });
 
-const launch = (ctx: RunContext, id: string): Effect.Effect<void, never, Spawner> =>
+const launched = Effect.fn(function* launched(
+  ctx: RunContext,
+  task: ScheduledTask,
+  admission: Admission,
+) {
+  yield* Effect.annotateCurrentSpan({
+    "msch.verify.task": task.id,
+    "msch.verify.wait.duration": Duration.toSeconds(Duration.millis(admission.waitedMillis)),
+    "msch.verify.memory.expected": admission.expectedBytes,
+  });
+  const verdict = yield* executed(ctx, task).pipe(
+    Effect.ensuring(Ref.update(ctx.pids, (pids) => withoutKey(pids, task.id))),
+  );
+  const observed = yield* Ref.get(ctx.observed);
+  yield* peakNoted(observed, task.id);
+  yield* Queue.offer(ctx.finished, { id: task.id, verdict });
+});
+
+const launch = (
+  ctx: RunContext,
+  id: string,
+  admission: Admission,
+): Effect.Effect<void, never, Spawner> =>
   pipe(
     Option.fromNullishOr(ctx.tasks.get(id)),
     Option.match({
       onNone: () => Effect.void,
-      onSome: (task) => launched(ctx, task).pipe(Effect.forkChild, Effect.asVoid),
+      onSome: (task) => launched(ctx, task, admission).pipe(Effect.forkChild, Effect.asVoid),
     }),
   );
 
@@ -201,15 +236,27 @@ const bytesOf = (
     ),
   );
 
-const observing = (run: Run, bytes: ReadonlyMap<string, number>): Run => {
+const peaked = (
+  observed: ReadonlyMap<string, number>,
+  bytes: ReadonlyMap<string, number>,
+): ReadonlyMap<string, number> => {
   const seen = pipe(
     [...bytes],
     Arr.map(([task, size]): readonly [string, number] => [
       task,
-      Math.max(size, run.observed.get(task) ?? NONE),
+      Math.max(size, observed.get(task) ?? NONE),
     ]),
   );
-  return { ...run, current: bytes, observed: new Map([...run.observed, ...seen]) };
+  return new Map([...observed, ...seen]);
+};
+
+const readied = (run: Run): Run => {
+  const fresh = pipe(
+    ready(run.board),
+    Arr.filter((id) => !run.readySince.has(id)),
+    Arr.map((id): readonly [string, number] => [id, run.sampledAt]),
+  );
+  return { ...run, readySince: new Map([...run.readySince, ...fresh]) };
 };
 
 const currentOf = (run: Run): ReadonlyMap<string, number> =>
@@ -258,8 +305,15 @@ const deferring = (ctx: RunContext, run: Run, idleCores: number): Effect.Effect<
     },
   });
 
+const admissionOf = (ctx: RunContext, run: Run, id: string): Admission => ({
+  waitedMillis: run.sampledAt - (run.readySince.get(id) ?? run.sampledAt),
+  expectedBytes: expectedBytes(ctx.peaks, id, shareBytes()),
+});
+
 const started = (ctx: RunContext, run: Run, id: string): Effect.Effect<Run, never, Spawner> =>
-  launch(ctx, id).pipe(Effect.as({ ...run, board: withState(run.board, id, "running") }));
+  launch(ctx, id, admissionOf(ctx, run, id)).pipe(
+    Effect.as({ ...run, board: withState(run.board, id, "running") }),
+  );
 
 const admitted = (
   ctx: RunContext,
@@ -289,15 +343,17 @@ const advanced = (
 ): Effect.Effect<Advanced, never, Spawner | FileSystem.FileSystem> =>
   Effect.gen(function* advancing() {
     const event = yield* waitedFor(ctx, run);
+    const sampledAt = yield* Clock.currentTimeMillis;
     const rows = yield* processRows;
     const pids = yield* Ref.get(ctx.pids);
     const after = sampleCpu();
-    const idleCores = idleCoresBetween(before, after);
-    const observed = observing(settled(run, event), bytesOf(rows, pids));
+    const bytes = bytesOf(rows, pids);
+    yield* Ref.update(ctx.observed, (observed) => peaked(observed, bytes));
+    const sampled = { ...settled(run, event), current: bytes, used: usedBytes(rows), sampledAt };
     const next = yield* admitted(
       ctx,
-      skippedBlocked({ ...observed, used: usedBytes(rows) }),
-      idleCores,
+      readied(skippedBlocked(sampled)),
+      idleCoresBetween(before, after),
     );
     return { run: next, sample: after };
   });
@@ -322,9 +378,10 @@ const looped = (
 const runOf = (board: Board): Run => ({
   board,
   current: new Map<string, number>(),
-  observed: new Map<string, number>(),
+  readySince: new Map<string, number>(),
   deferred: new Set<string>(),
   used: NONE,
+  sampledAt: NONE,
 });
 
 /** @internal */
@@ -335,12 +392,16 @@ export const scheduled = Effect.fn(function* scheduled({
   peaks,
 }: Schedule) {
   const pids = yield* Ref.make<ReadonlyMap<string, number>>(new Map<string, number>());
+  const observed = yield* Ref.make<ReadonlyMap<string, number>>(new Map<string, number>());
   const finished = yield* Queue.unbounded<Finished>();
   const entries = pipe(
     tasks,
     Arr.map((task): readonly [string, ScheduledTask] => [task.id, task]),
   );
-  const ctx: RunContext = { tasks: new Map(entries), peaks, pids, finished };
+  const ctx: RunContext = { tasks: new Map(entries), peaks, pids, observed, finished };
   const board = boardOf(plan, tasks, weigher(durations));
-  return yield* looped(ctx, runOf(board), sampleCpu());
+  const run = yield* looped(ctx, runOf(board), sampleCpu());
+  const seen = yield* Ref.get(observed);
+  const outcome: Outcome = { board: run.board, observed: seen };
+  return outcome;
 });

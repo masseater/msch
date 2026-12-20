@@ -9,6 +9,7 @@ import {
   FileSystem,
   Layer,
   Option,
+  Order,
   Path,
   Record as Rec,
   Schema,
@@ -229,6 +230,56 @@ const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
   expect(measured).toStrictEqual([true, true, true]);
 });
 
+/** @hime5 msch.test.cli.verify-tasks */
+const VERIFY_TASKS = ["brief", "lasting"] as const;
+
+/** @hime5 msch.test.cli.verify-config */
+const VERIFY_CONFIG = `export default {
+  run: {
+    cache: false,
+    tasks: {
+      verify: { command: [], dependsOn: ["brief", "lasting"] },
+      brief: { command: "node -e 0" },
+      lasting: { command: "node -e 'setTimeout(() => {}, 2500)'" },
+    },
+  },
+};
+`;
+
+const isVerifyTask = (span: ReceivedSpan): boolean =>
+  span.resource["service.name"] === "msch" && span.name === "launched";
+
+const measuredGate = (span: ReceivedSpan): boolean =>
+  Number(span.attributes["msch.verify.wait.duration"]) >= NOTHING_MEASURED &&
+  Number(span.attributes["msch.verify.memory.expected"]) > NOTHING_MEASURED;
+
+const peakOf = (spans: readonly ReceivedSpan[], task: string): number =>
+  pipe(
+    spans,
+    Arr.findFirst((span) => span.attributes["msch.verify.task"] === task),
+    Option.match({
+      onNone: () => NOTHING_MEASURED,
+      onSome: (span) => Number(span.attributes["msch.verify.memory.peak"]),
+    }),
+  );
+
+/** @hime5 msch.test.cli.traces-verify-tasks */
+const tracesVerifyTasks = Effect.gen(function* tracesVerifyTasks() {
+  const root = yield* repositoryWith({ "vite.config.ts": VERIFY_CONFIG });
+  const run = yield* mschIn(root, ["verify", "verify"]);
+  const spans = yield* waitForSpans({ where: isVerifyTask, count: VERIFY_TASKS.length });
+  const tasks = pipe(
+    spans,
+    Arr.map((span) => String(span.attributes["msch.verify.task"])),
+    Arr.sortBy(Order.String),
+  );
+
+  expect(run.status).toBe(PASSED);
+  expect(tasks).toStrictEqual([...VERIFY_TASKS]);
+  expect(pipe(spans, Arr.map(measuredGate))).toStrictEqual([true, true]);
+  expect(peakOf(spans, "lasting")).toBeGreaterThan(NOTHING_MEASURED);
+});
+
 /** @hime5 msch.test.cli.timeout */
 const CLI_TIMEOUT = 120_000;
 
@@ -246,6 +297,12 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   it.effect(
     "traces the memory of itself and the compiler per project",
     () => tracesMemoryPerProject,
+    CLI_TIMEOUT,
+  );
+
+  it.effect(
+    "traces how long each verify task waited and the memory it was expected to use and used",
+    () => tracesVerifyTasks,
     CLI_TIMEOUT,
   );
 });

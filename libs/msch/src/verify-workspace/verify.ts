@@ -7,7 +7,7 @@ import { idsIn } from "./load-scheduler.ts";
 import { numbersText } from "./verify-json.ts";
 import { mergedPeaks } from "./verify-memory.ts";
 import { scheduled } from "./verify-run.ts";
-import type { Run } from "./verify-run.ts";
+import type { Outcome } from "./verify-run.ts";
 import {
   durationsFrom,
   peaksFile,
@@ -48,9 +48,9 @@ const reportedShard = Effect.fn(function* reportedShard(
   });
 });
 
-const concluded = Effect.fn(function* concluded(run: Run) {
-  const failed = idsIn(run.board, "failed");
-  const notRun = [...idsIn(run.board, "skipped"), ...idsIn(run.board, "waiting")];
+const concluded = Effect.fn(function* concluded(outcome: Outcome) {
+  const failed = idsIn(outcome.board, "failed");
+  const notRun = [...idsIn(outcome.board, "skipped"), ...idsIn(outcome.board, "waiting")];
   if (failed.length > NONE) {
     yield* Console.error(`msch verify: failed ${pipe(failed, (ids) => ids.join(", "))}`);
   }
@@ -70,8 +70,8 @@ export const verify = Effect.fn(function* verify(input: VerifyInput) {
   const durations = yield* durationsFrom(input.durations);
   const stored = yield* peaksLoaded();
   const scope = scopeOf({ input, plan, durations });
-  const run = yield* scheduled({ plan, durations, tasks: scope.tasks, peaks: stored.peaks });
-  yield* files.writeFile(stored.file, numbersText(mergedPeaks(stored.peaks, run.observed)));
+  const outcome = yield* scheduled({ plan, durations, tasks: scope.tasks, peaks: stored.peaks });
+  yield* files.writeFile(stored.file, numbersText(mergedPeaks(stored.peaks, outcome.observed)));
   yield* reportedShard(input, scope, cwd);
-  yield* concluded(run);
+  yield* concluded(outcome);
 });
