@@ -23,6 +23,7 @@ const WORKSPACE = {
     deployEntries: [],
     siteEntries: [],
     launchedEntries: [],
+    alchemyRuntimeClasses: [],
   },
   members: [],
   plugins: [],

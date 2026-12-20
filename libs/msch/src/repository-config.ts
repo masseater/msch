@@ -4,6 +4,7 @@ import type { TestProjectInlineConfiguration, UserConfig } from "vite-plus";
 import type { AddedRulesValue, WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import type { MarkdownOptions, FallowConfig } from "#/define-lint-preset/index.ts";
 import {
+  alchemyRuntimeClassRules,
   boundariesOf,
   decisionTestRules,
   exempt,
@@ -172,6 +173,10 @@ const lintOf = ({
       ],
       excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
       rules: tracedRules,
+    },
+    {
+      files: [...workspace.lint.alchemyRuntimeClasses],
+      rules: alchemyRuntimeClassRules,
     },
     ...pipe(overrides, Arr.map(added)),
     ...workspace.lint.overrides,

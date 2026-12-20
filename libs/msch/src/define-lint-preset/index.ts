@@ -1,4 +1,5 @@
 export { lint } from "./preset.ts";
+export { alchemyRuntimeClassRules } from "./lint-overrides.config.ts";
 export { decisionTestRules } from "./lint.config.ts";
 export { exempt } from "#/config/index.ts";
 export { tracedRules } from "./traced-rules.config.ts";

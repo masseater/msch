@@ -1,5 +1,4 @@
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
@@ -9,7 +8,7 @@ import type { PublishedFile } from "#/package/index.ts";
 
 import { installedChecksOf } from "./installed-checks.ts";
 import { homepageProblems } from "./package-homepage.ts";
-import { scopeProblems, sharedScope } from "./package-scope.ts";
+import { namingCheckerOf } from "./package-naming.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
 
 const privateNamesIn = Effect.fn(function* privateNamesIn(root: string) {
@@ -38,17 +37,6 @@ const publishedIn = Effect.fn(function* publishedIn(root: string) {
   return published;
 });
 
-const scopeCheckerOf = (
-  published: readonly PublishedFile[],
-): ((found: PublishedFile) => readonly Problem[]) =>
-  pipe(
-    published,
-    Arr.flatMap(({ manifest }) => Option.toArray(Option.fromUndefinedOr(manifest.name))),
-    sharedScope,
-    Option.map(scopeProblems),
-    Option.getOrElse(() => (): readonly Problem[] => []),
-  );
-
 /** @internal */
 export const checkPublishedManifests = Effect.fn(function* checkPublishedManifests(root: string) {
   const files = yield* RepositoryFiles;
@@ -57,9 +45,9 @@ export const checkPublishedManifests = Effect.fn(function* checkPublishedManifes
   const privateDependencies = privateDependencyProblems(privateNames);
   const published = yield* publishedIn(root);
   const installedChecks = yield* installedChecksOf(published);
-  const scoped = scopeCheckerOf(published);
+  const named = namingCheckerOf(published);
   return yield* scanPublishedManifests(root, (found) => [
-    ...scoped(found),
+    ...named(found),
     ...homepage(found),
     ...privateDependencies(found),
     ...installedChecks(found),

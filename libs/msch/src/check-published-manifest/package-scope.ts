@@ -47,7 +47,8 @@ export const sharedScope = (names: readonly string[]): Option.Option<string> =>
     }),
   );
 
-const unscopedBase = (name: string): string =>
+/** @internal */
+export const unscopedBase = (name: string): string =>
   pipe(
     scopeOfName(name),
     Option.map((existing) => Str.slice(existing.length)(name)),

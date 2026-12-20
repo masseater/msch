@@ -1,4 +1,7 @@
-import type { Restriction } from "./selector-rule.ts";
+import { Array as Arr, pipe } from "effect";
+
+import { bindingsOf, matchingAt } from "./selector-rule.ts";
+import type { Binding, Bound, ImportedRestriction } from "./selector-rule.ts";
 
 /** @hime5 msch.resource-rules.logpush-selector */
 const LOGPUSH = 'Property[key.name="logpush"]:not([value.value=false])';
@@ -6,43 +9,114 @@ const LOGPUSH = 'Property[key.name="logpush"]:not([value.value=false])';
 /** @hime5 msch.resource-rules.cpu-limit-selector */
 const CPU_LIMIT = 'Property[key.name="limits"]:has(Property[key.name="cpuMs"])';
 
+/** @hime5 msch.resource-rules.cloudflare-module */
+const CLOUDFLARE = "@alchemy.run/cloudflare";
+
+/** @hime5 msch.resource-rules.alchemy-module */
+const ALCHEMY = "alchemy";
+
+/** @hime5 msch.resource-rules.requires-prefix */
+const REQUIRE_PREFIX =
+  'YieldExpression[delegate=true] > Identifier.argument[name="requireAppPrefix"]';
+
+const bindings =
+  (bound: Bound) =>
+  (...names: readonly string[]): readonly Binding[] =>
+    pipe(
+      names,
+      Arr.flatMap((name) => bindingsOf(bound, name)),
+    );
+
+const calleeObjects = (found: readonly Binding[], suffix: string): readonly string[] =>
+  pipe(
+    found,
+    Arr.map((binding) => `CallExpression${matchingAt(binding, "callee.object")}${suffix}`),
+  );
+
+const stackCalls = (bound: Bound): readonly string[] =>
+  pipe(
+    bindingsOf(bound, "Stack"),
+    Arr.map((binding) => `CallExpression${matchingAt(binding, "callee")}`),
+  );
+
+const unprotected = (bound: Bound): string =>
+  pipe(
+    bindingsOf(bound, "RemovalPolicy"),
+    Arr.map(
+      (binding) =>
+        `:not(CallExpression[callee.property.name="pipe"]${matchingAt(binding, "arguments.0.callee.object")} > MemberExpression.callee > CallExpression.object)`,
+    ),
+    Arr.join(""),
+  );
+
 /** @hime5 msch.resource-rules.rules */
-export const RESOURCE_RULES: Readonly<Record<string, Restriction>> = {
+export const RESOURCE_RULES: Readonly<Record<string, ImportedRestriction>> = {
   "worker-logpush": {
     message:
       "Worker には logpush: true を付ける。付けないと、その Worker のログが Logpush に流れない",
-    selectors: [
-      `CallExpression[callee.object.name="Workers"][callee.property.name="Worker"] > ObjectExpression.arguments:not(:has(${LOGPUSH}))`,
-      `CallExpression[callee.object.name="Website"] > ObjectExpression.arguments:not(:has(${LOGPUSH}))`,
+    imports: [{ module: CLOUDFLARE, names: ["Workers", "Website"] }],
+    selectors: (bound) => [
+      ...calleeObjects(
+        bindings(bound)("Workers"),
+        `[callee.property.name="Worker"] > ObjectExpression.arguments:not(:has(${LOGPUSH}))`,
+      ),
+      ...calleeObjects(
+        bindings(bound)("Website"),
+        ` > ObjectExpression.arguments:not(:has(${LOGPUSH}))`,
+      ),
     ],
   },
   "worker-cpu-limit": {
     message:
       "コードを動かす Worker には limits.cpuMs を付け、本番の CPU 時間の最大値をわずかに上回る値にする。付けないと、1 回の暴走が上限の CPU 時間まで請求される",
-    selectors: [
-      `CallExpression[callee.object.name=/^(Workers|Website)$/] > ObjectExpression.arguments:has(Property[key.name="main"]):not(:has(${CPU_LIMIT}))`,
-      `CallExpression[callee.object.name="Website"]:not([callee.property.name="StaticSite"]) > ObjectExpression.arguments:not(:has(${CPU_LIMIT}))`,
+    imports: [{ module: CLOUDFLARE, names: ["Workers", "Website"] }],
+    selectors: (bound) => [
+      ...calleeObjects(
+        bindings(bound)("Workers", "Website"),
+        ` > ObjectExpression.arguments:has(Property[key.name="main"]):not(:has(${CPU_LIMIT}))`,
+      ),
+      ...calleeObjects(
+        bindings(bound)("Website"),
+        `:not([callee.property.name="StaticSite"]) > ObjectExpression.arguments:not(:has(${CPU_LIMIT}))`,
+      ),
     ],
   },
   "protected-storage": {
     message:
       "D1 と R2 は作り直すと中身が消えるので、alchemy の RemovalPolicy.protect() を .pipe で付けて置き換えと削除を止める",
-    selectors: [
-      'CallExpression[callee.object.name=/^(D1|R2)$/][callee.property.name=/^(Database|Bucket)$/]:not(CallExpression[callee.property.name="pipe"][arguments.0.callee.object.name="RemovalPolicy"] > MemberExpression.callee > CallExpression.object)',
+    imports: [
+      { module: CLOUDFLARE, names: ["D1", "R2"] },
+      { module: ALCHEMY, names: ["RemovalPolicy"] },
     ],
+    selectors: (bound) =>
+      calleeObjects(
+        bindings(bound)("D1", "R2"),
+        `[callee.property.name=/^(Database|Bucket)$/]${unprotected(bound)}`,
+      ),
   },
   "stack-named-by-app": {
     message: "スタック名には app-name.ts の APP_NAME か、PREFIX で始まるテンプレートリテラルを渡す",
-    selectors: [
-      'CallExpression[callee.name="Stack"]:not([arguments.0.name="APP_NAME"]):not([arguments.0.type="TemplateLiteral"][arguments.0.quasis.0.value.raw=""][arguments.0.expressions.0.name="PREFIX"])',
-    ],
+    imports: [{ module: ALCHEMY, names: ["Stack"] }],
+    selectors: (bound) =>
+      pipe(
+        stackCalls(bound),
+        Arr.map(
+          (call) =>
+            `${call}:not([arguments.0.name="APP_NAME"]):not([arguments.0.type="TemplateLiteral"][arguments.0.quasis.0.value.raw=""][arguments.0.expressions.0.name="PREFIX"])`,
+        ),
+      ),
   },
   "stack-checks-app-prefix": {
     message:
       "スタックの最後で app-name.ts の requireAppPrefix を yield* して、リソース名の prefix を検査する",
-    selectors: [
-      'Program:not(:has(YieldExpression[delegate=true] > Identifier.argument[name="requireAppPrefix"]))',
-      'CallExpression[callee.name="Stack"] > .arguments:nth-child(3):not(:has(FunctionExpression > BlockStatement > ExpressionStatement:nth-last-child(2) > YieldExpression[delegate=true] > Identifier.argument[name="requireAppPrefix"]))',
-    ],
+    imports: [{ module: ALCHEMY, names: ["Stack"] }],
+    selectors: (bound) =>
+      pipe(
+        stackCalls(bound),
+        Arr.flatMap((call) => [
+          `Program:has(${call}):not(:has(${REQUIRE_PREFIX}))`,
+          `${call} > .arguments:nth-child(3):not(:has(FunctionExpression > BlockStatement > ExpressionStatement:nth-last-child(2) > ${REQUIRE_PREFIX}))`,
+        ]),
+      ),
   },
 };

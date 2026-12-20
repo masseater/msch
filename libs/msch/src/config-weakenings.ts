@@ -2,7 +2,11 @@ import { inspect } from "node:util";
 
 import { Array as Arr, Equal, Option, Record as Rec, pipe } from "effect";
 
-import { decisionTestRules, lint as preset } from "#/define-lint-preset/index.ts";
+import {
+  alchemyRuntimeClassRules,
+  decisionTestRules,
+  lint as preset,
+} from "#/define-lint-preset/index.ts";
 import type { FallowRepeat } from "#/define-lint-preset/index.ts";
 import { TASK_NAMES } from "#/workspace/index.ts";
 
@@ -21,6 +25,7 @@ const SEVERITY_ONLY = 1;
 const MSCH_RELAXATIONS: readonly Section[] = [
   { "react/jsx-props-no-spreading": "off" },
   { "import/no-default-export": "off" },
+  alchemyRuntimeClassRules,
   decisionTestRules,
 ];
 

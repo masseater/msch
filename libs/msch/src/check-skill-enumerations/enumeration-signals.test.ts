@@ -1,11 +1,12 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Effect, pipe } from "effect";
 import { boolean, constantFrom, integer, record } from "fast-check";
 
 import { SKILLS_END, SKILLS_START } from "#/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
+import type { Signal } from "./enumeration-signals.ts";
 
 /** @hime5 msch.test.enumeration-signals.runs */
 const RUNS = 100;
@@ -75,6 +76,19 @@ const observedAt = (observations: readonly Observation[], checkpoint: string): u
 const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
   differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
+const observeFlagged = (
+  observe: (checkpoint: string, value: unknown) => void,
+  signals: Effect.Effect<readonly Signal[]>,
+): Promise<void> =>
+  signals.pipe(
+    Effect.flatMap((found) =>
+      Effect.sync(() => {
+        observe("flagged", found.length > ZERO);
+      }),
+    ),
+    Effect.runPromise,
+  );
+
 const proseBodyLines = (
   mode: "inline" | "table" | "list",
   picked: readonly string[],
@@ -92,7 +106,7 @@ const proseBodyLines = (
       picked,
       Arr.map((entity) => `| \`/p:${entity}\` | text |`),
     );
-    return ["| a | b |", ...rows];
+    return ["| a | b |", "| --- | --- |", ...rows];
   }
   return pipe(
     picked,
@@ -172,8 +186,10 @@ oracleProperty({
     if (plan.generated) {
       lines = [SKILLS_START, ...lines, SKILLS_END];
     }
-    const result = enumerationSignals(ENTITIES)("README.md", Arr.join(lines, NEWLINE));
-    observe("flagged", result.length > ZERO);
+    return observeFlagged(
+      observe,
+      enumerationSignals(ENTITIES)("README.md", Arr.join(lines, NEWLINE)),
+    );
   },
   check: (_plan, observations, expected) =>
     checkField({
@@ -218,8 +234,7 @@ oracleProperty({
       Arr.join(" "),
     );
     const text = flagCommandText(plan.file, plan.fenced, `tool ${args} --seed 1`);
-    const result = enumerationSignals(ENTITIES)(plan.file, text);
-    observe("flagged", result.length > ZERO);
+    return observeFlagged(observe, enumerationSignals(ENTITIES)(plan.file, text));
   },
   check: (_plan, observations, expected) =>
     checkField({
@@ -252,8 +267,7 @@ oracleProperty({
   }),
   driver: (plan, observe) => {
     const code = codeArraySnippet(plan.shape, Arr.take(ENTITIES, plan.count));
-    const result = enumerationSignals(ENTITIES)("list.test.ts", code);
-    observe("flagged", result.length > ZERO);
+    return observeFlagged(observe, enumerationSignals(ENTITIES)("list.test.ts", code));
   },
   check: (_plan, observations, expected) =>
     checkField({

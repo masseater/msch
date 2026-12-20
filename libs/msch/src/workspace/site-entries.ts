@@ -1,14 +1,10 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-import { extname } from "pathe";
 
-import { isSkipped, parseScript } from "./deploy-entries.ts";
+import { parseScript, scriptFilesIn } from "./deploy-entries.ts";
 
 /** @hime5 msch.site-entries.read-concurrency */
 const READ_CONCURRENCY = 16;
-
-/** @hime5 msch.site-entries.script */
-const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
 
 /** @hime5 msch.site-entries.server-entry-import */
 const SERVER_ENTRY_MODULE = "@effect/ui/html/HtmlServerHttp";
@@ -29,11 +25,7 @@ const importsServerEntry = Effect.fn(function* importsServerEntry(
 
 export const siteEntries = Effect.fn(function* siteEntries(root: string) {
   const files = yield* RepositoryFiles;
-  const listed = yield* files.listedFiles(root);
-  const candidates = pipe(
-    listed,
-    Arr.filter((file) => SCRIPT_EXTENSIONS.has(extname(file)) && !isSkipped(file)),
-  );
+  const candidates = yield* scriptFilesIn(root);
   const matched = yield* Effect.forEach(
     candidates,
     (file) =>

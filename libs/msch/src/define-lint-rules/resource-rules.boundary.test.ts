@@ -4,7 +4,7 @@ import { describe, it } from "vite-plus/test";
 
 import { RESOURCE_RULES } from "./resource-rules.ts";
 import { selectorRule } from "./selector-rule.ts";
-import type { Restriction } from "./selector-rule.ts";
+import type { ImportedRestriction } from "./selector-rule.ts";
 
 RuleTester.describe = (text, run): void => {
   describe(text, () => {
@@ -34,7 +34,7 @@ interface Flagged {
 
 /** @hime5 msch.test.resource-rules.named-rule-cases */
 interface NamedRuleCases {
-  readonly rules: Readonly<Record<string, Restriction>>;
+  readonly rules: Readonly<Record<string, ImportedRestriction>>;
   readonly name: string;
   readonly valid: readonly string[];
   readonly flaggedOnce: readonly string[];
@@ -62,18 +62,46 @@ const testNamedRule = (cases: NamedRuleCases): void => {
   });
 };
 
+/** @hime5 msch.test.resource-rules.cloudflare-import */
+const CLOUDFLARE = 'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\n';
+
+/** @hime5 msch.test.resource-rules.alchemy-import */
+const ALCHEMY = 'import { RemovalPolicy, Stack } from "alchemy";\n';
+
+/** @hime5 msch.test.resource-rules.aliased-cloudflare-import */
+const ALIASED_CLOUDFLARE = 'import { Workers as Edge } from "@alchemy.run/cloudflare";\n';
+
+/** @hime5 msch.test.resource-rules.namespace-cloudflare-import */
+const NAMESPACE_CLOUDFLARE = 'import * as Cloudflare from "@alchemy.run/cloudflare";\n';
+
+/** @hime5 msch.test.resource-rules.namespace-alchemy-import */
+const NAMESPACE_ALCHEMY = 'import * as Alchemy from "alchemy";\n';
+
+/** @hime5 msch.test.resource-rules.aliased-alchemy-import */
+const ALIASED_ALCHEMY = 'import { Stack as defineStack } from "alchemy";\n';
+
+/** @hime5 msch.test.resource-rules.ui-import */
+const UI_STACK = 'import { Stack } from "@example-org/ui";\n';
+
 testNamedRule({
   rules: RESOURCE_RULES,
   name: "worker-logpush",
   valid: [
-    'Workers.Worker("api", { main, logpush: true, limits: { cpuMs: 50 } });\n',
-    'Website.StaticSite("site", { assets, logpush: true });\n',
-    'Queues.Queue("jobs", { name });\n',
+    `${CLOUDFLARE}Workers.Worker("api", { main, logpush: true, limits: { cpuMs: 50 } });\n`,
+    `${CLOUDFLARE}Website.StaticSite("site", { assets, logpush: true });\n`,
+    `${CLOUDFLARE}Queues.Queue("jobs", { name });\n`,
+    'Workers.Worker("api", { main });\n',
+    `${UI_STACK}Workers.Worker("api", { main });\n`,
+    `${ALIASED_CLOUDFLARE}Workers.Worker("api", { main });\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.Workers.Worker("api", { main, logpush: true, limits: { cpuMs: 50 } });\n`,
   ],
   flaggedOnce: [
-    'Workers.Worker("api", { main, limits: { cpuMs: 50 } });\n',
-    'Workers.Worker("api", { main, logpush: false });\n',
-    'Website.StaticSite("site", { assets });\n',
+    `${CLOUDFLARE}Workers.Worker("api", { main, limits: { cpuMs: 50 } });\n`,
+    `${CLOUDFLARE}Workers.Worker("api", { main, logpush: false });\n`,
+    `${CLOUDFLARE}Website.StaticSite("site", { assets });\n`,
+    `${ALIASED_CLOUDFLARE}Edge.Worker("api", { main, limits: { cpuMs: 50 } });\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.Workers.Worker("api", { main, limits: { cpuMs: 50 } });\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.Website.StaticSite("site", { assets });\n`,
   ],
 });
 
@@ -81,14 +109,18 @@ testNamedRule({
   rules: RESOURCE_RULES,
   name: "worker-cpu-limit",
   valid: [
-    'Workers.Worker("api", { main, limits: { cpuMs: 50 } });\n',
-    'Workers.Worker("proxy", { name });\n',
-    'Website.StaticSite("site", { assets });\n',
+    `${CLOUDFLARE}Workers.Worker("api", { main, limits: { cpuMs: 50 } });\n`,
+    `${CLOUDFLARE}Workers.Worker("proxy", { name });\n`,
+    `${CLOUDFLARE}Website.StaticSite("site", { assets });\n`,
+    'Workers.Worker("api", { main });\n',
   ],
   flaggedOnce: [
-    'Workers.Worker("api", { main });\n',
-    'Workers.Worker("api", { main, limits: { subrequests: 10 } });\n',
-    'Website.Vite("web", { assets });\n',
+    `${CLOUDFLARE}Workers.Worker("api", { main });\n`,
+    `${CLOUDFLARE}Workers.Worker("api", { main, limits: { subrequests: 10 } });\n`,
+    `${CLOUDFLARE}Website.Vite("web", { assets });\n`,
+    `${ALIASED_CLOUDFLARE}Edge.Worker("api", { main });\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.Workers.Worker("api", { main });\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.Website.Vite("web", { assets });\n`,
   ],
 });
 
@@ -96,14 +128,17 @@ testNamedRule({
   rules: RESOURCE_RULES,
   name: "protected-storage",
   valid: [
-    'D1.Database("db", {}).pipe(RemovalPolicy.protect());\n',
-    'R2.Bucket("files").pipe(RemovalPolicy.protect());\n',
-    'KV.Namespace("cache", {});\n',
+    `${CLOUDFLARE}${ALCHEMY}D1.Database("db", {}).pipe(RemovalPolicy.protect());\n`,
+    `${CLOUDFLARE}${ALCHEMY}R2.Bucket("files").pipe(RemovalPolicy.protect());\n`,
+    `${CLOUDFLARE}KV.Namespace("cache", {});\n`,
+    'D1.Database("db", {});\n',
+    `${NAMESPACE_CLOUDFLARE}${NAMESPACE_ALCHEMY}Cloudflare.D1.Database("db", {}).pipe(Alchemy.RemovalPolicy.protect());\n`,
   ],
   flaggedOnce: [
-    'D1.Database("db", {});\n',
-    'R2.Bucket("files").pipe(RemovalPolicy.destroy);\n',
-    'R2.Bucket("files").pipe(retry());\n',
+    `${CLOUDFLARE}${ALCHEMY}D1.Database("db", {});\n`,
+    `${CLOUDFLARE}${ALCHEMY}R2.Bucket("files").pipe(RemovalPolicy.destroy);\n`,
+    `${CLOUDFLARE}R2.Bucket("files").pipe(retry());\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.R2.Bucket("files");\n`,
   ],
 });
 
@@ -111,13 +146,18 @@ testNamedRule({
   rules: RESOURCE_RULES,
   name: "stack-named-by-app",
   valid: [
-    "Stack(APP_NAME, { providers }, function* () {});\n",
-    `Stack(\`\${PREFIX}gateway\`, { providers }, function* () {});\n`,
+    `${ALCHEMY}Stack(APP_NAME, { providers }, function* () {});\n`,
+    `${ALCHEMY}Stack(\`\${PREFIX}gateway\`, { providers }, function* () {});\n`,
+    `${UI_STACK}Stack("web", { gap: 2 });\n`,
+    'Stack("web", { providers }, function* () {});\n',
+    `${NAMESPACE_ALCHEMY}Alchemy.Stack(APP_NAME, { providers }, function* () {});\n`,
   ],
   flaggedOnce: [
-    'Stack("web", { providers }, function* () {});\n',
-    "Stack(name, { providers }, function* () {});\n",
-    `Stack(\`\${OTHER}gateway\`, { providers }, function* () {});\n`,
+    `${ALCHEMY}Stack("web", { providers }, function* () {});\n`,
+    `${ALCHEMY}Stack(name, { providers }, function* () {});\n`,
+    `${ALCHEMY}Stack(\`\${OTHER}gateway\`, { providers }, function* () {});\n`,
+    `${ALIASED_ALCHEMY}defineStack("web", { providers }, function* () {});\n`,
+    `${NAMESPACE_ALCHEMY}Alchemy.Stack("web", { providers }, function* () {});\n`,
   ],
 });
 
@@ -125,10 +165,18 @@ testNamedRule({
   rules: RESOURCE_RULES,
   name: "stack-checks-app-prefix",
   valid: [
-    "Stack(APP_NAME, { providers }, function* () {\n  const web = yield* website;\n  yield* requireAppPrefix;\n  return { url: web.url };\n});\n",
+    `${ALCHEMY}Stack(APP_NAME, { providers }, function* () {\n  const web = yield* website;\n  yield* requireAppPrefix;\n  return { url: web.url };\n});\n`,
+    `${UI_STACK}Stack("web", { gap: 2 });\n`,
+    "const value = 1;\n",
+    `${ALIASED_ALCHEMY}defineStack(APP_NAME, { providers }, function* () {\n  const web = yield* website;\n  yield* requireAppPrefix;\n  return { url: web.url };\n});\n`,
+    `${NAMESPACE_ALCHEMY}Alchemy.Stack(APP_NAME, { providers }, function* () {\n  const web = yield* website;\n  yield* requireAppPrefix;\n  return { url: web.url };\n});\n`,
   ],
   flaggedOnce: [
-    "Stack(APP_NAME, { providers }, function* () {\n  yield* requireAppPrefix;\n  const web = yield* website;\n  return { url: web.url };\n});\n",
+    `${ALCHEMY}Stack(APP_NAME, { providers }, function* () {\n  yield* requireAppPrefix;\n  const web = yield* website;\n  return { url: web.url };\n});\n`,
   ],
-  flaggedTwice: ["Stack(APP_NAME, { providers }, function* () {\n  return { url: '' };\n});\n"],
+  flaggedTwice: [
+    `${ALCHEMY}Stack(APP_NAME, { providers }, function* () {\n  return { url: '' };\n});\n`,
+    `${ALIASED_ALCHEMY}defineStack(APP_NAME, { providers }, function* () {\n  return {};\n});\n`,
+    `${NAMESPACE_ALCHEMY}Alchemy.Stack(APP_NAME, { providers }, function* () {\n  return {};\n});\n`,
+  ],
 });

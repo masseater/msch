@@ -1,5 +1,5 @@
-import { Array as Arr, Record as Rec, pipe } from "effect";
-import type { ESTree, Rule } from "vite-plus/lint/plugins";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 /** @hime5 msch.selector-rule.restriction */
 export interface Restriction {
@@ -7,15 +7,112 @@ export interface Restriction {
   readonly selectors: readonly string[];
 }
 
-export const selectorRule = (restriction: Restriction): Rule => ({
-  meta: { type: "problem" },
-  create: (context) =>
-    pipe(
-      Arr.dedupe(restriction.selectors),
-      Arr.map((selector) => [selector, selector] as const),
-      Rec.fromEntries,
-      Rec.map(() => (node: ESTree.Node): void => {
-        context.report({ node, message: restriction.message });
-      }),
+/** @hime5 msch.selector-rule.imported-module */
+export interface ImportedModule {
+  readonly module: string;
+  readonly names: readonly string[];
+}
+
+/** @hime5 msch.selector-rule.binding */
+export type Binding =
+  | { readonly kind: "named"; readonly local: string }
+  | { readonly kind: "member"; readonly object: string; readonly property: string };
+
+/** @hime5 msch.selector-rule.bound */
+export type Bound = Readonly<Record<string, readonly Binding[]>>;
+
+/** @hime5 msch.selector-rule.imported-restriction */
+export interface ImportedRestriction {
+  readonly message: string;
+  readonly imports: readonly ImportedModule[];
+  readonly selectors: (bound: Bound) => readonly string[];
+}
+
+export const bindingsOf = (bound: Bound, name: string): readonly Binding[] =>
+  pipe(
+    Rec.get(bound, name),
+    Option.getOrElse((): readonly Binding[] => []),
+  );
+
+export const matchingAt = (binding: Binding, path: string): string => {
+  if (binding.kind === "named") {
+    return `[${path}.name="${binding.local}"]`;
+  }
+  return `[${path}.object.name="${binding.object}"][${path}.property.name="${binding.property}"]`;
+};
+
+const importedNameOf = (specifier: ESTree.ImportSpecifier): string => {
+  if (specifier.imported.type === "Identifier") {
+    return specifier.imported.name;
+  }
+  return specifier.imported.value;
+};
+
+const bindingsFrom = (
+  declaration: ESTree.ImportDeclaration,
+  wanted: ImportedModule,
+): readonly (readonly [string, Binding])[] => {
+  if (declaration.importKind === "type" || declaration.source.value !== wanted.module) {
+    return [];
+  }
+  return pipe(
+    declaration.specifiers,
+    Arr.flatMap((specifier): readonly (readonly [string, Binding])[] => {
+      if (specifier.type === "ImportNamespaceSpecifier") {
+        return pipe(
+          wanted.names,
+          Arr.map((name) => [
+            name,
+            { kind: "member", object: specifier.local.name, property: name } as const,
+          ]),
+        );
+      }
+      if (specifier.type !== "ImportSpecifier" || specifier.importKind === "type") {
+        return [];
+      }
+      const imported = importedNameOf(specifier);
+      if (!Arr.contains(wanted.names, imported)) {
+        return [];
+      }
+      return [[imported, { kind: "named", local: specifier.local.name } as const]];
+    }),
+  );
+};
+
+export const boundOf = (program: ESTree.Program, imports: readonly ImportedModule[]): Bound =>
+  pipe(
+    program.body,
+    Arr.filter((statement) => statement.type === "ImportDeclaration"),
+    Arr.flatMap((declaration) =>
+      pipe(
+        imports,
+        Arr.flatMap((wanted) => bindingsFrom(declaration, wanted)),
+      ),
     ),
+    Arr.groupBy(([name]) => name),
+    Rec.map(Arr.map(([, binding]) => binding)),
+  );
+
+const visitorsOf = (context: Context, message: string, selectors: readonly string[]): Visitor =>
+  pipe(
+    Arr.dedupe(selectors),
+    Arr.map((selector) => [selector, selector] as const),
+    Rec.fromEntries,
+    Rec.map(() => (node: ESTree.Node): void => {
+      context.report({ node, message });
+    }),
+  );
+
+export const selectorRule = (restriction: Restriction | ImportedRestriction): Rule => ({
+  meta: { type: "problem" },
+  create: (context): Visitor => {
+    if (!("imports" in restriction)) {
+      return visitorsOf(context, restriction.message, restriction.selectors);
+    }
+    const bound = boundOf(context.sourceCode.ast, restriction.imports);
+    if (Rec.isEmptyRecord(bound)) {
+      return {};
+    }
+    return visitorsOf(context, restriction.message, restriction.selectors(bound));
+  },
 });

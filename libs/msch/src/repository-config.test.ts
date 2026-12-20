@@ -38,6 +38,7 @@ const WORKSPACE: WorkspaceSettings = {
     deployEntries: ["apps/web/src/app/worker.ts"],
     siteEntries: ["apps/docs/src/app/entry.server.ts"],
     launchedEntries: [],
+    alchemyRuntimeClasses: ["apps/web/src/cache.worker.ts"],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
@@ -294,7 +295,8 @@ oracleProperty({
       defaultExportsAllowed:
         Arr.contains(allowedDefaults, "libs/kit/src/index.ts") &&
         Arr.contains(allowedDefaults, "apps/web/src/app/worker.ts") &&
-        Arr.contains(allowedDefaults, "apps/docs/src/app/entry.server.ts"),
+        Arr.contains(allowedDefaults, "apps/docs/src/app/entry.server.ts") &&
+        Arr.contains(allowedDefaults, "apps/web/src/cache.worker.ts"),
       keepsMschRulesAndTasks: keepsMschSettings(config),
       testProjects: testProjectsOf(config),
     });

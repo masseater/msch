@@ -107,6 +107,7 @@ const WORKSPACE: WorkspaceSettings = {
     deployEntries: [],
     siteEntries: [],
     launchedEntries: [],
+    alchemyRuntimeClasses: [],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],

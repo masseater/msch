@@ -128,13 +128,20 @@ const declaredIn = Effect.fn(function* declaredIn({ root, file, skip }: Declarin
   );
 });
 
-const entriesOutside = Effect.fn(function* entriesOutside(root: string, skip: Skip) {
+/** @internal */
+export const scriptFilesIn = Effect.fn(function* scriptFilesIn(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
-  const declaring = pipe(
+  return pipe(
     listed,
     Arr.filter((file) => SCRIPT_EXTENSIONS.has(extname(file)) && !isSkipped(file)),
   );
+});
+
+const entriesOutside = Effect.fn(function* entriesOutside(root: string, skip: Skip) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const declaring = yield* scriptFilesIn(root);
   const found = yield* Effect.forEach(declaring, (file) => declaredIn({ root, file, skip }), {
     concurrency: READ_CONCURRENCY,
   });

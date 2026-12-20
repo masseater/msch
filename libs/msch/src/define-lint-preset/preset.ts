@@ -9,7 +9,7 @@ import type { UserConfig } from "vite-plus";
 import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "#/config/index.ts";
 
 import {
-  alchemyOverride,
+  appStackOverride,
   commandsOverride,
   removalPolicyOverride,
   resourceRules,
@@ -166,19 +166,11 @@ const TEST_MAX_LINES = 1500;
 const overrides = [
   { files: ["**/*.{ts,tsx}"], excludeFiles: TESTS, rules: decisionRules },
   removalPolicyOverride,
+  appStackOverride,
   actionScriptsOverride,
-  alchemyOverride,
   {
     files: ["**/*.config.ts", "**/alchemy.*.ts", "**/decision-rules.ts"],
     rules: { "import/no-default-export": "off" },
-  },
-  {
-    files: ["**/*.worker.ts"],
-    rules: {
-      "import/no-default-export": "off",
-      "effecttsgo/api-stability-leak": "off",
-      "effecttsgo/strict-effect-provide": "off",
-    },
   },
   commandsOverride,
   {

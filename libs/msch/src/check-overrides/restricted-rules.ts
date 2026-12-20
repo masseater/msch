@@ -1,35 +1,53 @@
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { isScannedText, listedFiles, scanText } from "#/scanned-files.ts";
+import { hasStrings, stringsOf } from "#/literal-strings.ts";
+import type { LocatedText } from "#/literal-strings.ts";
+import { listedFiles, scanTextWith } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
 
 /** @hime5 msch.restricted-rules.rule */
 const RULE: RuleName = "unnamed-restriction";
 
-/** @hime5 msch.restricted-rules.whole-match */
-const WHOLE_MATCH = 0;
-
 /** @hime5 msch.restricted-rules.restricted-prefix */
 const RESTRICTED = "no-restricted-";
 
-/** @hime5 msch.restricted-rules.unnamed */
-const UNNAMED = new RegExp(`(?:[\\w@-]+/)?${RESTRICTED}[a-z]+(?:-[a-z]+)*\\b`, "gu");
+/** @hime5 msch.restricted-rules.plugin-separator */
+const PLUGIN_SEPARATOR = "/";
 
-const problemsIn = (entry: Listed, source: string): readonly Problem[] =>
+/** @hime5 msch.restricted-rules.option-separator */
+const OPTION_SEPARATOR = "=";
+
+const isUnnamed = ({ text }: LocatedText): boolean =>
   pipe(
-    Arr.fromIterable(Str.matchAll(UNNAMED)(source)),
-    Arr.map((found): Problem => ({
-      file: entry.file,
-      ...positionOf(source)(found.index ?? WHOLE_MATCH),
-      rule: RULE,
-      message: `${found[WHOLE_MATCH]} is not used in this repository, because its name does not say what an entry protects. Ban a package in dependencyRules.banned, and write any other restriction as a rule in msch-lint whose name states the intent.`,
-    })),
+    Str.split(OPTION_SEPARATOR)(text),
+    Arr.last,
+    Option.map(Str.split(PLUGIN_SEPARATOR)),
+    Option.flatMap(Arr.last),
+    Option.exists((name) => Str.startsWith(RESTRICTED)(name) && name.length > RESTRICTED.length),
+  );
+
+const problemOf =
+  (entry: Listed, source: string) =>
+  ({ index, text }: LocatedText): Problem => ({
+    file: entry.file,
+    ...positionOf(source)(index),
+    rule: RULE,
+    message: `${text} is not used in this repository, because its name does not say what an entry protects. Ban a package in dependencyRules.banned, and write any other restriction as a rule in msch-lint whose name states the intent.`,
+  });
+
+const problemsIn = (entry: Listed, source: string): Effect.Effect<readonly Problem[]> =>
+  stringsOf(entry.name, source).pipe(
+    Effect.map((found) => pipe(found, Arr.filter(isUnnamed), Arr.map(problemOf(entry, source)))),
   );
 
 /** @internal */
 export const checkRestrictedRules = Effect.fn(function* checkRestrictedRules(root: string) {
   const listed = yield* listedFiles(root);
-  return yield* scanText(pipe(listed, Arr.filter(isScannedText)), problemsIn);
+  const readable = pipe(
+    listed,
+    Arr.filter(({ name }) => hasStrings(name)),
+  );
+  return yield* scanTextWith(readable, problemsIn);
 });

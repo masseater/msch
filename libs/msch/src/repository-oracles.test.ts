@@ -40,6 +40,7 @@ const WORKSPACE: WorkspaceSettings = {
     deployEntries: ["apps/web/src/app/worker.ts"],
     siteEntries: ["apps/docs/src/app/entry.server.ts"],
     launchedEntries: [],
+    alchemyRuntimeClasses: [],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],

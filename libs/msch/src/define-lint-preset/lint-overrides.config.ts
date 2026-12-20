@@ -22,12 +22,14 @@ export const removalPolicyOverride: {
   rules: { "msch-lint/protected-storage": "error" },
 };
 
-/** @hime5 msch.lint-overrides.alchemy */
-export const alchemyOverride: {
+/** @hime5 msch.lint-overrides.app-stack */
+export const appStackOverride: {
   files: string[];
+  excludeFiles: string[];
   rules: Readonly<Record<string, "error">>;
 } = {
-  files: ["**/alchemy.run.ts"],
+  files: ["**/*.ts"],
+  excludeFiles: ["**/*.test.ts"],
   rules: {
     "msch-lint/stack-named-by-app": "error",
     "msch-lint/stack-checks-app-prefix": "error",
@@ -44,3 +46,10 @@ export const commandsOverride: {
     "msch-lint/wiring-only-commands": "error",
   },
 };
+
+/** @hime5 msch.lint-overrides.alchemy-runtime-class-rules */
+export const alchemyRuntimeClassRules = {
+  "import/no-default-export": "off",
+  "effecttsgo/api-stability-leak": "off",
+  "effecttsgo/strict-effect-provide": "off",
+} as const;

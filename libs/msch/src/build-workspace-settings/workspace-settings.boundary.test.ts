@@ -66,6 +66,7 @@ const LITERAL_SETTINGS = {
     deployEntries: [],
     siteEntries: [],
     launchedEntries: [],
+    alchemyRuntimeClasses: [],
   },
   testProjects: [
     {

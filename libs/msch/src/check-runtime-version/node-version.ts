@@ -1,29 +1,21 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { Problem } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { DockerfileParser } from "dockerfile-ast";
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
-import semver from "semver";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { isToolVersions, listedFiles, scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
-import { problemAtIndex } from "#/text-position.ts";
 
-/** @hime5 msch.node-version.rule */
-const RULE: RuleName = "node-version";
+import { manifestProblems, problemAt } from "./engines-problems.ts";
+import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
+import { misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
+import type { Pin } from "./version-pins.ts";
 
 /** @hime5 msch.node-version.first-column */
 const FIRST_COLUMN = 1;
-
-/** @hime5 msch.node-version.minimum */
-const MINIMUM = 26;
-
-/** @hime5 msch.node-version.supported */
-const SUPPORTED = `Node.js ${String(MINIMUM)} or later is the only supported runtime.`;
 
 /** @hime5 msch.node-version.version-files */
 const VERSION_FILES = new Set([".node-version", ".nvmrc"]);
@@ -31,21 +23,14 @@ const VERSION_FILES = new Set([".node-version", ".nvmrc"]);
 /** @hime5 msch.node-version.action-files */
 const ACTION_FILES = new Set(["action.yml", "action.yaml"]);
 
-/** @hime5 msch.node-version.pinned-version */
-const PINNED_VERSION = /^\s*v?(?<major>\d+)/u;
+/** @hime5 msch.node-version.tool-versions-file */
+const TOOL_VERSIONS_FILE = ".tool-versions";
 
-/** @hime5 msch.node-version.setup-input */
-const SETUP_INPUT = /\bnode-version:[ \t]*["']?v?(?<major>\d+)/gu;
+/** @hime5 msch.node-version.tag-separator */
+const TAG_SEPARATOR = "-";
 
-/** @hime5 msch.node-version.tool-version */
-const TOOL_VERSION =
-  /^[ \t]*["']?(?:node|nodejs)["']?[ \t]*(?:=[ \t]*["']?|[ \t]+)v?(?<major>\d+)/gmu;
-
-/** @hime5 msch.node-version.alternative */
-const ALTERNATIVE = "||";
-
-/** @hime5 msch.node-version.engines-key */
-const ENGINES_KEY = '"engines"';
+/** @hime5 msch.node-version.line-break */
+const LINE_BREAK = "\n";
 
 /** @hime5 msch.node-version.start */
 const START = 0;
@@ -70,86 +55,6 @@ const isStepFile = (name: string): boolean =>
     (Str.endsWith(".yml")(name) || Str.endsWith(".yaml")(name))) ||
   ACTION_FILES.has(baseName(name));
 
-const majorOf = (found: RegExpMatchArray | null): Option.Option<number> => {
-  if (found === null || Predicate.isUndefined(found.groups)) {
-    return Option.none();
-  }
-  return pipe(Option.fromUndefinedOr(found.groups["major"]), Option.map(Number));
-};
-
-const isOld = (major: number): boolean => major < MINIMUM;
-
-const floorOf = (alternative: string): Option.Option<number> => {
-  const trimmed = Str.trim(alternative);
-  const minimum = semver.minVersion(trimmed);
-  return pipe(
-    Option.fromNullishOr(minimum),
-    Option.map((version) => version.major),
-  );
-};
-
-const floorIsOld = (alternative: string): boolean =>
-  pipe(floorOf(alternative), Option.match({ onNone: () => true, onSome: isOld }));
-
-const admitsOld = (range: string): boolean =>
-  pipe(Str.split(range, ALTERNATIVE), Arr.some(floorIsOld));
-
-/** @hime5 msch.node-version.found */
-interface Found {
-  readonly entry: Listed;
-  readonly source: string;
-  readonly index: number;
-}
-
-const problemAt = ({ entry, source, index }: Found, message: string): Problem =>
-  problemAtIndex(RULE)(entry.file, source)(index, message);
-
-const offsetOf = (source: string, text: string): number =>
-  pipe(
-    Str.indexOf(text)(source),
-    Option.getOrElse(() => START),
-  );
-
-const unstatedProblem = (entry: Listed, source: string): Problem =>
-  problemAt(
-    { entry, source, index: START },
-    `${SUPPORTED} This package is published without engines.node, so its users cannot tell. Set engines.node to ">=${String(MINIMUM)}".`,
-  );
-
-const rangeProblem =
-  (entry: Listed, source: string) =>
-  (range: string): Problem =>
-    problemAt(
-      { entry, source, index: offsetOf(source, ENGINES_KEY) },
-      `${SUPPORTED} engines.node is "${range}", which admits an older one. Set it to ">=${String(MINIMUM)}".`,
-    );
-
-const isPublished = (manifest: PackageJson): boolean =>
-  manifest.private !== true && Predicate.isNotUndefined(manifest.publishConfig);
-
-const rangeOf = (manifest: PackageJson): Option.Option<string> =>
-  pipe(
-    Option.fromUndefinedOr(manifest.engines),
-    Option.flatMap(({ node }) => Option.fromUndefinedOr(node)),
-  );
-
-const manifestProblems = (entry: Listed, source: string): readonly Problem[] => {
-  const manifest = decodePackageJson(source);
-  if (Option.isNone(manifest)) {
-    return [];
-  }
-  const range = rangeOf(manifest.value);
-  if (Option.isNone(range) && isPublished(manifest.value)) {
-    return [unstatedProblem(entry, source)];
-  }
-  return pipe(
-    range,
-    Option.filter(admitsOld),
-    Option.map(rangeProblem(entry, source)),
-    Option.toArray,
-  );
-};
-
 const oldNodeFrom = (
   instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getFROMs"]>[number],
 ): boolean => {
@@ -158,7 +63,12 @@ const oldNodeFrom = (
   if (imageName === null || imageTag === null || baseName(imageName) !== "node") {
     return false;
   }
-  return Option.exists(majorOf(PINNED_VERSION.exec(imageTag)), isOld);
+  return pipe(
+    Str.split(TAG_SEPARATOR)(imageTag),
+    Arr.head,
+    Option.flatMap(pinnedMajor),
+    Option.exists(isOld),
+  );
 };
 
 const dockerfileProblems = (entry: Listed, source: string): readonly Problem[] => {
@@ -178,22 +88,25 @@ const dockerfileProblems = (entry: Listed, source: string): readonly Problem[] =
 };
 
 const pinnedProblems =
-  (pattern: RegExp) =>
-  (entry: Listed, source: string): readonly Problem[] =>
+  (pins: readonly Pin[]) =>
+  (entry: Listed): readonly Problem[] =>
     pipe(
-      Arr.fromIterable(Str.matchAll(pattern)(source)),
-      Arr.filter((found) => Option.exists(majorOf(found), isOld)),
-      Arr.map((found) =>
-        problemAt(
-          { entry, source, index: found.index ?? START },
-          `${SUPPORTED} \`${Str.trim(found[START])}\` pins an older one. Raise it to ${String(MINIMUM)} or later.`,
+      pins,
+      Arr.filter(({ version }) => Option.exists(pinnedMajor(version), isOld)),
+      Arr.map(({ line, column, text }) =>
+        problemAtPosition(RULE)(
+          entry.file,
+          { line, column },
+          `${SUPPORTED} \`${text}\` pins an older one. Raise it to ${String(MINIMUM)} or later.`,
         ),
       ),
     );
 
 const versionFileProblems = (entry: Listed, source: string): readonly Problem[] =>
   pipe(
-    majorOf(PINNED_VERSION.exec(source)),
+    Str.split(LINE_BREAK)(source),
+    Arr.head,
+    Option.flatMap(pinnedMajor),
     Option.filter(isOld),
     Option.map((major) =>
       problemAt(
@@ -203,6 +116,16 @@ const versionFileProblems = (entry: Listed, source: string): readonly Problem[] 
     ),
     Option.toArray,
   );
+
+const stepProblems = (entry: Listed, source: string): readonly Problem[] =>
+  pinnedProblems(setupPins(source))(entry);
+
+const toolProblems = (entry: Listed, source: string): readonly Problem[] => {
+  if (baseName(entry.name) === TOOL_VERSIONS_FILE) {
+    return pinnedProblems(toolVersionsPins(source))(entry);
+  }
+  return pinnedProblems(misePins(source))(entry);
+};
 
 const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
   if (isManifest(entry.name)) {
@@ -215,9 +138,9 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
     return dockerfileProblems(entry, source);
   }
   if (isToolVersions(entry)) {
-    return pinnedProblems(TOOL_VERSION)(entry, source);
+    return toolProblems(entry, source);
   }
-  return pinnedProblems(SETUP_INPUT)(entry, source);
+  return stepProblems(entry, source);
 };
 
 const isVersionSource = (entry: Listed): boolean =>

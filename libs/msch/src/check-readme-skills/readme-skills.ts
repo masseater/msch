@@ -1,10 +1,14 @@
+import { markdownTable, toJson } from "@r_masseater/node-repo/text";
+import type { TableRow } from "@r_masseater/node-repo/text";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import { split } from "sentence-splitter";
 
 import { destinationsIn } from "#/check-skill-references/index.ts";
+import { readGfm } from "#/gfm-markdown.ts";
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/workspace/index.ts";
 import type { Plugin, PluginSkill } from "#/workspace/index.ts";
 
@@ -13,9 +17,6 @@ const RULE: RuleName = "readme-skills";
 
 /** @hime5 msch.readme-skills.readme-file */
 const README_FILE = "README.md";
-
-/** @hime5 msch.readme-skills.first-sentence */
-const FIRST_SENTENCE = /^[\s\S]*?(?:。|\.(?=\s|$))/u;
 
 /** @hime5 msch.readme-skills.skill-link */
 const SKILL_LINK = "skill:";
@@ -32,31 +33,26 @@ const EMPTY = "";
 /** @hime5 msch.readme-skills.start */
 const START = 0;
 
-/** @hime5 msch.readme-skills.divider */
-const DIVIDER = "| --- | --- | --- |";
-
-/** @hime5 msch.readme-skills.cell-border */
-const CELL_BORDER = /(?<!\\)\|/u;
-
-/** @hime5 msch.readme-skills.divider-cell */
-const DIVIDER_CELL = /^:?-+:?$/u;
-
-/** @hime5 msch.readme-skills.table-row */
-const TABLE_ROW = /^\|.*\|$/u;
+/** @hime5 msch.readme-skills.next */
+const NEXT = 1;
 
 /** @hime5 msch.readme-skills.labels */
-type Labels = Readonly<{ heading: string; header: string }>;
+type Labels = Readonly<{ heading: string; call: string; scene: string; target: string }>;
 
 /** @hime5 msch.readme-skills.japanese-labels */
 const JAPANESE_LABELS: Labels = {
   heading: "## スキル",
-  header: "| 呼び出し | 使う場面 | 本体のスキル |",
+  call: "呼び出し",
+  scene: "使う場面",
+  target: "本体のスキル",
 };
 
 /** @hime5 msch.readme-skills.english-labels */
 const ENGLISH_LABELS: Labels = {
   heading: "## Skills",
-  header: "| Command | When to use | Skill it runs |",
+  call: "Command",
+  scene: "When to use",
+  target: "Skill it runs",
 };
 
 /** @hime5 msch.readme-skills.skill-fields */
@@ -70,13 +66,24 @@ const decodeFields = Schema.decodeUnknownOption(SkillFields);
 
 const problem = problemInFile(RULE);
 
+const cellCharacter = (character: string): string => {
+  if (character === "|") {
+    return String.raw`\|`;
+  }
+  if (character === "\n") {
+    return " ";
+  }
+  return character;
+};
+
 const cell = (text: string): string =>
-  pipe(text, Str.replaceAll("|", String.raw`\|`), Str.replaceAll("\n", " "));
+  pipe(Str.split("")(text), Arr.map(cellCharacter), Arr.join(EMPTY));
 
 const sceneOf = (description: string): string =>
   pipe(
-    Option.fromNullishOr(FIRST_SENTENCE.exec(description)),
-    Option.flatMap(Arr.head),
+    split(description),
+    Arr.findFirst((node) => node.type === "Sentence"),
+    Option.map((node) => node.raw),
     Option.getOrElse(() => description),
   );
 
@@ -93,58 +100,142 @@ const targetOf = (fields: typeof SkillFields.Type, body: string): string =>
     Option.getOrElse(() => EMPTY),
   );
 
-const rowOf = ({ plugin, name, frontmatter }: PluginSkill): Option.Option<string> =>
+const rowOf =
+  (labels: Labels) =>
+  ({ plugin, name, frontmatter }: PluginSkill): Option.Option<TableRow> =>
+    pipe(
+      decodeFields(frontmatter.fields),
+      Option.map((fields) => {
+        const hint = Option.fromUndefinedOr(fields["argument-hint"]);
+        const call = pipe(
+          hint,
+          Option.filter(Str.isNonEmpty),
+          Option.match({
+            onNone: () => `/${plugin}:${name}`,
+            onSome: (text) => `/${plugin}:${name} ${text}`,
+          }),
+        );
+        const scene = sceneOf(Str.trim(fields.description ?? EMPTY));
+        return {
+          [labels.call]: cell(`\`${call}\``),
+          [labels.scene]: cell(scene),
+          [labels.target]: targetOf(fields, frontmatter.body),
+        };
+      }),
+    );
+
+const skillsTable = (skills: readonly PluginSkill[], labels: Labels): string =>
   pipe(
-    decodeFields(frontmatter.fields),
-    Option.map((fields) => {
-      const hint = Option.fromUndefinedOr(fields["argument-hint"]);
-      const call = pipe(
-        hint,
-        Option.filter(Str.isNonEmpty),
-        Option.match({
-          onNone: () => `/${plugin}:${name}`,
-          onSome: (text) => `/${plugin}:${name} ${text}`,
-        }),
-      );
-      const scene = sceneOf(Str.trim(fields.description ?? EMPTY));
-      return `| ${cell(`\`${call}\``)} | ${cell(scene)} | ${targetOf(fields, frontmatter.body)} |`;
-    }),
+    skills,
+    Arr.map(rowOf(labels)),
+    Arr.getSomes,
+    markdownTable([labels.call, labels.scene, labels.target]),
   );
 
-const skillsTable = (skills: readonly PluginSkill[], { header }: Labels): string =>
-  pipe(skills, Arr.map(rowOf), Arr.getSomes, (rows) => [header, DIVIDER, ...rows], Arr.join("\n"));
+type Tree = ReturnType<typeof readGfm>;
 
-const canonicalRow = (line: string): string =>
+type Node = Tree["children"][number];
+
+/** @hime5 msch.readme-skills.block */
+type Block = Readonly<{ from: number; to: number; inside: readonly Node[] }>;
+
+const startOf = (node: Node): Option.Option<number> =>
   pipe(
-    Str.split(CELL_BORDER)(line),
-    Arr.map(Str.trim),
-    Arr.map(Str.replace(DIVIDER_CELL, "---")),
-    Arr.join("|"),
+    Option.fromNullishOr(node.position),
+    Option.flatMap(({ start }) => Option.fromNullishOr(start.offset)),
   );
 
-const canonicalLine = (inside: boolean, line: string): Option.Option<string> => {
-  const trimmed = Str.trim(line);
-  if (!inside) {
-    return Option.some(line);
-  }
-  if (Str.isEmpty(trimmed)) {
+const endOf = (node: Node): Option.Option<number> =>
+  pipe(
+    Option.fromNullishOr(node.position),
+    Option.flatMap(({ end }) => Option.fromNullishOr(end.offset)),
+  );
+
+const markerIndex =
+  (marker: string) =>
+  (node: Node): Option.Option<number> => {
+    if (node.type === "html") {
+      return Str.indexOf(marker)(node.value);
+    }
     return Option.none();
+  };
+
+const offsetOfMarker =
+  (marker: string) =>
+  (node: Node): Option.Option<number> =>
+    pipe(
+      startOf(node),
+      Option.flatMap((start) => Option.map(markerIndex(marker)(node), (index) => start + index)),
+    );
+
+const blockOf = (readme: string): Option.Option<Block> => {
+  const { children } = readGfm(readme);
+  return Option.gen(function* blockBetweenMarkers() {
+    const opening = yield* Arr.findFirstIndex(children, (node) =>
+      Option.isSome(offsetOfMarker(SKILLS_START)(node)),
+    );
+    const closing = yield* pipe(
+      children,
+      Arr.drop(opening + NEXT),
+      Arr.findFirstIndex((node) => Option.isSome(offsetOfMarker(SKILLS_END)(node))),
+      Option.map((index) => index + opening + NEXT),
+    );
+    const from = yield* pipe(
+      Arr.get(children, opening),
+      Option.flatMap(offsetOfMarker(SKILLS_START)),
+    );
+    const to = yield* pipe(Arr.get(children, closing), Option.flatMap(offsetOfMarker(SKILLS_END)));
+    return {
+      from,
+      to: to + SKILLS_END.length,
+      inside: Arr.take(Arr.drop(children, opening + NEXT), closing - opening - NEXT),
+    };
+  });
+};
+
+const textBetween = (readme: string, first: Node, last: Node): string =>
+  pipe(
+    Option.all({ from: startOf(first), to: endOf(last) }),
+    Option.map(({ from, to }) => Str.slice(from, to)(readme)),
+    Option.getOrElse(() => EMPTY),
+  );
+
+const cellText = (readme: string, tableCell: { readonly children: readonly Node[] }): string =>
+  pipe(
+    Option.all({ first: Arr.head(tableCell.children), last: Arr.last(tableCell.children) }),
+    Option.map(({ first, last }) => textBetween(readme, first, last)),
+    Option.getOrElse(() => EMPTY),
+  );
+
+const canonicalNode = (readme: string, node: Node): string => {
+  if (node.type !== "table") {
+    return Str.trim(textBetween(readme, node, node));
   }
-  if (TABLE_ROW.test(trimmed)) {
-    return Option.some(canonicalRow(trimmed));
-  }
-  return Option.some(line);
+  return toJson(
+    pipe(
+      node.children,
+      Arr.map((row) =>
+        pipe(
+          row.children,
+          Arr.map((tableCell) => cellText(readme, tableCell)),
+        ),
+      ),
+    ),
+  );
 };
 
 const canonical = (readme: string): string =>
   pipe(
-    Str.split("\n")(readme),
-    Arr.mapAccum(false, (inside, line) => {
-      const opened = inside || Str.includes(SKILLS_START)(line);
-      return [opened && !Str.includes(SKILLS_END)(line), canonicalLine(inside, line)] as const;
-    }),
-    ([, lines]) => Arr.getSomes(lines),
-    Arr.join("\n"),
+    blockOf(readme),
+    Option.map(({ inside }) =>
+      toJson(
+        pipe(
+          inside,
+          Arr.map((node) => canonicalNode(readme, node)),
+        ),
+      ),
+    ),
+    Option.getOrElse(() => EMPTY),
   );
 
 /** @hime5 msch.readme-skills.section */
@@ -152,15 +243,11 @@ type Section = Readonly<{ readme: string; table: string; heading: string }>;
 
 const withSkillsTable = ({ readme, table, heading }: Section): string => {
   const block = `${SKILLS_START}\n\n${table}\n\n${SKILLS_END}`;
-  const start = Str.indexOf(SKILLS_START)(readme);
-  const end = Str.indexOf(SKILLS_END)(readme);
   return pipe(
-    Option.all([start, end]),
-    Option.filter(([from, to]) => to > from),
+    blockOf(readme),
     Option.match({
       onNone: () => `${Str.trimEnd(readme)}\n\n${heading}\n\n${block}\n`,
-      onSome: ([from, to]) =>
-        `${Str.slice(START, from)(readme)}${block}${Str.slice(to + SKILLS_END.length)(readme)}`,
+      onSome: ({ from, to }) => `${Str.slice(START, from)(readme)}${block}${Str.slice(to)(readme)}`,
     }),
   );
 };

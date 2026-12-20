@@ -126,6 +126,28 @@ export const scanText = Effect.fn(function* scanText<Found>(
   return Arr.flatten(found);
 });
 
+/** @internal */
+export const scanTextWith = Effect.fn(function* scanTextWith<Found>(
+  listed: readonly Listed[],
+  foundIn: (entry: Listed, source: string) => Effect.Effect<readonly Found[]>,
+) {
+  const files = yield* RepositoryFiles;
+  const found = yield* Effect.forEach(
+    listed,
+    (entry) =>
+      files.readFile(entry.file).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.succeed<readonly Found[]>([]),
+            onSome: (source) => foundIn(entry, source),
+          }),
+        ),
+      ),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return Arr.flatten(found);
+});
+
 /** @hime5 msch.scanned-files.read-file */
 export interface ReadFile extends Listed {
   readonly source: string;

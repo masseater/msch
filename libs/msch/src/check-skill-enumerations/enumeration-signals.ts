@@ -1,7 +1,19 @@
-import { groupOf } from "@r_masseater/node-repo/text";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { allSimpleCommands } from "@r_masseater/node-repo/shell-commands";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 
-import { SKILLS_END, SKILLS_START, namesSkill } from "#/workspace/index.ts";
+import { readGfm } from "#/gfm-markdown.ts";
+import { scriptOf, stringsOfScript } from "#/literal-strings.ts";
+import type { ScriptTree } from "#/literal-strings.ts";
+import { positionOf } from "#/text-position.ts";
+import { SKILLS_END, SKILLS_START, childrenOf, namesSkill, stringsIn } from "#/workspace/index.ts";
 
 /** @hime5 msch.enumeration-signals.most-names-in-a-line */
 const MOST_NAMES_IN_A_LINE = 3;
@@ -18,20 +30,26 @@ const FIRST = 1;
 /** @hime5 msch.enumeration-signals.none */
 const NONE = 0;
 
-/** @hime5 msch.enumeration-signals.fence */
-const FENCE = /^\s*```/u;
+/** @hime5 msch.enumeration-signals.line-break */
+const LINE_BREAK = "\n";
 
-/** @hime5 msch.enumeration-signals.row-start */
-const ROW_START = /^\s*(?:[-*]|\d+\.|\|)\s*`?\/?(?:[a-z0-9-]+:)?(?<name>[a-z0-9-]+)/u;
+/** @hime5 msch.enumeration-signals.flag-prefix */
+const FLAG_PREFIX = "--";
 
-/** @hime5 msch.enumeration-signals.flag-with-value */
-const FLAG_WITH_VALUE = /(?<flag>--[a-z][a-z-]*)[ =](?<value>[^\s-]\S*)/gu;
+/** @hime5 msch.enumeration-signals.assignment */
+const ASSIGNMENT = "=";
 
-/** @hime5 msch.enumeration-signals.array */
-const ARRAY = /\[(?<elements>[^[\]{}]*)\]/gu;
+/** @hime5 msch.enumeration-signals.option-prefix */
+const OPTION_PREFIX = "-";
 
-/** @hime5 msch.enumeration-signals.element-separator */
-const ELEMENT_SEPARATOR = /,(?![^()]*\))/u;
+/** @hime5 msch.enumeration-signals.command-prefix */
+const COMMAND_PREFIX = "/";
+
+/** @hime5 msch.enumeration-signals.plugin-separator */
+const PLUGIN_SEPARATOR = ":";
+
+/** @hime5 msch.enumeration-signals.name-characters */
+const NAME_CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789-";
 
 /** @hime5 msch.enumeration-signals.markdown */
 const MARKDOWN = ".md";
@@ -42,35 +60,151 @@ export interface Signal {
   readonly reason: string;
 }
 
+type Tree = ReturnType<typeof readGfm>;
+
+type Node = Tree["children"][number];
+
+/** @hime5 msch.enumeration-signals.line-range */
+type LineRange = Readonly<{ from: number; to: number }>;
+
 const lineNumberOf = (index: number): number => index + FIRST;
 
-const toggled = (open: boolean, line: string): boolean =>
-  pipe(
-    Option.liftPredicate(line, (text) => FENCE.test(text)),
-    Option.match({ onNone: () => open, onSome: () => !open }),
-  );
+const linesOf = (node: Node): LineRange =>
+  Option.match(Option.fromNullishOr(node.position), {
+    onNone: () => ({ from: NONE, to: NONE }),
+    onSome: ({ start, end }) => ({ from: start.line, to: end.line }),
+  });
 
-const insideFence = (lines: readonly string[]): readonly boolean[] =>
-  pipe(
-    Arr.scan(lines, false, toggled),
-    Arr.drop(FIRST),
-    Arr.zipWith(lines, (open, line) => open || FENCE.test(line)),
-  );
+const descendantsOf = (node: Node): readonly Node[] => {
+  if ("children" in node) {
+    return [node, ...pipe(node.children, Arr.flatMap(descendantsOf))];
+  }
+  return [node];
+};
 
-const insideGenerated = (lines: readonly string[]): readonly boolean[] =>
-  pipe(
-    Arr.scan(lines, false, (open, line) => {
-      const opened = open || Str.includes(SKILLS_START)(line);
-      return opened && !Str.includes(SKILLS_END)(line);
+const rangeLines = ({ from, to }: LineRange): readonly number[] =>
+  Arr.makeBy(Math.max(to - from + FIRST, NONE), (offset) => from + offset);
+
+const mentions =
+  (marker: string) =>
+  (node: Node): boolean =>
+    node.type === "html" && Str.includes(marker)(node.value);
+
+const lineOfMarker =
+  (marker: string) =>
+  (nodes: readonly Node[]): readonly LineRange[] =>
+    pipe(nodes, Arr.filter(mentions(marker)), Arr.map(linesOf));
+
+const generatedRanges = (nodes: readonly Node[], lastLine: number): readonly LineRange[] => {
+  const closings = lineOfMarker(SKILLS_END)(nodes);
+  return pipe(
+    lineOfMarker(SKILLS_START)(nodes),
+    Arr.map(({ from }): LineRange => {
+      const closing = Arr.findFirst(closings, ({ to }) => to >= from);
+      return {
+        from,
+        to: Option.match(closing, { onNone: () => lastLine, onSome: ({ to }) => to }),
+      };
     }),
-    Arr.drop(FIRST),
-    Arr.zipWith(lines, (open, line) => open || Str.includes(SKILLS_END)(line)),
+  );
+};
+
+const codeLines = (nodes: readonly Node[]): readonly LineRange[] =>
+  pipe(
+    nodes,
+    Arr.filter((node) => node.type === "code"),
+    Arr.map(linesOf),
   );
 
-const namesPerLine = (lines: readonly string[], entities: readonly string[]): readonly Signal[] =>
+const leadingName = (value: string): string => {
+  const characters = pipe(
+    Str.split("")(value),
+    Arr.takeWhile((character) => Str.includes(character)(NAME_CHARACTERS)),
+  );
+  return Arr.join(characters, "");
+};
+
+const withoutCommandPrefix = (text: string): string => {
+  if (Str.startsWith(COMMAND_PREFIX)(text)) {
+    return Str.slice(COMMAND_PREFIX.length)(text);
+  }
+  return text;
+};
+
+const nameStartingWith = (text: string): string => {
+  const command = withoutCommandPrefix(text);
+  const plugin = leadingName(command);
+  const rest = Str.slice(plugin.length)(command);
+  const skill = pipe(
+    Option.liftPredicate(rest, Str.startsWith(PLUGIN_SEPARATOR)),
+    Option.map((qualified) => leadingName(Str.slice(PLUGIN_SEPARATOR.length)(qualified))),
+    Option.filter(Str.isNonEmpty),
+  );
+  return Option.getOrElse(skill, () => plugin);
+};
+
+const startOf = (node: Node): Option.Option<string> => {
+  if (node.type === "text" || node.type === "inlineCode") {
+    return Option.some(node.value);
+  }
+  return Option.none();
+};
+
+const childNodes = (node: Node): readonly Node[] => {
+  if ("children" in node) {
+    const children: readonly Node[] = node.children;
+    return children;
+  }
+  return [];
+};
+
+const firstInline = (node: Node): Option.Option<Node> => Arr.head(childNodes(node));
+
+const rowName = (node: Node): Option.Option<string> => {
+  if (node.type === "listItem") {
+    return pipe(
+      Arr.head(node.children),
+      Option.filter((child) => child.type === "paragraph"),
+      Option.flatMap(firstInline),
+      Option.flatMap(startOf),
+      Option.map(nameStartingWith),
+    );
+  }
+  if (node.type === "tableRow") {
+    return pipe(
+      Arr.head(node.children),
+      Option.flatMap(firstInline),
+      Option.flatMap(startOf),
+      Option.map(nameStartingWith),
+    );
+  }
+  return Option.none();
+};
+
+const entityRowLines = (nodes: readonly Node[], entities: readonly string[]): readonly number[] =>
+  pipe(
+    nodes,
+    Arr.flatMap((node) =>
+      pipe(
+        rowName(node),
+        Option.filter((name) => Arr.contains(entities, name)),
+        Option.map(() => linesOf(node).from),
+        Option.toArray,
+      ),
+    ),
+  );
+
+const namesPerLine = (
+  lines: readonly string[],
+  entities: readonly string[],
+  skipped: ReadonlySet<number>,
+): readonly Signal[] =>
   pipe(
     lines,
     Arr.flatMap((line, index) => {
+      if (skipped.has(lineNumberOf(index))) {
+        return [];
+      }
       const named = pipe(
         entities,
         Arr.filter((entity) => namesSkill(entity)(line)),
@@ -86,18 +220,16 @@ const namesPerLine = (lines: readonly string[], entities: readonly string[]): re
     }),
   );
 
-const startsWithEntity = (line: string, entities: readonly string[]): boolean =>
-  pipe(
-    groupOf("name")(ROW_START.exec(line)),
-    Option.exists((name) => Arr.contains(entities, name)),
-  );
-
-const rowRuns = (lines: readonly string[], entities: readonly string[]): readonly Signal[] => {
+const rowRuns = (
+  count: number,
+  rows: ReadonlySet<number>,
+  skipped: ReadonlySet<number>,
+): readonly Signal[] => {
   const runs = pipe(
-    lines,
+    Arr.makeBy(count, lineNumberOf),
     Arr.scan(NONE, (run, line) =>
       pipe(
-        Option.liftPredicate(run + FIRST, () => startsWithEntity(line, entities)),
+        Option.liftPredicate(run + FIRST, () => rows.has(line) && !skipped.has(line)),
         Option.getOrElse(() => NONE),
       ),
     ),
@@ -118,15 +250,51 @@ const rowRuns = (lines: readonly string[], entities: readonly string[]): readonl
   );
 };
 
-const repeatedFlags = (lines: readonly string[]): readonly Signal[] =>
+const valueAfter = (words: readonly string[], index: number): Option.Option<string> =>
   pipe(
-    lines,
-    Arr.flatMap((line, index) => {
+    Arr.get(words, index + FIRST),
+    Option.filter((value) => !Str.startsWith(OPTION_PREFIX)(value)),
+  );
+
+const flagWithValue = (
+  words: readonly string[],
+  word: string,
+  index: number,
+): Option.Option<readonly [string, string]> => {
+  if (!Str.startsWith(FLAG_PREFIX)(word)) {
+    return Option.none();
+  }
+  const body = Str.slice(FLAG_PREFIX.length)(word);
+  const at = Str.indexOf(ASSIGNMENT)(body);
+  const flag = Option.match(at, {
+    onNone: () => body,
+    onSome: (found) => Str.slice(NONE, found)(body),
+  });
+  const given = pipe(
+    at,
+    Option.map((found) => Str.slice(found + ASSIGNMENT.length)(body)),
+    Option.orElse(() => valueAfter(words, index)),
+    Option.filter((value) => Str.isNonEmpty(value) && !Str.startsWith(OPTION_PREFIX)(value)),
+  );
+  return pipe(
+    Option.liftPredicate(flag, Str.isNonEmpty),
+    Option.flatMap((name) =>
+      pipe(
+        given,
+        Option.map((value) => [`${FLAG_PREFIX}${name}`, value] as const),
+      ),
+    ),
+  );
+};
+
+const repeatedFlags = (line: number, text: string): readonly Signal[] =>
+  pipe(
+    allSimpleCommands(text),
+    Arr.flatMap(({ words }) => {
       const pairs = pipe(
-        Arr.fromIterable(Str.matchAll(FLAG_WITH_VALUE)(line)),
-        Arr.flatMap((found) =>
-          pipe(Option.all([groupOf("flag")(found), groupOf("value")(found)]), Option.toArray),
-        ),
+        words,
+        Arr.map((word, index) => flagWithValue(words, word, index)),
+        Arr.getSomes,
       );
       const byFlag = Arr.groupBy(pairs, ([flag]) => flag);
       return pipe(
@@ -145,40 +313,105 @@ const repeatedFlags = (lines: readonly string[]): readonly Signal[] =>
         ),
         Arr.filter(([, values]) => values.length > MOST_VALUES_FOR_A_FLAG),
         Arr.map(([flag, values]): Signal => ({
-          line: lineNumberOf(index),
+          line,
           reason: `${flag} is given ${String(values.length)} different values by hand (${Arr.join(values, ", ")}); take the values from where they are defined`,
         })),
       );
     }),
   );
 
-const namesInArrays = (text: string, entities: readonly string[]): readonly Signal[] =>
+const inlineFlags = (node: Node): readonly Signal[] => {
+  if (node.type === "inlineCode") {
+    return repeatedFlags(linesOf(node).from, node.value);
+  }
+  return [];
+};
+
+const flagsInMarkdown = (lines: readonly string[], nodes: readonly Node[]): readonly Signal[] => {
+  const written = pipe(
+    codeLines(nodes),
+    Arr.flatMap(rangeLines),
+    Arr.flatMap((line) =>
+      pipe(
+        Arr.get(lines, line - FIRST),
+        Option.map((text) => repeatedFlags(line, text)),
+        Option.toArray,
+      ),
+    ),
+    Arr.flatten,
+  );
+  const inline = pipe(nodes, Arr.flatMap(inlineFlags));
+  return [...written, ...inline];
+};
+
+const markdownSignals = (entities: readonly string[], text: string): readonly Signal[] => {
+  const lines = Str.split(LINE_BREAK)(text);
+  const nodes = pipe(readGfm(text).children, Arr.flatMap(descendantsOf));
+  const skipped = new Set(
+    pipe([...codeLines(nodes), ...generatedRanges(nodes, lines.length)], Arr.flatMap(rangeLines)),
+  );
+  const rows = new Set(entityRowLines(nodes, entities));
+  return [
+    ...namesPerLine(lines, entities, skipped),
+    ...rowRuns(lines.length, rows, skipped),
+    ...flagsInMarkdown(lines, nodes),
+  ];
+};
+
+const isNodeOfType =
+  (type: string) =>
+  (node: unknown): boolean =>
+    Predicate.isReadonlyObject(node) && node["type"] === type;
+
+const isStructure = (node: unknown): boolean =>
+  isNodeOfType("ArrayExpression")(node) || isNodeOfType("ObjectExpression")(node);
+
+const containsStructure = (node: unknown): boolean =>
+  isStructure(node) || pipe(childrenOf(node), Arr.some(containsStructure));
+
+const arraysIn = (node: unknown): readonly unknown[] => [
+  ...Arr.filter([node], isNodeOfType("ArrayExpression")),
+  ...pipe(childrenOf(node), Arr.flatMap(arraysIn)),
+];
+
+const elementsOf = (array: unknown): readonly unknown[] => {
+  if (Predicate.isReadonlyObject(array) && Arr.isArray(array["elements"])) {
+    const elements: readonly unknown[] = array["elements"];
+    return elements;
+  }
+  return [];
+};
+
+const startOfNode = (node: unknown): number =>
   pipe(
-    Arr.fromIterable(Str.matchAll(ARRAY)(text)),
+    Option.liftPredicate(node, Predicate.isReadonlyObject),
+    Option.flatMap((found) => Option.fromNullishOr(found["start"])),
+    Option.filter(Predicate.isNumber),
+    Option.getOrElse(() => NONE),
+  );
+
+const namesInArrays = (
+  entities: readonly string[],
+  program: unknown,
+  source: string,
+): readonly Signal[] =>
+  pipe(
+    arraysIn(program),
+    Arr.filter((array) => !pipe(elementsOf(array), Arr.some(containsStructure))),
     Arr.flatMap((array) => {
-      const elements = pipe(
-        groupOf("elements")(array),
-        Option.map(Str.split(ELEMENT_SEPARATOR)),
-        Option.getOrElse((): readonly string[] => []),
-      );
       const named = pipe(
-        elements,
+        elementsOf(array),
         Arr.filter((element) =>
           pipe(
-            entities,
-            Arr.some(
-              (entity) =>
-                Str.includes(`"${entity}"`)(element) ||
-                Str.includes(`'${entity}'`)(element) ||
-                Str.includes(`\`${entity}\``)(element),
-            ),
+            stringsIn(element),
+            Arr.some(({ text }) => Arr.contains(entities, text)),
           ),
         ),
       );
       return pipe(
         Option.liftPredicate(named, (found) => found.length > MOST_NAMES_IN_A_LINE),
         Option.map((found): Signal => ({
-          line: lineNumberOf(Str.split("\n")(Str.slice(NONE, array.index)(text)).length - FIRST),
+          line: positionOf(source)(startOfNode(array)).line,
           reason: `an array lists ${String(found.length)} skills or plugins by name; read the directories instead`,
         })),
         Option.toArray,
@@ -186,36 +419,36 @@ const namesInArrays = (text: string, entities: readonly string[]): readonly Sign
     }),
   );
 
-const proseOf = (lines: readonly string[]): readonly string[] => {
-  const fenced = insideFence(lines);
-  const generated = insideGenerated(lines);
-  return pipe(
-    lines,
-    Arr.map((line, index) => {
-      const skipped = (fenced[index] ?? false) || (generated[index] ?? false);
-      return pipe(
-        Option.liftPredicate(line, () => !skipped),
-        Option.getOrElse(() => ""),
-      );
-    }),
+const flagsInStrings = (script: ScriptTree, source: string): readonly Signal[] =>
+  pipe(
+    stringsOfScript(script),
+    Arr.filter(({ text }) => Str.includes(FLAG_PREFIX)(text)),
+    Arr.flatMap(({ text, index }) => repeatedFlags(positionOf(source)(index).line, text)),
   );
-};
+
+const scriptSignals = (
+  entities: readonly string[],
+  file: string,
+  source: string,
+): Effect.Effect<readonly Signal[]> =>
+  scriptOf(file, source).pipe(
+    Effect.map(
+      Option.match({
+        onNone: (): readonly Signal[] => [],
+        onSome: (script) => [
+          ...namesInArrays(entities, script.program, source),
+          ...flagsInStrings(script, source),
+        ],
+      }),
+    ),
+  );
 
 /** @internal */
 export const enumerationSignals =
   (entities: readonly string[]) =>
-  (file: string, text: string): readonly Signal[] => {
-    const lines = Str.split("\n")(text);
-    const prose = proseOf(lines);
-    return pipe(
-      Option.liftPredicate(file, Str.endsWith(MARKDOWN)),
-      Option.match({
-        onNone: () => [...namesInArrays(text, entities), ...repeatedFlags(lines)],
-        onSome: () => [
-          ...namesPerLine(prose, entities),
-          ...rowRuns(prose, entities),
-          ...repeatedFlags(lines),
-        ],
-      }),
-    );
+  (file: string, text: string): Effect.Effect<readonly Signal[]> => {
+    if (Str.endsWith(MARKDOWN)(file)) {
+      return Effect.succeed(markdownSignals(entities, text));
+    }
+    return scriptSignals(entities, file, text);
   };

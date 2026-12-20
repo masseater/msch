@@ -2,6 +2,7 @@ import { inSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import type { SqliteStoreOptions } from "@r_masseater/node-repo/sqlite-store";
 import { Effect, Option, Schema, pipe } from "effect";
 
+import { alchemyRuntimeClasses } from "./alchemy-runtime-classes.ts";
 import { deployEntries } from "./deploy-entries.ts";
 import { launchedEntries } from "./launched-entries.ts";
 import { siteEntries } from "./site-entries.ts";
@@ -17,6 +18,7 @@ const EntriesSchema = Schema.Struct({
   deploy: Schema.Array(Schema.String),
   site: Schema.Array(Schema.String),
   launched: Schema.Array(Schema.String),
+  runtimeClasses: Schema.Array(Schema.String),
 });
 
 export type Entries = typeof EntriesSchema.Type;
@@ -33,6 +35,7 @@ export const writeEntries = Effect.fn(function* writeEntries(root: string) {
     deploy: yield* deployEntries(root),
     site: yield* siteEntries(root),
     launched: yield* launchedEntries(root),
+    runtimeClasses: yield* alchemyRuntimeClasses(root),
   };
   const text = yield* Schema.encodeEffect(EntriesJson)(entries).pipe(Effect.orDie);
   yield* inSqliteStore(storeOf(root), (store) => store.set(ENTRIES_KEY, text)).pipe(Effect.orDie);

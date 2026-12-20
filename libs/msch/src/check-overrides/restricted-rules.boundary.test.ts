@@ -58,6 +58,21 @@ const flagsUnnamedRestrictions = Effect.gen(function* flagsUnnamedRestrictions()
   ]);
 });
 
+/** @hime5 msch.test.restricted-rules.flags-other-config-formats */
+const flagsOtherConfigFormats = Effect.gen(function* flagsOtherConfigFormats() {
+  const findings = yield* findingsFor({
+    ".oxlintrc.jsonc": `{\n  /* rules */\n  "rules": { "${GLOBALS}": "error" }\n}\n`,
+    "config/lint.yaml": `rules:\n  eslint/${EXPORTS}: error\n`,
+    "scripts/lint.sh": `#!/bin/sh\noxlint --deny=eslint/${IMPORTS} .\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    ".oxlintrc.jsonc:3 unnamed-restriction",
+    "config/lint.yaml:2 unnamed-restriction",
+    "scripts/lint.sh:2 unnamed-restriction",
+  ]);
+});
+
 /** @hime5 msch.test.restricted-rules.allows-named-rules */
 const allowsNamedRules = Effect.gen(function* allowsNamedRules() {
   const findings = yield* findingsFor({
@@ -73,6 +88,8 @@ layer(fixtureLayer)("checkRestrictedRules", (it) => {
     "flags every unnamed restriction rule, syntax and globals included, under any plugin prefix",
     () => flagsUnnamedRestrictions,
   );
+
+  it.effect("reads JSONC, YAML and shell scripts as well", () => flagsOtherConfigFormats);
 
   it.effect("allows named rules and prose", () => allowsNamedRules);
 });

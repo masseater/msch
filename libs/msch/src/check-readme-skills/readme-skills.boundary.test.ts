@@ -150,6 +150,19 @@ const acceptsTheTableAsTheFormatterAlignsIt = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.readme-skills.ignores-markers-shown-in-a-code-fence */
+const ignoresMarkersShownInACodeFence = Effect.gen(function* ignoresMarkersShownInACodeFence() {
+  const sample = `\`\`\`html\n${START}\nold\n${END}\n\`\`\`\n`;
+  const root = yield* gitRepositoryWith({
+    ...REPOSITORY,
+    "plugins/sample/README.md": `# sample\n\n${sample}`,
+  });
+  yield* checkReadmeSkills(root);
+  const written = yield* readmeOf(root, "sample");
+
+  expect(written).toBe(`# sample\n\n${sample}\n## スキル\n\n${START}\n\n${TABLE}\n\n${END}\n`);
+});
+
 /** @hime5 msch.test.readme-skills.leaves-workspaces-without-a-plugin-alone */
 const leavesWorkspacesWithoutAPluginAlone = Effect.gen(
   function* leavesWorkspacesWithoutAPluginAlone() {
@@ -180,6 +193,8 @@ layer(fixtureLayer)("a plugin README lists the skills of the plugin", (it) => {
     "accepts the table as the formatter aligns it",
     () => acceptsTheTableAsTheFormatterAlignsIt,
   );
+
+  it.effect("ignores markers shown in a code fence", () => ignoresMarkersShownInACodeFence);
 
   it.effect("leaves workspaces without a plugin alone", () => leavesWorkspacesWithoutAPluginAlone);
 });

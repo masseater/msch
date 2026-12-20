@@ -20,7 +20,7 @@ const writesWhenMissing = Effect.gen(function* writesWhenMissing() {
 
   const written = yield* files.exists(files.join(root, ENTRIES_FILE));
 
-  expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [] });
+  expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [], runtimeClasses: [] });
   expect(written).toBe(true);
 });
 
@@ -32,7 +32,7 @@ const readsWrittenEntries = Effect.gen(function* readsWrittenEntries() {
   yield* files.removeFile(files.join(root, ENTRY_PATH));
   const found = yield* recordedEntries(root);
 
-  expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [] });
+  expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [], runtimeClasses: [] });
 });
 
 layer(fixtureLayer)("recordedEntries", (it) => {

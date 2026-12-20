@@ -62,6 +62,36 @@ const flagsPinnedVersionsBelowTheMinimum = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.node-version.flags-the-other-spellings-of-a-pin */
+const flagsTheOtherSpellingsOfAPin = Effect.gen(function* flagsTheOtherSpellingsOfAPin() {
+  const findings = yield* findingsFor({
+    ".tool-versions": "python 3.14.0\nnodejs 22.11.0 # lts\n",
+    "action.yml":
+      "runs:\n  steps:\n    - uses: actions/setup-node@v7\n      with:\n        node-version: '22.x'\n",
+    "apps/web/mise.toml": '[tools]\nnode = { version = "22" }\n',
+    ".github/workflows/matrix.yml": `jobs:\n  test:\n    steps:\n      - uses: actions/setup-node@v7\n        with:\n          node-version: \${{ matrix.node }}\n          node-version-file: .nvmrc\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    ".tool-versions:2 node-version",
+    "action.yml:5 node-version",
+    "apps/web/mise.toml:2 node-version",
+  ]);
+});
+
+/** @hime5 msch.test.node-version.ignores-pins-that-name-no-version */
+const ignoresPinsThatNameNoVersion = Effect.gen(function* ignoresPinsThatNameNoVersion() {
+  const findings = yield* findingsFor({
+    ".nvmrc": "lts/*\n",
+    ".node-version": "\n",
+    "apps/server/Dockerfile": "FROM node:lts-alpine\nFROM node:latest\n",
+    ".tool-versions": "nodejs lts\n",
+    "mise.toml": '[tools]\nnode = "lts"\n',
+  });
+
+  expect(findings).toStrictEqual([]);
+});
+
 /** @hime5 msch.test.node-version.passes-the-supported-runtime */
 const passesTheSupportedRuntime = Effect.gen(function* passesTheSupportedRuntime() {
   const findings = yield* findingsFor({
@@ -90,6 +120,13 @@ layer(fixtureLayer)("Node.js is 26 or later", (it) => {
     "flags version files, base images, setup inputs and mise tools below the minimum",
     () => flagsPinnedVersionsBelowTheMinimum,
   );
+
+  it.effect(
+    "flags .tool-versions, quoted setup inputs and mise tables",
+    () => flagsTheOtherSpellingsOfAPin,
+  );
+
+  it.effect("ignores pins that name no version", () => ignoresPinsThatNameNoVersion);
 
   it.effect(
     "passes Node.js 26 and packages that are not published",

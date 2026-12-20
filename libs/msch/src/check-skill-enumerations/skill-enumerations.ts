@@ -31,10 +31,12 @@ const problemsIn = Effect.fn(function* problemsIn(
   const files = yield* RepositoryFiles;
   const file = files.join(root, name);
   const text = yield* files.readFile(file);
+  const signals = yield* Option.match(text, {
+    onNone: () => Effect.succeed<readonly Signal[]>([]),
+    onSome: (source) => enumerationSignals(entities)(name, source),
+  });
   return pipe(
-    text,
-    Option.map((source) => enumerationSignals(entities)(name, source)),
-    Option.getOrElse((): readonly Signal[] => []),
+    signals,
     Arr.map(({ line, reason }): Problem => position(file, { line, column: FIRST }, reason)),
   );
 });
