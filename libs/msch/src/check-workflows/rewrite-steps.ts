@@ -36,9 +36,8 @@ const VP_COMMANDS = ["vp", "vpx"] as const;
 
 /**
  * @hime5 msch.rewrite-steps.setup-inputs
- * @internal
  */
-export const SETUP_INPUTS: readonly (readonly [string, string])[] = [
+const SETUP_INPUTS: readonly (readonly [string, string])[] = [
   ["cache", '"true"'],
   ["toolchain", '"none"'],
 ];

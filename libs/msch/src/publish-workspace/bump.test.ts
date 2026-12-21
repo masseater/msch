@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
 import { array, boolean, constantFrom, integer, record } from "fast-check";
 
-import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
+import { bumpOf, nextVersion, raiseBase, strongestOf } from "./bump.ts";
 import type { Bump } from "./bump.ts";
 
 /** @hime5 msch.test.bump.runs */
@@ -92,6 +92,21 @@ const versionPlanArb = record({
   bump: bumpArb,
 });
 
+/** @hime5 msch.test.bump.max-published */
+const MAX_PUBLISHED = 6;
+
+/** @hime5 msch.test.bump.base-plan-arb */
+const basePlanArb = record({
+  version: versionPlanArb,
+  published: array(versionPlanArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
+});
+
+/** @hime5 msch.test.bump.base-plan */
+interface BasePlan {
+  readonly version: VersionPlan;
+  readonly published: readonly VersionPlan[];
+}
+
 /** @hime5 msch.test.bump.commit-plan */
 interface CommitPlan {
   readonly kind: CommitKind;
@@ -177,6 +192,32 @@ const formatVersion = ({ kind, major, minor, patch }: VersionPlan): string => {
     return `${base}-beta.1`;
   }
   return base;
+};
+
+const isAbove = (left: VersionPlan, right: VersionPlan): boolean => {
+  if (left.major !== right.major) {
+    return left.major > right.major;
+  }
+  if (left.minor !== right.minor) {
+    return left.minor > right.minor;
+  }
+  return left.patch > right.patch;
+};
+
+const expectedBase = ({ version, published }: BasePlan): string => {
+  if (version.kind === "invalid") {
+    return formatVersion(version);
+  }
+  let highest = version;
+  for (const entry of published) {
+    if (entry.kind === "stable" && isAbove(entry, highest)) {
+      highest = entry;
+    }
+  }
+  if (highest === version) {
+    return formatVersion(version);
+  }
+  return formatVersion(highest);
 };
 
 const expectedNextVersion = ({ kind, major, minor, patch, bump }: VersionPlan): string => {
@@ -274,5 +315,34 @@ oracleProperty({
       checkpoint: "next",
       law: "nextVersion semver increment",
       expected: expected.next,
+    }),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.raise-base",
+  owns: ["src/publish-workspace/bump.ts#raiseBase"],
+  law: {
+    statement:
+      "raiseBase returns the highest of the manifest version and the stable versions already on npm, ignoring prereleases and invalid strings, and returns an invalid manifest version unchanged, so a release never proposes a version that npm already holds.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on generated stable, prerelease and invalid manifest versions against up to six published versions of the same kinds.",
+  },
+  histories: {
+    arbitrary: basePlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ base: expectedBase(plan) }),
+  driver: (plan, observe) => {
+    const published = pipe(plan.published, Arr.map(formatVersion));
+    observe("base", raiseBase(formatVersion(plan.version), published));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "base",
+      law: "raiseBase highest published release",
+      expected: expected.base,
     }),
 });

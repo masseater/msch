@@ -3,8 +3,8 @@ import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Config, Effect, Option, pipe } from "effect";
 import semver from "semver";
 
-import { REGISTRY_FLAGS } from "./dependencies.ts";
-import { captureCommand, classifyNpmVersions, ghApiExists, repositoryOf } from "./existence.ts";
+import { raiseBase } from "./bump.ts";
+import { ghApiExists, npmVersions, repositoryOf } from "./existence.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
@@ -79,12 +79,7 @@ const publishedVersions = Effect.fn(function* publishedVersions({
   if (!goesToNpm(manifest)) {
     return [];
   }
-  const result = yield* captureCommand({
-    command: "npm",
-    args: ["view", manifest.name, "versions", "--json", ...REGISTRY_FLAGS],
-    cwd: directory,
-  });
-  const versions = yield* classifyNpmVersions(result, manifest.name);
+  const versions = yield* npmVersions(directory, manifest.name);
   return pipe(
     versions,
     Arr.filter((version) => isRelease(version) && version !== manifest.version),
@@ -122,4 +117,18 @@ export const backfillTags = Effect.fn(function* backfillTags(workspace: Workspac
     concurrency: 1,
     discard: true,
   });
+});
+
+/** @internal */
+export const behindNpm = Effect.fn(function* behindNpm(workspace: Workspace) {
+  const { name, version } = workspace.manifest;
+  const published = yield* npmVersions(workspace.directory, name);
+  const base = raiseBase(version, published);
+  if (base === version) {
+    return false;
+  }
+  yield* Effect.logInfo(
+    `${name} ${version} is behind ${base} on npm, so it waits for the release pull request to raise it`,
+  );
+  return true;
 });

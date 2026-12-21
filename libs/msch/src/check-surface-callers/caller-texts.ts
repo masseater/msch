@@ -132,17 +132,35 @@ const findOccurrence = (
 ): boolean => {
   let cursor = START;
   while (cursor <= text.length) {
-    const found = Str.indexOf(needle)(Str.slice(cursor)(text));
+    const found = Str.indexOf(needle, cursor)(text);
     if (Option.isNone(found)) {
       return false;
     }
-    const offset = cursor + found.value;
-    if (matches(offset)) {
+    if (matches(found.value)) {
       return true;
     }
-    cursor = offset + ONE;
+    cursor = found.value + ONE;
   }
   return false;
+};
+
+/** @hime5 msch.caller-texts.line-break */
+const LINE_BREAK = "\n";
+
+/** @hime5 msch.caller-texts.line-at */
+interface LineAt {
+  readonly line: string;
+  readonly at: number;
+}
+
+const lineAt = (text: string, offset: number): LineAt => {
+  const start = pipe(
+    Str.lastIndexOf(LINE_BREAK, offset - ONE)(text),
+    Option.filter((index) => index < offset),
+    Option.match({ onNone: () => START, onSome: (index) => index + ONE }),
+  );
+  const end = Option.getOrElse(Str.indexOf(LINE_BREAK, offset)(text), () => text.length);
+  return { line: Str.slice(start, end)(text), at: offset - start };
 };
 
 /** @internal */
@@ -163,23 +181,21 @@ export const runsCommand =
       bins,
       Arr.flatMap((bin) => [bin, `${bin}.ts`, `${bin}.mts`, `${bin}.cts`]),
     );
-    const lineMatches = (line: string): boolean =>
+    const runsAt =
+      (variant: string) =>
+      ({ line, at }: LineAt): boolean =>
+        !isWordCharAt(line, at - ONE) &&
+        Option.exists(Str.charAt(at + variant.length)(line), (char) =>
+          Str.isEmpty(Str.trim(char)),
+        ) &&
+        hasBoundedToken(Str.slice(at + variant.length + ONE)(line), name, true);
+    return ({ text }) =>
       pipe(
         variants,
         Arr.some((variant) =>
-          findOccurrence(
-            line,
-            variant,
-            (offset) =>
-              !isWordCharAt(line, offset - ONE) &&
-              Option.exists(Str.charAt(offset + variant.length)(line), (char) =>
-                Str.isEmpty(Str.trim(char)),
-              ) &&
-              hasBoundedToken(Str.slice(offset + variant.length + ONE)(line), name, true),
-          ),
+          findOccurrence(text, variant, (offset) => runsAt(variant)(lineAt(text, offset))),
         ),
       );
-    return ({ text }) => pipe(Str.split(text, "\n"), Arr.some(lineMatches));
   };
 
 /** @internal */

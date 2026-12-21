@@ -26,7 +26,7 @@ catalog:
   "@r_masseater/agent-effect-plugins": 0.18.3
   "@r_masseater/fu4": 0.25.2
   "@r_masseater/h56m": 0.18.0
-  "@r_masseater/hime5": 0.18.0
+  "@r_masseater/hime5": 0.19.1
   "@r_masseater/mdlct": 0.25.3
   "@r_masseater/node-repo": 0.17.2
   "@r_masseater/oxlint-plugin-decision": 0.26.0
@@ -82,7 +82,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   yaml: 2.9.1
   "@r_masseater/msch": 0.195.5
-  "@r_masseater/repo-kit": 0.2.0
+  "@r_masseater/repo-kit": 0.3.1
 catalogs:
   stack:
     "@effect/tsgo": 0.79.0
@@ -145,6 +145,9 @@ permissions:
     skills: true
 audit:
   ignorePrune: true
+patchedDependencies:
+  "@tanstack/intent@0.5.7": patches/@tanstack__intent@0.5.7.patch # exit: npm:@tanstack/intent@>0.5.7
+  effect@4.2.1: patches/effect@4.2.1.patch # exit: npm:effect@>4.2.1
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - "@r_masseater/*"

@@ -8,7 +8,7 @@ import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
 import { ghApiExists, ghApiLookup, repositoryOf } from "./existence.ts";
 import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
-import { tagged, untaggedVersions } from "./tags.ts";
+import { behindNpm, tagged, untaggedVersions } from "./tags.ts";
 
 /** @hime5 msch.plan.release-hook */
 const HOOK = "release:publish";
@@ -127,7 +127,10 @@ const unpublished = Effect.fn(function* unpublished(
   if (!goesToNpm(manifest)) {
     return false;
   }
-  return !(yield* onNpm({ directory, ...manifest }));
+  if (yield* onNpm({ directory, ...manifest })) {
+    return false;
+  }
+  return !(yield* behindNpm({ directory, manifest }));
 });
 
 const needsNpm = Effect.fn(function* needsNpm(

@@ -10,7 +10,7 @@ import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import { catalogMessages, pathEntries } from "./change-log.ts";
 import type { LogEntry } from "./change-log.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
-import { reachCommits, releaseCommit } from "./history.ts";
+import { publishedBase, reachCommits, releaseCommit, rootCommit } from "./history.ts";
 import { withVersion } from "./json-field.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
@@ -41,6 +41,7 @@ export interface Package {
   readonly directory: string;
   readonly name: string;
   readonly version: string;
+  readonly base: string;
   readonly text: string;
   readonly depends: readonly string[];
   readonly requires: readonly string[];
@@ -129,6 +130,7 @@ const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
       directory: directoryOf(file),
       name: manifest.name,
       version: manifest.version,
+      base: manifest.version,
       text,
       depends: namesIn(manifest, DEPENDENCY_SECTIONS),
       requires: workspaceRequirements(manifest),
@@ -215,15 +217,20 @@ export const raiseFor =
     manifest: { path: pack.file, text: withVersion(pack.text, to) },
   });
 
-const releasedOf = Effect.fn(function* releasedOf(pack: Package) {
+const releasedOf = Effect.fn(function* releasedOf(head: string, pack: Package) {
   const since = yield* releaseCommit(tagOf(pack), pack);
-  if (Option.isNone(since)) {
-    yield* Effect.logInfo(`${pack.name} ${pack.version} is not out yet, so it is released first`);
+  if (Option.isSome(since)) {
+    return Option.some<Released>({ pack, since: since.value });
   }
-  return pipe(
-    since,
-    Option.map((commit): Released => ({ pack, since: commit })),
+  if (pack.base === pack.version) {
+    yield* Effect.logInfo(`${pack.name} ${pack.version} is not out yet, so it is released first`);
+    return Option.none<Released>();
+  }
+  yield* Effect.logInfo(
+    `${pack.name} ${pack.version} is behind ${pack.base} on npm and has no release in this repository, so every commit since the first counts`,
   );
+  const root = yield* rootCommit(head);
+  return Option.some<Released>({ pack, since: root });
 });
 
 const followedBy = (followed: Followed, pack: Package): readonly string[] => {
@@ -244,9 +251,14 @@ const raiseOf = Effect.fn(function* raiseOf(scope: Scope, head: string, { pack, 
   const bumps = pipe([...shippedMessages(entries, paths), ...moved], Arr.map(bumpOf));
   return pipe(
     strongestOf(bumps),
-    Option.flatMap((bump) => nextVersion(pack.version, bump)),
+    Option.flatMap((bump) => nextVersion(pack.base, bump)),
     Option.map(raiseFor(pack)),
   );
+});
+
+const withPublishedBase = Effect.fn(function* withPublishedBase(pack: Package) {
+  const base = yield* publishedBase(pack);
+  return { ...pack, base } satisfies Package;
 });
 
 const repositoryPackages = Effect.fn(function* repositoryPackages() {
@@ -261,9 +273,13 @@ const repositoryPackages = Effect.fn(function* repositoryPackages() {
       Arr.flatMap((manifest) => Option.toArray(hiddenAt(manifest))),
     ),
   );
-  const packages = pipe(
-    manifests,
-    Arr.flatMap((manifest) => Option.toArray(packageAt(manifest))),
+  const packages = yield* Effect.forEach(
+    pipe(
+      manifests,
+      Arr.flatMap((manifest) => Option.toArray(packageAt(manifest))),
+    ),
+    withPublishedBase,
+    { concurrency: LOOKUP_CONCURRENCY },
   );
   return { hidden, packages };
 });
@@ -273,7 +289,9 @@ const ownRaises = Effect.fn(function* ownRaises(
   scope: Scope,
   packages: readonly Package[],
 ) {
-  const looked = yield* Effect.forEach(packages, releasedOf, { concurrency: LOOKUP_CONCURRENCY });
+  const looked = yield* Effect.forEach(packages, (pack) => releasedOf(head, pack), {
+    concurrency: LOOKUP_CONCURRENCY,
+  });
   const released = Arr.getSomes(looked);
   yield* reachCommits(
     head,

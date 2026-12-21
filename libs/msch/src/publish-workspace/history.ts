@@ -1,6 +1,8 @@
 import { outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
 import { Array as Arr, Config, Effect, Option, String as Str } from "effect";
 
+import { raiseBase } from "./bump.ts";
+import { npmVersions } from "./existence.ts";
 import { provenanceCommit } from "./provenance.ts";
 import type { Version } from "./provenance.ts";
 
@@ -87,6 +89,21 @@ const missingOf = (
   Effect.filter(commits, isMissing, { concurrency: LOOKUP_CONCURRENCY });
 
 /** @internal */
+export const rootCommit = Effect.fn(function* rootCommit(head: string) {
+  if (yield* isShallow) {
+    const env = yield* authEnv();
+    yield* Effect.logInfo("fetching the whole history to find the first commit");
+    yield* outputOf({
+      command: "git",
+      env,
+      args: ["fetch", "--no-tags", "--filter=blob:none", "--unshallow", "origin", head],
+    });
+  }
+  const root = yield* git(["rev-list", "--max-parents=0", "--max-count=1", head]);
+  return Str.trim(root);
+});
+
+/** @internal */
 export const reachCommits = Effect.fn(function* reachCommits(
   head: string,
   commits: readonly string[],
@@ -99,4 +116,24 @@ export const reachCommits = Effect.fn(function* reachCommits(
     yield* deepen(head, depth);
     missing = yield* missingOf(missing);
   }
+});
+
+/**
+ * @hime5 msch.history.published-package
+ * @internal
+ */
+export interface PublishedPackage {
+  readonly directory: string;
+  readonly name: string;
+  readonly version: string;
+}
+
+/** @internal */
+export const publishedBase = Effect.fn(function* publishedBase({
+  directory,
+  name,
+  version,
+}: PublishedPackage) {
+  const published = yield* npmVersions(directory, name);
+  return raiseBase(version, published);
 });

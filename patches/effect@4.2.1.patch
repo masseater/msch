@@ -1,0 +1,133 @@
+diff --git a/dist/internal/effect.js b/dist/internal/effect.js
+index 9c18b4da29c7770122a304c10b40848544c9ac42..f5227516ee51e8e2401d3c92bd6d0d00ed43019f 100644
+--- a/dist/internal/effect.js
++++ b/dist/internal/effect.js
+@@ -992,12 +992,46 @@ const defineFunctionLength = (length, fn) => Object.defineProperty(fn, "length",
+   configurable: true
+ });
+ const fnStackCleaner = /*#__PURE__*/makeStackCleaner(2);
++const filePath = name => {
++  if (!URL.canParse(name)) return name;
++  const url = new URL(name);
++  return url.protocol === "file:" ? decodeURIComponent(url.pathname) : name;
++};
++const definitionSite = () => {
++  const ErrorConstructor = globalThis.Error;
++  const limit = getStackTraceLimit();
++  if (typeof ErrorConstructor.captureStackTrace !== "function" || limit === 0 || Object.isFrozen(ErrorConstructor)) return undefined;
++  const prepare = ErrorConstructor.prepareStackTrace;
++  const holder = {};
++  setStackTraceLimit(1);
++  ErrorConstructor.prepareStackTrace = (_, sites) => sites;
++  ErrorConstructor.captureStackTrace(holder, fn);
++  const sites = holder.stack;
++  ErrorConstructor.prepareStackTrace = prepare;
++  setStackTraceLimit(limit);
++  const site = Array.isArray(sites) ? sites[0] : undefined;
++  const file = site?.getFileName?.();
++  return file ? {
++    "code.file.path": filePath(file),
++    "code.line.number": site.getLineNumber()
++  } : undefined;
++};
++const withDefinitionSite = options => {
++  const site = definitionSite();
++  return site === undefined ? options : {
++    ...options,
++    attributes: {
++      ...site,
++      ...options?.attributes
++    }
++  };
++};
+ /** @internal */
+ export const fn = function () {
+   const nameFirst = typeof arguments[0] === "string";
+   const curried = nameFirst || arguments.length === 1 && typeof arguments[0] === "object";
+   const name = nameFirst ? arguments[0] : "Effect.fn";
+-  const options = nameFirst ? arguments[1] : curried ? arguments[0] : undefined;
++  const options = withDefinitionSite(nameFirst ? arguments[1] : curried ? arguments[0] : undefined);
+   const prevLimit = getStackTraceLimit();
+   let defError;
+   if (prevLimit !== 0) {
+@@ -1010,8 +1044,11 @@ export const fn = function () {
+   }
+   return makeFn(name, arguments[0], defError, Array.prototype.slice.call(arguments, 1), nameFirst, options);
+ };
+-const makeFn = (name, bodyOrOptions, defError, pipeables, addSpan, options) => {
++const makeFn = (explicitName, bodyOrOptions, defError, pipeables, explicitSpan, options) => {
++  const source = typeof bodyOrOptions === "function" ? bodyOrOptions : pipeables[0];
+   const body = fnBody(bodyOrOptions, pipeables);
++  const addSpan = explicitSpan || source.name !== "";
++  const name = explicitSpan ? explicitName : source.name || explicitName;
+   const definitionName = `${name} (definition)`;
+   const definitionStack = defError ? fnStackCleaner(() => defError.stack) : constUndefined;
+   const definitionFrame = prev => ({
+diff --git a/src/internal/effect.ts b/src/internal/effect.ts
+index d70efde38bfd8353630c0da531bfe0e3878d661c..33daabaa0626b20df12ee364fac1cded97aac046 100644
+--- a/src/internal/effect.ts
++++ b/src/internal/effect.ts
+@@ -1430,12 +1430,42 @@ const defineFunctionLength = <F extends Function>(length: number, fn: F): F =>
+ 
+ const fnStackCleaner = makeStackCleaner(2)
+ 
++const filePath = (name: string): string => {
++  if (!URL.canParse(name)) return name
++  const url = new URL(name)
++  return url.protocol === "file:" ? decodeURIComponent(url.pathname) : name
++}
++
++const definitionSite = (): Record<string, unknown> | undefined => {
++  const ErrorConstructor: any = globalThis.Error
++  const limit = getStackTraceLimit()
++  if (
++    typeof ErrorConstructor.captureStackTrace !== "function" || limit === 0 || Object.isFrozen(ErrorConstructor)
++  ) return undefined
++  const prepare = ErrorConstructor.prepareStackTrace
++  const holder: { stack?: unknown } = {}
++  setStackTraceLimit(1)
++  ErrorConstructor.prepareStackTrace = (_: unknown, sites: unknown) => sites
++  ErrorConstructor.captureStackTrace(holder, fn)
++  const sites = holder.stack
++  ErrorConstructor.prepareStackTrace = prepare
++  setStackTraceLimit(limit)
++  const site: any = Array.isArray(sites) ? sites[0] : undefined
++  const file = site?.getFileName?.()
++  return file ? { "code.file.path": filePath(file), "code.line.number": site.getLineNumber() } : undefined
++}
++
++const withDefinitionSite = (options: any) => {
++  const site = definitionSite()
++  return site === undefined ? options : { ...options, attributes: { ...site, ...options?.attributes } }
++}
++
+ /** @internal */
+ export const fn: typeof Effect.fn = function() {
+   const nameFirst = typeof arguments[0] === "string"
+   const curried = nameFirst || (arguments.length === 1 && typeof arguments[0] === "object")
+   const name = nameFirst ? arguments[0] : "Effect.fn"
+-  const options = nameFirst ? arguments[1] : curried ? arguments[0] : undefined
++  const options = withDefinitionSite(nameFirst ? arguments[1] : curried ? arguments[0] : undefined)
+ 
+   const prevLimit = getStackTraceLimit()
+   let defError: Error | undefined
+@@ -1461,14 +1491,17 @@ export const fn: typeof Effect.fn = function() {
+ } as any
+ 
+ const makeFn = (
+-  name: string,
++  explicitName: string,
+   bodyOrOptions: Function | { readonly self: any },
+   defError: Error | undefined,
+   pipeables: Array<Function>,
+-  addSpan: boolean,
++  explicitSpan: boolean,
+   options: (Tracer.SpanOptionsNoTrace & { readonly captureStackTrace?: boolean | undefined }) | undefined
+ ) => {
++  const source = typeof bodyOrOptions === "function" ? bodyOrOptions : pipeables[0]
+   const body = fnBody(bodyOrOptions, pipeables)
++  const addSpan = explicitSpan || source.name !== ""
++  const name = explicitSpan ? explicitName : source.name || explicitName
+   const definitionName = `${name} (definition)`
+   const definitionStack = defError ? fnStackCleaner(() => defError.stack) : constUndefined
+   const definitionFrame = (prev: StackFrame | undefined): StackFrame => ({

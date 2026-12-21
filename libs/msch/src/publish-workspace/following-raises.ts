@@ -141,7 +141,7 @@ export const followingRaises = (
     Arr.filter(({ pack }) => !raised.has(pack.name)),
     Arr.filter(isStale(targets)),
     Arr.flatMap(({ pack }) =>
-      pipe(nextVersion(pack.version, FOLLOWING_BUMP), Option.map(raiseFor(pack)), Option.toArray),
+      pipe(nextVersion(pack.base, FOLLOWING_BUMP), Option.map(raiseFor(pack)), Option.toArray),
     ),
   );
   if (Arr.isReadonlyArrayEmpty(following)) {

@@ -30,6 +30,8 @@ const FLAG_RULE: RuleName = "uncalled-flag";
 const READ_CONCURRENCY = 64;
 /** @hime5 msch.surface-callers.separator */
 const SEPARATOR = "/";
+/** @hime5 msch.surface-callers.flag-prefix */
+const FLAG_PREFIX = "--";
 /** @hime5 msch.surface-callers.installed-skills */
 const INSTALLED_SKILLS = ".agents/skills";
 /** @hime5 msch.surface-callers.command-message */
@@ -88,6 +90,14 @@ const binsOf = (
   );
 };
 
+const mentionsAny =
+  (bins: readonly string[]) =>
+  (text: string): boolean =>
+    pipe(
+      bins,
+      Arr.some((bin) => Str.includes(bin)(text)),
+    );
+
 const uncalledIn =
   ({ root, join, corpus }: CallerContext) =>
   (declaredList: readonly Declared[], kind: Uncalled): readonly Problem[] =>
@@ -130,16 +140,22 @@ const commandProblems = Effect.fn(function* commandProblems(
     concurrency: READ_CONCURRENCY,
   });
   const parsed = mergeDeclarations(perSource);
-  const uncalled = uncalledIn(context);
+  const within = (mentions: (text: string) => boolean): CallerContext => ({
+    ...context,
+    corpus: pipe(
+      context.corpus,
+      Arr.filter(({ text }) => mentions(text)),
+    ),
+  });
   return [
-    ...uncalled(parsed.commands, {
+    ...uncalledIn(within(mentionsAny(bins)))(parsed.commands, {
       rule: COMMAND_RULE,
       skipped: bins,
       message: COMMAND_MESSAGE,
       label: (name) => `The command ${name}`,
       calls: ({ name }) => runsCommand(bins)(name),
     }),
-    ...uncalled(parsed.flags, {
+    ...uncalledIn(within(Str.includes(FLAG_PREFIX)))(parsed.flags, {
       rule: FLAG_RULE,
       skipped: [],
       message: FLAG_MESSAGE,
@@ -147,7 +163,7 @@ const commandProblems = Effect.fn(function* commandProblems(
       calls:
         (declared) =>
         ({ text }): boolean =>
-          hasBoundedToken(text, `--${declared.name}`, false),
+          hasBoundedToken(text, `${FLAG_PREFIX}${declared.name}`, false),
     }),
   ];
 });
