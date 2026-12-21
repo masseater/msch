@@ -2,7 +2,7 @@ import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { isPublicEntry, moduleTree } from "@r_masseater/wism/presets";
+import { isPublicEntry, moduleTree } from "@r_masseater/wism-rules";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { publicEntriesOf } from "#/package/index.ts";

@@ -31,7 +31,8 @@
         "allowedDuplicatedPackages": [
           "@r_masseater/fu4",
           "@r_masseater/msch",
-          "@r_masseater/vite-plus-adopt"
+          "@r_masseater/vite-plus-adopt",
+          "@r_masseater/wism"
         ],
         "allowedExperimentalApis": ["@r_masseater/node-repo", "@r_masseater/workers-otel"]
       }

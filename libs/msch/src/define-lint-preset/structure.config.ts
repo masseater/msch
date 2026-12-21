@@ -1,5 +1,4 @@
-import type { WismConfig } from "@r_masseater/wism";
-import { moduleTree, skill, structure } from "@r_masseater/wism/presets";
+import { moduleTree, skill, structure } from "@r_masseater/wism-rules";
 import { Array as Arr, Predicate, String as Str, pipe } from "effect";
 
 /** @hime5 msch.structure-config.negation */
@@ -23,7 +22,11 @@ const withNested = (directory: string): readonly string[] =>
     Arr.filter((path) => path !== `${ROOT}/**`),
   );
 
-export const structureOf = ({ members, plugins, ignorePatterns }: StructureOptions): WismConfig => {
+export const structureOf = ({
+  members,
+  plugins,
+  ignorePatterns,
+}: StructureOptions): ReturnType<typeof structure> => {
   const crates = pipe(members, Arr.flatMap(withNested));
   return structure({
     kinds: [

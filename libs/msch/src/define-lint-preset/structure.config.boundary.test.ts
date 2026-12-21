@@ -1,12 +1,13 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { lint } from "@r_masseater/wism";
-import type { Diagnostic, WismError } from "@r_masseater/wism";
+import { checkRepository } from "@r_masseater/wism";
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "effect";
-import type { PlatformError } from "effect/PlatformError";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { expect } from "vite-plus/test";
 
 import { structureOf } from "./structure.config.ts";
+
+type Run = ReturnType<typeof checkRepository>;
 
 /** @hime5 msch.test.structure-config.config */
 const CONFIG = structureOf({
@@ -17,10 +18,15 @@ const CONFIG = structureOf({
 
 const lintTree = (
   tree: Readonly<Record<string, string>>,
-): Effect.Effect<readonly string[], WismError | PlatformError, FileSystem.FileSystem | Path.Path> =>
+): Effect.Effect<
+  readonly string[],
+  Effect.Error<Run>,
+  Effect.Services<Run> | ChildProcessSpawner.ChildProcessSpawner
+> =>
   Effect.gen(function* fixture() {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const root = yield* fileSystem.makeTempDirectoryScoped();
     yield* Effect.forEach(
       Rec.toEntries(tree),
@@ -32,14 +38,17 @@ const lintTree = (
         }),
       { concurrency: 1 },
     );
-    const diagnostics: readonly Diagnostic[] = yield* lint({
+    yield* spawner.string(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
+    const outcome = yield* checkRepository({
+      key: "wism",
       root,
-      files: Rec.keys(tree),
-      config: CONFIG,
+      configFiles: [],
+      settings: CONFIG,
+      arguments: [],
     });
     return pipe(
-      diagnostics,
-      Arr.map(({ rule, path: file }) => `${rule} ${file}`),
+      outcome.findings,
+      Arr.map(({ rule, file }) => `${rule} ${file}`),
     );
   }).pipe(Effect.scoped);
 
