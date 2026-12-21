@@ -1,6 +1,6 @@
 export type { Fu4Config } from "@r_masseater/fu4";
 export type { H56mConfig } from "@r_masseater/h56m/vite";
-export type { WismConfig } from "@r_masseater/wism/vite";
+export type { Rule as WismRule } from "@r_masseater/wism";
 export type { Y8Config } from "@r_masseater/y8/vite";
 
 export type { ToolSections } from "@r_masseater/vite-plus-adopt";

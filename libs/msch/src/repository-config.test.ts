@@ -88,8 +88,8 @@ const reportedByPlacement = (config: UserConfig, files: readonly string[]): read
     Option.fromNullishOr(config.wism),
     Option.flatMap(({ plugins }) => Option.fromNullishOr(plugins)),
     Option.flatMap(Rec.get("structure")),
-    Option.flatMap(({ rules }) => Option.fromNullishOr(rules)),
-    Option.flatMap(Rec.get("placement")),
+    Option.filter((plugin) => "rules" in plugin),
+    Option.flatMap(({ rules }) => Rec.get(rules, "placement")),
   );
   const runRule = ({ check }: Rule): readonly string[] => {
     const found: string[] = [];
