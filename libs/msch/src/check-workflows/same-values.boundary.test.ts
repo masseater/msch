@@ -4,9 +4,8 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { SELF_REPOSITORY } from "#/config/index.ts";
-
 import { checkSameValues } from "./same-values.ts";
+import { ACTIONS_REPOSITORY } from "./shared-actions.ts";
 
 /** @hime5 msch.test.same-values.own-workflow */
 const OWN_WORKFLOW = `on: push
@@ -29,11 +28,11 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: ${SELF_REPOSITORY}/.github/shared-actions/setup@0123456789abcdef0123456789abcdef01234567
+      - uses: ${ACTIONS_REPOSITORY}/.github/shared-actions/setup@0123456789abcdef0123456789abcdef01234567
         with:
           cache: true
           toolchain: native
-      - uses: ${SELF_REPOSITORY}/.github/shared-actions/verify@0123456789abcdef0123456789abcdef01234567
+      - uses: ${ACTIONS_REPOSITORY}/.github/shared-actions/verify@0123456789abcdef0123456789abcdef01234567
         with:
           shard: "0"
 `;

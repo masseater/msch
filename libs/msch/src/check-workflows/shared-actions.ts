@@ -7,8 +7,14 @@ import sharedActions from "#shared-actions.json" with { type: "json" };
 /** @hime5 msch.shared-actions.ref */
 export const ACTIONS_REF = sharedActions.ref;
 
+/** @hime5 msch.shared-actions.served-repository-name */
+const ACTIONS_REPOSITORY_NAME = "ecosystems";
+
+/** @hime5 msch.shared-actions.served-repository */
+export const ACTIONS_REPOSITORY = `${Arr.headNonEmpty(Str.split(SELF_REPOSITORY, "/"))}/${ACTIONS_REPOSITORY_NAME}`;
+
 /** @hime5 msch.shared-actions.repository */
-const REPOSITORY = `${SELF_REPOSITORY}/.github`;
+const REPOSITORY = `${ACTIONS_REPOSITORY}/.github`;
 
 export const actionPath = (name: string): string => `${REPOSITORY}/shared-actions/${name}`;
 

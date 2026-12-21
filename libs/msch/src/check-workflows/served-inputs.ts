@@ -4,9 +4,8 @@ import { extname } from "pathe";
 import { isMap, isNode, isScalar, parseDocument } from "yaml";
 import type { Document, Pair, YAMLMap } from "yaml";
 
-import { SELF_REPOSITORY } from "#/config/index.ts";
-
 import { hasCallerContext } from "./caller-context.ts";
+import { ACTIONS_REPOSITORY } from "./shared-actions.ts";
 import { isRequiredValue, itemsOf, pairsAt, scalarText, stepsOf } from "./yaml-nodes.ts";
 
 /** @hime5 msch.served-inputs.action-file */
@@ -14,7 +13,7 @@ const ACTION_FILE_NAMES = new Set(["action.yml", "action.yaml"]);
 /** @hime5 msch.served-inputs.workflow-file */
 const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 /** @hime5 msch.served-inputs.pinned-use */
-const PINNED_PREFIX = `${SELF_REPOSITORY}/.github/`;
+const PINNED_PREFIX = `${ACTIONS_REPOSITORY}/.github/`;
 /** @hime5 msch.served-inputs.local-use */
 const LOCAL_PREFIXES = ["./.github/", "$/.github/"] as const;
 /** @hime5 msch.served-inputs.single */
@@ -46,7 +45,7 @@ const pinnedTargetOf = (uses: string): Option.Option<string> => {
   if (!Str.startsWith(PINNED_PREFIX)(uses)) {
     return Option.none();
   }
-  const rest = Str.slice(SELF_REPOSITORY.length + "/".length)(uses);
+  const rest = Str.slice(ACTIONS_REPOSITORY.length + "/".length)(uses);
   return pipe(
     rest,
     Str.indexOf("@"),

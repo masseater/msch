@@ -13,12 +13,11 @@ import {
 } from "effect";
 
 import { MSCH_CACHE } from "#/cache-directory.ts";
-import { SELF_REPOSITORY } from "#/config/index.ts";
 import { TOOL_NAME } from "#/tool-name.ts";
 
 import { catalogOf, targetOf } from "./served-inputs.ts";
 import type { Catalog, Named } from "./served-inputs.ts";
-import { ACTIONS_REF } from "./shared-actions.ts";
+import { ACTIONS_REF, ACTIONS_REPOSITORY } from "./shared-actions.ts";
 
 /** @hime5 msch.pinned-catalog.read-concurrency */
 const READ_CONCURRENCY = 8;
@@ -27,7 +26,7 @@ const SERVED = ".github";
 /** @hime5 msch.pinned-catalog.clone */
 const CLONE = "served-actions.git";
 /** @hime5 msch.pinned-catalog.remote */
-const REMOTE = `https://github.com/${SELF_REPOSITORY}.git`;
+const REMOTE = `https://github.com/${ACTIONS_REPOSITORY}.git`;
 /** @hime5 msch.pinned-catalog.pinned-commit */
 const PINNED_COMMIT = `${ACTIONS_REF}^{commit}`;
 /** @hime5 msch.pinned-catalog.tree-entry */
