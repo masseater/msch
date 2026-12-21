@@ -3,6 +3,7 @@ import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { Array as Arr, Config, Effect, Option, pipe } from "effect";
 import semver from "semver";
 
+import { raiseBase } from "./bump.ts";
 import { ghApiExists, npmVersions, repositoryOf } from "./existence.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
@@ -116,4 +117,18 @@ export const backfillTags = Effect.fn(function* backfillTags(workspace: Workspac
     concurrency: 1,
     discard: true,
   });
+});
+
+/** @internal */
+export const behindNpm = Effect.fn(function* behindNpm(workspace: Workspace) {
+  const { name, version } = workspace.manifest;
+  const published = yield* npmVersions(workspace.directory, name);
+  const base = raiseBase(version, published);
+  if (base === version) {
+    return false;
+  }
+  yield* Effect.logInfo(
+    `${name} ${version} is behind ${base} on npm, so it waits for the release pull request to raise it`,
+  );
+  return true;
 });

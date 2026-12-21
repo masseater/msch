@@ -1,0 +1,63 @@
+diff --git a/dist/blocks-B8iFKKRw.mjs b/dist/blocks-B8iFKKRw.mjs
+index 14b90da..2435b2d 100644
+--- a/dist/blocks-B8iFKKRw.mjs
++++ b/dist/blocks-B8iFKKRw.mjs
+@@ -155,15 +155,16 @@ function loadInstalled(load, name) {
+ }
+ const hasCompilerApi = (ts) => typeof ts.createProgram === "function";
+ async function loadNativeTypeScript(root) {
+-	for (const from of [join(root, "package.json"), import.meta.url]) {
++	for (const from of [join(root, "package.json"), import.meta.url]) for (const prefix of ["typescript/", "typescript/unstable/"]) {
+ 		const load = createRequire(from);
+-		const entry = (name) => import(pathToFileURL(load.resolve(`typescript/unstable/${name}`)).href);
++		const entry = (name) => import(pathToFileURL(load.resolve(`${prefix}${name}`)).href);
+ 		try {
+ 			return {
+ 				api: await entry("async"),
+ 				ast: await entry("ast"),
+ 				is: await entry("ast/is"),
+-				scanner: await entry("ast/scanner")
++				scanner: await entry("ast/scanner"),
++				serverFS: prefix === "typescript/" ? (await entry("fs")).serverFS : void 0
+ 			};
+ 		} catch {}
+ 	}
+@@ -175,7 +176,16 @@ function startNativeCompiler(native, root, virtualDir) {
+ 	let previousConfig;
+ 	const api = new native.api.API({
+ 		cwd: root,
+-		fs: {
++		fs: native.serverFS ? {
++			readFile: (path) => files.has(slash(path)) ? files.get(slash(path)) : native.serverFS.useOS,
++			fileExists: (path) => files.has(slash(path)) || native.serverFS.useOS,
++			directoryExists: (path) => `${virtualDir}/`.startsWith(`${slash(path)}/`) || native.serverFS.useOS,
++			getAccessibleEntries: native.serverFS.useOS,
++			realpath: native.serverFS.useOS,
++			stat: native.serverFS.useOS,
++			writeFile: native.serverFS.noop,
++			removeFile: native.serverFS.noop
++		} : {
+ 			readFile: (path) => files.get(slash(path)),
+ 			fileExists: (path) => files.has(slash(path)) || void 0,
+ 			directoryExists: (path) => `${virtualDir}/`.startsWith(`${slash(path)}/`) || void 0
+@@ -195,14 +205,17 @@ function startNativeCompiler(native, root, virtualDir) {
+ 		if (first) process.chdir(dirname(root));
+ 		let snapshot;
+ 		try {
+-			snapshot = await api.updateSnapshot({
++			snapshot = await (native.serverFS ? api.createSnapshot({
++				openProjects: [config],
++				closeProjects
++			}) : api.updateSnapshot({
+ 				openProjects: [config],
+ 				closeProjects
+-			});
++			}));
+ 		} finally {
+ 			if (first) process.chdir(cwd);
+ 		}
+-		const project = snapshot.getProject(config);
++		const project = native.serverFS ? snapshot.getConfiguredProject(config) : snapshot.getProject(config);
+ 		if (!project) throw new Error(`could not open ${config}`);
+ 		return project;
+ 	};

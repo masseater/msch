@@ -4,12 +4,11 @@ import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { withoutSuffix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
 
-import { raiseBase } from "./bump.ts";
 import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
-import { ghApiExists, ghApiLookup, npmVersions, repositoryOf } from "./existence.ts";
+import { ghApiExists, ghApiLookup, repositoryOf } from "./existence.ts";
 import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
-import { tagged, untaggedVersions } from "./tags.ts";
+import { behindNpm, tagged, untaggedVersions } from "./tags.ts";
 
 /** @hime5 msch.plan.release-hook */
 const HOOK = "release:publish";
@@ -131,15 +130,7 @@ const unpublished = Effect.fn(function* unpublished(
   if (yield* onNpm({ directory, ...manifest })) {
     return false;
   }
-  const published = yield* npmVersions(directory, manifest.name);
-  const base = raiseBase(manifest.version, published);
-  if (base !== manifest.version) {
-    yield* Effect.logInfo(
-      `${manifest.name} ${manifest.version} is behind ${base} on npm, so it waits for the release pull request to raise it`,
-    );
-    return false;
-  }
-  return true;
+  return !(yield* behindNpm({ directory, manifest }));
 });
 
 const needsNpm = Effect.fn(function* needsNpm(
