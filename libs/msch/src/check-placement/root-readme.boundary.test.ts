@@ -46,11 +46,28 @@ const flagsWorkspaceNames = Effect.gen(function* flagsWorkspaceNames() {
 
   expect(findings).toStrictEqual([
     "README.md:3:3 root-readme",
-    "README.md:3:30 root-readme",
     "README.md:4:6 root-readme",
     "README.md:4:26 root-readme",
     "README.md:5:9 root-readme",
   ]);
+});
+
+/** @hime5 msch.test.root-readme.skips-link-targets */
+const skipsLinkTargets = Effect.gen(function* skipsLinkTargets() {
+  const findings = yield* findingsFor({
+    ...WORKSPACES,
+    "README.md": Arr.join("\n")([
+      "# repo",
+      "",
+      "Download it from [Releases](https://github.com/owner/toolkit/releases).",
+      "Open https://site.example.com in a browser, or see ![logo](apps/site/logo.svg).",
+      "The [site docs][docs] and [toolkit](https://example.com) are online.",
+      "",
+      "[docs]: https://example.com/site/",
+    ]),
+  });
+
+  expect(findings).toStrictEqual(["README.md:5:6 root-readme", "README.md:5:28 root-readme"]);
 });
 
 /** @hime5 msch.test.root-readme.flags-workspace-names-in-root-agent-docs */
@@ -148,6 +165,11 @@ layer(fixtureLayer)("root readme", (it) => {
   it.effect(
     "flags a workspace's directory, basename or package name in the root README",
     () => flagsWorkspaceNames,
+  );
+
+  it.effect(
+    "skips workspace names inside link, image and definition targets but flags them in link text",
+    () => skipsLinkTargets,
   );
 
   it.effect(
