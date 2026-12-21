@@ -1,6 +1,8 @@
 import { outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
 import { Array as Arr, Config, Effect, Option, String as Str } from "effect";
 
+import { raiseBase } from "./bump.ts";
+import { npmVersions } from "./existence.ts";
 import { provenanceCommit } from "./provenance.ts";
 import type { Version } from "./provenance.ts";
 
@@ -99,4 +101,24 @@ export const reachCommits = Effect.fn(function* reachCommits(
     yield* deepen(head, depth);
     missing = yield* missingOf(missing);
   }
+});
+
+/**
+ * @hime5 msch.history.published-package
+ * @internal
+ */
+export interface PublishedPackage {
+  readonly directory: string;
+  readonly name: string;
+  readonly version: string;
+}
+
+/** @internal */
+export const publishedBase = Effect.fn(function* publishedBase({
+  directory,
+  name,
+  version,
+}: PublishedPackage) {
+  const published = yield* npmVersions(directory, name);
+  return raiseBase(version, published);
 });

@@ -82,3 +82,21 @@ export const nextVersion = (version: string, bump: Bump): Option.Option<string> 
       Option.fromNullishOr(semver.inc(version, settled(parsed.major, bump))),
     ),
   );
+
+/** @internal */
+export const raiseBase = (version: string, published: readonly string[]): string => {
+  if (semver.valid(version) === null) {
+    return version;
+  }
+  let base = version;
+  for (const found of published) {
+    if (
+      semver.valid(found) !== null &&
+      semver.prerelease(found) === null &&
+      semver.gt(found, base)
+    ) {
+      base = found;
+    }
+  }
+  return base;
+};

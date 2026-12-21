@@ -10,7 +10,7 @@ import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import { catalogMessages, pathEntries } from "./change-log.ts";
 import type { LogEntry } from "./change-log.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
-import { reachCommits, releaseCommit } from "./history.ts";
+import { publishedBase, reachCommits, releaseCommit } from "./history.ts";
 import { withVersion } from "./json-field.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
@@ -41,6 +41,7 @@ export interface Package {
   readonly directory: string;
   readonly name: string;
   readonly version: string;
+  readonly base: string;
   readonly text: string;
   readonly depends: readonly string[];
   readonly requires: readonly string[];
@@ -129,6 +130,7 @@ const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
       directory: directoryOf(file),
       name: manifest.name,
       version: manifest.version,
+      base: manifest.version,
       text,
       depends: namesIn(manifest, DEPENDENCY_SECTIONS),
       requires: workspaceRequirements(manifest),
@@ -244,9 +246,14 @@ const raiseOf = Effect.fn(function* raiseOf(scope: Scope, head: string, { pack, 
   const bumps = pipe([...shippedMessages(entries, paths), ...moved], Arr.map(bumpOf));
   return pipe(
     strongestOf(bumps),
-    Option.flatMap((bump) => nextVersion(pack.version, bump)),
+    Option.flatMap((bump) => nextVersion(pack.base, bump)),
     Option.map(raiseFor(pack)),
   );
+});
+
+const withPublishedBase = Effect.fn(function* withPublishedBase(pack: Package) {
+  const base = yield* publishedBase(pack);
+  return { ...pack, base } satisfies Package;
 });
 
 const repositoryPackages = Effect.fn(function* repositoryPackages() {
@@ -261,9 +268,13 @@ const repositoryPackages = Effect.fn(function* repositoryPackages() {
       Arr.flatMap((manifest) => Option.toArray(hiddenAt(manifest))),
     ),
   );
-  const packages = pipe(
-    manifests,
-    Arr.flatMap((manifest) => Option.toArray(packageAt(manifest))),
+  const packages = yield* Effect.forEach(
+    pipe(
+      manifests,
+      Arr.flatMap((manifest) => Option.toArray(packageAt(manifest))),
+    ),
+    withPublishedBase,
+    { concurrency: LOOKUP_CONCURRENCY },
   );
   return { hidden, packages };
 });

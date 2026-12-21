@@ -3,9 +3,7 @@ import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-import { PUBLIC_REGISTRY } from "#/registries.ts";
-
-import { captureCommand, classifyNpmView } from "./existence.ts";
+import { REGISTRY_FLAGS, captureCommand, classifyNpmView } from "./existence.ts";
 import { goesToNpm } from "./manifest.ts";
 import { changedSinceRelease } from "./release-changes.ts";
 import { followedPaths } from "./served-actions.ts";
@@ -18,12 +16,6 @@ const READ_CONCURRENCY = 8;
 
 /** @hime5 msch.dependencies.checked-out-ref */
 const CHECKED_OUT = "HEAD";
-
-/**
- * @hime5 msch.dependencies.registry-flags
- * @internal
- */
-export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
 
 /** @hime5 msch.dependencies.publish-base-flags */
 const PUBLISH_BASE_FLAGS = ["--provenance", "--access", "public"] as const;

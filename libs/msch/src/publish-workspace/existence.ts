@@ -4,6 +4,14 @@ import { plainText } from "@r_masseater/node-repo/process";
 import { Config, Duration, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
+import { PUBLIC_REGISTRY } from "#/registries.ts";
+
+/**
+ * @hime5 msch.existence.registry-flags
+ * @internal
+ */
+export const REGISTRY_FLAGS = ["--registry", PUBLIC_REGISTRY] as const;
+
 /** @hime5 msch.existence.success */
 const SUCCESS = 0;
 
@@ -184,6 +192,16 @@ export const classifyNpmVersions = (
     }),
   );
 };
+
+/** @internal */
+export const npmVersions = Effect.fn(function* npmVersions(directory: string, name: string) {
+  const result = yield* captureCommand({
+    command: "npm",
+    args: ["view", name, "versions", "--json", ...REGISTRY_FLAGS],
+    cwd: directory,
+  });
+  return yield* classifyNpmVersions(result, name);
+});
 
 /** @internal */
 export const classifyGitHubApi = (

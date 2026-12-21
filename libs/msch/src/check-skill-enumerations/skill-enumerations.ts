@@ -1,9 +1,10 @@
-import { problemAtPosition } from "@r_masseater/repo-kit/problem";
+import { ProblemList, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { extname } from "pathe";
 
+import { cachedPerFile } from "#/file-results/index.ts";
 import { pluginsIn } from "#/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
@@ -15,8 +16,8 @@ const RULE: RuleName = "skill-enumeration";
 /** @hime5 msch.skill-enumerations.first */
 const FIRST = 1;
 
-/** @hime5 msch.skill-enumerations.concurrency */
-const CONCURRENCY = 16;
+/** @hime5 msch.skill-enumerations.entities-json */
+const EntitiesJson = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 /** @hime5 msch.skill-enumerations.document-extensions */
 const DOCUMENT_EXTENSIONS = new Set([".md", ".ts", ".tsx"]);
@@ -64,9 +65,13 @@ export const checkSkillEnumerations = Effect.fn(function* checkSkillEnumerations
   const documents = pipe(
     listed,
     Arr.filter((name) => DOCUMENT_EXTENSIONS.has(extname(name))),
+    Arr.map((name) => ({ name, file: files.join(root, name) })),
   );
-  const found = yield* Effect.forEach(documents, (name) => problemsIn(root, name, entities), {
-    concurrency: CONCURRENCY,
-  });
-  return Arr.flatten(found);
+  const salt = yield* Schema.encodeEffect(EntitiesJson)(entities).pipe(Effect.orDie);
+  return yield* cachedPerFile({
+    root,
+    name: "skill-enumerations",
+    salt: [salt],
+    codec: Schema.fromJsonString(ProblemList),
+  })(documents, ({ name }) => problemsIn(root, name, entities));
 });

@@ -1,8 +1,9 @@
-import type { Problem } from "@r_masseater/repo-kit/problem";
-import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, HashSet, Option, Boolean as Bool, pipe } from "effect";
+import { ProblemList } from "@r_masseater/repo-kit/problem";
+import { Array as Arr, Effect, HashSet, Option, Boolean as Bool, Schema, pipe } from "effect";
 
-import { matched } from "./comment-allowances.ts";
+import { cachedScanText } from "#/file-results/index.ts";
+
+import { CommentAllowance, matched } from "./comment-allowances.ts";
 import { isSuppression, problemOf, unreadableProblem } from "./comment-problems.ts";
 import { commentsWith, loadGrammars } from "./comment-readers.ts";
 import { rootSettings, unusedAllowances } from "./comment-settings.ts";
@@ -12,14 +13,16 @@ import { readerOf } from "./reader-of.ts";
 import { scannedFiles } from "./scanned-files.ts";
 import type { Listed } from "./scanned-files.ts";
 
-/** @hime5 msch.comments.read-concurrency */
-const READ_CONCURRENCY = 64;
-
 /** @hime5 msch.comments.scanned */
-interface Scanned {
-  readonly problems: readonly Problem[];
-  readonly used: readonly number[];
-}
+const ScannedSchema = Schema.Struct({ problems: ProblemList, used: Schema.Array(Schema.Finite) });
+
+type Scanned = typeof ScannedSchema.Type;
+
+/** @hime5 msch.comments.scanned-json */
+const ScannedJson = ScannedSchema.pipe(Schema.Array, Schema.fromJsonString);
+
+/** @hime5 msch.comments.allowances-json */
+const AllowancesJson = CommentAllowance.pipe(Schema.Array, Schema.fromJsonString);
 
 /** @hime5 msch.comments.nothing */
 const NOTHING: Scanned = { problems: [], used: [] };
@@ -32,14 +35,14 @@ interface Scanning {
 
 const scanFile =
   ({ allowances, comments }: Scanning) =>
-  ({ name, file }: Listed, source: string): Effect.Effect<Scanned> => {
+  ({ name, file }: Listed, source: string): Effect.Effect<readonly Scanned[]> => {
     const toProblem = problemOf(file, source);
     const usedBy = (comment: FoundComment): readonly number[] =>
       Bool.match(isSuppression(comment), {
         onTrue: () => [],
         onFalse: () => matched(allowances, { name, comment }),
       });
-    return Option.match(readerOf(name)(source), {
+    const scanned = Option.match(readerOf(name)(source), {
       onNone: () => Effect.succeed(NOTHING),
       onSome: (reader) =>
         comments(reader, source).pipe(
@@ -56,28 +59,22 @@ const scanFile =
           ),
         ),
     });
+    return scanned.pipe(Effect.map((each) => [each]));
   };
 
 /** @internal */
 export const checkComments = Effect.fn(function* checkComments(root: string) {
-  const files = yield* RepositoryFiles;
   const settings = yield* rootSettings(root);
   const scanned = yield* scannedFiles(root);
   const grammars = yield* loadGrammars();
   const scan = scanFile({ allowances: settings.allow, comments: commentsWith(grammars) });
-  const found = yield* Effect.forEach(
-    scanned,
-    (entry) =>
-      files.readFile(entry.file).pipe(
-        Effect.flatMap(
-          Option.match({
-            onNone: () => Effect.succeed(NOTHING),
-            onSome: (source) => scan(entry, source),
-          }),
-        ),
-      ),
-    { concurrency: READ_CONCURRENCY },
-  );
+  const allowances = yield* Schema.encodeEffect(AllowancesJson)(settings.allow).pipe(Effect.orDie);
+  const found = yield* cachedScanText({
+    root,
+    name: "comments",
+    salt: [allowances],
+    codec: ScannedJson,
+  })(scanned, scan);
   const used = HashSet.fromIterable(
     pipe(
       found,

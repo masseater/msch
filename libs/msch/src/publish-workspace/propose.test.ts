@@ -416,6 +416,7 @@ oracleProperty({
         directory: `libs/${name}`,
         name,
         version: GRAPH_VERSION,
+        base: GRAPH_VERSION,
         text: "",
         depends: [],
         requires: requiresOf(plan, index),

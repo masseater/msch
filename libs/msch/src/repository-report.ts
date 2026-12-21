@@ -1,5 +1,6 @@
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { withSharedListings } from "@r_masseater/repo-kit/shared-listings";
 import { Effect } from "effect";
 import type { Stdio } from "effect";
 
@@ -15,7 +16,7 @@ export const writeJson: (
   Effect.Error<ReturnType<typeof checkAll> | ReturnType<typeof writeJsonProblems>>,
   Effect.Services<ReturnType<typeof checkAll> | ReturnType<typeof writeJsonProblems>>
 > = Effect.fn(function* writeJson(root: string) {
-  const found = yield* checkAll(root);
+  const found = yield* withSharedListings(checkAll(root));
   return yield* writeJsonProblems(sortProblems(found));
 });
 
@@ -27,7 +28,7 @@ export const reportProblemCount: (
   Effect.Error<ReturnType<typeof checkAll>>,
   Effect.Services<ReturnType<typeof checkAll>> | RepositoryFiles | Stdio.Stdio
 > = Effect.fn(function* reportProblemCount(root: string) {
-  const found = yield* checkAll(root);
+  const found = yield* withSharedListings(checkAll(root));
   const problems = sortProblems(found);
   yield* writeProblems(root)(problems);
   return problems.length;

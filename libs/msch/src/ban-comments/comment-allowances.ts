@@ -112,10 +112,13 @@ const isPlaced =
     );
   };
 
+/** @hime5 msch.comment-allowances.file-matchers */
+const FILE_MATCHERS = new WeakMap<readonly string[], (name: string) => boolean>();
+
 const isInFiles =
   (allowance: Allowance) =>
   ({ name }: Located): boolean =>
-    matcher(allowance.files)(name);
+    FILE_MATCHERS.getOrInsertComputed(allowance.files, matcher)(name);
 
 const fieldOf = (body: string): Option.Option<readonly [string, unknown]> =>
   pipe(
