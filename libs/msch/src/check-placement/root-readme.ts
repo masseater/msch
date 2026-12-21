@@ -5,6 +5,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
 import { SELF_NAME } from "#/config/index.ts";
+import { readGfm } from "#/gfm-markdown.ts";
 import { positionOf } from "#/text-position.ts";
 import { namedWorkspaces, patternOf } from "#/workspace/index.ts";
 import type { NamedWorkspace } from "#/workspace/index.ts";
@@ -23,6 +24,14 @@ const MARKETPLACE = ".claude-plugin/marketplace.json";
 
 /** @hime5 msch.root-readme.relative */
 const RELATIVE = "./";
+
+type Tree = ReturnType<typeof readGfm>;
+
+/** @hime5 msch.root-readme.markdown-node */
+type MarkdownNode = Tree | Tree["children"][number];
+
+/** @hime5 msch.root-readme.span */
+type Span = readonly [start: number, end: number];
 
 /** @hime5 msch.root-readme.root-agent-docs */
 const ROOT_AGENT_DOCS = new Set(["agents.md", "claude.md"]);
@@ -119,15 +128,92 @@ const patternFor =
       patternOf,
     );
 
+const spanOf = (node: MarkdownNode): Option.Option<Span> =>
+  pipe(
+    Option.fromNullishOr(node.position),
+    Option.flatMap(({ start, end }) =>
+      Option.all([Option.fromNullishOr(start.offset), Option.fromNullishOr(end.offset)]),
+    ),
+  );
+
+const spansOf = (nodes: readonly MarkdownNode[]): readonly Span[] =>
+  pipe(nodes, Arr.map(spanOf), Arr.getSomes);
+
+const childrenOf = (node: MarkdownNode): readonly MarkdownNode[] => {
+  if ("children" in node) {
+    return node.children;
+  }
+  return [];
+};
+
+const textOf = (node: MarkdownNode): Option.Option<string> => {
+  if (node.type === "text") {
+    return Option.some(node.value);
+  }
+  return Option.none();
+};
+
+const isAutolink = (link: Extract<MarkdownNode, { type: "link" }>): boolean => {
+  const showsUrl = (child: MarkdownNode): boolean =>
+    pipe(textOf(child), Option.exists(Str.endsWith(link.url)));
+  return Arr.isReadonlyArrayNonEmpty(link.children) && pipe(link.children, Arr.every(showsUrl));
+};
+
+const gapsIn = ([start, end]: Span, inner: readonly Span[]): readonly Span[] => {
+  const starts = pipe(
+    inner,
+    Arr.map(([, to]) => to),
+    Arr.prepend(start),
+  );
+  const ends = pipe(
+    inner,
+    Arr.map(([from]) => from),
+    Arr.append(end),
+  );
+  return Arr.zip(starts, ends);
+};
+
+const ownUrlSpans = (node: MarkdownNode): readonly Span[] => {
+  const whole = pipe(spanOf(node), Option.toArray);
+  if (node.type === "image" || node.type === "definition") {
+    return whole;
+  }
+  if (node.type !== "link") {
+    return [];
+  }
+  if (isAutolink(node)) {
+    return whole;
+  }
+  const inner = spansOf(node.children);
+  return pipe(
+    whole,
+    Arr.flatMap((span) => gapsIn(span, inner)),
+  );
+};
+
+const urlSpansOf = (node: MarkdownNode): readonly Span[] =>
+  Arr.appendAll(ownUrlSpans(node), pipe(childrenOf(node), Arr.flatMap(urlSpansOf)));
+
+const isInside =
+  (spans: readonly Span[]) =>
+  (offset: number): boolean =>
+    pipe(
+      spans,
+      Arr.some(([start, end]) => start <= offset && offset < end),
+    );
+
 const problemsIn =
   (file: string, source: string, plugins: Plugins) =>
   (workspace: NamedWorkspace): readonly Problem[] => {
     const message = messageFor(workspace.directory);
     const at = positionOf(source);
     const pattern = patternFor(plugins)(workspace);
+    const inUrl = isInside(urlSpansOf(readGfm(source)));
     return pipe(
       Arr.fromIterable(Str.matchAll(pattern)(source)),
-      Arr.map((found) => problemAtPosition(RULE)(file, at(found.index ?? START), message)),
+      Arr.map((found) => found.index ?? START),
+      Arr.filter(Predicate.not(inUrl)),
+      Arr.map((offset) => problemAtPosition(RULE)(file, at(offset), message)),
     );
   };
 
