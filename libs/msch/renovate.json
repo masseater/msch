@@ -38,6 +38,7 @@
         "@r_masseater/msch",
         "@r_masseater/agent-effect-plugins",
         "@r_masseater/fu4",
+        "@r_masseater/fu4-rules",
         "@r_masseater/h56m",
         "@r_masseater/mdlct",
         "@r_masseater/node-repo",
