@@ -417,6 +417,7 @@ oracleProperty({
         name,
         version: GRAPH_VERSION,
         base: GRAPH_VERSION,
+        out: false,
         text: "",
         depends: [],
         requires: requiresOf(plan, index),

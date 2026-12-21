@@ -135,5 +135,5 @@ export const publishedBase = Effect.fn(function* publishedBase({
   version,
 }: PublishedPackage) {
   const published = yield* npmVersions(directory, name);
-  return raiseBase(version, published);
+  return { base: raiseBase(version, published), out: Arr.contains(published, version) };
 });
