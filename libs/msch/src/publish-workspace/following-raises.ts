@@ -5,6 +5,7 @@ import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from
 import { HttpClient } from "effect/http";
 import semver from "semver";
 
+import { NODE_MODULES, firstInstalled, sameScope } from "#/check-published-manifest/index.ts";
 import { PUBLIC_REGISTRY } from "#/registries.ts";
 
 import { nextVersion } from "./bump.ts";
@@ -25,15 +26,48 @@ const LOOKUP_CONCURRENCY = 4;
 export interface Shipped {
   readonly pack: Package;
   readonly pins: Readonly<Record<string, string>>;
+  readonly installed: Readonly<Record<string, string>>;
 }
+
+const isPinned =
+  (pack: Package) =>
+  (name: string): boolean =>
+    Arr.contains(pack.requires, name) || sameScope(pack.name, name);
 
 const pinsIn = (pack: Package, manifest: PackageJson): Readonly<Record<string, string>> =>
   pipe(
     RUNTIME_SECTIONS,
     Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
-    Arr.filter(([name]) => Arr.contains(pack.requires, name)),
+    Arr.filter(([name]) => isPinned(pack)(name)),
     Rec.fromEntries,
   );
+
+const installedVersion = Effect.fn(function* installedVersion(pack: Package, name: string) {
+  const installed = yield* firstInstalled([`${pack.directory}/${NODE_MODULES}/${name}`]);
+  return pipe(
+    installed,
+    Option.flatMap(({ manifest }) => Option.fromUndefinedOr(manifest.version)),
+    Option.map((version): readonly [string, string] => [name, version]),
+  );
+});
+
+const installedOf = Effect.fn(function* installedOf(
+  pack: Package,
+  pins: Readonly<Record<string, string>>,
+) {
+  const outside = pipe(
+    Rec.keys(pins),
+    Arr.filter((name) => !Arr.contains(pack.requires, name)),
+  );
+  const found = yield* Effect.all(
+    pipe(
+      outside,
+      Arr.map((name) => installedVersion(pack, name)),
+    ),
+    { concurrency: "unbounded" },
+  );
+  return Rec.fromEntries(Arr.getSomes(found));
+});
 
 const shippedOf = Effect.fn(function* shippedOf(pack: Package) {
   const client = yield* HttpClient.HttpClient;
@@ -47,7 +81,8 @@ const shippedOf = Effect.fn(function* shippedOf(pack: Package) {
       reason: `npm returned a manifest of ${pack.name}@${pack.version} that msch cannot read`,
     });
   }
-  const shipped: Shipped = { pack, pins: pinsIn(pack, manifest.value) };
+  const pins = pinsIn(pack, manifest.value);
+  const shipped: Shipped = { pack, pins, installed: yield* installedOf(pack, pins) };
   return shipped;
 });
 
@@ -66,21 +101,27 @@ const targetsOf = (
     ),
   ]);
 
-const admits =
-  (targets: ReadonlyMap<string, string>) =>
-  ([name, range]: readonly [string, string]): boolean =>
-    pipe(
-      Option.fromUndefinedOr(targets.get(name)),
-      Option.match({
-        onNone: () => true,
-        onSome: (version) => semver.satisfies(version, range),
-      }),
-    );
+const targetOf =
+  (targets: ReadonlyMap<string, string>, { pack, installed }: Shipped) =>
+  (name: string): Option.Option<string> => {
+    if (Arr.contains(pack.requires, name)) {
+      return Option.fromUndefinedOr(targets.get(name));
+    }
+    return Rec.get(installed, name);
+  };
 
 const isStale =
   (targets: ReadonlyMap<string, string>) =>
-  ({ pins }: Shipped): boolean =>
-    !pipe(Rec.toEntries(pins), Arr.every(admits(targets)));
+  (shipped: Shipped): boolean =>
+    pipe(
+      Rec.toEntries(shipped.pins),
+      Arr.some(([name, range]) =>
+        Option.exists(
+          targetOf(targets, shipped)(name),
+          (version) => !semver.satisfies(version, range),
+        ),
+      ),
+    );
 
 /** @internal */
 export const followingRaises = (

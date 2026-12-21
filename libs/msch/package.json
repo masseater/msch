@@ -1,6 +1,6 @@
 {
   "name": "@r_masseater/msch",
-  "version": "0.195.3",
+  "version": "0.195.5",
   "description": "A check policy for repositories: runs the concept check hime5 and the repository conventions, and ships the oxlint preset of plugins and rules.",
   "keywords": [
     "lint",
@@ -146,7 +146,7 @@
     "@eslint-community/regexpp": "catalog:",
     "@r_masseater/h56m": "catalog:",
     "@r_masseater/oxlint-typed-rules": "catalog:",
-    "@r_masseater/repo-kit": "workspace:*",
+    "@r_masseater/repo-kit": "catalog:",
     "@r_masseater/vite-plus-adopt": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@tanstack/oracles": "catalog:",

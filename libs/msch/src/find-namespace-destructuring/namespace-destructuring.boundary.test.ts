@@ -27,7 +27,7 @@ const findingsFor = Effect.fn(function* findingsFor(source: string) {
     "src/use.ts": source,
   });
   const compiler = yield* typeScriptCompiler;
-  const found = yield* withProject({ compiler, root, generated: [] })(
+  const found = yield* withProject({ compiler, root, generated: [], marker: "" })(
     files.join(root, "tsconfig.json"),
   )((project) =>
     Effect.sync(() =>

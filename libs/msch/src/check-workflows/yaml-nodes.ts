@@ -21,12 +21,9 @@ const NEXT = 1;
 const RANGE_END = 2;
 
 /**
- * @hime5 msch.yaml-nodes.edit
  * @internal
  */
-export interface Edit extends Pick<SyntaxNode, "start" | "end"> {
-  readonly text: string;
-}
+export type Edit = Pick<SyntaxNode, "start" | "end" | "text">;
 
 /** @internal */
 export const scalarText = (node: unknown): string =>

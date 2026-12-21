@@ -141,6 +141,16 @@
       "description": "公開日時を返さないデータソースは待機期間を判定できず、掛けると止まったままになるので外す。",
       "matchDatasources": ["git-refs"],
       "minimumReleaseAge": null
+    },
+    {
+      "description": "@tanstack/oracles は fast-check ^4 を peer に求める。5 を入れると Arbitrary の型が 2 つに分かれ、oracle の model や histories の引数が unknown になる（vpa の依存更新 PR で 118 件の型エラー）。oracles の peer が 5 を許したら外す。",
+      "matchPackageNames": ["fast-check"],
+      "allowedVersions": "/^4\\./"
+    },
+    {
+      "description": "Cargo の依存は Cargo.lock が版を決め、範囲で書いたクレートの依存を Renovate が = に書き換えない。vpa-lintframe のように他のリポジトリが git の tag で取り込むライブラリのクレートは、npm の公開物を ^ に広げるのと同じく範囲で依存を書く。= で固定すると、取り込む側の Renovate が同じクレートを先に上げた時点で cargo が版を選べなくなる（tracing 0.1.45 で h56m と wism の main が落ちた）。= で書いた依存は範囲の外へ上がるたびに = のまま置き換わる。",
+      "matchManagers": ["cargo"],
+      "rangeStrategy": "update-lockfile"
     }
   ]
 }

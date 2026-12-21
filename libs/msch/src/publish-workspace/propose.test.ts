@@ -3,6 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
+import { entriesIn } from "./change-log.ts";
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { followingRaises } from "./following-raises.ts";
 import { withVersion } from "./json-field.ts";
@@ -118,6 +119,7 @@ oracleProperty({
   owns: [
     "src/publish-workspace/release-changes.ts#isShipped",
     "src/publish-workspace/release-changes.ts#shippedMessages",
+    "src/publish-workspace/change-log.ts#entriesIn",
   ],
   law: {
     statement:
@@ -159,7 +161,7 @@ oracleProperty({
       Arr.join(""),
     );
     observe("shipped", isShipped(plan.sampleFile.path));
-    observe("messages", [...shippedMessages(log, TARGET_PATHS)]);
+    observe("messages", [...shippedMessages(entriesIn(log), TARGET_PATHS)]);
   },
   check: (_plan, observations, expected) =>
     combineVerdicts([
@@ -268,6 +270,15 @@ const FOLLOWING_VERSION = "0.4.3";
 /** @hime5 msch.test.propose.stale-version */
 const STALE_VERSION = "0.4.1";
 
+/** @hime5 msch.test.propose.outside-name */
+const OUTSIDE_NAME = "@own/outside";
+
+/** @hime5 msch.test.propose.outside-installed */
+const OUTSIDE_INSTALLED = "1.3.0";
+
+/** @hime5 msch.test.propose.outside-stale */
+const OUTSIDE_STALE = "1.2.9";
+
 /** @hime5 msch.test.propose.graph-plan */
 interface GraphPlan {
   readonly requires: readonly (readonly string[])[];
@@ -275,6 +286,8 @@ interface GraphPlan {
   readonly released: readonly boolean[];
   readonly pinned: readonly (readonly string[])[];
   readonly stale: readonly (readonly string[])[];
+  readonly outside: readonly boolean[];
+  readonly outsideStale: readonly boolean[];
 }
 
 /** @hime5 msch.test.propose.graph-names-arb */
@@ -296,6 +309,8 @@ const graphPlanArb = record({
   released: graphFlagsArb,
   pinned: graphNamesArb,
   stale: graphNamesArb,
+  outside: graphFlagsArb,
+  outsideStale: graphFlagsArb,
 });
 
 const requiresOf = (plan: GraphPlan, index: number): readonly string[] =>
@@ -319,6 +334,16 @@ const pinsOf = (plan: GraphPlan, index: number): Readonly<Record<string, string>
     Rec.fromEntries,
   );
 
+const outsidePinsOf = (plan: GraphPlan, index: number): Readonly<Record<string, string>> => {
+  if (plan.outside[index] !== true) {
+    return {};
+  }
+  if (plan.outsideStale[index] === true) {
+    return { [OUTSIDE_NAME]: OUTSIDE_STALE };
+  }
+  return { [OUTSIDE_NAME]: OUTSIDE_INSTALLED };
+};
+
 /** @hime5 msch.test.propose.graph-raises */
 interface GraphRaises {
   readonly direct: ReadonlySet<string>;
@@ -339,7 +364,8 @@ const isStaleIn = (plan: GraphPlan, raises: GraphRaises, index: number): boolean
   pipe(
     Rec.toEntries(pinsOf(plan, index)),
     Arr.some(([name, pin]) => pin !== targetOf(raises, name)),
-  );
+  ) ||
+  (plan.outside[index] === true && plan.outsideStale[index] === true);
 
 const followersOf = (plan: GraphPlan, raises: GraphRaises): ReadonlySet<string> => {
   const grown = new Set(raises.following);
@@ -375,10 +401,10 @@ oracleProperty({
   owns: ["src/publish-workspace/following-raises.ts#followingRaises"],
   law: {
     statement:
-      "followingRaises keeps every direct raise and adds a patch raise for each package on npm whose published manifest pins one of its workspace: requirements to a version other than the one the release leaves that requirement at, repeated until no such package is left, so no published package keeps naming a stale exact version of its own repository, whether the requirement is raised now or was raised earlier without it.",
+      "followingRaises keeps every direct raise and adds a patch raise for each package on npm whose published manifest pins one of its workspace: requirements to a version other than the one the release leaves that requirement at, or pins a package of its own scope from outside the repository to a version other than the one installed for it, repeated until no such package is left, so no published package keeps naming a stale exact version of its own scope, whether the requirement is raised now, was raised earlier without it, or was raised in another repository.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on every requirement graph over four packages, cycles included, with each requirement pinned fresh, pinned stale or not pinned by the published manifest; pins are exact versions, as the pack hook writes them.",
+      "Evaluated on every requirement graph over four packages, cycles included, with each requirement pinned fresh, pinned stale or not pinned by the published manifest, and each package pinning one package of its scope from outside the repository fresh, stale or not at all; pins are exact versions, as the pack hook writes them.",
   },
   histories: { arbitrary: graphPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => ({ raises: expectedRaises(plan) }),
@@ -397,9 +423,17 @@ oracleProperty({
     );
     const shipped = pipe(
       packages,
-      Arr.map((pack, index) => ({ pack, pins: pinsOf(plan, index), out: plan.released[index] })),
+      Arr.map((pack, index) => ({
+        pack,
+        pins: { ...pinsOf(plan, index), ...outsidePinsOf(plan, index) },
+        out: plan.released[index],
+      })),
       Arr.filter(({ out }) => out === true),
-      Arr.map(({ pack, pins }) => ({ pack, pins })),
+      Arr.map(({ pack, pins }) => ({
+        pack,
+        pins,
+        installed: { [OUTSIDE_NAME]: OUTSIDE_INSTALLED },
+      })),
     );
     const direct = pipe(
       GRAPH_NAMES,

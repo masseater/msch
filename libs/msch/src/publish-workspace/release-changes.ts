@@ -1,4 +1,3 @@
-import { outputOf } from "@r_masseater/node-repo/github-workflow";
 import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS, namesIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
@@ -8,6 +7,8 @@ import { manifestTexts } from "#/manifest-texts.ts";
 import type { ManifestText } from "#/manifest-texts.ts";
 
 import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
+import { catalogMessages, pathEntries } from "./change-log.ts";
+import type { LogEntry } from "./change-log.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
 import { reachCommits, releaseCommit } from "./history.ts";
 import { withVersion } from "./json-field.ts";
@@ -18,12 +19,6 @@ const UNSHIPPED_DIRS = new Set(["fixtures", "__tests__", "test", "tests"]);
 
 /** @hime5 msch.release-changes.unshipped-docs */
 const UNSHIPPED_DOCS = new Set(["AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]);
-
-/** @hime5 msch.release-changes.record-separator */
-const RECORD = "\u001E";
-
-/** @hime5 msch.release-changes.unit-separator */
-const UNIT = "\u001F";
 
 /** @hime5 msch.release-changes.root */
 const ROOT = ".";
@@ -193,32 +188,21 @@ const under =
       Arr.some((path) => path === ROOT || file === path || Str.startsWith(`${path}/`)(file)),
     );
 
-const shippedIn =
-  (paths: readonly string[]) =>
-  (files: string): boolean =>
-    pipe(
-      Str.split(files, "\n"),
-      Arr.map(Str.trim),
-      Arr.some((file) => Str.isNonEmpty(file) && under(paths)(file) && isShipped(file)),
-    );
-
 /** @internal */
-export const shippedMessages = (log: string, paths: readonly string[]): readonly string[] =>
+export const shippedMessages = (
+  entries: readonly LogEntry[],
+  paths: readonly string[],
+): readonly string[] =>
   pipe(
-    Str.split(log, RECORD),
-    Arr.flatMap((record) => {
-      const parts = Str.split(record, UNIT);
-      return pipe(
-        Arr.get(parts, FILES_PART),
-        Option.filter(shippedIn(paths)),
-        Option.map(() => Str.trim(Arr.headNonEmpty(parts))),
-        Option.toArray,
-      );
-    }),
+    entries,
+    Arr.filter(({ files }) =>
+      pipe(
+        files,
+        Arr.some((file) => under(paths)(file) && isShipped(file)),
+      ),
+    ),
+    Arr.map(({ message }) => message),
   );
-
-const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
-  outputOf({ command: "git", args });
 
 /** @internal */
 export const raiseFor =
@@ -255,9 +239,9 @@ const raiseOf = Effect.fn(function* raiseOf(scope: Scope, head: string, { pack, 
     ...bundledDirectories(scope.hidden, pack),
     ...followedBy(scope.followed, pack),
   ];
-  const format = `--format=${RECORD}%B${UNIT}`;
-  const log = yield* git(["log", format, "--name-only", `${since}..${head}`, "--", ...paths]);
-  const bumps = pipe(shippedMessages(log, paths), Arr.map(bumpOf));
+  const entries = yield* pathEntries(paths, since, head);
+  const moved = yield* catalogMessages(pack.text, since, head);
+  const bumps = pipe([...shippedMessages(entries, paths), ...moved], Arr.map(bumpOf));
   return pipe(
     strongestOf(bumps),
     Option.flatMap((bump) => nextVersion(pack.version, bump)),

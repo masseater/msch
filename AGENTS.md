@@ -4,7 +4,7 @@ Follow `mstyle`, a skill in the `mstyle` plugin of [masseater/skills](github:mas
 
 Each workspace has its own AGENTS.md describing it and the rules that apply only there. Read it before changing that workspace.
 
-This repository holds msch, the check policy that every masseater repository runs, and the shared reading of a repository that it is built on. [masseater/ecosystems](github:masseater/ecosystems) and the other masseater repositories use it only through npm.
+This repository holds msch, the check policy that every masseater repository runs. [masseater/ecosystems](github:masseater/ecosystems) and the other masseater repositories use it only through npm.
 
 ## Tech stack
 
@@ -23,4 +23,3 @@ The base stack is TypeScript 7, Effect and Vite+.
 - Build every check of the repository into msch. Do not create checks anywhere else.
 - A directory under `libs/` is named after its npm package, so `libs/<name>` is `@r_masseater/<name>`.
 - msch checks this repository with its own published version from npm, never through a link to the workspace. Own-scope packages that are published are consumed from npm with exact versions.
-- The workspace that holds the shared reading of a repository is private and published only inside the bundle of the packages that use it. Do not publish it on its own.

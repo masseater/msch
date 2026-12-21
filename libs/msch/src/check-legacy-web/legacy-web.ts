@@ -1,7 +1,8 @@
 import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
+import { ProblemList } from "@r_masseater/repo-kit/problem";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Schema, Stream, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, Stream, Struct, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 import { dirname, join } from "pathe";
 
@@ -19,7 +20,7 @@ const SCANNER = pipe(
 );
 
 /** @hime5 msch.legacy-web.finding */
-const Finding = Schema.Struct({ file: Schema.String, line: Schema.Int, message: Schema.String });
+const Finding = ProblemList.value.mapFields(Struct.pick(["file", "line", "message"]));
 
 /** @hime5 msch.legacy-web.rule-schema */
 const Rule = Schema.Struct({ ruleId: Schema.String, findings: Schema.Array(Finding) });

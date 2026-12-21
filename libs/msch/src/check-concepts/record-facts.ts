@@ -1,5 +1,4 @@
-import { projectFactsAt, projectFactsJson } from "@r_masseater/hime5";
-import { openWorkspace } from "@r_masseater/repo-kit/project";
+import { openConceptWorkspace, projectFactsAt, projectFactsJson } from "@r_masseater/hime5";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Schema } from "effect";
 import { Argument, Command } from "effect/cli";
@@ -12,7 +11,7 @@ import manifest from "#package.json" with { type: "json" };
 const recordFacts = Effect.fn(function* recordFacts(config: string) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  const workspace = yield* openWorkspace(root);
+  const workspace = yield* openConceptWorkspace(root);
   const facts = yield* projectFactsAt(workspace, SOURCE_CHECKS)(files.resolve(root, config));
   const codec = yield* projectFactsJson(root);
   const text = yield* Schema.encodeEffect(codec)(facts).pipe(Effect.orDie);

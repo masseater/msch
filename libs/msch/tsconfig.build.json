@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src", "bin", "*.ts", "../repo-kit/src"]
+  "include": ["src", "bin", "*.ts"]
 }

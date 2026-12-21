@@ -23,12 +23,12 @@ catalog:
   "@pnpm/workspace.projects-reader": 1101.1.9
   "@pnpm/workspace.workspace-manifest-reader": 1100.3.4
   "@pnpm/workspace.workspace-manifest-writer": 1100.2.13
-  "@r_masseater/agent-effect-plugins": 0.18.2
+  "@r_masseater/agent-effect-plugins": 0.18.3
   "@r_masseater/fu4": 0.25.2
   "@r_masseater/h56m": 0.18.0
-  "@r_masseater/hime5": 0.17.3
-  "@r_masseater/mdlct": 0.25.2
-  "@r_masseater/node-repo": 0.17.1
+  "@r_masseater/hime5": 0.18.0
+  "@r_masseater/mdlct": 0.25.3
+  "@r_masseater/node-repo": 0.17.2
   "@r_masseater/oxlint-plugin-decision": 0.26.0
   "@r_masseater/oxlint-plugin-decision-preset": 0.1.0
   "@r_masseater/oxlint-typed-rules": 0.18.0
@@ -36,8 +36,8 @@ catalog:
   "@r_masseater/oxlint-typed-rules-react": 0.1.1
   "@r_masseater/oxlint-typed-rules-tanstack": 0.1.2
   "@r_masseater/quinvaro": 0.2.1
-  "@r_masseater/textlint-rule-preset-ja": 0.17.2
-  "@r_masseater/vite-plus-adopt": 0.54.3
+  "@r_masseater/textlint-rule-preset-ja": 0.17.4
+  "@r_masseater/vite-plus-adopt": 0.54.5
   "@r_masseater/wism": 0.22.2
   "@r_masseater/workers-otel": 0.18.0
   "@r_masseater/y8": 0.27.1
@@ -81,7 +81,8 @@ catalog:
   unbash: 6.0.6
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   yaml: 2.9.1
-  "@r_masseater/msch": 0.195.3
+  "@r_masseater/msch": 0.195.5
+  "@r_masseater/repo-kit": 0.2.0
 catalogs:
   stack:
     "@effect/tsgo": 0.79.0
@@ -123,6 +124,8 @@ permissions:
   "@r_masseater/oxlint-typed-rules-tanstack":
     skills: true
   "@r_masseater/quinvaro":
+    skills: true
+  "@r_masseater/repo-kit":
     skills: true
   "@r_masseater/textlint-rule-preset-ja":
     skills: true
