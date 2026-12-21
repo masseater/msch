@@ -71,14 +71,14 @@ const installedOf = Effect.fn(function* installedOf(
 
 const shippedOf = Effect.fn(function* shippedOf(pack: Package) {
   const client = yield* HttpClient.HttpClient;
-  const url = `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(pack.name)}/${pack.version}`;
+  const url = `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(pack.name)}/${pack.base}`;
   const response = yield* HttpClient.filterStatusOk(client).get(url);
   const text = yield* response.text;
   const manifest = decodePackageJson(text);
   if (Option.isNone(manifest)) {
     return yield* PackageJsonUnreadable.make({
       path: url,
-      reason: `npm returned a manifest of ${pack.name}@${pack.version} that msch cannot read`,
+      reason: `npm returned a manifest of ${pack.name}@${pack.base} that msch cannot read`,
     });
   }
   const pins = pinsIn(pack, manifest.value);
