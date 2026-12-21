@@ -1,5 +1,5 @@
-import { NO_PATH } from "@r_masseater/y8";
-import type { GithubReference, NpmReference, Reference } from "@r_masseater/y8";
+import { NO_PATH } from "@r_masseater/y8-rules";
+import type { GithubReference, NpmReference, Reference } from "@r_masseater/y8-rules";
 import { Array as Arr, Effect, HashSet, Match, Option, Schema, String as Str, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";

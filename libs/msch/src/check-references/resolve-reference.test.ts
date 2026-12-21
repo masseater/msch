@@ -1,4 +1,4 @@
-import { referenceOf } from "@r_masseater/y8";
+import { referenceOf } from "@r_masseater/y8-rules";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, ConfigProvider, Effect, Option, Record as Rec, String as Str } from "effect";

@@ -1,6 +1,8 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { describeReference, linksIn, referenceOf } from "@r_masseater/y8";
-import type { LinkAt, Reference } from "@r_masseater/y8";
+import { linksIn } from "@r_masseater/y8";
+import type { LinkAt } from "@r_masseater/y8";
+import { describeReference, referenceOf } from "@r_masseater/y8-rules";
+import type { Reference } from "@r_masseater/y8-rules";
 import { Array as Arr, Effect, HashMap, Option, pipe } from "effect";
 
 import { markdownTexts } from "./markdown-texts.ts";
