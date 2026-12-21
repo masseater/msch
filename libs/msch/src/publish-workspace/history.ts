@@ -89,6 +89,21 @@ const missingOf = (
   Effect.filter(commits, isMissing, { concurrency: LOOKUP_CONCURRENCY });
 
 /** @internal */
+export const rootCommit = Effect.fn(function* rootCommit(head: string) {
+  if (yield* isShallow) {
+    const env = yield* authEnv();
+    yield* Effect.logInfo("fetching the whole history to find the first commit");
+    yield* outputOf({
+      command: "git",
+      env,
+      args: ["fetch", "--no-tags", "--filter=blob:none", "--unshallow", "origin", head],
+    });
+  }
+  const root = yield* git(["rev-list", "--max-parents=0", "--max-count=1", head]);
+  return Str.trim(root);
+});
+
+/** @internal */
 export const reachCommits = Effect.fn(function* reachCommits(
   head: string,
   commits: readonly string[],

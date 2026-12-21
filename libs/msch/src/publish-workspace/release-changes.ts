@@ -10,7 +10,7 @@ import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import { catalogMessages, pathEntries } from "./change-log.ts";
 import type { LogEntry } from "./change-log.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
-import { publishedBase, reachCommits, releaseCommit } from "./history.ts";
+import { publishedBase, reachCommits, releaseCommit, rootCommit } from "./history.ts";
 import { withVersion } from "./json-field.ts";
 import { isVersioned, tagOf } from "./manifest.ts";
 
@@ -217,15 +217,20 @@ export const raiseFor =
     manifest: { path: pack.file, text: withVersion(pack.text, to) },
   });
 
-const releasedOf = Effect.fn(function* releasedOf(pack: Package) {
+const releasedOf = Effect.fn(function* releasedOf(head: string, pack: Package) {
   const since = yield* releaseCommit(tagOf(pack), pack);
-  if (Option.isNone(since)) {
-    yield* Effect.logInfo(`${pack.name} ${pack.version} is not out yet, so it is released first`);
+  if (Option.isSome(since)) {
+    return Option.some<Released>({ pack, since: since.value });
   }
-  return pipe(
-    since,
-    Option.map((commit): Released => ({ pack, since: commit })),
+  if (pack.base === pack.version) {
+    yield* Effect.logInfo(`${pack.name} ${pack.version} is not out yet, so it is released first`);
+    return Option.none<Released>();
+  }
+  yield* Effect.logInfo(
+    `${pack.name} ${pack.version} is behind ${pack.base} on npm and has no release in this repository, so every commit since the first counts`,
   );
+  const root = yield* rootCommit(head);
+  return Option.some<Released>({ pack, since: root });
 });
 
 const followedBy = (followed: Followed, pack: Package): readonly string[] => {
@@ -284,7 +289,9 @@ const ownRaises = Effect.fn(function* ownRaises(
   scope: Scope,
   packages: readonly Package[],
 ) {
-  const looked = yield* Effect.forEach(packages, releasedOf, { concurrency: LOOKUP_CONCURRENCY });
+  const looked = yield* Effect.forEach(packages, (pack) => releasedOf(head, pack), {
+    concurrency: LOOKUP_CONCURRENCY,
+  });
   const released = Arr.getSomes(looked);
   yield* reachCommits(
     head,
