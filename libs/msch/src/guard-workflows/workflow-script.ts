@@ -1,5 +1,5 @@
-import { NOOP, runOf, workflowRule } from "@r_masseater/fu4/rules";
-import type { Visitor } from "@r_masseater/fu4/rules";
+import { NOOP, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
+import type { Visitor } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { charAtOrEmpty, indexFrom } from "#/text-position.ts";

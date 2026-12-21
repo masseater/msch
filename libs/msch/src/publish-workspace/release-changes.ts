@@ -219,8 +219,17 @@ export const raiseFor =
     manifest: { path: pack.file, text: withVersion(pack.text, to) },
   });
 
+const supersededOnNpm = (pack: Package): boolean => !pack.out && pack.base !== pack.version;
+
+const releaseOf = Effect.fn(function* releaseOf(pack: Package) {
+  if (supersededOnNpm(pack)) {
+    return Option.none<string>();
+  }
+  return yield* releaseCommit(tagOf(pack), pack);
+});
+
 const releasedOf = Effect.fn(function* releasedOf(head: string, pack: Package) {
-  const since = yield* releaseCommit(tagOf(pack), pack);
+  const since = yield* releaseOf(pack);
   if (Option.isSome(since)) {
     return Option.some<Released>({ pack, since: since.value });
   }

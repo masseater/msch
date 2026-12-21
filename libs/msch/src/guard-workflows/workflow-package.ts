@@ -1,6 +1,6 @@
 import { defineRule } from "@r_masseater/fu4";
 import type { Report, YamlNode } from "@r_masseater/fu4";
-import { pairsOf } from "@r_masseater/fu4/rules";
+import { pairsOf } from "@r_masseater/fu4-rules/rules";
 import { advanceWhile } from "@r_masseater/node-repo/text";
 import { segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";

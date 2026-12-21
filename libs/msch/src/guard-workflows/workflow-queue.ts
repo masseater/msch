@@ -1,5 +1,5 @@
 import { defineRule } from "@r_masseater/fu4";
-import { keysOf } from "@r_masseater/fu4/rules";
+import { keysOf } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { keyNodeOf, rootOf, valuesNamed } from "./yaml.ts";

@@ -1,6 +1,6 @@
 import { YAML_KIND } from "@r_masseater/fu4";
 import type { RuleContext, YamlNode } from "@r_masseater/fu4";
-import { pairsOf, valueAt } from "@r_masseater/fu4/rules";
+import { pairsOf, valueAt } from "@r_masseater/fu4-rules/rules";
 import type { ScriptMention } from "@r_masseater/mdlct/skill-scripts";
 import { Array as Arr, Option, pipe } from "effect";
 

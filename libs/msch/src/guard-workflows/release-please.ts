@@ -1,5 +1,5 @@
-import { NOOP, actionOf, runOf, workflowRule } from "@r_masseater/fu4/rules";
-import type { Text, Visitor } from "@r_masseater/fu4/rules";
+import { NOOP, actionOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
+import type { Text, Visitor } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { simpleCommands } from "#/check-vite-plus/index.ts";
