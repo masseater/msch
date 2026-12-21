@@ -42,6 +42,7 @@ export interface Package {
   readonly name: string;
   readonly version: string;
   readonly base: string;
+  readonly out: boolean;
   readonly text: string;
   readonly depends: readonly string[];
   readonly requires: readonly string[];
@@ -131,6 +132,7 @@ const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
       name: manifest.name,
       version: manifest.version,
       base: manifest.version,
+      out: false,
       text,
       depends: namesIn(manifest, DEPENDENCY_SECTIONS),
       requires: workspaceRequirements(manifest),
@@ -222,12 +224,12 @@ const releasedOf = Effect.fn(function* releasedOf(head: string, pack: Package) {
   if (Option.isSome(since)) {
     return Option.some<Released>({ pack, since: since.value });
   }
-  if (pack.base === pack.version) {
+  if (pack.base === pack.version && !pack.out) {
     yield* Effect.logInfo(`${pack.name} ${pack.version} is not out yet, so it is released first`);
     return Option.none<Released>();
   }
   yield* Effect.logInfo(
-    `${pack.name} ${pack.version} is behind ${pack.base} on npm and has no release in this repository, so every commit since the first counts`,
+    `${pack.name} ${pack.version} has no release in this repository and npm holds ${pack.base}, so every commit since the first counts`,
   );
   const root = yield* rootCommit(head);
   return Option.some<Released>({ pack, since: root });
@@ -257,8 +259,8 @@ const raiseOf = Effect.fn(function* raiseOf(scope: Scope, head: string, { pack, 
 });
 
 const withPublishedBase = Effect.fn(function* withPublishedBase(pack: Package) {
-  const base = yield* publishedBase(pack);
-  return { ...pack, base } satisfies Package;
+  const { base, out } = yield* publishedBase(pack);
+  return { ...pack, base, out } satisfies Package;
 });
 
 const repositoryPackages = Effect.fn(function* repositoryPackages() {
