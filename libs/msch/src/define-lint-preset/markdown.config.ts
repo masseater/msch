@@ -1,8 +1,8 @@
 import { mdlct } from "@r_masseater/mdlct/y8";
 import type { MdlctOptions } from "@r_masseater/mdlct/y8";
-import type { Y8Config } from "@r_masseater/y8";
-import { recommended } from "@r_masseater/y8/presets";
-import type { RecommendedOptions } from "@r_masseater/y8/presets";
+import type { Y8Settings } from "@r_masseater/y8";
+import { recommended } from "@r_masseater/y8-rules";
+import type { RecommendedOptions } from "@r_masseater/y8-rules";
 import { Option } from "effect";
 
 import { exempt } from "#/config/index.ts";
@@ -42,7 +42,7 @@ export interface MarkdownOptions {
   readonly docs?: MarkdownDocs;
 }
 
-export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Config => {
+export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Settings => {
   const base = agentDocsOf(indexSkill);
   const { agents, skills, ...documents } = docs;
   return {

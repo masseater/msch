@@ -248,6 +248,20 @@ const listsOracleWorkspaces = Effect.gen(function* listsOracleWorkspaces() {
   expect(settings.lint.oracles).toStrictEqual(["libs/kit"]);
 });
 
+/** @hime5 msch.workspace-settings.test.leaves-mods-to-claude-code-types */
+const leavesModsToClaudeCodeTypes = Effect.gen(function* leavesModsToClaudeCodeTypes() {
+  const settings = yield* settingsOf({
+    "libs/mod/package.json": `{ "name": "mod" }`,
+    "libs/mod/vite.config.ts": `export default {};\n`,
+    "libs/mod/hooks/hooks.json": `{ "modules": ["./register.ts"] }`,
+    "libs/plain/package.json": `{ "name": "plain" }`,
+  });
+
+  expect(settings.lint.overrides).toStrictEqual([
+    { files: ["libs/mod/hooks/**/*.{ts,tsx}"], rules: { "msch-lint/get-or-insert": "off" } },
+  ]);
+});
+
 layer(fixtureLayer)("workspace settings", (it) => {
   it.effect(
     "lists the member workspaces and the directories .gitignore hides",
@@ -290,4 +304,9 @@ layer(fixtureLayer)("workspace settings", (it) => {
   );
 
   it.effect("collects workspaces that opt into msch.oracles", () => listsOracleWorkspaces);
+
+  it.effect(
+    "turns get-or-insert off in mods, because the claude-code types they check against lack getOrInsertComputed",
+    () => leavesModsToClaudeCodeTypes,
+  );
 });

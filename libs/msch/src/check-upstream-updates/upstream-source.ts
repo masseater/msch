@@ -1,5 +1,5 @@
 import { groupOf } from "@r_masseater/node-repo/text";
-import type { GithubReference } from "@r_masseater/y8";
+import type { GithubReference } from "@r_masseater/y8-rules";
 import { Match, Option, pipe } from "effect";
 
 import type { Registry } from "#/registry-releases.ts";

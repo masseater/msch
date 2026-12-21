@@ -50,6 +50,21 @@ const MSCH_LINT = ["msch", "lint"] as const;
 /** @hime5 msch.workspace-settings.oracles-path */
 export const MSCH_ORACLES = ["msch", "oracles"] as const;
 
+/** @hime5 msch.workspace-settings.mod-sources */
+const MOD_SOURCES = "**/*.{ts,tsx}";
+
+/** @hime5 msch.workspace-settings.mod-rules */
+const MOD_RULES = { "msch-lint/get-or-insert": "off" } as const;
+
+const modOverridesOf = (directory: string, mods: readonly string[]): readonly OxlintOverride[] =>
+  pipe(
+    mods,
+    Arr.map((mod): OxlintOverride => ({
+      files: [prefixed(directory)(`${mod}${MOD_SOURCES}`)],
+      rules: MOD_RULES,
+    })),
+  );
+
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
 
 /** @hime5 msch.workspace-settings.names */
@@ -190,7 +205,7 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
   const mods = yield* modDirectories(files.join(root, directory));
   return {
     directory,
-    overrides: [],
+    overrides: modOverridesOf(directory, mods),
     oracles: false,
     fallow: [],
     devDependencies: {},
@@ -211,8 +226,11 @@ const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, di
   }
   const program = yield* programOf(file, text.value);
   const source = { file, directory, program };
+  const settings = yield* settingsOf(source);
+  const mods = yield* modDirectories(files.join(options.root, directory));
   return {
-    ...(yield* settingsOf(source)),
+    ...settings,
+    overrides: [...settings.overrides, ...modOverridesOf(directory, mods)],
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
     fallow: yield* fallowOf(source),
   };
