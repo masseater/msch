@@ -9,6 +9,7 @@ import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { configOf } from "./repository-config.ts";
+import type { DerivedOptions } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
 import { GIT_HOOKS } from "./repository-tasks.ts";
 
@@ -120,14 +121,20 @@ const WORKSPACE: WorkspaceSettings = {
   fallow: [],
 };
 
+/** @hime5 msch.test.config-weakenings.derived */
+const DERIVED: DerivedOptions = {
+  cargo: Option.none<CargoInputs>(),
+  units: [{ name: ".", paths: ["README.md"] }],
+  concepts: { script: "record-concepts.mjs", configs: [] },
+  compat: { workspaces: [], inCi: false },
+  treeShaking: [],
+  workflows: true,
+  workspace: WORKSPACE,
+};
+
 const buildFixture = (): ReturnType<typeof configOf> =>
   configOf({
-    cargo: Option.none<CargoInputs>(),
-    units: [{ name: ".", paths: ["README.md"] }],
-    concepts: { script: "record-concepts.mjs", configs: [] },
-    compat: { workspaces: [], inCi: false },
-    treeShaking: [],
-    workspace: WORKSPACE,
+    ...DERIVED,
     overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
     textlint: { properNouns: ["超かぐや姫!"], rules: { prh: { rulePaths: ["./prh.yml"] } } },
     run: { tasks: { "db-check-all": "vp run -r db:check" } },
@@ -278,30 +285,15 @@ oracleProperty({
       Arr.map(({ anchor }) => anchor),
     );
     const droppedHooks = configOf({
-      cargo: Option.none<CargoInputs>(),
-      units: [{ name: ".", paths: ["README.md"] }],
-      concepts: { script: "record-concepts.mjs", configs: [] },
-      compat: { workspaces: [], inCi: false },
-      treeShaking: [],
-      workspace: WORKSPACE,
+      ...DERIVED,
       gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
     });
     const wrappedHooks = configOf({
-      cargo: Option.none<CargoInputs>(),
-      units: [{ name: ".", paths: ["README.md"] }],
-      concepts: { script: "record-concepts.mjs", configs: [] },
-      compat: { workspaces: [], inCi: false },
-      treeShaking: [],
-      workspace: WORKSPACE,
+      ...DERIVED,
       gitHooks: { "pre-push": ["vp exec msch --pre-push", "vp exec msch verify ci"] },
     });
     const bypassedHooks = configOf({
-      cargo: Option.none<CargoInputs>(),
-      units: [{ name: ".", paths: ["README.md"] }],
-      concepts: { script: "record-concepts.mjs", configs: [] },
-      compat: { workspaces: [], inCi: false },
-      treeShaking: [],
-      workspace: WORKSPACE,
+      ...DERIVED,
       gitHooks: { "pre-push": ["vp exec msch --pre-push", "vp run ci"] },
     });
     observe("result", {

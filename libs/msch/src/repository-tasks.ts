@@ -6,7 +6,7 @@ import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { USAGE_SPOOL } from "#/config/index.ts";
 import type { CargoInput } from "#/derive-cargo-inputs/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
-import { DAILY, FU4, WISM, Y8 } from "#/tool-commands.ts";
+import { DAILY, DAILY_WITH_WORKFLOWS, FU4, WISM, Y8 } from "#/tool-commands.ts";
 import { ENTRIES_FILE, TASK_NAMES } from "#/workspace/index.ts";
 
 import { CHECK, ENTRIES_TASK, SKILL_LINKS, UNTRACKED_ENV, unitTasksOf } from "./unit-tasks.ts";
@@ -36,6 +36,7 @@ export interface TaskOptions {
   readonly concepts: UnitOptions["concepts"];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
+  readonly workflows: boolean;
   readonly rootTests: boolean;
 }
 
@@ -157,6 +158,24 @@ const lintTaskOf = (
   },
 });
 
+const workflowTaskOf = (
+  { workflows, workspace }: Pick<TaskOptions, "workflows" | "workspace">,
+  run: (command: string) => string,
+  inputs: Readonly<TaskInputs>,
+): Task => {
+  if (workflows) {
+    return lintTaskOf(run(FU4), workspace.tasks.native, inputs);
+  }
+  return { command: [] };
+};
+
+const dailyCommandOf = (workflows: boolean): string => {
+  if (workflows) {
+    return DAILY_WITH_WORKFLOWS;
+  }
+  return DAILY;
+};
+
 const toolChecksOf = (
   run: (command: string) => string,
   native: readonly string[],
@@ -167,7 +186,6 @@ const toolChecksOf = (
   deprecations: { command: MSCH_VERIFY_COMMANDS.deprecations, cache: false },
   y8: lintTaskOf(run(Y8), native, inputs),
   wism: lintTaskOf(run(WISM), native, inputs),
-  fu4: lintTaskOf(run(FU4), native, inputs),
   published: { command: MSCH_TASK_COMMANDS.published, cache: false },
 });
 
@@ -187,6 +205,11 @@ export const testTaskOf = (
   return { command: [], dependsOn: [...native] };
 };
 
+const entriesTaskOf = (inputs: Readonly<TaskInputs>): Task => ({
+  command: "msch entries",
+  cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
+});
+
 export const tasksOf = ({
   workspace,
   commands,
@@ -196,6 +219,7 @@ export const tasksOf = ({
   concepts,
   compat,
   treeShaking,
+  workflows,
   rootTests,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
@@ -214,20 +238,22 @@ export const tasksOf = ({
     check: unitTasks.check,
     concepts: unitTasks.concepts,
     ...toolChecksOf(run, workspace.tasks.native, inputs),
+    fu4: workflowTaskOf({ workflows, workspace }, run, inputs),
     compat: unitTasks.compat,
     "tree-shaking": unitTasks.treeShaking,
     ...cargoTasks(cargo),
     ...usageTasks(usage),
   };
   return {
-    [ENTRIES_TASK]: {
-      command: "msch entries",
-      cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
-    },
+    [ENTRIES_TASK]: entriesTaskOf(inputs),
     ...unitTasks.units,
     ...checks,
     test: testTaskOf(rootTests, workspace.tasks.native, inputs),
-    daily: { command: DAILY, dependsOn: [...workspace.tasks.native], cache: false },
+    daily: {
+      command: dailyCommandOf(workflows),
+      dependsOn: [...workspace.tasks.native],
+      cache: false,
+    },
     verify: { command: [], dependsOn: [...workspace.tasks.verify, ...Rec.keys(checks)] },
     ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
   };

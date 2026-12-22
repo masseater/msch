@@ -26,4 +26,10 @@ const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
  * @hime5 msch.tool-commands.daily
  * @internal
  */
-export const DAILY = `msch exits; msch published --landed; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch refs; ${BROKER_TOKEN} ${ZIZMOR_ONLINE}=true ${FU4}`;
+export const DAILY = `msch exits; msch published --landed; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch refs`;
+
+/**
+ * @hime5 msch.tool-commands.daily-with-workflows
+ * @internal
+ */
+export const DAILY_WITH_WORKFLOWS = `${DAILY}; ${BROKER_TOKEN} ${ZIZMOR_ONLINE}=true ${FU4}`;

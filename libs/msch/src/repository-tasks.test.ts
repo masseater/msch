@@ -7,7 +7,7 @@ import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { USAGE_SPOOL } from "#/config/index.ts";
 
 import { MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./repository-tasks.ts";
-import type { CargoInputs, GitHooksSection } from "./repository-tasks.ts";
+import type { CargoInputs, GitHooksSection, TaskOptions } from "./repository-tasks.ts";
 import { SKILL_LINKS, UNTRACKED_ENV } from "./unit-tasks.ts";
 import type { Tasks } from "./unit-tasks.ts";
 
@@ -219,6 +219,24 @@ const unitPathFor = (name: string): string => {
   return name;
 };
 
+const unitOf = (name: string): TaskOptions["units"][number] => ({
+  name,
+  paths: [unitPathFor(name)],
+});
+
+const packageUnitsFor = (packages: readonly string[]): TaskOptions["treeShaking"] =>
+  pipe(
+    packages,
+    Arr.map((directory) => ({
+      directory,
+      name: `${PACKAGE_NAME_PREFIX}${directory}`,
+      unrelated: pipe(
+        packages,
+        Arr.filter((other) => other !== directory),
+      ),
+    })),
+  );
+
 const buildTasksForPlan = (plan: {
   readonly nonEmptyUnits: readonly string[];
   readonly includeEmptyUnit: boolean;
@@ -227,25 +245,12 @@ const buildTasksForPlan = (plan: {
   readonly hasCargo: boolean;
   readonly hasUsage: boolean;
   readonly hasExtraVerify: boolean;
+  readonly workflows: boolean;
   readonly rootTests: boolean;
 }): Tasks => {
   const cargoInputs: CargoInputs = [{ pattern: "libs/**", base: "workspace" }];
-  const packageUnits = pipe(
-    plan.packages,
-    Arr.map((directory) => ({
-      directory,
-      name: `${PACKAGE_NAME_PREFIX}${directory}`,
-      unrelated: pipe(
-        plan.packages,
-        Arr.filter((other) => other !== directory),
-      ),
-    })),
-  );
-  const nonEmptyUnits = pipe(
-    plan.nonEmptyUnits,
-    Arr.map((name) => ({ name, paths: [unitPathFor(name)] })),
-  );
-  const units = [...nonEmptyUnits];
+  const packageUnits = packageUnitsFor(plan.packages);
+  const units = pipe(plan.nonEmptyUnits, Arr.map(unitOf));
   if (plan.includeEmptyUnit) {
     units.push({ name: "empty", paths: [] });
   }
@@ -266,6 +271,7 @@ const buildTasksForPlan = (plan: {
       inCi: plan.inCi,
     },
     treeShaking: packageUnits,
+    workflows: plan.workflows,
     rootTests: plan.rootTests,
   });
 };
@@ -294,6 +300,7 @@ oracleProperty({
       hasCargo: boolean(),
       hasUsage: boolean(),
       hasExtraVerify: boolean(),
+      workflows: boolean(),
       rootTests: boolean(),
     }),
     runs: RUNS,
@@ -396,7 +403,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, while daily ends with a broker-authenticated fu4 whose zizmor audits ask GitHub.",
+      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, while daily ends with a broker-authenticated fu4 whose zizmor audits ask GitHub. In a repository without workflow or action files, fu4 is an empty task and daily leaves it out, because fu4 fails when it finds no file.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -409,17 +416,18 @@ oracleProperty({
       hasCargo: boolean(),
       hasUsage: boolean(),
       hasExtraVerify: boolean(),
+      workflows: boolean(),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: () => ({
+  model: (plan) => ({
     mschCached: true,
     mschIndependentOfCheck: true,
     y8Cached: true,
     wismCached: true,
-    fu4Cached: true,
-    dailyEndsWithOnlineFu4: true,
+    fu4Cached: plan.workflows,
+    dailyEndsWithOnlineFu4: plan.workflows,
   }),
   driver: (plan, observe) => {
     const tasks = buildTasksForPlan({ ...plan, rootTests: true });

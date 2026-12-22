@@ -113,6 +113,7 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
       inCi: false,
     },
     treeShaking: [{ directory: "libs/kit", name: "@fixture/kit", unrelated: [] }],
+    workflows: true,
     rootTests: true,
   });
   return pipe(

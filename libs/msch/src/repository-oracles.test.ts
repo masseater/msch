@@ -80,6 +80,7 @@ const oracleOverridesOf = (oracles: readonly string[]): readonly OxlintOverride[
     concepts: { script: "record-concepts.mjs", configs: [] },
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
+    workflows: true,
   });
   const overrides = pipe(
     Option.fromNullishOr(built.lint),

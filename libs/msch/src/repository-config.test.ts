@@ -69,7 +69,7 @@ const checkResult = (
 const builtWith = (
   options: Omit<
     DerivedOptions,
-    "workspace" | "cargo" | "units" | "concepts" | "compat" | "treeShaking"
+    "workspace" | "cargo" | "units" | "concepts" | "compat" | "treeShaking" | "workflows"
   >,
   nativeTasks: readonly string[],
 ): UserConfig =>
@@ -81,6 +81,7 @@ const builtWith = (
     concepts: { script: "record-concepts.mjs", configs: [] },
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
+    workflows: true,
   });
 
 const reportedByPlacement = (config: UserConfig, files: readonly string[]): readonly string[] => {

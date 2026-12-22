@@ -1,12 +1,12 @@
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Config, Effect, Option } from "effect";
+import { Effect, Option } from "effect";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
-import { ZIZMOR_ONLINE } from "#/guard-workflows/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
 import { conceptUnitsOf } from "./concept-units.ts";
 import { derivedCargo } from "./derived-cargo.ts";
+import { derivedWorkflows } from "./derived-workflows.ts";
 import { packageUnitsOf } from "./package-units.ts";
 import { remoteCacheOf } from "./remote-cache.ts";
 import { configOf } from "./repository-config.ts";
@@ -32,18 +32,18 @@ export const derivedConfig = Effect.fn(function* derivedConfig({
   run = {},
   ...options
 }: RepositoryOptions) {
-  const [workspace, cargo, derived, units, concepts] = yield* Effect.all(
+  const [workspace, cargo, derived, units, concepts, workflows] = yield* Effect.all(
     [
       Effect.promise(() => workspaceSettings({ root })),
       derivedCargo(root),
       derivedRun(root, run),
       unitPathsOf(root),
       conceptUnitsOf(root),
+      derivedWorkflows(root),
     ],
     { concurrency: "unbounded" },
   );
   const { compat, treeShaking } = yield* packageUnitsOf(root, units);
-  const zizmorOnline = yield* Config.Boolean(ZIZMOR_ONLINE).pipe(Config.withDefault(false));
   return configOf({
     ...options,
     run: derived,
@@ -53,6 +53,6 @@ export const derivedConfig = Effect.fn(function* derivedConfig({
     concepts,
     compat,
     treeShaking,
-    zizmorOnline,
+    ...workflows,
   });
 });

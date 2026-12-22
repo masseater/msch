@@ -55,6 +55,7 @@ const findsUnused = Effect.gen(function* findsUnused() {
     concepts: { script: "record-concepts.mjs", configs: [] },
     compat: NO_COMPAT,
     treeShaking: [],
+    workflows: true,
     workspace: WORKSPACE,
     textlint: {
       properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"],
