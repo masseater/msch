@@ -9,7 +9,7 @@ const UNSHIPPED_SECTIONS = new Set(["fmt", "lint", "msch", "staged", "test"]);
 const TASKS_SECTION = new Set(["run"]);
 
 /** @hime5 msch.shipped-config.unshipped-task-keys */
-const UNSHIPPED_TASK_KEYS = new Set(["cache"]);
+const UNSHIPPED_TASK_KEYS = new Set(["cache", "test"]);
 
 /** @hime5 msch.shipped-config.notation-keys */
 const NOTATION_KEYS = new Set(["start", "end", "raw"]);

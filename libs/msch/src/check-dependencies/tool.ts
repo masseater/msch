@@ -5,6 +5,7 @@ import manifest from "#package.json" with { type: "json" };
 
 import { listDependencies } from "./declared-dependencies.ts";
 import { checkDependencies } from "./dependency-rules.ts";
+import { withRetiredPackages } from "./retired-packages.ts";
 import { SettingsSchema } from "./settings.ts";
 
 /** @hime5 msch.dependency-tool.dependency-rules */
@@ -17,7 +18,7 @@ const DEPENDENCY_RULES = defineTool({
     listDependencies(root).pipe(
       Effect.map((dependencies) => ({
         dependencies: dependencies.length,
-        findings: checkDependencies(settings, dependencies),
+        findings: checkDependencies(withRetiredPackages(settings), dependencies),
       })),
     ),
 });
