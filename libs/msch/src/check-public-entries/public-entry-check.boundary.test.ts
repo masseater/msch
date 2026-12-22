@@ -6,6 +6,7 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 import { expect } from "vite-plus/test";
 
 import { publicEntryCheckIn } from "./public-entry-check.ts";
+import { withoutDataPackageValues } from "./public-entry-names.ts";
 
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -20,6 +21,8 @@ const INNER = pipe(
     "export interface JobsRpc extends Branded { readonly run: () => void }",
     "export const area = ({ size }: Shape): number => size;",
     "export const LIMIT = 3;",
+    'export const task: { readonly "~effect/Effect": 1 } = { "~effect/Effect": 1 };',
+    'export const live: { readonly "~effect/Layer": 1 } = { "~effect/Layer": 1 };',
     "export class Box {}",
     "",
   ],
@@ -57,6 +60,7 @@ const findingsFor = Effect.fn(function* findingsFor(entry: string) {
       pipe(
         project.sourceFiles,
         Arr.flatMap(check(project.checker)),
+        withoutDataPackageValues,
         Arr.map(({ message }) => pipe(message, Str.split(". "), Arr.headNonEmpty)),
       ),
     ),
@@ -68,7 +72,7 @@ const findingsFor = Effect.fn(function* findingsFor(entry: string) {
 const allowsFunctionsAndTypesThatNoCallCarries = Effect.gen(
   function* allowsFunctionsAndTypesThatNoCallCarries() {
     const findings = yield* findingsFor(
-      'export { area, type JobsRpc, type Register } from "#inner";\n',
+      'export { area, live, task, type JobsRpc, type Register } from "#inner";\nexport default { rules: [] };\n',
     );
 
     expect(findings).toStrictEqual([]);
@@ -78,22 +82,34 @@ const allowsFunctionsAndTypesThatNoCallCarries = Effect.gen(
 /** @hime5 msch.public-entry-check.test.refused */
 const refusesOtherTypesAndValues = Effect.gen(function* refusesOtherTypesAndValues() {
   const findings = yield* findingsFor(
-    'export { Box, LIMIT, type Name, type Shape } from "#inner";\n',
+    'export { area, Box, LIMIT, type Name, type Shape } from "#inner";\n',
   );
 
   expect(findings).toStrictEqual([
-    "Box is not a function",
-    "LIMIT is not a function",
+    "Box is not a function, an Effect or a Layer",
+    "LIMIT is not a function, an Effect or a Layer",
     "Name is a type that callers can derive",
     "Shape is a type that callers can derive",
   ]);
 });
 
+/** @hime5 msch.public-entry-check.test.data-package */
+const leavesValuesOfDataPackages = Effect.gen(function* leavesValuesOfDataPackages() {
+  const findings = yield* findingsFor('export { LIMIT, type Shape } from "#inner";\n');
+
+  expect(findings).toStrictEqual(["Shape is a type that callers can derive"]);
+});
+
 layer(fixtureLayer)("publicEntryCheckIn", (it) => {
   it.effect(
-    "allows functions, Worker contracts and augmented interfaces",
+    "allows functions, Effects, Layers, the default export and types no call carries",
     () => allowsFunctionsAndTypesThatNoCallCarries,
   );
 
   it.effect("refuses other types, constants and classes", () => refusesOtherTypesAndValues);
+
+  it.effect(
+    "leaves the values of a package that exports nothing that runs",
+    () => leavesValuesOfDataPackages,
+  );
 });

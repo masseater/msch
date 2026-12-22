@@ -64,9 +64,9 @@ A repository adds forms to the list through `comments.allow` of its root config;
 
 msch runs the concept check hime5 over the whole repository. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
 
-### Keep an entry to its functions
+### Keep an entry to what runs
 
-msch reads the `exports` of each `package.json` and reports as `public-entry-name` every name of an entry that callers do not need ([public-entry-names.ts](../../src/check-public-entries/public-entry-names.ts)). Functions stay. A type stays only when no function call can carry it, which msch reads from the declaration: a Worker RPC contract that extends `Rpc.WorkerEntrypointBranded`, or an interface that a `declare module` block in the package, such as one in its tests, adds members to.
+msch reads the `exports` of each `package.json` and reports every name of an entry that callers do not need, types and names of other packages as `public-entry-name` and values as `public-entry-value` ([public-entry-names.ts](../../src/check-public-entries/public-entry-names.ts)). Functions, Effects, Layers and the default export, which tools read, stay. The values of a package whose entries export nothing that runs, such as a package of shared constants, stay too. A type stays only when no function call can carry it, which msch reads from the declaration: a Worker RPC contract that extends `Rpc.WorkerEntrypointBranded`, or an interface that a `declare module` block in the package, such as one in its tests, adds members to.
 
 Stop exporting any other type, and derive it where it is used:
 
@@ -84,6 +84,8 @@ type SomeResult = ReturnType<typeof some>;
 ```
 
 A derived type needs no `@hime5` tag. For a generic function, give the type arguments: `Parameters<typeof some<Item>>[0]`. When a caller writes a value of the type before it calls anything, export a function that takes the value and returns it, so the parameter types the value.
+
+Keep a constant, a Schema, an error class or any other value inside the package, and export a function that does the work the caller did with it: one that decodes, matches the error or builds the object.
 
 ## Common Mistakes
 
