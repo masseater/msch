@@ -4,8 +4,8 @@ import { Effect, Option } from "effect";
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
+import { conceptUnitsOf } from "./concept-units.ts";
 import { derivedCargo } from "./derived-cargo.ts";
-import { conceptUnitsOf } from "./derived-concepts.ts";
 import { derivedWorkflows } from "./derived-workflows.ts";
 import { packageUnitsOf } from "./package-units.ts";
 import { remoteCacheOf } from "./remote-cache.ts";
@@ -53,6 +53,6 @@ export const derivedConfig = Effect.fn(function* derivedConfig({
     concepts,
     compat,
     treeShaking,
-    workflows,
+    ...workflows,
   });
 });

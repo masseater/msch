@@ -1,1 +1,1 @@
-export { fu4Of } from "./fu4-config.ts";
+export { fu4Of, ZIZMOR_ONLINE } from "./fu4-config.ts";

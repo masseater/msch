@@ -1,5 +1,7 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect } from "effect";
+import { Array as Arr, Config, Effect } from "effect";
+
+import { ZIZMOR_ONLINE } from "#/guard-workflows/index.ts";
 
 /** @hime5 msch.derived-workflows.workflow-files */
 const WORKFLOW_FILES = [
@@ -13,5 +15,6 @@ const WORKFLOW_FILES = [
 export const derivedWorkflows = Effect.fn(function* derivedWorkflows(root: string) {
   const files = yield* RepositoryFiles;
   const tracked = yield* files.trackedFiles(root, WORKFLOW_FILES);
-  return Arr.isReadonlyArrayNonEmpty(tracked);
+  const zizmorOnline = yield* Config.Boolean(ZIZMOR_ONLINE).pipe(Config.withDefault(false));
+  return { workflows: Arr.isReadonlyArrayNonEmpty(tracked), zizmorOnline };
 });

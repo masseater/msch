@@ -6,7 +6,7 @@ import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { USAGE_SPOOL } from "#/config/index.ts";
 import type { CargoInput } from "#/derive-cargo-inputs/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
-import { TOOL_BINS } from "#/tool-bins.ts";
+import { DAILY, DAILY_WITH_WORKFLOWS, FU4, WISM, Y8 } from "#/tool-commands.ts";
 import { ENTRIES_FILE, TASK_NAMES } from "#/workspace/index.ts";
 
 import { CHECK, ENTRIES_TASK, SKILL_LINKS, UNTRACKED_ENV, unitTasksOf } from "./unit-tasks.ts";
@@ -63,15 +63,6 @@ const LINT_TASK_EXCLUSIONS = ["!.git/**", ...SKILL_LINKS] as const;
 /** @hime5 msch.repository-tasks.msch-command */
 const MSCH = "FALLOW_TYPE_AWARE_BACKEND=tsrs msch";
 
-/** @hime5 msch.repository-tasks.y8-command */
-const Y8 = `node ${TOOL_BINS.y8}`;
-
-/** @hime5 msch.repository-tasks.wism-command */
-const WISM = `node ${TOOL_BINS.wism}`;
-
-/** @hime5 msch.repository-tasks.fu4-command */
-const FU4 = `node ${TOOL_BINS.fu4}`;
-
 /** @hime5 msch.repository-tasks.audit-files */
 const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
 
@@ -89,15 +80,6 @@ const AUDIT = Arr.join(
   ],
   "; ",
 );
-
-/** @hime5 msch.repository-tasks.broker-token */
-const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
-
-/** @hime5 msch.repository-tasks.daily-command */
-const DAILY = `msch exits; msch published --landed; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch refs`;
-
-/** @hime5 msch.repository-tasks.daily-workflows-command */
-const DAILY_WITH_WORKFLOWS = `${DAILY}; ${BROKER_TOKEN} ${FU4} --online`;
 
 /** @hime5 msch.repository-tasks.test-command */
 const TEST = "msch changed -- vp test run --passWithNoTests";

@@ -349,7 +349,7 @@ const REQUIRED_LINT_EXCLUSIONS: readonly string[] = [
 ];
 
 /** @hime5 msch.test.repository-tasks.daily-fu4-suffix */
-const DAILY_FU4_SUFFIX = `; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" ${MSCH_VERIFY_COMMANDS.fu4} --online`;
+const DAILY_FU4_SUFFIX = `; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" MSCH_ZIZMOR_ONLINE=true ${MSCH_VERIFY_COMMANDS.fu4}`;
 
 const taskCacheOf = (
   tasks: Tasks,
@@ -403,7 +403,7 @@ oracleProperty({
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, while appending broker-authenticated fu4 --online to daily. In a repository without workflow or action files, fu4 is an empty task and daily leaves it out, because fu4 fails when it finds no file.",
+      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, while daily ends with a broker-authenticated fu4 whose zizmor audits ask GitHub. In a repository without workflow or action files, fu4 is an empty task and daily leaves it out, because fu4 fails when it finds no file.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -443,7 +443,7 @@ oracleProperty({
   check: (_plan, observations, expected) =>
     checkResult(
       observations,
-      "linter task caches, msch not waiting for check, and daily fu4 --online command",
+      "linter task caches, msch not waiting for check, and daily fu4 with online zizmor audits",
       expected,
     ),
 });
