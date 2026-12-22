@@ -4,6 +4,9 @@ import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { importedName, memberSegmentOf } from "#/read-estree.ts";
 
+import { reportFixing } from "./autofix.ts";
+import type { ImportRepair } from "./import-repair.ts";
+
 /** @hime5 msch.intent-rule.namespace-import */
 const NAMESPACE = "*";
 
@@ -26,6 +29,7 @@ export interface Intent {
   readonly home: Option.Option<string>;
   readonly imports: readonly ImportBan[];
   readonly members: readonly MemberBan[];
+  readonly repair?: ImportRepair;
 }
 
 const isTypeOnly = (
@@ -74,7 +78,11 @@ const isBannedMember =
 const reportImports = (context: Context, intent: Intent, node: ESTree.ImportDeclaration): void => {
   const banned = pipe(intent.imports, Arr.flatMap(bannedIn(node)));
   for (const found of banned) {
-    context.report({ node: found, message: intent.message });
+    const repair = pipe(
+      Option.fromNullishOr(intent.repair),
+      Option.flatMap((repairOf) => repairOf(context, node)),
+    );
+    reportFixing(context, { node: found, message: intent.message }, repair);
   }
 };
 
@@ -82,7 +90,7 @@ const isHome = (intent: Intent, filename: string): boolean =>
   Option.exists(intent.home, (home) => Str.endsWith(home)(toPosix(filename)));
 
 export const ruleOf = (intent: Intent): Rule => ({
-  meta: { type: "problem" },
+  meta: { type: "problem", fixable: "code" },
   create: (context): Visitor => {
     if (isHome(intent, context.filename)) {
       return {};

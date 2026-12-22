@@ -1,5 +1,6 @@
 import { Option } from "effect";
 
+import { importingByModule, importingFrom } from "./import-repair.ts";
 import type { Intent } from "./intent-rule.ts";
 
 /** @hime5 msch.intents.run-message */
@@ -51,6 +52,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
     members: [],
   },
   "traced-elysia": {
+    repair: importingFrom("Elysia", "@r_masseater/workers-otel/workers-tracing/elysia"),
     message:
       "Import Elysia from @r_masseater/workers-otel/workers-tracing/elysia, so every handle call is a span.",
     home: Option.none(),
@@ -70,6 +72,7 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
     ],
   },
   "platform-node-by-module": {
+    repair: importingByModule,
     message:
       'Import names from a module path, such as import { layer } from "@effect/platform-node/NodeServices". The package root loads every module, the Redis client included, and adds about 250 ms to each start.',
     home: Option.none(),

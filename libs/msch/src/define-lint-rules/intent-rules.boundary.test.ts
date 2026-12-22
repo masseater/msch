@@ -18,11 +18,26 @@ const messageOf = (name: string): string =>
     Option.getOrThrowWith(() => new Error(`intent ${name} is missing`)),
   ).message;
 
+/** @hime5 msch.test.intent-rules.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  'import { Elysia } from "elysia";\n': {
+    output: 'import { Elysia } from "@r_masseater/workers-otel/workers-tracing/elysia";\n',
+  },
+  'import { NodeServices } from "@effect/platform-node";\n': {
+    output: 'import * as NodeServices from "@effect/platform-node/NodeServices";\n',
+  },
+};
+
 const failing = (
   name: string,
   code: string,
-): { readonly code: string; readonly errors: [{ readonly message: string }] } => ({
+): {
+  readonly code: string;
+  readonly output?: string;
+  readonly errors: [{ readonly message: string }];
+} => ({
   code,
+  ...FIXED[code],
   errors: [{ message: messageOf(name) }],
 });
 

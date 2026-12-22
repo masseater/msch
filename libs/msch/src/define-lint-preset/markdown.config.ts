@@ -7,6 +7,8 @@ import { Option } from "effect";
 
 import { exempt } from "#/config/index.ts";
 
+import { coreConcepts } from "./core-concepts.ts";
+
 type SkillNames = NonNullable<NonNullable<MdlctOptions["skills"]>["skillNames"]>;
 
 const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
@@ -48,6 +50,7 @@ export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Settin
   return {
     extends: [
       recommended(documents),
+      coreConcepts(),
       mdlct({
         agents: { ...base.agents, ...agents },
         skills: { ...base.skills, ...skills },

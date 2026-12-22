@@ -3,8 +3,10 @@ import type { AST } from "@eslint-community/regexpp";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
+import { reportFixing } from "./autofix.ts";
 import { isPathExtensionPattern, isUrlSchemePattern } from "./boilerplate-regex-matchers.ts";
 import { singleSequenceOf } from "./regex-pattern-expand.ts";
+import { matchingFixedText } from "./regex-repair.ts";
 
 /** @hime5 msch.no-boilerplate-regex.usage */
 type Usage = "general" | "replace" | "replace-all" | "split";
@@ -217,12 +219,16 @@ const staticRegExpCall = (
 
 /** @hime5 msch.no-boilerplate-regex.rule */
 export const noBoilerplateRegex: Rule = {
-  meta: { type: "problem" },
+  meta: { type: "problem", fixable: "code" },
   create: (context) => {
     const check = (node: ESTree.Node, pattern: string, flags: string): void => {
       const message = diagnosticFor(pattern, flags, usageOf(node, flags));
       if (Option.isSome(message)) {
-        context.report({ node, message: message.value });
+        const repair = pipe(
+          parsePatternAst(pattern, flags),
+          Option.flatMap((ast) => matchingFixedText({ node, pattern: ast, flags })),
+        );
+        reportFixing(context, { node, message: message.value }, repair);
       }
     };
     const checkRegExpCall = (node: ESTree.CallExpression | ESTree.NewExpression): void => {

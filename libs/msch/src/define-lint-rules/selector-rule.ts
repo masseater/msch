@@ -1,10 +1,14 @@
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
+import { reportFixing } from "./autofix.ts";
+import type { RepairOf } from "./autofix.ts";
+
 /** @hime5 msch.selector-rule.restriction */
 export interface Restriction {
   readonly message: string;
   readonly selectors: readonly string[];
+  readonly repair?: RepairOf;
 }
 
 /** @hime5 msch.selector-rule.imported-module */
@@ -26,6 +30,7 @@ export interface ImportedRestriction {
   readonly message: string;
   readonly imports: readonly ImportedModule[];
   readonly selectors: (bound: Bound) => readonly string[];
+  readonly repair?: RepairOf;
 }
 
 export const bindingsOf = (bound: Bound, name: string): readonly Binding[] =>
@@ -93,26 +98,37 @@ export const boundOf = (program: ESTree.Program, imports: readonly ImportedModul
     Rec.map(Arr.map(([, binding]) => binding)),
   );
 
-const visitorsOf = (context: Context, message: string, selectors: readonly string[]): Visitor =>
+const visitorsOf = (
+  context: Context,
+  { message, repair }: Restriction | ImportedRestriction,
+  selectors: readonly string[],
+): Visitor =>
   pipe(
     Arr.dedupe(selectors),
     Arr.map((selector) => [selector, selector] as const),
     Rec.fromEntries,
     Rec.map(() => (node: ESTree.Node): void => {
-      context.report({ node, message });
+      reportFixing(
+        context,
+        { node, message },
+        pipe(
+          Option.fromNullishOr(repair),
+          Option.flatMap((repairOf) => repairOf(context, node)),
+        ),
+      );
     }),
   );
 
 export const selectorRule = (restriction: Restriction | ImportedRestriction): Rule => ({
-  meta: { type: "problem" },
+  meta: { type: "problem", fixable: "code" },
   create: (context): Visitor => {
     if (!("imports" in restriction)) {
-      return visitorsOf(context, restriction.message, restriction.selectors);
+      return visitorsOf(context, restriction, restriction.selectors);
     }
     const bound = boundOf(context.sourceCode.ast, restriction.imports);
     if (Rec.isEmptyRecord(bound)) {
       return {};
     }
-    return visitorsOf(context, restriction.message, restriction.selectors(bound));
+    return visitorsOf(context, restriction, restriction.selectors(bound));
   },
 });

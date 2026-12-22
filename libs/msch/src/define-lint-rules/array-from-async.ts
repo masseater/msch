@@ -1,6 +1,8 @@
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import type { Rule } from "vite-plus/lint/plugins";
 
+import { collectingAtOnce } from "./array-repair.ts";
+import { reportFixing } from "./autofix.ts";
 import { expressionOf, onlyStatement } from "./get-or-insert-ast.ts";
 
 /** @hime5 msch.array-from-async.message */
@@ -73,11 +75,11 @@ const collectsByHand = (node: unknown): boolean =>
 
 /** @hime5 msch.array-from-async.rule */
 export const arrayFromAsync: Rule = {
-  meta: { type: "suggestion" },
+  meta: { type: "suggestion", fixable: "code" },
   create: (context) => ({
     ForOfStatement: (node): void => {
       if (collectsByHand(node)) {
-        context.report({ node, message: MESSAGE });
+        reportFixing(context, { node, message: MESSAGE }, collectingAtOnce(context, node));
       }
     },
   }),

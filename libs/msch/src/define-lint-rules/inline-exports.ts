@@ -1,6 +1,9 @@
 import { Array as Arr, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
+import { reportFixing } from "./autofix.ts";
+import { exportingAtDeclaration } from "./export-repair.ts";
+
 /** @hime5 msch.inline-exports.message */
 const MESSAGE =
   "export は宣言に付ける（export const・export function など）。ファイルの末尾で export { … } にまとめない。";
@@ -43,11 +46,11 @@ const isTypeOnlyClass =
 
 /** @hime5 msch.inline-exports.rule */
 export const inlineExports: Rule = {
-  meta: { type: "suggestion" },
+  meta: { type: "suggestion", fixable: "code" },
   create: (context) => ({
     ExportNamedDeclaration: (node): void => {
       if (isList(node) && !pipe(node.specifiers, Arr.every(isTypeOnlyClass(context, node)))) {
-        context.report({ node, message: MESSAGE });
+        reportFixing(context, { node, message: MESSAGE }, exportingAtDeclaration(context, node));
       }
     },
   }),

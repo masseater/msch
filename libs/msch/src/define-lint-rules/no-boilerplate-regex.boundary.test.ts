@@ -20,8 +20,25 @@ const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" }
 /** @hime5 msch.test.no-boilerplate-regex.one-error */
 const ONE_ERROR = 1;
 
-const reported = (code: string): { readonly code: string; readonly errors: number } => ({
+/** @hime5 msch.test.no-boilerplate-regex.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  "const parts = text.split(/,/u);\n": { output: 'const parts = text.split(",");\n' },
+  'const once = text.replace(/foo/u, "bar");\n': {
+    output: 'const once = text.replace("foo", "bar");\n',
+  },
+  'const all = text.replace(/foo/gu, "bar");\n': {
+    output: 'const all = text.replaceAll("foo", "bar");\n',
+  },
+  'const viaStr = Str.replace(/foo/u, "bar")(text);\n': {
+    output: 'const viaStr = Str.replace("foo", "bar")(text);\n',
+  },
+};
+
+const reported = (
+  code: string,
+): { readonly code: string; readonly output?: string; readonly errors: number } => ({
   code,
+  ...FIXED[code],
   errors: ONE_ERROR,
 });
 

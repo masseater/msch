@@ -1,3 +1,4 @@
+import { settingTrue } from "./autofix.ts";
 import type { Restriction } from "./selector-rule.ts";
 
 /** @hime5 msch.model-call-rules.ungated-message */
@@ -47,6 +48,7 @@ export const MODEL_CALL_RULES: Readonly<Record<string, Restriction>> = {
     selectors: [`${MODEL_RUN}:not(CallExpression[callee.name="runWorkersAi"] *)`],
   },
   "ai-gateway-logs": {
+    repair: settingTrue("collectLogs"),
     message:
       "AI Gateway には collectLogs: true を付ける。付けないと、モデルの呼び出しが後から引けない",
     selectors: [

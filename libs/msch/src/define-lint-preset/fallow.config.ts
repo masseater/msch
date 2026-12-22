@@ -17,7 +17,7 @@ export type FallowConfig = Readonly<Record<string, unknown>>;
 
 /** @hime5 msch.fallow-config.preset */
 const PRESET: FallowConfig = {
-  entry: ["bin/*.ts", "*/*/bin/*.ts", "**/*.draft.ts"],
+  entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
   ignorePatterns: [...vendored, ...checkerInputs],
   ignoreExports: pipe(
