@@ -1,65 +1,16 @@
 import { listConfigFiles } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
 import { recordScriptFrom } from "#/concept-facts.ts";
-import { cargoInputs } from "#/derive-cargo-inputs/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
+import { derivedCargo } from "./derived-cargo.ts";
 import { packageUnitsOf } from "./package-units.ts";
+import { remoteCacheOf } from "./remote-cache.ts";
 import { configOf } from "./repository-config.ts";
 import type { RepositoryOptions } from "./repository-config.ts";
-import { repositoryOrigin } from "./repository-origin.ts";
-import type { Origin } from "./repository-origin.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
-
-/** @hime5 msch.derived-config.cargo-manifest */
-const CARGO_MANIFEST = "Cargo.toml";
-
-const derivedCargo = Effect.fn(function* derivedCargo(root: string) {
-  const files = yield* RepositoryFiles;
-  const present = yield* files.exists(files.join(root, CARGO_MANIFEST));
-  if (!present) {
-    return Option.none<CargoInputs>();
-  }
-  const inputs = yield* Effect.promise(() => cargoInputs({ directory: root }));
-  return Option.some(inputs);
-});
-
-/** @hime5 msch.derived-config.start */
-const START = 0;
-
-/** @hime5 msch.derived-config.slash */
-const SLASH = "/";
-
-const withoutTrailingSlashes = (url: string): string => {
-  let trimmed = url;
-  while (Str.endsWith(SLASH)(trimmed)) {
-    trimmed = Str.slice(START, -SLASH.length)(trimmed);
-  }
-  return trimmed;
-};
-
-const cacheUrlFor =
-  (url: string) =>
-  ({ name }: Origin): string => {
-    const namespace = `${SLASH}${encodeURIComponent(name)}`;
-    if (Str.endsWith(namespace)(url)) {
-      return url;
-    }
-    return `${url}${namespace}`;
-  };
-
-const remoteCacheOf = Effect.fn(function* remoteCacheOf(root: string, given: string) {
-  const url = withoutTrailingSlashes(given);
-  const origin = yield* repositoryOrigin(root);
-  return pipe(
-    origin,
-    Option.map(cacheUrlFor(url)),
-    Option.getOrElse(() => url),
-  );
-});
 
 type RunOptions = NonNullable<RepositoryOptions["run"]>;
 

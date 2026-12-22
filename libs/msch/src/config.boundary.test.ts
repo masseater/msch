@@ -28,8 +28,8 @@ const awaitPeer = (peer: Deferred.Deferred<boolean>): Effect.Effect<boolean> =>
 /** @hime5 msch.test.config.origin-url */
 const ORIGIN_URL = "https://github.com/acme/demo.git";
 
-/** @hime5 msch.test.config.remote-cache-of-repository */
-const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(given: string) {
+/** @hime5 msch.test.config.cloned-repository */
+const clonedRepository = Effect.gen(function* clonedRepository() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const files = yield* RepositoryFiles;
@@ -37,6 +37,12 @@ const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(give
   yield* fs.writeFileString(path.join(root, "package.json"), '{ "name": "demo-repository" }\n');
   yield* files.gitOutput(root, ["init"]);
   yield* files.gitOutput(root, ["remote", "add", "origin", ORIGIN_URL]);
+  return root;
+});
+
+/** @hime5 msch.test.config.remote-cache-of-repository */
+const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(given: string) {
+  const root = yield* clonedRepository;
   const config = yield* Effect.promise(() =>
     repositoryConfig({ root, run: { remoteCache: given } }),
   );
