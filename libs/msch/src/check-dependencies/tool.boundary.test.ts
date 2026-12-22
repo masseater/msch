@@ -88,10 +88,28 @@ const catchesLegacy = Effect.gen(function* catchesLegacy() {
   deepStrictEqual(manifests, ["libs/legacy/package.json"]);
 });
 
+/** @hime5 msch.test.dependency-tool.app-with-a-retired-package */
+const APP_WITH_A_RETIRED_PACKAGE: Files = {
+  "vite.config.ts": "export default {};\n",
+  "libs/app/package.json":
+    '{ "name": "app", "dependencies": { "@r_masseater/masseater-utils": "0.20.1" } }\n',
+};
+
+/** @hime5 msch.test.dependency-tool.catches-retired-package */
+const catchesRetiredPackage = Effect.gen(function* catchesRetiredPackage() {
+  const manifests = yield* bannedManifests(APP_WITH_A_RETIRED_PACKAGE);
+  deepStrictEqual(manifests, ["libs/app/package.json"]);
+});
+
 layer(fixtureLayer)("the dependencyRules key", (it) => {
   it.effect("passes when only the excepted workspace declares the banned package", () => passes);
 
   it.effect("reports another workspace that declares it", () => catchesApp);
 
   it.effect("reports the workspace when the exception is left out", () => catchesLegacy);
+
+  it.effect(
+    "reports a retired package of masseater in a repository without settings",
+    () => catchesRetiredPackage,
+  );
 });
