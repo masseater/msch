@@ -2,7 +2,7 @@ import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Deferred, Duration, Effect, FileSystem, Layer, Path, String as Str } from "effect";
+import { Deferred, Duration, Effect, FileSystem, Layer, Option, Path, String as Str } from "effect";
 import { expect } from "vite-plus/test";
 
 import { repositoryConfig } from "./config.ts";
@@ -25,14 +25,26 @@ const awaitPeer = (peer: Deferred.Deferred<boolean>): Effect.Effect<boolean> =>
     }),
   );
 
-/** @hime5 msch.test.config.remote-cache-of-repository */
-const remoteCacheOfRepository = Effect.gen(function* remoteCacheOfRepository() {
+/** @hime5 msch.test.config.origin-url */
+const ORIGIN_URL = "https://github.com/acme/demo.git";
+
+/** @hime5 msch.test.config.cloned-repository */
+const clonedRepository = Effect.gen(function* clonedRepository() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const files = yield* RepositoryFiles;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-config-" });
-  yield* fs.writeFileString(path.join(root, "package.json"), '{ "name": "demo" }\n');
+  yield* fs.writeFileString(path.join(root, "package.json"), '{ "name": "demo-repository" }\n');
+  yield* files.gitOutput(root, ["init"]);
+  yield* files.gitOutput(root, ["remote", "add", "origin", ORIGIN_URL]);
+  return root;
+});
+
+/** @hime5 msch.test.config.remote-cache-of-repository */
+const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(given: string) {
+  const root = yield* clonedRepository;
   const config = yield* Effect.promise(() =>
-    repositoryConfig({ root, run: { remoteCache: "https://cache.example/projects/" } }),
+    repositoryConfig({ root, run: { remoteCache: given } }),
   );
 
   expect(config).toHaveProperty(
@@ -43,7 +55,7 @@ const remoteCacheOfRepository = Effect.gen(function* remoteCacheOfRepository() {
   expect(config).toHaveProperty(["run", "tasks", "y8", "cache", "output"], []);
   expect(config).toHaveProperty(["run", "tasks", "wism", "cache", "output"], []);
   expect(config).toHaveProperty(["run", "tasks", "fu4", "cache", "output"], []);
-}).pipe(Effect.scoped);
+}, Effect.scoped);
 
 /** @hime5 msch.test.config.parallel-derivation */
 const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependentStepsInParallel() {
@@ -53,24 +65,22 @@ const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependen
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-config-parallel-" });
   yield* fs.writeFileString(path.join(root, "package.json"), '{ "name": "parallel-demo" }\n');
   const cargoArrived = yield* Deferred.make<boolean>();
-  const manifestArrived = yield* Deferred.make<boolean>();
+  const originArrived = yield* Deferred.make<boolean>();
   const gatedFiles = RepositoryFiles.of({
     ...base,
     exists: (file) =>
       Effect.gen(function* gatedExists() {
         if (Str.endsWith("/Cargo.toml")(file)) {
           yield* Deferred.succeed(cargoArrived, true);
-          yield* awaitPeer(manifestArrived);
+          yield* awaitPeer(originArrived);
         }
         return yield* base.exists(file);
       }),
-    readFile: (file) =>
-      Effect.gen(function* gatedReadFile() {
-        if (Str.endsWith("/package.json")(file)) {
-          yield* Deferred.succeed(manifestArrived, true);
-          yield* awaitPeer(cargoArrived);
-        }
-        return yield* base.readFile(file);
+    originUrl: () =>
+      Effect.gen(function* gatedOriginUrl() {
+        yield* Deferred.succeed(originArrived, true);
+        yield* awaitPeer(cargoArrived);
+        return Option.some("https://github.com/acme/parallel-demo");
       }),
   });
   const config = yield* derivedConfig({
@@ -85,9 +95,13 @@ const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependen
 }).pipe(Effect.scoped);
 
 layer(testLayer)("repositoryConfig", (config) => {
-  config.effect(
-    "names the remote cache after the package of the repository",
-    () => remoteCacheOfRepository,
+  config.effect.each([
+    "https://cache.example/projects/",
+    "https://cache.example/projects/demo",
+    "https://cache.example/projects/demo/",
+  ])(
+    "ends the remote cache URL %s with the name of the GitHub repository once",
+    remoteCacheOfRepository,
     TIMEOUT,
   );
 

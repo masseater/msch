@@ -1,58 +1,16 @@
 import { listConfigFiles } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
 import { recordScriptFrom } from "#/concept-facts.ts";
-import { cargoInputs } from "#/derive-cargo-inputs/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
+import { derivedCargo } from "./derived-cargo.ts";
 import { packageUnitsOf } from "./package-units.ts";
+import { remoteCacheOf } from "./remote-cache.ts";
 import { configOf } from "./repository-config.ts";
 import type { RepositoryOptions } from "./repository-config.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
-
-/** @hime5 msch.derived-config.cargo-manifest */
-const CARGO_MANIFEST = "Cargo.toml";
-
-const derivedCargo = Effect.fn(function* derivedCargo(root: string) {
-  const files = yield* RepositoryFiles;
-  const present = yield* files.exists(files.join(root, CARGO_MANIFEST));
-  if (!present) {
-    return Option.none<CargoInputs>();
-  }
-  const inputs = yield* Effect.promise(() => cargoInputs({ directory: root }));
-  return Option.some(inputs);
-});
-
-/** @hime5 msch.derived-config.manifest */
-const Manifest = Schema.fromJsonString(Schema.Struct({ name: Schema.String }));
-
-const repositoryName = Effect.fn(function* repositoryName(root: string) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, "package.json"));
-  const manifest = yield* text.pipe(
-    Option.getOrElse(() => "{}"),
-    Schema.decodeEffect(Manifest),
-    Effect.orDie,
-  );
-  return manifest.name;
-});
-
-/** @hime5 msch.derived-config.start */
-const START = 0;
-
-/** @hime5 msch.derived-config.slash */
-const SLASH = "/";
-
-const remoteCacheOf = Effect.fn(function* remoteCacheOf(root: string, base: string) {
-  const name = yield* repositoryName(root);
-  let trimmed = base;
-  while (Str.endsWith(SLASH)(trimmed)) {
-    trimmed = Str.slice(START, -SLASH.length)(trimmed);
-  }
-  return `${trimmed}/${encodeURIComponent(name)}`;
-});
 
 type RunOptions = NonNullable<RepositoryOptions["run"]>;
 
@@ -63,8 +21,8 @@ const derivedRun = (
   Option.fromNullishOr(run.remoteCache).pipe(
     Option.match({
       onNone: () => Effect.succeed(run),
-      onSome: (base) =>
-        remoteCacheOf(root, base).pipe(Effect.map((remoteCache) => ({ ...run, remoteCache }))),
+      onSome: (given) =>
+        remoteCacheOf(root, given).pipe(Effect.map((remoteCache) => ({ ...run, remoteCache }))),
     }),
   );
 
