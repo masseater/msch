@@ -1,4 +1,5 @@
-import { PACKAGE_JSON_FILE, namesIn, optionalPeerNames } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { namesIn, optionalPeerNames } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { installedPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";

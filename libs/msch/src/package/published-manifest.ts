@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { Problem } from "@r_masseater/repo-kit/problem";

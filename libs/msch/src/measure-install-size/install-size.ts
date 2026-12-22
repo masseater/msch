@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE, namesIn } from "@r_masseater/node-repo/kestrion";
+import { namesIn } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { typeScriptCompiler } from "@r_masseater/repo-kit/project";
@@ -16,7 +16,12 @@ import {
   pipe,
 } from "effect";
 
-import { STACK_CATALOG, publicEntriesOf, publishedWorkspaces } from "#/package/index.ts";
+import {
+  PACKAGE_JSON_FILE,
+  STACK_CATALOG,
+  publicEntriesOf,
+  publishedWorkspaces,
+} from "#/package/index.ts";
 import type { PublicEntry, PublishedWorkspace } from "#/package/index.ts";
 import { positionOf } from "#/text-position.ts";
 

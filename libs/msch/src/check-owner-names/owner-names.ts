@@ -1,10 +1,10 @@
-import { DEPENDENCY_SECTION, PACKAGE_JSON_FILE, namesIn } from "@r_masseater/node-repo/kestrion";
+import { DEPENDENCY_SECTION, namesIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { readManifest } from "#/package/index.ts";
+import { PACKAGE_JSON_FILE, readManifest } from "#/package/index.ts";
 import { scopeOfName } from "#/registries.ts";
 import { repositoryOrigin } from "#/repository-origin.ts";
 import { scanText } from "#/scanned-files.ts";

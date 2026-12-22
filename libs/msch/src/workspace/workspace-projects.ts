@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { findWorkspaceProjects } from "@r_masseater/node-repo/kestrion/pnpm";
 import type { Project } from "@r_masseater/node-repo/kestrion/pnpm";
