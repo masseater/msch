@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";

@@ -2,7 +2,7 @@ import {
   INSTALL_DEPS_FILE,
   INSTALL_PATCHES_DIRECTORY,
 } from "@r_masseater/agent-effect-plugins/dependency-install";
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { plainText } from "@r_masseater/node-repo/process";
 import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
 import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

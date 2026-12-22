@@ -1,4 +1,5 @@
-import { PACKAGE_JSON_FILE, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { baseName } from "@r_masseater/quinvaro";
 import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";

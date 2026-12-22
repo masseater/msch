@@ -1,4 +1,5 @@
-import { PACKAGE_JSON_FILE, runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
 import type { PackageJson } from "@r_masseater/node-repo/kestrion";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

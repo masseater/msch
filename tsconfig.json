@@ -33,7 +33,8 @@
           "@r_masseater/msch",
           "@r_masseater/vite-plus-adopt",
           "@r_masseater/wism",
-          "@r_masseater/y8"
+          "@r_masseater/y8",
+          "@r_masseater/node-repo"
         ],
         "allowedExperimentalApis": ["@r_masseater/node-repo", "@r_masseater/workers-otel"]
       }

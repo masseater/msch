@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { packageJsonAbove } from "@r_masseater/node-repo/kestrion/node";
 import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
 import type { RuleName } from "@r_masseater/repo-kit/problem";
