@@ -110,6 +110,8 @@ permissions:
     skills: true
   "@r_masseater/fu4-rules":
     skills: true
+  "@r_masseater/glossary":
+    skills: true
   "@r_masseater/h56m":
     skills: true
   "@r_masseater/hime5":
@@ -139,6 +141,10 @@ permissions:
   "@r_masseater/textlint-rule-preset-ja":
     skills: true
   "@r_masseater/vite-plus-adopt":
+    skills: true
+  "@r_masseater/vpa":
+    skills: true
+  "@r_masseater/vpa-lintframe":
     skills: true
   "@r_masseater/wism":
     skills: true
