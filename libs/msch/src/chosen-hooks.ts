@@ -1,6 +1,6 @@
-import { installIn } from "@r_masseater/vpa";
 import { Array as Arr, Option, pipe } from "effect";
 
+import { prepare } from "./prepare.ts";
 import { commitFile, commitMessage, pushed, staged } from "./run-hooks.ts";
 
 /** @hime5 msch.chosen-hooks.hook-input */
@@ -14,7 +14,7 @@ export interface HookInput {
 
 /** @hime5 msch.chosen-hooks.hook */
 type Hook = ReturnType<
-  typeof commitFile | typeof commitMessage | typeof installIn | typeof pushed | typeof staged
+  typeof commitFile | typeof commitMessage | typeof prepare | typeof pushed | typeof staged
 >;
 
 const when = (chosen: boolean, hook: Hook): Option.Option<Hook> =>
@@ -36,7 +36,7 @@ export const chosenHooks = (input: HookInput, root: string): readonly Hook[] => 
     ),
   ];
   return Arr.getSomes([
-    when(input.prepare, installIn(root)),
+    when(input.prepare, prepare(root)),
     when(input.staged, staged(root)),
     when(input.prePush, pushed(root)),
     ...linted,

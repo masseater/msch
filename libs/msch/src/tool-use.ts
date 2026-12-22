@@ -7,6 +7,7 @@ import {
 } from "#/check-agent-settings/index.ts";
 import { checkDocumentedCommands } from "#/check-documented-commands/index.ts";
 import { checkLegacyWeb } from "#/check-legacy-web/index.ts";
+import { checkLinkedTools } from "#/check-linked-tools/index.ts";
 import { checkRestrictedRules, checkTypeExemptions } from "#/check-overrides/index.ts";
 import { checkShellScripts } from "#/check-scripts/index.ts";
 import { checkVitePlus } from "#/check-vite-plus/index.ts";
@@ -22,6 +23,7 @@ export const checkToolUse = Effect.fn(function* checkToolUse(root: string) {
   const found = yield* Effect.all(
     [
       checkVitePlus(root),
+      checkLinkedTools(root),
       checkMissingHooks(root),
       checkKnownPlugins(root),
       checkProjectExtensions(root),

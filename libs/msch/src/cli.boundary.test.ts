@@ -67,6 +67,9 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
   };
 }).pipe(Effect.orDie);
 
+/** @hime5 msch.test.cli.linked-tools */
+const LINKED_TOOLS = ["otelcol", "weaver"];
+
 const installMsch = Effect.fn(function* installMsch(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -84,6 +87,11 @@ const installMsch = Effect.fn(function* installMsch(root: string) {
     `#!/bin/sh\nexec '${process.execPath}' '${path.join(msch, "bin", "msch.ts")}' "$@"\n`,
   );
   yield* fs.chmod(shim, EXECUTABLE_MODE);
+  yield* Effect.forEach(
+    LINKED_TOOLS,
+    (name) => fs.writeFileString(path.join(path.dirname(shim), name), ""),
+    { concurrency: 1, discard: true },
+  );
 });
 
 /** @hime5 msch.test.cli.commented-sources */
@@ -139,15 +147,16 @@ const textOf = <Err, Req>(
   stream: Stream.Stream<Uint8Array, Err, Req>,
 ): Effect.Effect<string, Err, Req> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-const scriptIn = Effect.fn(function* scriptIn(
+const mschIn = Effect.fn(function* mschIn(
   root: string,
-  script: readonly string[],
   args: readonly string[],
+  env: Readonly<Record<string, string>> = {},
 ) {
   const path = yield* Path.Path;
-  const cli = path.join(import.meta.dirname, ...script);
+  const cli = path.join(import.meta.dirname, "..", "bin", "msch.ts");
   const handle = yield* ChildProcess.make(process.execPath, [cli, ...args], {
     cwd: root,
+    env,
     extendEnv: true,
   });
   const [stdout, stderr, status] = yield* Effect.all(
@@ -156,9 +165,6 @@ const scriptIn = Effect.fn(function* scriptIn(
   );
   return { stdout, stderr, status: Number(status) };
 });
-
-const mschIn = (root: string, args: readonly string[]): ReturnType<typeof scriptIn> =>
-  scriptIn(root, ["..", "bin", "msch.ts"], args);
 
 /** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
@@ -274,6 +280,53 @@ const tracesVerifyTasks = Effect.gen(function* tracesVerifyTasks() {
   expect(peakOf(spans, "lasting")).toBeGreaterThan(NOTHING_MEASURED);
 });
 
+/** @hime5 msch.test.cli.prepare-flag */
+const PREPARE_FLAG = "--prepare";
+
+/** @hime5 msch.test.cli.no-tools */
+const NO_TOOLS = { VPA_TOOLS: "0" };
+
+/** @hime5 msch.test.cli.own-skills */
+const OWN_SKILLS: Readonly<Record<string, string>> = {
+  "docs/skills/release-notes/SKILL.md":
+    "---\nname: release-notes\ndescription: Use when writing release notes.\n---\n\n# release-notes\n",
+  "vite.config.ts":
+    'import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig({ skills: { "./docs/skills": { skills: "all" } } });\n',
+};
+
+/** @hime5 msch.test.cli.unpinned-tool */
+const UNPINNED_TOOL: Readonly<Record<string, string>> = {
+  "vite.config.ts":
+    'import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig({ dependencies: { "acme/tool": {} } });\n',
+};
+
+/** @hime5 msch.test.cli.prepare-links-skills */
+const prepareLinksTheSkills = Effect.gen(function* prepareLinksTheSkills() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* repositoryWith(OWN_SKILLS);
+  const run = yield* mschIn(root, [PREPARE_FLAG], NO_TOOLS);
+
+  expect(run).toStrictEqual({
+    stdout: "Linked 1 skills into .agents/skills\n",
+    stderr: "",
+    status: PASSED,
+  });
+
+  const linked = yield* fs.readDirectory(path.join(root, ".agents", "skills"));
+
+  expect(linked).toStrictEqual(["release-notes"]);
+});
+
+/** @hime5 msch.test.cli.prepare-reads-tools */
+const prepareReadsThePinnedTools = Effect.gen(function* prepareReadsThePinnedTools() {
+  const root = yield* repositoryWith(UNPINNED_TOOL);
+  const run = yield* mschIn(root, [PREPARE_FLAG]);
+
+  expect(run.status).toBe(FAILED);
+  expect(run.stderr).toContain("acme/tool");
+});
+
 /** @hime5 msch.test.cli.timeout */
 const CLI_TIMEOUT = 120_000;
 
@@ -287,6 +340,18 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   it.effect("fails and shows every problem", () => failsAndShowsEveryProblem, CLI_TIMEOUT);
 
   it.effect("prints the problems as JSON", () => printsProblemsAsJson, CLI_TIMEOUT);
+
+  it.effect(
+    "links the skills in vite.config.ts on --prepare",
+    () => prepareLinksTheSkills,
+    CLI_TIMEOUT,
+  );
+
+  it.effect(
+    "installs the tools in vite.config.ts on --prepare, and fails on one without a version",
+    () => prepareReadsThePinnedTools,
+    CLI_TIMEOUT,
+  );
 
   it.effect(
     "traces the memory of itself and the compiler per project",
