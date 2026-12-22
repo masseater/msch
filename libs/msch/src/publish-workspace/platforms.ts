@@ -140,5 +140,5 @@ export const nativeReadme = ({ name, target, executable }: NativePackage): strin
     onTrue: () => "executable",
     onFalse: () => "native addon",
   });
-  return `# ${name}-${target}\n\nThe prebuilt ${target} ${kind} of [${name}](https://www.npmjs.com/package/${name}). Install ${name} instead; npm picks this package for your platform.\n`;
+  return `# ${name}-${target}\n\nThe prebuilt ${target} ${kind} of [${name}](https://www.npmjs.com/package/${name}). Install ${name} instead; npm picks this package for your platform.\n\n## Core Concepts\n\n- **Prebuilt ${kind}**: the compiled part of ${name} for one platform. It has no API of its own.\n`;
 };

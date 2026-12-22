@@ -1,6 +1,7 @@
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
-import { bindingsOf, matchingAt } from "./selector-rule.ts";
+import { settingTrue } from "./autofix.ts";
+import { bindingsOf, boundOf, matchingAt } from "./selector-rule.ts";
 import type { Binding, Bound, ImportedRestriction } from "./selector-rule.ts";
 
 /** @hime5 msch.resource-rules.logpush-selector */
@@ -49,9 +50,17 @@ const unprotected = (bound: Bound): string =>
     Arr.join(""),
   );
 
+const policyText = (binding: Binding): string => {
+  if (binding.kind === "named") {
+    return binding.local;
+  }
+  return `${binding.object}.${binding.property}`;
+};
+
 /** @hime5 msch.resource-rules.rules */
 export const RESOURCE_RULES: Readonly<Record<string, ImportedRestriction>> = {
   "worker-logpush": {
+    repair: settingTrue("logpush"),
     message:
       "Worker には logpush: true を付ける。付けないと、その Worker のログが Logpush に流れない",
     imports: [{ module: CLOUDFLARE, names: ["Workers", "Website"] }],
@@ -82,6 +91,18 @@ export const RESOURCE_RULES: Readonly<Record<string, ImportedRestriction>> = {
     ],
   },
   "protected-storage": {
+    repair: (context, node) => {
+      const imported = boundOf(context.sourceCode.ast, [
+        { module: ALCHEMY, names: ["RemovalPolicy"] },
+      ]);
+      return pipe(
+        Arr.head(bindingsOf(imported, "RemovalPolicy")),
+        Option.map(policyText),
+        Option.map(
+          (policy) => (fixer) => fixer.insertTextAfter(node, `.pipe(${policy}.protect())`),
+        ),
+      );
+    },
     message:
       "D1 と R2 は作り直すと中身が消えるので、alchemy の RemovalPolicy.protect() を .pipe で付けて置き換えと削除を止める",
     imports: [

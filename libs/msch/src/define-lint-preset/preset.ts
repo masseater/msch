@@ -175,10 +175,6 @@ const overrides = [
   },
   commandsOverride,
   {
-    files: ["**/*.draft.ts"],
-    rules: { "import/no-default-export": "off", "eslint/no-magic-numbers": "off" },
-  },
-  {
     files: [...TESTS, "**/vite.config.ts"],
     rules: { "msch-lint/declared-arguments": "off", ...testHonestyRules },
   },

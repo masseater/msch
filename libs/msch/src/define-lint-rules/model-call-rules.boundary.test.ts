@@ -29,6 +29,7 @@ const TWICE = 2;
 /** @hime5 msch.test.model-call-rules.flagged */
 interface Flagged {
   readonly code: string;
+  readonly output?: string;
   readonly errors: { readonly message: string }[];
 }
 
@@ -41,10 +42,24 @@ interface NamedRuleCases {
   readonly flaggedTwice?: readonly string[];
 }
 
+/** @hime5 msch.test.model-call-rules.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  'AI.Gateway("gateway", { spendLimits: { enabled: true }, cacheTtl: 3600 });\n': {
+    output:
+      'AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: true }, cacheTtl: 3600 });\n',
+  },
+  'AI.Gateway("gateway", { collectLogs: false, spendLimits: { enabled: true }, cacheTtl: 3600 });\n':
+    {
+      output:
+        'AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: true }, cacheTtl: 3600 });\n',
+    },
+};
+
 const expecting =
   (message: string, times: number) =>
   (code: string): Flagged => ({
     code,
+    ...FIXED[code],
     errors: Arr.replicate({ message }, times),
   });
 

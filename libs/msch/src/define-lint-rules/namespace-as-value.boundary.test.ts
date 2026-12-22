@@ -14,10 +14,27 @@ const rule = pipe(
   Option.getOrThrowWith(() => new Error("rule namespace-as-value is missing")),
 );
 
+/** @hime5 msch.test.namespace-as-value.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  'import * as path from "node:path";\nexport const joined = path.join("a", "b");\n': {
+    output: 'import { join } from "node:path";\nexport const joined = join("a", "b");\n',
+  },
+  'import * as types from "./types.ts";\nexport const read = (value: types.Value): string => types.show(value);\n':
+    {
+      output:
+        'import { Value, show } from "./types.ts";\nexport const read = (value: Value): string => show(value);\n',
+    },
+};
+
 const invalid = (
   code: string,
-): { readonly code: string; readonly errors: [{ readonly message: string }] } => ({
+): {
+  readonly code: string;
+  readonly output?: string;
+  readonly errors: [{ readonly message: string }];
+} => ({
   code,
+  ...FIXED[code],
   errors: [{ message: MESSAGE }],
 });
 

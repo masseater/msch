@@ -29,6 +29,7 @@ const TWICE = 2;
 /** @hime5 msch.test.resource-rules.flagged */
 interface Flagged {
   readonly code: string;
+  readonly output?: string;
   readonly errors: { readonly message: string }[];
 }
 
@@ -41,10 +42,55 @@ interface NamedRuleCases {
   readonly flaggedTwice?: readonly string[];
 }
 
+/** @hime5 msch.test.resource-rules.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nWorkers.Worker("api", { main, limits: { cpuMs: 50 } });\n':
+    {
+      output:
+        'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nWorkers.Worker("api", { logpush: true, main, limits: { cpuMs: 50 } });\n',
+    },
+  'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nWorkers.Worker("api", { main, logpush: false });\n':
+    {
+      output:
+        'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nWorkers.Worker("api", { main, logpush: true });\n',
+    },
+  'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nWebsite.StaticSite("site", { assets });\n':
+    {
+      output:
+        'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nWebsite.StaticSite("site", { logpush: true, assets });\n',
+    },
+  'import { Workers as Edge } from "@alchemy.run/cloudflare";\nEdge.Worker("api", { main, limits: { cpuMs: 50 } });\n':
+    {
+      output:
+        'import { Workers as Edge } from "@alchemy.run/cloudflare";\nEdge.Worker("api", { logpush: true, main, limits: { cpuMs: 50 } });\n',
+    },
+  'import * as Cloudflare from "@alchemy.run/cloudflare";\nCloudflare.Workers.Worker("api", { main, limits: { cpuMs: 50 } });\n':
+    {
+      output:
+        'import * as Cloudflare from "@alchemy.run/cloudflare";\nCloudflare.Workers.Worker("api", { logpush: true, main, limits: { cpuMs: 50 } });\n',
+    },
+  'import * as Cloudflare from "@alchemy.run/cloudflare";\nCloudflare.Website.StaticSite("site", { assets });\n':
+    {
+      output:
+        'import * as Cloudflare from "@alchemy.run/cloudflare";\nCloudflare.Website.StaticSite("site", { logpush: true, assets });\n',
+    },
+  'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nimport { RemovalPolicy, Stack } from "alchemy";\nD1.Database("db", {});\n':
+    {
+      output:
+        'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nimport { RemovalPolicy, Stack } from "alchemy";\nD1.Database("db", {}).pipe(RemovalPolicy.protect());\n',
+    },
+  'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nimport { RemovalPolicy, Stack } from "alchemy";\nR2.Bucket("files").pipe(RemovalPolicy.destroy);\n':
+    {
+      output:
+        'import { Workers, Website, D1, R2 } from "@alchemy.run/cloudflare";\nimport { RemovalPolicy, Stack } from "alchemy";\nR2.Bucket("files").pipe(RemovalPolicy.protect()).pipe(RemovalPolicy.destroy);\n',
+    },
+};
+
 const expecting =
   (message: string, times: number) =>
   (code: string): Flagged => ({
     code,
+    ...FIXED[code],
     errors: Arr.replicate({ message }, times),
   });
 

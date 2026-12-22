@@ -14,10 +14,29 @@ const rule = pipe(
   Option.getOrThrowWith(() => new Error("rule array-from-async is missing")),
 );
 
+/** @hime5 msch.test.array-from-async.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  "async function f(it: AsyncIterable<string>) {\n  const out: string[] = [];\n  for await (const s of it) out.push(s);\n  return out;\n}\n":
+    {
+      output:
+        "async function f(it: AsyncIterable<string>) {\n  const out: string[] = await Array.fromAsync(it);\n  return out;\n}\n",
+    },
+  "async function f(it: AsyncIterable<string>) {\n  const out: string[] = [];\n  for await (const s of it) {\n    out.push(s);\n  }\n  return out;\n}\n":
+    {
+      output:
+        "async function f(it: AsyncIterable<string>) {\n  const out: string[] = await Array.fromAsync(it);\n  return out;\n}\n",
+    },
+};
+
 const invalid = (
   code: string,
-): { readonly code: string; readonly errors: [{ readonly message: string }] } => ({
+): {
+  readonly code: string;
+  readonly output?: string;
+  readonly errors: [{ readonly message: string }];
+} => ({
   code,
+  ...FIXED[code],
   errors: [{ message: MESSAGE }],
 });
 

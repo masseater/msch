@@ -41,10 +41,12 @@ tester.run("effect-fn-unnamed", selectorRule(unnamed), {
   invalid: [
     {
       code: 'const placeOrder = Effect.fn("placeOrder")(function* placeOrder() {});',
+      output: "const placeOrder = Effect.fn(function* placeOrder() {});",
       errors: [{ message: unnamed.message }],
     },
     {
       code: "const placeOrder = Effect.fn(`orders.place`, { attributes: {} })(function* placeOrder() {});",
+      output: "const placeOrder = Effect.fn({ attributes: {} })(function* placeOrder() {});",
       errors: [{ message: unnamed.message }],
     },
   ],
@@ -59,6 +61,7 @@ tester.run("effect-fn-named-generator", selectorRule(namedGenerator), {
   invalid: [
     {
       code: "const placeOrder = Effect.fn(function* () {});",
+      output: "const placeOrder = Effect.fn(function* placeOrder() {});",
       errors: [{ message: namedGenerator.message }],
     },
     {
@@ -67,10 +70,12 @@ tester.run("effect-fn-named-generator", selectorRule(namedGenerator), {
     },
     {
       code: "const placeOrder = Effect.fn({ self: this }, function* () {});",
+      output: "const placeOrder = Effect.fn({ self: this }, function* placeOrder() {});",
       errors: [{ message: namedGenerator.message }],
     },
     {
       code: "const placeOrder = Effect.fn({ attributes: {} })(function* () {});",
+      output: "const placeOrder = Effect.fn({ attributes: {} })(function* placeOrder() {});",
       errors: [{ message: namedGenerator.message }],
     },
   ],

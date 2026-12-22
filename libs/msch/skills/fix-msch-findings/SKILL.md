@@ -30,6 +30,10 @@ The same checks run inside other commands, so a failure there is fixed the same 
 
 ## Core Patterns
 
+### Let the lint rules fix what they can
+
+Run `vp check --fix` before changing code by hand. The lint rules rewrite the findings that have one safe fix, and leave the others as they are.
+
 ### Fix the finding the message describes
 
 Read the rule name and the whole message, change the file it names, and run `vp exec msch` again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.

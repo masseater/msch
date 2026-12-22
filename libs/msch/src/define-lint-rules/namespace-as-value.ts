@@ -1,6 +1,9 @@
 import { Array as Arr, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
+import { reportFixing } from "./autofix.ts";
+import { namingMembers } from "./namespace-repair.ts";
+
 /** @hime5 msch.namespace-as-value.message */
 const MESSAGE =
   "Import the members by name. A namespace import is only for code that uses the whole module as one value, such as Object.values(namespace).";
@@ -26,11 +29,11 @@ const onlyReadsMembers = (context: Context, node: ESTree.ImportNamespaceSpecifie
 
 /** @hime5 msch.namespace-as-value.rule */
 export const namespaceAsValue: Rule = {
-  meta: { type: "suggestion" },
+  meta: { type: "suggestion", fixable: "code" },
   create: (context) => ({
     ImportNamespaceSpecifier: (node): void => {
       if (onlyReadsMembers(context, node)) {
-        context.report({ node, message: MESSAGE });
+        reportFixing(context, { node, message: MESSAGE }, namingMembers(context, node));
       }
     },
   }),

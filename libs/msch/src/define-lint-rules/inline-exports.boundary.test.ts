@@ -17,10 +17,28 @@ const rule = pipe(
 /** @hime5 msch.test.inline-exports.expected */
 interface Expected {
   readonly code: string;
+  readonly output?: string;
   readonly errors: [{ readonly message: string }];
 }
 
-const invalid = (code: string): Expected => ({ code, errors: [{ message: MESSAGE }] });
+/** @hime5 msch.test.inline-exports.fixed */
+const FIXED: Readonly<Record<string, { readonly output: string }>> = {
+  "const a = 1;\nfunction b() {}\nexport { a, b };\n": {
+    output: "export const a = 1;\nexport function b() {}\n\n",
+  },
+  "type A = string;\ninterface B {}\nexport type { A, B };\n": {
+    output: "export type A = string;\nexport interface B {}\n\n",
+  },
+  "const a = 1;\ntype B = string;\nexport { a, type B };\n": {
+    output: "export const a = 1;\nexport type B = string;\n\n",
+  },
+};
+
+const invalid = (code: string): Expected => ({
+  code,
+  ...FIXED[code],
+  errors: [{ message: MESSAGE }],
+});
 
 RuleTester.describe = (text, run): void => {
   describe(text, () => {
