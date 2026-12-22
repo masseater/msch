@@ -33,7 +33,7 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べる。self.test.ts が両者の食い違いを報告する。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。",
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べる。self.test.ts が両者の食い違いを報告する。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。自作パッケージは版を exact で固定して順に出し直すので、待機期間と深夜の枠を掛けず、公開されたらすぐ出す。",
       "matchPackageNames": [
         "@r_masseater/msch",
         "@r_masseater/agent-effect-plugins",
@@ -53,11 +53,16 @@
         "@r_masseater/vite-plus-adopt",
         "@r_masseater/wism",
         "@r_masseater/wism-rules",
+        "@r_masseater/vpa",
+        "@r_masseater/vpa-lintframe",
         "@r_masseater/y8",
+        "@r_masseater/y8-rules",
         "@r_masseater/hime5"
       ],
       "groupName": "msch",
-      "automerge": false
+      "automerge": false,
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"]
     },
     {
       "description": "Effect と Alchemy は日々の更新に追従する前提で、公開後の待機期間を掛けない。Alchemy は @distilled.cloud を固定の版で使い、利用側の版が遅れると Credentials などのタグが 2 つに分かれて型が合わなくなるので、@distilled.cloud も同じに扱う。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。@effect/tsgo は oxlint-tsgolint と組で上がるので、ここから外し、待機期間は組の規則に任せる。",
