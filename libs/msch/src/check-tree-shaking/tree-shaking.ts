@@ -9,7 +9,7 @@ import type { PackedWorkspace, PublicEntry } from "#/package/index.ts";
 import type { BundleFailed, BundleScope } from "./consumer-bundle.ts";
 import { bundleScopeOf, declaredBy, locatedManifest } from "./manifest.ts";
 import type { Declared, LocatedManifest } from "./manifest.ts";
-import { optionalPeerProblems, requiredPeerProblems } from "./optional-peers.ts";
+import { requiredPeerProblems } from "./optional-peers.ts";
 import type { Located } from "./optional-peers.ts";
 import { excessOf, sideEffectProblems } from "./side-effects.ts";
 import { bundledSideEffectProblems, topLevelEffects } from "./top-level-effects.ts";
@@ -97,7 +97,6 @@ const analyse = Effect.fn(function* analyse(pack: Package) {
   return [
     ...sideEffectProblems({ file: located.file, source: located.source, excesses }),
     ...effects,
-    ...optionalPeerProblems({ located, manifest, used }),
     ...requiredPeerProblems({ located, manifest, used }),
     ...bundled,
   ];
