@@ -67,7 +67,7 @@ The `package.json` above is the root one; `scripts` holds only lifecycle scripts
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `root`                                 | Required: the repository root, normally `import.meta.dirname`.                                  |
 | `run.tasks`                            | Adds named shell commands as tasks that `verify` depends on.                                    |
-| `run.remoteCache`                      | Shares the task cache at this base URL; msch appends the root package name.                     |
+| `run.remoteCache`                      | Shares the task cache at this URL; msch ends it with the GitHub repository name.                |
 | `gitHooks`                             | Replaces the command list of each hook named; the other hooks keep the lists msch builds.       |
 | `overrides`                            | Adds oxlint overrides. Each rule is `"error"`, `"deny"` or a list that starts with one of them. |
 | `comments.allow`                       | Adds comment allowances to the defaults msch allows.                                            |
