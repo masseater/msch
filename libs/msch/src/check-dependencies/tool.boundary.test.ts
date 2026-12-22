@@ -109,7 +109,7 @@ layer(fixtureLayer)("the dependencyRules key", (it) => {
   it.effect("reports the workspace when the exception is left out", () => catchesLegacy);
 
   it.effect(
-    "reports a retired package of masseater in a repository without settings",
+    "reports a retired package in a repository without settings",
     () => catchesRetiredPackage,
   );
 });

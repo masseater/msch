@@ -96,10 +96,11 @@ const manifestWith = (from: string, to: string): Files => ({
 });
 
 layer(fixtureLayer)("edits that change nothing in the published package", (it) => {
-  it.effect("drops a config where only the cache of the tasks and what it imports changed", () =>
+  it.effect("drops a config where only the test task or the cache of the tasks changed", () =>
     Effect.gen(function* dropsCache() {
       yield* expectShipped({ to: configWith("LOCKED", "OTHER") }, []);
       yield* expectShipped({ to: configWith("assets/**", "fonts/**") }, []);
+      yield* expectShipped({ to: configWith("vp test run", "vp test run --coverage") }, []);
     }),
   );
 
@@ -108,10 +109,6 @@ layer(fixtureLayer)("edits that change nothing in the published package", (it) =
       yield* expectShipped({ to: configWith("0 B", "5 MB") }, []);
       yield* expectShipped({ to: configWith("src/**/*.test.ts", "test/**/*.test.ts") }, []);
     }),
-  );
-
-  it.effect("drops a config where only the test task changed", () =>
-    expectShipped({ to: configWith("vp test run", "vp test run --coverage") }, []),
   );
 
   it.effect("drops a config that is only written in another notation", () =>
