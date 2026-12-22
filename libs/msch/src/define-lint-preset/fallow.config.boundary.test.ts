@@ -99,6 +99,23 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
   ]);
 });
 
+/** @hime5 msch.test.fallow-config.plugin-fixture */
+const PLUGIN_FIXTURE: Readonly<Record<string, string>> = {
+  "package.json":
+    '{ "name": "plugins", "private": true, "type": "module", "devDependencies": { "@r_masseater/agent-effect-plugins": "1.0.0", "vite-plus": "1.0.0" } }',
+  "vite.config.ts":
+    'import { defineConfig } from "vite-plus";\nexport default defineConfig({ test: { projects: [{ test: { name: "root", include: ["src/**/*.test.ts"] } }] } });\n',
+  "plugins/sample/hooks/values.test.ts": SAMPLE_SOURCE,
+};
+
+/** @hime5 msch.test.fallow-config.keeps-plugin-tests */
+const keepsPluginTests = Effect.gen(function* keepsPluginTests() {
+  const root = yield* directoryWith(PLUGIN_FIXTURE);
+  const found = yield* findingsOf(root, ["dead-code", "--no-production"]);
+
+  expect(found).not.toContain("unused-file:plugins/sample/hooks/values.test.ts");
+});
+
 /** @hime5 msch.test.fallow-config.fallow-timeout */
 const FALLOW_TIMEOUT = 60_000;
 
@@ -106,6 +123,12 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
   it.effect(
     "the fallow preset, with production on and a tests zone, flags code that only tests use or that production takes from tests",
     () => flagsCodeOnlyTestsUse,
+    FALLOW_TIMEOUT,
+  );
+
+  it.effect(
+    "the tests of plugins are entry points, though the root Vitest projects do not list them",
+    () => keepsPluginTests,
     FALLOW_TIMEOUT,
   );
 });

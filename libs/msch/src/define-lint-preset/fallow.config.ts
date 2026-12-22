@@ -134,6 +134,12 @@ const PRESET: FallowConfig = {
       entryPoints: ["plugin.ts"],
     },
     {
+      name: "agent-effect-plugins-tests",
+      enablers: ["@r_masseater/agent-effect-plugins"],
+      entryPointRole: "test",
+      entryPoints: ["**/*.test.ts"],
+    },
+    {
       name: "oxlint-plugin-decision",
       enablers: ["@r_masseater/msch"],
       entryPoints: ["decision-rules.ts"],
