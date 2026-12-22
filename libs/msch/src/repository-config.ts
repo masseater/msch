@@ -196,6 +196,7 @@ export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
   readonly concepts: TaskOptions["concepts"];
   readonly compat: TaskOptions["compat"];
   readonly treeShaking: TaskOptions["treeShaking"];
+  readonly zizmorOnline?: boolean;
 }
 
 const runOf = ({
@@ -233,7 +234,15 @@ const inGroup = (
 
 /** @internal */
 export const configOf = (options: DerivedOptions): BuiltConfig => {
-  const { workspace, textlint = {}, markdown = {}, gitHooks, fallow, testProjects = [] } = options;
+  const {
+    workspace,
+    textlint = {},
+    markdown = {},
+    gitHooks,
+    fallow,
+    testProjects = [],
+    zizmorOnline = false,
+  } = options;
   const derivedFallow = [
     boundariesOf([...workspace.members, ...workspace.plugins]),
     { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
@@ -252,7 +261,7 @@ export const configOf = (options: DerivedOptions): BuiltConfig => {
       textlint: textlintOf(textlint),
       comments: commentsOf(options.comments),
       y8: markdownOf({ ...markdown, indexSkill: workspace.indexSkill }),
-      fu4: fu4Of(),
+      fu4: fu4Of(zizmorOnline),
       fallow: fallowOf([...derivedFallow, ...ownFallows]),
       tools: toolsOf(options.tools),
       test: {

@@ -1,11 +1,11 @@
-import { listConfigFiles } from "@r_masseater/repo-kit/project";
-import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { Config, Effect, Option } from "effect";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
-import { recordScriptFrom } from "#/concept-facts.ts";
+import { ZIZMOR_ONLINE } from "#/guard-workflows/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
+import { conceptUnitsOf } from "./concept-units.ts";
 import { derivedCargo } from "./derived-cargo.ts";
 import { packageUnitsOf } from "./package-units.ts";
 import { remoteCacheOf } from "./remote-cache.ts";
@@ -26,18 +26,6 @@ const derivedRun = (
     }),
   );
 
-const conceptUnitsOf = Effect.fn(function* conceptUnitsOf(root: string) {
-  const files = yield* RepositoryFiles;
-  const configs = yield* listConfigFiles(root);
-  return {
-    script: recordScriptFrom(root),
-    configs: pipe(
-      configs,
-      Arr.map((config) => files.relative(root, config)),
-    ),
-  };
-});
-
 /** @internal */
 export const derivedConfig = Effect.fn(function* derivedConfig({
   root,
@@ -55,6 +43,7 @@ export const derivedConfig = Effect.fn(function* derivedConfig({
     { concurrency: "unbounded" },
   );
   const { compat, treeShaking } = yield* packageUnitsOf(root, units);
+  const zizmorOnline = yield* Config.Boolean(ZIZMOR_ONLINE).pipe(Config.withDefault(false));
   return configOf({
     ...options,
     run: derived,
@@ -64,5 +53,6 @@ export const derivedConfig = Effect.fn(function* derivedConfig({
     concepts,
     compat,
     treeShaking,
+    zizmorOnline,
   });
 });
