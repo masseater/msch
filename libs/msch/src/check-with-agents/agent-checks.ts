@@ -28,8 +28,11 @@ export const AGENT_CHECKS: readonly AgentCheck[] = pipe(
   Arr.map((viewpoint): AgentCheck => ({ id: viewpoint.id, run: investigateViewpoint(viewpoint) })),
 );
 
-/** @hime5 msch.agent-checks.failed-rule */
-const FAILED: RuleName = "agent-check-failed";
+/**
+ * @hime5 msch.agent-checks.failed-rule
+ * @internal
+ */
+export const FAILED: RuleName = "agent-check-failed";
 
 /** @internal */
 export const runAgentCheck =

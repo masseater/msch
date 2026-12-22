@@ -13,6 +13,7 @@ import { expect } from "vite-plus/test";
 
 import type { AgentCheck } from "./agent-checks.ts";
 import { checkWithAgents } from "./check-with-agents.ts";
+import type { CheckWithAgentsSetup } from "./check-with-agents.ts";
 import { investigateViewpoint } from "./swarm.ts";
 
 /** @hime5 msch.test.check-with-agents.quote */
@@ -28,6 +29,7 @@ const REJECTED_ATTEMPTS = 2;
 interface Place {
   readonly root: string;
   readonly state: string;
+  readonly plugins: CheckWithAgentsSetup["plugins"];
 }
 
 /** @hime5 msch.test.check-with-agents.run */
@@ -37,13 +39,18 @@ interface Run {
   readonly prompts: readonly string[];
 }
 
+/** @hime5 msch.test.check-with-agents.index-skill */
+const INDEX_SKILL =
+  "---\nname: style\ndescription: The ideal state.\n---\n\n# style\n\nEverything runs from code.\n";
+
 /** @hime5 msch.test.check-with-agents.fixture-files */
-const REPOSITORY = {
+const UNINDEXED = {
   "AGENTS.md": "# Repo\n\nDeploys run from CI only.\n",
-  "plugins/style/skills/style/SKILL.md":
-    "---\nname: style\ndescription: The ideal state.\n---\n\n# style\n\nEverything runs from code.\n",
   "docs/release.md": `# Release\n\n${QUOTE}\n`,
 };
+
+/** @hime5 msch.test.check-with-agents.indexed-files */
+const REPOSITORY = { ...UNINDEXED, "plugins/style/skills/style/SKILL.md": INDEX_SKILL };
 
 /** @hime5 msch.test.check-with-agents.check */
 const CHECK: AgentCheck = {
@@ -87,20 +94,25 @@ const answerOf =
       return { upheld: script.upheld, reason: "Checked." };
     });
 
-/** @hime5 msch.test.check-with-agents.repository-place */
-const repository: Effect.Effect<Place, never, FixtureFiles | RepositoryFiles | Scope.Scope> =
-  Effect.gen(function* repository() {
+const placeWith = (
+  contents: Readonly<Record<string, string>>,
+  plugins: CheckWithAgentsSetup["plugins"],
+): Effect.Effect<Place, never, FixtureFiles | RepositoryFiles | Scope.Scope> =>
+  Effect.gen(function* placing() {
     const fixtures = yield* FixtureFiles;
-    const root = yield* directoryWith(REPOSITORY);
+    const root = yield* directoryWith(contents);
     yield* fixtures.commitAll(root);
     yield* fixtures.commit(root);
     const state = yield* fixtures.makeTempDirectory;
-    return { root, state };
+    return { root, state, plugins };
   });
+
+/** @hime5 msch.test.check-with-agents.repository-place */
+const repository = placeWith(REPOSITORY, []);
 
 const runIn = (
   script: Script,
-  { root, state }: Place,
+  { root, state, plugins }: Place,
 ): Effect.Effect<Run, never, RepositoryFiles> =>
   Effect.gen(function* running() {
     const planned = yield* Ref.make(false);
@@ -111,6 +123,7 @@ const runIn = (
     const problems = yield* checkWithAgents(root, {
       query,
       stateDirectory: state,
+      plugins,
       checks: [CHECK],
     });
     return { root, problems, prompts: yield* Ref.get(prompts) };
@@ -184,6 +197,36 @@ const stopsOnAnInventedQuote = Effect.gen(function* stopsOnAnInventedQuote() {
   expect(retried).toHaveLength(REJECTED_ATTEMPTS);
 });
 
+/** @hime5 msch.test.check-with-agents.reads-an-installed-index-skill */
+const readsAnInstalledIndexSkill = Effect.gen(function* readsAnInstalledIndexSkill() {
+  const plugin = yield* directoryWith({ "skills/style/SKILL.md": INDEX_SKILL });
+  const other = yield* directoryWith({ "skills/check/SKILL.md": "# check\n\nNot the entry.\n" });
+  const place = yield* placeWith(UNINDEXED, [
+    { name: "other", directory: other },
+    { name: "style", directory: plugin },
+  ]);
+  const { prompts } = yield* runIn({ quote: QUOTE, upheld: true }, place);
+  const [plan] = prompts;
+
+  expect(plan).toContain(`<file path="${plugin}/skills/style/SKILL.md">`);
+  expect(plan).toContain("Everything runs from code.");
+  expect(plan).not.toContain("Not the entry.");
+});
+
+/** @hime5 msch.test.check-with-agents.stops-without-an-index-skill */
+const stopsWithoutAnIndexSkill = Effect.gen(function* stopsWithoutAnIndexSkill() {
+  const place = yield* placeWith(UNINDEXED, []);
+  const { problems, prompts } = yield* runIn({ quote: QUOTE, upheld: true }, place);
+
+  expect(
+    pipe(
+      problems,
+      Arr.map(({ rule }) => rule),
+    ),
+  ).toStrictEqual(["agent-check-failed"]);
+  expect(prompts).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("checkWithAgents", (it) => {
   it.effect(
     "reports a finding that survives the rebuttal at its quoted line",
@@ -195,4 +238,11 @@ layer(fixtureLayer)("checkWithAgents", (it) => {
   it.effect("drops a finding the rebuttal refutes", () => dropsARefutedFinding);
 
   it.effect("retries and then stops when a quote is not in the file", () => stopsOnAnInventedQuote);
+
+  it.effect(
+    "reads the index skill from an installed plugin when the repository holds none",
+    () => readsAnInstalledIndexSkill,
+  );
+
+  it.effect("asks no agent when no index skill is found", () => stopsWithoutAnIndexSkill);
 });
