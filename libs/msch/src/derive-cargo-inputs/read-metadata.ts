@@ -1,13 +1,9 @@
-import { plainText } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import type { Option } from "effect";
-import { Array as Arr, Effect, Schema, String as Str } from "effect";
-import { ChildProcess } from "effect/process";
+import { Array as Arr, Effect, Schema } from "effect";
 
 import { unwrittenIncludes } from "./cargo-config.ts";
 import { CargoMetadataSchema } from "./cargo-metadata.ts";
-
-/** @hime5 msch.read-metadata.success */
-const SUCCESS = 0;
 
 /** @hime5 msch.read-metadata.args */
 const METADATA_ARGS = ["metadata", "--format-version", "1", "--offline", "--locked"];
@@ -37,19 +33,13 @@ export const quietWhileUnwritten = ({
 
 /** @internal */
 export const metadataIn = Effect.fn(function* metadataIn(root: string) {
-  const handle = yield* ChildProcess.make("cargo", METADATA_ARGS, {
-    cwd: root,
-    extendEnv: true,
-    stdin: "ignore",
-  });
-  const [output, problem] = yield* Effect.all(
-    [plainText(handle.stdout), plainText(handle.stderr)],
-    { concurrency: "unbounded" },
+  const output = yield* run("cargo", METADATA_ARGS, { cwd: root }).pipe(
+    Effect.catch(
+      Effect.fnUntraced(function* unreadable({ message }) {
+        const unwritten = yield* unwrittenIncludes(root);
+        return yield* MetadataFailed.make({ output: message, unwritten });
+      }),
+    ),
   );
-  const code = yield* handle.exitCode;
-  if (code !== SUCCESS) {
-    const unwritten = yield* unwrittenIncludes(root);
-    return yield* MetadataFailed.make({ output: Str.trim(problem), unwritten });
-  }
   return yield* decodeMetadata(output);
-}, Effect.scoped);
+});

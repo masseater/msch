@@ -10,7 +10,7 @@ const judge = Effect.fn(function* judge(input: { readonly cacheDirectory: string
   const root = files.resolve(".");
   const [agentQuery, agent, decision, repository, rules] = yield* Effect.promise(() =>
     Promise.all([
-      import("@r_masseater/node-repo/agent-query"),
+      import("#/agent-query.ts"),
       import("./agent-judge.ts"),
       import("./decision-judge.ts"),
       import("./judge-repository.ts"),

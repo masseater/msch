@@ -1,11 +1,15 @@
 import { implementationFingerprint } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { cachedResults, recordedInputs } from "@r_masseater/repo-kit/results";
-import type { Computed, ResultStore } from "@r_masseater/repo-kit/results";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import type { Schema } from "effect";
 
 import type { Listed } from "#/scanned-files.ts";
+
+type ResultStore<Found> = Parameters<typeof cachedResults<readonly Found[]>>[0];
+type Computed<Found> = Effect.Success<
+  ReturnType<Parameters<ReturnType<typeof cachedResults<readonly Found[]>>>[1]>
+>;
 
 /** @hime5 msch.file-results.tool-prefix */
 const TOOL_PREFIX = "msch-";
@@ -24,11 +28,7 @@ const computedFiles = <Found, Failure, Requirements>(
   listed: readonly Listed[],
   missing: readonly string[],
   foundIn: (entry: Listed) => Effect.Effect<readonly Found[], Failure, Requirements>,
-): Effect.Effect<
-  ReadonlyMap<string, Computed<readonly Found[]>>,
-  Failure,
-  Requirements | RepositoryFiles
-> => {
+): Effect.Effect<Computed<Found>, Failure, Requirements | RepositoryFiles> => {
   const wanted = new Set(missing);
   const entries = pipe(
     listed,
@@ -46,7 +46,7 @@ const computedFiles = <Found, Failure, Requirements>(
 
 const storeOf = <Found>(
   check: FileCheck<Found>,
-): Effect.Effect<ResultStore<readonly Found[]>, never, RepositoryFiles> =>
+): Effect.Effect<ResultStore<Found>, never, RepositoryFiles> =>
   implementationFingerprint(import.meta.filename).pipe(
     Effect.map((implementation) => ({
       root: check.root,

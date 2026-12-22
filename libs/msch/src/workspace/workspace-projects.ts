@@ -1,11 +1,12 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { findWorkspaceProjects } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { Project } from "@r_masseater/node-repo/kestrion/pnpm";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { findWorkspaceProjects } from "@r_masseater/kestrion/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
 
 import { workspaceManifest } from "./workspace-manifest.ts";
+
+type Project = Effect.Success<ReturnType<typeof findWorkspaceProjects>>[number];
 
 /** @hime5 msch.workspace-projects.root-directory */
 const ROOT_DIRECTORY = "";

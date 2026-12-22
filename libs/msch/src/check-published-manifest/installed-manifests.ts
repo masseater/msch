@@ -1,11 +1,13 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { PublishedFile } from "#/package/index.ts";
 import { scopeOfName } from "#/registries.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @internal */
 export const sameScope = (requirer: string, target: string): boolean =>

@@ -1,5 +1,6 @@
-import { outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
-import { Array as Arr, Config, Effect, Option, String as Str } from "effect";
+import { run } from "@r_masseater/node-repo/process";
+import { Array as Arr, Config, Effect, Option } from "effect";
+import type { ChildProcessSpawner } from "effect/process";
 
 import { raiseBase } from "./bump.ts";
 import { npmVersions } from "./existence.ts";
@@ -21,16 +22,17 @@ const SHALLOW = "true";
 /** @hime5 msch.history.auth-header */
 const AUTH_HEADER = "http.https://github.com/.extraheader";
 
-const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
-  outputOf({ command: "git", args });
+const git = (args: readonly string[]): ReturnType<typeof run> => run("git", args);
 
 /** @internal */
 export const tagCommit = Effect.fn(function* tagCommit(tag: string) {
   const repository = yield* Config.String("GITHUB_REPOSITORY");
-  return yield* outputOf({
-    command: "gh",
-    args: ["api", `repos/${repository}/commits/refs/tags/${tag}`, "--jq", ".sha"],
-  }).pipe(
+  return yield* run("gh", [
+    "api",
+    `repos/${repository}/commits/refs/tags/${tag}`,
+    "--jq",
+    ".sha",
+  ]).pipe(
     Effect.asSome,
     Effect.orElseSucceed(() => Option.none<string>()),
   );
@@ -51,10 +53,10 @@ export const releaseCommit = Effect.fn(function* releaseCommit(tag: string, publ
   return built;
 });
 
-const isMissing = (sha: string): ReturnType<typeof succeeds> =>
-  succeeds({ command: "git", args: ["rev-parse", "--quiet", "--verify", `${sha}^{commit}`] }).pipe(
-    Effect.map((found) => !found),
-  );
+const isMissing = (
+  sha: string,
+): Effect.Effect<boolean, never, ChildProcessSpawner.ChildProcessSpawner> =>
+  run("git", ["rev-parse", "--quiet", "--verify", `${sha}^{commit}`]).pipe(Effect.isFailure);
 
 const authEnv = Effect.fn(function* authEnv() {
   const token = yield* Config.String("GH_TOKEN");
@@ -69,23 +71,21 @@ const authEnv = Effect.fn(function* authEnv() {
 const deepen = Effect.fn(function* deepen(head: string, depth: number) {
   const env = yield* authEnv();
   yield* Effect.logInfo(`fetching ${depth} more commits before the shallow boundary`);
-  yield* outputOf({
-    command: "git",
-    env,
-    args: ["fetch", "--no-tags", "--filter=blob:none", `--deepen=${depth}`, "origin", head],
-  });
+  yield* run(
+    "git",
+    ["fetch", "--no-tags", "--filter=blob:none", `--deepen=${depth}`, "origin", head],
+    { env },
+  );
 });
 
 /** @hime5 msch.history.is-shallow */
 const isShallow = git(["rev-parse", "--is-shallow-repository"]).pipe(
-  Effect.map((answer) => Str.trim(answer) === SHALLOW),
+  Effect.map((answer) => answer === SHALLOW),
 );
-
-type Lookup = ReturnType<typeof succeeds>;
 
 const missingOf = (
   commits: readonly string[],
-): Effect.Effect<readonly string[], Effect.Error<Lookup>, Effect.Services<Lookup>> =>
+): Effect.Effect<readonly string[], never, ChildProcessSpawner.ChildProcessSpawner> =>
   Effect.filter(commits, isMissing, { concurrency: LOOKUP_CONCURRENCY });
 
 /** @internal */
@@ -93,14 +93,11 @@ export const rootCommit = Effect.fn(function* rootCommit(head: string) {
   if (yield* isShallow) {
     const env = yield* authEnv();
     yield* Effect.logInfo("fetching the whole history to find the first commit");
-    yield* outputOf({
-      command: "git",
+    yield* run("git", ["fetch", "--no-tags", "--filter=blob:none", "--unshallow", "origin", head], {
       env,
-      args: ["fetch", "--no-tags", "--filter=blob:none", "--unshallow", "origin", head],
     });
   }
-  const root = yield* git(["rev-list", "--max-parents=0", "--max-count=1", head]);
-  return Str.trim(root);
+  return yield* git(["rev-list", "--max-parents=0", "--max-count=1", head]);
 });
 
 /** @internal */

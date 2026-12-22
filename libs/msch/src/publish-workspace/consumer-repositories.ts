@@ -1,21 +1,16 @@
-import { finished } from "@r_masseater/node-repo/github-workflow";
-import type { CommandFailed } from "@r_masseater/node-repo/github-workflow";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import type { PlatformError } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
 /** @internal */
 export type Spawned<Success> = Effect.Effect<
   Success,
-  CommandFailed | PlatformError.PlatformError,
+  never,
   ChildProcessSpawner.ChildProcessSpawner
 >;
 
 /** @hime5 msch.consumer-repositories.gh-command */
 const GH = "gh";
-
-/** @hime5 msch.consumer-repositories.success-code */
-const SUCCESS = 0;
 
 /** @hime5 msch.consumer-repositories.raw-accept-header */
 const READ_RAW = "Accept: application/vnd.github.raw+json";
@@ -130,14 +125,7 @@ const apiOutput = (
   args: readonly string[],
   token: Option.Option<string>,
 ): Spawned<Option.Option<string>> =>
-  finished({ command: GH, args: ["api", ...args], env: envOf(token) }).pipe(
-    Effect.map(({ output, code }) =>
-      pipe(
-        Option.some(output),
-        Option.filter(() => code === SUCCESS),
-      ),
-    ),
-  );
+  run(GH, ["api", ...args], { env: envOf(token) }).pipe(Effect.option);
 
 const listing = (
   path: string,

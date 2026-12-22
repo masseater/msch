@@ -1,10 +1,10 @@
 import { Array as Arr, Effect } from "effect";
 
-import { checkConcepts } from "#/check-concepts/index.ts";
 import { checkOracles } from "#/check-oracles/index.ts";
 import { checkOverrides } from "#/check-overrides/index.ts";
 import { checkPlacement } from "#/check-placement/index.ts";
 import { checkWorkspaces } from "#/check-repository-layout/index.ts";
+import { checkSources } from "#/check-sources/index.ts";
 import { checkPublishedPackages } from "#/measure-install-size/index.ts";
 
 import { checkBuilds } from "./build-checks.ts";
@@ -15,9 +15,9 @@ import { checkTrackedText } from "./tracked-text.ts";
 export const checkAll: (
   root: string,
 ) => Effect.Effect<
-  Effect.Success<ReturnType<typeof checkConcepts>>,
+  Effect.Success<ReturnType<typeof checkSources>>,
   Effect.Error<
-    | ReturnType<typeof checkConcepts>
+    | ReturnType<typeof checkSources>
     | ReturnType<typeof checkOverrides>
     | ReturnType<typeof checkTrackedText>
     | ReturnType<typeof checkWorkspaces>
@@ -25,7 +25,7 @@ export const checkAll: (
     | ReturnType<typeof checkToolUse>
   >,
   Effect.Services<
-    | ReturnType<typeof checkConcepts>
+    | ReturnType<typeof checkSources>
     | ReturnType<typeof checkOverrides>
     | ReturnType<typeof checkTrackedText>
     | ReturnType<typeof checkOracles>
@@ -34,7 +34,7 @@ export const checkAll: (
 > = Effect.fn(function* checkAll(root: string) {
   const found = yield* Effect.all(
     [
-      checkConcepts(root),
+      checkSources(root),
       checkOverrides(root),
       checkTrackedText(root),
       checkPlacement(root),

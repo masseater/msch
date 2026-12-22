@@ -1,8 +1,10 @@
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, pipe } from "effect";
 
 import { VerdictSchema } from "./override-resolution.ts";
 import type { OverrideKey, OverrideReport } from "./override-resolution.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 const describeVersions = (versions: readonly string[]): string =>
   Option.getOrElse(

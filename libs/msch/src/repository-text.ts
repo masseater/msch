@@ -1,34 +1,14 @@
-import type { H56mConfig } from "@r_masseater/h56m";
-import { betterleaks } from "@r_masseater/h56m/presets";
-import type { ToolSections } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, pipe } from "effect";
+import { recommended } from "@r_masseater/h56m-rules";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 
-import { DEFAULT_ALLOWANCES } from "#/ban-comments/index.ts";
-import type { Allowance } from "#/ban-comments/index.ts";
 import { exempt } from "#/config/index.ts";
 import { textlintFilters, textlintPresets } from "#/define-lint-preset/index.ts";
+import { mergeValue } from "#/merge-value.ts";
 
-export type TextlintSection = NonNullable<ToolSections["textlint"]>;
+export type TextlintSection = NonNullable<UserConfig["textlint"]>;
 
 type Source = NonNullable<TextlintSection["sources"]>[number];
-
-/** @hime5 msch.repository-text.style */
-export type Style = "である" | "ですます";
-
-/** @hime5 msch.repository-text.text-source */
-export interface TextSource {
-  readonly files: readonly string[];
-  readonly plugins: Readonly<Record<string, boolean | object>>;
-  readonly style?: Style;
-}
-
-/** @hime5 msch.repository-text.text-options */
-export interface TextOptions {
-  readonly properNouns?: readonly string[];
-  readonly rules?: Readonly<Record<string, object>>;
-  readonly pluginModules?: TextlintSection["pluginModules"];
-  readonly sources?: readonly TextSource[];
-}
 
 /** @hime5 msch.repository-text.text-ignores */
 export const TEXT_IGNORES = [
@@ -54,11 +34,12 @@ const ELLIPSIS = "…";
  */
 export const BUILT_ALLOWANCES: readonly string[] = [QUOTATION, SPEAKER];
 
-const filtersOf = (properNouns: readonly string[]): Readonly<Record<string, object | boolean>> => ({
+/** @hime5 msch.repository-text.filters */
+const FILTERS: NonNullable<TextlintSection["filters"]> = {
   comments: true,
   "node-types": { nodeTypes: ["BlockQuote"] },
-  allowlist: { allow: [...BUILT_ALLOWANCES, ...properNouns] },
-});
+  allowlist: { allow: BUILT_ALLOWANCES },
+};
 
 /** @hime5 msch.repository-text.sentence-length */
 const SENTENCE_LENGTH = 120;
@@ -76,48 +57,66 @@ const PUBLIC_LINES = [
 /** @hime5 msch.repository-text.exempt-paths */
 const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`];
 
-const builtRules = (style: Style): Readonly<Record<string, boolean | object>> => ({
+/** @hime5 msch.repository-text.style */
+const STYLE = "である";
+
+/** @hime5 msch.repository-text.rules */
+const RULES: NonNullable<TextlintSection["rules"]> = {
   "@textlint-ja/preset-ai-writing": true,
   "@r_masseater/preset-ja": true,
   "preset-ja-technical-writing": {
     "sentence-length": { max: SENTENCE_LENGTH },
     "ja-no-mixed-period": { allowPeriodMarks: [":"] },
-    "no-mix-dearu-desumasu": { preferInBody: style, preferInList: style },
+    "no-mix-dearu-desumasu": { preferInBody: STYLE, preferInList: STYLE },
     "max-kanji-continuous-len": { max: KANJI_RUN },
     "ja-no-successive-word": { allow: [ELLIPSIS] },
   },
-});
+};
 
-export const textlintOf = ({
-  properNouns = [],
-  rules = {},
-  pluginModules = {},
-  sources = [],
-}: TextOptions): TextlintSection => {
-  const filters = filtersOf(properNouns);
+/** @internal */
+export const TEXTLINT: TextlintSection = {
+  ignores: TEXT_IGNORES,
+  presets: textlintPresets,
+  filterModules: textlintFilters,
+  reportUnusedDirectives: true,
+  filters: FILTERS,
+  rules: RULES,
+};
+
+type Rules = NonNullable<TextlintSection["rules"]>;
+
+const isRules = (value: unknown): value is Rules => Predicate.isObject(value);
+
+const merged =
+  (own: Rules = {}) =>
+  (base: Rules): Rules =>
+    pipe(
+      Option.some(mergeValue(base, own)),
+      Option.filter(isRules),
+      Option.getOrElse(() => base),
+    );
+
+const settingsFor =
+  (given: TextlintSection) =>
+  (source: Source): Source => ({
+    ...source,
+    rules: pipe(RULES, merged(given.rules), merged(source.rules)),
+    filters: pipe(FILTERS, merged(given.filters), merged(source.filters)),
+  });
+
+/** @internal */
+export const textlintGiven = (given: TextlintSection): TextlintSection => {
+  const { sources = [], ignores = [] } = given;
   return {
+    ...given,
     ignores: [
-      ...TEXT_IGNORES,
+      ...ignores,
       ...pipe(
         sources,
         Arr.flatMap(({ files }) => files),
       ),
     ],
-    presets: textlintPresets,
-    filterModules: textlintFilters,
-    pluginModules,
-    reportUnusedDirectives: true,
-    sources: pipe(
-      sources,
-      Arr.map(({ files, plugins, style = "である" }): Source => ({
-        files: [...files],
-        plugins: { ...plugins },
-        rules: { ...rules, ...builtRules(style) },
-        filters,
-      })),
-    ),
-    filters,
-    rules: { ...rules, ...builtRules("である") },
+    sources: pipe(sources, Arr.map(settingsFor(given))),
   };
 };
 
@@ -135,20 +134,11 @@ const anyOf =
     return [`matchesAny(${subject}, [${listed}])`];
   };
 
-export const secretsOf = (): H56mConfig => ({
-  extend: { path: betterleaks },
+/** @internal */
+export const SECRETS: NonNullable<UserConfig["h56m"]> = {
+  extends: [recommended()],
   filter: pipe(
     [...anyOf("finding.line")(PUBLIC_LINES), ...anyOf(`attributes["path"]`)(EXEMPT_PATHS)],
     Arr.join(" || "),
   ),
-});
-
-/** @hime5 msch.repository-text.comment-options */
-export interface CommentOptions {
-  readonly allow?: readonly Allowance[];
-}
-
-/** @internal */
-export const commentsOf = ({ allow = [] }: CommentOptions = {}): Required<CommentOptions> => ({
-  allow: [...DEFAULT_ALLOWANCES, ...allow],
-});
+};

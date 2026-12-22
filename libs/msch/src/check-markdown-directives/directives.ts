@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { fromMarkdown } from "mdast-util-from-markdown";
@@ -6,6 +6,9 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import type { Listed } from "#/scanned-files.ts";
 import { scanText } from "#/scanned-files.ts";
 import { problemAtIndex, startOffsetOf } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.directives.rule */
 const RULE: RuleName = "markdown-directive";

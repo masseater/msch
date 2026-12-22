@@ -1,9 +1,9 @@
-import { outputOf } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
-import { REGISTRY_FLAGS, captureCommand, classifyNpmView } from "./existence.ts";
+import { REGISTRY_FLAGS, npmView } from "./existence.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { goesToNpm } from "./manifest.ts";
 import { changedSinceRelease } from "./release-changes.ts";
 import { followedPaths } from "./served-actions.ts";
@@ -35,13 +35,8 @@ export interface Published {
 
 /** @internal */
 export const onNpm = Effect.fn(function* onNpm({ directory, name, version }: Published) {
-  const spec = `${name}@${version}`;
-  const result = yield* captureCommand({
-    command: "npm",
-    args: ["view", spec, "version", "--json", ...REGISTRY_FLAGS],
-    cwd: directory,
-  });
-  return yield* classifyNpmView(result, { spec, version });
+  const found = yield* npmView(directory, [`${name}@${version}`, "version"]);
+  return Arr.contains(found, version);
 });
 
 const taggedError = Schema.TaggedError;
@@ -110,7 +105,7 @@ export const changedDependencies = Effect.fn(function* changedDependencies(
   if (Arr.isReadonlyArrayEmpty(names)) {
     return [];
   }
-  const head = yield* outputOf({ command: "git", args: ["rev-parse", `${ref}^{commit}`] });
+  const head = yield* run("git", ["rev-parse", `${ref}^{commit}`]);
   const followed = yield* followedPaths();
   return yield* changedSinceRelease(head, followed, names);
 });

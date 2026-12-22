@@ -1,5 +1,5 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -27,6 +27,10 @@ import {
 import type { InstalledManifest, PublishedEntry } from "./installed-manifests.ts";
 import { indexInSection } from "./platform-node-dependency.ts";
 import { quotedNameIndex } from "./private-dependency.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.bin-standalone-install.rule */
 const RULE: RuleName = "bin-standalone-install";

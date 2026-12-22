@@ -1,8 +1,11 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, pipe } from "effect";
 
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.package-scripts.rule */
 const RULE: RuleName = "package-script";

@@ -1,58 +1,57 @@
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Effect, Option } from "effect";
+import { Effect, Option, Predicate, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 
 import { workspaceSettings } from "#/build-workspace-settings/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
 
-import { conceptUnitsOf } from "./concept-units.ts";
 import { derivedCargo } from "./derived-cargo.ts";
 import { derivedWorkflows } from "./derived-workflows.ts";
 import { packageUnitsOf } from "./package-units.ts";
 import { remoteCacheOf } from "./remote-cache.ts";
 import { configOf } from "./repository-config.ts";
-import type { RepositoryOptions } from "./repository-config.ts";
 
-type RunOptions = NonNullable<RepositoryOptions["run"]>;
+type Cache = NonNullable<NonNullable<UserConfig["run"]>["cache"]>;
 
-const derivedRun = (
-  root: string,
-  run: RunOptions,
-): Effect.Effect<RunOptions, never, RepositoryFiles> =>
-  Option.fromNullishOr(run.remoteCache).pipe(
-    Option.match({
-      onNone: () => Effect.succeed(run),
-      onSome: (given) =>
-        remoteCacheOf(root, given).pipe(Effect.map((remoteCache) => ({ ...run, remoteCache }))),
-    }),
+type CacheSettings = Exclude<Cache, boolean>;
+
+const cacheIn = ({ run }: UserConfig): Option.Option<CacheSettings> =>
+  pipe(
+    Option.fromUndefinedOr(run),
+    Option.flatMap(({ cache }) => Option.fromUndefinedOr(cache)),
+    Option.filter((cache): cache is CacheSettings => Predicate.isObject(cache)),
   );
 
+const withRemoteCache = (
+  root: string,
+  given: UserConfig,
+): Effect.Effect<UserConfig, never, RepositoryFiles> => {
+  const cache = Option.getOrElse(cacheIn(given), (): CacheSettings => ({}));
+  const { remote = {} } = cache;
+  return Option.match(Option.fromUndefinedOr(remote.url), {
+    onNone: () => Effect.succeed(given),
+    onSome: (written) =>
+      remoteCacheOf(root, written).pipe(
+        Effect.map((url) => ({
+          ...given,
+          run: { ...given.run, cache: { ...cache, remote: { ...remote, url } } },
+        })),
+      ),
+  });
+};
+
 /** @internal */
-export const derivedConfig = Effect.fn(function* derivedConfig({
-  root,
-  run = {},
-  ...options
-}: RepositoryOptions) {
-  const [workspace, cargo, derived, units, concepts, workflows] = yield* Effect.all(
+export const derivedConfig = Effect.fn(function* derivedConfig(root: string, given: UserConfig) {
+  const [workspace, cargo, prepared, units, workflows] = yield* Effect.all(
     [
       Effect.promise(() => workspaceSettings({ root })),
       derivedCargo(root),
-      derivedRun(root, run),
+      withRemoteCache(root, given),
       unitPathsOf(root),
-      conceptUnitsOf(root),
       derivedWorkflows(root),
     ],
     { concurrency: "unbounded" },
   );
   const { compat, treeShaking } = yield* packageUnitsOf(root, units);
-  return configOf({
-    ...options,
-    run: derived,
-    workspace,
-    cargo,
-    units,
-    concepts,
-    compat,
-    treeShaking,
-    ...workflows,
-  });
+  return configOf({ given: prepared, workspace, cargo, units, compat, treeShaking, ...workflows });
 });

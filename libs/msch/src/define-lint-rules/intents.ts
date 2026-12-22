@@ -79,9 +79,9 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
     imports: [{ module: "@effect/platform-node", names: Option.none(), typesAllowed: true }],
     members: [],
   },
-  "main-through-node-main": {
+  "main-through-start": {
     message:
-      'Start a Node.js program with runMain from "@r_masseater/node-repo/node-main", so that it is traced and a failure prints one line instead of a stack trace.',
+      'Start a Node.js program with start from "@r_masseater/node-repo/command", so that it is traced and a failure prints one line instead of a stack trace.',
     home: Option.some("/src/run-main/run-main.ts"),
     imports: [
       {

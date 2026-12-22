@@ -1,11 +1,17 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { isInside, SEPARATOR, trimSlashes, withoutPrefix } from "@r_masseater/quinvaro";
+import { isInside, trimSlashes, withoutPrefix } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { workspaceDirectories } from "#/workspace/index.ts";
+
+/** @hime5 msch.colocated-git-patterns.separator */
+const SEPARATOR = "/";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.colocated-git-patterns.rule */
 const RULE: RuleName = "colocated-git-patterns";

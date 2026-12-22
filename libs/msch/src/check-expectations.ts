@@ -1,10 +1,12 @@
-import { resolvedViteConfig as sharedConfig } from "@r_masseater/node-repo/vite-config";
+import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { forgetBuilt, lastBuilt, lastRepeats } from "./built-config.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
-import { GIT_HOOKS } from "./repository-tasks.ts";
+import { GIT_HOOKS } from "./git-hooks.ts";
+import { viteConfigOf } from "./vite-config.ts";
+import type { ViteConfigUnreadable } from "./vite-config.ts";
 
 /** @hime5 msch.check-expectations.off-number */
 const OFF_NUMBER = 0;
@@ -12,26 +14,11 @@ const OFF_NUMBER = 0;
 /** @hime5 msch.check-expectations.off */
 const OFF: readonly unknown[] = ["off", "allow", OFF_NUMBER];
 
-const taggedError = Schema.TaggedError;
-
-/** @internal */
-export class DisabledRulesConfigUnreadable extends taggedError<
-  DisabledRulesConfigUnreadable,
-  { readonly brand: unique symbol }
->()("DisabledRulesConfigUnreadable", { file: Schema.String, reason: Schema.String }) {}
-
 /** @internal */
 export const resolvedConfig = (
   file: string,
-): Effect.Effect<FinalConfig, DisabledRulesConfigUnreadable> =>
-  Effect.sync(forgetBuilt).pipe(
-    Effect.andThen(
-      Effect.tryPromise({
-        try: (): Promise<FinalConfig> => sharedConfig(file),
-        catch: (error) => DisabledRulesConfigUnreadable.make({ file, reason: String(error) }),
-      }),
-    ),
-  );
+): Effect.Effect<FinalConfig, ViteConfigUnreadable, RepositoryFiles> =>
+  Effect.sync(forgetBuilt).pipe(Effect.andThen(viteConfigOf(file)));
 
 /** @hime5 msch.check-expectations.printed-config */
 const PrintedConfig = Schema.fromJsonString(

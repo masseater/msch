@@ -1,7 +1,9 @@
 import { baseName } from "@r_masseater/quinvaro";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.agent-docs.agent-doc */
 const AGENT_DOCS = new Set(["AGENTS.md", "CLAUDE.md"]);

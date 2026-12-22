@@ -1,4 +1,6 @@
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.command-kinds.command-kind */
 export const COMMAND_KIND = {

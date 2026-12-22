@@ -1,7 +1,7 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { run } from "@r_masseater/node-repo/process";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, Record as Rec, Schema, pipe } from "effect";
@@ -45,7 +45,7 @@ const packedOver = Effect.fn(function* packedOver() {
   const root = yield* directoryWith(fixture);
   const directory = repositoryFiles.join(root, PACKAGE);
   const tarball = repositoryFiles.join(root, "a.tgz");
-  yield* mustSucceed({ command: "vp", args: ["pm", "pack", "--out", tarball], cwd: directory });
+  yield* run("vp", ["pm", "pack", "--out", tarball], { cwd: directory, show: true });
   const source = yield* readVersionedPackageJson(directory);
   const local: readonly LocalPackage[] = [
     {

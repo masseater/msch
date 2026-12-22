@@ -1,5 +1,5 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 import semver from "semver";
@@ -16,6 +16,10 @@ import {
 } from "./installed-manifests.ts";
 import type { Peers, PublishedEntry } from "./installed-manifests.ts";
 import { quotedNameIndex } from "./private-dependency.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.dependency-peer-floor.rule */
 const RULE: RuleName = "dependency-peer-floor";

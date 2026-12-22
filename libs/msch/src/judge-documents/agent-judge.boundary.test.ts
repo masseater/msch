@@ -1,13 +1,17 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import type { AgentQuery, AgentRequest } from "@r_masseater/node-repo/agent-query";
 import { Array as Arr, Effect, FileSystem, Order, String as Str, pipe } from "effect";
 import type { Path } from "effect";
 import { expect } from "vite-plus/test";
 
+import type { sdkAgentQuery } from "#/agent-query.ts";
+
 import { agentJudge } from "./agent-judge.ts";
 import type { AgentInput } from "./judge-input.ts";
 import type { Verdict } from "./verdict.ts";
+
+type AgentQuery = typeof sdkAgentQuery;
+type AgentRequest = Parameters<typeof sdkAgentQuery>[0];
 
 /** @hime5 msch.test.agent-judge.violation-line */
 const VIOLATION_LINE = 3;

@@ -1,4 +1,4 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Boolean as Bool, Option, pipe } from "effect";
@@ -10,6 +10,8 @@ import {
   standaloneConflictsOf,
 } from "./bin-standalone-install.ts";
 import type { StandaloneConstraint } from "./bin-standalone-install.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.test.bin-standalone-install.runs */
 const RUNS = 100;

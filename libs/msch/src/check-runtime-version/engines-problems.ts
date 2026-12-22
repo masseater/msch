@@ -1,12 +1,15 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { Option, Predicate, String as Str, pipe } from "effect";
 
 import type { Listed } from "#/scanned-files.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
 import { MINIMUM, RULE, SUPPORTED, admitsOld } from "./node-minimum.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.engines-problems.engines-key */
 const ENGINES_KEY = '"engines"';

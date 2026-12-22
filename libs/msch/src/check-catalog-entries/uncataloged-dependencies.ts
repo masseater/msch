@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 
@@ -9,6 +9,9 @@ import { scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
 import { isPlugin, workspaceProjects } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.uncataloged-dependencies.rule */
 const RULE: RuleName = "uncataloged-dependency";

@@ -1,11 +1,13 @@
 import { baseName } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
 import { shebangTokens } from "#/text-position.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.shell-scripts.shell-extensions */
 const SHELL_EXTENSIONS = new Set([".sh", ".bash", ".zsh", ".ksh", ".fish", ".command"]);

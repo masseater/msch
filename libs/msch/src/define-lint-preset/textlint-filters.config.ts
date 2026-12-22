@@ -1,9 +1,9 @@
 import { createRequire } from "node:module";
 
-import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Option, Predicate, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 
-type Filter = NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]>[string];
+type Filter = NonNullable<NonNullable<UserConfig["textlint"]>["filterModules"]>[string];
 
 const isFilter = (value: unknown): value is Filter => Predicate.isFunction(value);
 
@@ -21,18 +21,17 @@ const defaultOf = (loaded: unknown): unknown =>
   );
 
 /** @hime5 msch.textlint-filters.filter-modules */
-export const textlintFilters: NonNullable<NonNullable<ToolSections["textlint"]>["filterModules"]> =
-  {
-    comments: filterIn(
-      "textlint-filter-rule-comments",
-      createRequire(import.meta.url)("textlint-filter-rule-comments"),
-    ),
-    "node-types": filterIn(
-      "textlint-filter-rule-node-types",
-      createRequire(import.meta.url)("textlint-filter-rule-node-types"),
-    ),
-    allowlist: filterIn(
-      "textlint-filter-rule-allowlist",
-      defaultOf(createRequire(import.meta.url)("textlint-filter-rule-allowlist")),
-    ),
-  };
+export const textlintFilters: NonNullable<NonNullable<UserConfig["textlint"]>["filterModules"]> = {
+  comments: filterIn(
+    "textlint-filter-rule-comments",
+    createRequire(import.meta.url)("textlint-filter-rule-comments"),
+  ),
+  "node-types": filterIn(
+    "textlint-filter-rule-node-types",
+    createRequire(import.meta.url)("textlint-filter-rule-node-types"),
+  ),
+  allowlist: filterIn(
+    "textlint-filter-rule-allowlist",
+    defaultOf(createRequire(import.meta.url)("textlint-filter-rule-allowlist")),
+  ),
+};

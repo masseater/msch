@@ -1,4 +1,4 @@
-import { allSimpleCommands } from "@r_masseater/node-repo/shell-commands";
+import { launchesIn } from "@r_masseater/dravonel";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import { parseTOML } from "toml-eslint-parser";
 import type { AST } from "toml-eslint-parser";
@@ -87,7 +87,7 @@ export const setupPins = (source: string): readonly Pin[] =>
 
 const toolVersionsPin = (line: string, index: number): readonly Pin[] =>
   pipe(
-    allSimpleCommands(line),
+    launchesIn(line),
     Arr.head,
     Option.flatMap(({ words }) =>
       Option.all({ tool: Arr.get(words, FIRST), version: Arr.get(words, SECOND) }),

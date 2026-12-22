@@ -4,7 +4,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { ENTRIES_FILE, recordedEntries, writeEntries } from "./recorded-entries.ts";
+import { ENTRIES_DIRECTORY, recordedEntries, writeEntries } from "./recorded-entries.ts";
 
 /** @hime5 msch.test.recorded-entries.server-entry */
 const SERVER_ENTRY = `import { layerHttp } from "@effect/ui/html/HtmlServerHttp";\n\nexport default layerHttp(App, { routes });\n`;
@@ -18,7 +18,7 @@ const writesWhenMissing = Effect.gen(function* writesWhenMissing() {
   const root = yield* gitRepositoryWith({ [ENTRY_PATH]: SERVER_ENTRY });
   const found = yield* recordedEntries(root);
 
-  const written = yield* files.exists(files.join(root, ENTRIES_FILE));
+  const written = yield* files.exists(files.join(root, ENTRIES_DIRECTORY));
 
   expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [], runtimeClasses: [] });
   expect(written).toBe(true);

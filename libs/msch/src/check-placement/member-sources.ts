@@ -1,7 +1,10 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import { workspaceDirectories } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.member-sources.root-workspace */
 const ROOT_WORKSPACE = ".";

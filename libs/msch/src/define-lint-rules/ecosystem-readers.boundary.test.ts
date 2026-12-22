@@ -27,8 +27,8 @@ const reported = (code: string): { readonly code: string; readonly errors: numbe
 
 tester.run("ecosystem-readers", ecosystemReaders, {
   valid: [
-    'import { readWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";\nconst file = "pnpm-workspace.yaml";\n',
-    'import { readPackageJson } from "@r_masseater/node-repo/kestrion/npm";\nconst file = "package.json";\nconst ok = /^[a-z0-9-]+$/u.test(pkg.name);\n',
+    'import { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";\nconst file = "pnpm-workspace.yaml";\n',
+    'import { readPackageJson } from "@r_masseater/kestrion/npm";\nconst file = "package.json";\nconst ok = /^[a-z0-9-]+$/u.test(pkg.name);\n',
     'import { parse } from "yaml";\nconst file = ".github/workflows/verify.yml";\n',
     'import { parse } from "smol-toml";\nconst file = "pnpm-workspace.yaml";\n',
     'import { parse } from "vite-plus";\nconst file = "vite.config.ts";\n',
@@ -60,7 +60,7 @@ tester.run("ecosystem-readers", ecosystemReaders, {
       'import { String as Str } from "effect";\nconst file = "Cargo.toml";\nconst next = Str.replace(new RegExp("version = \\"1\\"", "mu"), "version = \\"2\\"")(raw);\n',
     ),
     reported(
-      'import { readPackageJson } from "@r_masseater/node-repo/kestrion/npm";\nconst file = "package.json";\nconst raw = readFileSync(file, "utf8");\nconst hit = raw.match(/"name"/u);\n',
+      'import { readPackageJson } from "@r_masseater/kestrion/npm";\nconst file = "package.json";\nconst raw = readFileSync(file, "utf8");\nconst hit = raw.match(/"name"/u);\n',
     ),
   ],
 });

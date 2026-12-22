@@ -1,12 +1,15 @@
 import { isDeepStrictEqual } from "node:util";
 
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/text-position.ts";
 
 import { isTsconfig } from "./config-paths.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.inherited-compiler-options.rule */
 const RULE: RuleName = "inherited-compiler-option";

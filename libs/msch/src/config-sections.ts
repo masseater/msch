@@ -15,6 +15,8 @@ export interface FinalConfig {
   readonly y8?: unknown;
   readonly run?: unknown;
   readonly h56m?: unknown;
+  readonly hime5?: unknown;
+  readonly attw?: unknown;
   readonly commitlint?: unknown;
   readonly fu4?: unknown;
   readonly staged?: unknown;

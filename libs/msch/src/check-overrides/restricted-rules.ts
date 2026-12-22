@@ -1,6 +1,6 @@
-import { ProblemList } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { problemsCodec } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { cachedScanText } from "#/file-results/index.ts";
 import { hasStrings, stringsOf } from "#/literal-strings.ts";
@@ -8,6 +8,9 @@ import type { LocatedText } from "#/literal-strings.ts";
 import { listedFiles } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.restricted-rules.rule */
 const RULE: RuleName = "unnamed-restriction";
@@ -55,6 +58,6 @@ export const checkRestrictedRules = Effect.fn(function* checkRestrictedRules(roo
     root,
     name: "restricted-rules",
     salt: [],
-    codec: Schema.fromJsonString(ProblemList),
+    codec: problemsCodec(),
   })(readable, problemsIn);
 });

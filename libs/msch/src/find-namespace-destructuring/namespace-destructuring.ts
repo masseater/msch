@@ -1,16 +1,19 @@
 import { startsWithAny } from "@r_masseater/quinvaro";
+import { problemAt } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
+import { descendantsOf } from "@r_masseater/repo-kit/syntax";
+import { Array as Arr, Option, pipe } from "effect";
+import { SyntaxKind } from "tsrs/ast";
+import type { Node, SourceFile, VariableDeclaration } from "tsrs/ast";
 import {
-  SyntaxKind,
   isIdentifier,
   isImportDeclaration,
   isStringLiteral,
   isVariableDeclaration,
-} from "@r_masseater/repo-kit/compiler";
-import type { Node, SourceFile, VariableDeclaration } from "@r_masseater/repo-kit/compiler";
-import { problemAt } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { descendantsOf } from "@r_masseater/repo-kit/syntax";
-import { Array as Arr, Option, pipe } from "effect";
+} from "tsrs/ast/is";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.namespace-destructuring.rule */
 const RULE: RuleName = "namespace-destructuring";

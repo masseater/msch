@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { baseName, parent } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { listedFiles, scanText } from "#/scanned-files.ts";
@@ -10,6 +10,9 @@ import { problemAtIndex } from "#/text-position.ts";
 
 import { WORKSPACE_SECTIONS, cargoDeviations, workspaceDeviations } from "./deviation-entries.ts";
 import type { Deviations } from "./deviation-entries.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.scattered-deviations.rule */
 const RULE: RuleName = "upstream-deviation-place";

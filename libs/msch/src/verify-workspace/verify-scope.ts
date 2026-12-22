@@ -1,4 +1,4 @@
-import { outputOf } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
@@ -56,12 +56,7 @@ export const planFor = Effect.fn(function* planFor(
   cwd: string,
   env: Readonly<Record<string, string>>,
 ) {
-  const text = yield* outputOf({
-    command: "vp",
-    args: ["run", "--dry-run", "--json", verifyTask],
-    cwd,
-    env,
-  });
+  const text = yield* run("vp", ["run", "--dry-run", "--json", verifyTask], { cwd, env });
   return planOf(text);
 });
 

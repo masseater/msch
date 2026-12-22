@@ -1,12 +1,20 @@
-import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
-import type { DependencySection, PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { WorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import type { namesIn, optionalPeerNames } from "@r_masseater/kestrion";
+import type { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
+import type { Effect } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { catalogedOf, movedIn } from "./change-log.ts";
+
+type WorkspaceManifest = Option.Option.Value<
+  Effect.Success<ReturnType<typeof readWorkspaceManifest>>
+>;
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type DependencySection = Parameters<typeof namesIn>[1][number];
 
 /** @hime5 msch.test.change-log.one */
 const ONE = 1;

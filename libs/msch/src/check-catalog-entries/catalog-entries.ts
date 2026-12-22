@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
@@ -7,6 +7,9 @@ import type { Fields } from "#/package/index.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.catalog-entries.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";

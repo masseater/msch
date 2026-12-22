@@ -1,7 +1,7 @@
 import { availableParallelism, totalmem } from "node:os";
 import { constrainedMemory } from "node:process";
 
-import { outputOf } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Effect,
@@ -121,7 +121,7 @@ const weighed = (row: ProcessRow): Effect.Effect<ProcessRow, never, FileSystem.F
  * @hime5 msch.verify-memory.process-rows
  * @internal
  */
-export const processRows = outputOf({ command: "ps", args: ["-eo", "pid=,ppid=,rss="] }).pipe(
+export const processRows = run("ps", ["-eo", "pid=,ppid=,rss="]).pipe(
   Effect.map(rowsOf),
   Effect.orElseSucceed((): readonly ProcessRow[] => []),
   Effect.flatMap((rows) => Effect.forEach(rows, weighed, { concurrency: "unbounded" })),

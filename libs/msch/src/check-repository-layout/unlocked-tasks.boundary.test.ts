@@ -10,7 +10,7 @@ import { checkUnlockedTasks } from "./unlocked-tasks.ts";
 const WORKSPACE = "packages:\n  - libs/*\n";
 
 const configWith = (tasks: string): string =>
-  `const LOCKED = [];\nexport default { run: { tasks: { ${tasks} } } };\n`;
+  `const lockedCache = () => ({ input: [] });\nexport default { run: { tasks: { ${tasks} } } };\n`;
 
 const workspace = (name: string, tasks: string): Readonly<Record<string, string>> => ({
   [`libs/${name}/package.json`]: `{ "name": "${name}" }`,
@@ -54,7 +54,10 @@ const reportsHandWrittenInputs = Effect.gen(function* reportsHandWrittenInputs()
 const acceptsLockedUncachedAndOtherTasks = Effect.gen(
   function* acceptsLockedUncachedAndOtherTasks() {
     const found = yield* locationsIn({
-      ...workspace("locked", `test: { command: "vp test run", cache: { input: [...LOCKED] } }`),
+      ...workspace(
+        "locked",
+        `test: { command: "vp test run", cache: { input: [...lockedCache().input] } }`,
+      ),
       ...workspace("uncached", `live: { command: "vp test run live.test", cache: false }`),
       ...workspace("other", `native: "node bin/build-native.ts", verify: { command: [] }`),
       ...workspace("spread", `...tasks`),

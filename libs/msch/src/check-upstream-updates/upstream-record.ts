@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import semver from "semver";
@@ -9,6 +9,9 @@ import type { Listed } from "#/scanned-files.ts";
 
 import { SOURCE_GRAMMAR, describeSource, parseSource } from "./upstream-source.ts";
 import type { UpstreamSource } from "./upstream-source.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.upstream-record.rule */
 const RULE: RuleName = "upstream-record";

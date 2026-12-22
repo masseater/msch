@@ -1,6 +1,6 @@
-import { plainText } from "@r_masseater/node-repo/process";
+import { stripVTControlCharacters } from "node:util";
+
 import { idleCoresBetween, sampleCpu } from "@r_masseater/repo-kit/load";
-import type { CpuSample } from "@r_masseater/repo-kit/load";
 import type { FileSystem } from "effect";
 import {
   Array as Arr,
@@ -34,6 +34,8 @@ import {
 import type { Peaks, ProcessRow } from "./verify-memory.ts";
 import { boardOf, weigher } from "./verify-plan.ts";
 import type { Durations, Plan, ScheduledTask } from "./verify-plan.ts";
+
+type CpuSample = ReturnType<typeof sampleCpu>;
 
 /** @hime5 msch.verify-run.none */
 const NONE = 0;
@@ -150,7 +152,12 @@ const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState
       ctx.pids,
       (pids) => new Map<string, number>([...pids, [task.id, Number(handle.pid)]]),
     );
-    const output = plainText(handle.stdout.pipe(Stream.merge(handle.stderr)));
+    const output = handle.stdout.pipe(
+      Stream.merge(handle.stderr),
+      Stream.decodeText,
+      Stream.mkString,
+      Effect.map(stripVTControlCharacters),
+    );
     const [text, code] = yield* Effect.all([output, handle.exitCode], { concurrency: "unbounded" });
     const verdict = verdictOf(Number(code));
     yield* logged(task, verdict, text);

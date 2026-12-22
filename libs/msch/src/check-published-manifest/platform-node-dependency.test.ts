@@ -1,10 +1,12 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Boolean as Bool, Record as Rec, String as Str, pipe } from "effect";
 import { boolean, record } from "fast-check";
 
 import { platformNodeDependencyProblems } from "./platform-node-dependency.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.test.platform-node-dependency.runs */
 const RUNS = 100;

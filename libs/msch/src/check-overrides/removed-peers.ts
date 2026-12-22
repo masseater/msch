@@ -1,7 +1,6 @@
-import { optionalPeerNames } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { optionalPeerNames } from "@r_masseater/kestrion";
+import { findPackageJson } from "@r_masseater/kestrion/node";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
@@ -10,6 +9,10 @@ import { installedManifest, readManifest } from "#/package/index.ts";
 
 import { overrideKeysOf, workspaceOverrides } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.removed-peers.rule */
 const RULE: RuleName = "removed-peer";

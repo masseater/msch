@@ -1,10 +1,12 @@
 import { contentKey, keepOnly, recordsIn } from "@r_masseater/repo-kit/pass-records";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { implementationFingerprint } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
 
 import { MSCH_CACHE } from "#/cache-directory.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.override-records.records-path */
 const RECORDS = [...MSCH_CACHE, "overrides"] as const;

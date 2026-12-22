@@ -1,4 +1,4 @@
-import { outputOf, succeeds } from "@r_masseater/node-repo/github-workflow";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Config, Effect, Option, String as Str, pipe } from "effect";
 
 import type { Edit } from "./crate-versions.ts";
@@ -39,11 +39,9 @@ export const describeRaises = (raises: readonly Raise[]): string =>
     Arr.join("\n"),
   );
 
-const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
-  outputOf({ command: "git", args });
+const git = (args: readonly string[]): ReturnType<typeof run> => run("git", args);
 
-const gh = (args: readonly string[]): ReturnType<typeof outputOf> =>
-  outputOf({ command: "gh", args: ["api", ...args] });
+const gh = (args: readonly string[]): ReturnType<typeof run> => run("gh", ["api", ...args]);
 
 const treeFields = (edits: readonly Edit[]): readonly string[] =>
   pipe(
@@ -86,19 +84,16 @@ const branchState = Effect.fn(function* branchState(repository: string) {
 
 const moveBranch = Effect.fn(function* moveBranch(repository: string, commit: string) {
   const ref = `repos/${repository}/git/refs`;
-  const moved = yield* succeeds({
-    command: "gh",
-    args: [
-      "api",
-      "-X",
-      "PATCH",
-      `${ref}/heads/${RELEASE_BRANCH}`,
-      "-f",
-      `sha=${commit}`,
-      "-F",
-      "force=true",
-    ],
-  });
+  const moved = yield* run("gh", [
+    "api",
+    "-X",
+    "PATCH",
+    `${ref}/heads/${RELEASE_BRANCH}`,
+    "-f",
+    `sha=${commit}`,
+    "-F",
+    "force=true",
+  ]).pipe(Effect.isSuccess);
   if (!moved) {
     yield* gh(["-X", "POST", ref, "-f", `ref=refs/heads/${RELEASE_BRANCH}`, "-f", `sha=${commit}`]);
   }
@@ -210,6 +205,12 @@ const propose = Effect.fn(function* propose(target: Target, raises: readonly Rai
 export const proposeRelease = Effect.fn(function* proposeRelease(ref: string) {
   const repository = yield* Config.String("GITHUB_REPOSITORY");
   const head = yield* git(["rev-parse", `${ref}^{commit}`]);
+  const latest = yield* gh([`repos/${repository}/commits/${ref}`, "--jq", ".sha"]);
+  if (latest !== head) {
+    return yield* Effect.logInfo(
+      `${ref} moved on from ${head} to ${latest}, whose own release run raises the versions`,
+    );
+  }
   const followed = yield* followedPaths();
   const raises = yield* raisesAt(head, followed);
   if (Arr.isReadonlyArrayEmpty(raises)) {

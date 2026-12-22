@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
@@ -6,6 +6,9 @@ import { parse } from "vite-plus";
 import { positionOf } from "#/text-position.ts";
 import { stringsIn, workspaceDirectories } from "#/workspace/index.ts";
 import type { FoundString } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.root-workspace-paths.rule */
 const RULE: RuleName = "root-workspace-path";

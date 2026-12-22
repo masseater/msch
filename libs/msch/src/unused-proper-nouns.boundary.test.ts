@@ -40,7 +40,7 @@ const WORKSPACE = {
 const QUOTED = 1;
 
 /** @hime5 msch.test.unused-proper-nouns.source */
-const SOURCE = 'properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"]';
+const SOURCE = 'allow: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"]';
 
 /** @hime5 msch.test.unused-proper-nouns.finds-unused */
 const findsUnused = Effect.gen(function* findsUnused() {
@@ -52,14 +52,15 @@ const findsUnused = Effect.gen(function* findsUnused() {
   const config = configOf({
     cargo: NO_CARGO,
     units: [],
-    concepts: { script: "record-concepts.mjs", configs: [] },
     compat: NO_COMPAT,
     treeShaking: [],
     workflows: true,
     workspace: WORKSPACE,
-    textlint: {
-      properNouns: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"],
-      sources: [{ files: ["src/**/*.ts"], plugins: {} }],
+    given: {
+      textlint: {
+        filters: { allowlist: { allow: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"] } },
+        sources: [{ files: ["src/**/*.ts"], plugins: {} }],
+      },
     },
   });
   const problems = yield* unusedProperNouns({

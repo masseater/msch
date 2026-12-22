@@ -1,8 +1,8 @@
-import { NOOP, actionOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Visitor } from "@r_masseater/fu4-rules/rules";
+import { launchesIn } from "@r_masseater/dravonel";
+import { noop, actionOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { simpleCommands } from "#/check-vite-plus/index.ts";
+type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;
 
 /** @hime5 msch.workflow-commit.message */
 const MESSAGE =
@@ -10,9 +10,6 @@ const MESSAGE =
 
 /** @hime5 msch.workflow-commit.start */
 const START = 0;
-
-/** @hime5 msch.workflow-commit.step */
-const STEP = 1;
 
 const isGitWriteAfter = (afterGit: readonly string[]): boolean => {
   let skipNext = false;
@@ -33,13 +30,8 @@ const isGitWriteAfter = (afterGit: readonly string[]): boolean => {
 
 const isGitWrite = (script: string): boolean =>
   pipe(
-    simpleCommands(script),
-    Arr.some((words) =>
-      pipe(
-        Arr.findFirstIndex(words, (word) => word === "git"),
-        Option.exists((gitIndex) => isGitWriteAfter(Arr.drop(words, gitIndex + STEP))),
-      ),
-    ),
+    launchesIn(script),
+    Arr.some(({ program, args }) => program === "git" && isGitWriteAfter(args)),
   );
 
 const isCommitAction = (uses: string): boolean => {
@@ -62,7 +54,7 @@ const isCommitAction = (uses: string): boolean => {
 export const workflowCommit = workflowRule({
   description: "Reports git commit, git push and commit actions in a workflow",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     step: (step): void => {
       const writes = pipe(
         runOf(step),

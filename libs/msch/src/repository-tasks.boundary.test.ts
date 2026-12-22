@@ -18,8 +18,15 @@ const AUDIT_WORKSPACE = "overrides:\n  glob@<14.0.6: ^14.0.6 # exit: unused\n";
 /** @hime5 msch.test.repository-tasks.added */
 const ADDED = "  ws@>=8.0.0 <8.23.0: ^8.23.0";
 
-/** @hime5 msch.test.repository-tasks.added-line */
-const ADDED_LINE = `${ADDED}\n`;
+/** @hime5 msch.test.repository-tasks.adds-override */
+const ADDS_OVERRIDE = `echo '${ADDED}' >> pnpm-workspace.yaml`;
+
+/** @hime5 msch.test.repository-tasks.raises-override */
+const RAISES_OVERRIDE =
+  "sed 's/14[.]0[.]6/14.0.7/g' pnpm-workspace.yaml > raised && mv raised pnpm-workspace.yaml";
+
+/** @hime5 msch.test.repository-tasks.raised-line */
+const RAISED_LINE = "  glob@<14.0.7: ^14.0.7 # exit: unused\n";
 
 /** @hime5 msch.test.repository-tasks.audit-timeout */
 const AUDIT_TIMEOUT = 30_000;
@@ -28,10 +35,7 @@ const textOf = <Failure>(
   stream: Stream.Stream<Uint8Array, Failure>,
 ): Effect.Effect<string, Failure> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
-const fakeVp = (added: string): string =>
-  `#!/bin/sh\nprintf '%s' '${added}' >> pnpm-workspace.yaml\n`;
-
-const fixtureWith = Effect.fn(function* fixtureWith(added: string) {
+const fixtureWith = Effect.fn(function* fixtureWith(fix: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-audit-" });
@@ -40,7 +44,7 @@ const fixtureWith = Effect.fn(function* fixtureWith(added: string) {
   const files: readonly (readonly [string, string])[] = [
     [path.join(repository, "pnpm-workspace.yaml"), AUDIT_WORKSPACE],
     [path.join(repository, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n"],
-    [path.join(bin, "vp"), fakeVp(added)],
+    [path.join(bin, "vp"), `#!/bin/sh\n${fix}\n`],
   ];
   yield* Effect.forEach(
     files,
@@ -53,10 +57,10 @@ const fixtureWith = Effect.fn(function* fixtureWith(added: string) {
   return { bin, repository };
 });
 
-const auditWith = Effect.fn(function* auditWith(added: string) {
+const auditWith = Effect.fn(function* auditWith(fix: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const { bin, repository } = yield* fixtureWith(added);
+  const { bin, repository } = yield* fixtureWith(fix);
   const script = 'PATH="$0:$PATH"; eval "$1"';
   const handle = yield* ChildProcess.make("sh", ["-c", script, bin, MSCH_VERIFY_COMMANDS.audit], {
     cwd: repository,
@@ -80,11 +84,21 @@ const passesWhenAuditAddsNothing = Effect.gen(function* passesWhenAuditAddsNothi
 /** @hime5 msch.test.repository-tasks.reports-overrides-with-exit-conditions */
 const reportsOverridesWithExitConditions = Effect.gen(
   function* reportsOverridesWithExitConditions() {
-    const run = yield* auditWith(ADDED_LINE);
+    const run = yield* auditWith(ADDS_OVERRIDE);
 
     expect(run.status).toBe(FAILED);
     expect(run.stderr).toContain(`${ADDED} # exit: unused`);
     expect(run.workspace).toBe(AUDIT_WORKSPACE);
+  },
+);
+
+/** @hime5 msch.test.repository-tasks.keeps-exit-condition */
+const keepsTheExitConditionOfARaisedOverride = Effect.gen(
+  function* keepsTheExitConditionOfARaisedOverride() {
+    const run = yield* auditWith(RAISES_OVERRIDE);
+
+    expect(run.status).toBe(FAILED);
+    expect(run.stderr).toContain(RAISED_LINE);
   },
 );
 
@@ -97,6 +111,11 @@ layer(nodeServicesLayer)("audit task", (audit) => {
   audit.effect(
     "reports the overrides with exit conditions and leaves the repository unchanged",
     () => reportsOverridesWithExitConditions,
+    AUDIT_TIMEOUT,
+  );
+  audit.effect(
+    "writes the exit condition of a raised override once",
+    () => keepsTheExitConditionOfARaisedOverride,
     AUDIT_TIMEOUT,
   );
 });

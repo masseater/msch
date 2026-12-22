@@ -1,6 +1,5 @@
-import { hasTask } from "@r_masseater/node-repo/vite-config";
 import { ancestors } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -15,8 +14,11 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 
 import { positionOf, startOffsetOf } from "#/text-position.ts";
 
-import { GivenTaskGraph, listedTasks } from "./task-graph.ts";
+import { GivenTaskGraph, hasTask, listedTasks } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.commands.rule */
 const RULE: RuleName = "documented-commands";

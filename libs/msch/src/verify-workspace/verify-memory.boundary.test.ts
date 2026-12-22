@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { outputOf } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
@@ -21,7 +21,7 @@ const ownBytes = (rows: readonly ProcessRow[]): number =>
 layer(nodeServicesLayer)("the process table of this machine", (it) => {
   it.effect("is read from the real ps and weighs this process and the machine", () =>
     Effect.gen(function* weighing() {
-      const text = yield* outputOf({ command: "ps", args: ["-eo", "pid=,ppid=,rss="] });
+      const text = yield* run("ps", ["-eo", "pid=,ppid=,rss="]);
       const rows = rowsOf(text);
       const found = pipe(
         rows,
@@ -39,7 +39,7 @@ layer(nodeServicesLayer)("the process table of this machine", (it) => {
     "weighs the pages this process shares with others in proportion, below its resident size",
     () =>
       Effect.gen(function* proportioning() {
-        const residentText = yield* outputOf({ command: "ps", args: ["-eo", "pid=,ppid=,rss="] });
+        const residentText = yield* run("ps", ["-eo", "pid=,ppid=,rss="]);
         const resident = rowsOf(residentText);
         const weighed = yield* processRows;
 

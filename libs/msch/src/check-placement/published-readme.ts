@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
 import { JAPANESE } from "#/config/index.ts";
@@ -7,6 +7,9 @@ import { publishedProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 
 import { readReadme } from "./readme-file.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.published-readme.rule */
 const RULE: RuleName = "published-readme";

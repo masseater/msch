@@ -15,6 +15,9 @@ const START = 0;
  */
 export const SAFE_NAME = /^[a-z][a-z0-9-]*$/u;
 
+/** @hime5 msch.command-declarations.entry-binding */
+const ENTRY_BINDING = "command";
+
 /** @hime5 msch.command-declarations.declared */
 export interface Declared {
   readonly name: string;
@@ -115,7 +118,10 @@ const declarationInCall = (
     return EMPTY_DECLARATIONS;
   }
   if (Option.contains(objectName, "Command") && call.property === "make") {
-    const isRoot = Option.exists(binding, (name) => context.runBindings.has(name));
+    const isRoot = Option.exists(
+      binding,
+      (name) => name === ENTRY_BINDING || context.runBindings.has(name),
+    );
     return {
       commands: [{ name: firstName.value, index: call.start, source: context.source, isRoot }],
       flags: [],

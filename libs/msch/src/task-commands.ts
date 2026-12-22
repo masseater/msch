@@ -4,12 +4,15 @@ import { entriesCommand } from "#/record-entries/index.ts";
 import { changedCommand } from "#/run-changed/index.ts";
 import { verifyCommand } from "#/verify-workspace/index.ts";
 
+import { dependencyRulesCommand } from "./dependency-rules-command.ts";
+
 /**
  * @hime5 msch.task-commands.commands
  * @internal
  */
 export const TASK_COMMANDS = [
   changedCommand,
+  dependencyRulesCommand,
   entriesCommand,
   publishedCommand,
   treeShakingCommand,

@@ -1,90 +1,21 @@
-import { RUNTIME_SECTIONS } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { PackageJsonUnreadable, decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
-import { HttpClient } from "effect/http";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 import semver from "semver";
-
-import { NODE_MODULES, firstInstalled, sameScope } from "#/check-published-manifest/index.ts";
-import { PUBLIC_REGISTRY } from "#/registries.ts";
 
 import { nextVersion } from "./bump.ts";
 import type { Bump } from "./bump.ts";
+import { withInstalledPins } from "./installed-pins.ts";
 import { ownRaisesAt, raiseFor } from "./release-changes.ts";
-import type { Followed, Package, Raise } from "./release-changes.ts";
+import type { Followed, Raise } from "./release-changes.ts";
+import { shippedOf } from "./shipped-pins.ts";
+import type { Shipped } from "./shipped-pins.ts";
 
-/** @hime5 msch.following-raises.bump */
-const FOLLOWING_BUMP: Bump = "patch";
+type Package = Parameters<typeof raiseFor>[0];
 
 /** @hime5 msch.following-raises.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
 
-/**
- * @hime5 msch.following-raises.shipped
- * @internal
- */
-export interface Shipped {
-  readonly pack: Package;
-  readonly pins: Readonly<Record<string, string>>;
-  readonly installed: Readonly<Record<string, string>>;
-}
-
-const isPinned =
-  (pack: Package) =>
-  (name: string): boolean =>
-    Arr.contains(pack.requires, name) || sameScope(pack.name, name);
-
-const pinsIn = (pack: Package, manifest: PackageJson): Readonly<Record<string, string>> =>
-  pipe(
-    RUNTIME_SECTIONS,
-    Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
-    Arr.filter(([name]) => isPinned(pack)(name)),
-    Rec.fromEntries,
-  );
-
-const installedVersion = Effect.fn(function* installedVersion(pack: Package, name: string) {
-  const installed = yield* firstInstalled([`${pack.directory}/${NODE_MODULES}/${name}`]);
-  return pipe(
-    installed,
-    Option.flatMap(({ manifest }) => Option.fromUndefinedOr(manifest.version)),
-    Option.map((version): readonly [string, string] => [name, version]),
-  );
-});
-
-const installedOf = Effect.fn(function* installedOf(
-  pack: Package,
-  pins: Readonly<Record<string, string>>,
-) {
-  const outside = pipe(
-    Rec.keys(pins),
-    Arr.filter((name) => !Arr.contains(pack.requires, name)),
-  );
-  const found = yield* Effect.all(
-    pipe(
-      outside,
-      Arr.map((name) => installedVersion(pack, name)),
-    ),
-    { concurrency: "unbounded" },
-  );
-  return Rec.fromEntries(Arr.getSomes(found));
-});
-
-const shippedOf = Effect.fn(function* shippedOf(pack: Package) {
-  const client = yield* HttpClient.HttpClient;
-  const url = `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(pack.name)}/${pack.base}`;
-  const response = yield* HttpClient.filterStatusOk(client).get(url);
-  const text = yield* response.text;
-  const manifest = decodePackageJson(text);
-  if (Option.isNone(manifest)) {
-    return yield* PackageJsonUnreadable.make({
-      path: url,
-      reason: `npm returned a manifest of ${pack.name}@${pack.base} that msch cannot read`,
-    });
-  }
-  const pins = pinsIn(pack, manifest.value);
-  const shipped: Shipped = { pack, pins, installed: yield* installedOf(pack, pins) };
-  return shipped;
-});
+/** @hime5 msch.following-raises.bump */
+const FOLLOWING_BUMP: Bump = "patch";
 
 const targetsOf = (
   packages: readonly Package[],
@@ -150,9 +81,27 @@ export const followingRaises = (
   return followingRaises(packages, shipped, [...raises, ...following]);
 };
 
+const alignedWith =
+  (shipped: readonly Shipped[]) =>
+  (raise: Raise): Raise =>
+    pipe(
+      shipped,
+      Arr.findFirst(({ pack }) => pack.name === raise.name),
+      Option.match({
+        onNone: () => raise,
+        onSome: ({ installed }) => ({
+          ...raise,
+          manifest: {
+            ...raise.manifest,
+            text: withInstalledPins(raise.manifest.text, installed),
+          },
+        }),
+      }),
+    );
+
 /** @internal */
 export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Followed) {
   const { packages, released, raises } = yield* ownRaisesAt(head, followed);
   const shipped = yield* Effect.forEach(released, shippedOf, { concurrency: LOOKUP_CONCURRENCY });
-  return followingRaises(packages, shipped, raises);
+  return pipe(followingRaises(packages, shipped, raises), Arr.map(alignedWith(shipped)));
 });

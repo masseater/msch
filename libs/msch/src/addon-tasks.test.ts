@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Option, Record as Rec, Schema } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { ADDON_TEST, addonTasksOf } from "./addon-tasks.ts";
+import { addonTest, addonTasksOf } from "./addon-tasks.ts";
 
 /** @hime5 msch.test.addon-tasks.runs */
 const RUNS = 100;
@@ -124,7 +124,7 @@ oracleProperty({
       nativeOutputs: taskField(tasks["native"], "output"),
       nativeReleaseOutputs: taskField(tasks["native:release"], "output"),
       untrackedEnv: taskField(tasks["cargo-test"], "untrackedEnv"),
-      addonTestDependsOn: ADDON_TEST.dependsOn,
+      addonTestDependsOn: addonTest().dependsOn,
     });
   },
   check: (_plan, observations, expected) =>

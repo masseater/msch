@@ -1,11 +1,9 @@
 import { fileURLToPath } from "node:url";
 
-import type { ToolSections } from "@r_masseater/vite-plus-adopt";
-
-export type CommitlintSection = NonNullable<ToolSections["commitlint"]>;
+import type { UserConfig } from "vite-plus";
 
 /** @hime5 msch.repository-commit.commit-convention */
 const COMMIT_CONVENTION = fileURLToPath(import.meta.resolve("@commitlint/config-conventional"));
 
 /** @hime5 msch.repository-commit.commit-lint */
-export const COMMIT_LINT: CommitlintSection = { extends: [COMMIT_CONVENTION] };
+export const COMMIT_LINT: NonNullable<UserConfig["commitlint"]> = { extends: [COMMIT_CONVENTION] };

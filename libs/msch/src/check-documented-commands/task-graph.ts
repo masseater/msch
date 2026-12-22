@@ -1,4 +1,4 @@
-import { Context, Effect, Option, Schema, Stream, pipe } from "effect";
+import { Array as Arr, Context, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
 /** @hime5 msch.task-graph.success */
@@ -17,6 +17,15 @@ const TaskGraphSchema = Schema.Struct({
 });
 
 export type TaskGraph = typeof TaskGraphSchema.Type;
+
+/** @internal */
+export const hasTask =
+  ({ tasks }: Pick<TaskGraph, "tasks">) =>
+  (directory: string, name: string): boolean =>
+    pipe(
+      Rec.values(tasks),
+      Arr.some((task) => task.package === directory && task.name === name),
+    );
 
 const decodeGraph = Schema.decodeUnknownOption(Schema.fromJsonString(TaskGraphSchema));
 

@@ -13,5 +13,3 @@ const AddedRule = Schema.Union([Enabled, EnabledWithOptions]);
 
 /** @hime5 msch.added-rules.added-rules */
 export const AddedRules = Schema.Record(Schema.String, AddedRule);
-
-export type AddedRulesValue = typeof AddedRules.Type;

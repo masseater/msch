@@ -1,13 +1,14 @@
-import {
-  SignatureKind,
-  isInterfaceDeclaration,
-  isModuleBlock,
-} from "@r_masseater/repo-kit/compiler";
-import type { Checker, Declaration, SourceFile, TypeSymbol } from "@r_masseater/repo-kit/compiler";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { declarationsOf, isTypeDeclaration, resolvedSymbol } from "@r_masseater/repo-kit/syntax";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+import type { Declaration, SourceFile } from "tsrs/ast";
+import { isInterfaceDeclaration, isModuleBlock } from "tsrs/ast/is";
+import { SignatureKind } from "tsrs/sync";
+import type { Checker, Symbol as TypeSymbol } from "tsrs/sync";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.public-entry-names.name-rule */
 const NAME_RULE: RuleName = "public-entry-name";

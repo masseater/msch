@@ -1,5 +1,4 @@
-import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -15,7 +14,11 @@ import { parse } from "rolldown/utils";
 
 import { repositoryOrigin } from "#/repository-origin.ts";
 import { positionOf } from "#/text-position.ts";
+import { viteConfigOf } from "#/vite-config.ts";
 import { KeySchema, keyName } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.skill-entry.entry-rule */
 const ENTRY_RULE: RuleName = "unlocked-skill";
@@ -51,13 +54,6 @@ const SkillsConfig = Schema.Struct({
 
 const decodeSkills = Schema.decodeUnknownOption(SkillsConfig);
 
-const taggedError = Schema.TaggedError;
-
-class SkillsConfigUnreadable extends taggedError<
-  SkillsConfigUnreadable,
-  { readonly brand: unique symbol }
->()("SkillsConfigUnreadable", { file: Schema.String }) {}
-
 type Sources = Readonly<Record<string, typeof Source.Type>>;
 
 /** @hime5 msch.skill-entry.declared */
@@ -88,10 +84,7 @@ const declaredSkills = Effect.fn(function* declaredSkills(root: string) {
   if (Option.isNone(text)) {
     return Option.none<Declared>();
   }
-  const config = yield* Effect.tryPromise({
-    try: () => resolvedConfig(file),
-    catch: () => SkillsConfigUnreadable.make({ file }),
-  }).pipe(Effect.option);
+  const config = yield* viteConfigOf(file).pipe(Effect.option);
   return pipe(
     config,
     Option.flatMap(decodeSkills),

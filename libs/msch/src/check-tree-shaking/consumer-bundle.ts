@@ -1,6 +1,5 @@
 import { builtinModules } from "node:module";
 
-import { bundleErrorDetail } from "@r_masseater/node-repo/vite-config";
 import { toPosix } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
@@ -17,6 +16,7 @@ import { isAbsolute } from "pathe";
 import { rolldown } from "rolldown";
 import type { InputOptions, OutputChunk } from "rolldown";
 
+import { bundleErrorDetail } from "#/bundle-error.ts";
 import { packageNameOf } from "#/package-name.ts";
 
 /** @hime5 msch.consumer-bundle.virtual-prefix */
@@ -60,6 +60,7 @@ export const never: Effectful = () => false;
 export interface BundleScope {
   readonly declared: readonly string[];
   readonly bundled: readonly (string | RegExp)[];
+  readonly external: readonly (string | RegExp)[];
 }
 
 /** @hime5 msch.consumer-bundle.kept */
@@ -108,17 +109,18 @@ const matchesPattern =
     return pattern.test(name);
   };
 
-const isBundledBy = (bundled: readonly (string | RegExp)[], name: string): boolean =>
-  pipe(bundled, Arr.some(matchesPattern(name)));
+const isListedIn = (patterns: readonly (string | RegExp)[], name: string): boolean =>
+  pipe(patterns, Arr.some(matchesPattern(name)));
 
 const isExternal =
-  ({ declared, bundled }: BundleScope) =>
+  ({ declared, bundled, external }: BundleScope) =>
   (specifier: string, importer: string | undefined): boolean =>
     Predicate.isNotUndefined(importer) &&
     isBare(specifier) &&
     (isBuiltin(specifier) ||
+      isListedIn(external, specifier) ||
       (Arr.contains(declared, packageNameOf(specifier)) &&
-        !isBundledBy(bundled, packageNameOf(specifier))));
+        !isListedIn(bundled, packageNameOf(specifier))));
 
 const consumerSource = ({ entry, member }: Consumer): string =>
   Option.match(member, {

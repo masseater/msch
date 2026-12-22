@@ -1,10 +1,13 @@
-import { decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { baseRevision } from "#/base-revision.ts";
 import { manifestTexts } from "#/manifest-texts.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.package-versions.rule */
 const RULE: RuleName = "hand-set-version";

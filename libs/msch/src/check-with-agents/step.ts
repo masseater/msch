@@ -1,6 +1,10 @@
-import type { AgentQuery, AgentRequest } from "@r_masseater/node-repo/agent-query";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+
+import type { sdkAgentQuery } from "#/agent-query.ts";
+
+type AgentQuery = typeof sdkAgentQuery;
+type AgentRequest = Parameters<typeof sdkAgentQuery>[0];
 
 /** @hime5 msch.step.max-attempts */
 const ATTEMPTS = 3;

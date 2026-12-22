@@ -1,11 +1,14 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { publishedManifestOf } from "#/package/index.ts";
 import { positionOf } from "#/text-position.ts";
+import { viteConfigOf } from "#/vite-config.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.pack-settings.rule */
 const RULE: RuleName = "pack-publint";
@@ -38,13 +41,6 @@ const PackConfig = Schema.Struct({ pack: Schema.optional(Schema.Unknown) });
 
 const decodePackConfig = Schema.decodeUnknownOption(PackConfig);
 
-const taggedError = Schema.TaggedError;
-
-class PackConfigUnreadable extends taggedError<
-  PackConfigUnreadable,
-  { readonly brand: unique symbol }
->()("PackConfigUnreadable", { file: Schema.String }) {}
-
 const runsStrictPublint = (config: unknown): boolean =>
   pipe(
     decodePackConfig(config),
@@ -65,10 +61,7 @@ const problemFor = (file: string, source: string): Problem => ({
 });
 
 const strictPublintIn = Effect.fn(function* strictPublintIn(configFile: string) {
-  const config = yield* Effect.tryPromise({
-    try: () => resolvedConfig(configFile),
-    catch: () => PackConfigUnreadable.make({ file: configFile }),
-  }).pipe(Effect.option);
+  const config = yield* viteConfigOf(configFile).pipe(Effect.option);
   return Option.exists(config, runsStrictPublint);
 });
 

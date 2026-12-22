@@ -1,4 +1,4 @@
-import { CONCEPT_DISTINCT_TAG, CONCEPT_TAG } from "@r_masseater/hime5/tool-name";
+import { conceptDistinctTag, conceptTag } from "@r_masseater/hime5/tool-name";
 
 import { WORKSPACE_SECTIONS } from "#/check-upstream-exits/index.ts";
 
@@ -16,18 +16,18 @@ const EXIT_FIELD = "exit";
 
 /** @hime5 msch.default-allowances.allow */
 export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
-  { files: TYPESCRIPT, above: "value-const", tag: CONCEPT_TAG, value: TagValueKind.enums.id },
-  { files: TYPESCRIPT, above: "underived-type", tag: CONCEPT_TAG, value: TagValueKind.enums.id },
+  { files: TYPESCRIPT, above: "value-const", tag: conceptTag(), value: TagValueKind.enums.id },
+  { files: TYPESCRIPT, above: "underived-type", tag: conceptTag(), value: TagValueKind.enums.id },
   {
     files: TYPESCRIPT,
     above: "value-const",
-    tag: CONCEPT_DISTINCT_TAG,
+    tag: conceptDistinctTag(),
     value: TagValueKind.enums.text,
   },
   {
     files: TYPESCRIPT,
     above: "underived-type",
-    tag: CONCEPT_DISTINCT_TAG,
+    tag: conceptDistinctTag(),
     value: TagValueKind.enums.text,
   },
   { files: TYPESCRIPT, above: "export", tag: "internal" },

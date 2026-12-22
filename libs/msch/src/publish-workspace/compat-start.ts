@@ -1,4 +1,4 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
+import { run } from "@r_masseater/node-repo/process";
 
 /** @hime5 msch.compat-start.not-loaded */
 const NOT_LOADED = String.raw`ERR_(MODULE_NOT_FOUND|PACKAGE_|INVALID_PACKAGE|UNKNOWN_FILE|UNSUPPORTED_DIR|REQUIRE_ESM)|SyntaxError`;
@@ -44,9 +44,8 @@ export const loadsCleanly = ({
   consumer,
   failure,
   args,
-}: Started): ReturnType<typeof mustSucceed> =>
-  mustSucceed({
-    command: runtime,
-    args: ["--input-type=module", "-e", spawnChecked(failure), "--", ...args],
+}: Started): ReturnType<typeof run> =>
+  run(runtime, ["--input-type=module", "-e", spawnChecked(failure), "--", ...args], {
     cwd: consumer,
+    show: true,
   });

@@ -1,6 +1,9 @@
-import { readWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { WorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
 import { Effect, Option } from "effect";
+
+type WorkspaceManifest = Option.Option.Value<
+  Effect.Success<ReturnType<typeof readWorkspaceManifest>>
+>;
 
 /** @internal */
 export const workspaceManifest = (root: string): Effect.Effect<Option.Option<WorkspaceManifest>> =>

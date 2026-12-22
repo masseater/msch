@@ -1,5 +1,5 @@
 import { definePlugin } from "@r_masseater/fu4";
-import type { Fu4Config } from "@r_masseater/fu4";
+import type { fu4 } from "@r_masseater/fu4";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
 import { publishTrigger } from "./publish-trigger.ts";
@@ -10,6 +10,8 @@ import { workflowPathFilter } from "./workflow-path-filter.ts";
 import { workflowPath } from "./workflow-path.ts";
 import { workflowQueue } from "./workflow-queue.ts";
 import { workflowScript } from "./workflow-script.ts";
+
+type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
 
 /** @hime5 msch.policy.plugin-name */
 const NAME = "msch";

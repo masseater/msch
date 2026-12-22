@@ -1,6 +1,5 @@
-import { optionalPeerNames } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { optionalPeerNames } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { isBinEntry } from "#/package/index.ts";
@@ -8,6 +7,10 @@ import { positionOf } from "#/text-position.ts";
 
 import { stackPackagesOf } from "./manifest.ts";
 import type { Used } from "./usage.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.optional-peers.required-rule */
 const REQUIRED_RULE: RuleName = "required-peer";

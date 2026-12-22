@@ -8,10 +8,10 @@ import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
+import { GIT_HOOKS } from "./git-hooks.ts";
 import { configOf } from "./repository-config.ts";
-import type { DerivedOptions } from "./repository-config.ts";
+import type { DerivedOptions } from "./repository-run.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
-import { GIT_HOOKS } from "./repository-tasks.ts";
 
 /** @hime5 msch.test.config-weakenings.runs */
 const RUNS = 100;
@@ -95,13 +95,16 @@ const checkResult = (
 const present = <Value>(value: Value | undefined): Value =>
   Option.getOrThrowWith(
     Option.fromUndefinedOr(value),
-    () => new Error("repositoryConfig left out a section"),
+    () => new Error("defineConfig left out a section"),
   );
 
 /** @hime5 msch.test.config-weakenings.workspace */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
-    overrides: [{ files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } }],
+    overrides: [
+      { files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } },
+      { files: ["plugins/a/mods/**/*.{ts,tsx}"], rules: { "msch-lint/get-or-insert": "off" } },
+    ],
     oracles: [],
     shadcnUi: ["apps/web/src/shared/ui/**"],
     publicEntries: ["libs/kit/src/index.ts"],
@@ -125,19 +128,26 @@ const WORKSPACE: WorkspaceSettings = {
 const DERIVED: DerivedOptions = {
   cargo: Option.none<CargoInputs>(),
   units: [{ name: ".", paths: ["README.md"] }],
-  concepts: { script: "record-concepts.mjs", configs: [] },
   compat: { workspaces: [], inCi: false },
   treeShaking: [],
   workflows: true,
   workspace: WORKSPACE,
+  given: {},
 };
 
 const buildFixture = (): ReturnType<typeof configOf> =>
   configOf({
     ...DERIVED,
-    overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
-    textlint: { properNouns: ["超かぐや姫!"], rules: { prh: { rulePaths: ["./prh.yml"] } } },
-    run: { tasks: { "db-check-all": "vp run -r db:check" } },
+    given: {
+      lint: {
+        overrides: [{ files: ["apps/**"], rules: { "msch-lint/db-writes-in-writers": "error" } }],
+      },
+      textlint: {
+        filters: { allowlist: { allow: ["超かぐや姫!"] } },
+        rules: { prh: { rulePaths: ["./prh.yml"] } },
+      },
+      run: { tasks: { "db-check-all": "vp run -r db:check" } },
+    },
   });
 
 const anchorsFor = (config: FinalConfig, built: FinalConfig): readonly string[] => {
@@ -152,6 +162,11 @@ const anchorsFor = (config: FinalConfig, built: FinalConfig): readonly string[] 
     Arr.map(({ anchor }) => anchor),
   );
 };
+
+const withHooks = (
+  built: ReturnType<typeof configOf>,
+  hooks: Readonly<Record<string, readonly string[]>>,
+): FinalConfig => ({ ...built, gitHooks: { ...built.gitHooks, ...hooks } });
 
 const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConfig => {
   const lint = present(built.lint);
@@ -243,7 +258,7 @@ oracleProperty({
   owns: ["src/config-weakenings.ts#weakeningsOf"],
   law: {
     statement:
-      "weakeningsOf reports no weakenings on an unmodified repositoryConfig output, flags missing repositoryConfig calls as defineConfig, detects every lint, section, task, and gitHooks weakening, and accepts additive test projects and untrackedEnv.",
+      "weakeningsOf reports no weakenings on an unmodified defineConfig output that relaxes the rules of a mod, flags a missing defineConfig call, detects every lint, section, task, and gitHooks weakening and a rule that the given lint.rules turn off, and accepts additive test projects and untrackedEnv.",
     authority: AUTHORITY,
     limits:
       "Evaluated across enumerated lint, section, and task mutations on a built repository config.",
@@ -272,6 +287,7 @@ oracleProperty({
     droppedHookAnchors: ["gitHooks", "gitHooks"],
     wrappedHookAnchors: [],
     bypassedHookAnchors: ["gitHooks"],
+    disabledRuleAnchors: ["eslint/no-console"],
   }),
   driver: (plan, observe) => {
     const built = buildFixture();
@@ -284,17 +300,20 @@ oracleProperty({
       })(built),
       Arr.map(({ anchor }) => anchor),
     );
-    const droppedHooks = configOf({
-      ...DERIVED,
-      gitHooks: { "pre-push": ["vp exec msch --pre-push"], "commit-msg": [] },
+    const droppedHooks = withHooks(built, {
+      "pre-push": ["vp exec msch --pre-push"],
+      "commit-msg": [],
     });
     const wrappedHooks = configOf({
       ...DERIVED,
-      gitHooks: { "pre-push": ["vp exec msch --pre-push", "vp exec msch verify ci"] },
+      given: { gitHooks: { "pre-push": ["vp exec msch verify ci"] } },
     });
-    const bypassedHooks = configOf({
+    const bypassedHooks = withHooks(built, {
+      "pre-push": ["vp exec msch --pre-push", "vp run ci"],
+    });
+    const disabledRule = configOf({
       ...DERIVED,
-      gitHooks: { "pre-push": ["vp exec msch --pre-push", "vp run ci"] },
+      given: { lint: { rules: { "eslint/no-console": "off" } } },
     });
     observe("result", {
       unmodified: anchorsFor(built, built),
@@ -305,6 +324,7 @@ oracleProperty({
       droppedHookAnchors: anchorsFor(droppedHooks, droppedHooks),
       wrappedHookAnchors: anchorsFor(wrappedHooks, wrappedHooks),
       bypassedHookAnchors: anchorsFor(bypassedHooks, bypassedHooks),
+      disabledRuleAnchors: anchorsFor(disabledRule, disabledRule),
     });
   },
   check: (_plan, observations, expected) =>

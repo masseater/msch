@@ -2,7 +2,7 @@ import { arch, platform } from "node:os";
 
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, FileSystem, Layer, Path, Schema, pipe } from "effect";
 import { expect } from "vite-plus/test";

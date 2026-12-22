@@ -1,5 +1,5 @@
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -12,6 +12,8 @@ import { investigatePrompt, planPrompt, rebutPrompt } from "./prompts.ts";
 import { runStep } from "./step.ts";
 import type { StepFailed, StepRequest, StepSetup } from "./step.ts";
 import type { Viewpoint } from "./viewpoints.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.swarm.lead-model */
 const LEAD_MODEL = "opus";

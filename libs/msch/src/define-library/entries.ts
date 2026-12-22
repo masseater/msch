@@ -1,12 +1,16 @@
-import {
-  ROOT_SUBPATH,
-  SUBPATH_PREFIX,
-  binEntriesOf,
-  exportEntriesOf,
-} from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { Array as Arr, Match, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { binEntriesOf, publicEntriesOf } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { Array as Arr, Match, Predicate, String as Str, pipe } from "effect";
 import { extname } from "pathe";
+
+/** @hime5 msch.entries.root-subpath */
+const ROOT_SUBPATH = ".";
+
+/** @hime5 msch.entries.subpath-prefix */
+const SUBPATH_PREFIX = "./";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type PublicEntry = ReturnType<typeof publicEntriesOf>[number];
 
 /** @hime5 msch.entries.library-entry */
 export interface LibraryEntry {
@@ -14,9 +18,6 @@ export interface LibraryEntry {
   readonly name: string;
   readonly source: string;
 }
-
-/** @hime5 msch.entries.conditioned */
-type Conditioned = readonly [condition: string, target: string];
 
 /** @hime5 msch.entries.source */
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
@@ -52,22 +53,6 @@ const subpathNameOf = (subpath: string): string =>
     Match.orElse(Str.slice(SUBPATH_PREFIX.length)),
   );
 
-const conditionedSources = (condition: string, held: unknown): readonly Conditioned[] => {
-  if (Predicate.isString(held)) {
-    return pipe(
-      [[condition, held] as const],
-      Arr.filter(([, target]) => isSource(target)),
-    );
-  }
-  if (!Predicate.isObject(held)) {
-    return [];
-  }
-  return pipe(
-    Rec.toEntries(held),
-    Arr.flatMap(([key, value]) => conditionedSources(key, value)),
-  );
-};
-
 const entryNameOf = (name: string, condition: string, index: number): string => {
   if (index === PRIMARY) {
     return name;
@@ -75,15 +60,16 @@ const entryNameOf = (name: string, condition: string, index: number): string => 
   return `${name}${CONDITION_SEPARATOR}${condition}`;
 };
 
-const exportEntries = ([subpath, held]: readonly [string, unknown]): readonly LibraryEntry[] => {
+const exportEntries = ({ subpath, targets }: PublicEntry): readonly LibraryEntry[] => {
   const name = subpathNameOf(subpath);
   return pipe(
-    conditionedSources(ROOT_SUBPATH, held),
-    Arr.dedupeWith(([, left], [, right]) => left === right),
-    Arr.map(([condition, target], index) => ({
+    targets,
+    Arr.filter(({ file }) => isSource(file)),
+    Arr.dedupeWith((left, right) => left.file === right.file),
+    Arr.map(({ condition, file }, index) => ({
       key: subpath,
       name: entryNameOf(name, condition, index),
-      source: relativeOf(target),
+      source: file,
     })),
   );
 };
@@ -115,6 +101,6 @@ export const sourceBinsOf = (manifest: PackageJson): readonly (readonly [string,
   );
 
 export const entriesOf = (manifest: PackageJson): readonly LibraryEntry[] => {
-  const exported = pipe(exportEntriesOf(manifest.exports), Arr.flatMap(exportEntries));
+  const exported = pipe(publicEntriesOf(manifest), Arr.flatMap(exportEntries));
   return [...exported, ...binOnlyEntries(exported)(sourceBinsOf(manifest))];
 };

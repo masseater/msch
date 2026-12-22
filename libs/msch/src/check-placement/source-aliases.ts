@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -15,6 +15,8 @@ import {
 
 import { memberWorkspaces } from "./member-sources.ts";
 import { shadcnAliasProblems } from "./shadcn-ui-alias.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.source-aliases.alias-rule */
 const ALIAS_RULE: RuleName = "source-alias";

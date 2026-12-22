@@ -31,11 +31,14 @@ const SNAPSHOT = "1.0.0-rc.5-ab785fc";
 /** @hime5 msch.version-downgrade.test.candidate */
 const CANDIDATE = "1.0.0-rc.6";
 
-const prereleaseFindings = Effect.fn(function* prereleaseFindings(registry: HttpClient.HttpClient) {
+const prereleaseFindings = Effect.fn(function* prereleaseFindings(
+  [before, after]: readonly [string, string],
+  registry: HttpClient.HttpClient,
+) {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* changedRepositoryWith(
-    { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${SNAPSHOT}`]) },
-    { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${CANDIDATE}`]) },
+    { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${before}`]) },
+    { "pnpm-workspace.yaml": lines(["catalog:", `  drizzle-orm: ${after}`]) },
   );
   const problems = yield* checkDowngrades(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
@@ -49,25 +52,35 @@ const prereleaseFindings = Effect.fn(function* prereleaseFindings(registry: Http
 
 /** @hime5 msch.version-downgrade.test.prerelease-order */
 const prereleaseOrder = Effect.gen(function* prereleaseOrder() {
-  const later = yield* prereleaseFindings(
-    publishedAt({
-      [SNAPSHOT]: "2026-08-11T00:00:00.000Z",
-      [CANDIDATE]: "2026-11-20T00:00:00.000Z",
-    }),
-  );
-  const earlier = yield* prereleaseFindings(
-    publishedAt({
-      [SNAPSHOT]: "2026-11-20T00:00:00.000Z",
-      [CANDIDATE]: "2026-08-11T00:00:00.000Z",
-    }),
-  );
-  const unknown = yield* prereleaseFindings(registryUnavailable);
+  const snapshotFirst = publishedAt({
+    [SNAPSHOT]: "2026-08-11T00:00:00.000Z",
+    [CANDIDATE]: "2026-11-20T00:00:00.000Z",
+  });
+  const candidateFirst = publishedAt({
+    [SNAPSHOT]: "2026-11-20T00:00:00.000Z",
+    [CANDIDATE]: "2026-08-11T00:00:00.000Z",
+  });
 
-  expect([later, earlier, unknown]).toStrictEqual([
-    [],
-    ["pnpm-workspace.yaml version-downgrade"],
-    ["pnpm-workspace.yaml version-downgrade"],
-  ]);
+  const findings = yield* Effect.all(
+    {
+      laterButLowerInSemVer: prereleaseFindings([SNAPSHOT, CANDIDATE], snapshotFirst),
+      earlierAndLowerInSemVer: prereleaseFindings([SNAPSHOT, CANDIDATE], candidateFirst),
+      earlierButHigherInSemVer: prereleaseFindings([CANDIDATE, SNAPSHOT], snapshotFirst),
+      laterAndHigherInSemVer: prereleaseFindings([CANDIDATE, SNAPSHOT], candidateFirst),
+      lowerWithoutRegistry: prereleaseFindings([SNAPSHOT, CANDIDATE], registryUnavailable),
+      higherWithoutRegistry: prereleaseFindings([CANDIDATE, SNAPSHOT], registryUnavailable),
+    },
+    { concurrency: "unbounded" },
+  );
+
+  expect(findings).toStrictEqual({
+    laterButLowerInSemVer: [],
+    earlierAndLowerInSemVer: ["pnpm-workspace.yaml version-downgrade"],
+    earlierButHigherInSemVer: ["pnpm-workspace.yaml version-downgrade"],
+    laterAndHigherInSemVer: [],
+    lowerWithoutRegistry: ["pnpm-workspace.yaml version-downgrade"],
+    higherWithoutRegistry: [],
+  });
 });
 
 /** @hime5 msch.version-downgrade.test.flags-downgrades */

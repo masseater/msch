@@ -8,7 +8,7 @@ import {
   lint as preset,
 } from "#/define-lint-preset/index.ts";
 import type { FallowRepeat } from "#/define-lint-preset/index.ts";
-import { TASK_NAMES } from "#/workspace/index.ts";
+import { TASK_NAMES, modRules } from "#/workspace/index.ts";
 
 import { builtWeakenings } from "./built-weakenings.ts";
 import { listOf, sectionOf } from "./config-sections.ts";
@@ -27,6 +27,7 @@ const MSCH_RELAXATIONS: readonly Section[] = [
   { "import/no-default-export": "off" },
   alchemyRuntimeClassRules,
   decisionTestRules,
+  modRules,
 ];
 
 const severityOf = (value: unknown): unknown =>
@@ -58,11 +59,11 @@ const ruleWeakening =
   ([name, value]: readonly [string, unknown]): readonly Weakening[] => [
     ...unless(Arr.contains(ENABLED, severityOf(value)), {
       anchor: name,
-      message: `An override sets ${name} to ${String(severityOf(value))}. Rules are not turned off in a repository that uses msch: fix what the rule reports, or fix the rule in msch.`,
+      message: `The lint configuration sets ${name} to ${String(severityOf(value))}. Rules are not turned off in a repository that uses msch: fix what the rule reports, or fix the rule in msch.`,
     }),
     ...unless(!(hasOptions(value) && enabledRules.has(name)), {
       anchor: name,
-      message: `An override changes the options of ${name}, which the msch preset already sets. Options of preset rules are not changed per file: fix what the rule reports, or change the rule in msch.`,
+      message: `The lint configuration changes the options of ${name}, which the msch preset already sets. Options of preset rules are not changed: fix what the rule reports, or change the rule in msch.`,
     }),
   ];
 
@@ -78,8 +79,22 @@ const overrideWeakenings =
     );
   };
 
-const lintWeakenings = (enabledRules: ReadonlySet<string>, lint: unknown): readonly Weakening[] =>
-  pipe(listOf(sectionOf(lint)["overrides"]), Arr.flatMap(overrideWeakenings(enabledRules)));
+/** @hime5 msch.config-weakenings.preset-rules */
+const PRESET_RULES = sectionOf(preset.rules);
+
+const rootRuleWeakenings = (rules: Section): readonly Weakening[] => {
+  const weakening = ruleWeakening(new Set(Rec.keys(PRESET_RULES)));
+  return pipe(
+    Rec.toEntries(rules),
+    Arr.filter(([name, value]) => !Equal.equals(PRESET_RULES[name], value)),
+    Arr.flatMap(weakening),
+  );
+};
+
+const lintWeakenings = (enabledRules: ReadonlySet<string>, lint: unknown): readonly Weakening[] => [
+  ...rootRuleWeakenings(sectionOf(sectionOf(lint)["rules"])),
+  ...pipe(listOf(sectionOf(lint)["overrides"]), Arr.flatMap(overrideWeakenings(enabledRules))),
+];
 
 const testInVerify = (run: unknown): readonly Weakening[] => {
   const tasks = sectionOf(sectionOf(run)["tasks"]);

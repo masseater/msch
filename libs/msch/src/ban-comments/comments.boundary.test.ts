@@ -30,7 +30,7 @@ const findingsFor = Effect.fn(function* findingsFor(
   const config = yield* Option.match(Option.fromUndefinedOr(allow), {
     onNone: () => Effect.succeed({}),
     onSome: (entries) =>
-      toJson({ comments: { allow: entries } }).pipe(
+      toJson({ msch: { comments: { allow: entries } } }).pipe(
         Effect.map((json) => ({ "vite.config.ts": `export default ${json};\n` })),
       ),
   });
@@ -190,8 +190,8 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
     "src/main.ts:1:1 suppression",
     "src/main.ts:3:1 suppression",
     "src/main.ts:4:1 suppression",
-    "vite.config.ts:1:38 unused-comment-allowance",
-    "vite.config.ts:1:130 unused-comment-allowance",
+    "vite.config.ts:1:46 unused-comment-allowance",
+    "vite.config.ts:1:138 unused-comment-allowance",
   ]);
 });
 
@@ -217,7 +217,7 @@ const flagsAllowancesThatNothingMatches = Effect.gen(function* flagsAllowancesTh
     ],
   );
 
-  expect(findings).toStrictEqual(["vite.config.ts:1:74 unused-comment-allowance"]);
+  expect(findings).toStrictEqual(["vite.config.ts:1:82 unused-comment-allowance"]);
 });
 
 /** @hime5 msch.test.comments.placed-files */

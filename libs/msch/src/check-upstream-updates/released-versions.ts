@@ -1,4 +1,4 @@
-import { groupOf } from "@r_masseater/node-repo/text";
+import { groupOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient } from "effect/http";

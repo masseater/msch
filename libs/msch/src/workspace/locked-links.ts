@@ -1,7 +1,9 @@
-import { readWantedLockfile } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { ResolvedDependencies } from "@r_masseater/node-repo/kestrion/pnpm";
+import { readWantedLockfile } from "@r_masseater/kestrion/pnpm";
+import type { depPathsOf } from "@r_masseater/kestrion/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+
+type ResolvedDependencies = NonNullable<Parameters<typeof depPathsOf>[0]>;
 
 /** @hime5 msch.locked-links.link */
 const LINK = "link:";

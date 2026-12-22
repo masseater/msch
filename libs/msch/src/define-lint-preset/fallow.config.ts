@@ -11,6 +11,7 @@ import {
 } from "effect";
 
 import { checkerInputs, generated, vendored } from "#/config/index.ts";
+import { mergeValue } from "#/merge-value.ts";
 
 /** @hime5 msch.fallow-config.fallow-config */
 export type FallowConfig = Readonly<Record<string, unknown>>;
@@ -19,6 +20,7 @@ export type FallowConfig = Readonly<Record<string, unknown>>;
 const PRESET: FallowConfig = {
   entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
+  ignoreDependencies: ["@effect/language-service"],
   ignorePatterns: [...vendored, ...checkerInputs],
   ignoreExports: pipe(
     generated,
@@ -26,7 +28,7 @@ const PRESET: FallowConfig = {
   ),
   overrides: [{ files: generated, rules: { "unused-enum-members": "off" } }],
   health: { ignore: generated },
-  typeAware: { enabled: true, require: "complete" },
+  typeAware: { enabled: true, require: "complete", apiEntryPoints: ["vite.config.ts"] },
   ignoreExportsUsedInFile: true,
   failOnParseError: true,
   audit: { gate: "all" },
@@ -110,7 +112,7 @@ const PRESET: FallowConfig = {
       toolingDependencies: ["alchemy"],
     },
     {
-      name: "vite-plus-adopt",
+      name: "msch",
       enablers: ["@r_masseater/msch"],
       toolingDependencies: [
         "@commitlint/config-conventional",
@@ -118,6 +120,13 @@ const PRESET: FallowConfig = {
         "fallow",
         "textlint-rule-preset-ja-technical-writing",
       ],
+    },
+    {
+      name: "plover",
+      enablers: ["@r_masseater/plover"],
+      entryPointRole: "runtime",
+      entryPoints: ["src/**/*.server.ts"],
+      alwaysUsed: ["src/generated/plover.ts", "src/styles.css"],
     },
     {
       name: "agent-effect-plugins",
@@ -205,16 +214,6 @@ const PRESET: FallowConfig = {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   Predicate.isReadonlyObject(value) && !Arr.isArray(value);
 
-const mergeValue = (base: unknown, own: unknown): unknown => {
-  if (Arr.isArray(base) && Arr.isArray(own)) {
-    return [...base, ...own];
-  }
-  if (isRecord(base) && isRecord(own)) {
-    return Rec.union(base, own, mergeValue);
-  }
-  return own;
-};
-
 /** @hime5 msch.fallow-config.tests-zone */
 const TESTS = { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] };
 
@@ -276,7 +275,7 @@ export interface FallowRepeat {
 }
 
 /** @hime5 msch.fallow-config.framework-lists */
-const FRAMEWORK_LISTS = ["enablers", "entryPoints", "toolingDependencies"] as const;
+const FRAMEWORK_LISTS = ["enablers", "entryPoints", "alwaysUsed", "toolingDependencies"] as const;
 
 const fieldOf = (config: unknown, key: string): unknown =>
   pipe(

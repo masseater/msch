@@ -1,8 +1,6 @@
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { conceptsTaskOf, factsFileOf } from "#/concept-facts.ts";
-import type { ConceptUnits } from "#/concept-facts.ts";
 import { ROOT_UNIT } from "#/run-changed/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 
@@ -59,9 +57,6 @@ export const ENTRIES_TASK = "entries";
 
 /** @hime5 msch.unit-tasks.check-unit-prefix */
 const CHECK_UNIT = "check:";
-
-/** @hime5 msch.unit-tasks.node */
-const NODE = "node";
 
 /** @hime5 msch.unit-tasks.compat-command */
 const COMPAT = "msch publish compat";
@@ -132,25 +127,6 @@ const checkUnitsOf = (
     Rec.fromEntries,
   );
 
-const conceptUnitsOf = ({
-  concepts,
-  native,
-  run,
-  inputs,
-}: Pick<UnitOptions, "concepts" | "native" | "run" | "inputs">): Tasks =>
-  pipe(
-    concepts.configs,
-    Arr.map((config): readonly [string, Task] => [
-      conceptsTaskOf(config),
-      {
-        command: run(`${NODE} ${quoted(concepts.script)} ${quoted(config)}`),
-        dependsOn: [...native],
-        cache: { input: [...inputs], output: [factsFileOf(config)], untrackedEnv: UNTRACKED_ENV },
-      },
-    ]),
-    Rec.fromEntries,
-  );
-
 /** @hime5 msch.unit-tasks.skill-links */
 export const SKILL_LINKS = ["!.agents/skills/*/**", "!.claude/skills/*/**"];
 
@@ -191,7 +167,7 @@ const unitsAfterOf = <Unit extends PackageUnit>(
     Rec.fromEntries,
   );
 
-const readsBuiltOutputs = (inputs: Readonly<TaskInputs>): Readonly<TaskInputs> =>
+export const readsBuiltOutputs = (inputs: Readonly<TaskInputs>): Readonly<TaskInputs> =>
   pipe(
     inputs,
     Arr.flatMap((entry): Readonly<TaskInputs> => {
@@ -230,8 +206,6 @@ const compatOf = ({ inCi }: CompatUnits, units: Tasks): Task => {
 /** @hime5 msch.unit-tasks.unit-options */
 export interface UnitOptions {
   readonly units: readonly UnitPaths[];
-  readonly concepts: ConceptUnits;
-  readonly native: readonly string[];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
   readonly run: (command: string) => string;
@@ -242,22 +216,18 @@ export interface UnitOptions {
 export interface UnitTasks {
   readonly units: Tasks;
   readonly check: Task;
-  readonly concepts: Task;
   readonly compat: Task;
   readonly treeShaking: Task;
 }
 
 export const unitTasksOf = ({
   units,
-  concepts,
-  native,
   compat,
   treeShaking,
   run,
   inputs,
 }: UnitOptions): UnitTasks => {
   const checkUnits = checkUnitsOf(units, run, inputs);
-  const conceptUnits = conceptUnitsOf({ concepts, native, run, inputs });
   const compatUnits = unitsAfterOf(
     compat.workspaces,
     {
@@ -273,9 +243,8 @@ export const unitTasksOf = ({
     ({ name }) => [`${name}#build`],
   );
   return {
-    units: { ...checkUnits, ...conceptUnits, ...compatUnits, ...treeShakingUnits },
+    units: { ...checkUnits, ...compatUnits, ...treeShakingUnits },
     check: { command: [], dependsOn: Rec.keys(checkUnits) },
-    concepts: { command: [], dependsOn: Rec.keys(conceptUnits) },
     compat: compatOf(compat, compatUnits),
     treeShaking: { command: [], dependsOn: Rec.keys(treeShakingUnits) },
   };

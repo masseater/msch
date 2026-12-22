@@ -1,5 +1,7 @@
-import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
+import type { updatePackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Boolean as Bool, Option, Record as Rec, String as Str, pipe } from "effect";
+
+type PackageJsonFields = Parameters<typeof updatePackageJson>[1];
 
 /** @hime5 msch.platforms.runners */
 const RUNNERS = {

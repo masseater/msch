@@ -42,7 +42,7 @@ tester.run("require-boundary-witness", requireBoundaryWitness, {
   invalid: [
     reported('test("pure math", () => { expect(1 + 1).toBe(2); });\n'),
     reported(
-      'import { expect, test } from "vite-plus/test";\nimport { toJson } from "@r_masseater/node-repo/text";\ntest("vite-plus/test expect is not a witness", () => { expect(toJson({ a: 1 })).toBe("{\\"a\\":1}"); });\n',
+      'import { expect, test } from "vite-plus/test";\nimport { toJson } from "@r_masseater/quinvaro";\ntest("vite-plus/test expect is not a witness", () => { expect(toJson({ a: 1 })).toBe("{\\"a\\":1}"); });\n',
     ),
     reported(
       'import { expect, test } from "vite-plus/test";\nimport { run } from "@r_masseater/workers-otel/workers-tracing/effect";\ntest("SUT import is not a witness", () => { expect(typeof run).toBe("function"); });\n',

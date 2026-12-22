@@ -7,21 +7,6 @@ const built = await repositoryConfig({
   usage: { endpoint: "https://telemetry.masseater.dev" },
   fallow: {
     production: true,
-    usedClassMembers: [
-      { implements: "LegacySymbol", members: ["getName", "getDeclarations"] },
-      {
-        implements: "LegacyType",
-        members: [
-          "symbol",
-          "aliasSymbol",
-          "types",
-          "getSymbol",
-          "getProperty",
-          "getProperties",
-          "getCallSignatures",
-        ],
-      },
-    ],
     ignoreDependencies: ["@effect/language-service", "@tanstack/oracles", "modern-web-guidance"],
     typeAware: {
       apiEntryPoints: ["vite.config.ts"],

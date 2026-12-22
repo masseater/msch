@@ -1,9 +1,12 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
 import type { PublishedFile } from "#/package/index.ts";
 import { scopeOfName } from "#/registries.ts";
 import { problemAtIndex } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.package-scope.rule */
 const RULE: RuleName = "package-scope";

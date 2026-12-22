@@ -1,5 +1,4 @@
-import { outputOf } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Config,
@@ -14,6 +13,7 @@ import {
 
 import { changedDependencies, workspaceDependencies } from "./dependencies.ts";
 import { repositoryOf } from "./existence.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import type { Step } from "./order.ts";
 import { wavesOf } from "./order.ts";
 import { pendingDue } from "./plan.ts";
@@ -126,9 +126,9 @@ export const startedAlready =
     pipe(
       runs,
       Arr.some(
-        (run) =>
-          run.display_title === `${RUN_NAME_PREFIX}${directory}` &&
-          (run.status !== COMPLETED || (run.conclusion === FAILURE && run.head_sha === head)),
+        ({ display_title: title, status, conclusion, head_sha: sha }) =>
+          title === `${RUN_NAME_PREFIX}${directory}` &&
+          (status !== COMPLETED || (conclusion === FAILURE && sha === head)),
       ),
     );
 
@@ -260,36 +260,30 @@ export class PublishFailed extends taggedError<PublishFailed, { readonly brand: 
 ) {}
 
 const dispatch = Effect.fn(function* dispatch(repository: string, ref: string, directory: string) {
-  const output = yield* outputOf({
-    command: "gh",
-    args: [
-      "api",
-      "--method",
-      "POST",
-      `repos/${repository}/actions/workflows/${WORKFLOW}/dispatches`,
-      "-f",
-      `ref=${ref}`,
-      "-f",
-      `inputs[workspace]=${directory}`,
-      "-F",
-      "return_run_details=true",
-    ],
-  });
-  const run = yield* Schema.decodeEffect(Dispatched)(output);
-  yield* Effect.logInfo(`publishing ${directory}: ${run.html_url}`);
-  return { directory, id: run.workflow_run_id, url: run.html_url } satisfies DispatchedRun;
+  const output = yield* run("gh", [
+    "api",
+    "--method",
+    "POST",
+    `repos/${repository}/actions/workflows/${WORKFLOW}/dispatches`,
+    "-f",
+    `ref=${ref}`,
+    "-f",
+    `inputs[workspace]=${directory}`,
+    "-F",
+    "return_run_details=true",
+  ]);
+  const { workflow_run_id: id, html_url: url } = yield* Schema.decodeEffect(Dispatched)(output);
+  yield* Effect.logInfo(`publishing ${directory}: ${url}`);
+  return { directory, id, url } satisfies DispatchedRun;
 });
 
 const stateOf = Effect.fn(function* stateOf(repository: string, id: number) {
-  return yield* outputOf({
-    command: "gh",
-    args: [
-      "api",
-      `repos/${repository}/actions/runs/${String(id)}`,
-      "--jq",
-      "{status, conclusion, run_attempt}",
-    ],
-  }).pipe(
+  return yield* run("gh", [
+    "api",
+    `repos/${repository}/actions/runs/${String(id)}`,
+    "--jq",
+    "{status, conclusion, run_attempt}",
+  ]).pipe(
     Effect.flatMap(Schema.decodeEffect(RunState)),
     Effect.retry({ schedule: Schedule.spaced(WATCH_INTERVAL), times: WATCH_RETRIES }),
   );
@@ -309,25 +303,22 @@ const completedAfter = Effect.fn(function* completedAfter(
 });
 
 const jobsOf = Effect.fn(function* jobsOf(repository: string, id: number) {
-  const output = yield* outputOf({
-    command: "gh",
-    args: ["api", `repos/${repository}/actions/runs/${String(id)}/jobs?per_page=100`],
-  });
+  const output = yield* run("gh", [
+    "api",
+    `repos/${repository}/actions/runs/${String(id)}/jobs?per_page=100`,
+  ]);
   const { jobs } = yield* Schema.decodeEffect(Jobs)(output);
   return jobs;
 });
 
 const rerun = Effect.fn(function* rerun(repository: string, id: number) {
   yield* Effect.logWarning(`no runner took a job of run ${String(id)}, re-running it`);
-  yield* outputOf({
-    command: "gh",
-    args: [
-      "api",
-      "--method",
-      "POST",
-      `repos/${repository}/actions/runs/${String(id)}/rerun-failed-jobs`,
-    ],
-  });
+  yield* run("gh", [
+    "api",
+    "--method",
+    "POST",
+    `repos/${repository}/actions/runs/${String(id)}/rerun-failed-jobs`,
+  ]);
 });
 
 const attempt = Effect.fn(function* attempt(repository: string, id: number, previous: number) {
@@ -351,10 +342,7 @@ const watch = Effect.fn(function* watch(repository: string, id: number) {
 });
 
 const headOf = Effect.fn(function* headOf(repository: string, ref: string) {
-  const sha = yield* outputOf({
-    command: "gh",
-    args: ["api", `repos/${repository}/commits/${ref}`, "--jq", ".sha"],
-  });
+  const sha = yield* run("gh", ["api", `repos/${repository}/commits/${ref}`, "--jq", ".sha"]);
   return Str.trim(sha);
 });
 
@@ -369,10 +357,10 @@ const movedOn = Effect.fn(function* movedOn(repository: string, ref: string) {
 });
 
 const publishRunsOf = Effect.fn(function* publishRunsOf(repository: string) {
-  const output = yield* outputOf({
-    command: "gh",
-    args: ["api", `repos/${repository}/actions/workflows/${WORKFLOW}/runs?per_page=100`],
-  });
+  const output = yield* run("gh", [
+    "api",
+    `repos/${repository}/actions/workflows/${WORKFLOW}/runs?per_page=100`,
+  ]);
   const { workflow_runs: runs } = yield* Schema.decodeEffect(PublishRuns)(output);
   return runs;
 });

@@ -5,7 +5,7 @@ description: Use when one workspace of a repository that uses @r_masseater/msch 
 
 # configure-msch-workspace
 
-A workspace's `vite.config.ts` holds an `msch` block that the root `repositoryConfig` reads and merges into the repository's lint, dependency and fallow settings. The root config reads that block by parsing the file, without running it ([workspace-config-source.ts](../../src/workspace/workspace-config-source.ts)), so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
+A workspace's `vite.config.ts` holds an `msch` block that `defineConfig` in the root config reads and merges into the repository's lint, dependency and fallow settings. The root config reads that block by parsing the file, without running it ([workspace-config-source.ts](../../src/workspace/workspace-config-source.ts)), so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
 
 ## 前提
 
@@ -22,7 +22,7 @@ A published library workspace, `libs/kit/vite.config.ts`:
 
 ```ts
 import { library } from "@r_masseater/msch/library";
-import { LOCKED } from "@r_masseater/msch/locked-inputs";
+import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -39,7 +39,7 @@ export default defineConfig({
       build: {
         command: "vp pack",
         dependsOn: [{ task: "build", from: "dependencies" }],
-        cache: LOCKED,
+        cache: lockedCache(),
       },
     },
   },
@@ -85,7 +85,7 @@ A `use` entry that is not a set msch defines fails with the unknown name.
 
 ### Lock the cache of tasks that read dependencies
 
-A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: LOCKED` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...LOCKED.input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.
+A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: lockedCache()` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...lockedCache().input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.
 
 A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI.
 
@@ -93,13 +93,15 @@ A workspace that defines its own `test` task tests itself: the root drops its Vi
 
 `library({ directory: import.meta.dirname })` makes a pack entry of every TypeScript source that `exports` or `bin` of the workspace's `package.json` points to, and returns the `pack` settings with msch's defaults: Node platform, `.mjs` output, source maps, declarations from tsrs and strict publint. Pass any other pack option next to `directory`; `groups: [{ subpaths: ["./browser"], platform: "browser" }]` packs some subpaths with their own settings, and `entry` adds entries that are not exports.
 
+The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type error, such as a name of a type that a dependency does not export. Callers would get `any` there without a warning. Annotate the export with a type that callers can name, such as `ReturnType<typeof f>` of an exported function.
+
 ## Common Mistakes
 
 - **Building settings in code.** `const rules = { ... }; msch: { lint: { overrides: [{ files, rules }] } }` fails to load with `literal values`. Write the object in place.
 - **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code.
 - **`oracles: false`.** Only `true` is accepted; leave the key out to keep the oracle rules off.
 - **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace.
-- **A task without a locked cache.** `test: "vp test run"` or `cache: { input: ["src/**"] }` is reported as `unlocked-task`; use `LOCKED`.
+- **A task without a locked cache.** `test: "vp test run"` or `cache: { input: ["src/**"] }` is reported as `unlocked-task`; use `lockedCache()`.
 
 ## Completion
 

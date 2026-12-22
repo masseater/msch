@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Option, pipe } from "effect";
 import { basename, dirname } from "pathe";
 
@@ -6,6 +6,9 @@ import type { PublishedFile } from "#/package/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
 import { unscopedBase } from "./package-scope.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.package-directory.rule */
 const RULE: RuleName = "package-directory";

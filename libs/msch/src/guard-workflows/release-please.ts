@@ -1,8 +1,10 @@
-import { NOOP, actionOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Text, Visitor } from "@r_masseater/fu4-rules/rules";
+import { launchesIn } from "@r_masseater/dravonel";
+import { noop, actionOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { simpleCommands } from "#/check-vite-plus/index.ts";
+type Text = NonNullable<Parameters<typeof actionOf>[0]["id"]>;
+
+type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;
 
 /** @hime5 msch.release-please.action */
 const RELEASE_PLEASE_ACTION = "googleapis/release-please-action";
@@ -25,8 +27,8 @@ export const runsPublishMatching = (
   matches: (subcommand: string) => boolean,
 ): boolean =>
   pipe(
-    simpleCommands(script),
-    Arr.some((words) =>
+    launchesIn(script),
+    Arr.some(({ words }) =>
       pipe(
         words,
         Arr.some(
@@ -50,7 +52,7 @@ export const releasePlease = workflowRule({
   description:
     "Reports the release-please action, because msch publish proposes and publishes the releases",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     step: (step): void => {
       const uses = pipe(
         actionOf(step),
@@ -80,7 +82,7 @@ export const releaseProposal = workflowRule({
     const dispatches: Text[] = [];
     let proposes = false;
     return {
-      ...NOOP,
+      ...noop(),
       step: (step): void => {
         const run = pipe(
           runOf(step),

@@ -1,10 +1,12 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import type { TestProjectInlineConfiguration } from "vite-plus";
 
 import { literalSettings, modDirectories } from "#/workspace/index.ts";
 import type { WorkspaceSource } from "#/workspace/index.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.test-project.test-isolation */
 const TEST_ISOLATION = ["test", "isolate"] as const;

@@ -1,9 +1,10 @@
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
+
+import type { VersionedPackageJson } from "./manifest.ts";
 
 /** @hime5 msch.workspace-pins.any-workspace-version */
 const ANY_WORKSPACE_VERSION = "workspace:*";

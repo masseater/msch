@@ -1,8 +1,18 @@
+import { SqliteClient } from "@effect/sql-sqlite-node";
 import { layer } from "@effect/vitest";
-import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, ConfigProvider, Effect, Layer, Option, Path, Predicate, pipe } from "effect";
+import {
+  Array as Arr,
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Predicate,
+  pipe,
+} from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpBody, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
@@ -64,19 +74,35 @@ const unavailable = (): Response => new Response("", { status: UNAVAILABLE });
 
 const refused = (): Response => new Response("", { status: UNAUTHORIZED });
 
+const spoolLayer = (spool: string): Layer.Layer<KeyValueStore.KeyValueStore> => {
+  const database = SqliteClient.layer({ filename: spool });
+  return KeyValueStore.layerSql().pipe(Layer.provide(database), Layer.orDie);
+};
+
+const seededSpool = Effect.fn(function* seededSpool(spool: string) {
+  const path = yield* Path.Path;
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.makeDirectory(path.dirname(spool), { recursive: true });
+  const seed = Effect.gen(function* seed() {
+    const store = yield* KeyValueStore.KeyValueStore;
+    yield* store.set("1-1", tallyText(FIRST_CALLS));
+    yield* store.set("2-1", tallyText(SECOND_CALLS));
+  });
+  yield* seed.pipe(Effect.provide([spoolLayer(spool)]));
+});
+
+/** @hime5 msch.test.send-usage.keys-of */
+const keysOf = KeyValueStore.KeyValueStore.pipe(Effect.flatMap((store) => store.keys));
+
+const leftIn = Effect.fn(function* leftIn(spool: string) {
+  return yield* keysOf.pipe(Effect.provide([spoolLayer(spool)]));
+});
+
 const sentFrom = Effect.fn(function* sentFrom(respond: () => Response) {
   const path = yield* Path.Path;
   const root = yield* directoryWith({});
-  const inSpool = withSqliteStore({ file: path.join(root, USAGE_SPOOL) });
-  yield* KeyValueStore.KeyValueStore.pipe(
-    Effect.flatMap((store) =>
-      Effect.all(
-        [store.set("1-1", tallyText(FIRST_CALLS)), store.set("2-1", tallyText(SECOND_CALLS))],
-        { concurrency: 1 },
-      ),
-    ),
-    inSpool,
-  );
+  const spool = path.join(root, USAGE_SPOOL);
+  yield* seededSpool(spool);
   const sent: Sent[] = [];
   const client = HttpClient.make((request: HttpClientRequest.HttpClientRequest) =>
     Effect.sync(() => {
@@ -95,10 +121,7 @@ const sentFrom = Effect.fn(function* sentFrom(respond: () => Response) {
       ConfigProvider.fromUnknown({ GITHUB_REPOSITORY: "owner/repo" }),
     ),
   );
-  const left = yield* KeyValueStore.KeyValueStore.pipe(
-    Effect.flatMap((store) => store.keys),
-    inSpool,
-  );
+  const left = yield* leftIn(spool);
   return { sent, left } satisfies Outcome;
 });
 

@@ -77,6 +77,17 @@ const leavesPublishedExportsAlone = Effect.gen(function* leavesPublishedExportsA
   expect(found).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.surface-callers.takes-started-commands-as-entries */
+const takesStartedCommandsAsEntries = Effect.gen(function* takesStartedCommandsAsEntries() {
+  const found = yield* foundIn({
+    "tools/tool/package.json": `{ "name": "@fixture/tool", "private": true }`,
+    "tools/tool/bin/sync.ts": 'start(manifest, import("#/sync-command.ts"));\n',
+    "tools/tool/src/sync-command.ts": 'export const command = Command.make("sync-all");\n',
+  });
+
+  expect(found).toStrictEqual([]);
+});
+
 /** @hime5 msch.test.surface-callers.reports-commands-and-flags-nobody-uses */
 const reportsCommandsAndFlagsNobodyUses = Effect.gen(function* reportsCommandsAndFlagsNobodyUses() {
   const found = yield* foundIn({
@@ -275,6 +286,11 @@ layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
   );
 
   it.effect(
+    "takes the command that start receives as an entry, whatever its name",
+    () => takesStartedCommandsAsEntries,
+  );
+
+  it.effect(
     "takes a file in bin as a command, so its own name needs no caller but its flags do",
     () => readsCommandFilesAsCommands,
   );
@@ -288,7 +304,9 @@ layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
     "reports what a published package offers and no repository uses",
     () => reportsPublishedSurfaceNobodyUses,
   );
+});
 
+layer(fixtureLayer)("checkSurfaceCallers on started programs", (it) => {
   it.effect(
     "takes the command a module runs as the program itself, which its file's callers already run",
     () => takesARunCommandAsTheProgramItself,

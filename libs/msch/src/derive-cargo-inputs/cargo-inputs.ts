@@ -1,4 +1,4 @@
-import { isWithin, relativeTo, SEPARATOR } from "@r_masseater/quinvaro";
+import { isWithin, relativeTo } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import {
@@ -11,6 +11,9 @@ import {
 } from "./cargo-metadata.ts";
 import type { CargoMetadata, CargoPackage, CargoWorkspace } from "./cargo-metadata.ts";
 import { manifestFor } from "./root-manifest.ts";
+
+/** @hime5 msch.cargo-inputs.separator */
+const SEPARATOR = "/";
 
 /** @hime5 msch.cargo-inputs.negation */
 const NEGATION = "!";
@@ -74,6 +77,8 @@ export const DERIVATION_READS: readonly CargoInput[] = pipe(
   [LOCK_FILE, MANIFEST_FILE, WORKSPACE_CACHE, `${CLOSURE_DIRECTORY}${CONTENTS}`],
   Arr.map((file) => workspaceInput(`${NEGATION}${file}`)),
 );
+
+export const derivationReads = (): typeof DERIVATION_READS => DERIVATION_READS;
 
 const withoutContents = Str.replace(CONTENTS, "");
 

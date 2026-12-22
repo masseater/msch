@@ -1,5 +1,5 @@
-import { ProblemList, problemAtPosition } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { problemAtPosition, problemsCodec } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { extname } from "pathe";
@@ -9,6 +9,9 @@ import { pluginsIn } from "#/workspace/index.ts";
 
 import { enumerationSignals } from "./enumeration-signals.ts";
 import type { Signal } from "./enumeration-signals.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.skill-enumerations.rule */
 const RULE: RuleName = "skill-enumeration";
@@ -72,6 +75,6 @@ export const checkSkillEnumerations = Effect.fn(function* checkSkillEnumerations
     root,
     name: "skill-enumerations",
     salt: [salt],
-    codec: Schema.fromJsonString(ProblemList),
+    codec: problemsCodec(),
   })(documents, ({ name }) => problemsIn(root, name, entities));
 });

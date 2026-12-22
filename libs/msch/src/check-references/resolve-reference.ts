@@ -1,5 +1,4 @@
-import { NO_PATH } from "@r_masseater/y8-rules";
-import type { GithubReference, NpmReference, Reference } from "@r_masseater/y8-rules";
+import type { describeReference } from "@r_masseater/y8-rules";
 import { Array as Arr, Effect, HashSet, Match, Option, Schema, String as Str, pipe } from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
@@ -9,6 +8,15 @@ import type { Lookup } from "#/lookup.ts";
 import { abbreviatedLookup } from "#/package-routes.ts";
 
 import { declaredSymbols, grammarOf, supportedExtensions } from "./declared-symbols.ts";
+
+type GithubReference = Extract<
+  Parameters<typeof describeReference>[0],
+  { readonly kind: "github" }
+>;
+
+type NpmReference = Extract<Parameters<typeof describeReference>[0], { readonly kind: "npm" }>;
+
+type Reference = Parameters<typeof describeReference>[0];
 
 /** @hime5 msch.resolve-reference.github-api */
 const GITHUB = "https://api.github.com/repos/";
@@ -128,7 +136,7 @@ const repositoryContentsOutcome = (
   token: Option.Option<string>,
 ): Lookups => {
   const checked = repositoryOutcome(reference, repository);
-  if (checked.kind !== "found" || reference.path === NO_PATH) {
+  if (checked.kind !== "found" || Str.isEmpty(reference.path)) {
     return Effect.succeed(checked);
   }
   const branch = Option.getOrElse(reference.ref, () => repository.default_branch);

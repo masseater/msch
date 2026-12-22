@@ -1,7 +1,6 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import { optionalPeerNames, runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { optionalPeerNames, runtimeDependencyNames } from "@r_masseater/kestrion";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Effect,
@@ -16,6 +15,7 @@ import semver from "semver";
 
 import { IncompatiblePackage } from "./compat-manifest.ts";
 import { nativeTarballs } from "./compat-native.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { pack } from "./pack.ts";
 import { unpacked } from "./plugin-lock.ts";
 
@@ -109,7 +109,7 @@ const BUILD_ARGS = ["run", "--no-cache", "build"];
 
 const builtTarball = Effect.fn(function* builtTarball(directory: string, alreadyBuilt: boolean) {
   if (!alreadyBuilt) {
-    yield* mustSucceed({ command: "vp", args: BUILD_ARGS, cwd: directory });
+    yield* run("vp", BUILD_ARGS, { cwd: directory, show: true });
   }
   return yield* pack(directory);
 });

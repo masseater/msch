@@ -8,7 +8,5 @@ export { textlintPresets } from "./textlint-presets.config.ts";
 export { textlintFilters } from "./textlint-filters.config.ts";
 export { default as decisionPlugin } from "./decision-rules.ts";
 export { markdownOf } from "./markdown.config.ts";
-export type { MarkdownOptions } from "./markdown.config.ts";
 export { boundariesOf, fallowOf, repeatsOf } from "./fallow.config.ts";
 export type { FallowRepeat } from "./fallow.config.ts";
-export type { FallowConfig } from "./fallow.config.ts";

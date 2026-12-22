@@ -1,9 +1,12 @@
-export type { Fu4Config } from "@r_masseater/fu4";
-export type { H56mConfig } from "@r_masseater/h56m/vite";
-export type { Rule as WismRule } from "@r_masseater/wism";
-export type { Y8Settings } from "@r_masseater/y8";
+import type { DEPENDENCY_SECTIONS } from "@r_masseater/glossary";
+import type { attw } from "@r_masseater/vpa-attw";
+import type { commitlint } from "@r_masseater/vpa-commitlint";
+import type { dependencies } from "@r_masseater/vpa-dependencies";
+import type { fallow } from "@r_masseater/vpa-fallow";
+import type { gitHooks } from "@r_masseater/vpa-git-hooks";
+import type { skills } from "@r_masseater/vpa-skills";
 
-export type { ToolSections } from "@r_masseater/vite-plus-adopt";
+import type { LinterSettings } from "./linters.d.ts";
 
 export type InstallSize = `${number} ${"B" | "kB" | "MB"}`;
 
@@ -27,6 +30,18 @@ export interface WorkspaceLintSettings {
 export interface DependencyAllowance {
   readonly use?: readonly string[];
   readonly dependencies?: readonly string[];
+}
+
+export interface AllowedDependencies {
+  readonly workspaces: readonly string[];
+  readonly dependencies: readonly string[];
+  readonly fields?: readonly (typeof DEPENDENCY_SECTIONS)[number][];
+}
+
+export interface DependencyRules {
+  readonly allowed?: Readonly<Record<string, AllowedDependencies>>;
+  readonly banned?: Readonly<Record<string, readonly string[]>>;
+  readonly exactDependencies?: Readonly<Record<string, readonly string[]>>;
 }
 
 export type CommentPlace = "value-const" | "underived-type" | "export";
@@ -64,7 +79,13 @@ export interface WorkspaceFallowSettings {
   readonly allowImports?: readonly string[];
 }
 
+export interface UsageSettings {
+  readonly endpoint: string;
+}
+
 export interface MschConfig {
+  readonly usage?: UsageSettings;
+  readonly comments?: CommentSettings;
   readonly oracles?: true;
   readonly fallow?: WorkspaceFallowSettings;
   readonly publish?: PublishSettings;
@@ -74,8 +95,14 @@ export interface MschConfig {
 }
 
 declare module "vite" {
-  interface UserConfig {
+  interface UserConfig extends LinterSettings {
     readonly msch?: MschConfig;
-    readonly comments?: CommentSettings;
+    readonly dependencyRules?: DependencyRules;
+    readonly attw?: ReturnType<typeof attw>["settings"]["Encoded"];
+    readonly commitlint?: ReturnType<typeof commitlint>["settings"]["Encoded"];
+    readonly dependencies?: ReturnType<typeof dependencies>["settings"]["Encoded"];
+    readonly fallow?: ReturnType<typeof fallow>["settings"]["Encoded"];
+    readonly gitHooks?: ReturnType<typeof gitHooks>["settings"]["Encoded"];
+    readonly skills?: ReturnType<typeof skills>["settings"]["Encoded"];
   }
 }

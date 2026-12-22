@@ -1,15 +1,16 @@
-import { exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { publicEntriesOf } from "@r_masseater/kestrion";
 import { Array as Arr, pipe } from "effect";
 
+type PackageJson = Parameters<typeof publicEntriesOf>[0];
+
 export const publicEntryFilesOf = (
-  { exports }: Readonly<Pick<PackageJson, "exports">>,
+  manifest: Pick<PackageJson, "exports">,
   absolute: (target: string) => string,
 ): ReadonlySet<string> =>
   new Set(
     pipe(
-      exportEntriesOf(exports),
-      Arr.flatMap(([, held]) => targetsIn(held)),
-      Arr.map(absolute),
+      publicEntriesOf(manifest),
+      Arr.flatMap(({ targets }) => targets),
+      Arr.map(({ file }) => absolute(file)),
     ),
   );

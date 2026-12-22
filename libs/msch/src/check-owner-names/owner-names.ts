@@ -1,20 +1,25 @@
-import { DEPENDENCY_SECTION, namesIn } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { PACKAGE_JSON_FILE, readManifest } from "#/package/index.ts";
-import { scopeOfName } from "#/registries.ts";
 import { repositoryOrigin } from "#/repository-origin.ts";
 import { scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { extname, positionOf } from "#/text-position.ts";
 
 import { CONFIG_FILE, anyOwnerDirectories } from "./any-owner-config.ts";
+import { scopesOf } from "./owner-scopes.ts";
+
+type PackageJson = Parameters<typeof scopesOf>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.owner-names.rule */
 const RULE: RuleName = "owner-name";
+
+/** @hime5 msch.owner-names.skipped-files */
+const SKIPPED_FILES = new Set([PACKAGE_JSON_FILE, CONFIG_FILE, "renovate.json"]);
 
 /** @hime5 msch.owner-names.text-extensions */
 const TEXT_EXTENSIONS = new Set([
@@ -43,12 +48,6 @@ const SEPARATOR = "/";
 
 /** @hime5 msch.owner-names.start */
 const START = 0;
-
-const DECLARED = [
-  DEPENDENCY_SECTION.dependencies,
-  DEPENDENCY_SECTION.devDependencies,
-  DEPENDENCY_SECTION.peerDependencies,
-] as const;
 
 const messageFor = (owner: string): string =>
   `names ${owner}, the owner of this repository, but msch.publish.anyOwner says this package works for any owner. Derive the value from the repository it runs in: its package.json, its git remote or its files. A package of an allowed scope is named in full, as @scope/name.`;
@@ -108,13 +107,6 @@ export const ownerOffsets = ({
   );
 };
 
-const scopesOf = (manifest: PackageJson): readonly string[] =>
-  pipe(
-    [...Option.toArray(Option.fromUndefinedOr(manifest.name)), ...namesIn(manifest, DECLARED)],
-    Arr.flatMap((name) => Option.toArray(scopeOfName(name))),
-    Arr.dedupe,
-  );
-
 const describedText = (manifest: PackageJson): string =>
   pipe([manifest.description ?? "", ...(manifest.keywords ?? [])], Arr.join("\n"));
 
@@ -157,8 +149,7 @@ const workspaceProblems = Effect.fn(function* workspaceProblems(
       (name) =>
         Str.startsWith(prefix)(name) &&
         TEXT_EXTENSIONS.has(extname(files.basename(name))) &&
-        files.basename(name) !== PACKAGE_JSON_FILE &&
-        files.basename(name) !== CONFIG_FILE,
+        !SKIPPED_FILES.has(files.basename(name)),
     ),
     Arr.map((name): Listed => ({ name, file: files.join(root, name) })),
   );

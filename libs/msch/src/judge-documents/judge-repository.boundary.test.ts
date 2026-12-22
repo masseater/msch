@@ -1,6 +1,6 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   directoryWith,
@@ -13,6 +13,8 @@ import { expect } from "vite-plus/test";
 import { judgeRepository } from "./judge-repository.ts";
 import type { AgentJudgeRule, DecisionJudgeRule } from "./judge-rule.ts";
 import type { Verdict } from "./verdict.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.test.judge-repository.violation-line */
 const VIOLATION_LINE = 3;

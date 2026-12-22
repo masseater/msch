@@ -1,8 +1,16 @@
-import { YAML_KIND } from "@r_masseater/fu4";
-import type { RuleContext, YamlNode } from "@r_masseater/fu4";
+import { yamlKind } from "@r_masseater/fu4";
+import type { defineRule } from "@r_masseater/fu4";
 import { pairsOf, valueAt } from "@r_masseater/fu4-rules/rules";
-import type { ScriptMention } from "@r_masseater/mdlct/skill-scripts";
+import type { scriptMentions } from "@r_masseater/mdlct/skill-scripts";
 import { Array as Arr, Option, pipe } from "effect";
+
+type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
+
+type YamlNode = NonNullable<
+  Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
+>;
+
+type ScriptMention = ReturnType<typeof scriptMentions>[number];
 
 export interface Located extends Pick<ScriptMention, "text" | "line" | "column"> {}
 
@@ -54,7 +62,7 @@ export const entriesOf = (
   );
 
 export const scalarsIn = (node: YamlNode): readonly Located[] => {
-  if (node.kind === YAML_KIND.scalar) {
+  if (node.kind === yamlKind().scalar) {
     return [{ text: node.value, line: node.line, column: node.column }];
   }
   return pipe(
@@ -64,7 +72,7 @@ export const scalarsIn = (node: YamlNode): readonly Located[] => {
 };
 
 const ownValuesNamed = (name: string, node: YamlNode): readonly YamlNode[] => {
-  if (node.kind !== YAML_KIND.mapping) {
+  if (node.kind !== yamlKind().mapping) {
     return [];
   }
   return pipe(

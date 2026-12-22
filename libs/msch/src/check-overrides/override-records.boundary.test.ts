@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   FixtureFiles,
@@ -10,6 +10,8 @@ import { Effect, Ref } from "effect";
 import { expect } from "vite-plus/test";
 
 import { unlessPassed } from "./override-records.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.test.override-records.lockfile */
 const LOCKFILE = "pnpm-lock.yaml";

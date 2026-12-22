@@ -38,7 +38,7 @@ jobs:
 `;
 
 const configWith = (options: string): string =>
-  `import { repositoryConfig } from "@r_masseater/msch/config";\n\nexport default await repositoryConfig({\n  root: import.meta.dirname,\n${options}});\n`;
+  `import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig({\n${options}});\n`;
 
 const locationsIn = Effect.fn(function* locationsIn(
   checkouts: readonly Readonly<Record<string, string>>[],
@@ -67,24 +67,24 @@ const reportsSameOptions = Effect.gen(function* reportsSameOptions() {
   const found = yield* locationsIn([
     {
       "vite.config.ts": configWith(
-        `  usage: { endpoint: "https://t.example" },\n  fallow: { production: true },\n`,
+        `  msch: { usage: { endpoint: "https://t.example" } },\n  fallow: { production: true },\n`,
       ),
     },
     {
       "vite.config.ts": configWith(
-        `  usage: { endpoint: "https://t.example" },\n  fallow: { production: false },\n`,
+        `  msch: { usage: { endpoint: "https://t.example" } },\n  fallow: { production: false },\n`,
       ),
     },
   ]);
 
-  expect(found).toStrictEqual(["same-option vite.config.ts:5"]);
+  expect(found).toStrictEqual(["same-option vite.config.ts:4"]);
 });
 
 /** @hime5 msch.test.same-values.accepts-one-call */
 const acceptsLoneCalls = Effect.gen(function* acceptsLoneCalls() {
   const found = yield* locationsIn([
     { ".github/workflows/verify.yml": OWN_WORKFLOW },
-    { "vite.config.ts": configWith(`  usage: { endpoint: "https://t.example" },\n`) },
+    { "vite.config.ts": configWith(`  msch: { usage: { endpoint: "https://t.example" } },\n`) },
   ]);
 
   expect(found).toStrictEqual([]);
@@ -97,7 +97,7 @@ layer(fixtureLayer)("same values", (it) => {
   );
 
   it.effect(
-    "reports a repositoryConfig option that every repository sets to the same literal",
+    "reports a defineConfig key that every repository sets to the same literal",
     () => reportsSameOptions,
   );
 

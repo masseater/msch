@@ -1,10 +1,11 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { namesIn, optionalPeerNames } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { installedPackageJson } from "@r_masseater/node-repo/kestrion/node";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { PACKAGE_JSON_FILE, NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
+import { namesIn, optionalPeerNames } from "@r_masseater/kestrion";
+import { installedPackageJson } from "@r_masseater/kestrion/node";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pipe } from "effect";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.installed-closure.empty */
 const EMPTY = 0;
@@ -92,7 +93,7 @@ const directorySize = (directory: string): Effect.Effect<number, never, Reposito
     const names = yield* files.readDirectory(directory);
     const entries = pipe(
       names,
-      Arr.filter((name) => name !== NODE_MODULES),
+      Arr.filter((name) => name !== NODE_MODULES_DIRECTORY),
       Arr.map((name) => files.join(directory, name)),
     );
     const sizes = yield* Effect.forEach(
@@ -129,7 +130,7 @@ export const installedClosure = ({
   closureOf(provided, { pending: [[from, name]], seen: HashSet.empty() });
 
 export const installedSize = (directory: string): Effect.Effect<number, never, RepositoryFiles> => {
-  if (Str.includes(`/${NODE_MODULES}/`)(directory)) {
+  if (Str.includes(`/${NODE_MODULES_DIRECTORY}/`)(directory)) {
     return directorySize(directory);
   }
   return Effect.succeed(EMPTY);

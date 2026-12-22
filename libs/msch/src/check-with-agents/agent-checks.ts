@@ -1,5 +1,5 @@
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
 
@@ -7,6 +7,9 @@ import type { StepFailed } from "./step.ts";
 import { investigateViewpoint } from "./swarm.ts";
 import type { AgentCheckSetup } from "./swarm.ts";
 import { VIEWPOINTS } from "./viewpoints.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /**
  * @hime5 msch.agent-checks.agent-check

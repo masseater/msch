@@ -369,8 +369,6 @@ oracleProperty({
     const packages = packagesOver(plan.directories);
     const result = unitTasksOf({
       units: checkUnitsFor(plan.includeQuotedPath),
-      concepts: { script: "record-concepts.mjs", configs: [] },
-      native: [],
       compat: { workspaces: packages, inCi: plan.inCi },
       treeShaking: packages,
       run: (command: string): string => command,
@@ -456,8 +454,6 @@ oracleProperty({
   driver: (plan, observe) => {
     const result = unitTasksOf({
       units: checkedUnitsOver(plan.directories),
-      concepts: { script: "record-concepts.mjs", configs: [] },
-      native: [],
       compat: { workspaces: [], inCi: false },
       treeShaking: [],
       run: (command: string): string => command,

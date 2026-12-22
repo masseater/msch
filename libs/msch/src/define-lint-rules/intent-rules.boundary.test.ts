@@ -123,9 +123,9 @@ tester.run("platform-node-by-module", ruleNamed("platform-node-by-module"), {
   ],
 });
 
-tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
+tester.run("main-through-start", ruleNamed("main-through-start"), {
   valid: [
-    'import { runMain } from "@r_masseater/node-repo/node-main";\n',
+    'import { start } from "@r_masseater/node-repo/command";\n',
     'import { layer } from "@effect/platform-node/NodeServices";\n',
     {
       code: 'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
@@ -133,22 +133,19 @@ tester.run("main-through-node-main", ruleNamed("main-through-node-main"), {
     },
   ],
   invalid: [
-    failing(
-      "main-through-node-main",
-      'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
-    ),
+    failing("main-through-start", 'import { runMain } from "@effect/platform-node/NodeRuntime";\n'),
     {
       ...failing(
-        "main-through-node-main",
+        "main-through-start",
         'import { runMain } from "@effect/platform-node/NodeRuntime";\n',
       ),
       filename: "/repo/libs/utils/src/run-main/run-main.test.ts",
     },
     failing(
-      "main-through-node-main",
+      "main-through-start",
       'import { runMain } from "@effect/platform-node-shared/NodeRuntime";\n',
     ),
-    failing("main-through-node-main", "NodeRuntime.runMain(program);\n"),
+    failing("main-through-start", "NodeRuntime.runMain(program);\n"),
   ],
 });
 

@@ -1,5 +1,5 @@
+import { findPackageJson } from "@r_masseater/kestrion/node";
 import manifest from "@r_masseater/mdlct/package.json" with { type: "json" };
-import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
 import { Option, pipe } from "effect";
 import { dirname, join } from "pathe";
 

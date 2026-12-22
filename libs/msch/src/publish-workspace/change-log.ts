@@ -1,8 +1,8 @@
-import { outputOf } from "@r_masseater/node-repo/github-workflow";
-import { RUNTIME_SECTIONS } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { WorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
+import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Effect,
@@ -15,6 +15,12 @@ import {
 } from "effect";
 
 import { workspaceManifest } from "#/workspace/index.ts";
+
+type WorkspaceManifest = Option.Option.Value<
+  Effect.Success<ReturnType<typeof readWorkspaceManifest>>
+>;
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.change-log.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
@@ -68,8 +74,7 @@ export interface CatalogCommit {
 /** @hime5 msch.change-log.entries */
 type Entries = Readonly<Record<string, string>>;
 
-const git = (args: readonly string[]): ReturnType<typeof outputOf> =>
-  outputOf({ command: "git", args });
+const git = (args: readonly string[]): ReturnType<typeof run> => run("git", args);
 
 const catalogNameOf = (specifier: string): string => {
   const named = Str.trim(Str.slice(CATALOG_PROTOCOL.length)(specifier));

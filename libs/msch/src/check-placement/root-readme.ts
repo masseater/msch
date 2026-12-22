@@ -1,6 +1,6 @@
 import { baseName, withoutPrefix } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 
@@ -9,6 +9,9 @@ import { readGfm } from "#/gfm-markdown.ts";
 import { positionOf } from "#/text-position.ts";
 import { namedWorkspaces, patternOf } from "#/workspace/index.ts";
 import type { NamedWorkspace } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.root-readme.rule */
 const RULE: RuleName = "root-readme";

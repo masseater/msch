@@ -1,16 +1,18 @@
 import { problemAtPosition, problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import type { KeyValueStore } from "effect/persistence";
 
-import { cacheKeyOf, inVerdictStore, readCached, writeCached } from "./judge-cache.ts";
+import { cacheKeyOf, readCached, verdictsIn, writeCached } from "./judge-cache.ts";
 import { isAgentInput, isDecisionInput } from "./judge-input.ts";
 import type { AgentInput, DecisionInput, JudgeInput } from "./judge-input.ts";
 import { judgeInputs } from "./judge-pairs.ts";
 import type { JudgeRule } from "./judge-rule.ts";
 import type { Judge } from "./judge.ts";
 import type { Verdict } from "./verdict.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.judge-repository.agent-concurrency */
 const AGENT_CONCURRENCY = 4;
@@ -94,7 +96,7 @@ export const judgeRepository = Effect.fn(function* judgeRepository<Requirements>
       Effect.forEach(agents, cachedBy(setup.agent), { concurrency: AGENT_CONCURRENCY }),
     ],
     { concurrency: SEQUENTIAL },
-  ).pipe(inVerdictStore(setup.cacheDirectory), Effect.orDie);
+  ).pipe(Effect.provide([verdictsIn(setup.cacheDirectory)]), Effect.orDie);
   const answered: readonly JudgeInput[] = [...decisions, ...agents];
   return pipe(
     Arr.zip(answered, [...decided, ...reasoned]),

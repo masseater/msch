@@ -1,4 +1,4 @@
-import type { Rule } from "@r_masseater/wism";
+import type { defineRule } from "@r_masseater/wism";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
@@ -9,9 +9,12 @@ import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { exempt } from "#/config/index.ts";
 
 import { configOf } from "./repository-config.ts";
-import type { DerivedOptions } from "./repository-config.ts";
 import type { CargoInputs } from "./repository-tasks.ts";
-import { secretsOf, TEXT_IGNORES } from "./repository-text.ts";
+import { SECRETS, TEXT_IGNORES } from "./repository-text.ts";
+
+type DerivedOptions = Parameters<typeof configOf>[0];
+
+type Rule = Parameters<typeof defineRule>[0];
 
 /** @hime5 msch.test.repository-config.runs */
 const RUNS = 100;
@@ -69,7 +72,7 @@ const checkResult = (
 const builtWith = (
   options: Omit<
     DerivedOptions,
-    "workspace" | "cargo" | "units" | "concepts" | "compat" | "treeShaking" | "workflows"
+    "workspace" | "cargo" | "units" | "compat" | "treeShaking" | "workflows"
   >,
   nativeTasks: readonly string[],
 ): UserConfig =>
@@ -78,7 +81,6 @@ const builtWith = (
     workspace: { ...WORKSPACE, tasks: { ...WORKSPACE.tasks, native: nativeTasks } },
     cargo: Option.none<CargoInputs>(),
     units: [{ name: ".", paths: ["README.md"] }],
-    concepts: { script: "record-concepts.mjs", configs: [] },
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
     workflows: true,
@@ -165,21 +167,23 @@ const allowlistOf = (config: UserConfig): readonly unknown[] =>
     Option.getOrElse((): readonly unknown[] => []),
   );
 
-const keepsMschSettings = (config: UserConfig): boolean => {
-  const presetKept = pipe(
+const writtenValuesWin = (config: UserConfig): boolean => {
+  const presetWritten = pipe(
     Option.fromNullishOr(config.textlint),
     Option.flatMap(({ rules }) => Option.fromNullishOr(rules)),
-    Option.exists((rules) => rules["@r_masseater/preset-ja"] === true),
+    Option.exists(
+      (rules) =>
+        Predicate.isObject(rules["@r_masseater/preset-ja"]) &&
+        rules["@textlint-ja/preset-ai-writing"] === true,
+    ),
   );
-  const checkKept = pipe(
+  const checkWritten = pipe(
     Option.fromNullishOr(config.run),
     Option.flatMap(({ tasks }) => Option.fromNullishOr(tasks)),
     Option.flatMap(Rec.get("check")),
-    Option.filter(Predicate.isObject),
-    Option.map((task) => task["command"] !== "true"),
-    Option.getOrElse(() => true),
+    Option.exists((task) => task === "true"),
   );
-  return presetKept && checkKept;
+  return presetWritten && checkWritten;
 };
 
 const ignoresOf = (
@@ -207,7 +211,7 @@ const h56mMatches = (config: UserConfig): boolean =>
   pipe(
     Option.fromNullishOr(config.h56m),
     Option.flatMap(({ filter }) => Option.fromNullishOr(filter)),
-    Option.exists((filter) => Str.includes("fixtures")(filter) && filter === secretsOf().filter),
+    Option.exists((filter) => Str.includes("fixtures")(filter) && filter === SECRETS.filter),
   );
 
 const testProjectsOf = (config: UserConfig): readonly unknown[] =>
@@ -227,18 +231,23 @@ const buildConfigForPlan = (plan: {
     nativeTasks.push("@r_masseater/y8#native");
   }
   const baseRun = { tasks: { check: "true", "db-check-all": "vp run -r db:check" } };
-  let runSection: DerivedOptions["run"] = baseRun;
+  let runSection: UserConfig["run"] = baseRun;
   if (plan.withRemoteCache) {
-    runSection = { ...baseRun, remoteCache: "https://cache.example/projects/demo" };
+    runSection = {
+      ...baseRun,
+      cache: { remote: { url: "https://cache.example/projects/demo" } },
+    };
   }
   return builtWith(
     {
-      textlint: {
-        properNouns: [plan.properNoun],
-        rules: { "@r_masseater/preset-ja": { "no-taigendome": false } },
+      given: {
+        textlint: {
+          filters: { allowlist: { allow: [plan.properNoun] } },
+          rules: { "@r_masseater/preset-ja": { "no-taigendome": false } },
+        },
+        run: runSection,
+        test: { projects: [{ test: { name: "actions", sequence: { groupOrder: 9 } } }] },
       },
-      run: runSection,
-      testProjects: [{ test: { name: "actions", sequence: { groupOrder: 9 } } }],
     },
     nativeTasks,
   );
@@ -249,7 +258,7 @@ oracleProperty({
   owns: ["src/repository-config.ts#configOf"],
   law: {
     statement:
-      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, keeps msch-owned tasks and textlint rules over user overrides, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
+      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
     authority: AUTHORITY,
     limits: "Evaluated over remoteCache, native task, and proper noun toggles.",
   },
@@ -268,9 +277,9 @@ oracleProperty({
     placementReportsMemberStrayOnly: true,
     properNounAllowed: true,
     exemptionsAligned: true,
-    h56mMatchesSecretsOf: true,
+    h56mMatchesSecrets: true,
     defaultExportsAllowed: true,
-    keepsMschRulesAndTasks: true,
+    writtenValuesWin: true,
     testProjects: [
       { root: "apps/web", test: { name: "apps/web", sequence: { groupOrder: 0 } } },
       { test: { name: "actions", sequence: { groupOrder: 1 } } },
@@ -292,16 +301,16 @@ oracleProperty({
         placement.length === ONE && Arr.contains(placement, "apps/web/stray.ts"),
       properNounAllowed: Arr.contains(allowlistOf(config), plan.properNoun),
       exemptionsAligned: exemptionsAlignedFor(config),
-      h56mMatchesSecretsOf: h56mMatches(config),
+      h56mMatchesSecrets: h56mMatches(config),
       defaultExportsAllowed:
         Arr.contains(allowedDefaults, "libs/kit/src/index.ts") &&
         Arr.contains(allowedDefaults, "apps/web/src/app/worker.ts") &&
         Arr.contains(allowedDefaults, "apps/docs/src/app/entry.server.ts") &&
         Arr.contains(allowedDefaults, "apps/web/src/cache.worker.ts"),
-      keepsMschRulesAndTasks: keepsMschSettings(config),
+      writtenValuesWin: writtenValuesWin(config),
       testProjects: testProjectsOf(config),
     });
   },
   check: (_plan, observations, expected) =>
-    checkResult(observations, "repositoryConfig assembly invariants", expected),
+    checkResult(observations, "defineConfig assembly invariants", expected),
 });

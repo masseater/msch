@@ -1,11 +1,11 @@
 import { japaneseLetterCount } from "@r_masseater/quinvaro";
 import presetJa from "@r_masseater/textlint-rule-preset-ja";
-import type { ToolSections } from "@r_masseater/vite-plus-adopt";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 
 import { requireWithLinderaKuromojin } from "./kuromojin.config.ts";
 
-type Preset = NonNullable<NonNullable<ToolSections["textlint"]>["presets"]>[string];
+type Preset = NonNullable<NonNullable<UserConfig["textlint"]>["presets"]>[string];
 
 type Rule = Preset["rules"][string];
 
@@ -110,7 +110,7 @@ const japanesePreset = (specifier: string, loaded: unknown): Preset => {
 };
 
 /** @hime5 msch.textlint-presets.presets */
-export const textlintPresets: NonNullable<NonNullable<ToolSections["textlint"]>["presets"]> = {
+export const textlintPresets: NonNullable<NonNullable<UserConfig["textlint"]>["presets"]> = {
   "@r_masseater/preset-ja": japanesePreset("@r_masseater/textlint-rule-preset-ja", presetJa),
   "@textlint-ja/preset-ai-writing": japanesePreset(
     "@textlint-ja/textlint-rule-preset-ai-writing",

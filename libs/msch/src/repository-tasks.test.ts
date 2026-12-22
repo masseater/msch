@@ -6,8 +6,8 @@ import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { USAGE_SPOOL } from "#/config/index.ts";
 
-import { MSCH_VERIFY_COMMANDS, gitHooksOf, tasksOf } from "./repository-tasks.ts";
-import type { CargoInputs, GitHooksSection, TaskOptions } from "./repository-tasks.ts";
+import { MSCH_VERIFY_COMMANDS, tasksOf } from "./repository-tasks.ts";
+import type { CargoInputs, TaskOptions } from "./repository-tasks.ts";
 import { SKILL_LINKS, UNTRACKED_ENV } from "./unit-tasks.ts";
 import type { Tasks } from "./unit-tasks.ts";
 
@@ -29,17 +29,8 @@ const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 /** @hime5 msch.test.repository-tasks.unit-names */
 const UNIT_NAMES: readonly string[] = [".", "libs/app", "libs/kit", "apps/web"];
 
-/** @hime5 msch.test.repository-tasks.concept-configs */
-const CONCEPT_CONFIGS: readonly string[] = ["tsconfig.json", "libs/app/tsconfig.json"];
-
-/** @hime5 msch.test.repository-tasks.record-script */
-const RECORD_SCRIPT = "node_modules/@r_masseater/msch/dist/check-concepts/record-concepts.mjs";
-
 /** @hime5 msch.test.repository-tasks.package-name-prefix */
 const PACKAGE_NAME_PREFIX = "@test/";
-
-/** @hime5 msch.test.repository-tasks.concept-units */
-const CONCEPT_UNITS: readonly string[] = ["concepts:.", "concepts:libs/app"];
 
 /** @hime5 msch.test.repository-tasks.package-dirs */
 const PACKAGE_DIRS: readonly string[] = ["libs/app", "libs/kit", "libs/core"];
@@ -47,7 +38,13 @@ const PACKAGE_DIRS: readonly string[] = ["libs/app", "libs/kit", "libs/core"];
 /** @hime5 msch.test.repository-tasks.core-checks */
 const CORE_CHECKS: readonly string[] = [
   "check",
-  "concepts",
+  "hime5",
+  "h56m",
+  "dependencyRules",
+  "commitlint",
+  "textlint",
+  "fallow",
+  "attw",
   "msch",
   "audit",
   "deprecations",
@@ -59,30 +56,11 @@ const CORE_CHECKS: readonly string[] = [
   "tree-shaking",
 ];
 
-/** @hime5 msch.test.repository-tasks.hook-names */
-const HOOK_NAMES: readonly (keyof GitHooksSection)[] = [
-  "pre-commit",
-  "commit-msg",
-  "pre-push",
-  "post-checkout",
-  "post-merge",
-  "post-rewrite",
-];
-
-/** @hime5 msch.test.repository-tasks.custom-hook */
-const CUSTOM_HOOK: readonly string[] = ["vp exec custom-hook"];
-
-/** @hime5 msch.test.repository-tasks.reinstall-hook */
-const REINSTALL_HOOK: readonly string[] = ["vp install"];
-
 /** @hime5 msch.test.repository-tasks.units-arb */
 const unitsArb = uniqueArray(constantFrom(...UNIT_NAMES));
 
 /** @hime5 msch.test.repository-tasks.packages-arb */
 const packagesArb = uniqueArray(constantFrom(...PACKAGE_DIRS));
-
-/** @hime5 msch.test.repository-tasks.hook-arb */
-const hookArb = constantFrom(...HOOK_NAMES);
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
   for (const entry of observations) {
@@ -200,7 +178,6 @@ const expectedReachableOf = (plan: {
       ...CORE_CHECKS,
       ...optionalList(plan.nonEmptyUnits.length > ZERO, ["entries"]),
       ...unitChecks,
-      ...CONCEPT_UNITS,
       ...optionalList(!plan.inCi, compatChecks),
       ...treeShakingChecks,
       ...packageBuilds,
@@ -258,11 +235,10 @@ const buildTasksForPlan = (plan: {
   const cargo = Option.liftPredicate(cargoInputs, () => plan.hasCargo);
   return tasksOf({
     workspace: workspaceFixture(optionalList(plan.hasExtraVerify, ["custom-verify"])),
-    commands: {},
+    added: [],
     usage,
     cargo,
     units,
-    concepts: { script: RECORD_SCRIPT, configs: CONCEPT_CONFIGS },
     compat: {
       workspaces: pipe(
         packageUnits,
@@ -276,18 +252,12 @@ const buildTasksForPlan = (plan: {
   });
 };
 
-const changedHookKeys = (hooks: GitHooksSection, defaults: GitHooksSection): readonly string[] =>
-  pipe(
-    HOOK_NAMES,
-    Arr.filter((name) => Arr.join(hooks[name] ?? [], "|") !== Arr.join(defaults[name] ?? [], "|")),
-  );
-
 oracleProperty({
   id: "msch.repository-tasks.verify-dag-reachability",
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), one concept unit per tsconfig.json, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -446,46 +416,4 @@ oracleProperty({
       "linter task caches, msch not waiting for check, and daily fu4 with online zizmor audits",
       expected,
     ),
-});
-
-oracleProperty({
-  id: "msch.repository-tasks.git-hooks-override",
-  owns: ["src/repository-tasks.ts#gitHooksOf"],
-  law: {
-    statement:
-      "gitHooksOf replaces only the hook keys provided in overrides and preserves every default git hook command list (including post-merge and post-rewrite dependency reinstall hooks) unchanged.",
-    authority: AUTHORITY,
-    limits: "Evaluated over all six git hook names.",
-  },
-  histories: {
-    arbitrary: record({
-      overridden: hookArb,
-    }),
-    runs: RUNS,
-    fixedSeeds: FIXED_SEEDS,
-  },
-  model: (plan) => ({
-    overriddenCommands: [...CUSTOM_HOOK],
-    changedHooks: [plan.overridden],
-    nonEmptyDefaultCount: HOOK_NAMES.length,
-    postMerge: [...REINSTALL_HOOK],
-    postRewrite: [...REINSTALL_HOOK],
-  }),
-  driver: (plan, observe) => {
-    const hooks = gitHooksOf({ [plan.overridden]: [...CUSTOM_HOOK] });
-    const defaults = gitHooksOf();
-    const nonEmptyDefaultCount = pipe(
-      HOOK_NAMES,
-      Arr.filter((name) => Arr.isReadonlyArrayNonEmpty(defaults[name] ?? [])),
-    ).length;
-    observe("result", {
-      overriddenCommands: [...(hooks[plan.overridden] ?? [])],
-      changedHooks: changedHookKeys(hooks, defaults),
-      nonEmptyDefaultCount,
-      postMerge: [...(defaults["post-merge"] ?? [])],
-      postRewrite: [...(defaults["post-rewrite"] ?? [])],
-    });
-  },
-  check: (_plan, observations, expected) =>
-    checkResult(observations, "gitHooksOf exact hook map under selective override", expected),
 });

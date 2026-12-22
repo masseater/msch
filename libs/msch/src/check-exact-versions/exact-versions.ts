@@ -1,10 +1,12 @@
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
 
 import { isOwnPackage, packageRoutes } from "#/package-routes.ts";
 import { DEPENDENCY_SECTION, scanDependencySpecifiers } from "#/package/index.ts";
 import type { Specified } from "#/package/index.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.exact-versions.rule */
 const RULE: RuleName = "version-range";

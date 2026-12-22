@@ -1,10 +1,14 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { repositoryUrl } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { repositoryUrl } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
 import type { PublishedFile } from "#/package/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.package-homepage.rule */
 const RULE: RuleName = "package-homepage";

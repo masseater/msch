@@ -1,10 +1,12 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
 import type { ExportsOptions, RolldownChunk } from "vite/pack";
 
 import { isSource, relativeOf, sourceBinsOf } from "./entries.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.published-exports.publishing */
 export interface Publishing {

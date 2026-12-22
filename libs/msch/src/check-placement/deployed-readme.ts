@@ -1,5 +1,5 @@
 import { baseName } from "@r_masseater/quinvaro";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -24,6 +24,8 @@ import {
 
 import { fileProblem } from "./member-sources.ts";
 import { readReadme } from "./readme-file.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.deployed-readme.rule */
 const RULE: RuleName = "deployed-readme";

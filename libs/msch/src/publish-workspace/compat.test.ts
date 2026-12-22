@@ -1,4 +1,3 @@
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Boolean as Bool, Option, Record as Rec, pipe } from "effect";
@@ -8,6 +7,7 @@ import { compatCasesOf, consumerFieldsOf, smokeTargetsOf, viteAliasOf } from "./
 import type { CompatCase } from "./compat-manifest.ts";
 import { standaloneTarballsFor, tarballsFor } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 
 /** @hime5 msch.test.compat.runs */
 const RUNS = 100;

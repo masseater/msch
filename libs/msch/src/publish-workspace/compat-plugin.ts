@@ -1,5 +1,4 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Console,
@@ -14,6 +13,7 @@ import {
 import { IncompatiblePackage, smokeTargetsOf } from "./compat-manifest.ts";
 import { BIN_ARGUMENTS, CRASH, loadsCleanly } from "./compat-start.ts";
 import type { Tarballs } from "./compat-workspace.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { NPM_QUIET, PLUGIN_LOCK, installsDependencies, isPlugin, unpacked } from "./plugin-lock.ts";
 
 /** @hime5 msch.compat-plugin.npm-lock */
@@ -29,7 +29,7 @@ const installed = Effect.fn(function* installed(name: string, root: string) {
     });
   }
   yield* fileSystem.copyFile(lock, path.join(root, NPM_LOCK));
-  return yield* mustSucceed({ command: "npm", args: ["ci", ...NPM_QUIET], cwd: root });
+  return yield* run("npm", ["ci", ...NPM_QUIET], { cwd: root, show: true });
 });
 
 const startsBins = Effect.fn(function* startsBins(manifest: VersionedPackageJson, root: string) {

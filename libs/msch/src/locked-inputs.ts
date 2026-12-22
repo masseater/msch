@@ -10,13 +10,13 @@ const INSTALLED_LOCK_FILE = "node_modules/.pnpm/lock.yaml";
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** @hime5 msch.locked-inputs.locked-input */
-export type LockedInput =
+type LockedInput =
   | string
   | { readonly pattern: string; readonly base: "workspace" }
   | { readonly auto: true };
 
 /** @hime5 msch.locked-inputs.locked-cache */
-export interface LockedCache {
+interface LockedCache {
   readonly input: LockedInput[];
 }
 
@@ -26,7 +26,7 @@ const notInput = (file: string): LockedInput => ({
 });
 
 /** @hime5 msch.locked-inputs.locked */
-export const LOCKED: LockedCache = {
+const LOCKED: LockedCache = {
   input: [
     { auto: true },
     CLOSURE_FILE,

@@ -1,14 +1,15 @@
 import { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { DERIVATION_READS, cargoInputs } from "#/derive-cargo-inputs/index.ts";
-import type { CargoInput } from "#/derive-cargo-inputs/index.ts";
-import { LOCKED } from "#/locked-inputs.ts";
+import { derivationReads, cargoInputs } from "#/derive-cargo-inputs/index.ts";
+import { lockedCache } from "#/locked-inputs.ts";
 
-export type AddonTasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
+type CargoInput = ReturnType<typeof derivationReads>[number];
+
+type AddonTasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
 /** @hime5 msch.addon-tasks.addon-task-options */
-export interface AddonTaskOptions {
+interface AddonTaskOptions {
   readonly directory: string;
   readonly crate: string;
   readonly release?: boolean;
@@ -16,11 +17,8 @@ export interface AddonTaskOptions {
   readonly untrackedEnv?: readonly string[];
 }
 
-/**
- * @hime5 msch.addon-tasks.addon-task-source
- * @internal
- */
-export interface AddonTaskSource extends Omit<AddonTaskOptions, "directory"> {
+/** @hime5 msch.addon-tasks.addon-task-source */
+interface AddonTaskSource extends Omit<AddonTaskOptions, "directory"> {
   readonly inputs: readonly CargoInput[];
 }
 
@@ -31,7 +29,7 @@ const NATIVE_OUTPUT = "native/*.node";
 const RELEASE_OUTPUT = "native/release/*.node";
 
 /** @hime5 msch.addon-tasks.addon-locked */
-const ADDON_LOCKED = [...LOCKED.input, ...DERIVATION_READS];
+const ADDON_LOCKED = [...lockedCache().input, ...derivationReads()];
 
 const cargoTestCommand = (crate: string, release: boolean): string => {
   if (release) {
@@ -76,11 +74,13 @@ export const addonTasksOf = ({
 });
 
 /** @hime5 msch.addon-tasks.addon-test */
-export const ADDON_TEST = {
+const ADDON_TEST = {
   command: "vp test run",
   dependsOn: ["native", "cargo-test"],
   cache: { input: [...ADDON_LOCKED] },
 } as const satisfies AddonTasks[string];
+
+export const addonTest = (): typeof ADDON_TEST => ADDON_TEST;
 
 export const addonTasks = ({ directory, ...source }: AddonTaskOptions): Promise<AddonTasks> =>
   Effect.runPromise(

@@ -1,10 +1,13 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { launchesIn } from "@r_masseater/dravonel";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandKind, CommandSource } from "./command-kinds.ts";
-import { simpleCommands } from "./command-words.ts";
-import type { CommandWords } from "./command-words.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
+type Launch = ReturnType<typeof launchesIn>[number];
 
 /** @hime5 msch.command-problems.package-managers */
 const PACKAGE_MANAGERS: readonly string[] = ["pnpm", "pnpx", "npm", "npx", "yarn", "bun", "bunx"];
@@ -36,9 +39,6 @@ const isFilterFlag = (word: string): boolean =>
 /** @hime5 msch.command-problems.task-kinds */
 const TASK_KINDS: readonly CommandKind[] = [COMMAND_KIND.script, COMMAND_KIND.task];
 
-/** @hime5 msch.command-problems.second */
-const SECOND = 1;
-
 /** @hime5 msch.command-problems.doc-kind */
 const DOC_KIND: CommandKind = COMMAND_KIND.doc;
 
@@ -69,50 +69,45 @@ const isInlineCodeFlag = (word: string): boolean => {
 /** @hime5 msch.command-problems.command-rule */
 interface CommandRule {
   readonly rule: RuleName;
-  readonly applies: (source: CommandSource, words: CommandWords) => boolean;
+  readonly applies: (source: CommandSource, launch: Launch) => boolean;
   readonly message: (command: string) => string;
 }
 
-const programOf = (words: CommandWords): string => Arr.headNonEmpty(words);
-
-const subcommandOf = (words: CommandWords): Option.Option<string> => Arr.get(words, SECOND);
+const shownOf = ({ program, args }: Launch): string =>
+  pipe([program, ...args], Arr.join(" "), Str.split("\n"), Arr.headNonEmpty);
 
 /** @hime5 msch.command-problems.rules */
 const RULES: readonly CommandRule[] = [
   {
     rule: "package-manager-command",
-    applies: (source, words) =>
-      Arr.contains(PACKAGE_MANAGERS, programOf(words)) &&
-      (source.kind !== DOC_KIND || words.length > SECOND),
+    applies: (source, { program, args }) =>
+      Arr.contains(PACKAGE_MANAGERS, program) &&
+      (source.kind !== DOC_KIND || Arr.isReadonlyArrayNonEmpty(args)),
     message: (command) =>
       `\`${command}\` calls the package manager directly. Run it through vp (vp install, vp add, vp exec, vp dlx, vp run), so that hooks, CI and sessions all use the toolchain Vite+ pins.`,
   },
   {
     rule: "skipped-gate",
-    applies: (_source, words) =>
-      (programOf(words) === GIT && Arr.contains(words, SKIP_HOOKS)) ||
-      (programOf(words) === GITHUB &&
-        Arr.contains(words, MERGE) &&
-        Arr.contains(words, BYPASS_RULESET)),
+    applies: (_source, { program, args }) =>
+      (program === GIT && Arr.contains(args, SKIP_HOOKS)) ||
+      (program === GITHUB && Arr.contains(args, MERGE) && Arr.contains(args, BYPASS_RULESET)),
     message: (command) =>
       `\`${command}\` skips a gate: ${SKIP_HOOKS} skips the hooks that run verify, and ${BYPASS_RULESET} bypasses the ruleset. Remove the flag and fix what the gate reports.`,
   },
   {
     rule: "filter-task",
-    applies: (source, words) =>
+    applies: (source, { program, args }) =>
       Arr.contains(TASK_KINDS, source.kind) &&
-      programOf(words) === VITE_PLUS &&
-      Option.contains(subcommandOf(words), RUN) &&
-      pipe(words, Arr.some(isFilterFlag)),
+      program === VITE_PLUS &&
+      Option.contains(Arr.head(args), RUN) &&
+      pipe(args, Arr.some(isFilterFlag)),
     message: (command) =>
       `\`${command}\` wraps one package's task in another task. Write <package>#<task> in dependsOn instead, so that Vite+ sees the dependency and caches it.`,
   },
   {
     rule: "inline-script",
-    applies: (source, words) =>
-      source.kind !== DOC_KIND &&
-      programOf(words) === NODE &&
-      pipe(Arr.drop(words, SECOND), Arr.some(isInlineCodeFlag)),
+    applies: (source, { program, args }) =>
+      source.kind !== DOC_KIND && program === NODE && pipe(args, Arr.some(isInlineCodeFlag)),
     message: (command) =>
       `\`${command}\` runs code written inside a command, which gets copied from package to package. Put the code in bin/<name>.ts of the package that owns it, or in a shared package, and run it with node bin/<name>.ts.`,
   },
@@ -120,16 +115,16 @@ const RULES: readonly CommandRule[] = [
 
 const problemsOf = (source: CommandSource): readonly Problem[] =>
   pipe(
-    simpleCommands(source.text),
-    Arr.flatMap((words) =>
+    launchesIn(source.text),
+    Arr.flatMap((launch) =>
       pipe(
         RULES,
-        Arr.filter(({ applies }) => applies(source, words)),
+        Arr.filter(({ applies }) => applies(source, launch)),
         Arr.map(({ rule, message }): Problem => ({
           file: source.file,
           ...source.position,
           rule,
-          message: message(Str.trim(Arr.join(words, " "))),
+          message: message(shownOf(launch)),
         })),
       ),
     ),

@@ -1,7 +1,5 @@
 import { defineRule } from "@r_masseater/fu4";
-import type { Report, YamlNode } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4-rules/rules";
-import { advanceWhile } from "@r_masseater/node-repo/text";
 import { segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
@@ -13,6 +11,12 @@ import { inRepository } from "./repository-services.ts";
 import { workflowReferences } from "./workflow-references.ts";
 import { childOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
+
+type Report = Parameters<Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["report"]>[0];
+
+type YamlNode = NonNullable<
+  Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
+>;
 
 /** @hime5 msch.workflow-package.yaml-extensions */
 const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
@@ -137,8 +141,12 @@ const readFilterToken = (text: string, startPos: number): ValueStep => {
     onNone: () => startPos,
     onSome: () => startPos + STEP,
   });
-  const end = advanceWhile(text, start, (ch) => !isTokenStop(ch));
-  const value = Str.slice(start, end)(text);
+  const value = pipe(
+    Arr.fromIterable(Str.slice(start)(text)),
+    Arr.takeWhile((ch) => !isTokenStop(ch)),
+    Arr.join(""),
+  );
+  const end = start + value.length;
   const closed = Option.match(quote, {
     onNone: () => true,
     onSome: (quoteChar) => charAtOrEmpty(text, end) === quoteChar,

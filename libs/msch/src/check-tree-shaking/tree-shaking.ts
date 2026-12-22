@@ -1,5 +1,5 @@
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
@@ -15,6 +15,9 @@ import { excessOf, sideEffectProblems } from "./side-effects.ts";
 import { bundledSideEffectProblems, topLevelEffects } from "./top-level-effects.ts";
 import { modulesToScan, usedBy } from "./usage.ts";
 import type { Used } from "./usage.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.tree-shaking.bundle-rule */
 const BUNDLE: RuleName = "tree-shake-bundle";

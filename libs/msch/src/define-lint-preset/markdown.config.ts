@@ -1,13 +1,15 @@
 import { mdlct } from "@r_masseater/mdlct/y8";
-import type { MdlctOptions } from "@r_masseater/mdlct/y8";
-import type { Y8Settings } from "@r_masseater/y8";
+import type { y8 } from "@r_masseater/y8";
 import { recommended } from "@r_masseater/y8-rules";
-import type { RecommendedOptions } from "@r_masseater/y8-rules";
-import { Option } from "effect";
+import { Option, pipe } from "effect";
 
 import { exempt } from "#/config/index.ts";
 
 import { coreConcepts } from "./core-concepts.ts";
+
+type Y8Settings = ReturnType<typeof y8>["settings"]["Type"];
+
+type MdlctOptions = NonNullable<Parameters<typeof mdlct>[0]>;
 
 type SkillNames = NonNullable<NonNullable<MdlctOptions["skills"]>["skillNames"]>;
 
@@ -36,28 +38,9 @@ export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE
 /** @hime5 msch.markdown-config.rules */
 export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
-export interface MarkdownDocs extends RecommendedOptions, MdlctOptions {}
-
-/** @hime5 msch.markdown-config.markdown-options */
-export interface MarkdownOptions {
-  readonly indexSkill: Option.Option<string>;
-  readonly docs?: MarkdownDocs;
-}
-
-export const markdownOf = ({ indexSkill, docs = {} }: MarkdownOptions): Y8Settings => {
-  const base = agentDocsOf(indexSkill);
-  const { agents, skills, ...documents } = docs;
-  return {
-    extends: [
-      recommended(documents),
-      coreConcepts(),
-      mdlct({
-        agents: { ...base.agents, ...agents },
-        skills: { ...base.skills, ...skills },
-      }),
-    ],
-    rules: MARKDOWN_RULES,
-    reportUnusedDirectives: true,
-    ignores: MARKDOWN_IGNORES,
-  };
-};
+export const markdownOf = (indexSkill: Option.Option<string>): Y8Settings => ({
+  extends: [recommended(), coreConcepts(), pipe(indexSkill, agentDocsOf, mdlct)],
+  rules: MARKDOWN_RULES,
+  reportUnusedDirectives: true,
+  ignores: MARKDOWN_IGNORES,
+});

@@ -1,4 +1,4 @@
-import { outputOf } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 /** @hime5 msch.installed-plugins.listed-plugins */
@@ -39,11 +39,7 @@ export const enabledPlugins = (listed: typeof ListedPlugins.Type): readonly Inst
 
 /** @internal */
 export const installedPlugins = Effect.fn(function* installedPlugins(root: string) {
-  const text = yield* outputOf({
-    command: "claude",
-    args: ["plugin", "list", "--json"],
-    cwd: root,
-  });
+  const text = yield* run("claude", ["plugin", "list", "--json"], { cwd: root });
   const listed = yield* Schema.decodeEffect(ListedPlugins)(text);
   return enabledPlugins(listed);
 });

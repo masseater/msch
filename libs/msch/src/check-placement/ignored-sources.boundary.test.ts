@@ -10,11 +10,12 @@ import { checkIgnoredSources } from "./ignored-sources.ts";
 const flagsIgnoredSources = Effect.gen(function* flagsIgnoredSources() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
-    ".gitignore": "build/\n*.log\n",
+    ".gitignore": "build/\n*.log\n.vitest/\n",
     "apps/web/src/build/entry.ts": "export const entry = 1;\n",
     "apps/web/src/app/main.ts": "export const main = 1;\n",
     "apps/web/build/out.js": "",
     "apps/web/node_modules/pkg/src/debug.log": "",
+    "apps/web/.vitest/attachments/src/app/main.test.ts/diff.png": "",
   });
   const problems = yield* checkIgnoredSources(root);
 

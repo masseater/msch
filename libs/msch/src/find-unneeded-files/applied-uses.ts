@@ -1,4 +1,4 @@
-import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
+import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse as parseScript } from "rolldown/utils";
@@ -15,6 +15,15 @@ export interface AppliedPackage {
   readonly name: string;
   readonly bins: readonly string[];
 }
+
+/** @hime5 msch.applied-uses.rule-hosts */
+const RULE_HOSTS: readonly string[] = [
+  "@r_masseater/fu4",
+  "@r_masseater/h56m",
+  "@r_masseater/hime5",
+  "@r_masseater/wism",
+  "@r_masseater/y8",
+];
 
 /** @hime5 msch.applied-uses.use */
 export interface Use {
@@ -70,12 +79,13 @@ const isYamlFile = matcher(YAML_FILES);
 const namesPackage =
   (text: string) =>
   ({ name }: AppliedPackage): boolean =>
-    text === name || Str.startsWith(`${name}${SUBPATH_SEPARATOR}`)(text);
+    !Arr.contains(RULE_HOSTS, name) &&
+    (text === name || Str.startsWith(`${name}${SUBPATH_SEPARATOR}`)(text));
 
 const isNamed =
   (text: string) =>
   ({ name }: AppliedPackage): boolean =>
-    name === text;
+    name === text && !Arr.contains(RULE_HOSTS, name);
 
 const runsBin =
   (word: string) =>

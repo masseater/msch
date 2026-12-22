@@ -1,4 +1,4 @@
-import type { LockedNode } from "@r_masseater/node-repo/kestrion/pnpm";
+import type { lockedGraph } from "@r_masseater/kestrion/pnpm";
 import {
   Array as Arr,
   Effect,
@@ -13,6 +13,8 @@ import {
 
 import { positionOf } from "#/text-position.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
+
+type LockedNode = Option.Option.Value<Effect.Success<ReturnType<typeof lockedGraph>>>[number];
 
 /** @hime5 msch.override-resolution.verdict-schema */
 export const VerdictSchema = Schema.Enum({

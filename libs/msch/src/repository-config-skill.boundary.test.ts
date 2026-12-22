@@ -7,9 +7,8 @@ import { expect } from "vite-plus/test";
 import { lastBuilt } from "./built-config.ts";
 import type { Expectations } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
-import { repositoryConfig } from "./config.ts";
-import type { RepositoryOptions } from "./config.ts";
-import { GIT_HOOKS } from "./repository-tasks.ts";
+import { configIn } from "./define-config.ts";
+import { GIT_HOOKS } from "./git-hooks.ts";
 
 /** @hime5 msch.test.repository-config-skill.repository */
 const REPOSITORY: Readonly<Record<string, string>> = {
@@ -43,18 +42,20 @@ const anchorsOf = (config: UserConfig): readonly string[] => {
   );
 };
 
-const builtFor = Effect.fn(function* builtFor(options: Omit<RepositoryOptions, "root">) {
+const builtFor = Effect.fn(function* builtFor(given: UserConfig) {
   const root = yield* gitRepositoryWith(REPOSITORY);
-  return yield* Effect.promise(() => repositoryConfig({ root, ...options }));
+  return yield* Effect.promise(() => configIn(root, given));
 });
 
-/** @hime5 msch.test.repository-config-skill.accepts-options-and-additions */
-const acceptsOptionsAndAdditions = Effect.gen(function* acceptsOptionsAndAdditions() {
+/** @hime5 msch.test.repository-config-skill.accepts-written-additions */
+const acceptsWrittenAdditions = Effect.gen(function* acceptsWrittenAdditions() {
   const built = yield* builtFor({
     run: { tasks: { "db-check": "vp run -r db:check" } },
     gitHooks: { "pre-commit": ["GOMEMLIMIT=4GiB vp staged", "vp exec msch --staged"] },
-    overrides: [{ files: ["libs/kit/src/**"], rules: { "eslint/no-console": "error" } }],
-    testProjects: [ACTIONS_PROJECT],
+    lint: {
+      overrides: [{ files: ["libs/kit/src/**"], rules: { "eslint/no-console": "error" } }],
+    },
+    test: { projects: [ACTIONS_PROJECT] },
   });
 
   expect(anchorsOf(built)).toStrictEqual([]);
@@ -81,15 +82,19 @@ const flagsReplacedSections = Effect.gen(function* flagsReplacedSections() {
 
 /** @hime5 msch.test.repository-config-skill.flags-dropped-hook-commands */
 const flagsDroppedHookCommands = Effect.gen(function* flagsDroppedHookCommands() {
-  const built = yield* builtFor({ gitHooks: { "pre-commit": ["vp staged"] } });
+  const built = yield* builtFor({});
+  const config: UserConfig = {
+    ...built,
+    gitHooks: { ...built.gitHooks, "pre-commit": ["vp staged"] },
+  };
 
-  expect(anchorsOf(built)).toStrictEqual(["gitHooks"]);
+  expect(anchorsOf(config)).toStrictEqual(["gitHooks"]);
 });
 
 layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   it.effect(
-    "accepts changes passed through the options",
-    () => acceptsOptionsAndAdditions,
+    "accepts changes written in the object defineConfig takes",
+    () => acceptsWrittenAdditions,
     TIMEOUT,
   );
 
@@ -100,7 +105,7 @@ layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   );
 
   it.effect(
-    "flags a git hook passed without the commands msch puts there",
+    "flags a git hook changed after defineConfig without the commands msch puts there",
     () => flagsDroppedHookCommands,
     TIMEOUT,
   );

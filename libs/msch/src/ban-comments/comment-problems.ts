@@ -1,10 +1,13 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Match } from "effect";
 
 import { SUPPRESSION, SUPPRESSION_MESSAGE } from "#/ban-comments/comment-directives.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
 import type { FoundComment } from "./found-comment.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.comments.rule */
 const RULE: RuleName = "comment";

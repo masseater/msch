@@ -1,8 +1,10 @@
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RuleTester } from "vite-plus/lint/plugins-dev";
 import { describe, it } from "vite-plus/test";
 
 import { mschPlugin } from "./oxlint-rule.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.test.oxlint-rule.cwd */
 const CWD = "/repository";

@@ -1,7 +1,9 @@
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { scanDependencySpecifiers } from "#/package/index.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.git-subpath.rule */
 const RULE: RuleName = "git-subpath-dependency";

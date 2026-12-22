@@ -17,15 +17,27 @@
       "automerge": false
     },
     {
-      "description": "依存の更新は 1 日 1 回、深夜 0 時から 6 時の間にまとめて 1 つの PR で出す。Mend の Renovate はリポジトリをおおむね 1 時間ごとにしか見に来ず、キューが詰まると間隔が開くので、1 時間の枠では回が枠に入らず PR が何日も出ないことがある（Renovate の known limitations は枠を 3〜4 時間以上にするよう勧めている）。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
+      "description": "依存の更新は 1 日 1 回、深夜 0 時から 6 時の間にまとめて 1 つの PR で出す。Mend の Renovate がリポジトリを見に来るのは、Renovate の PR が 1 件以上マージされたリポジトリで 4 時間ごと、マージが無いか前回が失敗したリポジトリで 1 日 1 回なので、枠を 4 時間より長く取る。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
       "matchPackageNames": ["*"],
       "groupName": "all dependencies",
       "groupSlug": "all"
     },
     {
+      "description": "fallow は同じ版の fallow-type-aware しか読まず、版が違うと type-aware 解析が落ちる。companion は fallow より先に公開されるので、待機期間の明けた fallow-type-aware だけが先に上がり、利用側の main の verify が落ちた。2 つがそろって上がるときだけ PR を作る。msch の preset が全部の更新を日次の 1 つの PR にまとめるので、この組はその PR から分けて待ち合わせる。extends の規則はこの preset の規則より先に当たるので、vpa の preset ではなく、全体の組より後ろのここに書く。",
+      "matchPackageNames": ["fallow", "fallow-type-aware"],
+      "groupName": "fallow",
+      "minimumGroupSize": 2
+    },
+    {
       "description": "peerDependencies は利用側との互換の範囲を宣言するもので、版を選ばない。範囲のまま広げる。",
       "matchDepTypes": ["peerDependencies"],
       "rangeStrategy": "widen"
+    },
+    {
+      "description": "公開ライブラリの engines.node は対応する下限を範囲で書く。Renovate が現在の版に固定すると、その版でしか動かない宣言になる。範囲だけを更新しない。ルートや private のワークスペースが固定した版まで止めると、Node のセキュリティリリースに追従できなかった。",
+      "matchDepTypes": ["engines"],
+      "matchCurrentValue": "/^[<>=^~]/",
+      "enabled": false
     },
     {
       "description": "overrides は推移的な依存の下限を強制するもので、範囲のまま置き換える。",
@@ -37,10 +49,15 @@
       "matchPackageNames": [
         "@r_masseater/msch",
         "@r_masseater/agent-effect-plugins",
+        "@r_masseater/dravonel",
         "@r_masseater/fu4",
         "@r_masseater/fu4-rules",
         "@r_masseater/glossary",
         "@r_masseater/h56m",
+        "@r_masseater/h56m-rules",
+        "@r_masseater/hime5",
+        "@r_masseater/hime5-rules",
+        "@r_masseater/kestrion",
         "@r_masseater/mdlct",
         "@r_masseater/node-repo",
         "@r_masseater/oxlint-plugin-decision",
@@ -51,14 +68,19 @@
         "@r_masseater/oxlint-typed-rules-tanstack",
         "@r_masseater/quinvaro",
         "@r_masseater/textlint-rule-preset-ja",
-        "@r_masseater/vite-plus-adopt",
+        "@r_masseater/vpa",
+        "@r_masseater/vpa-attw",
+        "@r_masseater/vpa-commitlint",
+        "@r_masseater/vpa-dependencies",
+        "@r_masseater/vpa-fallow",
+        "@r_masseater/vpa-git-hooks",
+        "@r_masseater/vpa-lintframe",
+        "@r_masseater/vpa-skills",
+        "@r_masseater/vpa-textlint",
         "@r_masseater/wism",
         "@r_masseater/wism-rules",
-        "@r_masseater/vpa",
-        "@r_masseater/vpa-lintframe",
         "@r_masseater/y8",
-        "@r_masseater/y8-rules",
-        "@r_masseater/hime5"
+        "@r_masseater/y8-rules"
       ],
       "groupName": "msch",
       "automerge": false,

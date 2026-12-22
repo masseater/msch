@@ -1,0 +1,92 @@
+import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS } from "@r_masseater/glossary";
+import { namesIn } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+
+import type { ManifestText } from "#/manifest-texts.ts";
+
+import { isVersioned } from "./manifest.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+
+/** @hime5 msch.release-changes.root */
+export const ROOT = ".";
+
+/** @hime5 msch.release-changes.files-part */
+export const FILES_PART = 1;
+
+/** @hime5 msch.release-changes.workspace-protocol */
+const WORKSPACE_PROTOCOL = "workspace:";
+
+/**
+ * @hime5 msch.release-changes.package
+ * @internal
+ */
+export interface Package {
+  readonly file: string;
+  readonly directory: string;
+  readonly name: string;
+  readonly version: string;
+  readonly base: string;
+  readonly out: boolean;
+  readonly text: string;
+  readonly depends: readonly string[];
+  readonly requires: readonly string[];
+}
+
+/** @hime5 msch.release-changes.hidden */
+export interface Hidden {
+  readonly directory: string;
+  readonly depends: readonly string[];
+}
+
+export const partsOf = (file: string): readonly string[] =>
+  pipe(file, Str.split("/"), Arr.filter(Str.isNonEmpty));
+
+const directoryOf = (file: string): string => {
+  const dirs = Arr.dropRight(partsOf(file), FILES_PART);
+  if (Arr.isReadonlyArrayEmpty(dirs)) {
+    return ROOT;
+  }
+  return Arr.join(dirs, "/");
+};
+
+const workspaceRequirements = (manifest: PackageJson): readonly string[] =>
+  pipe(
+    RUNTIME_SECTIONS,
+    Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
+    Arr.filter(([, specifier]) => Str.startsWith(WORKSPACE_PROTOCOL)(specifier)),
+    Arr.map(([name]) => name),
+  );
+
+/** @internal */
+export const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
+  pipe(
+    decodeVersionedPackageJson(text),
+    Option.filter((manifest) => manifest.private !== true && isVersioned(manifest)),
+    Option.map((manifest): Package => ({
+      file,
+      directory: directoryOf(file),
+      name: manifest.name,
+      version: manifest.version,
+      base: manifest.version,
+      out: false,
+      text,
+      depends: namesIn(manifest, DEPENDENCY_SECTIONS),
+      requires: workspaceRequirements(manifest),
+    })),
+  );
+
+/** @internal */
+export const hiddenAt = ({ file, text }: ManifestText): Option.Option<readonly [string, Hidden]> =>
+  pipe(
+    decodePackageJson(text),
+    Option.filter((manifest) => manifest.private === true),
+    Option.flatMap((manifest) =>
+      Option.map(Option.fromUndefinedOr(manifest.name), (name): readonly [string, Hidden] => [
+        name,
+        { directory: directoryOf(file), depends: namesIn(manifest, DEPENDENCY_SECTIONS) },
+      ]),
+    ),
+  );

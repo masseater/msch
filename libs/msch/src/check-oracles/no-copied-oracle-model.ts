@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -9,6 +9,9 @@ import { collectDeclaredFunctions, collectOracleCalls } from "./oracle-ast.ts";
 import type { OracleCall } from "./oracle-ast.ts";
 import { isOracleTestFile, parseProgram } from "./oracle-workspaces.ts";
 import type { AstNode, OracleWorkspace } from "./oracle-workspaces.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.no-copied-oracle-model.rule */
 const RULE: RuleName = "no-copied-oracle-model";

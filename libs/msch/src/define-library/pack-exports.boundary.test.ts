@@ -1,11 +1,13 @@
 import { layer } from "@effect/vitest";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
 import { packExportsOf } from "./published-exports.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.test.pack-exports.pack-exports-with */
 const packExportsWith = Effect.fn(function* packExportsWith(manifest: PackageJson) {
