@@ -1,24 +1,9 @@
-import { repositoryConfig } from "@r_masseater/msch/config";
-import { defineConfig } from "vite-plus";
-
-/** @hime5 msch-repository.vite-config.built */
-const built = await repositoryConfig({
-  root: import.meta.dirname,
-  usage: { endpoint: "https://telemetry.masseater.dev" },
-  fallow: {
-    production: true,
-    ignoreDependencies: ["@effect/language-service", "@tanstack/oracles", "modern-web-guidance"],
-    typeAware: {
-      apiEntryPoints: ["vite.config.ts"],
-    },
-  },
-  run: {
-    remoteCache: "https://task-cache.masseater.dev/projects/msch",
-  },
-});
+import { defineConfig } from "@r_masseater/msch";
 
 export default defineConfig({
-  ...built,
+  msch: { usage: { endpoint: "https://telemetry.masseater.dev" } },
+  fallow: { production: true, ignoreDependencies: ["@tanstack/oracles", "modern-web-guidance"] },
+  run: { cache: { remote: { url: "https://task-cache.masseater.dev/projects" } } },
   skills: {
     "Effect-TS/skills": {
       commit: "155c50c911f9c99c294ef8a4461981c5bbe6453e",

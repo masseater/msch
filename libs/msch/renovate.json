@@ -1,6 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "security:minimumReleaseAgeNpm", ":semanticCommits"],
+  "extends": [
+    "config:recommended",
+    "security:minimumReleaseAgeNpm",
+    ":semanticCommits",
+    "github>masseater/vpa//libs/vpa/renovate"
+  ],
   "timezone": "Asia/Tokyo",
   "schedule": ["* 0-5 * * *"],
   "minimumReleaseAge": "3 days",
@@ -9,7 +14,10 @@
   "separateMajorMinor": false,
   "rangeStrategy": "pin",
   "prHourlyLimit": 0,
-  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com",
+    "342306539+masseater-manager[bot]@users.noreply.github.com"
+  ],
   "packageRules": [
     {
       "description": "Renovate 自身では自動マージしない。PR はほかの PR と同じく merge queue が入れる。queue は main の verify が赤い間は bot の PR を止め、入れた PR を赤を起こす通知に載せる。Renovate が GitHub の自動マージで入れると、この 2 つを素通りして、赤い main に次の更新が重なる。",
