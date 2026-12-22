@@ -29,7 +29,10 @@ const INNER = pipe(
   Arr.join("\n"),
 );
 
-const findingsFor = Effect.fn(function* findingsFor(entry: string) {
+const findingsFor = Effect.fn(function* findingsFor(
+  entry: string,
+  bundled: readonly string[] = [],
+) {
   const files = yield* RepositoryFiles;
   const tsconfig = yield* stringifyUnknown({
     compilerOptions: {
@@ -42,17 +45,25 @@ const findingsFor = Effect.fn(function* findingsFor(entry: string) {
     },
     include: ["src"],
   });
-  const root = yield* directoryWith({
-    "package.json":
+  const workspaces = yield* directoryWith({
+    "entry/package.json":
       '{ "name": "fixture", "type": "module", "exports": { ".": "./src/index.ts" }, "imports": { "#inner": "./src/inner.ts" } }',
-    "tsconfig.json": tsconfig,
-    "src/inner.ts": INNER,
-    "src/augment.ts":
+    "entry/tsconfig.json": tsconfig,
+    "entry/src/inner.ts": INNER,
+    "entry/src/augment.ts":
       'import "#inner";\ndeclare module "#inner" { interface Register { readonly app: string } }\n',
-    "src/index.ts": entry,
+    "entry/src/index.ts": entry,
+    "bundled/index.ts": INNER,
   });
+  const root = files.join(workspaces, "entry");
   const compiler = yield* typeScriptCompiler;
-  const check = yield* publicEntryCheckIn(root);
+  const check = yield* publicEntryCheckIn(
+    root,
+    pipe(
+      bundled,
+      Arr.map((directory) => files.join(workspaces, directory)),
+    ),
+  );
   const found = yield* withProject({ compiler, root, generated: [], marker: "" })(
     files.join(root, "tsconfig.json"),
   )((project) =>
@@ -100,10 +111,30 @@ const leavesValuesOfDataPackages = Effect.gen(function* leavesValuesOfDataPackag
   expect(findings).toStrictEqual(["Shape is a type that callers can derive"]);
 });
 
+/** @hime5 msch.public-entry-check.test.foreign */
+const FOREIGN = 'export { area, LIMIT } from "../../bundled/index.ts";\n';
+
+/** @hime5 msch.public-entry-check.test.bundled */
+const judgesBundledPackagesAsOwn = Effect.gen(function* judgesBundledPackagesAsOwn() {
+  const unbundled = yield* findingsFor(FOREIGN);
+  const bundled = yield* findingsFor(FOREIGN, ["bundled"]);
+
+  expect(unbundled).toStrictEqual([
+    "area belongs to another package",
+    "LIMIT belongs to another package",
+  ]);
+  expect(bundled).toStrictEqual(["LIMIT is not a function, an Effect or a Layer"]);
+});
+
 layer(fixtureLayer)("publicEntryCheckIn", (it) => {
   it.effect(
     "allows functions, Effects, Layers, the default export and types no call carries",
     () => allowsFunctionsAndTypesThatNoCallCarries,
+  );
+
+  it.effect(
+    "judges what a private package bundled into this one declares as its own",
+    () => judgesBundledPackagesAsOwn,
   );
 
   it.effect("refuses other types, constants and classes", () => refusesOtherTypesAndValues);
