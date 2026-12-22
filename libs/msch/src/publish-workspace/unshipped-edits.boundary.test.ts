@@ -110,6 +110,10 @@ layer(fixtureLayer)("edits that change nothing in the published package", (it) =
     }),
   );
 
+  it.effect("drops a config where only the test task changed", () =>
+    expectShipped({ to: configWith("vp test run", "vp test run --coverage") }, []),
+  );
+
   it.effect("drops a config that is only written in another notation", () =>
     expectShipped({ to: configWith('"kit"', "'kit'") }, []),
   );
