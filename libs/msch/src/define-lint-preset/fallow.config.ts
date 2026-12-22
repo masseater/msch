@@ -146,7 +146,7 @@ const PRESET: FallowConfig = {
     "unused-files": "error",
     "unused-exports": "error",
     "unused-types": "error",
-    "private-type-leaks": "error",
+    "private-type-leaks": "off",
     "deprecated-exports-in-use": "error",
     "unused-dependencies": "error",
     "unused-dev-dependencies": "error",

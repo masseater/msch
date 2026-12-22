@@ -112,6 +112,7 @@ const rules = {
   "import/no-nodejs-modules": "off",
   "import/no-unassigned-import": ["error", { allow: ["**/*.css", "reflect-metadata"] }],
   "eslint/new-cap": ["error", { capIsNew: false }],
+  "eslint/no-magic-numbers": ["error", { ignoreTypeIndexes: true }],
   "eslint/one-var": ["error", "never"],
   "unicorn/relative-url-style": ["error", "always"],
   "eslint/id-length": ["error", { exceptions: ["x", "y"] }],
