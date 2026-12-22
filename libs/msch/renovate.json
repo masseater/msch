@@ -158,6 +158,16 @@
       "description": "Cargo の依存は Cargo.lock が版を決め、範囲で書いたクレートの依存を Renovate が = に書き換えない。vpa-lintframe のように他のリポジトリが git の tag で取り込むライブラリのクレートは、npm の公開物を ^ に広げるのと同じく範囲で依存を書く。= で固定すると、取り込む側の Renovate が同じクレートを先に上げた時点で cargo が版を選べなくなる（tracing 0.1.45 で h56m と wism の main が落ちた）。= で書いた依存は範囲の外へ上がるたびに = のまま置き換わる。",
       "matchManagers": ["cargo"],
       "rangeStrategy": "update-lockfile"
+    },
+    {
+      "description": "vpa-lintframe は npm と crate を同じ版で使う。Cargo.toml は git の tag で取り込み、tag は vpa-lintframe-v0.2.4 の形なので、版の読み方を与えないと Renovate は更新を見つけられず、npm だけが上がって Rust の規則の読み込みが落ちる。msch の組に入れて同じ PR で上げる。",
+      "matchManagers": ["cargo"],
+      "matchDepNames": ["vpa-lintframe"],
+      "versioning": "regex:^vpa-lintframe-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+      "rangeStrategy": "replace",
+      "groupName": "msch",
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"]
     }
   ]
 }
