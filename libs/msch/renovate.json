@@ -101,6 +101,11 @@
       "allowedVersions": "/^(?:[7-9]|[1-9][0-9]+)\\.[0-9]+\\.[0-9]+(?:-(?:beta|rc)[0-9.]*)?$/"
     },
     {
+      "description": "drizzle は 1.0.0-rc.5-ab785fc のようなコミットごとの版も npm に出す。SemVer ではこれが rc.5 と rc.6 より新しい扱いになり、2026-10-21 に Renovate が 8 月のコミットの版を入れたあと、8 リポジトリで 2 か月上がらなかった。その型は effect 4.2 に無いモジュールを指し、D1 のトランザクションのエラーの型が any になっていた。コミットごとの版を候補から外す。",
+      "matchPackageNames": ["drizzle-orm", "drizzle-kit"],
+      "allowedVersions": "/^[0-9]+\\.[0-9]+\\.[0-9]+(?:-(?:beta|rc)\\.[0-9]+)?$/"
+    },
+    {
       "description": "overrides の major は上流の範囲を越えて推移的な依存を動かす。上げない。",
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "matchUpdateTypes": ["major"],
