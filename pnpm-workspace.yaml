@@ -34,12 +34,12 @@ catalog:
   "@r_masseater/mdlct": 0.29.1
   "@r_masseater/glossary": 0.2.1
   "@r_masseater/node-repo": 0.20.0
-  "@r_masseater/oxlint-plugin-decision": 0.26.1
-  "@r_masseater/oxlint-plugin-decision-preset": 0.1.1
+  "@r_masseater/oxlint-plugin-decision": 0.26.2
+  "@r_masseater/oxlint-plugin-decision-preset": 0.1.2
   "@r_masseater/oxlint-typed-rules": 0.18.1
   "@r_masseater/oxlint-typed-rules-drizzle": 0.1.2
-  "@r_masseater/oxlint-typed-rules-react": 0.1.2
-  "@r_masseater/oxlint-typed-rules-tanstack": 0.1.3
+  "@r_masseater/oxlint-typed-rules-react": 0.1.3
+  "@r_masseater/oxlint-typed-rules-tanstack": 0.1.4
   "@r_masseater/quinvaro": 0.5.0
   "@r_masseater/textlint-rule-preset-ja": 0.20.0
   "@r_masseater/vpa": 0.5.0
