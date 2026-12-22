@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { Problem } from "@r_masseater/repo-kit/problem";

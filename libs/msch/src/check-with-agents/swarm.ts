@@ -14,10 +14,10 @@ import type { StepFailed, StepRequest, StepSetup } from "./step.ts";
 import type { Viewpoint } from "./viewpoints.ts";
 
 /** @hime5 msch.swarm.lead-model */
-const LEAD_MODEL = "claude-opus-5-5";
+const LEAD_MODEL = "opus";
 
 /** @hime5 msch.swarm.investigator-model */
-const INVESTIGATOR_MODEL = "claude-sonnet-5-5";
+const INVESTIGATOR_MODEL = "sonnet";
 
 /** @hime5 msch.swarm.max-turns */
 const MAX_TURNS = 200;

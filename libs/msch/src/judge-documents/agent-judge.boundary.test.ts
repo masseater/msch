@@ -64,7 +64,7 @@ const locatesAViolationByItsQuote = Effect.gen(function* locatesAViolationByItsQ
     line: VIOLATION_LINE,
     quote: QUOTE,
     reason:
-      "files=skills/a/SKILL.md,skills/a/usecases/run.md,skills/b/SKILL.md tools=Read,Grep,Glob model=claude-sonnet-5-5",
+      "files=skills/a/SKILL.md,skills/a/usecases/run.md,skills/b/SKILL.md tools=Read,Grep,Glob model=sonnet",
   });
 });
 

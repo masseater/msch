@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { PACKAGE_JSON_FILE } from "@r_masseater/node-repo/kestrion";
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { plainText } from "@r_masseater/node-repo/process";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { RuleName } from "@r_masseater/repo-kit/problem";

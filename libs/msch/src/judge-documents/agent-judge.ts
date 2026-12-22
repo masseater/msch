@@ -11,7 +11,7 @@ import { unknownBecause } from "./verdict.ts";
 import type { Verdict } from "./verdict.ts";
 
 /** @hime5 msch.agent-judge.agent-model */
-const AGENT_MODEL = "claude-sonnet-5-5";
+const AGENT_MODEL = "sonnet";
 
 /** @hime5 msch.agent-judge.agent-effort */
 const AGENT_EFFORT = "medium";
