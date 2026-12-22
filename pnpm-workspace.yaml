@@ -100,7 +100,7 @@ catalog:
   unbash: 6.0.6
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   yaml: 2.9.1
-  "@r_masseater/msch": 0.198.3
+  "@r_masseater/msch": 0.199.1
   "@r_masseater/repo-kit": 0.6.0
 catalogs:
   stack:
@@ -113,7 +113,6 @@ catalogs:
     vite-plus: 1.11.1
 overrides:
   glob@>=13.0.5 <=14.0.5: ^14.0.6 # exit: unused
-allowBuilds:
 permissions:
   "@r_masseater/agent-effect-plugins":
     skills: true
