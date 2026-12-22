@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { runtimeDependencyNames } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { runtimeDependencyNames } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
@@ -10,6 +10,8 @@ import type { PackedWorkspace } from "#/package/index.ts";
 
 import { always, never } from "./consumer-bundle.ts";
 import type { BundleScope, Effectful } from "./consumer-bundle.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.manifest.declared */
 export interface Declared {
@@ -95,6 +97,7 @@ export interface Scoped {
 export const bundleScopeOf = ({ manifest, workspace }: Scoped): BundleScope => ({
   declared: runtimeDependencyNames(manifest),
   bundled: workspace.alwaysBundle,
+  external: workspace.neverBundle,
 });
 
 export const stackPackagesOf = ({ devDependencies }: PackageJson): readonly string[] =>

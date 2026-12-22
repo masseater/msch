@@ -1,4 +1,4 @@
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
@@ -7,6 +7,7 @@ import { scanPublishedManifests } from "#/package/index.ts";
 import type { PublishedFile } from "#/package/index.ts";
 
 import { installedChecksOf } from "./installed-checks.ts";
+import { ownPeerVersionsOf } from "./own-peer-version.ts";
 import { homepageProblems } from "./package-homepage.ts";
 import { namingCheckerOf } from "./package-naming.ts";
 import { privateDependencyProblems } from "./private-dependency.ts";
@@ -45,11 +46,13 @@ export const checkPublishedManifests = Effect.fn(function* checkPublishedManifes
   const privateDependencies = privateDependencyProblems(privateNames);
   const published = yield* publishedIn(root);
   const installedChecks = yield* installedChecksOf(published);
+  const ownPeerVersions = yield* ownPeerVersionsOf(root, published);
   const named = namingCheckerOf(published);
   return yield* scanPublishedManifests(root, (found) => [
     ...named(found),
     ...homepage(found),
     ...privateDependencies(found),
     ...installedChecks(found),
+    ...ownPeerVersions(found),
   ]);
 });

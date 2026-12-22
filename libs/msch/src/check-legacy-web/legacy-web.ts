@@ -1,10 +1,13 @@
-import { findPackageJson } from "@r_masseater/node-repo/kestrion/node";
-import { ProblemList } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { findPackageJson } from "@r_masseater/kestrion/node";
+import { problemsCodec } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, Stream, Struct, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 import { dirname, join } from "pathe";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.legacy-web.rule */
 const RULE: RuleName = "legacy-web";
@@ -20,7 +23,7 @@ const SCANNER = pipe(
 );
 
 /** @hime5 msch.legacy-web.finding */
-const Finding = ProblemList.value.mapFields(Struct.pick(["file", "line", "message"]));
+const Finding = problemsCodec().to.value.mapFields(Struct.pick(["file", "line", "message"]));
 
 /** @hime5 msch.legacy-web.rule-schema */
 const Rule = Schema.Struct({ ruleId: Schema.String, findings: Schema.Array(Finding) });

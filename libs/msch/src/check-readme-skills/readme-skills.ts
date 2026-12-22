@@ -1,7 +1,6 @@
-import { markdownTable, toJson } from "@r_masseater/node-repo/text";
-import type { TableRow } from "@r_masseater/node-repo/text";
+import { markdownTable, toJson } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { fromMarkdown } from "mdast-util-from-markdown";
@@ -11,6 +10,9 @@ import { destinationsIn } from "#/check-skill-references/index.ts";
 import { readGfm } from "#/gfm-markdown.ts";
 import { SKILLS_END, SKILLS_START, pluginsIn } from "#/workspace/index.ts";
 import type { Plugin, PluginSkill } from "#/workspace/index.ts";
+
+type TableRow = Parameters<ReturnType<typeof markdownTable>>[0][number];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.readme-skills.rule */
 const RULE: RuleName = "readme-skills";

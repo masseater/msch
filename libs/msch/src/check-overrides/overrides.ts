@@ -1,7 +1,6 @@
-import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { LockedNode } from "@r_masseater/node-repo/kestrion/pnpm";
-import { plainText } from "@r_masseater/node-repo/process";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
+import { run } from "@r_masseater/node-repo/process";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import {
   Array as Arr,
   Effect,
@@ -13,7 +12,6 @@ import {
   pipe,
 } from "effect";
 import type { PlatformError } from "effect";
-import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
 import { overrideProblem } from "./override-findings.ts";
@@ -31,6 +29,10 @@ import {
 } from "./override-resolution.ts";
 import type { OverrideKey, Overrides } from "./override-resolution.ts";
 
+type LockedNode = Option.Option.Value<Effect.Success<ReturnType<typeof lockedGraph>>>[number];
+
+type Problem = Parameters<typeof describeFinding>[0];
+
 /** @hime5 msch.overrides.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
@@ -40,18 +42,19 @@ const LOCKFILE = "pnpm-lock.yaml";
 /** @hime5 msch.overrides.resolution-files */
 const RESOLUTION_FILES = ["*package.json", WORKSPACE_FILE, LOCKFILE, ".npmrc", "patches/*"];
 
+/** @hime5 msch.overrides.resolve-command */
+const RESOLVE_COMMAND =
+  "vp install --lockfile-only --ignore-scripts -- --link-workspace-packages --reporter=ndjson 2>&1";
+
 /** @hime5 msch.overrides.resolution-concurrency */
 const RESOLUTION_CONCURRENCY = 2;
-
-/** @hime5 msch.overrides.succeeded */
-const SUCCEEDED = 0;
 
 const taggedError = Schema.TaggedError;
 
 class OverrideResolutionFailed extends taggedError<
   OverrideResolutionFailed,
   { readonly brand: unique symbol }
->()("OverrideResolutionFailed", { override: Schema.String, output: Schema.String }) {}
+>()("OverrideResolutionFailed", { override: Schema.String, message: Schema.String }) {}
 
 /** @hime5 msch.overrides.candidate-failure */
 type CandidateFailure = OverrideResolutionFailed | PlatformError.PlatformError;
@@ -69,47 +72,25 @@ interface Workspace {
   readonly overrides: Overrides;
 }
 
-const resolveIn = Effect.fn(function* resolveIn(directory: string, override: string) {
-  const handle = yield* ChildProcess.make(
-    "vp",
-    [
-      "install",
-      "--lockfile-only",
-      "--ignore-scripts",
-      "--",
-      "--link-workspace-packages",
-      "--reporter=ndjson",
-    ],
-    { cwd: directory, env: { CI: "true" }, extendEnv: true, stdin: "ignore" },
+const resolveIn = (
+  directory: string,
+  override: string,
+): Effect.Effect<string, OverrideResolutionFailed, ChildProcessSpawner.ChildProcessSpawner> =>
+  run("sh", ["-c", RESOLVE_COMMAND], { cwd: directory, env: { CI: "true" } }).pipe(
+    Effect.mapError(({ message }) => OverrideResolutionFailed.make({ override, message })),
   );
-  const [output, status] = yield* Effect.all([plainText(handle.all), handle.exitCode], {
-    concurrency: "unbounded",
-  });
-  if (Number(status) !== SUCCEEDED) {
-    return yield* OverrideResolutionFailed.make({ override, output });
-  }
-  return output;
-});
 
 const auditIn = Effect.fn(function* auditIn(directory: string) {
-  const handle = yield* ChildProcess.make("vp", ["pm", "audit", "--json"], {
-    cwd: directory,
-    extendEnv: true,
-    stdin: "ignore",
-  });
-  const [report] = yield* Effect.all([plainText(handle.stdout), handle.exitCode], {
-    concurrency: "unbounded",
-  });
+  const report = yield* run("vp", ["pm", "audit", "--json"], { cwd: directory }).pipe(
+    Effect.catch(({ output }) => Effect.succeed(output)),
+  );
   return advisoriesIn(report);
-}, Effect.scoped);
+});
 
 const trackedResolutionFiles = Effect.fn(function* trackedFiles(root: string) {
-  const handle = yield* ChildProcess.make("git", ["ls-files", "-z", "--", ...RESOLUTION_FILES], {
-    cwd: root,
-  });
-  const listed = yield* plainText(handle.stdout);
+  const listed = yield* run("git", ["ls-files", "-z", "--", ...RESOLUTION_FILES], { cwd: root });
   return pipe(Str.split(listed, "\0"), Arr.filter(Str.isNonEmpty));
-}, Effect.scoped);
+});
 
 const copyFiles = Effect.fn(function* copyFiles(workspace: Workspace, directory: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -133,7 +114,7 @@ const lockedNodesIn = (
   lockedGraph(directory).pipe(
     Effect.mapBoth({
       onSuccess: Option.getOrElse((): readonly LockedNode[] => []),
-      onFailure: ({ reason }) => OverrideResolutionFailed.make({ override, output: reason }),
+      onFailure: ({ reason }) => OverrideResolutionFailed.make({ override, message: reason }),
     }),
   );
 
@@ -146,7 +127,7 @@ const resolutionWith = Effect.fn(function* resolutionWith(
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-overrides-" });
   yield* copyFiles(workspace, directory);
   yield* updateWorkspaceManifest(directory, { overrides: { ...overrides } }).pipe(
-    Effect.mapError(({ reason }) => OverrideResolutionFailed.make({ override, output: reason })),
+    Effect.mapError(({ reason }) => OverrideResolutionFailed.make({ override, message: reason })),
   );
   const output = yield* resolveIn(directory, override);
   const nodes = yield* lockedNodesIn(directory, override);

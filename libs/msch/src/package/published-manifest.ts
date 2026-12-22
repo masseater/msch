@@ -1,12 +1,15 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 
 import { scanText } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.published-manifest.excluded */
 const EXCLUDED: readonly string[] = [

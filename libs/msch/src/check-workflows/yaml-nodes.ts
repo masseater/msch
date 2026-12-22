@@ -1,7 +1,11 @@
-import type { SyntaxNode } from "@r_masseater/fu4";
+import type { defineRule } from "@r_masseater/fu4";
 import { Array as Arr, Number as Num, Option, Order, Predicate, String as Str, pipe } from "effect";
 import { isMap, isScalar, isSeq } from "yaml";
 import type { Document, Pair } from "yaml";
+
+type SyntaxNode = NonNullable<
+  Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["syntax"]
+>;
 
 /** @hime5 msch.yaml-nodes.empty */
 const EMPTY = "";

@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { packageJsonAbove } from "@r_masseater/node-repo/kestrion/node";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import { packageJsonAbove } from "@r_masseater/kestrion/node";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
 
@@ -9,6 +9,8 @@ import { problemAtIndex } from "#/text-position.ts";
 
 import type { Located } from "./optional-peers.ts";
 import type { Used } from "./usage.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.bundled-side-effects.read-concurrency */
 const READ_CONCURRENCY = 16;

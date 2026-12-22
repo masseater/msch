@@ -1,16 +1,18 @@
 import { fileURLToPath } from "node:url";
 
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { plainText } from "@r_masseater/node-repo/process";
+import { run } from "@r_masseater/node-repo/process";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { findSkillFiles } from "@tanstack/intent";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
-import { ChildProcess } from "effect/process";
+import type { ChildProcessSpawner } from "effect/process";
 
 import { publishedProjects, workspaceManifest } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.published-skills.rule */
 const RULE: RuleName = "published-skills";
@@ -29,9 +31,6 @@ const TASK_FILE = "task.md";
 
 /** @hime5 msch.published-skills.tasks-directory */
 const TASKS = "tests/skills";
-
-/** @hime5 msch.published-skills.succeeded */
-const SUCCEEDED = 0;
 
 /** @hime5 msch.published-skills.intent-cli */
 const INTENT_CLI = fileURLToPath(new URL("./cli.mjs", import.meta.resolve("@tanstack/intent")));
@@ -171,17 +170,15 @@ const taskMessages = (
   return [...misplaced, ...untested, ...orphaned];
 };
 
-const validationOf = Effect.fn(function* validationOf(directory: string) {
-  const handle = yield* ChildProcess.make("node", [INTENT_CLI, "validate", SKILLS], {
-    cwd: directory,
-    extendEnv: true,
-    stdin: "ignore",
-  });
-  const [output, status] = yield* Effect.all([plainText(handle.all), handle.exitCode], {
-    concurrency: "unbounded",
-  });
-  return Option.liftPredicate(Str.trim(output), () => Number(status) !== SUCCEEDED);
-}, Effect.scoped);
+const validationOf = (
+  directory: string,
+): Effect.Effect<Option.Option<string>, never, ChildProcessSpawner.ChildProcessSpawner> =>
+  run("node", [INTENT_CLI, "validate", SKILLS], { cwd: directory }).pipe(
+    Effect.match({
+      onFailure: ({ message }) => Option.some(message),
+      onSuccess: () => Option.none(),
+    }),
+  );
 
 const problemsIn = Effect.fn(function* problemsIn(
   root: string,

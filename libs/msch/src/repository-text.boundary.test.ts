@@ -9,7 +9,8 @@ import { expect } from "vite-plus/test";
 
 import { textlintFilters, textlintPresets } from "#/define-lint-preset/index.ts";
 
-import { textlintOf } from "./repository-text.ts";
+import { mergeConfig } from "./given-config.ts";
+import { TEXTLINT } from "./repository-text.ts";
 
 /** @hime5 msch.test.repository-text-boundary.zero */
 const ZERO = 0;
@@ -43,10 +44,14 @@ const messagesIn = (
   properNouns: readonly string[] = [],
 ): Effect.Effect<readonly string[]> =>
   Effect.gen(function* lintedMessages() {
+    const { textlint = {} } = mergeConfig(
+      { textlint: TEXTLINT },
+      { textlint: { filters: { [ALLOWLIST]: { allow: properNouns } } } },
+    );
     const { rules } = yield* Rec.get(textlintPresets, PRESET).pipe(Effect.fromOption, Effect.orDie);
     const filter = yield* Rec.get(textlintFilters, ALLOWLIST).pipe(Effect.fromOption, Effect.orDie);
     const options = yield* pipe(
-      Option.fromNullishOr(textlintOf({ properNouns }).filters),
+      Option.fromNullishOr(textlint.filters),
       Option.flatMap((filters) => Rec.get(filters, ALLOWLIST)),
       Effect.fromOption,
       Effect.orDie,

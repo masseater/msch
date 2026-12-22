@@ -1,5 +1,5 @@
 import { matcher } from "@r_masseater/quinvaro/glob";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
@@ -8,6 +8,9 @@ import { problemAtIndex } from "#/text-position.ts";
 import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig } from "./config-sections.ts";
 import { BUILT_ALLOWANCES } from "./repository-text.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.unused-proper-nouns.rule */
 const RULE: RuleName = "unused-proper-noun";
@@ -86,7 +89,7 @@ export const unusedProperNouns = Effect.fn(function* unusedProperNouns({
           Str.indexOf(`"${noun}"`),
           Option.getOrElse(() => START),
         ),
-        `The proper noun "${noun}" is in textlint.properNouns, but no text the Japanese checks read contains it, so it lets nothing through. Remove it.`,
+        `The proper noun "${noun}" is in textlint.filters.allowlist.allow, but no text the Japanese checks read contains it, so it lets nothing through. Remove it.`,
       ),
     ),
   );

@@ -1,4 +1,4 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
+import { run } from "@r_masseater/node-repo/process";
 import { Effect, FileSystem, Path } from "effect";
 
 import { MDLCT_BIN } from "#/publish-workspace/mdlct.ts";
@@ -24,8 +24,8 @@ const writeIntent = Effect.fn(function* writeIntent(tarball: string, temporary: 
   if (!(yield* fileSystem.exists(path.join(root, SKILLS)))) {
     return;
   }
-  yield* mustSucceed({ command: "node", args: [MDLCT_BIN, "intent", root] });
-  yield* mustSucceed({ command: "tar", args: ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT] });
+  yield* run("node", [MDLCT_BIN, "intent", root], { show: true });
+  yield* run("tar", ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT], { show: true });
 });
 
 const finishTarball = Effect.fn(function* finishTarball(
@@ -48,12 +48,7 @@ export const pack = Effect.fn(function* pack(directory: string) {
   const plugin = yield* isPlugin(directory);
   const pins = yield* workspacePins(directory);
   const env = yield* packHookEnv(temporary, { plugin, pins });
-  yield* mustSucceed({
-    command: "vp",
-    args: ["pm", "pack", "--out", tarball],
-    env,
-    cwd: directory,
-  });
+  yield* run("vp", ["pm", "pack", "--out", tarball], { env, cwd: directory, show: true });
   yield* finishTarball(tarball, temporary, plugin);
   return tarball;
 });

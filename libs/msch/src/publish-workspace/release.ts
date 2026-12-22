@@ -1,9 +1,10 @@
-import { mustSucceed, writeOutputs } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { writeOutputs } from "@r_masseater/node-repo/actions";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Config, Effect, FileSystem, Option, Order, Path, pipe } from "effect";
 
 import { repositoryOf } from "./existence.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { released, releasedWithAssets } from "./plan.ts";
 import { provenanceCommit } from "./provenance.ts";
@@ -78,9 +79,9 @@ const createRelease = Effect.fn(function* createRelease({ directory, manifest }:
   if (exists) {
     return;
   }
-  yield* mustSucceed({
-    command: "gh",
-    args: [
+  yield* run(
+    "gh",
+    [
       "release",
       "create",
       tag,
@@ -91,7 +92,8 @@ const createRelease = Effect.fn(function* createRelease({ directory, manifest }:
       `${releaseName(manifest)} v${manifest.version}`,
       ...notes,
     ],
-  });
+    { show: true },
+  );
 });
 
 const uploadAssets = Effect.fn(function* uploadAssets({ directory, manifest }: Release) {
@@ -102,9 +104,8 @@ const uploadAssets = Effect.fn(function* uploadAssets({ directory, manifest }: R
   }
   const repository = yield* repositoryOf;
   yield* createRelease({ directory, manifest });
-  yield* mustSucceed({
-    command: "gh",
-    args: ["release", "upload", tag, ...files, "--repo", repository, "--clobber"],
+  yield* run("gh", ["release", "upload", tag, ...files, "--repo", repository, "--clobber"], {
+    show: true,
   });
 });
 

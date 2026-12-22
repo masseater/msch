@@ -42,7 +42,7 @@ export default defineConfig({
 
 ### Raise the version through the commit message
 
-For each released workspace, `msch publish propose` reads the full messages of the commits since its release tag that touch files it ships, including files of the private workspace packages it depends on. Changes only under `test/`, `tests/`, `fixtures/` or `__tests__/`, to `*.test.*` files, or to `AGENTS.md`, `CLAUDE.md` or `CHANGELOG.md` raise nothing. The strongest commit decides the raise:
+For each released workspace, `msch publish propose` reads the full messages of the commits since its release tag that touch files it ships, including files of the private workspace packages it depends on. Changes only under `test/`, `tests/`, `fixtures/` or `__tests__/`, to `*.test.*` files, or to `AGENTS.md`, `CLAUDE.md` or `CHANGELOG.md` raise nothing. Neither does a `vite.config.ts` that differs from the released one only in its `msch`, `test`, `lint`, `fmt` or `staged` section or in the `cache` of its tasks, nor a `package.json` that differs only in `bugs`. The strongest commit decides the raise:
 
 | Commit message                                     | Raise                                     |
 | -------------------------------------------------- | ----------------------------------------- |

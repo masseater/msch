@@ -1,5 +1,4 @@
-import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashSet, Option, Schema, pipe } from "effect";
 import { parse } from "rolldown/utils";
@@ -7,18 +6,24 @@ import type { ESTree } from "rolldown/utils";
 
 import { collectNodes, isRecord } from "#/config-comments.ts";
 import { problemAtIndex } from "#/text-position.ts";
+import { viteConfigOf } from "#/vite-config.ts";
 
 import { CommentAllowance, describeAllowance } from "./comment-allowances.ts";
 import { DEFAULT_ALLOWANCES } from "./default-allowances.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.comments.config-file */
 export const CONFIG_FILE = "vite.config.ts";
 
 /** @hime5 msch.comments.comment-settings */
-const CommentSettings = Schema.Struct({ allow: Schema.Array(CommentAllowance) });
+export const CommentSettings = Schema.Struct({ allow: Schema.Array(CommentAllowance) });
+
+/** @hime5 msch.comments.msch-settings */
+const MschSettings = Schema.Struct({ comments: Schema.optional(CommentSettings) });
 
 /** @hime5 msch.comments.root-config */
-const RootConfig = Schema.Struct({ comments: Schema.optional(CommentSettings) });
+const RootConfig = Schema.Struct({ msch: Schema.optional(MschSettings) });
 
 type RootConfigType = typeof RootConfig.Type;
 
@@ -34,8 +39,12 @@ class CommentConfigUnreadable extends taggedError<
   { readonly brand: unique symbol }
 >()("CommentConfigUnreadable", { file: Schema.String }) {}
 
-const settingsOf = ({ comments }: RootConfigType): RootSettings =>
-  Option.getOrElse(Option.fromUndefinedOr(comments), () => NO_SETTINGS);
+const settingsOf = ({ msch }: RootConfigType): RootSettings =>
+  pipe(
+    Option.fromUndefinedOr(msch),
+    Option.flatMap(({ comments }) => Option.fromUndefinedOr(comments)),
+    Option.getOrElse(() => NO_SETTINGS),
+  );
 
 export const rootSettings = Effect.fn(function* rootSettings(root: string) {
   const files = yield* RepositoryFiles;
@@ -44,10 +53,7 @@ export const rootSettings = Effect.fn(function* rootSettings(root: string) {
   if (!exists) {
     return NO_SETTINGS;
   }
-  const config = yield* Effect.tryPromise({
-    try: () => resolvedConfig(file),
-    catch: () => CommentConfigUnreadable.make({ file }),
-  }).pipe(Effect.option);
+  const config = yield* viteConfigOf(file).pipe(Effect.option);
   return pipe(
     config,
     Option.flatMap(Schema.decodeUnknownOption(RootConfig)),

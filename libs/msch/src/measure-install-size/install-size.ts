@@ -1,6 +1,6 @@
-import { namesIn } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { namesIn } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { typeScriptCompiler } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -27,6 +27,9 @@ import { positionOf } from "#/text-position.ts";
 
 import { packagesByEntry } from "./import-graph.ts";
 import { installedClosure, installedSize } from "./installed-closure.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.install-size.install-size-rule */
 const INSTALL_SIZE: RuleName = "install-size";

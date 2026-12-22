@@ -8,10 +8,13 @@ import { expect } from "vite-plus/test";
 import { appliedPackageProblems, isApplied } from "./applied-packages.ts";
 
 /** @hime5 msch.test.applied-packages.adopt */
-const ADOPT = "@r_masseater/vite-plus-adopt";
+const ADOPT = "@r_masseater/vpa";
 
 /** @hime5 msch.test.applied-packages.rules */
 const RULES = "@r_masseater/oxlint-typed-rules";
+
+/** @hime5 msch.test.applied-packages.linter */
+const LINTER = "@r_masseater/y8";
 
 /** @hime5 msch.test.applied-packages.msch */
 const MSCH = "@r_masseater/msch";
@@ -20,6 +23,7 @@ const MSCH = "@r_masseater/msch";
 const APPLIED = [
   { name: ADOPT, bins: ["vpa"] },
   { name: RULES, bins: [] },
+  { name: LINTER, bins: ["y8"] },
 ] as const;
 
 const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
@@ -64,6 +68,17 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
   ]);
 });
 
+/** @hime5 msch.test.applied-packages.allows-own-rules */
+const allowsOwnRules = Effect.gen(function* allowsOwnRules() {
+  const findings = yield* findingsFor({
+    "package.json": `{\n  "name": "fixture",\n  "devDependencies": {\n    "${MSCH}": "catalog:",\n    "${LINTER}": "catalog:"\n  }\n}\n`,
+    "lint/no-todo.ts": `import { defineRule } from "${LINTER}";\nexport const noTodo = defineRule;\n`,
+    ".vite-hooks/pre-commit": "vp exec y8\n",
+  });
+
+  expect(findings).toStrictEqual([".vite-hooks/pre-commit:1 applied-package"]);
+});
+
 /** @hime5 msch.test.applied-packages.passes-without-msch */
 const passesWithoutMsch = Effect.gen(function* passesWithoutMsch() {
   const findings = yield* findingsFor({
@@ -78,6 +93,11 @@ layer(fixtureLayer)("applied packages", (it) => {
   it.effect(
     "reports imports, configured names and commands of a package msch applies, not names listed as data",
     () => flagsDirectUseBesideMsch,
+  );
+
+  it.effect(
+    "lets a repository list and import a linter to write its own rules, not run its command",
+    () => allowsOwnRules,
   );
 
   it.effect("leaves a workspace without msch alone", () => passesWithoutMsch);

@@ -1,18 +1,19 @@
-import {
-  INSTALL_DEPS_FILE,
-  INSTALL_PATCHES_DIRECTORY,
-} from "@r_masseater/agent-effect-plugins/dependency-install";
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { plainText } from "@r_masseater/node-repo/process";
+import { PACKAGE_JSON_FILE, NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
-import { NODE_MODULES, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { Array as Arr, Effect, Option, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { isConfigSource, isTestOnlyScript } from "#/check-placement/index.ts";
 import { modDirectories } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 import { PLUGIN_DEFINITION_FILE } from "#/write-plugin-definition/index.ts";
+
+/** @hime5 msch.plugin-install.install-file */
+const INSTALL_DEPS_FILE = "hooks/install-deps.sh";
+
+/** @hime5 msch.plugin-install.install-patches */
+const INSTALL_PATCHES_DIRECTORY = "hooks/patches";
 
 /** @hime5 msch.plugin-dependencies.source-extensions */
 const SOURCE_EXTENSIONS = new Set([
@@ -139,9 +140,9 @@ export const installed = Effect.fn(function* installed({ plugin, data }: Sandbox
     stdin: "ignore",
     stdout: "ignore",
   });
-  const detail = yield* plainText(handle.stderr);
+  const detail = yield* handle.stderr.pipe(Stream.decodeText, Stream.mkString);
   yield* handle.exitCode;
   const files = yield* RepositoryFiles;
-  const linked = yield* files.exists(files.join(plugin, NODE_MODULES));
+  const linked = yield* files.exists(files.join(plugin, NODE_MODULES_DIRECTORY));
   return { linked, detail } satisfies Installed;
 }, Effect.scoped);

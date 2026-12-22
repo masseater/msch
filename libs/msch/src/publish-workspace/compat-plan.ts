@@ -1,9 +1,9 @@
-import { outputOf, succeeds, writeOutputs } from "@r_masseater/node-repo/github-workflow";
-import { readPackageJson, readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readPackageJson, readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { writeOutputs } from "@r_masseater/node-repo/actions";
+import { run } from "@r_masseater/node-repo/process";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import type { ChildProcessSpawner } from "effect/process";
 import { extname } from "pathe";
 
 import { compatCasesOf } from "./compat-manifest.ts";
@@ -89,28 +89,19 @@ export const touchedBy = (
 };
 
 const fetchCommit = Effect.fn(function* fetchCommit(commit: string) {
-  const present = yield* succeeds({
-    command: "git",
-    args: ["cat-file", "-e", `${commit}^{commit}`],
-  });
+  const present = yield* run("git", ["cat-file", "-e", `${commit}^{commit}`]).pipe(
+    Effect.isSuccess,
+  );
   if (!present) {
-    yield* succeeds({ command: "git", args: ["fetch", "--depth=1", "origin", commit] });
+    yield* run("git", ["fetch", "--depth=1", "origin", commit]).pipe(Effect.isSuccess);
   }
 });
 
-const changedPaths = Effect.fn(function* changedPaths(since: string) {
+const changedSince = Effect.fn(function* changedSince(since: string) {
   yield* fetchCommit(since);
-  const output = yield* outputOf({ command: "git", args: ["diff", "--name-only", since, "HEAD"] });
+  const output = yield* run("git", ["diff", "--name-only", since, "HEAD"]);
   return pipe(Str.split(output, "\n"), Arr.filter(Str.isNonEmpty));
-});
-
-const changedSince = (
-  since: string,
-): Effect.Effect<
-  Option.Option<readonly string[]>,
-  never,
-  ChildProcessSpawner.ChildProcessSpawner
-> => changedPaths(since).pipe(Effect.option);
+}, Effect.option);
 
 const reachOf = Effect.fn(function* reachOf(workspace: string) {
   const files = yield* RepositoryFiles;

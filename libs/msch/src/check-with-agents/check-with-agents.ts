@@ -1,12 +1,15 @@
-import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
+
+import type { sdkAgentQuery } from "#/agent-query.ts";
 
 import { AGENT_CHECKS, FAILED, runAgentCheck } from "./agent-checks.ts";
 import type { AgentCheck } from "./agent-checks.ts";
 import { repositoryContext } from "./context.ts";
 import type { InstalledPlugin } from "./installed-plugins.ts";
+
+type AgentQuery = typeof sdkAgentQuery;
 
 /** @hime5 msch.check-with-agents.sequential */
 const SEQUENTIAL = 1;

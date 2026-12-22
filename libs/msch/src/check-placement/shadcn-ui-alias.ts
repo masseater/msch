@@ -1,9 +1,12 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option } from "effect";
 
 import { shadcnUiOf } from "#/workspace/index.ts";
 import type { ShadcnUi } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.shadcn-ui-alias.rule */
 const RULE: RuleName = "shadcn-ui-alias";

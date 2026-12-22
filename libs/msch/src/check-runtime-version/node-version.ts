@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
@@ -13,6 +13,8 @@ import { manifestProblems, problemAt } from "./engines-problems.ts";
 import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
 import { misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
 import type { Pin } from "./version-pins.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.node-version.first-column */
 const FIRST_COLUMN = 1;

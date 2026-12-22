@@ -1,16 +1,8 @@
-import { cacheRootEffect } from "@r_masseater/node-repo/cache";
-import { groupOf } from "@r_masseater/node-repo/text";
+import { localDirectory } from "@r_masseater/node-repo/local-state";
+import { groupOf } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Context, Effect, Option, Path, String as Str, pipe } from "effect";
+import type { FileSystem } from "effect";
 
 import { MSCH_CACHE } from "#/cache-directory.ts";
 import { TOOL_NAME } from "#/tool-name.ts";
@@ -58,16 +50,13 @@ interface Entry {
   readonly name: string;
 }
 
-const cloneOf = (root: string): Effect.Effect<string, never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* prepareClone() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const directory = yield* cacheRootEffect([TOOL_NAME, CLONE]).pipe(
-      Effect.orElseSucceed(() => path.join(root, ...MSCH_CACHE, CLONE)),
-    );
-    yield* fs.makeDirectory(directory, { recursive: true }).pipe(Effect.ignore);
-    return directory;
-  });
+const cloneOf = Effect.fn(function* cloneOf(root: string) {
+  const path = yield* Path.Path;
+  return yield* localDirectory({ owner: TOOL_NAME, name: CLONE }).pipe(
+    Effect.catch(() => localDirectory({ in: path.join(root, ...MSCH_CACHE), name: CLONE })),
+    Effect.option,
+  );
+});
 
 const cloneGit =
   (gitOutput: RepositoryFiles["Service"]["gitOutput"], directory: string): CloneGit =>
@@ -160,21 +149,27 @@ const readEntries = (
     { concurrency: READ_CONCURRENCY },
   ).pipe(Effect.map(Option.all));
 
+const servedFiles = Effect.fn(function* servedFiles(git: CloneGit, remote: string) {
+  yield* fetchCommit(git, remote);
+  const entries = yield* servedEntries(git);
+  if (Option.isNone(entries)) {
+    return Option.none<readonly Named[]>();
+  }
+  yield* fetchBlobs(git, remote, entries.value);
+  return yield* readEntries(git, entries.value);
+});
+
 const fetchedFiles = (
   root: string,
 ): Effect.Effect<Option.Option<readonly Named[]>, never, PinnedServices> =>
   Effect.gen(function* readPinnedFiles() {
     const { gitOutput } = yield* RepositoryFiles;
     const directory = yield* cloneOf(root);
-    const git = cloneGit(gitOutput, directory);
-    const remote = yield* remoteOf(gitOutput, root);
-    yield* fetchCommit(git, remote);
-    const entries = yield* servedEntries(git);
-    if (Option.isNone(entries)) {
+    if (Option.isNone(directory)) {
       return Option.none();
     }
-    yield* fetchBlobs(git, remote, entries.value);
-    return yield* readEntries(git, entries.value);
+    const remote = yield* remoteOf(gitOutput, root);
+    return yield* servedFiles(cloneGit(gitOutput, directory.value), remote);
   });
 
 /** @internal */

@@ -1,8 +1,11 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str } from "effect";
 
 import { agentDocProblems } from "#/agent-docs.ts";
 import { positionOf } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.vite-plus-block.rule */
 const RULE: RuleName = "vite-plus-block";

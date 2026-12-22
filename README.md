@@ -2,7 +2,7 @@
 
 ![Logo](logo.svg)
 
-msch is one command that checks a repository against a single policy: it runs the repository conventions, the concept check [hime5](https://github.com/masseater/hime5), the linters for Markdown, GitHub Actions workflows and structure, and the secret scan, and it ships the shared [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) preset. It sits on top of [Vite+](https://viteplus.dev), reads its settings from `vite.config.ts` and runs every check as a cached task of `vp run verify`.
+msch checks a repository against a single policy: it sets up the repository conventions, the concept check [hime5](https://github.com/masseater/hime5), the linters for Markdown, GitHub Actions workflows and structure, and the secret scan, and it ships the shared [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) preset. It sits on top of [Vite+](https://viteplus.dev), builds the settings in `vite.config.ts` and runs every check as a cached task of `vp run verify`.
 
 ## Install
 
@@ -14,21 +14,17 @@ vp add -D @r_masseater/msch
 
 ## Use
 
-Build the repository settings in the root `vite.config.ts`:
+Export what `defineConfig` of msch returns from the root `vite.config.ts`. Settings that the repository adds go in the object it takes:
 
 ```ts
-import { repositoryConfig } from "@r_masseater/msch/config";
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "@r_masseater/msch";
 
-const built = await repositoryConfig({ root: import.meta.dirname });
-
-export default defineConfig({ ...built });
+export default defineConfig();
 ```
 
 Then run the checks:
 
 ```sh
-vp exec msch
 vp run verify
 ```
 

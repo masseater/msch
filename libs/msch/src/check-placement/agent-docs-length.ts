@@ -1,7 +1,10 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Option, String as Str, pipe } from "effect";
 
 import { agentDocProblems } from "#/agent-docs.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.agent-docs-length.recommended-lines */
 const RECOMMENDED_LINES = 200;

@@ -94,7 +94,7 @@ const rules = {
   "msch-lint/explicit-import-path": "error",
   "msch-lint/get-or-insert": "error",
   "msch-lint/namespace-as-value": "error",
-  "msch-lint/main-through-node-main": "error",
+  "msch-lint/main-through-start": "error",
   "msch-lint/inline-exports": "error",
   "msch-lint/ui-state-in-atoms": "error",
   "msch-lint/no-boilerplate-regex": "error",

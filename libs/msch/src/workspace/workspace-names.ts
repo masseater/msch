@@ -1,4 +1,4 @@
-import { unscopedNameOf } from "@r_masseater/node-repo/kestrion/npm";
+import { unscopedNameOf } from "@r_masseater/kestrion";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 

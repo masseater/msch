@@ -1,11 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import {
-  SyntaxKind,
-  isExportDeclaration,
-  isImportDeclaration,
-} from "@r_masseater/repo-kit/compiler";
-import type { API, Node } from "@r_masseater/repo-kit/compiler";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { moduleSpecifierOf } from "@r_masseater/repo-kit/syntax";
 import {
@@ -19,6 +13,10 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import { SyntaxKind } from "tsrs/ast";
+import type { Node } from "tsrs/ast";
+import { isExportDeclaration, isImportDeclaration } from "tsrs/ast/is";
+import type { API } from "tsrs/sync";
 
 import { packageNameOf } from "#/package-name.ts";
 

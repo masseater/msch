@@ -36,6 +36,6 @@ export const sameValuesCommand = Command.make(
   sameValues,
 ).pipe(
   Command.withDescription(
-    "Reports shared action and workflow inputs and repositoryConfig options that every checkout sets to the same literal",
+    "Reports shared action and workflow inputs and defineConfig options that every checkout sets to the same literal",
   ),
 );

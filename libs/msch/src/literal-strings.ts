@@ -1,4 +1,4 @@
-import { allSimpleCommands } from "@r_masseater/node-repo/shell-commands";
+import { launchesIn } from "@r_masseater/dravonel";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { parse } from "rolldown/utils";
@@ -133,7 +133,7 @@ const scalarStrings = (node: unknown): readonly LocatedText[] => {
 
 const wordsOf = (line: string): readonly string[] =>
   pipe(
-    allSimpleCommands(line),
+    launchesIn(line),
     Arr.flatMap(({ words }) => words),
   );
 

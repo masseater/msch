@@ -1,6 +1,6 @@
-import { ProblemList } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { problemsCodec } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { cachedScanText } from "#/file-results/index.ts";
 import { scriptOf, stringsOfScript } from "#/literal-strings.ts";
@@ -9,6 +9,9 @@ import { listedFiles } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { problemAtIndex } from "#/text-position.ts";
 import { keyValues } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.type-exemptions.rule */
 const RULE: RuleName = "named-type-exemption";
@@ -50,6 +53,6 @@ export const checkTypeExemptions = Effect.fn(function* checkTypeExemptions(root:
     root,
     name: "type-exemptions",
     salt: [],
-    codec: Schema.fromJsonString(ProblemList),
+    codec: problemsCodec(),
   })(listed, problemsIn);
 });

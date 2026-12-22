@@ -1,4 +1,6 @@
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.judge-rule.rule-base */
 export interface RuleBase {

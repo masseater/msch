@@ -5,7 +5,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Deferred, Duration, Effect, FileSystem, Layer, Option, Path, String as Str } from "effect";
 import { expect } from "vite-plus/test";
 
-import { repositoryConfig } from "./config.ts";
+import { configIn } from "./define-config.ts";
 import { derivedConfig } from "./derived-config.ts";
 
 /** @hime5 msch.test.config.timeout */
@@ -44,7 +44,7 @@ const clonedRepository = Effect.gen(function* clonedRepository() {
 const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(given: string) {
   const root = yield* clonedRepository;
   const config = yield* Effect.promise(() =>
-    repositoryConfig({ root, run: { remoteCache: given } }),
+    configIn(root, { run: { cache: { remote: { url: given } } } }),
   );
 
   expect(config).toHaveProperty(
@@ -83,9 +83,8 @@ const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependen
         return Option.some("https://github.com/acme/parallel-demo");
       }),
   });
-  const config = yield* derivedConfig({
-    root,
-    run: { remoteCache: "https://cache.example/projects/" },
+  const config = yield* derivedConfig(root, {
+    run: { cache: { remote: { url: "https://cache.example/projects/" } } },
   }).pipe(Effect.provideService(RepositoryFiles, gatedFiles));
 
   expect(config).toHaveProperty(
@@ -94,7 +93,7 @@ const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependen
   );
 }).pipe(Effect.scoped);
 
-layer(testLayer)("repositoryConfig", (config) => {
+layer(testLayer)("defineConfig", (config) => {
   config.effect.each([
     "https://cache.example/projects/",
     "https://cache.example/projects/demo",

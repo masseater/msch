@@ -1,11 +1,12 @@
-import { outputOf, writeOutputs } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { writeOutputs } from "@r_masseater/node-repo/actions";
+import { run } from "@r_masseater/node-repo/process";
 import { withoutSuffix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
 
 import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
 import { ghApiExists, ghApiLookup, repositoryOf } from "./existence.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
 import { behindNpm, tagged, untaggedVersions } from "./tags.ts";
@@ -63,7 +64,7 @@ const ReleaseAssets = Schema.fromJsonString(
  * @hime5 msch.plan.graph-tasks
  * @internal
  */
-export const graphTasks = outputOf({ command: "vp", args: ["run", "--json"] }).pipe(
+export const graphTasks = run("vp", ["run", "--json"]).pipe(
   Effect.flatMap(Schema.decodeEffect(TaskGraph)),
   Effect.map(({ tasks }) => Rec.values(tasks)),
 );

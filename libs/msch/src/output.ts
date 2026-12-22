@@ -1,7 +1,9 @@
-import { ProblemList, formatProblem } from "@r_masseater/repo-kit/problem";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import { formatProblem, problemsCodec } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Runtime, Schema, Stdio, Stream, pipe } from "effect";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 const taggedError = Schema.TaggedError;
 
@@ -43,7 +45,7 @@ export const writeProblems =
 export const writeJsonProblems = Effect.fn(function* writeJsonProblems(
   problems: readonly Problem[],
 ) {
-  const text = yield* Schema.encodeEffect(Schema.fromJsonString(ProblemList))(problems);
+  const text = yield* Schema.encodeEffect(problemsCodec())(problems);
   return yield* writeStdout(text);
 });
 

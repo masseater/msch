@@ -1,12 +1,19 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.ignored-sources.rule */
 const RULE: RuleName = "ignored-sources";
 
 /** @hime5 msch.ignored-sources.sources */
-const SOURCES = [":(glob)**/src/**", ":(exclude,glob)**/node_modules/**"];
+const SOURCES = [
+  ":(glob)**/src/**",
+  ":(exclude,glob)**/node_modules/**",
+  ":(exclude,glob)**/.*/**",
+];
 
 /** @hime5 msch.ignored-sources.first */
 const FIRST = 1;

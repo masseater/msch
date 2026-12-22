@@ -1,10 +1,12 @@
-import { RUNTIME_SECTIONS } from "@r_masseater/node-repo/kestrion";
-import type { DependencySection } from "@r_masseater/node-repo/kestrion";
+import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
+import type { namesIn } from "@r_masseater/kestrion";
 import { Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { requiredStack } from "#/config/index.ts";
+
+type DependencySection = Parameters<typeof namesIn>[1][number];
 
 export type DependencyRules = NonNullable<UserConfig["dependencyRules"]>;
 

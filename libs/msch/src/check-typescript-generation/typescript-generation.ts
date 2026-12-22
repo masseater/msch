@@ -1,9 +1,14 @@
-import { lockedGraph, parseDependencyPath } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { LockedNode } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { parse } from "@pnpm/deps.path";
+import { lockedGraph } from "@r_masseater/kestrion/pnpm";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import semver from "semver";
+
+type LockedNode = Option.Option.Value<Effect.Success<ReturnType<typeof lockedGraph>>>[number];
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.typescript-generation.rule */
 const RULE: RuleName = "legacy-typescript";
@@ -40,7 +45,7 @@ const isLegacyCompilerPackage = (name: string): boolean => {
 };
 
 const legacyOf = (id: string): Option.Option<Legacy> => {
-  const { name, version } = parseDependencyPath(id);
+  const { name, version } = parse(id);
   const isOldCompiler =
     name === COMPILER &&
     pipe(

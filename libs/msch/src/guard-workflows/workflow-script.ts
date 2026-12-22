@@ -1,8 +1,9 @@
-import { NOOP, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Visitor } from "@r_masseater/fu4-rules/rules";
+import { noop, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { charAtOrEmpty, indexFrom } from "#/text-position.ts";
+
+type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;
 
 /** @hime5 msch.workflow-script.comment */
 const COMMENT = "#";
@@ -102,7 +103,7 @@ const runsMoreThanOneCommand = (text: string): boolean => {
 export const workflowScript = workflowRule({
   description: "Reports a run step with more than one command, because the logic belongs in a task",
   visitor: (fail): Visitor => ({
-    ...NOOP,
+    ...noop(),
     step: (step): void => {
       const runs = pipe(
         runOf(step),

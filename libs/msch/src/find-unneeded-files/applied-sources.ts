@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
@@ -11,6 +11,9 @@ import type { Language } from "#/tree-sitter.ts";
 
 import { manifestUses, usesInFile } from "./applied-uses.ts";
 import type { AppliedPackage, Use } from "./applied-uses.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.applied-packages.rule */
 const RULE: RuleName = "applied-package";

@@ -1,5 +1,5 @@
-import { binEntriesOf, namesIn } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { binEntriesOf, namesIn } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
@@ -11,6 +11,8 @@ import { workspaceDirectories } from "#/workspace/index.ts";
 import { appliedUses } from "./applied-sources.ts";
 import { DEPENDENCY_FIELDS } from "./applied-uses.ts";
 import type { AppliedPackage } from "./applied-uses.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.applied-packages.scope */
 const SCOPE = Option.getOrElse(scopeOfName(SELF_NAME), () => SELF_NAME);

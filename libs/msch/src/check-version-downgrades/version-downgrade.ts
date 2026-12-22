@@ -1,5 +1,5 @@
 import { baseName } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, DateTime, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
@@ -15,6 +15,9 @@ import {
   workspaceEntries,
 } from "./version-entries.ts";
 import type { VersionEntry } from "./version-entries.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.version-downgrade.rule */
 const RULE: RuleName = "version-downgrade";
@@ -40,17 +43,11 @@ const lowestOf = (spec: string): Option.Option<semver.SemVer> =>
     Option.orElse(() => Option.fromNullishOr(semver.coerce(spec))),
   );
 
-const lowered = (
-  before: string,
-  after: string,
-): Option.Option<readonly [semver.SemVer, semver.SemVer]> =>
-  pipe(
-    Option.all([lowestOf(before), lowestOf(after)]),
-    Option.filter(([old, current]) => semver.lt(current, old)),
-  );
-
-const sameRelease = (old: semver.SemVer, current: semver.SemVer): boolean =>
-  old.major === current.major && old.minor === current.minor && old.patch === current.patch;
+const isPrereleaseOf = (old: semver.SemVer, current: semver.SemVer): boolean =>
+  old.major === current.major &&
+  old.minor === current.minor &&
+  old.patch === current.patch &&
+  Arr.isReadonlyArrayNonEmpty(current.prerelease);
 
 const publishedAt =
   (times: Readonly<Record<string, string>>) =>
@@ -61,15 +58,15 @@ const publishedLater = (
   name: string,
   old: semver.SemVer,
   current: semver.SemVer,
-): Effect.Effect<boolean, never, HttpClient.HttpClient> =>
+): Effect.Effect<Option.Option<boolean>, never, HttpClient.HttpClient> =>
   npmPublishTimes(name).pipe(
     Effect.map((times) =>
       pipe(
         Option.all([publishedAt(times)(old), publishedAt(times)(current)]),
-        Option.exists(([before, after]) => DateTime.isGreaterThan(after, before)),
+        Option.map(([before, after]) => DateTime.isGreaterThan(after, before)),
       ),
     ),
-    Effect.orElseSucceed(() => false),
+    Effect.orElseSucceed(() => Option.none()),
   );
 
 const isDowngrade = (
@@ -77,14 +74,18 @@ const isDowngrade = (
   entry: VersionEntry,
 ): Effect.Effect<boolean, never, HttpClient.HttpClient> =>
   pipe(
-    lowered(old.spec, entry.spec),
+    Option.all([lowestOf(old.spec), lowestOf(entry.spec)]),
+    Option.filter(([before, after]) => !semver.eq(before, after)),
     Option.match({
       onNone: () => Effect.succeed(false),
       onSome: ([before, after]) => {
-        if (entry.npm && sameRelease(before, after)) {
-          return publishedLater(entry.name, before, after).pipe(Effect.map((later) => !later));
+        const lower = semver.lt(after, before);
+        if (entry.npm && isPrereleaseOf(before, after)) {
+          return publishedLater(entry.name, before, after).pipe(
+            Effect.map(Option.match({ onNone: () => lower, onSome: (later) => !later })),
+          );
         }
-        return Effect.succeed(true);
+        return Effect.succeed(lower);
       },
     }),
   );

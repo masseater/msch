@@ -1,7 +1,5 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { readVersionedPackageJson, updatePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { PackageJsonUnreadable } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson, updatePackageJson } from "@r_masseater/kestrion/npm";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Console,
@@ -17,6 +15,7 @@ import {
 import { checkCompat } from "./compat.ts";
 import { PUBLISH_FLAGS, onNpm } from "./dependencies.ts";
 import { checkExportTargets } from "./export-targets.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { RELEASE_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
@@ -64,11 +63,10 @@ const verifyPackage = Effect.fn(function* verifyPackage(
     Option.toArray,
   );
   const tasks = ["build", "test", ...size];
-  yield* Effect.forEach(
-    tasks,
-    (task) => mustSucceed({ command: "vp", args: ["run", task], cwd: directory }),
-    { concurrency: 1, discard: true },
-  );
+  yield* Effect.forEach(tasks, (task) => run("vp", ["run", task], { cwd: directory, show: true }), {
+    concurrency: 1,
+    discard: true,
+  });
   yield* checkExportTargets(directory);
   yield* checkCompat(directory, false);
 });
@@ -79,11 +77,7 @@ const publishNative = Effect.fn(function* publishNative(target: string) {
     yield* Console.log(`${name}@${version} is already published, skipping`);
     return name;
   }
-  yield* mustSucceed({
-    command: "npm",
-    args: ["publish", ".", ...PUBLISH_FLAGS],
-    cwd: target,
-  });
+  yield* run("npm", ["publish", ".", ...PUBLISH_FLAGS], { cwd: target, show: true });
   return name;
 });
 
@@ -91,7 +85,7 @@ const addOptionalDependencies = (
   directory: string,
   names: readonly string[],
   version: string,
-): Effect.Effect<void, PackageJsonUnreadable> =>
+): ReturnType<typeof updatePackageJson> =>
   updatePackageJson(directory, {
     optionalDependencies: pipe(
       names,
@@ -133,10 +127,6 @@ export const publishToNpm = Effect.fn(function* publishToNpm(directory: string) 
   yield* verifyPackage(directory, manifest);
   yield* publishNatives(directory, manifest);
   const tarball = yield* pack(directory);
-  yield* mustSucceed({
-    command: "npm",
-    args: ["publish", tarball, ...PUBLISH_FLAGS],
-    cwd: directory,
-  });
+  yield* run("npm", ["publish", tarball, ...PUBLISH_FLAGS], { cwd: directory, show: true });
   return yield* untilVisible(directory, manifest);
 }, Effect.scoped);

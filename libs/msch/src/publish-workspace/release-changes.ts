@@ -1,10 +1,6 @@
-import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS, namesIn } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { manifestTexts } from "#/manifest-texts.ts";
-import type { ManifestText } from "#/manifest-texts.ts";
 
 import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import { catalogMessages, pathEntries } from "./change-log.ts";
@@ -12,7 +8,10 @@ import type { LogEntry } from "./change-log.ts";
 import type { Edit, Moved } from "./crate-versions.ts";
 import { publishedBase, reachCommits, releaseCommit, rootCommit } from "./history.ts";
 import { withVersion } from "./json-field.ts";
-import { isVersioned, tagOf } from "./manifest.ts";
+import { tagOf } from "./manifest.ts";
+import { FILES_PART, ROOT, hiddenAt, packageAt, partsOf } from "./release-package.ts";
+import type { Hidden, Package } from "./release-package.ts";
+import { withoutUnshippedEdits } from "./unshipped-edits.ts";
 
 /** @hime5 msch.release-changes.unshipped */
 const UNSHIPPED_DIRS = new Set(["fixtures", "__tests__", "test", "tests"]);
@@ -20,44 +19,13 @@ const UNSHIPPED_DIRS = new Set(["fixtures", "__tests__", "test", "tests"]);
 /** @hime5 msch.release-changes.unshipped-docs */
 const UNSHIPPED_DOCS = new Set(["AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]);
 
-/** @hime5 msch.release-changes.root */
-const ROOT = ".";
-
-/** @hime5 msch.release-changes.files-part */
-const FILES_PART = 1;
-
-/** @hime5 msch.release-changes.workspace-protocol */
-const WORKSPACE_PROTOCOL = "workspace:";
-
 /** @hime5 msch.release-changes.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;
-
-/**
- * @hime5 msch.release-changes.package
- * @internal
- */
-export interface Package {
-  readonly file: string;
-  readonly directory: string;
-  readonly name: string;
-  readonly version: string;
-  readonly base: string;
-  readonly out: boolean;
-  readonly text: string;
-  readonly depends: readonly string[];
-  readonly requires: readonly string[];
-}
 
 /** @hime5 msch.release-changes.released */
 interface Released {
   readonly pack: Package;
   readonly since: string;
-}
-
-/** @hime5 msch.release-changes.hidden */
-interface Hidden {
-  readonly directory: string;
-  readonly depends: readonly string[];
 }
 
 /** @hime5 msch.release-changes.hidden-packages */
@@ -87,17 +55,6 @@ export interface Raise extends Moved {
   readonly manifest: Edit;
 }
 
-const partsOf = (file: string): readonly string[] =>
-  pipe(file, Str.split("/"), Arr.filter(Str.isNonEmpty));
-
-const directoryOf = (file: string): string => {
-  const dirs = Arr.dropRight(partsOf(file), FILES_PART);
-  if (Arr.isReadonlyArrayEmpty(dirs)) {
-    return ROOT;
-  }
-  return Arr.join(dirs, "/");
-};
-
 /** @internal */
 export const isShipped = (file: string): boolean => {
   const parts = partsOf(file);
@@ -113,43 +70,6 @@ export const isShipped = (file: string): boolean => {
     Arr.some((segment) => UNSHIPPED_DIRS.has(segment)),
   );
 };
-
-const workspaceRequirements = (manifest: PackageJson): readonly string[] =>
-  pipe(
-    RUNTIME_SECTIONS,
-    Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
-    Arr.filter(([, specifier]) => Str.startsWith(WORKSPACE_PROTOCOL)(specifier)),
-    Arr.map(([name]) => name),
-  );
-
-const packageAt = ({ file, text }: ManifestText): Option.Option<Package> =>
-  pipe(
-    decodeVersionedPackageJson(text),
-    Option.filter((manifest) => manifest.private !== true && isVersioned(manifest)),
-    Option.map((manifest): Package => ({
-      file,
-      directory: directoryOf(file),
-      name: manifest.name,
-      version: manifest.version,
-      base: manifest.version,
-      out: false,
-      text,
-      depends: namesIn(manifest, DEPENDENCY_SECTIONS),
-      requires: workspaceRequirements(manifest),
-    })),
-  );
-
-const hiddenAt = ({ file, text }: ManifestText): Option.Option<readonly [string, Hidden]> =>
-  pipe(
-    decodePackageJson(text),
-    Option.filter((manifest) => manifest.private === true),
-    Option.flatMap((manifest) =>
-      Option.map(Option.fromUndefinedOr(manifest.name), (name): readonly [string, Hidden] => [
-        name,
-        { directory: directoryOf(file), depends: namesIn(manifest, DEPENDENCY_SECTIONS) },
-      ]),
-    ),
-  );
 
 const hiddenOf =
   (hidden: HiddenPackages) =>
@@ -257,7 +177,8 @@ const raiseOf = Effect.fn(function* raiseOf(scope: Scope, head: string, { pack, 
     ...bundledDirectories(scope.hidden, pack),
     ...followedBy(scope.followed, pack),
   ];
-  const entries = yield* pathEntries(paths, since, head);
+  const logged = yield* pathEntries(paths, since, head);
+  const entries = yield* withoutUnshippedEdits(logged, { since, head });
   const moved = yield* catalogMessages(pack.text, since, head);
   const bumps = pipe([...shippedMessages(entries, paths), ...moved], Arr.map(bumpOf));
   return pipe(

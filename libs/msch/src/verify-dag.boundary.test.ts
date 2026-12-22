@@ -70,7 +70,7 @@ const workspaceFixture = (): WorkspaceSettings => ({
   plugins: [],
   ignoredDirectories: [],
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
-  tasks: { verify: ["custom-verify"], test: [], native: [] },
+  tasks: { verify: [], test: [], native: [] },
   devDependencies: {},
   dependencies: {},
   indexSkill: Option.none(),
@@ -93,14 +93,10 @@ const isAggregatorTask = (entry: unknown): boolean =>
 const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
   const generated = tasksOf({
     workspace: workspaceFixture(),
-    commands: { "custom-verify": "echo custom" },
+    added: ["custom-verify"],
     usage: Option.none(),
     cargo: Option.none(),
     units: [{ name: ".", paths: ["src/index.ts"] }],
-    concepts: {
-      script: "record-concepts.mjs",
-      configs: ["tsconfig.json", "libs/kit/tsconfig.json"],
-    },
     compat: {
       workspaces: [
         {
@@ -117,7 +113,7 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
     rootTests: true,
   });
   return pipe(
-    Rec.toEntries(generated),
+    Rec.toEntries({ ...generated, "custom-verify": { command: "echo custom" } }),
     Arr.map(([name, entry]): readonly [string, unknown] => {
       const deps = dependsOnOf(entry);
       if (isAggregatorTask(entry)) {

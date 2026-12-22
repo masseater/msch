@@ -1,8 +1,7 @@
-import { INSTALL_DEPS_FILE } from "@r_masseater/agent-effect-plugins/dependency-install";
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -20,6 +19,12 @@ import type { WorkspaceProject } from "#/workspace/index.ts";
 import { copied, installed } from "./plugin-install.ts";
 import type { Installed, Sandbox } from "./plugin-install.ts";
 import { unresolvedFrom } from "./unresolved-imports.ts";
+
+/** @hime5 msch.plugin-dependencies.install-file */
+const INSTALL_DEPS_FILE = "hooks/install-deps.sh";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.plugin-dependencies.rule */
 const RULE: RuleName = "plugin-dependencies";

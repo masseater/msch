@@ -1,10 +1,12 @@
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, pipe } from "effect";
 
 import type { PublishedFile } from "#/package/index.ts";
 
 import { directoryProblems } from "./package-directory.ts";
 import { scopeProblems, sharedScope } from "./package-scope.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 const scopeCheckerOf = (
   published: readonly PublishedFile[],

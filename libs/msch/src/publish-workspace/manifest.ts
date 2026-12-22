@@ -1,6 +1,9 @@
-import { unscopedNameOf } from "@r_masseater/node-repo/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { unscopedNameOf } from "@r_masseater/kestrion";
+import type { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import type { Effect } from "effect";
 import { Option, pipe } from "effect";
+
+export type VersionedPackageJson = Effect.Success<ReturnType<typeof readVersionedPackageJson>>;
 
 /** @hime5 msch.manifest.unversioned */
 const UNVERSIONED = "0.0.0";

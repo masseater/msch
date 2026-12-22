@@ -1,11 +1,16 @@
-import { DECLARATION_SUFFIXES } from "@r_masseater/hime5/declaration-files";
-import { binEntriesOf, exportEntriesOf, targetsIn } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { segments, SEPARATOR, withoutPrefix } from "@r_masseater/quinvaro";
+import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import { binEntriesOf, publicEntriesOf as exportedEntriesOf } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { segments, withoutPrefix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
 import type { PackEntrySource } from "./published.ts";
+
+/** @hime5 msch.public-entries.separator */
+const SEPARATOR = "/";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.public-entries.source */
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
@@ -43,10 +48,24 @@ export interface EntryLookup {
 export const isBinEntry = ({ label }: PublicEntry): boolean =>
   Str.startsWith(`${BIN_LABEL} `)(label);
 
-const binsOf = (manifest: EntryManifest): readonly (readonly [string, unknown])[] =>
+/** @hime5 msch.public-entries.labeled-target */
+type LabeledTarget = readonly [label: string, target: string];
+
+const exportsOf = (manifest: EntryManifest): readonly LabeledTarget[] =>
+  pipe(
+    exportedEntriesOf(manifest),
+    Arr.flatMap(({ subpath, targets }) =>
+      pipe(
+        targets,
+        Arr.map(({ file }): LabeledTarget => [subpath, file]),
+      ),
+    ),
+  );
+
+const binsOf = (manifest: EntryManifest): readonly LabeledTarget[] =>
   pipe(
     binEntriesOf(manifest),
-    Arr.map(([name, target]) => [`${BIN_LABEL} ${name}`, target] as const),
+    Arr.map(([name, target]): LabeledTarget => [`${BIN_LABEL} ${name}`, target]),
   );
 
 /** @hime5 msch.public-entries.relative-prefix */
@@ -65,7 +84,7 @@ const withoutOutDirectory = (target: string): string => {
 
 const withoutBuiltExtension = (target: string): string => {
   const declaration = pipe(
-    DECLARATION_SUFFIXES,
+    declarationSuffixes(),
     Arr.findFirst((extension) => Str.endsWith(extension)(target)),
   );
   if (Option.isSome(declaration)) {
@@ -97,14 +116,13 @@ const sourceOf =
 
 export const publicEntriesOf = (lookup: EntryLookup): readonly PublicEntry[] =>
   pipe(
-    [...exportEntriesOf(lookup.manifest.exports), ...binsOf(lookup.manifest)],
-    Arr.flatMap(([label, held]) =>
+    [...exportsOf(lookup.manifest), ...binsOf(lookup.manifest)],
+    Arr.map(([label, target]) =>
       pipe(
-        targetsIn(held),
-        Arr.map(sourceOf(lookup)),
-        Arr.getSomes,
-        Arr.map((source) => ({ label, source })),
+        sourceOf(lookup)(target),
+        Option.map((source) => ({ label, source })),
       ),
     ),
+    Arr.getSomes,
     Arr.dedupeWith((left, right) => left.label === right.label && left.source === right.source),
   );

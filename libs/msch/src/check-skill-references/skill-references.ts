@@ -1,6 +1,6 @@
-import { groupOf } from "@r_masseater/node-repo/text";
+import { groupOf } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { fromMarkdown } from "mdast-util-from-markdown";
@@ -11,6 +11,9 @@ import { namesSkill, pluginsIn } from "#/workspace/index.ts";
 import type { PluginSkill } from "#/workspace/index.ts";
 
 import { destinationsIn, skillLinkProblems } from "./skill-links.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.skill-references.rule */
 const RULE: RuleName = "skill-reference";

@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { DependencySection } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { namesIn } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
@@ -17,6 +17,10 @@ import {
   specifiedIn,
 } from "./specifiers.ts";
 import type { Fields, Specified } from "./specifiers.ts";
+
+type DependencySection = Parameters<typeof namesIn>[1][number];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.scan-specifiers.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";

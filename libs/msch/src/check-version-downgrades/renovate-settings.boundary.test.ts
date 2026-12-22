@@ -6,7 +6,6 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { RENOVATE_PRESET } from "#/config/index.ts";
-import { renovatePresetOf } from "#/package/index.ts";
 
 import { checkRenovateSettings } from "./renovate-settings.ts";
 
@@ -37,16 +36,10 @@ const flagsRenovateSettings = Effect.gen(function* flagsRenovateSettings() {
     ),
   ).toStrictEqual([
     "renovate.json:1 renovate-msch-preset",
-    "renovate.json:1 renovate-msch-preset",
     "renovate.json:2 renovate-platform-automerge",
     "renovate.json:4 renovate-version-cap",
   ]);
 });
-
-/** @hime5 msch.renovate-settings.test.adopter-preset */
-const adopterPreset = renovatePresetOf("@r_masseater/vite-plus-adopt", import.meta.url).pipe(
-  Effect.map(Option.getOrElse(() => "")),
-);
 
 const presetFindings = Effect.fn(function* presetFindings(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
@@ -74,9 +67,8 @@ const extending = (presets: readonly string[]): string =>
 
 /** @hime5 msch.renovate-settings.test.accepts-preset */
 const acceptsPreset = Effect.gen(function* acceptsPreset() {
-  const ADOPTER_PRESET = yield* adopterPreset;
   const found = yield* presetFindings({
-    "renovate.json": extending(["config:recommended", RENOVATE_PRESET, ADOPTER_PRESET]),
+    "renovate.json": extending(["config:recommended", RENOVATE_PRESET]),
   });
 
   expect(found).toStrictEqual([]);
@@ -84,27 +76,19 @@ const acceptsPreset = Effect.gen(function* acceptsPreset() {
 
 /** @hime5 msch.renovate-settings.test.flags-unused */
 const flagsUnusedPresets = Effect.gen(function* flagsUnusedPresets() {
-  const ADOPTER_PRESET = yield* adopterPreset;
   const missing = yield* presetFindings({ "README.md": "x\n" });
   const mentioned = yield* presetFindings({
     "renovate.json": lines([
       "{",
-      `  "description": "${RENOVATE_PRESET} ${ADOPTER_PRESET}",`,
+      `  "description": "${RENOVATE_PRESET}",`,
       '  "extends": ["config:recommended"]',
       "}",
     ]),
   });
-  const reversed = yield* presetFindings({
-    "renovate.json": extending([ADOPTER_PRESET, RENOVATE_PRESET]),
-  });
 
-  expect([missing, mentioned, reversed]).toStrictEqual([
+  expect([missing, mentioned]).toStrictEqual([
     [expect.stringContaining("renovate.json renovate-msch-preset is missing")],
-    [
-      expect.stringContaining("renovate.json renovate-msch-preset does not extend `github>"),
-      expect.stringContaining("vite-plus-adopt/renovate` after"),
-    ],
-    [expect.stringContaining("vite-plus-adopt/renovate` after")],
+    [expect.stringContaining("renovate.json renovate-msch-preset does not extend `github>")],
   ]);
 });
 
@@ -127,11 +111,10 @@ const overrideRules = (found: readonly string[]): readonly string[] =>
 
 /** @hime5 msch.renovate-settings.test.flags-overrides */
 const flagsPresetOverrides = Effect.gen(function* flagsPresetOverrides() {
-  const ADOPTER_PRESET = yield* adopterPreset;
   const overridden = yield* presetFindings({
     "renovate.json": lines([
       "{",
-      `  "extends": ["${RENOVATE_PRESET}", "${ADOPTER_PRESET}"],`,
+      `  "extends": ["${RENOVATE_PRESET}"],`,
       '  "schedule": ["at any time"],',
       `  "ignorePresets": ["${RENOVATE_PRESET}"],`,
       '  "packageRules": [',
@@ -144,7 +127,7 @@ const flagsPresetOverrides = Effect.gen(function* flagsPresetOverrides() {
   const turnedOff = yield* presetFindings({
     "renovate.json": lines([
       "{",
-      `  "extends": ["${RENOVATE_PRESET}", "${ADOPTER_PRESET}"],`,
+      `  "extends": ["${RENOVATE_PRESET}"],`,
       '  "enabled": false',
       "}",
     ]),
@@ -152,7 +135,7 @@ const flagsPresetOverrides = Effect.gen(function* flagsPresetOverrides() {
   const repositoryChoices = yield* presetFindings({
     "renovate.json": lines([
       "{",
-      `  "extends": ["${RENOVATE_PRESET}", "${ADOPTER_PRESET}"],`,
+      `  "extends": ["${RENOVATE_PRESET}"],`,
       '  "automerge": true,',
       '  "automergeType": "branch",',
       '  "packageRules": [',
@@ -179,13 +162,10 @@ layer(fixtureLayer)("renovate settings", (it) => {
 
   it.effect("flags Renovate caps and turned-off platform automerge", () => flagsRenovateSettings);
 
-  it.effect(
-    "accepts a Renovate config that extends both presets msch applies",
-    () => acceptsPreset,
-  );
+  it.effect("accepts a Renovate config that extends the preset of msch", () => acceptsPreset);
 
   it.effect(
-    "flags a Renovate config that is missing or does not extend the presets in order",
+    "flags a Renovate config that is missing or does not extend the preset",
     () => flagsUnusedPresets,
   );
 });

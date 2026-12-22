@@ -1,8 +1,10 @@
 import { baseName } from "@r_masseater/quinvaro";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.scanned-files.scanned-extensions */
 const SCANNED_EXTENSIONS = new Set([

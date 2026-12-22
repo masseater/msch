@@ -1,5 +1,5 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import { readVersionedPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Console,
@@ -63,7 +63,7 @@ export const unpacked = Effect.fn(function* unpacked(tarball: string, directory:
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fileSystem.makeDirectory(directory, { recursive: true });
-  yield* mustSucceed({ command: "tar", args: ["-xzf", tarball, "-C", directory] });
+  yield* run("tar", ["-xzf", tarball, "-C", directory], { show: true });
   return path.join(directory, PACKED_ROOT);
 });
 
@@ -96,18 +96,12 @@ export const agedFlags = ({ name, direct }: Locked): readonly string[] =>
     Arr.prepend(`--min-release-age=${String(MINIMUM_RELEASE_AGE_DAYS)}`),
   );
 
-const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof mustSucceed> =>
-  mustSucceed({
-    command: "npm",
-    args: [
-      "install",
-      "--package-lock-only",
-      `--registry=${PUBLIC_REGISTRY}`,
-      ...flags,
-      ...NPM_QUIET,
-    ],
-    cwd: root,
-  });
+const npmLock = (root: string, flags: readonly string[]): ReturnType<typeof run> =>
+  run(
+    "npm",
+    ["install", "--package-lock-only", `--registry=${PUBLIC_REGISTRY}`, ...flags, ...NPM_QUIET],
+    { cwd: root, show: true },
+  );
 
 const lockedOf = Effect.fn(function* lockedOf(root: string) {
   const { name, dependencies } = yield* readVersionedPackageJson(root);
@@ -118,16 +112,16 @@ const lockedOf = Effect.fn(function* lockedOf(root: string) {
   return Option.some<Locked>({ name, direct });
 });
 
-const writeLock = (root: string, locked: Locked): ReturnType<typeof npmLock> =>
-  npmLock(root, agedFlags(locked)).pipe(
-    Effect.matchEffect({
-      onFailure: () =>
-        Console.warn(
-          `${locked.name}: no dependency set is a day old, so the lock takes newer versions`,
-        ).pipe(Effect.andThen(npmLock(root, []))),
-      onSuccess: () => Effect.void,
-    }),
+const writeLock = Effect.fn(function* writeLock(root: string, locked: Locked) {
+  const aged = yield* npmLock(root, agedFlags(locked)).pipe(Effect.isSuccess);
+  if (aged) {
+    return;
+  }
+  yield* Console.warn(
+    `${locked.name}: no dependency set is a day old, so the lock takes newer versions`,
   );
+  yield* npmLock(root, []);
+});
 
 /** @internal */
 export const lockPlugin = Effect.fn(function* lockPlugin(tarball: string, temporary: string) {
@@ -141,5 +135,5 @@ export const lockPlugin = Effect.fn(function* lockPlugin(tarball: string, tempor
   }
   yield* writeLock(root, locked.value);
   yield* fileSystem.rename(path.join(root, NPM_LOCK), path.join(root, PLUGIN_LOCK));
-  yield* mustSucceed({ command: "tar", args: ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT] });
+  yield* run("tar", ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT], { show: true });
 });

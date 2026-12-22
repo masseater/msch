@@ -6,9 +6,11 @@ import { shownValue, withDifferingLines } from "./differing-lines.ts";
 
 /** @hime5 msch.built-weakenings.whole-sections */
 const WHOLE_SECTIONS = [
+  "attw",
   "commitlint",
   "dependencyRules",
   "h56m",
+  "hime5",
   "wism",
   "textlint",
   "y8",
@@ -22,7 +24,7 @@ const WHOLE_SECTIONS = [
 const NOT_BUILT: Weakening = {
   anchor: "defineConfig",
   message:
-    "vite.config.ts does not call repositoryConfig from @r_masseater/msch/config, so msch cannot tell which of its settings the repository left out or changed. Spread repositoryConfig into defineConfig.",
+    "vite.config.ts does not call defineConfig from @r_masseater/msch, so msch cannot tell which of its settings the repository left out or changed. Export what that defineConfig returns.",
 };
 
 const withoutPlugins = (project: unknown): unknown =>
@@ -56,7 +58,7 @@ const wholeWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weak
     Arr.map(({ section, actual, expected }): Weakening => ({
       anchor: section,
       message: withDifferingLines(
-        `${section} differs from what repositoryConfig builds from the options vite.config.ts gives it, so msch's ${section} settings do not all apply. Pass the change through repositoryConfig's options, or change msch.`,
+        `${section} differs from what defineConfig builds from the options vite.config.ts gives it, so msch's ${section} settings do not all apply. Write the change in the object defineConfig takes, or change msch.`,
         shownValue(actual),
         shownValue(expected),
       ),
@@ -89,7 +91,7 @@ const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weake
       }),
       Arr.map((project): Weakening => ({
         anchor: "test",
-        message: `test.projects leaves out ${projectName(project)}, which repositoryConfig builds, so its tests never run. Keep every project repositoryConfig builds and pass others in the testProjects option.`,
+        message: `test.projects leaves out ${projectName(project)}, which defineConfig builds, so its tests never run. Keep every project defineConfig builds and write others in test.projects.`,
       })),
     ),
     ...Arr.filter(
@@ -97,7 +99,7 @@ const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weake
         {
           anchor: "passWithNoTests",
           message:
-            "test.passWithNoTests differs from what repositoryConfig builds. Leave it as repositoryConfig builds it.",
+            "test.passWithNoTests differs from what defineConfig builds. Leave it as defineConfig builds it.",
         },
       ],
       () => !Equal.equals(test["passWithNoTests"], builtTest["passWithNoTests"]),
@@ -138,7 +140,7 @@ const taskWeakenings =
       Arr.map((part): Weakening => ({
         anchor: name,
         message: withDifferingLines(
-          `The ${part} of the ${name} task differs from what repositoryConfig builds, so the task does not do or cache what msch set. Leave the task as repositoryConfig builds it; add work under another task name, or pass it in run.tasks.`,
+          `The ${part} of the ${name} task differs from what defineConfig builds, so the task does not do or cache what msch set. Leave the task as defineConfig builds it; add work under another task name, in the run.tasks that defineConfig takes.`,
           shownValue(partOf(task, part)),
           shownValue(partOf(expected, part)),
         ),
@@ -157,7 +159,7 @@ const runWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weaken
         {
           anchor: "run",
           message:
-            "run.cache differs from what repositoryConfig builds, so tasks do not cache or share their results as msch set. Pass the remote cache through run.remoteCache of repositoryConfig.",
+            "run.cache differs from what defineConfig builds, so tasks do not cache or share their results as msch set. Pass the remote cache as run.cache.remote of the object defineConfig takes.",
         },
       ],
       () => !Equal.equals(run["cache"], builtRun["cache"]),

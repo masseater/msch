@@ -1,7 +1,6 @@
-import { mustSucceed, outputOf } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { installedPackageJson } from "@r_masseater/node-repo/kestrion/node";
-import { readVersionedPackageJson, writePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { installedPackageJson } from "@r_masseater/kestrion/node";
+import { readVersionedPackageJson, writePackageJson } from "@r_masseater/kestrion/npm";
+import { run } from "@r_masseater/node-repo/process";
 import {
   Array as Arr,
   Console,
@@ -34,6 +33,7 @@ import {
   workspaceTarballs,
 } from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 
 /** @hime5 msch.compat.install-flags */
 const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
@@ -51,11 +51,7 @@ const installedNode = Effect.fn(function* installedNode(directory: string, range
   const path = yield* Path.Path;
   const fileSystem = yield* FileSystem.FileSystem;
   yield* fileSystem.makeDirectory(directory, { recursive: true });
-  const listed = yield* outputOf({
-    command: "npm",
-    args: ["view", "node", "versions", "--json"],
-    cwd: directory,
-  });
+  const listed = yield* run("npm", ["view", "node", "versions", "--json"], { cwd: directory });
   const versions = yield* Schema.decodeEffect(Versions)(listed);
   const version = yield* Effect.fromOption(
     Option.fromNullishOr(semver.maxSatisfying([...versions], range)),
@@ -64,10 +60,9 @@ const installedNode = Effect.fn(function* installedNode(directory: string, range
       IncompatiblePackage.make({ message: `No Node.js release satisfies ${range}` }),
     ),
   );
-  yield* mustSucceed({
-    command: "npm",
-    args: ["install", ...INSTALL_FLAGS, `node@${version}`],
+  yield* run("npm", ["install", ...INSTALL_FLAGS, `node@${version}`], {
     cwd: directory,
+    show: true,
   });
   return { version, binary: path.join(directory, "node_modules", "node", "bin", "node") };
 });
@@ -81,10 +76,9 @@ const withViteOfVitePlus = Effect.fn(function* withViteOfVitePlus(directory: str
   yield* Option.match(viteAliasOf(text), {
     onNone: () => Effect.void,
     onSome: (alias) =>
-      mustSucceed({
-        command: "npm",
-        args: ["install", "--ignore-scripts", "--force", ...INSTALL_FLAGS, alias],
+      run("npm", ["install", "--ignore-scripts", "--force", ...INSTALL_FLAGS, alias], {
         cwd: directory,
+        show: true,
       }),
   });
 });
@@ -98,10 +92,9 @@ const installedConsumer = Effect.fn(function* installedConsumer(
   const directory = path.join(root, "consumer");
   yield* fileSystem.makeDirectory(directory, { recursive: true });
   yield* writePackageJson(directory, consumerFieldsOf(consumer));
-  yield* mustSucceed({
-    command: "npm",
-    args: ["install", "--ignore-scripts", ...INSTALL_FLAGS],
+  yield* run("npm", ["install", "--ignore-scripts", ...INSTALL_FLAGS], {
     cwd: directory,
+    show: true,
   });
   if (Rec.has(consumer.peers, VITE_PLUS)) {
     yield* withViteOfVitePlus(directory);
@@ -162,13 +155,13 @@ const tarballsForCase = ({ manifest, local, compat }: Run): Tarballs => {
   return tarballsFor(compat.peers)(local);
 };
 
-const runCase = Effect.fn(function* runCase(run: Run) {
-  const { manifest, compat } = run;
+const runCase = Effect.fn(function* runCase(checked: Run) {
+  const { manifest, compat } = checked;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fileSystem.makeTempDirectoryScoped();
   const runtime = yield* installedNode(path.join(root, "runtime"), compat.node);
-  const tarballs = tarballsForCase(run);
+  const tarballs = tarballsForCase(checked);
   const consumer = yield* installedConsumer(root, {
     name: manifest.name,
     label: compat.label,

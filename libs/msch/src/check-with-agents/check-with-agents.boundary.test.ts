@@ -1,6 +1,5 @@
 import { layer } from "@effect/vitest";
-import type { AgentQuery, AgentRequest } from "@r_masseater/node-repo/agent-query";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   directoryWith,
@@ -11,10 +10,16 @@ import { Array as Arr, Effect, Ref, String as Str, pipe } from "effect";
 import type { Scope } from "effect";
 import { expect } from "vite-plus/test";
 
+import type { sdkAgentQuery } from "#/agent-query.ts";
+
 import type { AgentCheck } from "./agent-checks.ts";
 import { checkWithAgents } from "./check-with-agents.ts";
 import type { CheckWithAgentsSetup } from "./check-with-agents.ts";
 import { investigateViewpoint } from "./swarm.ts";
+
+type AgentQuery = typeof sdkAgentQuery;
+type AgentRequest = Parameters<typeof sdkAgentQuery>[0];
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.test.check-with-agents.quote */
 const QUOTE = "Run the deploy by hand after merging.";

@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -12,6 +12,9 @@ import {
   workspaceDirectories,
 } from "#/workspace/index.ts";
 import type { Crate } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.crates.unverified-rule */
 const RULE: RuleName = "unverified-crate";
@@ -106,7 +109,7 @@ const versionProblemIn = Effect.fn(function* versionProblemIn(
   });
 });
 
-const lintedPerWorkspace = (config: string): Effect.Effect<boolean> =>
+const lintedPerWorkspace = (config: string): Effect.Effect<boolean, never, RepositoryFiles> =>
   Effect.map(hasCargoTask(config), (atRoot) => !atRoot);
 
 /** @internal */

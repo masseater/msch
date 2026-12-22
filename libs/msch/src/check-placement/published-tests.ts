@@ -1,11 +1,14 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { hasExtension, withoutExtension } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { publishedProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.published-tests.rule */
 const RULE: RuleName = "published-tests";

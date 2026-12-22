@@ -1,6 +1,12 @@
 import { definePlugin, defineRule, directoryOf, isPublished, sectionsOf } from "@r_masseater/y8";
-import type { Rule, RuleContext, Y8Settings } from "@r_masseater/y8";
+import type { y8 } from "@r_masseater/y8";
 import { Array as Arr, Option, pipe } from "effect";
+
+type Rule = Parameters<typeof defineRule>[0];
+
+type RuleContext = Parameters<Parameters<typeof defineRule>[0]["create"]>[0];
+
+type Y8Settings = ReturnType<typeof y8>["settings"]["Type"];
 
 /** @hime5 msch.core-concepts.heading */
 const HEADING = "Core Concepts";

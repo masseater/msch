@@ -1,10 +1,14 @@
-import { RUNTIME_SECTIONS } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import type { PublishedFile } from "#/package/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.platform-node-dependency.rule */
 const RULE: RuleName = "platform-node-dependency";

@@ -1,7 +1,5 @@
-export { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-export { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
+export { DEPENDENCY_SECTION, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 export { installedManifest, readManifest } from "@r_masseater/repo-kit/package-dependencies";
-export { renovatePresetOf } from "./renovate-preset.ts";
 export { STACK_CATALOG } from "./stack-catalog.ts";
 export { entryNameOf, isBinEntry, publicEntriesOf } from "./public-entries.ts";
 export type { EntryManifest, PublicEntry } from "./public-entries.ts";

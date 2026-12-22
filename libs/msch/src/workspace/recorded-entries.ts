@@ -1,14 +1,14 @@
-import { inSqliteStore } from "@r_masseater/node-repo/sqlite-store";
-import type { SqliteStoreOptions } from "@r_masseater/node-repo/sqlite-store";
+import { localStore } from "@r_masseater/node-repo/local-state";
 import { Effect, Option, Schema, pipe } from "effect";
+import { KeyValueStore } from "effect/persistence";
 
 import { alchemyRuntimeClasses } from "./alchemy-runtime-classes.ts";
 import { deployEntries } from "./deploy-entries.ts";
 import { launchedEntries } from "./launched-entries.ts";
 import { siteEntries } from "./site-entries.ts";
 
-/** @hime5 msch.recorded-entries.file */
-export const ENTRIES_FILE = "node_modules/.msch/entries.db";
+/** @hime5 msch.recorded-entries.directory */
+export const ENTRIES_DIRECTORY = "node_modules/.msch/entries";
 
 /** @hime5 msch.recorded-entries.key */
 const ENTRIES_KEY = "entries";
@@ -28,7 +28,8 @@ const EntriesJson = Schema.fromJsonString(EntriesSchema);
 
 const decodeEntries = Schema.decodeUnknownOption(EntriesJson);
 
-const storeOf = (root: string): SqliteStoreOptions => ({ file: `${root}/${ENTRIES_FILE}` });
+const storeIn = (root: string): ReturnType<typeof localStore> =>
+  localStore({ in: `${root}/${ENTRIES_DIRECTORY}`, name: ENTRIES_KEY });
 
 export const writeEntries = Effect.fn(function* writeEntries(root: string) {
   const entries: Entries = {
@@ -38,12 +39,18 @@ export const writeEntries = Effect.fn(function* writeEntries(root: string) {
     runtimeClasses: yield* alchemyRuntimeClasses(root),
   };
   const text = yield* Schema.encodeEffect(EntriesJson)(entries).pipe(Effect.orDie);
-  yield* inSqliteStore(storeOf(root), (store) => store.set(ENTRIES_KEY, text)).pipe(Effect.orDie);
+  yield* KeyValueStore.KeyValueStore.pipe(
+    Effect.flatMap((store) => store.set(ENTRIES_KEY, text)),
+    Effect.provide([storeIn(root)]),
+    Effect.orDie,
+  );
   return entries;
 });
 
 export const recordedEntries = Effect.fn(function* recordedEntries(root: string) {
-  const text = yield* inSqliteStore(storeOf(root), (store) => store.get(ENTRIES_KEY)).pipe(
+  const text = yield* KeyValueStore.KeyValueStore.pipe(
+    Effect.flatMap((store) => store.get(ENTRIES_KEY)),
+    Effect.provide([storeIn(root)]),
     Effect.orDie,
   );
   const recorded = pipe(Option.fromUndefinedOr(text), Option.flatMap(decodeEntries));

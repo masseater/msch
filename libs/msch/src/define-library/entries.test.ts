@@ -1,10 +1,12 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Record as Rec } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { entriesOf } from "./entries.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.test.entries.runs */
 const RUNS = 100;

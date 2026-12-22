@@ -1,4 +1,4 @@
-import { DECLARATION_SUFFIXES as DECLARATION_EXTENSIONS } from "@r_masseater/hime5/declaration-files";
+import { declarationSuffixes as DECLARATION_EXTENSIONS } from "@r_masseater/hime5/declaration-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -31,7 +31,7 @@ const isAlchemyModule = (specifier: string): boolean =>
 export const isSkipped = (file: string): boolean =>
   Str.includes(".test.")(file) ||
   pipe(
-    DECLARATION_EXTENSIONS,
+    DECLARATION_EXTENSIONS(),
     Arr.some((extension) => Str.endsWith(extension)(file)),
   );
 

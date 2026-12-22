@@ -1,9 +1,12 @@
-import { groupOf } from "@r_masseater/node-repo/text";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { groupOf } from "@r_masseater/quinvaro";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.missing-hooks.rule */
 const RULE: RuleName = "missing-hook";

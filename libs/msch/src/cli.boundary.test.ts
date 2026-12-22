@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
-import type { ReceivedSpan } from "@r_masseater/workers-otel/vitest-otlp";
+import type { receivedSpans } from "@r_masseater/workers-otel/vitest-otlp";
 import {
   Array as Arr,
   Effect,
@@ -22,7 +22,8 @@ import { expect } from "vite-plus/test";
 
 import { JSON_FLAG } from "#/cli-contract.ts";
 import { RENOVATE_PRESET } from "#/config/index.ts";
-import { renovatePresetOf } from "#/package/index.ts";
+
+type ReceivedSpan = Effect.Success<typeof receivedSpans>[number];
 
 /** @hime5 msch.test.cli.passed */
 const PASSED = 0;
@@ -37,7 +38,7 @@ const FIXTURE_CONFIG = "tsconfig.json";
 
 /** @hime5 msch.test.cli.vite-config */
 const VITE_CONFIG =
-  'import { repositoryConfig } from "@r_masseater/msch/config";\n\nexport default await repositoryConfig({ root: import.meta.dirname });\n';
+  'import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig();\n';
 
 /** @hime5 msch.test.cli.executable-mode */
 const EXECUTABLE_MODE = 0o755;
@@ -56,10 +57,7 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
     },
     include: ["src"],
   });
-  const adopter = yield* renovatePresetOf("@r_masseater/vite-plus-adopt", import.meta.url);
-  const renovate = yield* encodeJson({
-    extends: [RENOVATE_PRESET, ...Option.toArray(adopter)],
-  });
+  const renovate = yield* encodeJson({ extends: [RENOVATE_PRESET] });
   return {
     ".gitignore": "node_modules\n",
     "package.json": manifest,
@@ -88,10 +86,10 @@ const installMsch = Effect.fn(function* installMsch(root: string) {
   yield* fs.chmod(shim, EXECUTABLE_MODE);
 });
 
-/** @hime5 msch.test.cli.duplicated-sets */
-const DUPLICATED_SETS: Readonly<Record<string, string>> = {
-  "src/a.ts": '/** @hime5 fixture.mode */\nexport type Mode = "light" | "dark";\n',
-  "src/b.ts": '/** @hime5 fixture.theme */\nexport type Theme = "dark" | "light";\n',
+/** @hime5 msch.test.cli.commented-sources */
+const COMMENTED_SOURCES: Readonly<Record<string, string>> = {
+  "src/a.ts": "// says what the code says\nexport {};\n",
+  "src/b.ts": "// says it again\nexport {};\n",
 };
 
 /** @hime5 msch.test.cli.clean-source */
@@ -162,9 +160,6 @@ const scriptIn = Effect.fn(function* scriptIn(
 const mschIn = (root: string, args: readonly string[]): ReturnType<typeof scriptIn> =>
   scriptIn(root, ["..", "bin", "msch.ts"], args);
 
-const recordIn = (root: string, config: string): ReturnType<typeof scriptIn> =>
-  scriptIn(root, ["check-concepts", "record-concepts.ts"], [config]);
-
 /** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
@@ -173,22 +168,21 @@ const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryW
   expect(run).toStrictEqual({ stdout: "[]", stderr: "", status: PASSED });
 });
 
-/** @hime5 msch.test.cli.fails-one-line-per-problem */
-const failsWithOneLinePerProblem = Effect.gen(function* failsWithOneLinePerProblem() {
-  const root = yield* repositoryWith(DUPLICATED_SETS);
+/** @hime5 msch.test.cli.fails-and-shows-problems */
+const failsAndShowsEveryProblem = Effect.gen(function* failsAndShowsEveryProblem() {
+  const root = yield* repositoryWith(COMMENTED_SOURCES);
   const run = yield* mschIn(root, []);
 
   expect(run.status).toBe(FAILED);
 
-  const lines = pipe(Str.trimEnd(run.stdout), Str.split("\n"));
-  const flagged = pipe(lines, Arr.map(Str.includes("duplicate-value-set")));
+  const flagged = pipe(run.stdout, Str.split("\n"), Arr.filter(Str.includes("comment")));
 
-  expect(flagged).toStrictEqual([true, true]);
+  expect(flagged).toHaveLength(Arr.length(Rec.keys(COMMENTED_SOURCES)));
 });
 
 /** @hime5 msch.test.cli.prints-problems-as-json */
 const printsProblemsAsJson = Effect.gen(function* printsProblemsAsJson() {
-  const root = yield* repositoryWith(DUPLICATED_SETS);
+  const root = yield* repositoryWith(COMMENTED_SOURCES);
   const run = yield* mschIn(root, [JSON_FLAG]);
 
   expect(run.status).toBe(PASSED);
@@ -200,7 +194,7 @@ const printsProblemsAsJson = Effect.gen(function* printsProblemsAsJson() {
       problems,
       Arr.map((problem) => problem.rule),
     ),
-  ).toStrictEqual(["duplicate-value-set", "duplicate-value-set"]);
+  ).toStrictEqual(["comment", "comment"]);
 });
 
 /** @hime5 msch.test.cli.nothing-measured */
@@ -218,8 +212,8 @@ const isProjectLoad = (span: ReceivedSpan): boolean =>
 
 /** @hime5 msch.test.cli.traces-memory-per-project */
 const tracesMemoryPerProject = Effect.gen(function* tracesMemoryPerProject() {
-  const root = yield* repositoryWith(DUPLICATED_SETS);
-  yield* recordIn(root, FIXTURE_CONFIG);
+  const root = yield* repositoryWith(COMMENTED_SOURCES);
+  yield* mschIn(root, []);
   const loads = yield* waitForSpans({ where: isProjectLoad });
   const load = yield* Effect.fromOption(Arr.head(loads));
   const measured = pipe(
@@ -290,7 +284,7 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
     CLI_TIMEOUT,
   );
 
-  it.effect("fails with one line per problem", () => failsWithOneLinePerProblem, CLI_TIMEOUT);
+  it.effect("fails and shows every problem", () => failsAndShowsEveryProblem, CLI_TIMEOUT);
 
   it.effect("prints the problems as JSON", () => printsProblemsAsJson, CLI_TIMEOUT);
 

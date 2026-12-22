@@ -1,4 +1,4 @@
-import { ProblemList } from "@r_masseater/repo-kit/problem";
+import { problemsCodec } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, HashSet, Option, Boolean as Bool, Schema, pipe } from "effect";
 
 import { cachedScanText } from "#/file-results/index.ts";
@@ -14,7 +14,10 @@ import { scannedFiles } from "./scanned-files.ts";
 import type { Listed } from "./scanned-files.ts";
 
 /** @hime5 msch.comments.scanned */
-const ScannedSchema = Schema.Struct({ problems: ProblemList, used: Schema.Array(Schema.Finite) });
+const ScannedSchema = Schema.Struct({
+  problems: problemsCodec().to,
+  used: Schema.Array(Schema.Finite),
+});
 
 type Scanned = typeof ScannedSchema.Type;
 

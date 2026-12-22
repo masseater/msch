@@ -1,4 +1,4 @@
-import { allSimpleCommands } from "@r_masseater/node-repo/shell-commands";
+import { launchesIn } from "@r_masseater/dravonel";
 import {
   Array as Arr,
   Effect,
@@ -289,7 +289,7 @@ const flagWithValue = (
 
 const repeatedFlags = (line: number, text: string): readonly Signal[] =>
   pipe(
-    allSimpleCommands(text),
+    launchesIn(text),
     Arr.flatMap(({ words }) => {
       const pairs = pipe(
         words,

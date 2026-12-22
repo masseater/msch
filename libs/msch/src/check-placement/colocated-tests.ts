@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { parent, segments } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -10,6 +10,9 @@ import { publicEntriesOf } from "#/package/index.ts";
 import type { EntryManifest } from "#/package/index.ts";
 
 import { collectReferences, parseScript } from "./test-references.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.colocated-tests.rule */
 const RULE: RuleName = "colocated-test";

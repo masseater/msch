@@ -1,16 +1,20 @@
 import { pathToFileURL } from "node:url";
 
 import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
-import type { PluginFile } from "@r_masseater/agent-effect-plugins";
+import type { staleFiles } from "@r_masseater/agent-effect-plugins";
 import { dependencyInstallAt } from "@r_masseater/agent-effect-plugins/dependency-install";
 import { reasonOf } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Result, pipe } from "effect";
 
 import { workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
+
+type PluginFile = Parameters<typeof staleFiles>[0][number];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.plugin-definition.rule */
 const RULE: RuleName = "plugin-definition";

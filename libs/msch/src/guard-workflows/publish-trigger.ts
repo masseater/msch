@@ -1,11 +1,16 @@
-import { YAML_KIND } from "@r_masseater/fu4";
-import type { YamlNode } from "@r_masseater/fu4";
-import { NOOP, keysOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
-import type { Visitor } from "@r_masseater/fu4-rules/rules";
+import { yamlKind } from "@r_masseater/fu4";
+import type { defineRule } from "@r_masseater/fu4";
+import { noop, keysOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { runsPublishMatching } from "./release-please.ts";
 import { childOf, keyNodeOf, rootOf } from "./yaml.ts";
+
+type YamlNode = NonNullable<
+  Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
+>;
+
+type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;
 
 /** @hime5 msch.publish-trigger.publish */
 const PUBLISH_SUBCOMMANDS = new Set(["plan", "npm", "release"]);
@@ -41,10 +46,10 @@ const runsPublishCommand = (script: string): boolean =>
   runsPublishMatching(script, (third) => PUBLISH_SUBCOMMANDS.has(third));
 
 const triggersOf = (node: YamlNode): readonly string[] => {
-  if (node.kind === YAML_KIND.scalar) {
+  if (node.kind === yamlKind().scalar) {
     return [node.value];
   }
-  if (node.kind === YAML_KIND.sequence) {
+  if (node.kind === yamlKind().sequence) {
     return pipe(
       node.children,
       Arr.map(({ value }) => value),
@@ -63,7 +68,7 @@ export const publishTrigger = workflowRule({
   visitor: (fail, context): Visitor => {
     const publishing: string[] = [];
     return {
-      ...NOOP,
+      ...noop(),
       jobPre: (job): void => {
         const calls = pipe(
           Option.fromNullishOr(job.workflowCall),

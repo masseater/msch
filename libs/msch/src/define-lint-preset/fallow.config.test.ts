@@ -84,7 +84,8 @@ const REPEAT_CASES = [
     own: {
       entry: ["*/*/bin/*.ts", "apps/b/alchemy.run.ts", "scripts/*.ts"],
       dynamicallyLoaded: ["**/*.d.*.ts"],
-      ignoreDependencies: ["oxlint-tsgolint", "left-pad"],
+      ignoreDependencies: ["oxlint-tsgolint", "left-pad", "@effect/language-service"],
+      typeAware: { apiEntryPoints: ["vite.config.ts", "docs.config.ts"] },
       boundaries: {
         zones: [
           { name: "libs", patterns: ["libs/**"] },
@@ -95,6 +96,11 @@ const REPEAT_CASES = [
       framework: [
         { name: "alchemy-stacks", enablers: ["alchemy"], entryPoints: ["alchemy.*.ts"] },
         { name: "vite-plus", enablers: ["vite-plus"], entryPoints: ["vite.config.ts"] },
+        {
+          name: "plover",
+          enablers: ["effect"],
+          alwaysUsed: ["src/styles.css", "src/theme.css"],
+        },
         { name: "skills-ref", enablers: ["vite-plus"], toolingDependencies: ["skills-ref"] },
       ],
     },
@@ -102,10 +108,13 @@ const REPEAT_CASES = [
       { path: "entry", value: "*/*/bin/*.ts" },
       { path: "entry", value: "apps/b/alchemy.run.ts" },
       { path: "dynamicallyLoaded", value: "**/*.d.*.ts" },
+      { path: "ignoreDependencies", value: "@effect/language-service" },
+      { path: "typeAware.apiEntryPoints", value: "vite.config.ts" },
       { path: "boundaries.rules", value: { from: "libs", allow: [] } },
       { path: "framework.alchemy-stacks.entryPoints", value: "alchemy.*.ts" },
       { path: "framework.vite-plus.enablers", value: "vite-plus" },
       { path: "framework.vite-plus.entryPoints", value: "vite.config.ts" },
+      { path: "framework.plover.alwaysUsed", value: "src/styles.css" },
       { path: "boundaries.zones", value: "libs" },
       { path: "ignoreDependencies", value: "oxlint-tsgolint" },
     ],

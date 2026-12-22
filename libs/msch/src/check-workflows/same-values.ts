@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
@@ -10,6 +10,9 @@ import { configValuesIn, sameValue } from "./config-values.ts";
 import type { ConfigValue } from "./config-values.ts";
 import { callsIn, targetOf } from "./served-inputs.ts";
 import type { Call } from "./served-inputs.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.same-values.input-rule */
 const INPUT_RULE: RuleName = "same-input";
@@ -150,7 +153,7 @@ const optionProblems = (repositories: number, values: readonly PlacedValue[]): r
           file,
           ...positionOf(source)(value.start),
           rule: OPTION_RULE,
-          message: `Every one of the ${repositories} repositories that call repositoryConfig sets ${path} to the same value. Make it msch's default and remove it from them.`,
+          message: `Every one of the ${repositories} repositories that call defineConfig sets ${path} to the same value. Make it msch's default and remove it from them.`,
         })),
         Option.toArray,
       ),

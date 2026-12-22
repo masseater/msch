@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 
 import type { PublicEntry } from "#/package/index.ts";
@@ -6,6 +6,9 @@ import { positionOf } from "#/text-position.ts";
 
 import { exportNamesOf, keptIn, never } from "./consumer-bundle.ts";
 import type { BundleScope, Effectful, Kept } from "./consumer-bundle.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.side-effects.rule */
 const RULE: RuleName = "side-effects";

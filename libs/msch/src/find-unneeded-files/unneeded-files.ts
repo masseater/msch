@@ -1,5 +1,5 @@
 import { ancestors, baseName, parent, segments } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
@@ -16,6 +16,9 @@ import { workspaceManifest } from "#/workspace/index.ts";
 
 import { unneededLockfile } from "./lockfiles.ts";
 import { hasWorkspaceSection } from "./toml-workspace.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.unneeded-files.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";

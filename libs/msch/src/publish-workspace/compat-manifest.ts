@@ -1,7 +1,6 @@
-import { ROOT_SUBPATH, exportEntriesOf, importSpecifierOf } from "@r_masseater/node-repo/kestrion";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import type { PackageJsonFields } from "@r_masseater/node-repo/kestrion/npm";
+import { publicEntriesOf } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { updatePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Option,
@@ -13,7 +12,10 @@ import {
 } from "effect";
 import semver from "semver";
 
-import { exportTargetsOf, foldExports } from "./export-targets.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
+
+type PackageJsonFields = Parameters<typeof updatePackageJson>[1];
+type PublicEntry = ReturnType<typeof publicEntriesOf>[number];
 
 /** @hime5 msch.compat-manifest.unversioned */
 const UNVERSIONED = "0.0.0";
@@ -120,30 +122,16 @@ export const viteAliasOf = (vitePlusManifest: string): Option.Option<string> =>
     Option.map((spec) => `${VITE}@${spec}`),
   );
 
-const loadsAModule = (target: unknown): boolean =>
+const loadsAModule = ({ targets }: PublicEntry): boolean =>
   pipe(
-    exportTargetsOf(target),
-    Arr.some((file) =>
+    targets,
+    Arr.some(({ file }) =>
       pipe(
         MODULE_EXTENSIONS,
         Arr.some((extension) => Str.endsWith(extension)(file)),
       ),
     ),
   );
-
-const exportedSubpaths = (exports: Readonly<Record<string, unknown>>): readonly string[] =>
-  pipe(
-    exportEntriesOf(exports),
-    Arr.filter(([, target]) => loadsAModule(target)),
-    Arr.map(([subpath]) => subpath),
-  );
-
-const subpathsOf = foldExports<readonly string[]>({
-  string: () => [ROOT_SUBPATH],
-  array: () => [ROOT_SUBPATH],
-  object: exportedSubpaths,
-  other: () => [],
-});
 
 const binFilesOf = (bin: VersionedPackageJson["bin"]): readonly string[] => {
   if (Predicate.isUndefined(bin)) {
@@ -170,8 +158,9 @@ export const smokeTargetsOf = (manifest: VersionedPackageJson): SmokeTargets => 
   );
   return {
     imports: pipe(
-      subpathsOf(exports),
-      Arr.map((subpath) => importSpecifierOf(manifest.name, subpath)),
+      publicEntriesOf({ name: manifest.name, exports }),
+      Arr.filter(loadsAModule),
+      Arr.map(({ specifier }) => specifier),
     ),
     bins: binFilesOf(bin),
   };

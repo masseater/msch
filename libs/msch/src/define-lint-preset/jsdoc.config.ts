@@ -1,4 +1,4 @@
-import { CONCEPT_DISTINCT_TAG, CONCEPT_TAG } from "@r_masseater/hime5/tool-name";
+import { conceptDistinctTag, conceptTag } from "@r_masseater/hime5/tool-name";
 import type { UserConfig } from "vite-plus";
 
 type LintRules = NonNullable<NonNullable<UserConfig["lint"]>["rules"]>;
@@ -10,7 +10,7 @@ const MAX_LINES = 500;
 export const jsdocRules = {
   "jsdoc/check-tag-names": [
     "error",
-    { definedTags: [CONCEPT_TAG, CONCEPT_DISTINCT_TAG, "stability"] },
+    { definedTags: [conceptTag(), conceptDistinctTag(), "stability"] },
   ],
   "eslint/max-lines": ["error", { max: MAX_LINES, skipComments: true, skipBlankLines: true }],
   "eslint/max-lines-per-function": ["error", { max: 50, skipComments: true }],

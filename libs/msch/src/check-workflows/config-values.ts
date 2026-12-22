@@ -5,7 +5,7 @@ import { Array as Arr, Option, Schema, pipe } from "effect";
 import { KeySchema, childrenOf, keyName, literalOf } from "#/workspace/index.ts";
 
 /** @hime5 msch.config-values.config-function */
-const CONFIG_FUNCTION = "repositoryConfig";
+const CONFIG_FUNCTION = "defineConfig";
 
 /** @hime5 msch.config-values.path-separator */
 const PATH_SEPARATOR = ".";

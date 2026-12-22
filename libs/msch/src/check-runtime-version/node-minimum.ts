@@ -1,6 +1,8 @@
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import semver from "semver";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.node-minimum.rule */
 export const RULE: RuleName = "node-version";

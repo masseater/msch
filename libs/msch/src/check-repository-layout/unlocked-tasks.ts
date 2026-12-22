@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { positionOf } from "#/text-position.ts";
@@ -10,6 +10,9 @@ import {
   workspaceDirectories,
 } from "#/workspace/index.ts";
 import type { RunTask, RunTasks } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.unlocked-tasks.rule */
 const RULE: RuleName = "unlocked-task";
@@ -65,7 +68,7 @@ const problemsOf = ({ file, source, tasks }: RunTasks): readonly Problem[] =>
           file,
           ...positionOf(source)(task.start),
           rule: RULE,
-          message: `The task ${keyName(task.key)} runs ${command} with inputs written by hand. It then reruns after every lockfile change, and it does not rerun when a dependency of a dependency moves. Set cache to LOCKED from @r_masseater/msch/locked-inputs.`,
+          message: `The task ${keyName(task.key)} runs ${command} with inputs written by hand. It then reruns after every lockfile change, and it does not rerun when a dependency of a dependency moves. Set cache to lockedCache() from @r_masseater/msch/locked-inputs.`,
         })),
         Option.toArray,
       ),

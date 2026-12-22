@@ -1,10 +1,9 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { secretsOf, textlintOf } from "./repository-text.ts";
-import type { Style } from "./repository-text.ts";
+import { SECRETS, textlintGiven } from "./repository-text.ts";
 
 /** @hime5 msch.test.repository-text.runs */
 const RUNS = 100;
@@ -42,21 +41,33 @@ const checkResult = (
   expected: unknown,
 ): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
 
-const preferredStyleFor = (desumasu: boolean): Style => {
+/** @hime5 msch.test.repository-text.desumasu */
+const DESUMASU = "ですます";
+
+const preferredStyleFor = (desumasu: boolean): string => {
   if (desumasu) {
-    return "ですます";
+    return DESUMASU;
   }
   return "である";
 };
 
-const preferInBodyOf = (config: ReturnType<typeof textlintOf>): string =>
+const styleRulesFor = (
+  desumasu: boolean,
+): NonNullable<Parameters<typeof textlintGiven>[0]["rules"]> => {
+  if (desumasu) {
+    return { [PRESET]: { "no-mix-dearu-desumasu": { preferInBody: DESUMASU } } };
+  }
+  return {};
+};
+
+const preferInBodyOf = (config: ReturnType<typeof textlintGiven>): string =>
   pipe(
     Option.fromNullishOr(config.sources),
     Option.flatMap(Arr.head),
     Option.flatMap(({ rules }) => Option.fromNullishOr(rules)),
     Option.flatMap((rules) => Rec.get(rules, PRESET)),
     Option.flatMap((preset) => {
-      if (typeof preset === "object" && "no-mix-dearu-desumasu" in preset) {
+      if (Predicate.isObject(preset) && "no-mix-dearu-desumasu" in preset) {
         return Option.fromNullishOr(preset["no-mix-dearu-desumasu"]);
       }
       return Option.none();
@@ -76,10 +87,10 @@ const preferInBodyOf = (config: ReturnType<typeof textlintOf>): string =>
 
 oracleProperty({
   id: "msch.repository-text.config-and-secrets",
-  owns: ["src/repository-text.ts#textlintOf", "src/repository-text.ts#secretsOf"],
+  owns: ["src/repository-text.ts#textlintGiven", "src/repository-text.ts#SECRETS"],
   law: {
     statement:
-      "textlintOf isolates each configured source into ignores, applies its style (defaulting to である), enables BlockQuote node-types filter and ellipsis allowance, and secretsOf exempts only fixtures, upstream, and hooks/vendor.",
+      "textlintGiven isolates each configured source into ignores and lays its rules over those of msch, so that a source without a style keeps である and the other settings of the preset stay, and SECRETS exempts only fixtures, upstream, and hooks/vendor.",
     authority: AUTHORITY,
     limits: "Evaluated over generated source globs and style choices.",
   },
@@ -94,18 +105,21 @@ oracleProperty({
   model: (plan) => ({
     globIgnoredInDefault: true,
     preferredStyle: preferredStyleFor(plan.desumasu),
-    hasNodeTypesFilter: true,
+    keepsNodeTypesFilter: true,
     secretsExemptMatch: true,
   }),
   driver: (plan, observe) => {
-    const config = textlintOf({
-      sources: [{ files: [plan.glob], plugins: {}, style: preferredStyleFor(plan.desumasu) }],
+    const config = textlintGiven({
+      sources: [{ files: [plan.glob], plugins: {}, rules: styleRulesFor(plan.desumasu) }],
     });
-    const filter = secretsOf().filter ?? "";
+    const filter = SECRETS.filter ?? "";
     observe("result", {
       globIgnoredInDefault: Arr.contains(config.ignores ?? [], plan.glob),
       preferredStyle: preferInBodyOf(config),
-      hasNodeTypesFilter: Rec.has(config.filterModules ?? {}, "node-types"),
+      keepsNodeTypesFilter: pipe(
+        config.sources ?? [],
+        Arr.every(({ filters }) => Rec.has(filters ?? {}, "node-types")),
+      ),
       secretsExemptMatch: Str.includes(`matchesAny(attributes["path"], [\`${EXEMPT_PATHS}\`])`)(
         filter,
       ),

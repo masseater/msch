@@ -12,21 +12,31 @@ msch holds a repository's conventions as checks, so its findings are the rule li
 Run every check from the repository root:
 
 ```sh
-vp exec msch
+vp run verify
 ```
 
-Each finding is one line, `<file>:<line>:<column> [<rule>] <message>`, with the path relative to the root ([output.ts](../../src/output.ts)). After the findings, msch runs the tools it configures through Vite+ and prints `✓ tools` or `Failed: <tool>` with that tool's own report above it. The command exits non-zero when anything failed. `vp exec msch --json` prints the findings as a JSON array of `{ file, line, column, rule, message }`.
+Each check is a task of its own, so one check runs alone with `vp run <task>`:
 
-The findings include those of the concept check hime5. msch first runs `vp run concepts`, which records what each `tsconfig.json` project declares and replays from the cache every project whose files did not change, then judges all the projects together across the whole repository.
+| Task                                 | What it checks                                               |
+| ------------------------------------ | ------------------------------------------------------------ |
+| `check`                              | Formatting, lint and types                                   |
+| `msch`                               | The repository conventions, also run by `vp exec msch`       |
+| `hime5`                              | One tag for every concept                                    |
+| `y8`, `textlint`                     | Markdown and Japanese prose                                  |
+| `wism`, `dependencyRules`, `fallow`  | Structure and imports, declared dependencies, and dead code  |
+| `fu4`, `h56m`, `commitlint`          | GitHub Actions, secrets, and commit messages                 |
+| `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds |
+| `audit`, `deprecations`, `published` | Dependencies and versions on npm                             |
+
+Each finding shows its rule, its message, and the file, line and column it points at. A task exits non-zero when it found anything. `vp exec msch --json` prints the findings of the `msch` task as a JSON array of `{ file, line, column, rule, message }`.
 
 The same checks run inside other commands, so a failure there is fixed the same way:
 
-| Where it ran    | Command                                                             |
-| --------------- | ------------------------------------------------------------------- |
-| `vp run verify` | The `msch` task, plus the other tasks `verify` depends on           |
-| pre-commit hook | `vp exec msch --staged`, which scans the staged changes for secrets |
-| commit-msg hook | `vp exec msch --commit-msg <file>`; `--message "<text>"` lints text |
-| pre-push hook   | `vp exec msch --pre-push`, then `vp run verify`                     |
+| Where it ran    | Command                                                                               |
+| --------------- | ------------------------------------------------------------------------------------- |
+| pre-commit hook | `vp staged`, then `vp exec msch --staged`, which scans the staged changes for secrets |
+| commit-msg hook | `vp exec msch --commit-msg <file>`; `--message "<text>"` lints text                   |
+| pre-push hook   | `vp exec msch --pre-push`, then `vp exec msch verify verify`                          |
 
 ## Core Patterns
 
@@ -36,7 +46,7 @@ Run `vp check --fix` before changing code by hand. The lint rules rewrite the fi
 
 ### Fix the finding the message describes
 
-Read the rule name and the whole message, change the file it names, and run `vp exec msch` again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.
+Read the rule name and the whole message, change the file it names, and run the task that reported it again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.
 
 ### Say it with names instead of comments
 
@@ -62,11 +72,11 @@ becomes
 const REQUEST_TIMEOUT_MS = 5_000;
 ```
 
-A repository adds forms to the list through `comments.allow` of its root config; an entry that no comment matches is reported as `unused-comment-allowance`.
+A repository adds forms to the list through `msch.comments.allow` of its root config; an entry that no comment matches is reported as `unused-comment-allowance`.
 
 ### Give every concept one tag
 
-msch runs the concept check hime5 over the whole repository. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
+The `hime5` task runs the concept check over the whole repository. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
 
 ### Keep an entry to what runs
 
@@ -97,8 +107,8 @@ Keep a constant, a Schema, an error class or any other value inside the package,
 - **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports.
 - **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported as `disabled-rule`; delete it.
 - **A version raised by hand.** A changed `version` of a released package is reported as `hand-set-version`; restore it, because the release pull request raises versions.
-- **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the repository conventions run in `vp exec msch`.
+- **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the other checks run in `vp run verify`.
 
 ## Completion
 
-`vp exec msch` exits with status 0 and prints no finding for the changed files, and `vp run verify` passes. If a finding remains that the code cannot satisfy, report the finding and its message instead of silencing it.
+`vp run verify` passes. If a finding remains that the code cannot satisfy, report the finding and its message instead of silencing it.

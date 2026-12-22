@@ -1,13 +1,15 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { linksIn } from "@r_masseater/y8";
-import type { LinkAt } from "@r_masseater/y8";
 import { describeReference, referenceOf } from "@r_masseater/y8-rules";
-import type { Reference } from "@r_masseater/y8-rules";
 import { Array as Arr, Effect, HashMap, Option, pipe } from "effect";
 
 import { markdownTexts } from "./markdown-texts.ts";
 import { resolveReference } from "./resolve-reference.ts";
 import type { Outcome } from "./resolve-reference.ts";
+
+type LinkAt = Effect.Success<ReturnType<typeof linksIn>>[number];
+
+type Reference = Parameters<typeof describeReference>[0];
 
 /** @hime5 msch.unresolved-references.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 4;

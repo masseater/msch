@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option } from "effect";
 
 import {
@@ -8,6 +8,9 @@ import {
   definesTask,
   hasVerifyTask,
 } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.hidden-verify.rule */
 const RULE: RuleName = "hidden-verify";

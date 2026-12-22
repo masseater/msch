@@ -1,16 +1,16 @@
-import {
-  isExpressionStatement,
-  isImportDeclaration,
-  isStringLiteral,
-} from "@r_masseater/repo-kit/compiler";
-import type { API, Node } from "@r_masseater/repo-kit/compiler";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { problemAt } from "@r_masseater/repo-kit/problem";
 import { typeScriptCompiler } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
+import type { Node } from "tsrs/ast";
+import { isExpressionStatement, isImportDeclaration, isStringLiteral } from "tsrs/ast/is";
+import type { API } from "tsrs/sync";
 
 import { extname } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 export { bundledSideEffectProblems } from "./bundled-side-effects.ts";
 

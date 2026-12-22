@@ -1,9 +1,9 @@
 import { arch, platform } from "node:os";
 
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Effect, FileSystem, Option, String as Str, pipe } from "effect";
 
+import type { VersionedPackageJson } from "./manifest.ts";
 import { BUILT_DIR, writeNative } from "./native-package.ts";
 import { pack } from "./pack.ts";
 
@@ -62,7 +62,7 @@ const packedNative = Effect.fn(function* packedNative({ built, alreadyBuilt }: P
   const { directory, manifest, binary, target, executable } = built;
   const fileSystem = yield* FileSystem.FileSystem;
   if (!alreadyBuilt) {
-    yield* mustSucceed({ command: "vp", args: ["run", "native"], cwd: directory });
+    yield* run("vp", ["run", "native"], { cwd: directory, show: true });
   }
   const root = yield* fileSystem.makeTempDirectoryScoped();
   const written = yield* writeNative(

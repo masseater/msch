@@ -1,6 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
-import { resolvedViteConfig as resolvedConfig } from "@r_masseater/node-repo/vite-config";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { baseName } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -14,6 +13,8 @@ import {
   pipe,
 } from "effect";
 import { extname } from "pathe";
+
+import { viteConfigOf } from "#/vite-config.ts";
 
 /** @hime5 msch.published.config-file */
 const CONFIG_FILE = "vite.config.ts";
@@ -64,7 +65,10 @@ const BundledPattern = Schema.Union([Schema.String, Schema.instanceOf(RegExp)]);
 const AlwaysBundle = Schema.Union([BundledPattern, Schema.Array(BundledPattern)]);
 
 /** @hime5 msch.published.pack-deps */
-const PackDeps = Schema.Struct({ alwaysBundle: Schema.optional(AlwaysBundle) });
+const PackDeps = Schema.Struct({
+  alwaysBundle: Schema.optional(AlwaysBundle),
+  neverBundle: Schema.optional(Schema.Unknown),
+});
 
 /** @hime5 msch.published.pack-settings */
 const PackSettings = Schema.Struct({
@@ -85,13 +89,6 @@ const BudgetConfig = Schema.Struct({
   msch: Schema.Struct({ publish: Schema.Struct({ installSize: SizeText }) }),
 });
 
-const taggedError = Schema.TaggedError;
-
-class WorkspaceConfigUnreadable extends taggedError<
-  WorkspaceConfigUnreadable,
-  { readonly brand: unique symbol }
->()("WorkspaceConfigUnreadable", { file: Schema.String }) {}
-
 /** @hime5 msch.published.pack-entry-source */
 export interface PackEntrySource {
   readonly name: string;
@@ -104,6 +101,7 @@ export interface PackedWorkspace {
   readonly configFile: string;
   readonly packEntries: readonly PackEntrySource[];
   readonly alwaysBundle: readonly (string | RegExp)[];
+  readonly neverBundle: readonly (string | RegExp)[];
 }
 
 /** @hime5 msch.published.published-workspace */
@@ -166,25 +164,28 @@ const packEntriesOf = (pack: typeof PackConfig.Type.pack): readonly PackEntrySou
     ),
   );
 
-const alwaysBundleOf = (pack: typeof PackConfig.Type.pack): readonly (string | RegExp)[] =>
+const isBundledPattern = Schema.is(BundledPattern);
+
+const patternsOf = (
+  pack: typeof PackConfig.Type.pack,
+  key: keyof typeof PackDeps.Type,
+): readonly (string | RegExp)[] =>
   pipe(
     packSettingsOf(pack),
     Arr.flatMap((setting) =>
       pipe(
         Option.fromUndefinedOr(setting.deps),
-        Option.flatMap((deps) => Option.fromUndefinedOr(deps.alwaysBundle)),
+        Option.flatMap((deps) => Option.fromUndefinedOr(deps[key])),
         Option.map(Arr.ensure),
-        Option.getOrElse((): readonly (string | RegExp)[] => []),
+        Option.getOrElse((): readonly unknown[] => []),
       ),
     ),
+    Arr.filter(isBundledPattern),
     Arr.dedupe,
   );
 
 const settingsIn = Effect.fn(function* settingsIn(file: string) {
-  const config = yield* Effect.tryPromise({
-    try: () => resolvedConfig(file),
-    catch: () => WorkspaceConfigUnreadable.make({ file }),
-  }).pipe(Effect.option);
+  const config = yield* viteConfigOf(file).pipe(Effect.option);
   return config;
 });
 
@@ -207,7 +208,8 @@ const packedWorkspaceOf =
       packEntriesOf(pack),
       Arr.map((entry) => ({ name: entry.name, source: join(entry.source) })),
     ),
-    alwaysBundle: alwaysBundleOf(pack),
+    alwaysBundle: patternsOf(pack, "alwaysBundle"),
+    neverBundle: patternsOf(pack, "neverBundle"),
   });
 
 const budgetOf = ({

@@ -1,6 +1,6 @@
 import { baseName, hasExtension } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -10,6 +10,9 @@ import { problemAtIndex } from "#/text-position.ts";
 import { expectationsIn, resolvedConfig } from "./check-expectations.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.disabled-rules.rule */
 const RULE: RuleName = "disabled-rule";
@@ -120,7 +123,7 @@ export const checkDisabledRules = Effect.fn(function* checkDisabledRules(root: s
     return [];
   }
   const weakenings = yield* configWeakenings(root, text.value).pipe(
-    Effect.catchTag("DisabledRulesConfigUnreadable", ({ file, reason }) =>
+    Effect.catchTag("ViteConfigUnreadable", ({ file, reason }) =>
       Effect.succeed([
         problemAtIndex(RULE)(file, "")(START, `msch could not load this file: ${reason}`),
       ]),

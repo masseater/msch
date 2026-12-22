@@ -30,9 +30,11 @@
         "diagnostics": false,
         "allowedDuplicatedPackages": [
           "@r_masseater/fu4",
+          "@r_masseater/h56m",
           "@r_masseater/msch",
-          "@r_masseater/vite-plus-adopt",
           "@r_masseater/wism",
+          "@r_masseater/vpa",
+          "@r_masseater/vpa-lintframe",
           "@r_masseater/y8",
           "@r_masseater/node-repo"
         ],

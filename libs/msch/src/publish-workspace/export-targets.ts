@@ -1,5 +1,5 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { readPackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { readPackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Effect,
@@ -12,6 +12,8 @@ import {
   String as Str,
   pipe,
 } from "effect";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.export-targets.pattern */
 const PATTERN = "*";
@@ -31,16 +33,14 @@ const singleTarget = (target: string): readonly string[] => {
   return [target];
 };
 
-/** @internal */
-export interface ExportsCases<Result> {
+interface ExportsCases<Result> {
   readonly string: (target: string) => Result;
   readonly array: (entries: readonly unknown[]) => Result;
   readonly object: (record: Readonly<Record<string, unknown>>) => Result;
   readonly other: () => Result;
 }
 
-/** @internal */
-export const foldExports =
+const foldExports =
   <Result>(cases: ExportsCases<Result>) =>
   (exports: unknown): Result => {
     if (Predicate.isString(exports)) {

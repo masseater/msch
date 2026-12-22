@@ -1,6 +1,6 @@
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
-import { ProblemList } from "@r_masseater/repo-kit/problem";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import { problemsCodec } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { Effect, Layer, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
@@ -8,10 +8,12 @@ import type { ChildProcessSpawner } from "effect/process";
 import { JSON_FLAG } from "#/cli-contract.ts";
 import { mschPlugin } from "#/report-problems/index.ts";
 
+type Problem = Parameters<typeof describeFinding>[0];
+
 /** @hime5 msch.oxlint.cli-path */
 const CLI_PATH = new URL(import.meta.resolve("@r_masseater/msch/cli")).pathname;
 
-const decodeProblems = Schema.decodeUnknownEffect(Schema.fromJsonString(ProblemList));
+const decodeProblems = Schema.decodeUnknownEffect(problemsCodec());
 
 /** @hime5 msch.oxlint.known-problems */
 const known = new Map<string, readonly Problem[]>();

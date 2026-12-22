@@ -1,11 +1,14 @@
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Match, pipe } from "effect";
 
 import { withDifferingLines } from "#/differing-lines.ts";
 
 import type { CiDrift } from "./drift.ts";
 import { findCiDrift } from "./sync-ci.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.ci-drift.setup-rule */
 const SETUP_RULE: RuleName = "ci-setup";

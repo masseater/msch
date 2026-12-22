@@ -1,10 +1,10 @@
-import { mustSucceed } from "@r_masseater/node-repo/github-workflow";
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
+import { run } from "@r_masseater/node-repo/process";
 import { Array as Arr, Config, Effect, Option, pipe } from "effect";
 import semver from "semver";
 
 import { raiseBase } from "./bump.ts";
 import { ghApiExists, npmVersions, repositoryOf } from "./existence.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
 import { provenanceCommit } from "./provenance.ts";
 
@@ -53,10 +53,9 @@ export const createTag = Effect.fn(function* createTag({ tag, sha }: Revision) {
   const repository = yield* repositoryOf;
   const env = yield* tokenEnv;
   yield* Effect.logInfo(`tagging ${tag} at ${sha}`);
-  yield* mustSucceed({
-    command: "gh",
-    env,
-    args: [
+  yield* run(
+    "gh",
+    [
       "api",
       "-X",
       "POST",
@@ -66,7 +65,8 @@ export const createTag = Effect.fn(function* createTag({ tag, sha }: Revision) {
       "-f",
       `sha=${sha}`,
     ],
-  });
+    { env, show: true },
+  );
 });
 
 const isRelease = (version: string): boolean =>

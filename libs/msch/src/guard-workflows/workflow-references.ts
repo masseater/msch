@@ -1,4 +1,4 @@
-import type { YamlNode } from "@r_masseater/fu4";
+import type { defineRule } from "@r_masseater/fu4";
 import { includesAny, startsWithAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -7,6 +7,10 @@ import { indexFrom } from "#/text-position.ts";
 
 import { childOf, descend, entriesOf, itemsOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
+
+type YamlNode = NonNullable<
+  Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
+>;
 
 /** @hime5 msch.workflow-references.root */
 const ROOT = ".";

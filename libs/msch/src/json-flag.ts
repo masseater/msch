@@ -1,4 +1,3 @@
-import { hookFlags } from "@r_masseater/node-repo/hook-flags";
 import { Flag } from "effect/cli";
 
 /**
@@ -14,4 +13,23 @@ export const jsonFlag = Flag.Boolean("json").pipe(
  * @hime5 msch.json-flag.root-flags
  * @internal
  */
-export const rootFlags = { json: jsonFlag, ...hookFlags };
+export const rootFlags = {
+  json: jsonFlag,
+  prepare: Flag.Boolean("prepare").pipe(
+    Flag.withDescription("Installs the skills and tools in vite.config.ts (prepare)"),
+    Flag.withDefault(false),
+  ),
+  staged: Flag.Boolean("staged").pipe(
+    Flag.withDescription("Scans the staged changes for secrets (pre-commit)"),
+    Flag.withDefault(false),
+  ),
+  prePush: Flag.Boolean("pre-push").pipe(
+    Flag.withDescription("Refuses to push a ref other than the checked-out commit (pre-push)"),
+    Flag.withDefault(false),
+  ),
+  commitMsg: Flag.String("commit-msg").pipe(
+    Flag.withDescription("Lints the commit message in this file (commit-msg)"),
+    Flag.optional,
+  ),
+  message: Flag.String("message").pipe(Flag.withDescription("Lints this message"), Flag.optional),
+};

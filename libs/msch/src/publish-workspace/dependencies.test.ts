@@ -1,10 +1,10 @@
-import type { VersionedPackageJson } from "@r_masseater/node-repo/kestrion";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Boolean as Bool } from "effect";
 import { boolean, record } from "fast-check";
 
 import { PUBLISH_FLAGS, workspaceDependencies } from "./dependencies.ts";
+import type { VersionedPackageJson } from "./manifest.ts";
 
 /** @hime5 msch.test.dependencies.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";

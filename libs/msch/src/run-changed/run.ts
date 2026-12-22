@@ -1,5 +1,4 @@
 import { keepOnly } from "@r_masseater/repo-kit/pass-records";
-import type { Records } from "@r_masseater/repo-kit/pass-records";
 import { Array as Arr, Effect, Option, Stdio, Stream, pipe } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -8,6 +7,8 @@ import type { Invocation } from "./invocation.ts";
 import { recordsOf } from "./records.ts";
 import { unitsOf } from "./units.ts";
 import type { Unit } from "./units.ts";
+
+type Records = Parameters<typeof keepOnly>[0];
 
 /** @hime5 msch.run-changed.success-code */
 const SUCCESS = 0;

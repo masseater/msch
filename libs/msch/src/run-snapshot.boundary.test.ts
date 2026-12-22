@@ -21,6 +21,9 @@ const PASSED = 0;
 /** @hime5 msch.test.run-snapshot.timeout */
 const TIMEOUT = 60_000;
 
+/** @hime5 msch.test.run-snapshot.executable-mode */
+const EXECUTABLE_MODE = 0o755;
+
 /** @hime5 msch.test.run-snapshot.marker-task */
 const MARKER_TASK = "from-snapshot";
 
@@ -31,9 +34,9 @@ const DERIVED = "derived";
 const FIXTURE: Readonly<Record<string, string>> = {
   ".gitignore": "node_modules\n",
   "package.json": '{"name":"run-snapshot-fixture","private":true,"type":"module"}\n',
-  "vite.config.ts": `import { repositoryConfig } from "${SELF_NAME}/config";
+  "vite.config.ts": `import { defineConfig } from "${SELF_NAME}";
 
-export default await repositoryConfig({ root: import.meta.dirname });
+export default await defineConfig();
 `,
   "print-source.ts": `import config from "./vite.config.ts";
 
@@ -50,13 +53,23 @@ const textOf = <Failure>(
   stream: Stream.Stream<Uint8Array, Failure>,
 ): Effect.Effect<string, Failure> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
+const writeShim = Effect.fn(function* writeShim(shim: string, script: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const files = yield* RepositoryFiles;
+  yield* fs.makeDirectory(files.dirname(shim), { recursive: true });
+  yield* fs.writeFileString(shim, `#!/bin/sh\nexec '${process.execPath}' '${script}' "$@"\n`);
+  yield* fs.chmod(shim, EXECUTABLE_MODE);
+});
+
 const linkedRepository = Effect.fn(function* linkedRepository() {
   const fixtures = yield* FixtureFiles;
   const files = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith(FIXTURE);
-  yield* fixtures.symlink(
-    files.join(import.meta.dirname, ".."),
-    files.join(root, "node_modules", SELF_NAME),
+  const msch = files.join(import.meta.dirname, "..");
+  yield* fixtures.symlink(msch, files.join(root, "node_modules", SELF_NAME));
+  yield* writeShim(
+    files.join(root, "node_modules", ".bin", "msch"),
+    files.join(msch, "bin", "msch.ts"),
   );
   return root;
 });

@@ -1,4 +1,4 @@
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
@@ -12,6 +12,9 @@ import {
 } from "#/scanned-files.ts";
 import type { Listed } from "#/scanned-files.ts";
 import { positionOf } from "#/text-position.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.banned-tool.program-extensions */
 const PROGRAM_EXTENSIONS = new Set([

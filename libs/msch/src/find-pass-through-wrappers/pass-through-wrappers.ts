@@ -1,6 +1,20 @@
+import { problemAt } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
+import { descendantsOf, symbolAtLocation } from "@r_masseater/repo-kit/syntax";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { SyntaxKind } from "tsrs/ast";
+import type {
+  ArrowFunction,
+  CallExpression,
+  Expression,
+  FunctionDeclaration,
+  FunctionExpression,
+  Identifier,
+  Node,
+  ParameterDeclaration,
+  SourceFile,
+} from "tsrs/ast";
 import {
-  SignatureKind,
-  SyntaxKind,
   isArrowFunction,
   isBlock,
   isCallExpression,
@@ -13,23 +27,12 @@ import {
   isReturnStatement,
   isSpreadElement,
   isVariableDeclaration,
-} from "@r_masseater/repo-kit/compiler";
-import type {
-  ArrowFunction,
-  CallExpression,
-  Checker,
-  Expression,
-  FunctionDeclaration,
-  FunctionExpression,
-  Identifier,
-  Node,
-  ParameterDeclaration,
-  SourceFile,
-} from "@r_masseater/repo-kit/compiler";
-import { problemAt } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
-import { descendantsOf, symbolAtLocation } from "@r_masseater/repo-kit/syntax";
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+} from "tsrs/ast/is";
+import { SignatureKind } from "tsrs/sync";
+import type { Checker } from "tsrs/sync";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.pass-through-wrappers.wrapper */
 type Wrapper = FunctionDeclaration | ArrowFunction | FunctionExpression;

@@ -1,5 +1,5 @@
 import { expect, layer } from "@effect/vitest";
-import { groupOf } from "@r_masseater/node-repo/text";
+import { groupOf } from "@r_masseater/quinvaro";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

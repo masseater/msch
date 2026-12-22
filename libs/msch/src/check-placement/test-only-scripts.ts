@@ -1,6 +1,6 @@
 import { baseName, endsWithAny, hasExtension, parent } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { RuleName } from "@r_masseater/repo-kit/problem";
+import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -14,6 +14,8 @@ import {
 import { extname, join, normalize } from "pathe";
 
 import { parseScript } from "./test-references.ts";
+
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.test-only-scripts.rule */
 const RULE: RuleName = "test-only-script";

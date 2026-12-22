@@ -1,4 +1,4 @@
-import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
+import { localStore } from "@r_masseater/node-repo/local-state";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import { KeyValueStore } from "effect/persistence";
@@ -39,12 +39,12 @@ export const cacheKeyOf = Effect.fn(function* cacheKeyOf(
   return yield* files.hash(json);
 });
 
-/** @hime5 msch.judge-cache.file */
-const CACHE_FILE = "verdicts.db";
+/** @hime5 msch.judge-cache.store */
+const VERDICTS = "verdicts";
 
 /** @internal */
-export const inVerdictStore = (directory: string): ReturnType<typeof withSqliteStore> =>
-  withSqliteStore({ file: `${directory}/${CACHE_FILE}` });
+export const verdictsIn = (directory: string): ReturnType<typeof localStore> =>
+  localStore({ in: directory, name: VERDICTS });
 
 /** @internal */
 export const readCached = Effect.fn(function* readCached(key: string) {

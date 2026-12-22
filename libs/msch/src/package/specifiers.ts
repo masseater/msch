@@ -1,8 +1,10 @@
-import { DEPENDENCY_SECTION } from "@r_masseater/node-repo/kestrion";
-import type { DependencySection } from "@r_masseater/node-repo/kestrion";
-import { decodePackageJson } from "@r_masseater/node-repo/kestrion/npm";
+import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import type { namesIn } from "@r_masseater/kestrion";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Option, Record as Rec, Schema, pipe } from "effect";
 import { isPair, isScalar, parseDocument, visit } from "yaml";
+
+type DependencySection = Parameters<typeof namesIn>[1][number];
 
 /** @hime5 msch.specifiers.start */
 const START = 0;

@@ -1,5 +1,5 @@
 import { baseName, parent } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -14,9 +14,11 @@ import {
 import { parse } from "vite-plus";
 
 import { RENOVATE_PRESET, RENOVATE_PRESET_SETTINGS } from "#/config/index.ts";
-import { renovatePresetOf } from "#/package/index.ts";
 import { positionOf } from "#/text-position.ts";
 import { KeySchema, childrenOf, keyName } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.renovate-settings.renovate-file */
 const RENOVATE_DIRS = new Set(["", ".github", ".gitlab"]);
@@ -56,9 +58,6 @@ const OPEN_KEYS: readonly string[] = ["$schema", "description", "extends", PACKA
 /** @hime5 msch.renovate-settings.repository-choices */
 const REPOSITORY_CHOICES: readonly string[] = ["automerge", "enabled", "allowedVersions"];
 
-/** @hime5 msch.renovate-settings.adopter */
-const ADOPTER = "@r_masseater/vite-plus-adopt";
-
 /** @hime5 msch.renovate-settings.default-file */
 const DEFAULT_FILE = "renovate.json";
 
@@ -81,9 +80,6 @@ const PRESET_MESSAGE = `does not extend \`${RENOVATE_PRESET}\`, so Renovate writ
 
 /** @hime5 msch.renovate-settings.missing-message */
 const MISSING_MESSAGE = `is missing, so Renovate does not run msch's preset \`${RENOVATE_PRESET}\` and dependencies stay on old versions. Add a Renovate config that extends it.`;
-
-const adopterMessage = (preset: string): string =>
-  `does not extend \`${preset}\` after \`${RENOVATE_PRESET}\`, so Renovate never updates the commits and versions in the skills and tools sections of vite.config.ts, and the package groups it waits for go out apart. Add it to \`extends\` after msch's preset.`;
 
 /** @hime5 msch.renovate-settings.settings */
 const Settings = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
@@ -186,43 +182,14 @@ const Extends = Schema.fromJsonString(Schema.Struct({ extends: Presets }));
 
 const decodeExtends = Schema.decodeUnknownOption(Extends);
 
-const quotedOffset =
-  (source: string) =>
-  (preset: string): Option.Option<number> =>
-    Str.indexOf(`"${preset}"`)(source);
-
-const extendedAt = (source: string): ((preset: string) => Option.Option<number>) =>
+const extendsPreset = (source: string): boolean =>
   pipe(
     decodeExtends(source),
     Option.match({
-      onNone: () => quotedOffset(source),
-      onSome:
-        ({ extends: presets = [] }) =>
-        (preset: string) =>
-          Arr.findFirstIndex(presets, (entry) => entry === preset),
+      onNone: () => Str.includes(`"${RENOVATE_PRESET}"`)(source),
+      onSome: ({ extends: presets = [] }) => Arr.contains(presets, RENOVATE_PRESET),
     }),
   );
-
-const presetsMissing = (source: string, adopter: Option.Option<string>): readonly string[] => {
-  const at = extendedAt(source);
-  const own = at(RENOVATE_PRESET);
-  return [
-    ...Arr.filter([PRESET_MESSAGE], () => Option.isNone(own)),
-    ...pipe(
-      Option.toArray(adopter),
-      Arr.filter((preset) =>
-        pipe(
-          at(preset),
-          Option.match({
-            onNone: () => true,
-            onSome: (index) => Option.exists(own, (ownIndex) => index < ownIndex),
-          }),
-        ),
-      ),
-      Arr.map(adopterMessage),
-    ),
-  ];
-};
 
 const offsetOf = (start: unknown): number => {
   if (typeof start === "number") {
@@ -268,11 +235,7 @@ const propertyOffsetsIn = Effect.fn(function* propertyOffsetsIn(file: string, so
   return { automergeOffsets, capOffsets };
 });
 
-const problemsIn = Effect.fn(function* problemsIn(
-  adopter: Option.Option<string>,
-  file: string,
-  source: string,
-) {
+const problemsIn = Effect.fn(function* problemsIn(file: string, source: string) {
   const at = positionOf(source);
   const { automergeOffsets, capOffsets } = yield* propertyOffsetsIn(file, source);
   const overrides = pipe(
@@ -313,7 +276,7 @@ const problemsIn = Effect.fn(function* problemsIn(
       })),
     ),
     ...pipe(
-      presetsMissing(source, adopter),
+      Arr.filter([PRESET_MESSAGE], () => !extendsPreset(source)),
       Arr.map((message): Problem => ({ file, ...at(START), rule: PRESET_RULE, message })),
     ),
   ];
@@ -323,7 +286,6 @@ const problemsIn = Effect.fn(function* problemsIn(
 export const checkRenovateSettings = Effect.fn(function* checkRenovateSettings(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
-  const adopter = yield* renovatePresetOf(ADOPTER, import.meta.url);
   const configs = pipe(listed, Arr.filter(isRenovateFile));
   if (Arr.isReadonlyArrayEmpty(configs)) {
     const file = files.join(root, DEFAULT_FILE);
@@ -337,7 +299,7 @@ export const checkRenovateSettings = Effect.fn(function* checkRenovateSettings(r
         Effect.flatMap(
           Option.match({
             onNone: () => Effect.succeed<readonly Problem[]>([]),
-            onSome: (source) => problemsIn(adopter, file, source),
+            onSome: (source) => problemsIn(file, source),
           }),
         ),
       );

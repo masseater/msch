@@ -1,7 +1,7 @@
-import type { AgentQuery } from "@r_masseater/node-repo/agent-query";
 import { reasonOf } from "@r_masseater/quinvaro";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
+import type { sdkAgentQuery } from "#/agent-query.ts";
 import { lineOfQuote } from "#/quote-line.ts";
 
 import { AGENT_PROMPT_VERSION, AGENT_SCHEMA, AgentAnswer, promptOf } from "./agent-prompt.ts";
@@ -9,6 +9,8 @@ import type { AgentInput, JudgedFile } from "./judge-input.ts";
 import type { Judge } from "./judge.ts";
 import { unknownBecause } from "./verdict.ts";
 import type { Verdict } from "./verdict.ts";
+
+type AgentQuery = typeof sdkAgentQuery;
 
 /** @hime5 msch.agent-judge.agent-model */
 const AGENT_MODEL = "sonnet";

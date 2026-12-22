@@ -15,7 +15,7 @@ const WORKSPACE = "packages:\n  - libs/*\n";
 const MANIFEST = '{ "name": "@acme/core", "version": "0.0.0", "type": "module" }\n';
 
 /** @hime5 msch.test.workspace-settings-skill.literal-config */
-const LITERAL_CONFIG = `import { LOCKED } from "@r_masseater/msch/locked-inputs";
+const LITERAL_CONFIG = `import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -31,7 +31,7 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      test: { command: "vp test run", cache: LOCKED },
+      test: { command: "vp test run", cache: lockedCache() },
     },
   },
 });

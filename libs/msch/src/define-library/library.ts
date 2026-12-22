@@ -13,6 +13,7 @@ import type { PackUserConfig } from "vite-plus/pack";
 
 import { readManifest } from "#/package/index.ts";
 
+import { declarationHooks } from "./declaration-hooks.ts";
 import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";
 import { packExportsOf } from "./published-exports.ts";
@@ -96,9 +97,10 @@ const groupPackOf =
 
 const packsOf = (
   entries: readonly LibraryEntry[],
-  { directory: _directory, groups = [], entry = {}, ...shared }: LibraryOptions,
+  { directory, groups = [], entry = {}, ...given }: LibraryOptions,
   exports: PackUserConfig["exports"],
 ): PackUserConfig[] => {
+  const shared: LibraryPack = { hooks: declarationHooks(directory), ...given };
   const grouped = inGroup(
     pipe(
       groups,

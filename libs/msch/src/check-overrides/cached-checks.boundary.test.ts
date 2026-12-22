@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import type { Problem } from "@r_masseater/repo-kit/problem";
+import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { cacheDirectoryOf, RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -15,6 +15,8 @@ import { checkComments } from "#/ban-comments/index.ts";
 import { checkSkillEnumerations } from "#/check-skill-enumerations/index.ts";
 
 import { checkRestrictedRules, checkTypeExemptions } from "./index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.test.cached-checks.lockfile */
 const LOCKFILE = { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" } as const;

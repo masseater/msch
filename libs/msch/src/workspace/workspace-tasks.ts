@@ -1,10 +1,12 @@
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import { resolvedViteConfig as sharedConfig } from "@r_masseater/node-repo/vite-config";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
+
+import { viteConfigOf } from "#/vite-config.ts";
 
 import { nestedValues, propertyValue, stringsIn } from "./config-literal.ts";
 import type { FoundString } from "./config-literal.ts";
-import { settingsInvalid } from "./workspace-config-source.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.workspace-tasks.task-names */
 export const TASK_NAMES = { verify: "verify", test: "test", cargoTest: "cargo-test" } as const;
@@ -66,19 +68,13 @@ const CargoTasks = Schema.Struct({ cargo: Schema.Unknown });
 
 const checksCargo = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: CargoTasks }) }));
 
-const resolvedConfig = (file: string): Effect.Effect<Option.Option<unknown>> =>
-  Effect.tryPromise({
-    try: () => sharedConfig(file),
-    catch: () => settingsInvalid(file)("vite.config.ts does not load."),
-  }).pipe(Effect.option);
-
 export const hasVerifyTask = Effect.fn(function* hasVerifyTask(file: string) {
-  const config = yield* resolvedConfig(file);
+  const config = yield* viteConfigOf(file).pipe(Effect.option);
   return Option.exists(config, isVerified);
 });
 
 export const hasCargoTask = Effect.fn(function* hasCargoTask(file: string) {
-  const config = yield* resolvedConfig(file);
+  const config = yield* viteConfigOf(file).pipe(Effect.option);
   return Option.exists(config, checksCargo);
 });
 

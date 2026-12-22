@@ -1,25 +1,25 @@
-import type { ToolSections, GitHooksSection } from "@r_masseater/vite-plus-adopt";
-import { Array as Arr, Option, Record as Rec } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { USAGE_SPOOL } from "#/config/index.ts";
-import type { CargoInput } from "#/derive-cargo-inputs/index.ts";
+import type { derivationReads } from "#/derive-cargo-inputs/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
-import { DAILY, DAILY_WITH_WORKFLOWS, FU4, WISM, Y8 } from "#/tool-commands.ts";
-import { ENTRIES_FILE, TASK_NAMES } from "#/workspace/index.ts";
+import { ENTRIES_DIRECTORY, TASK_NAMES } from "#/workspace/index.ts";
 
-import { CHECK, ENTRIES_TASK, SKILL_LINKS, UNTRACKED_ENV, unitTasksOf } from "./unit-tasks.ts";
-import type {
-  CompatUnits,
-  PackageUnit,
-  Task,
-  TaskInputs,
-  Tasks,
-  UnitOptions,
+import { dailyCommandOf } from "./daily-command.ts";
+import { TOOL_COMMANDS } from "./tool-commands.ts";
+import {
+  CHECK,
+  ENTRIES_TASK,
+  SKILL_LINKS,
+  UNTRACKED_ENV,
+  readsBuiltOutputs,
+  unitTasksOf,
 } from "./unit-tasks.ts";
+import type { CompatUnits, PackageUnit, Task, TaskInputs, Tasks } from "./unit-tasks.ts";
 
-export type { GitHooksSection } from "@r_masseater/vite-plus-adopt";
+type CargoInput = ReturnType<typeof derivationReads>[number];
 
 /** @hime5 msch.repository-tasks.usage-options */
 export interface UsageOptions {
@@ -29,11 +29,10 @@ export interface UsageOptions {
 /** @hime5 msch.repository-tasks.task-options */
 export interface TaskOptions {
   readonly workspace: WorkspaceSettings;
-  readonly commands: Readonly<Record<string, string>>;
+  readonly added: readonly string[];
   readonly usage: Option.Option<UsageOptions>;
   readonly cargo: Option.Option<CargoInputs>;
   readonly units: readonly UnitPaths[];
-  readonly concepts: UnitOptions["concepts"];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
   readonly workflows: boolean;
@@ -61,7 +60,7 @@ const NOT_INPUTS = [
 const LINT_TASK_EXCLUSIONS = ["!.git/**", ...SKILL_LINKS] as const;
 
 /** @hime5 msch.repository-tasks.msch-command */
-const MSCH = "FALLOW_TYPE_AWARE_BACKEND=tsrs msch";
+const MSCH = "msch";
 
 /** @hime5 msch.repository-tasks.audit-files */
 const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
@@ -73,7 +72,7 @@ const AUDIT = Arr.join(
     `trap 'rm -rf "$copy"' EXIT`,
     `for file in ${Arr.join(AUDIT_FILES, " ")}; do if [ -f "$file" ]; then cp "$file" "$copy/"; fi; done`,
     '(cd "$copy" && vp pm audit --fix >/dev/null) || exit',
-    `added="$(diff pnpm-workspace.yaml "$copy/pnpm-workspace.yaml" | sed -n 's/^> \\(.*\\)$/\\1 # exit: unused/p')"`,
+    `added="$(diff pnpm-workspace.yaml "$copy/pnpm-workspace.yaml" | sed -n '/^> /{s/^> //;/ # exit: /!s/$/ # exit: unused/;p;}')"`,
     'if [ -z "$added" ]; then exit 0; fi',
     `printf '%s\\n' "vp pm audit --fix found vulnerable versions. First update them within their ranges with vp update -r --no-save <package>... -- --depth Infinity. For each one still reported by vp pm audit, add its line to overrides in pnpm-workspace.yaml and run vp install:" "$added" >&2`,
     "exit 1",
@@ -106,13 +105,8 @@ export const MSCH_VERIFY_COMMANDS = {
   audit: AUDIT,
   deprecations: "vp pm audit -- deprecations",
   published: "msch published",
-  y8: Y8,
-  wism: WISM,
-  fu4: FU4,
+  ...TOOL_COMMANDS,
 } as const;
-
-/** @hime5 msch.repository-tasks.task-commands */
-export const MSCH_TASK_COMMANDS = { ...MSCH_VERIFY_COMMANDS, test: TEST } as const;
 
 export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 
@@ -120,7 +114,7 @@ export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
 const USAGE_TASK = "usage";
 
 /** @hime5 msch.repository-tasks.metered-tasks */
-const METERED_TASKS = ["check", "concepts", "msch", "tree-shaking", "y8", "wism", "fu4"] as const;
+const METERED_TASKS = ["check", "hime5", "msch", "tree-shaking", "y8", "wism", "fu4"] as const;
 
 export const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
@@ -164,30 +158,53 @@ const workflowTaskOf = (
   inputs: Readonly<TaskInputs>,
 ): Task => {
   if (workflows) {
-    return lintTaskOf(run(FU4), workspace.tasks.native, inputs);
+    return lintTaskOf(run(TOOL_COMMANDS.fu4), workspace.tasks.native, inputs);
   }
   return { command: [] };
 };
 
-const dailyCommandOf = (workflows: boolean): string => {
-  if (workflows) {
-    return DAILY_WITH_WORKFLOWS;
-  }
-  return DAILY;
-};
+/** @hime5 msch.repository-tasks.check-options */
+interface CheckOptions {
+  readonly run: (command: string) => string;
+  readonly native: readonly string[];
+  readonly inputs: Readonly<TaskInputs>;
+}
 
-const toolChecksOf = (
-  run: (command: string) => string,
-  native: readonly string[],
-  inputs: Readonly<TaskInputs>,
-): Tasks => ({
-  msch: lintTaskOf(run(MSCH_VERIFY_COMMANDS.msch), ["concepts", ...native], inputs),
+const ownChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
+  msch: lintTaskOf(run(MSCH), native, inputs),
   audit: { command: AUDIT, cache: false },
   deprecations: { command: MSCH_VERIFY_COMMANDS.deprecations, cache: false },
-  y8: lintTaskOf(run(Y8), native, inputs),
-  wism: lintTaskOf(run(WISM), native, inputs),
-  published: { command: MSCH_TASK_COMMANDS.published, cache: false },
+  published: { command: MSCH_VERIFY_COMMANDS.published, cache: false },
 });
+
+const toolChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
+  y8: lintTaskOf(run(TOOL_COMMANDS.y8), native, inputs),
+  wism: lintTaskOf(run(TOOL_COMMANDS.wism), native, inputs),
+  hime5: lintTaskOf(run(TOOL_COMMANDS.hime5), native, inputs),
+  h56m: lintTaskOf(TOOL_COMMANDS.h56m, native, inputs),
+  dependencyRules: lintTaskOf(TOOL_COMMANDS.dependencyRules, native, inputs),
+  textlint: lintTaskOf(TOOL_COMMANDS.textlint, native, inputs),
+  fallow: lintTaskOf(TOOL_COMMANDS.fallow, native, inputs),
+  commitlint: { command: TOOL_COMMANDS.commitlint, dependsOn: [...native], cache: false },
+});
+
+const attwTaskOf = (
+  { workspaces }: CompatUnits,
+  { native, inputs }: Pick<CheckOptions, "native" | "inputs">,
+): Task => {
+  if (Arr.isReadonlyArrayNonEmpty(workspaces)) {
+    const builds = pipe(
+      workspaces,
+      Arr.flatMap((workspace) => workspace.builds),
+    );
+    return lintTaskOf(
+      TOOL_COMMANDS.attw,
+      Arr.dedupe([...native, ...builds]),
+      readsBuiltOutputs(inputs),
+    );
+  }
+  return { command: [] };
+};
 
 /** @internal */
 export const testTaskOf = (
@@ -207,16 +224,15 @@ export const testTaskOf = (
 
 const entriesTaskOf = (inputs: Readonly<TaskInputs>): Task => ({
   command: "msch entries",
-  cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
+  cache: { input: [...inputs], output: [`${ENTRIES_DIRECTORY}/**`], untrackedEnv: UNTRACKED_ENV },
 });
 
 export const tasksOf = ({
   workspace,
-  commands,
+  added,
   usage,
   cargo,
   units,
-  concepts,
   compat,
   treeShaking,
   workflows,
@@ -224,21 +240,14 @@ export const tasksOf = ({
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
   const run = commandOf(usage);
-  const unitTasks = unitTasksOf({
-    units,
-    concepts,
-    native: workspace.tasks.native,
-    compat,
-    treeShaking,
-    run,
-    inputs,
-  });
+  const { native } = workspace.tasks;
+  const unitTasks = unitTasksOf({ units, compat, treeShaking, run, inputs });
   const checks: Tasks = {
-    ...commands,
     check: unitTasks.check,
-    concepts: unitTasks.concepts,
-    ...toolChecksOf(run, workspace.tasks.native, inputs),
+    ...ownChecksOf({ run, native, inputs }),
+    ...toolChecksOf({ run, native, inputs }),
     fu4: workflowTaskOf({ workflows, workspace }, run, inputs),
+    attw: attwTaskOf(compat, { native, inputs }),
     compat: unitTasks.compat,
     "tree-shaking": unitTasks.treeShaking,
     ...cargoTasks(cargo),
@@ -248,45 +257,13 @@ export const tasksOf = ({
     [ENTRIES_TASK]: entriesTaskOf(inputs),
     ...unitTasks.units,
     ...checks,
-    test: testTaskOf(rootTests, workspace.tasks.native, inputs),
+    test: testTaskOf(rootTests, native, inputs),
     daily: {
       command: dailyCommandOf(workflows),
-      dependsOn: [...workspace.tasks.native],
+      dependsOn: [...native],
       cache: false,
     },
-    verify: { command: [], dependsOn: [...workspace.tasks.verify, ...Rec.keys(checks)] },
+    verify: { command: [], dependsOn: [...workspace.tasks.verify, ...added, ...Rec.keys(checks)] },
     ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
   };
 };
-
-/** @hime5 msch.repository-tasks.reinstall-command */
-const REINSTALL = "vp install";
-
-/** @hime5 msch.repository-tasks.verify-entry */
-export const VERIFY_ENTRY = "vp exec msch verify ";
-
-/** @hime5 msch.repository-tasks.pre-push-verify */
-const PRE_PUSH_VERIFY = `${VERIFY_ENTRY}verify`;
-
-/** @hime5 msch.repository-tasks.git-hooks */
-export const GIT_HOOKS = {
-  "pre-commit": ["vp staged", "vp exec msch --staged"],
-  "commit-msg": ['vp exec msch --commit-msg "$1"'],
-  "pre-push": ["vp exec msch --pre-push", PRE_PUSH_VERIFY],
-  "post-checkout": [`[ "$3" = 0 ] || ${REINSTALL}`],
-  "post-merge": [REINSTALL],
-  "post-rewrite": [REINSTALL],
-} as const satisfies GitHooksSection;
-
-export const gitHooksOf = (hooks: GitHooksSection = {}): GitHooksSection => ({
-  ...GIT_HOOKS,
-  ...hooks,
-});
-
-export type ToolsSection = NonNullable<ToolSections["tools"]>;
-
-export const toolsOf = (tools: ToolsSection = {}): ToolsSection => ({
-  "open-telemetry/opentelemetry-collector-releases": { version: "0.167.0", bin: ["otelcol"] },
-  "open-telemetry/weaver": { version: "0.29.0" },
-  ...tools,
-});

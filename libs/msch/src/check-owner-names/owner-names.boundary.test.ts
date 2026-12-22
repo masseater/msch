@@ -60,6 +60,7 @@ const flagsTheOwnerOutsideAllowedScopes = Effect.gen(function* flagsTheOwnerOuts
     "libs/checker/package.json": MANIFEST,
     "libs/checker/vite.config.ts": ANY_OWNER,
     "libs/checker/src/index.ts": NAMED_SOURCE,
+    "libs/checker/renovate.json": '{ "extends": ["github>example-org/tools//renovate"] }\n',
     "libs/checker/README.md": "# @r_example-org/checker\n\nThe checks of Example-Org.\n",
   });
 

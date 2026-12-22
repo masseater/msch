@@ -10,7 +10,7 @@ const agents = Effect.fn(function* investigating(input: { readonly stateDirector
   const root = files.resolve(".");
   const [agentQuery, checking, plugins] = yield* Effect.promise(() =>
     Promise.all([
-      import("@r_masseater/node-repo/agent-query"),
+      import("#/agent-query.ts"),
       import("./check-with-agents.ts"),
       import("./installed-plugins.ts"),
     ]),

@@ -1,6 +1,6 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { linter } from "@r_masseater/y8";
+import { checkRepository } from "@r_masseater/y8";
 import { Array as Arr, Effect, FileSystem, Order, Path, Record as Rec, pipe } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { expect } from "vite-plus/test";
@@ -23,7 +23,7 @@ const flaggedIn = Effect.fn(function* flaggedIn(tree: Readonly<Record<string, st
     yield* fileSystem.writeFileString(path.join(root, name), text);
   }
   yield* spawner.string(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
-  const outcome = yield* linter.check({
+  const outcome = yield* checkRepository({
     key: "y8",
     root,
     configFiles: [],

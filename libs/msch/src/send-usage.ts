@@ -1,15 +1,7 @@
-import { withSqliteStore } from "@r_masseater/node-repo/sqlite-store";
-import {
-  CALLS_METRIC,
-  mergeTallies,
-  talliesIn,
-  usageMetricsOf,
-} from "@r_masseater/node-repo/usage-meter/report";
-import type { Tally } from "@r_masseater/node-repo/usage-meter/report";
+import { drainUsage } from "@r_masseater/node-repo/usage";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Clock, Console, Effect, Option, Path, pipe } from "effect";
+import { Console, Effect, Option, Path } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import { KeyValueStore } from "effect/persistence";
 
 import { USAGE_SPOOL } from "#/config/index.ts";
 
@@ -33,38 +25,6 @@ const OK_BELOW = 300;
 /** @hime5 msch.send-usage.service-name */
 const SERVICE_NAME = "msch";
 
-/** @hime5 msch.send-usage.nanos-per-milli */
-const NANOS_PER_MILLI = 1_000_000n;
-
-const spoolKeys: Effect.Effect<readonly string[], never, KeyValueStore.KeyValueStore> =
-  KeyValueStore.KeyValueStore.pipe(
-    Effect.flatMap((store) => store.keys),
-    Effect.orElseSucceed((): readonly string[] => []),
-  );
-
-const removed = (
-  keys: readonly string[],
-): Effect.Effect<void, never, KeyValueStore.KeyValueStore> =>
-  KeyValueStore.KeyValueStore.pipe(
-    Effect.flatMap((store) =>
-      Effect.forEach(keys, (key) => store.remove(key).pipe(Effect.ignore), {
-        concurrency: 1,
-        discard: true,
-      }),
-    ),
-  );
-
-const posted = Effect.fn(function* posted(input: {
-  readonly endpoint: string;
-  readonly body: unknown;
-}) {
-  const client = yield* HttpClient.HttpClient;
-  const request = yield* HttpClientRequest.post(`${input.endpoint}${METRICS_PATH}`).pipe(
-    HttpClientRequest.bodyJson(input.body),
-  );
-  return yield* client.execute(request);
-});
-
 /**
  * @hime5 msch.send-usage.target
  * @internal
@@ -73,79 +33,55 @@ export interface Target {
   readonly endpoint: string;
 }
 
-const spooledTallies = Effect.fn(function* spooledTallies(keys: readonly string[]) {
-  const store = yield* KeyValueStore.KeyValueStore;
-  const textOf = (key: string): Effect.Effect<string> =>
-    store.get(key).pipe(
-      Effect.map((text) => text ?? ""),
-      Effect.orElseSucceed(() => ""),
-    );
-  const texts = yield* Effect.forEach(keys, textOf, { concurrency: 1 });
-  return mergeTallies(pipe(texts, Arr.flatMap(talliesIn)));
-});
-
-const bodyOf = Effect.fn(function* bodyOf(tallies: readonly Tally[]) {
-  const millis = yield* Clock.currentTimeMillis;
-  const now = BigInt(millis) * NANOS_PER_MILLI;
-  const name = yield* ownRepository().pipe(Effect.orElseSucceed(() => Option.none<string>()));
-  return usageMetricsOf({
-    resource: {
-      "service.name": SERVICE_NAME,
-      "vcs.repository.name": Option.getOrElse(name, () => ""),
-    },
-    startNanos: now,
-    endNanos: now,
-  })(tallies);
-});
-
 const isRefused = (status: number): boolean => status === UNAUTHORIZED || status === FORBIDDEN;
 
-const answered = (
-  files: readonly string[],
-  status: number,
-): Effect.Effect<void, never, KeyValueStore.KeyValueStore> => {
+const isTaken = Effect.fn(function* isTaken(status: number) {
   if (status >= OK_FROM && status < OK_BELOW) {
-    return removed(files);
+    return true;
   }
   if (isRefused(status)) {
-    return Console.error(
-      `msch usage: the endpoint refused the counters (${String(status)}), so the ${CALLS_METRIC} counters of this run were dropped. Let the proxy add the key.`,
-    ).pipe(Effect.andThen(removed(files)));
+    yield* Console.error(
+      `msch usage: the endpoint refused the counters (${String(status)}), so the counters of this run were dropped. Let the proxy add the key.`,
+    );
+    return true;
   }
-  return Console.error(
+  yield* Console.error(
     `msch usage: the endpoint answered ${String(status)}, so the counters stay in the spool for the next run.`,
   );
-};
+  return false;
+});
 
-const sentOrKept = Effect.fn(function* sentOrKept(
-  target: Target,
-  files: readonly string[],
-  tallies: readonly Tally[],
-) {
-  const body = yield* bodyOf(tallies);
-  const sent = yield* posted({ endpoint: target.endpoint, body }).pipe(Effect.option);
-  if (Option.isNone(sent)) {
-    return yield* Console.error(
+const sentTo = ({
+  endpoint,
+}: Target): ((metrics: unknown) => Effect.Effect<boolean, never, HttpClient.HttpClient>) =>
+  Effect.fnUntraced(function* send(metrics: unknown) {
+    const client = yield* HttpClient.HttpClient;
+    const sent = yield* HttpClientRequest.post(`${endpoint}${METRICS_PATH}`).pipe(
+      HttpClientRequest.bodyJson(metrics),
+      Effect.flatMap(client.execute),
+      Effect.option,
+    );
+    if (Option.isSome(sent)) {
+      return yield* isTaken(sent.value.status);
+    }
+    yield* Console.error(
       "msch usage: the endpoint could not be reached, so the counters stay in the spool for the next run.",
     );
-  }
-  return yield* answered(files, sent.value.status);
-});
-
-const spoolSent = Effect.fn(function* spoolSent(target: Target) {
-  const keys = yield* spoolKeys;
-  const tallies = yield* spooledTallies(keys);
-  if (Arr.isReadonlyArrayEmpty(tallies)) {
-    return yield* removed(keys);
-  }
-  return yield* sentOrKept(target, keys, tallies);
-});
+    return false;
+  });
 
 /** @internal */
 export const sendUsage = Effect.fn(function* sendUsage(root: string, target: Target) {
   const path = yield* Path.Path;
-  const inSpool = withSqliteStore({ file: path.join(root, USAGE_SPOOL) });
-  return yield* spoolSent(target).pipe(inSpool, Effect.orDie);
+  const name = yield* ownRepository().pipe(Effect.orElseSucceed(() => Option.none<string>()));
+  return yield* drainUsage({
+    spool: path.join(root, USAGE_SPOOL),
+    resource: {
+      "service.name": SERVICE_NAME,
+      "vcs.repository.name": Option.getOrElse(name, () => ""),
+    },
+    send: sentTo(target),
+  }).pipe(Effect.orDie);
 });
 
 /** @internal */

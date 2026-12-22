@@ -1,35 +1,26 @@
-import { ZIZMOR_ONLINE } from "#/guard-workflows/index.ts";
-import { TOOL_BINS } from "#/tool-bins.ts";
+import { fu4 } from "@r_masseater/fu4";
+import { h56m } from "@r_masseater/h56m";
+import { hime5 } from "@r_masseater/hime5";
+import { attw } from "@r_masseater/vpa-attw";
+import { commitlint } from "@r_masseater/vpa-commitlint";
+import { fallow } from "@r_masseater/vpa-fallow";
+import { textlint } from "@r_masseater/vpa-textlint";
+import { wism } from "@r_masseater/wism";
+import { y8 } from "@r_masseater/y8";
 
 /**
- * @hime5 msch.tool-commands.y8
+ * @hime5 msch.tool-commands.tool-commands
  * @internal
  */
-export const Y8 = `node ${TOOL_BINS.y8}`;
-
-/**
- * @hime5 msch.tool-commands.wism
- * @internal
- */
-export const WISM = `node ${TOOL_BINS.wism}`;
-
-/**
- * @hime5 msch.tool-commands.fu4
- * @internal
- */
-export const FU4 = `node ${TOOL_BINS.fu4}`;
-
-/** @hime5 msch.tool-commands.broker-token */
-const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
-
-/**
- * @hime5 msch.tool-commands.daily
- * @internal
- */
-export const DAILY = `msch exits; msch published --landed; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch refs`;
-
-/**
- * @hime5 msch.tool-commands.daily-with-workflows
- * @internal
- */
-export const DAILY_WITH_WORKFLOWS = `${DAILY}; ${BROKER_TOKEN} ${ZIZMOR_ONLINE}=true ${FU4}`;
+export const TOOL_COMMANDS = {
+  y8: y8().task.command,
+  fu4: fu4().task.command,
+  wism: wism().task.command,
+  h56m: h56m().task.command,
+  hime5: hime5().task.command,
+  dependencyRules: "msch dependency-rules",
+  commitlint: commitlint().task.command,
+  textlint: textlint().task.command,
+  fallow: `FALLOW_TYPE_AWARE_BACKEND=tsrs ${fallow().task.command}`,
+  attw: attw().task.command,
+} as const;

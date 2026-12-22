@@ -11,6 +11,7 @@ import {
   indexSkillIn,
   literalSettings,
   modDirectories,
+  modRules,
   merged,
   sourcePlugins,
   programOf,
@@ -24,6 +25,7 @@ import {
   NO_TASKS,
   tasksOf,
   testsItself,
+  typeAwareProjects,
 } from "#/workspace/index.ts";
 import type { WorkspaceSource, WorkspaceTasks } from "#/workspace/index.ts";
 
@@ -53,15 +55,12 @@ export const MSCH_ORACLES = ["msch", "oracles"] as const;
 /** @hime5 msch.workspace-settings.mod-sources */
 const MOD_SOURCES = "**/*.{ts,tsx}";
 
-/** @hime5 msch.workspace-settings.mod-rules */
-const MOD_RULES = { "msch-lint/get-or-insert": "off" } as const;
-
 const modOverridesOf = (directory: string, mods: readonly string[]): readonly OxlintOverride[] =>
   pipe(
     mods,
     Arr.map((mod): OxlintOverride => ({
       files: [prefixed(directory)(`${mod}${MOD_SOURCES}`)],
-      rules: MOD_RULES,
+      rules: modRules,
     })),
   );
 
@@ -274,6 +273,12 @@ const mergedAllowances = (
   ),
 });
 
+const fallowsOf = (found: readonly Pick<Workspace, "fallow">[]): Workspace["fallow"] =>
+  pipe(
+    found,
+    Arr.flatMap(({ fallow }) => fallow),
+  );
+
 const entryLists = Effect.fn(function* entryLists(root: string) {
   const { deploy, site, launched, runtimeClasses } = yield* recordedEntries(root);
   return {
@@ -328,10 +333,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     tasks: mergedTasks(found),
     ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
     indexSkill: yield* indexSkillIn(options.root),
-    fallow: pipe(
-      found,
-      Arr.flatMap(({ fallow }) => fallow),
-    ),
+    fallow: [...fallowsOf(found), ...(yield* typeAwareProjects(options.root, directories))],
   };
 });
 

@@ -1,5 +1,5 @@
 import { problemInFile } from "@r_masseater/repo-kit/problem";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { ElementType, parseDocument } from "htmlparser2";
@@ -7,6 +7,9 @@ import { ElementType, parseDocument } from "htmlparser2";
 import { splitFrontmatter } from "#/frontmatter.ts";
 import { PLUGIN_FILE, pluginsIn } from "#/workspace/index.ts";
 import type { Plugin } from "#/workspace/index.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.plugin-layout.rule */
 const RULE: RuleName = "plugin-layout";

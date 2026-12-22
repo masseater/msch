@@ -175,6 +175,29 @@ const bundlesPrivateWorkspacePackages = Effect.gen(function* bundlesPrivateWorks
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.tree-shaking.leaves-out-never-bundled-packages */
+const leavesOutNeverBundledPackages = Effect.gen(function* leavesOutNeverBundledPackages() {
+  const findings = yield* findingsFor({
+    "libs/pkg/vite.config.ts": config(
+      PACK_ENTRIES,
+      String.raw`, deps: { alwaysBundle: [/./u], neverBundle: [/^addon(?:\/|$)/u] }`,
+    ),
+    "libs/pkg/src/index.ts": 'export { first } from "./first.ts";\n',
+    "libs/pkg/src/first.ts":
+      'import { one } from "host";\nexport const first = (): number => one();\n',
+    "libs/pkg/src/extra.ts": 'export { first as extra } from "./first.ts";\n',
+    "libs/pkg/node_modules/host/package.json": '{ "name": "host", "exports": "./index.ts" }\n',
+    "libs/pkg/node_modules/host/index.ts":
+      'export { native } from "addon/binding";\nexport const one = (): number => 1;\n',
+    "libs/pkg/node_modules/addon/package.json":
+      '{ "name": "addon", "exports": { "./binding": "./binding.js" } }\n',
+    "libs/pkg/node_modules/addon/binding.js": "not a module\n",
+    "libs/pkg/package.json": manifest(['"sideEffects": false', EXPORTS]),
+  });
+
+  expect(findings).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("tree shaking of published packages", (it) => {
   it.effect(
     "flags a package whose single export bundles modules and packages it does not use",
@@ -205,5 +228,10 @@ layer(fixtureLayer)("tree shaking of published packages", (it) => {
   it.effect(
     "counts the packages of workspace packages that the pack bundles",
     () => bundlesPrivateWorkspacePackages,
+  );
+
+  it.effect(
+    "does not load a package that the pack never bundles",
+    () => leavesOutNeverBundledPackages,
   );
 });

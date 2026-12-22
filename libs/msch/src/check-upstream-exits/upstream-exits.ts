@@ -1,5 +1,6 @@
-import { lockedPackageIds, parseDependencyPath } from "@r_masseater/node-repo/kestrion/pnpm";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { parse } from "@pnpm/deps.path";
+import { lockedPackageIds } from "@r_masseater/kestrion/pnpm";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashMap, HashSet, Option, Record as Rec, pipe } from "effect";
 
@@ -24,6 +25,9 @@ import {
 import type { ExitCondition, Published } from "./exit-condition.ts";
 import { exitEntries, metExits, satisfiesPublishedRange } from "./met-exits.ts";
 import type { ExitEntry, MetExit } from "./met-exits.ts";
+
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.upstream-exits.rule */
 const RULE: RuleName = "upstream-exit";
@@ -83,7 +87,7 @@ const versionsByName = (
   );
 
 const npmPairOf = (id: string): Option.Option<readonly [string, string]> => {
-  const { name, version } = parseDependencyPath(id);
+  const { name, version } = parse(id);
   return Option.all([Option.fromNullishOr(name), Option.fromNullishOr(version)]);
 };
 

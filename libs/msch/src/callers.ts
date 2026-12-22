@@ -1,17 +1,17 @@
-import { finished } from "@r_masseater/node-repo/github-workflow";
+import { run } from "@r_masseater/node-repo/process";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Config, Effect, FileSystem, Option, Schema, String as Str } from "effect";
+import { Array as Arr, Config, Effect, FileSystem, Option, Schema } from "effect";
 
 import { surfaceProblems, textsUnder } from "#/check-surface-callers/index.ts";
 import { failWhenAny, reportProblems } from "#/output.ts";
 import { consumersOf, listRepositories, remoteOf } from "#/publish-workspace/index.ts";
 
-/** @hime5 msch.callers.success-code */
-const SUCCESS = 0;
-
 /** @hime5 msch.callers.remote-program */
 const REMOTE = "git";
+
+/** @hime5 msch.callers.download */
+const DOWNLOAD = 'gh api "repos/$1/tarball" | tar -xz --strip-components=1 -C "$2"';
 
 /** @hime5 msch.callers.remote-args */
 const REMOTE_ARGS = ["remote", "get-url", "origin"];
@@ -30,26 +30,18 @@ export const ownRepository = Effect.fn(function* ownRepository() {
   if (Option.isSome(given)) {
     return given;
   }
-  const remote = yield* finished({ command: REMOTE, args: REMOTE_ARGS });
-  return remoteOf(Str.trim(remote.output));
+  const remote = yield* run(REMOTE, REMOTE_ARGS);
+  return remoteOf(remote);
 });
 
 const textsOf = Effect.fn(function* textsOf(fullName: string) {
   const fs = yield* FileSystem.FileSystem;
   const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-callers-" });
-  const fetched = yield* finished({
-    command: "sh",
-    args: [
-      "-c",
-      'gh api "repos/$1/tarball" | tar -xz --strip-components=1 -C "$2"',
-      "sh",
-      fullName,
-      directory,
-    ],
-  });
-  if (fetched.code !== SUCCESS) {
-    return yield* RepositoriesUnlisted.make({ message: `${fullName} could not be downloaded` });
-  }
+  yield* run("sh", ["-c", DOWNLOAD, "sh", fullName, directory]).pipe(
+    Effect.mapError(({ message }) =>
+      RepositoriesUnlisted.make({ message: `${fullName} could not be downloaded: ${message}` }),
+    ),
+  );
   return yield* textsUnder(directory, fullName);
 }, Effect.scoped);
 

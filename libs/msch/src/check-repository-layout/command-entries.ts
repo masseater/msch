@@ -1,7 +1,7 @@
-import { targetsIn } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
+import { binEntriesOf, publicEntriesOf } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { withoutPrefix } from "@r_masseater/quinvaro";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -24,6 +24,10 @@ import {
   workspaceDirectories,
 } from "#/workspace/index.ts";
 import type { FoundString } from "#/workspace/index.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.command-entries.outside-bin-rule */
 const OUTSIDE_BIN: RuleName = "command-outside-bin";
@@ -130,12 +134,18 @@ const runsIn = ({ text, start }: FoundString): readonly CommandRun[] =>
     ),
   );
 
-const targetPaths = (held: unknown): readonly string[] =>
-  pipe(targetsIn(held), Arr.map(withoutCurrent));
-
 const entriesOf = (manifest: PackageJson): Entries => {
-  const bins = targetPaths(manifest.bin);
-  return { all: [...bins, ...targetPaths(manifest.main), ...targetPaths(manifest.exports)], bins };
+  const bins = pipe(
+    binEntriesOf(manifest),
+    Arr.map(([, target]) => withoutCurrent(target)),
+  );
+  const main = pipe(Arr.fromNullishOr(manifest.main), Arr.map(withoutCurrent));
+  const exported = pipe(
+    publicEntriesOf(manifest),
+    Arr.flatMap(({ targets }) => targets),
+    Arr.map(({ file }) => file),
+  );
+  return { all: [...bins, ...main, ...exported], bins };
 };
 
 const declaredEntries = Effect.fn(function* declaredEntries(root: string, directory: string) {

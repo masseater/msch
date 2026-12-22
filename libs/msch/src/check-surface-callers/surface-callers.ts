@@ -1,6 +1,6 @@
-import { binEntriesOf } from "@r_masseater/node-repo/kestrion";
-import type { PackageJson } from "@r_masseater/node-repo/kestrion";
-import type { Problem, RuleName } from "@r_masseater/repo-kit/problem";
+import { binEntriesOf } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -21,6 +21,10 @@ import type { TextFile } from "./caller-texts.ts";
 import { SAFE_NAME, declarationsIn, mergeDeclarations } from "./command-declarations.ts";
 import type { Declared } from "./command-declarations.ts";
 import { exportProblems } from "./export-callers.ts";
+
+type PackageJson = Parameters<typeof optionalPeerNames>[0];
+type Problem = Parameters<typeof describeFinding>[0];
+type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.surface-callers.command-rule */
 const COMMAND_RULE: RuleName = "uncalled-command";
