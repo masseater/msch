@@ -36,6 +36,7 @@ export interface TaskOptions {
   readonly concepts: UnitOptions["concepts"];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
+  readonly workflows: boolean;
   readonly rootTests: boolean;
 }
 
@@ -93,7 +94,10 @@ const AUDIT = Arr.join(
 const BROKER_TOKEN = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}"`;
 
 /** @hime5 msch.repository-tasks.daily-command */
-const DAILY = `msch exits; msch published --landed; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch refs; ${BROKER_TOKEN} ${FU4} --online`;
+const DAILY = `msch exits; msch published --landed; ${BROKER_TOKEN} msch upstream; ${BROKER_TOKEN} msch refs`;
+
+/** @hime5 msch.repository-tasks.daily-workflows-command */
+const DAILY_WITH_WORKFLOWS = `${DAILY}; ${BROKER_TOKEN} ${FU4} --online`;
 
 /** @hime5 msch.repository-tasks.test-command */
 const TEST = "msch changed -- vp test run --passWithNoTests";
@@ -172,6 +176,24 @@ const lintTaskOf = (
   },
 });
 
+const workflowTaskOf = (
+  { workflows, workspace }: Pick<TaskOptions, "workflows" | "workspace">,
+  run: (command: string) => string,
+  inputs: Readonly<TaskInputs>,
+): Task => {
+  if (workflows) {
+    return lintTaskOf(run(FU4), workspace.tasks.native, inputs);
+  }
+  return { command: [] };
+};
+
+const dailyCommandOf = (workflows: boolean): string => {
+  if (workflows) {
+    return DAILY_WITH_WORKFLOWS;
+  }
+  return DAILY;
+};
+
 const toolChecksOf = (
   run: (command: string) => string,
   native: readonly string[],
@@ -182,7 +204,6 @@ const toolChecksOf = (
   deprecations: { command: MSCH_VERIFY_COMMANDS.deprecations, cache: false },
   y8: lintTaskOf(run(Y8), native, inputs),
   wism: lintTaskOf(run(WISM), native, inputs),
-  fu4: lintTaskOf(run(FU4), native, inputs),
   published: { command: MSCH_TASK_COMMANDS.published, cache: false },
 });
 
@@ -202,6 +223,11 @@ export const testTaskOf = (
   return { command: [], dependsOn: [...native] };
 };
 
+const entriesTaskOf = (inputs: Readonly<TaskInputs>): Task => ({
+  command: "msch entries",
+  cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
+});
+
 export const tasksOf = ({
   workspace,
   commands,
@@ -211,6 +237,7 @@ export const tasksOf = ({
   concepts,
   compat,
   treeShaking,
+  workflows,
   rootTests,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
@@ -229,20 +256,22 @@ export const tasksOf = ({
     check: unitTasks.check,
     concepts: unitTasks.concepts,
     ...toolChecksOf(run, workspace.tasks.native, inputs),
+    fu4: workflowTaskOf({ workflows, workspace }, run, inputs),
     compat: unitTasks.compat,
     "tree-shaking": unitTasks.treeShaking,
     ...cargoTasks(cargo),
     ...usageTasks(usage),
   };
   return {
-    [ENTRIES_TASK]: {
-      command: "msch entries",
-      cache: { input: [...inputs], output: [ENTRIES_FILE], untrackedEnv: UNTRACKED_ENV },
-    },
+    [ENTRIES_TASK]: entriesTaskOf(inputs),
     ...unitTasks.units,
     ...checks,
     test: testTaskOf(rootTests, workspace.tasks.native, inputs),
-    daily: { command: DAILY, dependsOn: [...workspace.tasks.native], cache: false },
+    daily: {
+      command: dailyCommandOf(workflows),
+      dependsOn: [...workspace.tasks.native],
+      cache: false,
+    },
     verify: { command: [], dependsOn: [...workspace.tasks.verify, ...Rec.keys(checks)] },
     ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
   };

@@ -54,7 +54,7 @@ const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(give
   expect(config).toHaveProperty(["fu4"]);
   expect(config).toHaveProperty(["run", "tasks", "y8", "cache", "output"], []);
   expect(config).toHaveProperty(["run", "tasks", "wism", "cache", "output"], []);
-  expect(config).toHaveProperty(["run", "tasks", "fu4", "cache", "output"], []);
+  expect(config).toHaveProperty(["run", "tasks", "fu4"], { command: [] });
 }, Effect.scoped);
 
 /** @hime5 msch.test.config.parallel-derivation */

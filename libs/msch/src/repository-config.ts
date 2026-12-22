@@ -196,6 +196,7 @@ export interface DerivedOptions extends Omit<RepositoryOptions, "root"> {
   readonly concepts: TaskOptions["concepts"];
   readonly compat: TaskOptions["compat"];
   readonly treeShaking: TaskOptions["treeShaking"];
+  readonly workflows: TaskOptions["workflows"];
 }
 
 const runOf = ({
@@ -207,6 +208,7 @@ const runOf = ({
   concepts,
   compat,
   treeShaking,
+  workflows,
   testProjects = [],
 }: DerivedOptions): NonNullable<UserConfig["run"]> => ({
   cache: cacheOf(run.remoteCache),
@@ -219,6 +221,7 @@ const runOf = ({
     concepts,
     compat,
     treeShaking,
+    workflows,
     rootTests: Arr.isReadonlyArrayNonEmpty([...workspace.testProjects, ...testProjects]),
   }),
 });

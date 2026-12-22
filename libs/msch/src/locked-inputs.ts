@@ -36,3 +36,5 @@ export const LOCKED: LockedCache = {
     notInput(WORKSPACE_FILE),
   ],
 };
+
+export const lockedCache = (): LockedCache => LOCKED;
