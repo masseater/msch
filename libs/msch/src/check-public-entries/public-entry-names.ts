@@ -76,9 +76,14 @@ const isCalled = (checker: Checker, symbol: TypeSymbol): boolean =>
   );
 
 const isOwnIn =
-  (directory: string) =>
+  (directories: readonly string[]) =>
   (declaration: Declaration): boolean =>
-    Str.startsWith(`${directory}/`)(declaration.getSourceFile().fileName);
+    pipe(
+      directories,
+      Arr.some((directory) =>
+        Str.startsWith(`${directory}/`)(declaration.getSourceFile().fileName),
+      ),
+    );
 
 const valueVerdict = (checker: Checker, symbol: TypeSymbol): Verdict => {
   if (isCalled(checker, symbol) || isEffectOrLayer(checker, symbol)) {
@@ -96,10 +101,10 @@ const typeVerdict = (checker: Checker, symbol: TypeSymbol): Verdict => {
 };
 
 const verdictOf =
-  (checker: Checker, directory: string) =>
+  (checker: Checker, directories: readonly string[]) =>
   (symbol: TypeSymbol): Verdict => {
     const declarations = declarationsOf(symbol);
-    if (!pipe(declarations, Arr.some(isOwnIn(directory)))) {
+    if (!pipe(declarations, Arr.some(isOwnIn(directories)))) {
       return "outside";
     }
     if (pipe(declarations, Arr.every(isTypeDeclaration))) {
@@ -109,14 +114,14 @@ const verdictOf =
   };
 
 export const publicEntryNamesIn =
-  (directory: string, entries: ReadonlySet<string>) =>
+  (directories: readonly string[], entries: ReadonlySet<string>) =>
   (checker: Checker) =>
   (sourceFile: SourceFile): readonly Problem[] => {
     if (!entries.has(sourceFile.fileName)) {
       return [];
     }
     const resolved = resolvedSymbol(checker);
-    const judge = verdictOf(checker, directory);
+    const judge = verdictOf(checker, directories);
     return pipe(
       Option.fromNullishOr(checker.getSymbolAtLocation(sourceFile)),
       Option.map((module) => checker.getExportsOfModule(module)),

@@ -3,7 +3,11 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Schema } from "effect";
 import { Argument, Command } from "effect/cli";
 
-import { publicEntryCheckIn, withoutDataPackageValues } from "#/check-public-entries/index.ts";
+import {
+  bundledDirectoriesOf,
+  publicEntryCheckIn,
+  withoutDataPackageValues,
+} from "#/check-public-entries/index.ts";
 import { factsFileOf } from "#/concept-facts.ts";
 import { runCli } from "#/runtime.ts";
 import { SOURCE_CHECKS } from "#/source-checks.ts";
@@ -14,7 +18,10 @@ const recordFacts = Effect.fn(function* recordFacts(config: string) {
   const root = files.resolve(".");
   const workspace = yield* openConceptWorkspace(root);
   const path = files.resolve(root, config);
-  const publicEntries = yield* publicEntryCheckIn(files.dirname(path));
+  const directory = files.dirname(path);
+  const publicEntries = yield* bundledDirectoriesOf(root, directory).pipe(
+    Effect.flatMap((bundled) => publicEntryCheckIn(directory, bundled)),
+  );
   const facts = yield* projectFactsAt(workspace, [...SOURCE_CHECKS, publicEntries])(path);
   const codec = yield* projectFactsJson(root);
   const text = yield* Schema.encodeEffect(codec)({
