@@ -20,9 +20,6 @@ const DEPENDENCIES = '"dependencies": { "dep-one": "1.0.0", "dep-two": "1.0.0" }
 const EXTRA_PEER =
   '"peerDependencies": { "dep-extra": "1.0.0" },\n  "peerDependenciesMeta": { "dep-extra": { "optional": true } }';
 
-/** @hime5 msch.test.tree-shaking.expected-findings */
-const EXPECTED_FINDINGS = 2;
-
 const config = (entry: string, extra = ""): string =>
   `export default { msch: { publish: { installSize: "1 MB" } }, pack: { entry: ${entry}${extra} } };\n`;
 
@@ -71,12 +68,11 @@ const flagsMissingSideEffects = Effect.gen(function* flagsMissingSideEffects() {
     ]),
   });
 
-  expect(findings).toHaveLength(EXPECTED_FINDINGS);
-  expect(findings).toContainEqual(
+  expect(findings).toStrictEqual([
     expect.stringContaining(
       "libs/pkg/package.json:4 side-effects importing `first` from `.` also bundles 2 modules and imports dep-two, which it does not use.",
     ),
-  );
+  ]);
 });
 
 /** @hime5 msch.test.tree-shaking.passes-declared-package */
@@ -88,8 +84,8 @@ const passesDeclaredPackage = Effect.gen(function* passesDeclaredPackage() {
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.tree-shaking.flags-dependency-of-some-entries */
-const flagsDependencyOfSomeEntries = Effect.gen(function* flagsDependencyOfSomeEntries() {
+/** @hime5 msch.test.tree-shaking.passes-dependency-of-some-entries */
+const passesDependencyOfSomeEntries = Effect.gen(function* passesDependencyOfSomeEntries() {
   const findings = yield* findingsFor({
     "libs/pkg/package.json": manifest([
       '"sideEffects": false',
@@ -98,9 +94,7 @@ const flagsDependencyOfSomeEntries = Effect.gen(function* flagsDependencyOfSomeE
     ]),
   });
 
-  expect(findings).toStrictEqual([
-    "libs/pkg/package.json:6 optional-peer dep-extra is imported only from `./extra`, so installing the other entries must not require it. Move it to peerDependencies, mark it optional in peerDependenciesMeta and keep it in devDependencies.",
-  ]);
+  expect(findings).toStrictEqual([]);
 });
 
 /** @hime5 msch.test.tree-shaking.keeps-dependency-of-bin */
@@ -190,8 +184,8 @@ layer(fixtureLayer)("tree shaking of published packages", (it) => {
   it.effect("passes a package that declares sideEffects false", () => passesDeclaredPackage);
 
   it.effect(
-    "flags a dependency imported from only some entries that is not an optional peer",
-    () => flagsDependencyOfSomeEntries,
+    "passes a dependency imported from only some entries, whose weight install-size limits",
+    () => passesDependencyOfSomeEntries,
   );
 
   it.effect("keeps a dependency that only a bin needs", () => keepsDependencyOfBin);
