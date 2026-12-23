@@ -1,9 +1,9 @@
-import type { ParserServices, TypedContext } from "@r_masseater/oxlint-typed-rules";
 import { baseName, isRelativeSpecifier, parent, trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { typedRuleOf } from "./typed-rule.ts";
+import type { ParserServices, TypedContext } from "./typed-rule.ts";
 
 /** @hime5 msch.explicit-import-path.message-id */
 const MESSAGE_ID = "spellOut";
