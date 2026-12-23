@@ -112,6 +112,61 @@ const flagsDependenciesWrittenOutsideTheCatalog = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.catalog-entries.raised-at-once-lock */
+const RAISED_AT_ONCE_LOCK = lines([
+  "lockfileVersion: '9.0'",
+  "importers:",
+  "  .: {}",
+  "packages:",
+  "  '@effect/platform-node@4.2.1':",
+  "    resolution: {integrity: sha512-a}",
+  "  effect@4.2.1:",
+  "    resolution: {integrity: sha512-b}",
+  "  oxlint@1.98.0:",
+  "    resolution: {integrity: sha512-c}",
+  "  zod@4.6.6:",
+  "    resolution: {integrity: sha512-d}",
+  "snapshots:",
+  "  '@effect/platform-node@4.2.1': {}",
+  "  effect@4.2.1: {}",
+  "  oxlint@1.98.0: {}",
+  "  zod@4.6.6: {}",
+]);
+
+const ageMessagesWith = Effect.fn(function* ageMessagesWith(settings: readonly string[]) {
+  const root = yield* gitRepositoryWith({
+    "pnpm-workspace.yaml": lines(["minimumReleaseAgeExcludePrune: true", ...settings]),
+    "pnpm-lock.yaml": RAISED_AT_ONCE_LOCK,
+  });
+  const problems = yield* checkCatalogEntries(root);
+  return pipe(
+    problems,
+    Arr.map(({ line, rule, message }) => `${String(line)} ${rule} ${message}`),
+  );
+});
+
+/** @hime5 msch.test.catalog-entries.flags-packages-pnpm-still-waits-for */
+const flagsPackagesPnpmStillWaitsFor = Effect.gen(function* flagsPackagesPnpmStillWaitsFor() {
+  const messages = yield* ageMessagesWith(["minimumReleaseAgeExclude:", '  - "@effect/*"']);
+
+  expect(messages).toStrictEqual([
+    expect.stringContaining("2 release-age-gap Add `effect`, `oxlint` to "),
+  ]);
+});
+
+/** @hime5 msch.test.catalog-entries.accepts-excluded-packages */
+const acceptsExcludedPackages = Effect.gen(function* acceptsExcludedPackages() {
+  const excluded = yield* ageMessagesWith([
+    "minimumReleaseAgeExclude:",
+    '  - "@effect/*"',
+    "  - effect",
+    "  - oxlint",
+  ]);
+  const withoutWait = yield* ageMessagesWith(["minimumReleaseAge: 0"]);
+
+  expect([excluded, withoutWait]).toStrictEqual([[], []]);
+});
+
 layer(fixtureLayer)("catalog entries", (it) => {
   it.effect("flags prune settings that are off", () => flagsPruneSettingsThatAreOff);
 
@@ -121,4 +176,11 @@ layer(fixtureLayer)("catalog entries", (it) => {
     "flags dependencies whose version is written in package.json instead of the catalog",
     () => flagsDependenciesWrittenOutsideTheCatalog,
   );
+
+  it.effect(
+    "flags locked packages that Renovate raises at once and pnpm waits for",
+    () => flagsPackagesPnpmStillWaitsFor,
+  );
+
+  it.effect("accepts packages that pnpm does not wait for", () => acceptsExcludedPackages);
 });

@@ -6,6 +6,7 @@ import { fieldsOf } from "#/package/index.ts";
 import type { Fields } from "#/package/index.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
+import { releaseAgeGaps } from "./release-age-gaps.ts";
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -22,6 +23,12 @@ const FIRST_COLUMN = 1;
 
 /** @hime5 msch.catalog-entries.rule */
 const RULE: RuleName = "prune-setting-off";
+
+/** @hime5 msch.catalog-entries.age-rule */
+const AGE_RULE: RuleName = "release-age-gap";
+
+/** @hime5 msch.catalog-entries.age-exclude */
+const AGE_EXCLUDE = "minimumReleaseAgeExclude";
 
 /** @hime5 msch.catalog-entries.prune-settings */
 const PRUNE_SETTINGS: readonly [string, string][] = [
@@ -59,6 +66,29 @@ const pruneProblems = Effect.fn(function* pruneProblems(file: string, settings: 
   );
 });
 
+const ageProblems = Effect.fn(function* ageProblems(root: string, settings: Fields) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(root, WORKSPACE_FILE);
+  const [read, gaps] = yield* Effect.all([files.readFile(file), releaseAgeGaps(root, settings)], {
+    concurrency: "unbounded",
+  });
+  return pipe(
+    Option.liftPredicate(gaps, Arr.isReadonlyArrayNonEmpty),
+    Option.map((names): Problem => ({
+      file,
+      line: lineOf(Option.getOrElse(read, () => ""))(AGE_EXCLUDE),
+      column: FIRST_COLUMN,
+      rule: AGE_RULE,
+      message: `Add ${pipe(
+        names,
+        Arr.map((name) => `\`${name}\``),
+        Arr.join(", "),
+      )} to \`${AGE_EXCLUDE}\`. msch's Renovate preset raises them as soon as they are published, and pnpm refuses a version until \`minimumReleaseAge\` has passed, so the install in CI fails.`,
+    })),
+    Option.toArray,
+  );
+});
+
 /** @internal */
 export const checkCatalogEntries = Effect.fn(function* checkCatalogEntries(root: string) {
   const files = yield* RepositoryFiles;
@@ -67,9 +97,13 @@ export const checkCatalogEntries = Effect.fn(function* checkCatalogEntries(root:
     onNone: () => Effect.succeed<readonly Problem[]>([]),
     onSome: (settings) => pruneProblems(files.join(root, WORKSPACE_FILE), fieldsOf(settings)),
   });
+  const aged = yield* Option.match(manifest, {
+    onNone: () => Effect.succeed<readonly Problem[]>([]),
+    onSome: (settings) => ageProblems(root, fieldsOf(settings)),
+  });
   const uncataloged = yield* Option.match(manifest, {
     onNone: () => Effect.succeed<readonly Problem[]>([]),
     onSome: () => uncatalogedDependencies(root),
   });
-  return [...pruned, ...uncataloged];
+  return [...pruned, ...aged, ...uncataloged];
 });

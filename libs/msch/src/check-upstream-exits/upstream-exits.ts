@@ -1,9 +1,8 @@
-import { parse } from "@pnpm/deps.path";
-import { lockedPackageIds } from "@r_masseater/kestrion/pnpm";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashMap, HashSet, Option, Record as Rec, pipe } from "effect";
 
+import { lockedPackages } from "#/locked-packages.ts";
 import type { Registry } from "#/registry-releases.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
@@ -86,21 +85,6 @@ const versionsByName = (
     ),
   );
 
-const npmPairOf = (id: string): Option.Option<readonly [string, string]> => {
-  const { name, version } = parse(id);
-  return Option.all([Option.fromNullishOr(name), Option.fromNullishOr(version)]);
-};
-
-const npmLockedVersions = Effect.fn(function* npmLockedVersions(root: string) {
-  const ids = yield* lockedPackageIds(root).pipe(Effect.orElseSucceed(() => Option.none()));
-  return pipe(
-    Option.getOrElse(ids, (): readonly string[] => []),
-    Arr.map(npmPairOf),
-    Arr.getSomes,
-    versionsByName,
-  );
-});
-
 const crateLockedVersions = Effect.fn(function* crateLockedVersions(root: string) {
   const files = yield* RepositoryFiles;
   const source = yield* files.readFile(files.join(root, CARGO_LOCK));
@@ -112,9 +96,12 @@ const crateLockedVersions = Effect.fn(function* crateLockedVersions(root: string
 });
 
 const lockedVersionsIn = Effect.fn(function* lockedVersionsIn(root: string) {
-  const [npm, crate] = yield* Effect.all([npmLockedVersions(root), crateLockedVersions(root)], {
-    concurrency: "unbounded",
-  });
+  const [npm, crate] = yield* Effect.all(
+    [Effect.map(lockedPackages(root), versionsByName), crateLockedVersions(root)],
+    {
+      concurrency: "unbounded",
+    },
+  );
   return { npm, crate } satisfies LockedVersions;
 });
 
