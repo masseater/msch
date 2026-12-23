@@ -42,6 +42,13 @@
       "rangeStrategy": "widen"
     },
     {
+      "description": "plover は @effect/sql-d1 などを dependencies に持ち、@effect/* はどれも自分と同じ版以上の effect を peer に求める。plover が利用側に求める effect の下限を同じ PR で上げないと、msch の dependency-peer-floor が更新の PR を落とす（effect 4.2.2 で起きた）。範囲を広げるのではなく、下限を新しい版へ上げる。",
+      "matchFileNames": ["libs/plover/package.json"],
+      "matchDepTypes": ["peerDependencies"],
+      "matchPackageNames": ["effect"],
+      "rangeStrategy": "bump"
+    },
+    {
       "description": "公開ライブラリの engines.node は対応する下限を範囲で書く。Renovate が現在の版に固定すると、その版でしか動かない宣言になる。範囲だけを更新しない。ルートや private のワークスペースが固定した版まで止めると、Node のセキュリティリリースに追従できなかった。",
       "matchDepTypes": ["engines"],
       "matchCurrentValue": "/^[<>=^~]/",
