@@ -7,7 +7,7 @@
     "github>masseater/vpa//libs/vpa/renovate"
   ],
   "timezone": "Asia/Tokyo",
-  "schedule": ["* 0-5 * * *"],
+  "schedule": ["* 0-14 * * *"],
   "minimumReleaseAge": "3 days",
   "configMigration": true,
   "rollbackPrs": false,
@@ -25,7 +25,7 @@
       "automerge": false
     },
     {
-      "description": "依存の更新は 1 日 1 回、深夜 0 時から 6 時の間にまとめて 1 つの PR で出す。Mend の Renovate がリポジトリを見に来るのは、Renovate の PR が 1 件以上マージされたリポジトリで 4 時間ごと、マージが無いか前回が失敗したリポジトリで 1 日 1 回なので、枠を 4 時間より長く取る。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
+      "description": "依存の更新はまとめて 1 つの PR で、0 時から 15 時の間に出す。Mend の無料プランはアカウント全体でジョブを 1 つずつしか動かさず、34 リポジトリの定時の巡回は同じリポジトリへ 13 時間ほどおきに来る（2026-12-23 に測った。文書では 4 時間ごと）。枠をこの間隔より長く取る。枠が 6 時間だったときは、毎晩およそ半分のリポジトリに更新が届かなかった。更新ごとに PR を出すと、main への統合と verify が 1 日に何十回も走り、赤くなったときにどの更新が原因かを探す手間も増える。組で上げないと壊れるパッケージ（textlint、better-auth、effect と alchemy など）も、同じ PR に入るので組で上がる。待ち合わせが要る組（公開の時期がずれる組）だけは、この後ろの規則と、この preset の後ろに置く preset や各リポジトリの規則で別の PR に分ける。脆弱性の修正は Renovate の既定どおり、この時刻を待たずに別の PR で出る。",
       "matchPackageNames": ["*"],
       "groupName": "all dependencies",
       "groupSlug": "all"
@@ -53,7 +53,7 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べる。self.test.ts が両者の食い違いを報告する。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。自作パッケージは版を exact で固定して順に出し直すので、待機期間と深夜の枠を掛けず、公開されたらすぐ出す。リンターのプラットフォーム別の版は、直に依存するリポジトリがあるので、本体と同じ組で上げる（watashi の h56m だけが先に上がった）。",
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べる。self.test.ts が両者の食い違いを報告する。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。自作パッケージは版を exact で固定して順に出し直すので、待機期間と時間の枠を掛けず、公開されたらすぐ出す。リンターのプラットフォーム別の版は、直に依存するリポジトリがあるので、本体と同じ組で上げる（watashi の h56m だけが先に上がった）。",
       "matchPackageNames": [
         "@r_masseater/msch",
         "@r_masseater/agent-effect-plugins",
