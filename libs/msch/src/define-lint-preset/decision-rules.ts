@@ -4,7 +4,8 @@ import { Array as Arr } from "effect";
 
 import { appliesRegExpIn } from "./regexp-use.ts";
 
-export default createDecisionPlugin({
+/** @hime5 msch.decision-rules.plugin */
+const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
   name: "stack",
   rules: [
     exclusiveStatus,
@@ -55,3 +56,5 @@ export default createDecisionPlugin({
     }),
   ],
 });
+
+export default plugin;

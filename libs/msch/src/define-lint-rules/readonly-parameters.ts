@@ -1,4 +1,3 @@
-import type { ParserServices, TypedContext } from "@r_masseater/oxlint-typed-rules";
 import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
 import type { Node } from "tsrs/ast";
 import { isTypeNode } from "tsrs/ast/is";
@@ -6,6 +5,7 @@ import type { Type } from "tsrs/sync";
 import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { typedRuleOf } from "./typed-rule.ts";
+import type { ParserServices, TypedContext } from "./typed-rule.ts";
 import { ELEMENT, writablePartOf } from "./writable-part.ts";
 import type { Mutability, WritablePart } from "./writable-part.ts";
 
