@@ -268,8 +268,8 @@ catalogs:
       specifier: 0.29.2
       version: 0.29.2
     '@r_masseater/msch':
-      specifier: 0.200.1
-      version: 0.200.1
+      specifier: 0.201.0
+      version: 0.201.0
     '@r_masseater/node-repo':
       specifier: 0.20.0
       version: 0.20.0
@@ -507,7 +507,7 @@ importers:
         version: 0.79.0
       '@r_masseater/msch':
         specifier: 'catalog:'
-        version: 0.200.1(9dade757915d5684625470e0d3bdfd6e)
+        version: 0.201.0(9dade757915d5684625470e0d3bdfd6e)
       '@tanstack/oracles':
         specifier: 'catalog:'
         version: 0.0.7(fast-check@4.11.1)(vitest@5.1.2)
@@ -2132,8 +2132,8 @@ packages:
       '@r_masseater/y8-rules':
         optional: true
 
-  '@r_masseater/msch@0.200.1':
-    resolution: {integrity: sha512-QOiHvSdzXe7AhIZ9sFXw4cEbMWSqJUmH0tYKWZiiwbeaj5L6l1/JsxhY3lRqT/XB/Mtb1f9+0wJrOMo7mKdqPg==}
+  '@r_masseater/msch@0.201.0':
+    resolution: {integrity: sha512-Wbe5QIthxohHWJftKoOrzsJOACx2llGCwxm4UYh9z/mxe0h4UEbw46g/SEN9iccgvBoiQ7Ss+P92zLBL70dumA==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -7217,7 +7217,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@r_masseater/msch@0.200.1(9dade757915d5684625470e0d3bdfd6e)':
+  '@r_masseater/msch@0.201.0(9dade757915d5684625470e0d3bdfd6e)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node-shared': 4.2.1(effect@4.2.1(patch_hash=8b91b41a21f5924112a1e0e430bf7240bd2dede8e6f647ea8b2668ed00e094a1))
