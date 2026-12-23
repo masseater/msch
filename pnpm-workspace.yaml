@@ -52,7 +52,7 @@ catalog:
   "@r_masseater/vpa-attw": 0.4.2
   "@r_masseater/vpa-commitlint": 0.4.0
   "@r_masseater/vpa-dependencies": 0.5.0
-  "@r_masseater/vpa-fallow": 0.4.1
+  "@r_masseater/vpa-fallow": 0.4.2
   "@r_masseater/vpa-git-hooks": 0.4.0
   "@r_masseater/vpa-skills": 0.5.0
   "@r_masseater/vpa-textlint": 0.4.0
