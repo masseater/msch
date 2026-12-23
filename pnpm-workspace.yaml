@@ -10,10 +10,10 @@ catalog:
   "@anthropic-ai/claude-agent-sdk": 0.3.353
   "@bufbuild/protobuf": 2.17.0
   "@commitlint/config-conventional": 21.3.0
-  "@effect/platform-node": 4.2.1
-  "@effect/platform-node-shared": 4.2.1
-  "@effect/sql-sqlite-node": 4.2.1
-  "@effect/vitest": 4.2.1
+  "@effect/platform-node": 4.2.2
+  "@effect/platform-node-shared": 4.2.2
+  "@effect/sql-sqlite-node": 4.2.2
+  "@effect/vitest": 4.2.2
   "@eslint-community/regexpp": 4.12.4
   "@html-eslint/eslint-plugin-react": 0.70.0
   "@npmcli/package-json": 8.0.1
@@ -105,7 +105,7 @@ catalog:
 catalogs:
   stack:
     "@effect/tsgo": 0.79.0
-    effect: 4.2.1
+    effect: 4.2.2
     fallow: 3.59.1
     fallow-type-aware: 3.59.1
     tsrs: 7.1.0
@@ -196,7 +196,7 @@ audit:
   ignorePrune: true
 patchedDependencies:
   "@tanstack/intent@0.5.7": patches/@tanstack__intent@0.5.7.patch # exit: npm:@tanstack/intent@>0.5.7
-  effect@4.2.1: patches/effect@4.2.1.patch # exit: npm:effect@>4.2.1
+  "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - "@r_masseater/*"

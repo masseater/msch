@@ -1,8 +1,8 @@
 diff --git a/dist/internal/effect.js b/dist/internal/effect.js
-index 9c18b4da29c7770122a304c10b40848544c9ac42..f5227516ee51e8e2401d3c92bd6d0d00ed43019f 100644
+index 7de5eaa6fc3a82120e97948c5b87bf991b33117d..a0a4f4279a7f221736d990ceaa198d258daa6365 100644
 --- a/dist/internal/effect.js
 +++ b/dist/internal/effect.js
-@@ -992,12 +992,46 @@ const defineFunctionLength = (length, fn) => Object.defineProperty(fn, "length",
+@@ -1014,12 +1014,46 @@ const defineFunctionLength = (length, fn) => Object.defineProperty(fn, "length",
    configurable: true
  });
  const fnStackCleaner = /*#__PURE__*/makeStackCleaner(2);
@@ -50,7 +50,7 @@ index 9c18b4da29c7770122a304c10b40848544c9ac42..f5227516ee51e8e2401d3c92bd6d0d00
    const prevLimit = getStackTraceLimit();
    let defError;
    if (prevLimit !== 0) {
-@@ -1010,8 +1044,11 @@ export const fn = function () {
+@@ -1035,8 +1069,11 @@ export const fn = function () {
    }
    return makeFn(name, arguments[0], defError, Array.prototype.slice.call(arguments, 1), nameFirst, options);
  };
@@ -64,10 +64,10 @@ index 9c18b4da29c7770122a304c10b40848544c9ac42..f5227516ee51e8e2401d3c92bd6d0d00
    const definitionStack = defError ? fnStackCleaner(() => defError.stack) : constUndefined;
    const definitionFrame = prev => ({
 diff --git a/src/internal/effect.ts b/src/internal/effect.ts
-index d70efde38bfd8353630c0da531bfe0e3878d661c..33daabaa0626b20df12ee364fac1cded97aac046 100644
+index d6b902b5adadf897ca56bbb2642066117a6dda01..4493ad415b54dd2bf71d82fa515f3cf83658d4d6 100644
 --- a/src/internal/effect.ts
 +++ b/src/internal/effect.ts
-@@ -1430,12 +1430,42 @@ const defineFunctionLength = <F extends Function>(length: number, fn: F): F =>
+@@ -1454,12 +1454,42 @@ const defineFunctionLength = <F extends Function>(length: number, fn: F): F =>
  
  const fnStackCleaner = makeStackCleaner(2)
  
@@ -111,7 +111,7 @@ index d70efde38bfd8353630c0da531bfe0e3878d661c..33daabaa0626b20df12ee364fac1cded
  
    const prevLimit = getStackTraceLimit()
    let defError: Error | undefined
-@@ -1461,14 +1491,17 @@ export const fn: typeof Effect.fn = function() {
+@@ -1488,14 +1518,17 @@ export const fn: typeof Effect.fn = function() {
  } as any
  
  const makeFn = (
