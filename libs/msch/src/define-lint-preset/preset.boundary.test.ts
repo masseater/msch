@@ -64,6 +64,13 @@ const allowsMetadataPolyfill = Effect.gen(function* allowsMetadataPolyfill() {
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.preset.allows-vpa-tools */
+const allowsVpaTools = Effect.gen(function* allowsVpaTools() {
+  const findings = yield* findingsIn('import "@r_masseater/vpa-git-hooks";\n');
+
+  expect(findings).toStrictEqual([]);
+});
+
 /** @hime5 msch.test.preset.flags-script-side-effects */
 const flagsScriptSideEffects = Effect.gen(function* flagsScriptSideEffects() {
   const findings = yield* findingsIn('import "./polyfill.ts";\n');
@@ -75,6 +82,8 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("lint preset imports", (it) 
   it.effect("lets a module import a stylesheet for its side effect", () => allowsStylesheets);
 
   it.effect("lets a module load the reflect-metadata polyfill", () => allowsMetadataPolyfill);
+
+  it.effect("lets a config load a vpa tool that types its key", () => allowsVpaTools);
 
   it.effect(
     "still reports a script imported only for its side effects",

@@ -9,6 +9,9 @@ import { RENOVATE_PRESET_SETTINGS } from "./self.ts";
 /** @hime5 msch.test.self.authority */
 const AUTHORITY = "libs/msch/src/config/self.ts and repository#2281";
 
+/** @hime5 msch.test.self.platform-packages */
+const PLATFORM_PACKAGES = "@r_masseater/*-{darwin-arm64,linux-x64-gnu,win32-x64-msvc}";
+
 /** @hime5 msch.test.self.names */
 const Names = Schema.String.pipe(Schema.Array, Schema.optionalKey);
 
@@ -65,7 +68,7 @@ oracleProperty({
   owns: ["src/config/self.ts#RENOVATE_PRESET_SETTINGS"],
   law: {
     statement:
-      "The msch group of RENOVATE_PRESET_SETTINGS lists msch itself and every @r_masseater/ package in its dependencies and peerDependencies, with no missing or extra entries.",
+      "The msch group of RENOVATE_PRESET_SETTINGS lists msch itself and every @r_masseater/ package in its dependencies and peerDependencies, and the pattern of their platform packages, with no missing or extra entries.",
     authority: AUTHORITY,
     limits: "Evaluated against this package's own package.json and embedded Renovate preset.",
   },
@@ -92,6 +95,7 @@ oracleProperty({
       pipe(Rec.keys(dependencies), Arr.filter(Str.startsWith(plan.scope)));
     const expectedNames = Arr.dedupe([
       manifest.name,
+      PLATFORM_PACKAGES,
       ...scopedNames(manifest.dependencies),
       ...scopedNames(manifest.peerDependencies),
     ]);

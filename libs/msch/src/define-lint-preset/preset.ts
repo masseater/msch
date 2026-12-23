@@ -110,7 +110,10 @@ const rules = {
   "oxc/no-rest-spread-properties": "off",
   "node/no-top-level-await": "off",
   "import/no-nodejs-modules": "off",
-  "import/no-unassigned-import": ["error", { allow: ["**/*.css", "reflect-metadata"] }],
+  "import/no-unassigned-import": [
+    "error",
+    { allow: ["**/*.css", "reflect-metadata", "@r_masseater/vpa-*"] },
+  ],
   "eslint/new-cap": ["error", { capIsNew: false }],
   "eslint/no-magic-numbers": ["error", { ignoreTypeIndexes: true }],
   "eslint/one-var": ["error", "never"],

@@ -53,7 +53,7 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べる。self.test.ts が両者の食い違いを報告する。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。自作パッケージは版を exact で固定して順に出し直すので、待機期間と深夜の枠を掛けず、公開されたらすぐ出す。",
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる（msch 0.60.1 で利用側の main が赤になった）。msch の dependencies と peerDependencies にある同じスコープのパッケージもこの組に並べる。self.test.ts が両者の食い違いを報告する。bump だけを自動マージしない。bump と移行を同じ PR で出す。 日次の全体の PR にも入れない。移行の要る msch の版上げで、ほかの更新が止まらないようにする。自作パッケージは版を exact で固定して順に出し直すので、待機期間と深夜の枠を掛けず、公開されたらすぐ出す。リンターのプラットフォーム別の版は、直に依存するリポジトリがあるので、本体と同じ組で上げる（watashi の h56m だけが先に上がった）。",
       "matchPackageNames": [
         "@r_masseater/msch",
         "@r_masseater/agent-effect-plugins",
@@ -88,7 +88,8 @@
         "@r_masseater/wism",
         "@r_masseater/wism-rules",
         "@r_masseater/y8",
-        "@r_masseater/y8-rules"
+        "@r_masseater/y8-rules",
+        "@r_masseater/*-{darwin-arm64,linux-x64-gnu,win32-x64-msvc}"
       ],
       "groupName": "msch",
       "automerge": false,
