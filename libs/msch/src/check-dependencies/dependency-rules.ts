@@ -211,6 +211,7 @@ const comparedDependencies = (
   );
 };
 
+/** @stability experimental */
 export const checkDependencies: {
   (dependencies: readonly Dependency[]): (rules: DependencyRules) => readonly Finding[];
   (rules: DependencyRules, dependencies: readonly Dependency[]): readonly Finding[];

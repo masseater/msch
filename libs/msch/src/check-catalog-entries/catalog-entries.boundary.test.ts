@@ -167,7 +167,42 @@ const acceptsExcludedPackages = Effect.gen(function* acceptsExcludedPackages() {
   expect([excluded, withoutWait]).toStrictEqual([[], []]);
 });
 
+/** @hime5 msch.test.catalog-entries.flags-config-dependencies-written-twice */
+const flagsConfigDependenciesWrittenTwice = Effect.gen(
+  function* flagsConfigDependenciesWrittenTwice() {
+    const root = yield* gitRepositoryWith({
+      "pnpm-workspace.yaml": lines([
+        "catalog:",
+        "  shell: &shell 0.14.2",
+        "  kit: 1.0.0",
+        "catalogs:",
+        "  extra:",
+        "    other: 2.0.0",
+        "minimumReleaseAgeExcludePrune: true",
+        "configDependencies:",
+        "  shell: *shell",
+        "  kit: 1.0.0",
+        '  other: "1.9.0"',
+        "  alone: 3.0.0",
+      ]),
+    });
+    const problems = yield* checkCatalogEntries(root);
+
+    expect(
+      pipe(
+        problems,
+        Arr.map(({ line, column, rule }) => `${String(line)}:${String(column)} ${rule}`),
+      ),
+    ).toStrictEqual(["10:8 pinned-config-dependency", "11:10 pinned-config-dependency"]);
+  },
+);
+
 layer(fixtureLayer)("catalog entries", (it) => {
+  it.effect(
+    "flags config dependencies that write the version of the catalog again",
+    () => flagsConfigDependenciesWrittenTwice,
+  );
+
   it.effect("flags prune settings that are off", () => flagsPruneSettingsThatAreOff);
 
   it.effect("accepts prune settings that are on", () => acceptsPruneSettingsThatAreOn);

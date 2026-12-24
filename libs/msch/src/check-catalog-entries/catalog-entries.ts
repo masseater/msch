@@ -6,6 +6,7 @@ import { fieldsOf } from "#/package/index.ts";
 import type { Fields } from "#/package/index.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
+import { pinnedConfigDependencies } from "./pinned-config-dependencies.ts";
 import { releaseAgeGaps } from "./release-age-gaps.ts";
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 
@@ -89,6 +90,18 @@ const ageProblems = Effect.fn(function* ageProblems(root: string, settings: Fiel
   );
 });
 
+const pinnedProblems = Effect.fn(function* pinnedProblems(file: string, settings: Fields) {
+  const files = yield* RepositoryFiles;
+  const read = yield* files.readFile(file);
+  return pipe(
+    read,
+    Option.match({
+      onNone: (): readonly Problem[] => [],
+      onSome: (source) => pinnedConfigDependencies(file, source, settings),
+    }),
+  );
+});
+
 /** @internal */
 export const checkCatalogEntries = Effect.fn(function* checkCatalogEntries(root: string) {
   const files = yield* RepositoryFiles;
@@ -101,9 +114,13 @@ export const checkCatalogEntries = Effect.fn(function* checkCatalogEntries(root:
     onNone: () => Effect.succeed<readonly Problem[]>([]),
     onSome: (settings) => ageProblems(root, fieldsOf(settings)),
   });
+  const pinned = yield* Option.match(manifest, {
+    onNone: () => Effect.succeed<readonly Problem[]>([]),
+    onSome: (settings) => pinnedProblems(files.join(root, WORKSPACE_FILE), fieldsOf(settings)),
+  });
   const uncataloged = yield* Option.match(manifest, {
     onNone: () => Effect.succeed<readonly Problem[]>([]),
     onSome: () => uncatalogedDependencies(root),
   });
-  return [...pruned, ...aged, ...uncataloged];
+  return [...pruned, ...aged, ...pinned, ...uncataloged];
 });
