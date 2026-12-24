@@ -44,6 +44,8 @@ The same checks run inside other commands, so a failure there is fixed the same 
 
 Run `vp check --fix` before changing code by hand. The lint rules rewrite the findings that have one safe fix, and leave the others as they are.
 
+The Markdown, workflow, concept and structure linters do the same when the task gets the flag: `vp run y8 --fix`, `vp run fu4 --fix`, `vp run hime5 --fix` and `vp run wism --fix`. A finding that `--fix` can correct says so at the end of its message.
+
 ### Fix the finding the message describes
 
 Read the rule name and the whole message, change the file it names, and run the task that reported it again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.
