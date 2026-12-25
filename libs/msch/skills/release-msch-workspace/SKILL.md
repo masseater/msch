@@ -66,6 +66,28 @@ A published package names the other packages of its own scope by their exact ver
 
 To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`. The run ends without publishing while the job `verify` has not passed on that commit, a dependency is not out, or a dependency changed since its release; the log of its `plan` job names the reason.
 
+### Ship a native add-on
+
+`native` in `package.json` names the binary and its targets. The `publish` workflow builds each target on a runner of its system into `native/release/<binary>.<target>.node`, and `files` decides how it reaches npm ([native-package.ts](../../src/publish-workspace/native-package.ts)):
+
+- `files` lists `native/release`: the package carries the add-ons of every target, so there is one name on npm, and each install downloads all of them. `exports` maps `./native/*` to them, which is where `loadAddon` of `@r_masseater/vpa-lintframe` looks first.
+- `files` does not list it: each target goes to npm as a package of its own, `<name>-<target>`, and `optionalDependencies` of the published package names them. Each of these names has to exist on npm with its trusted publisher before the first release.
+
+```json
+{
+  "files": ["dist", "native/release"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./native/*": { "node-addons": "./native/*", "default": "./native/release/*" }
+  },
+  "native": { "binary": "kit", "targets": ["darwin-arm64", "linux-x64-gnu", "win32-x64-msvc"] }
+}
+```
+
+A checkout holds no release build, and publint fails a pattern in `exports` that matches no file, so commit an empty `native/release/.gitkeep` with this form.
+
+The compatibility check requires the add-on of its own machine from an installed copy, in the oldest and the newest Node.js that `engines` allows. A package that carries its add-ons is not published while the release build of a target is missing.
+
 ## Common Mistakes
 
 - **Raising a version in a feature pull request.** A changed `version` of a released package is reported as `hand-set-version` unless every commit since the base starts with `chore(release):`. Keep the released version; the release pull request raises it, so two changes never claim the same version.

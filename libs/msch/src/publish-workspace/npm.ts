@@ -2,12 +2,12 @@ import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { run } from "@r_masseater/node-repo/process";
 import { Console, Effect, Option, Schedule, Schema, pipe } from "effect";
 
+import { packedToShip } from "./bundled-natives.ts";
 import { checkCompat } from "./compat.ts";
 import { PUBLISH_FLAGS } from "./dependencies.ts";
 import { checkExportTargets } from "./export-targets.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
 import { onNpm } from "./npm-lookup.ts";
-import { pack } from "./pack.ts";
 import { publishNatives } from "./publish-natives.ts";
 
 /** @hime5 msch.npm.visible-interval */
@@ -56,7 +56,7 @@ const verifyPackage = Effect.fn(function* verifyPackage(
     discard: true,
   });
   yield* checkExportTargets(directory);
-  yield* checkCompat(directory, false);
+  yield* checkCompat(directory, "released");
 });
 
 /** @internal */
@@ -67,7 +67,7 @@ export const publishToNpm = Effect.fn(function* publishToNpm(directory: string) 
   }
   yield* verifyPackage(directory, manifest);
   yield* publishNatives(directory, manifest);
-  const tarball = yield* pack(directory);
+  const tarball = yield* packedToShip(directory, manifest);
   yield* run("npm", ["publish", tarball, ...PUBLISH_FLAGS], { cwd: directory, show: true });
   return yield* untilVisible(manifest);
 }, Effect.scoped);

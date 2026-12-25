@@ -1,5 +1,7 @@
-import { Effect } from "effect";
+import { Boolean as Bool, Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
+
+import type { Outputs } from "./compat-native.ts";
 
 /** @hime5 msch.publish-command.directory-argument */
 const directory = Argument.String("directory").pipe(
@@ -29,6 +31,11 @@ const release = Command.make("release", { directory }, (input) =>
   ),
 ).pipe(Command.withDescription("Publishes the workspace as a GitHub Release"));
 
+const outputsOf: (built: boolean) => Outputs = Bool.match({
+  onFalse: () => "fresh",
+  onTrue: () => "built",
+});
+
 /** @hime5 msch.publish-command.compat */
 const compat = Command.make(
   "compat",
@@ -43,7 +50,7 @@ const compat = Command.make(
   },
   (input) =>
     Effect.promise(() => import("./compat.ts")).pipe(
-      Effect.flatMap((loaded) => loaded.checkCompat(input.directory, input.built)),
+      Effect.flatMap((loaded) => loaded.checkCompat(input.directory, outputsOf(input.built))),
     ),
 ).pipe(Command.withDescription("Checks the packed workspace against what it says it supports"));
 

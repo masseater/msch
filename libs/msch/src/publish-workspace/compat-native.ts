@@ -1,92 +1,108 @@
-import { arch, platform } from "node:os";
-
 import { run } from "@r_masseater/node-repo/process";
-import { Array as Arr, Effect, FileSystem, Option, String as Str, pipe } from "effect";
+import { Effect, FileSystem, Option, Path } from "effect";
 
 import type { VersionedPackageJson } from "./manifest.ts";
-import { BUILT_DIR, writeNative } from "./native-package.ts";
+import {
+  BUILT_DIR,
+  RELEASE_DIR,
+  copyNative,
+  hostNativeOf,
+  isBundling,
+  packageOf,
+  writeNative,
+} from "./native-package.ts";
 import { pack } from "./pack.ts";
+import { nativeFileOf } from "./platforms.ts";
+import type { NativePackage } from "./platforms.ts";
+import { repacked, unpacked } from "./tarball.ts";
 
 /** @hime5 msch.compat-native.entry */
 type Entry = readonly [string, string];
 
-/** @hime5 msch.compat-native.built */
-interface Built {
+/** @hime5 msch.compat-native.no-tarballs */
+const NO_TARBALLS: readonly Entry[] = [];
+
+/**
+ * @hime5 msch.compat-native.outputs
+ * @internal
+ */
+export type Outputs = "fresh" | "built" | "released";
+
+/** @hime5 msch.compat-native.packed-workspace */
+interface PackedWorkspace {
   readonly directory: string;
   readonly manifest: VersionedPackageJson;
-  readonly binary: string;
-  readonly target: string;
-  readonly executable: boolean | undefined;
+  readonly tarball: string;
 }
 
-/** @hime5 msch.compat-native.host-prefix */
-const HOST_PREFIX = `${platform()}-${arch()}-`;
+/** @hime5 msch.compat-native.source */
+interface Source {
+  readonly directory: string;
+  readonly native: NativePackage;
+}
 
-const hostNativeOf = (
-  manifest: VersionedPackageJson,
-): Option.Option<Pick<Built, "binary" | "target" | "executable">> =>
-  pipe(
-    Option.fromUndefinedOr(manifest.native),
-    Option.flatMap(({ binary, targets, executable }) =>
-      pipe(
-        targets,
-        Arr.findFirst(Str.startsWith(HOST_PREFIX)),
-        Option.map((target) => ({ binary, target, executable })),
-      ),
-    ),
-  );
-
-const builtOf = (directory: string, manifest: VersionedPackageJson): Option.Option<Built> =>
-  pipe(
-    hostNativeOf(manifest),
-    Option.map(({ binary, target, executable }): Built => ({
-      directory,
-      manifest,
-      binary,
-      target,
-      executable,
-    })),
-  );
+const builtInOf = (outputs: Outputs): string => {
+  if (outputs === "released") {
+    return RELEASE_DIR;
+  }
+  return BUILT_DIR;
+};
 
 /** @internal */
 export const buildsNativeForHost = (manifest: VersionedPackageJson): boolean =>
   Option.isSome(hostNativeOf(manifest));
 
-/** @hime5 msch.compat-native.packing */
-interface Packing {
-  readonly built: Built;
-  readonly alreadyBuilt: boolean;
-}
-
-const packedNative = Effect.fn(function* packedNative({ built, alreadyBuilt }: Packing) {
-  const { directory, manifest, binary, target, executable } = built;
+const packedApart = Effect.fn(function* packedApart(
+  { directory, native }: Source,
+  builtIn: string,
+) {
   const fileSystem = yield* FileSystem.FileSystem;
-  if (!alreadyBuilt) {
-    yield* run("vp", ["run", "native"], { cwd: directory, show: true });
-  }
   const root = yield* fileSystem.makeTempDirectoryScoped();
-  const written = yield* writeNative(
-    directory,
-    { name: manifest.name, version: manifest.version, binary, target, executable },
-    { builtIn: BUILT_DIR, root },
-  );
+  const written = yield* writeNative(directory, native, { builtIn, root });
   const tarball = yield* pack(written);
-  const entries: readonly Entry[] = [[`${manifest.name}-${target}`, tarball]];
+  const entries: readonly Entry[] = [[packageOf(native).name, tarball]];
   return entries;
+});
+
+const putInto = Effect.fn(function* putInto(tarball: string, { directory, native }: Source) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const temporary = yield* fileSystem.makeTempDirectoryScoped();
+  const root = yield* unpacked(tarball, temporary);
+  const file = nativeFileOf(native);
+  const release = path.join(root, RELEASE_DIR);
+  yield* fileSystem.remove(release, { recursive: true, force: true });
+  yield* fileSystem.makeDirectory(release, { recursive: true });
+  yield* copyNative(path.join(directory, BUILT_DIR, file), path.join(release, file), native);
+  yield* repacked(tarball, temporary);
+});
+
+const packedFor = Effect.fn(function* packedFor(
+  { directory, manifest, tarball }: PackedWorkspace,
+  native: NativePackage,
+  outputs: Outputs,
+) {
+  const source = { directory, native } satisfies Source;
+  if (!isBundling(manifest)) {
+    return yield* packedApart(source, builtInOf(outputs));
+  }
+  if (outputs !== "released") {
+    yield* putInto(tarball, source);
+  }
+  return NO_TARBALLS;
 });
 
 /** @internal */
 export const nativeTarballs = Effect.fn(function* nativeTarballs(
-  directory: string,
-  manifest: VersionedPackageJson,
-  alreadyBuilt: boolean,
+  packed: PackedWorkspace,
+  outputs: Outputs,
 ) {
-  const none: readonly Entry[] = [];
-  return yield* pipe(
-    builtOf(directory, manifest),
-    Option.match({
-      onNone: () => Effect.succeed(none),
-      onSome: (built) => packedNative({ built, alreadyBuilt }),
-    }),
-  );
+  const host = hostNativeOf(packed.manifest);
+  if (Option.isNone(host)) {
+    return NO_TARBALLS;
+  }
+  if (outputs === "fresh") {
+    yield* run("vp", ["run", "native"], { cwd: packed.directory, show: true });
+  }
+  return yield* packedFor(packed, host.value, outputs);
 });

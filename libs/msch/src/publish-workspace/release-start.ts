@@ -4,9 +4,9 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 import type { Bump } from "./bump.ts";
 import { releaseCommit } from "./history.ts";
 import { tagOf } from "./manifest.ts";
+import { packageOf, separateNativesOf } from "./native-package.ts";
 import { onNpm } from "./npm-lookup.ts";
 import type { Version } from "./npm-lookup.ts";
-import { nativeName } from "./platforms.ts";
 import { builtCommit } from "./provenance.ts";
 import type { Package } from "./release-package.ts";
 import { tagCommit } from "./tags.ts";
@@ -39,13 +39,11 @@ const unlessChanged = (from: string, since: Option.Option<string>): Start => ({
   least: Option.none(),
 });
 
-const nativeVersions = ({ name, version, text }: Package): readonly Version[] =>
+const nativeVersions = ({ text }: Package): readonly Version[] =>
   pipe(
-    decodeVersionedPackageJson(text),
-    Option.flatMap(({ native }) => Option.fromUndefinedOr(native)),
-    Option.map(({ targets }) => targets),
-    Option.getOrElse((): readonly string[] => []),
-    Arr.map((target): Version => ({ name: nativeName(name, target), version })),
+    Option.toArray(decodeVersionedPackageJson(text)),
+    Arr.flatMap(separateNativesOf),
+    Arr.map(packageOf),
   );
 
 const publishedNative = Effect.fn(function* publishedNative(pack: Package) {
