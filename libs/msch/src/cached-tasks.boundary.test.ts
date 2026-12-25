@@ -116,7 +116,7 @@ const runSince = Effect.fn(function* runSince(root: string, base: string, task: 
   const handle = yield* ChildProcess.make("vp", ["run", task], {
     cwd: root,
     extendEnv: true,
-    env: { VPA_BASE: base },
+    env: { VPA_BASE: base, VP_REMOTE_CACHE: "off" },
     stdin: "ignore",
     stdout: "ignore",
     stderr: "ignore",
