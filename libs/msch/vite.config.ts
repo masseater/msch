@@ -11,6 +11,9 @@ const inputs = [
   ...(await ignoredDirectories(`${import.meta.dirname}/../..`)),
 ];
 
+/** @hime5 msch.vite-config.cached-run-tests */
+const CACHED_RUN_TESTS = "src/cached-tasks.boundary.test.ts";
+
 export default defineConfig({
   msch: {
     oracles: true,
@@ -39,12 +42,17 @@ export default defineConfig({
   run: {
     tasks: {
       test: {
-        command: "vp test run",
+        command: `vp test run --exclude ${CACHED_RUN_TESTS}`,
         dependsOn: [
+          "test:cached-runs",
           { task: "native", from: "dependencies" },
           { task: "native", from: "devDependencies" },
         ],
         cache: { input: inputs },
+      },
+      "test:cached-runs": {
+        command: `vp test run ${CACHED_RUN_TESTS}`,
+        cache: false,
       },
       verify: { command: [], dependsOn: ["build"] },
       build: {

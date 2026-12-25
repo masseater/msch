@@ -25,6 +25,9 @@ const FIRST_MAJOR = 1;
 /** @hime5 msch.bump.no-prerelease */
 const NO_PRERELEASE = 0;
 
+/** @hime5 msch.bump.stable */
+const STABLE = "*";
+
 /** @hime5 msch.bump.releases */
 const RELEASES = ">0.0.0";
 
@@ -98,7 +101,7 @@ export const raiseBase = (version: string, published: readonly string[]): string
     return version;
   }
   return pipe(
-    greatestIn(published, RELEASES),
+    greatestIn(published, STABLE),
     Option.filter((found) => semver.gt(found, version)),
     Option.getOrElse(() => version),
   );
