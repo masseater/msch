@@ -111,8 +111,12 @@ export const checkPackageVersions = Effect.fn(function* checkPackageVersions(roo
     Option.getOrElse(() => base.value),
   );
   const packages = yield* packagesIn(root);
+  const changed = yield* files.changedFiles(root, compareTo);
   const found = yield* Effect.forEach(
-    packages,
+    pipe(
+      packages,
+      Arr.filter(({ file }) => Arr.contains(changed, file)),
+    ),
     (pack) =>
       Effect.map(files.readAtRevision(root, compareTo, pack.file), (before) =>
         pipe(

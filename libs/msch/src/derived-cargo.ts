@@ -3,7 +3,7 @@ import { Effect, Option } from "effect";
 
 import { cargoInputs } from "#/derive-cargo-inputs/index.ts";
 
-import type { CargoInputs } from "./repository-tasks.ts";
+import type { CargoInputs } from "./optional-tasks.ts";
 
 /** @hime5 msch.derived-cargo.cargo-manifest */
 const CARGO_MANIFEST = "Cargo.toml";

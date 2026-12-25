@@ -1,19 +1,24 @@
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { withSharedListings } from "@r_masseater/repo-kit/shared-listings";
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 
 import { writeJsonProblems } from "#/output.ts";
 
-import { checkAll } from "./all-checks.ts";
+import { checkWorkTree } from "./check-work-tree.ts";
+import { checkHistory } from "./history-checks.ts";
+
+const checked = Effect.fn(function* checked(root: string, history: boolean) {
+  if (!history) {
+    return yield* checkWorkTree(root);
+  }
+  const found = yield* Effect.all([checkHistory(root), checkWorkTree(root)], {
+    concurrency: "unbounded",
+  });
+  return Arr.flatten(found);
+});
 
 /** @internal */
-export const writeJson: (
-  root: string,
-) => Effect.Effect<
-  Effect.Success<ReturnType<typeof writeJsonProblems>>,
-  Effect.Error<ReturnType<typeof checkAll> | ReturnType<typeof writeJsonProblems>>,
-  Effect.Services<ReturnType<typeof checkAll> | ReturnType<typeof writeJsonProblems>>
-> = Effect.fn(function* writeJson(root: string) {
-  const found = yield* withSharedListings(checkAll(root));
+export const writeJson = Effect.fn(function* writeJson(root: string, history: boolean) {
+  const found = yield* withSharedListings(checked(root, history));
   return yield* writeJsonProblems(sortProblems(found));
 });

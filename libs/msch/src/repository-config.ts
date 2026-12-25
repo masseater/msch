@@ -10,7 +10,7 @@ import { mergeConfig } from "./given-config.ts";
 import { runOf, runTasksOf } from "./repository-run.ts";
 import type { DerivedOptions } from "./repository-run.ts";
 import { textlintGiven } from "./repository-text.ts";
-import { withGroups } from "./test-projects.ts";
+import { withGroups, withStableShards } from "./test-projects.ts";
 
 type Tasks = ReturnType<typeof runTasksOf>;
 
@@ -33,11 +33,11 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
   ];
   const run = runOf(options);
-  const base: UserConfig = {
+  const base = withStableShards({
     ...distributedConfig(workspace, options.cargo, zizmorOnline),
     fallow: fallowOf([...derivedFallow, ...workspace.fallow]),
     run,
-  };
+  });
   const { gitHooks, ...rest } = preparedText(given);
   const merged = withGroups(mergeConfig(base, rest));
   const config = {
@@ -46,7 +46,7 @@ export const configOf = (options: DerivedOptions): UserConfig => {
   };
   const givenFallow = Option.toArray(Option.fromUndefinedOr(given.fallow));
   recordBuilt(
-    withBuiltTasks(config, { ...run.tasks }),
+    withStableShards(withBuiltTasks(config, { ...run.tasks })),
     repeatsOf(derivedFallow, [...workspace.fallow, ...givenFallow]),
   );
   return config;

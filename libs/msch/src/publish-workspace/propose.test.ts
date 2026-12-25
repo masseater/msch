@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { entriesIn } from "./change-log.ts";
@@ -8,7 +8,7 @@ import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { followingRaises } from "./following-raises.ts";
 import { withVersion } from "./json-field.ts";
 import { describeRaises } from "./propose.ts";
-import { isShipped, shippedMessages } from "./release-changes.ts";
+import { isShipped, shippedMessages } from "./shipped-files.ts";
 
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
@@ -112,13 +112,13 @@ const rewritePlanArb = record({
 });
 
 const formatGitRecord = (message: string, files: readonly string[]): string =>
-  `\u001E${message}\n\u001F\n\n${Arr.join(files, "\n")}\n`;
+  `\u001E${message}\n\u001F\u0000\n${Arr.join(files, "\u0000")}\u0000`;
 
 oracleProperty({
   id: "msch.publish-workspace.shipped-files-and-messages",
   owns: [
-    "src/publish-workspace/release-changes.ts#isShipped",
-    "src/publish-workspace/release-changes.ts#shippedMessages",
+    "src/publish-workspace/shipped-files.ts#isShipped",
+    "src/publish-workspace/shipped-files.ts#shippedMessages",
     "src/publish-workspace/change-log.ts#entriesIn",
   ],
   law: {
@@ -417,9 +417,12 @@ oracleProperty({
         name,
         version: GRAPH_VERSION,
         base: GRAPH_VERSION,
+        previous: Option.none(),
         out: false,
         text: "",
         depends: [],
+        links: [],
+        installs: [],
         requires: requiresOf(plan, index),
       })),
     );

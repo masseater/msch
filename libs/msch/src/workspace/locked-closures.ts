@@ -1,107 +1,184 @@
-import { depPathsOf, readWantedLockfile } from "@r_masseater/kestrion/pnpm";
+import { NODE_MODULES_DIRECTORY, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import type { DEPENDENCY_SECTIONS } from "@r_masseater/glossary";
+import { depPathsOf } from "@r_masseater/kestrion/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  HashSet,
+  Option,
+  Order,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { reachable } from "#/reachable.ts";
-import type { Edges } from "#/reachable.ts";
 
+import { installedLockfile } from "./installed-lockfile.ts";
+import type { InstalledLockfile } from "./installed-lockfile.ts";
 import { linkedPaths } from "./locked-links.ts";
 
 type ResolvedDependencies = NonNullable<Parameters<typeof depPathsOf>[0]>;
 
-/** @hime5 msch.locked-closures.locked-closures */
-type LockedClosures = Readonly<Record<string, readonly string[]>>;
+type Importers = InstalledLockfile["importers"];
+
+type Project = Importers[keyof Importers];
 
 /** @hime5 msch.locked-closures.importer */
-const IMPORTER = "importer:";
+type Importer = readonly [id: string, project: Project];
+
+/** @hime5 msch.locked-closures.workspace */
+const WORKSPACE = "workspace:";
+
+/** @hime5 msch.locked-closures.linked */
+const LINKED = "linked:";
 
 /** @hime5 msch.locked-closures.root-importer */
 const ROOT_IMPORTER = ".";
 
+/** @hime5 msch.locked-closures.line */
+const LINE = "\n";
+
+/** @hime5 msch.locked-closures.exists-concurrency */
+const EXISTS_CONCURRENCY = 16;
+
+type Section = Extract<keyof Project, (typeof DEPENDENCY_SECTIONS)[number]>;
+
 /** @hime5 msch.locked-closures.sections */
-type Sections = readonly (ResolvedDependencies | undefined)[];
+type Sections = { readonly [Name in Section]?: Project[Name] | undefined };
 
-/** @hime5 msch.locked-closures.edge */
-type Edge = readonly [string, readonly string[]];
-
-/** @hime5 msch.locked-closures.used */
-interface Used {
-  readonly dependencies?: ResolvedDependencies | undefined;
-  readonly optionalDependencies?: ResolvedDependencies | undefined;
-}
-
-/** @hime5 msch.locked-closures.importer-type */
-interface Importer {
+/** @hime5 msch.locked-closures.locked-node */
+interface LockedNode {
   readonly id: string;
-  readonly own: readonly string[];
-  readonly used: readonly string[];
+  readonly next: readonly string[];
+  readonly text: string;
 }
 
-const usedSections = ({ dependencies, optionalDependencies }: Used): Sections => [
+/** @hime5 msch.locked-closures.locked-closures */
+export interface LockedClosures {
+  readonly isComplete: boolean;
+  readonly texts: Readonly<Record<string, string>>;
+}
+
+const encodeJson = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
+
+const byId = Order.mapInput(Order.String, ({ id }: LockedNode) => id);
+
+const textOf = (id: string, contents: object): string =>
+  Option.getOrElse(encodeJson([id, contents]), () => id);
+
+const resolvedIn = ({
   dependencies,
   optionalDependencies,
+  devDependencies,
+}: Sections): readonly (ResolvedDependencies | undefined)[] => [
+  dependencies,
+  optionalDependencies,
+  devDependencies,
 ];
 
-const packageEdges = <Package extends string>(
-  packages: Readonly<Record<Package, Used>>,
-): readonly Edge[] =>
+const packagesAmong = (sections: Sections): readonly string[] =>
+  pipe(resolvedIn(sections), Arr.flatMap(depPathsOf));
+
+const packageNodes = (packages: InstalledLockfile["packages"]): readonly LockedNode[] =>
   pipe(
-    Rec.toEntries(packages),
-    Arr.map(([id, snapshot]): Edge => [id, pipe(usedSections(snapshot), Arr.flatMap(depPathsOf))]),
+    Rec.toEntries(packages ?? {}),
+    Arr.map(([id, { dependencies, optionalDependencies, resolution }]): LockedNode => ({
+      id,
+      next: packagesAmong({ dependencies, optionalDependencies }),
+      text: textOf(id, { resolution, dependencies, optionalDependencies }),
+    })),
   );
 
-const closureOf =
-  (edges: Edges) =>
-  ({ own }: Importer): readonly string[] => {
-    const packages = pipe(
-      reachable(edges, own),
-      Arr.filter((id) => !Str.startsWith(IMPORTER)(id)),
-    );
-    return Arr.sort(packages, Str.Order);
-  };
-
-/** @internal */
-export const lockedClosures = Effect.fn(function* lockedClosures(root: string) {
+const importerNodes = Effect.fn(function* importerNodes(root: string, [id, project]: Importer) {
   const files = yield* RepositoryFiles;
-  const lockfile = yield* readWantedLockfile(root);
-  const nodesOf = (id: string, sections: Sections): readonly string[] => [
-    ...pipe(sections, Arr.flatMap(depPathsOf)),
-    ...pipe(
-      linkedPaths(sections),
-      Arr.map((path) => files.relative(root, files.join(root, id, path))),
-      Arr.map(
-        (linked) =>
-          `${IMPORTER}${Option.getOrElse(Option.liftPredicate(linked, Str.isNonEmpty), () => ROOT_IMPORTER)}`,
-      ),
-    ),
+  const linkedTo = (path: string): string => {
+    const directory = files.relative(root, files.join(root, id, path));
+    if (Str.isEmpty(directory)) {
+      return `${LINKED}${ROOT_IMPORTER}`;
+    }
+    return `${LINKED}${directory}`;
+  };
+  const nodeOf = (kind: string, sections: Sections): LockedNode => ({
+    id: `${kind}${id}`,
+    next: [
+      ...packagesAmong(sections),
+      ...pipe(linkedPaths(resolvedIn(sections)), Arr.map(linkedTo)),
+    ],
+    text: textOf(`${kind}${id}`, sections),
+  });
+  const { dependencies, optionalDependencies, devDependencies } = project;
+  return [
+    nodeOf(WORKSPACE, { dependencies, optionalDependencies, devDependencies }),
+    nodeOf(LINKED, { dependencies, optionalDependencies }),
   ];
-  return pipe(
-    lockfile,
-    Option.map(({ importers, packages }): LockedClosures => {
-      const found = pipe(
-        Rec.toEntries(importers),
-        Arr.map(([id, project]): Importer => {
-          const used = usedSections(project);
-          return {
-            id,
-            own: nodesOf(id, [...used, project.devDependencies]),
-            used: nodesOf(id, used),
-          };
-        }),
-      );
-      const edges = Rec.fromEntries([
-        ...pipe(
-          found,
-          Arr.map(({ id, used }): Edge => [`${IMPORTER}${id}`, used]),
-        ),
-        ...packageEdges(packages ?? {}),
-      ]);
-      return Rec.fromEntries(
-        pipe(
-          found,
-          Arr.map((importer) => [importer.id, closureOf(edges)(importer)] as const),
-        ),
-      );
-    }),
+});
+
+const isMissing = Effect.fn(function* isMissing(
+  root: string,
+  [id, { dependencies, devDependencies }]: Importer,
+) {
+  const files = yield* RepositoryFiles;
+  const installed = pipe(
+    Rec.keys({ ...dependencies, ...devDependencies }),
+    Arr.map((name) => files.join(NODE_MODULES_DIRECTORY, name)),
   );
+  const found = yield* Effect.forEach(
+    [PACKAGE_JSON_FILE, ...installed],
+    (file) => files.exists(files.join(root, id, file)),
+    { concurrency: EXISTS_CONCURRENCY },
+  );
+  return !pipe(found, Arr.every(Boolean));
+});
+
+const closureAmong = (nodes: readonly LockedNode[], missing: readonly Importer[]) => {
+  const ordered = Arr.sort(nodes, byId);
+  const edges = Rec.fromIterableWith(nodes, ({ id, next }) => [id, next]);
+  const absent = pipe(
+    missing,
+    Arr.flatMap(([id]) => [`${WORKSPACE}${id}`, `${LINKED}${id}`]),
+    HashSet.fromIterable,
+  );
+  return (id: string): Option.Option<string> => {
+    const reached = HashSet.fromIterable(reachable(edges, [`${WORKSPACE}${id}`]));
+    const isWhole = pipe(reached, HashSet.intersection(absent), HashSet.isEmpty);
+    const lines = pipe(
+      ordered,
+      Arr.filter((node) => HashSet.has(reached, node.id)),
+      Arr.map(({ text }) => text),
+    );
+    return pipe(
+      Option.some(Arr.join(lines, LINE)),
+      Option.filter(() => isWhole),
+    );
+  };
+};
+
+const closuresIn = Effect.fn(function* closuresIn(
+  root: string,
+  { importers, packages }: InstalledLockfile,
+) {
+  const projects: readonly Importer[] = Rec.toEntries(importers);
+  const linked = yield* Effect.forEach(projects, (project) => importerNodes(root, project), {
+    concurrency: 1,
+  });
+  const missing = yield* Effect.filter(projects, (project) => isMissing(root, project), {
+    concurrency: EXISTS_CONCURRENCY,
+  });
+  const closureOf = closureAmong([...packageNodes(packages), ...Arr.flatten(linked)], missing);
+  const closures = Rec.fromIterableWith(projects, ([id]) => [id, closureOf(id)]);
+  return {
+    isComplete: !Arr.isReadonlyArrayNonEmpty(missing),
+    texts: Rec.getSomes(closures),
+  } satisfies LockedClosures;
+});
+
+export const lockedClosures = Effect.fn(function* lockedClosures(root: string) {
+  const lockfile = yield* installedLockfile(root);
+  return yield* Option.match(lockfile, {
+    onNone: () => Effect.succeedNone,
+    onSome: (installed) => closuresIn(root, installed).pipe(Effect.asSome),
+  });
 });

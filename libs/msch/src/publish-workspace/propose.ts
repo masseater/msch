@@ -5,8 +5,7 @@ import type { Edit } from "./crate-versions.ts";
 import { crateEdits } from "./crate-versions.ts";
 import { raisesAt } from "./following-raises.ts";
 import { pluginEdits } from "./plugin-versions.ts";
-import type { Raise } from "./release-changes.ts";
-import { followedPaths, pinEdits } from "./served-actions.ts";
+import type { Raise } from "./raise.ts";
 
 /** @hime5 msch.propose.release-branch */
 const RELEASE_BRANCH = "msch/release";
@@ -172,10 +171,9 @@ const commitOf = Effect.fn(function* commitOf(target: Target, tree: string, list
   ]);
 });
 
-const editsOf = Effect.fn(function* editsOf(raises: readonly Raise[], head: string) {
+const editsOf = Effect.fn(function* editsOf(raises: readonly Raise[]) {
   const crates = yield* crateEdits(raises);
   const plugins = yield* pluginEdits(raises);
-  const pins = yield* pinEdits(raises, head);
   return [
     ...pipe(
       raises,
@@ -183,13 +181,12 @@ const editsOf = Effect.fn(function* editsOf(raises: readonly Raise[], head: stri
     ),
     ...crates,
     ...plugins,
-    ...pins,
   ];
 });
 
 const propose = Effect.fn(function* propose(target: Target, raises: readonly Raise[]) {
   const listed = describeRaises(raises);
-  const edits = yield* editsOf(raises, target.head);
+  const edits = yield* editsOf(raises);
   const tree = yield* treeOf(target, edits);
   const current = yield* branchState(target.repository);
   if (Option.exists(current, (state) => state === `${tree} ${target.head}`)) {
@@ -211,8 +208,7 @@ export const proposeRelease = Effect.fn(function* proposeRelease(ref: string) {
       `${ref} moved on from ${head} to ${latest}, whose own release run raises the versions`,
     );
   }
-  const followed = yield* followedPaths();
-  const raises = yield* raisesAt(head, followed);
+  const raises = yield* raisesAt(head);
   if (Arr.isReadonlyArrayEmpty(raises)) {
     return yield* withdraw(repository);
   }

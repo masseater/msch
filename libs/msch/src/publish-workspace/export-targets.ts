@@ -12,11 +12,22 @@ import {
   String as Str,
   pipe,
 } from "effect";
+import { extname } from "pathe";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.export-targets.pattern */
 const PATTERN = "*";
+
+/** @hime5 msch.export-targets.start */
+const START = 0;
+
+/** @hime5 msch.export-targets.declaration-extensions */
+const DECLARATION_EXTENSIONS: Readonly<Record<string, string>> = {
+  ".cjs": ".d.cts",
+  ".js": ".d.ts",
+  ".mjs": ".d.mts",
+};
 
 const taggedError = Schema.TaggedError;
 
@@ -64,6 +75,37 @@ export const exportTargetsOf = (exports: unknown): readonly string[] =>
     other: () => [],
   })(exports);
 
+const declarationBeside = (target: string): readonly string[] => {
+  const extension = extname(target);
+  const stem = Str.slice(START, target.length - extension.length)(target);
+  return pipe(
+    Rec.get(DECLARATION_EXTENSIONS, extension),
+    Option.map((declaration) => `${stem}${declaration}`),
+    Option.toArray,
+  );
+};
+
+/** @internal */
+export const declarationTargetsOf = (exports: unknown): readonly string[] =>
+  foldExports<readonly string[]>({
+    string: (target) =>
+      pipe(
+        singleTarget(target),
+        Arr.flatMap((file) => declarationBeside(file)),
+      ),
+    array: Arr.flatMap(declarationTargetsOf),
+    object: (record) => {
+      if (Rec.has(record, "types")) {
+        return [];
+      }
+      return pipe(
+        Rec.values(record),
+        Arr.flatMap((one) => declarationTargetsOf(one)),
+      );
+    },
+    other: () => [],
+  })(exports);
+
 const publishedExportsOf = (manifest: PackageJson): unknown =>
   pipe(
     Option.fromUndefinedOr(manifest.publishConfig),
@@ -72,15 +114,18 @@ const publishedExportsOf = (manifest: PackageJson): unknown =>
     Option.getOrUndefined,
   );
 
+const neededBy = (exports: unknown): readonly string[] =>
+  Arr.dedupe([...exportTargetsOf(exports), ...declarationTargetsOf(exports)]);
+
 const missingMessage = (missing: readonly string[]): string =>
-  `The published exports point to files the build did not write: ${Arr.join(missing, ", ")}`;
+  `The build did not write files that the published exports need: ${Arr.join(missing, ", ")}`;
 
 /** @internal */
 export const checkExportTargets = Effect.fn(function* checkExportTargets(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const manifest = yield* readPackageJson(directory);
-  const missing = yield* Effect.filter(exportTargetsOf(publishedExportsOf(manifest)), (target) =>
+  const missing = yield* Effect.filter(neededBy(publishedExportsOf(manifest)), (target) =>
     Effect.map(fileSystem.exists(path.join(directory, target)), (found) => !found),
   );
   return yield* pipe(

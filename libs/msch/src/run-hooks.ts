@@ -50,7 +50,7 @@ export const commitMessage = (root: string, message: string): ReturnType<typeof 
 /** @internal */
 export const pushed = Effect.fn(function* pushed(root: string) {
   yield* prePush(root);
-  const base = yield* baseRevision(root);
+  const base = yield* baseRevision(root).pipe(Effect.orElseSucceed(() => Option.none<string>()));
   const range = Option.match(base, {
     onNone: () => HEAD,
     onSome: (revision) => `${revision}..${HEAD}`,

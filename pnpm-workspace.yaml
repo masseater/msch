@@ -28,20 +28,20 @@ catalog:
   "@r_masseater/dravonel": 0.1.1
   "@r_masseater/fu4": 0.28.2
   "@r_masseater/fu4-rules": 0.4.2
-  "@r_masseater/h56m": 0.24.4
-  "@r_masseater/hime5": 0.23.2
+  "@r_masseater/h56m": 0.24.6
+  "@r_masseater/hime5": 0.23.4
   "@r_masseater/kestrion": 0.2.1
-  "@r_masseater/mdlct": 0.29.5
+  "@r_masseater/mdlct": 0.29.7
   "@r_masseater/glossary": 0.2.1
   "@r_masseater/node-repo": 0.20.1
-  "@r_masseater/oxlint-plugin-decision": 0.27.0
-  "@r_masseater/oxlint-plugin-decision-preset": 0.2.0
-  "@r_masseater/oxlint-typed-rules": 0.19.0
-  "@r_masseater/oxlint-typed-rules-drizzle": 0.2.0
-  "@r_masseater/oxlint-typed-rules-react": 0.2.0
-  "@r_masseater/oxlint-typed-rules-tanstack": 0.2.0
+  "@r_masseater/oxlint-plugin-decision": 0.27.1
+  "@r_masseater/oxlint-plugin-decision-preset": 0.2.1
+  "@r_masseater/oxlint-typed-rules": 0.19.1
+  "@r_masseater/oxlint-typed-rules-drizzle": 0.2.1
+  "@r_masseater/oxlint-typed-rules-react": 0.2.1
+  "@r_masseater/oxlint-typed-rules-tanstack": 0.2.1
   "@r_masseater/quinvaro": 0.5.1
-  "@r_masseater/textlint-rule-preset-ja": 0.20.1
+  "@r_masseater/textlint-rule-preset-ja": 0.20.2
   "@r_masseater/vpa": 0.6.2
   "@r_masseater/vpa-lintframe": 0.6.2
   "@r_masseater/wism": 0.25.2
@@ -56,8 +56,8 @@ catalog:
   "@r_masseater/vpa-git-hooks": 0.4.3
   "@r_masseater/vpa-skills": 0.5.3
   "@r_masseater/vpa-textlint": 0.5.2
-  "@r_masseater/h56m-rules": 0.4.4
-  "@r_masseater/hime5-rules": 0.6.2
+  "@r_masseater/h56m-rules": 0.4.6
+  "@r_masseater/hime5-rules": 0.6.4
   "@shadcn/lint": 0.2.5
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.8
@@ -88,7 +88,7 @@ catalog:
   rolldown: 1.5.1
   minimatch: 11.0.21
   semver: 7.8.6
-  sentence-splitter: 5.1.1
+  sentence-splitter: 5.1.2
   sql-parser-cst: 0.48.0
   string-width: 9.0.0
   textlint: 16.2.0
@@ -100,7 +100,7 @@ catalog:
   unbash: 6.0.6
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   yaml: 2.9.1
-  "@r_masseater/msch": 0.202.3
+  "@r_masseater/msch": 0.203.0
   "@r_masseater/repo-kit": 0.6.1
 catalogs:
   stack:

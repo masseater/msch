@@ -1,3 +1,4 @@
+import { matcher } from "@r_masseater/quinvaro/glob";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
@@ -6,8 +7,10 @@ import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { USAGE_SPOOL } from "#/config/index.ts";
 
+import { INSTALLED_LOCK_FILE } from "./locked-closure-paths.ts";
+import type { CargoInputs } from "./optional-tasks.ts";
 import { MSCH_VERIFY_COMMANDS, tasksOf } from "./repository-tasks.ts";
-import type { CargoInputs, TaskOptions } from "./repository-tasks.ts";
+import type { TaskOptions } from "./repository-tasks.ts";
 import { SKILL_LINKS, UNTRACKED_ENV } from "./unit-tasks.ts";
 import type { Tasks } from "./unit-tasks.ts";
 
@@ -46,6 +49,7 @@ const CORE_CHECKS: readonly string[] = [
   "fallow",
   "attw",
   "msch",
+  "history",
   "audit",
   "deprecations",
   "y8",
@@ -56,11 +60,39 @@ const CORE_CHECKS: readonly string[] = [
   "tree-shaking",
 ];
 
+/** @hime5 msch.test.repository-tasks.built-outputs */
+const BUILT_OUTPUTS = "**/dist";
+
+/** @hime5 msch.test.repository-tasks.ignored-globs */
+const IGNORED_GLOBS: readonly string[] = [
+  BUILT_OUTPUTS,
+  "**/generated",
+  "libs/app/gen",
+  "target",
+  "**/node_modules",
+  "node_modules",
+];
+
+/** @hime5 msch.test.repository-tasks.contents */
+const CONTENTS = "/**";
+
+/** @hime5 msch.test.repository-tasks.tracked-tasks */
+const TRACKED_TASKS: readonly string[] = ["entries", "msch", "test"];
+
+/** @hime5 msch.test.repository-tasks.changed-run-mark */
+const CHANGED_RUN_MARK = "node_modules/.msch/changed-run";
+
+/** @hime5 msch.test.repository-tasks.judging-by-entries */
+const JUDGING_BY_ENTRIES: readonly string[] = ["fallow", "msch"];
+
 /** @hime5 msch.test.repository-tasks.units-arb */
 const unitsArb = uniqueArray(constantFrom(...UNIT_NAMES));
 
 /** @hime5 msch.test.repository-tasks.packages-arb */
 const packagesArb = uniqueArray(constantFrom(...PACKAGE_DIRS));
+
+/** @hime5 msch.test.repository-tasks.ignored-arb */
+const ignoredArb = uniqueArray(constantFrom(...IGNORED_GLOBS));
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
   for (const entry of observations) {
@@ -77,7 +109,15 @@ const checkResult = (
   expected: unknown,
 ): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
 
-const workspaceFixture = (verifyTasks: readonly string[]): WorkspaceSettings => ({
+const excluded = (pattern: string): WorkspaceSettings["ignoredDirectories"][number] => ({
+  pattern: `!${pattern}`,
+  base: "workspace",
+});
+
+const workspaceFixture = (
+  verifyTasks: readonly string[],
+  ignored: readonly string[] = [],
+): WorkspaceSettings => ({
   lint: {
     overrides: [],
     oracles: [],
@@ -90,7 +130,10 @@ const workspaceFixture = (verifyTasks: readonly string[]): WorkspaceSettings => 
   },
   members: ["libs/kit"],
   plugins: [],
-  ignoredDirectories: [],
+  ignoredDirectories: pipe(
+    ignored,
+    Arr.flatMap((glob) => [excluded(glob), excluded(`${glob}${CONTENTS}`)]),
+  ),
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: verifyTasks, test: [], native: [] },
   devDependencies: {},
@@ -176,7 +219,7 @@ const expectedReachableOf = (plan: {
     Arr.dedupe([
       "verify",
       ...CORE_CHECKS,
-      ...optionalList(plan.nonEmptyUnits.length > ZERO, ["entries"]),
+      "entries",
       ...unitChecks,
       ...optionalList(!plan.inCi, compatChecks),
       ...treeShakingChecks,
@@ -224,6 +267,7 @@ const buildTasksForPlan = (plan: {
   readonly hasExtraVerify: boolean;
   readonly workflows: boolean;
   readonly rootTests: boolean;
+  readonly ignored?: readonly string[];
 }): Tasks => {
   const cargoInputs: CargoInputs = [{ pattern: "libs/**", base: "workspace" }];
   const packageUnits = packageUnitsFor(plan.packages);
@@ -234,7 +278,7 @@ const buildTasksForPlan = (plan: {
   const usage = Option.liftPredicate({ endpoint: "https://usage.example" }, () => plan.hasUsage);
   const cargo = Option.liftPredicate(cargoInputs, () => plan.hasCargo);
   return tasksOf({
-    workspace: workspaceFixture(optionalList(plan.hasExtraVerify, ["custom-verify"])),
+    workspace: workspaceFixture(optionalList(plan.hasExtraVerify, ["custom-verify"]), plan.ignored),
     added: [],
     usage,
     cargo,
@@ -252,12 +296,33 @@ const buildTasksForPlan = (plan: {
   });
 };
 
+const judgingByEntriesIn = (units: readonly string[]): readonly string[] =>
+  Arr.sort(
+    [
+      ...JUDGING_BY_ENTRIES,
+      ...pipe(
+        units,
+        Arr.map((name) => `check:${name}`),
+      ),
+    ],
+    Order.String,
+  );
+
+const waitingFor = (tasks: Tasks, awaited: string): readonly string[] =>
+  Arr.sort(
+    pipe(
+      Rec.keys(tasks),
+      Arr.filter((name) => Arr.contains(dependsOnOf(tasks, name), awaited)),
+    ),
+    Order.String,
+  );
+
 oracleProperty({
   id: "msch.repository-tasks.verify-dag-reachability",
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units (with entries), attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units, the entries task, attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, the entries task before fallow, msch and every check unit, which judge by the entries that it records, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -286,6 +351,7 @@ oracleProperty({
     testWaitsForChecks: false,
     emptyUnitDefined: false,
     testRunsVitest: plan.rootTests,
+    waitingForEntries: judgingByEntriesIn(plan.nonEmptyUnits),
   }),
   driver: (plan, observe) => {
     const tasks = buildTasksForPlan(plan);
@@ -303,6 +369,7 @@ oracleProperty({
       ),
       emptyUnitDefined: Rec.has(tasks, "check:empty"),
       testRunsVitest: Str.includes("vp test run")(commandOfTask(tasks, "test")),
+      waitingForEntries: waitingFor(tasks, "entries"),
     });
   },
   check: (_plan, observations, expected) =>
@@ -313,13 +380,14 @@ oracleProperty({
 const REQUIRED_LINT_EXCLUSIONS: readonly string[] = [
   `!${USAGE_SPOOL}`,
   `!${USAGE_SPOOL}/**`,
+  `!${CHANGED_RUN_MARK}`,
   "!**/node_modules/.cache/**",
   "!.git/**",
   ...SKILL_LINKS,
 ];
 
-/** @hime5 msch.test.repository-tasks.daily-fu4-suffix */
-const DAILY_FU4_SUFFIX = `; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" MSCH_ZIZMOR_ONLINE=true ${MSCH_VERIFY_COMMANDS.fu4}`;
+/** @hime5 msch.test.repository-tasks.daily-fu4 */
+const DAILY_FU4 = `; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" MSCH_ZIZMOR_ONLINE=true ${MSCH_VERIFY_COMMANDS.fu4} || failed=1; exit "$failed"`;
 
 const taskCacheOf = (
   tasks: Tasks,
@@ -358,6 +426,8 @@ const hasUntrackedEnv = (cache: Readonly<Record<string, unknown>>): boolean =>
   Arr.join(pipe(cache["untrackedEnv"], Arr.filter(Predicate.isString)), "|") ===
     Arr.join(UNTRACKED_ENV, "|");
 
+const isUncached = (task: unknown): boolean => Predicate.isObject(task) && task["cache"] === false;
+
 const linterCacheValid = (tasks: Tasks, name: string): boolean =>
   Option.exists(
     taskCacheOf(tasks, name),
@@ -368,12 +438,21 @@ const linterCacheValid = (tasks: Tasks, name: string): boolean =>
       hasUntrackedEnv(cache),
   );
 
+const isMarked = (cache: Readonly<Record<string, unknown>>): boolean =>
+  Arr.isArray(cache["input"]) && Arr.contains(cache["input"], CHANGED_RUN_MARK);
+
+const markedIn = (tasks: Tasks): readonly string[] =>
+  pipe(
+    Rec.keys(tasks),
+    Arr.filter((name) => Option.exists(taskCacheOf(tasks, name), isMarked)),
+  );
+
 oracleProperty({
   id: "msch.repository-tasks.lint-caches-and-daily-online",
   owns: ["src/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, while daily ends with a broker-authenticated fu4 whose zizmor audits ask GitHub. In a repository without workflow or action files, fu4 is an empty task and daily leaves it out, because fu4 fails when it finds no file.",
+      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, leaves the comparison with the Git history, which is no input, to an uncached history task, and gives the root test task alone the mark that msch changed rewrites at every run as an input, which the checks leave out because a fresh checkout that gets their stored passes has none, while daily ends with a broker-authenticated fu4 whose zizmor audits ask GitHub. In a repository without workflow or action files, fu4 is an empty task and daily leaves it out, because fu4 fails when it finds no file.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -394,6 +473,9 @@ oracleProperty({
   model: (plan) => ({
     mschCached: true,
     mschIndependentOfCheck: true,
+    mschLeavesHistoryOut: true,
+    historyCached: false,
+    markedTasks: ["test"],
     y8Cached: true,
     wismCached: true,
     fu4Cached: plan.workflows,
@@ -404,10 +486,13 @@ oracleProperty({
     observe("result", {
       mschCached: linterCacheValid(tasks, "msch"),
       mschIndependentOfCheck: !Arr.contains(dependsOnOf(tasks, "msch"), "check"),
+      mschLeavesHistoryOut: Str.endsWith("msch --no-history")(commandOfTask(tasks, "msch")),
+      historyCached: !isUncached(tasks["history"]),
+      markedTasks: markedIn(tasks),
       y8Cached: linterCacheValid(tasks, "y8"),
       wismCached: linterCacheValid(tasks, "wism"),
       fu4Cached: linterCacheValid(tasks, "fu4"),
-      dailyEndsWithOnlineFu4: Str.endsWith(DAILY_FU4_SUFFIX)(commandOfTask(tasks, "daily")),
+      dailyEndsWithOnlineFu4: Str.endsWith(DAILY_FU4)(commandOfTask(tasks, "daily")),
     });
   },
   check: (_plan, observations, expected) =>
@@ -416,4 +501,152 @@ oracleProperty({
       "linter task caches, msch not waiting for check, and daily fu4 with online zizmor audits",
       expected,
     ),
+});
+
+const patternOf = (entry: unknown): readonly string[] => {
+  if (Predicate.isObject(entry) && Predicate.isString(entry["pattern"])) {
+    return [entry["pattern"]];
+  }
+  return [];
+};
+
+const patternsIn = (cache: Readonly<Record<string, unknown>>): readonly string[] => {
+  if (Arr.isArray(cache["input"])) {
+    return pipe(cache["input"], Arr.flatMap(patternOf));
+  }
+  return [];
+};
+
+const inputPatternsOf = (tasks: Tasks, name: string): readonly string[] =>
+  pipe(taskCacheOf(tasks, name), Option.toArray, Arr.flatMap(patternsIn));
+
+const isTracked =
+  (tasks: Tasks) =>
+  (name: string): boolean =>
+    Option.exists(taskCacheOf(tasks, name), hasAutoInput);
+
+const trackedIn = (tasks: Tasks): readonly string[] =>
+  pipe(analyzeDag(tasks, "verify").reachable, Arr.filter(isTracked(tasks)));
+
+const seesInstalls = (cache: Readonly<Record<string, unknown>>): boolean =>
+  Arr.isArray(cache["input"]) && Arr.contains(cache["input"], INSTALLED_LOCK_FILE);
+
+const blindToInstallsIn = (tasks: Tasks): readonly string[] =>
+  pipe(
+    Rec.keys(tasks),
+    Arr.filter(isTracked(tasks)),
+    Arr.filter((name) => !Option.exists(taskCacheOf(tasks, name), seesInstalls)),
+  );
+
+const namedIn = (cache: Readonly<Record<string, unknown>>): readonly string[] => {
+  if (Arr.isArray(cache["input"])) {
+    return pipe(
+      cache["input"],
+      Arr.filter(Predicate.isString),
+      Arr.filter((entry) => !Str.startsWith("!")(entry)),
+    );
+  }
+  return [];
+};
+
+const leftOutIn = (cache: Readonly<Record<string, unknown>>): readonly string[] => {
+  if (Arr.isArray(cache["input"])) {
+    return pipe(
+      [...pipe(cache["input"], Arr.filter(Predicate.isString)), ...patternsIn(cache)],
+      Arr.filter(Str.startsWith("!")),
+      Arr.map(Str.slice(ONE)),
+    );
+  }
+  return [];
+};
+
+const hiddenBy = (cache: Readonly<Record<string, unknown>>): readonly string[] => {
+  const isLeftOut = matcher(leftOutIn(cache));
+  return pipe(namedIn(cache), Arr.filter(isLeftOut));
+};
+
+const hiddenIn = (tasks: Tasks): readonly string[] =>
+  pipe(
+    Rec.keys(tasks),
+    Arr.flatMap((name) => Option.toArray(taskCacheOf(tasks, name))),
+    Arr.flatMap(hiddenBy),
+    Arr.dedupe,
+  );
+
+const leavesOut = (tasks: Tasks, name: string, patterns: readonly string[]): readonly string[] => {
+  const declared = inputPatternsOf(tasks, name);
+  return pipe(
+    patterns,
+    Arr.map((pattern) => `!${pattern}`),
+    Arr.filter((pattern) => Arr.contains(declared, pattern)),
+  );
+};
+
+const packersOf = (packages: readonly string[]): readonly string[] =>
+  optionalList(Arr.isReadonlyArrayNonEmpty(packages), [
+    "attw",
+    ...pipe(
+      Arr.sort(packages, Order.String),
+      Arr.map((directory) => `compat:${directory}`),
+    ),
+  ]);
+
+oracleProperty({
+  id: "msch.repository-tasks.ignored-files-stay-inputs",
+  owns: ["src/repository-tasks.ts#tasksOf"],
+  law: {
+    statement:
+      "Every task of verify that has its inputs tracked keeps the files that it reads in an ignored directory among them, so that a check whose verdict came from generated code runs again when that code changes. It leaves the names of those directories out of the listings, so that a build that adds one runs nothing again, except for the built outputs of the tasks that pack them. Every tracked task, the root test task too, names the lockfile of the installed packages, because the dist of those packages is left out and the lockfile of the repository can be ahead of the last install. No task leaves out a file that it names, whatever the .gitignore calls node_modules, because Vite Task lets an exclusion win over a name.",
+    authority: AUTHORITY,
+    limits: "Evaluated on the declared patterns; the boundary test of the cached tasks runs one.",
+  },
+  histories: {
+    arbitrary: record({
+      nonEmptyUnits: unitsArb,
+      packages: packagesArb,
+      workflows: boolean(),
+      ignored: ignoredArb,
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: ({ ignored, packages }) => ({
+    tracked: TRACKED_TASKS,
+    blindToInstalls: [],
+    hidden: [],
+    leavingFilesOut: [],
+    listingNames: optionalList(Arr.contains(ignored, BUILT_OUTPUTS), packersOf(packages)),
+  }),
+  driver: (plan, observe) => {
+    const tasks = buildTasksForPlan({
+      ...plan,
+      includeEmptyUnit: false,
+      inCi: false,
+      hasCargo: false,
+      hasUsage: false,
+      hasExtraVerify: false,
+      rootTests: true,
+    });
+    const tracked = trackedIn(tasks);
+    const hasTrackedInputs = isTracked(tasks);
+    const contents = pipe(
+      plan.ignored,
+      Arr.map((glob) => `${glob}${CONTENTS}`),
+    );
+    observe("result", {
+      tracked: pipe(TRACKED_TASKS, Arr.filter(hasTrackedInputs)),
+      blindToInstalls: blindToInstallsIn(tasks),
+      hidden: hiddenIn(tasks),
+      leavingFilesOut: pipe(
+        tracked,
+        Arr.filter((name) => leavesOut(tasks, name, contents).length > ZERO),
+      ),
+      listingNames: pipe(
+        tracked,
+        Arr.filter((name) => leavesOut(tasks, name, plan.ignored).length < plan.ignored.length),
+      ),
+    });
+  },
+  check: (_plan, observations, expected) =>
+    checkResult(observations, "ignored files that a check read stay in its key", expected),
 });

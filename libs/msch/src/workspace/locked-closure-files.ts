@@ -1,74 +1,186 @@
+import { NODE_MODULES_DIRECTORY, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Equal, Option, Random, Record as Rec, Schema, pipe } from "effect";
 
-import { CLOSURE_FILE, FINGERPRINT_FILE, LOCK_FILE } from "#/locked-closure-paths.ts";
+import { CLOSURE_FILE, FINGERPRINT_FILE } from "#/locked-closure-paths.ts";
 
+import { installFingerprint } from "./installed-lockfile.ts";
 import { lockedClosures } from "./locked-closures.ts";
+import type { LockedClosures } from "./locked-closures.ts";
+import { workspaceDirectories } from "./workspace-projects.ts";
 
-/** @hime5 msch.locked-closure-files.line */
-const LINE = "\n";
+/** @hime5 msch.locked-closure-files.root-workspace */
+const ROOT_WORKSPACE = ".";
 
 /** @hime5 msch.locked-closure-files.file-concurrency */
 const FILE_CONCURRENCY = 16;
 
-const writeChanged = Effect.fn(function* writeChanged(file: string, text: string) {
-  const files = yield* RepositoryFiles;
-  const written = yield* files.readFile(file);
-  if (!Option.exists(written, (found) => found === text)) {
-    yield* files.writeFile(file, text);
-  }
+/** @hime5 msch.locked-closure-files.whole-install */
+const WHOLE_INSTALL = "whole install ";
+
+/** @hime5 msch.locked-closure-files.unfinished-install */
+const UNFINISHED_INSTALL = "unfinished install ";
+
+/** @hime5 msch.locked-closure-files.recorded */
+const RecordedSchema = Schema.Struct({
+  digests: Schema.Record(Schema.String, Schema.String),
+  installed: Schema.String,
+  isComplete: Schema.Boolean,
 });
 
-const isWritten = Effect.fn(function* isWritten(root: string, fingerprint: string) {
+/** @hime5 msch.locked-closure-files.recorded-json */
+const RecordedJson = Schema.fromJsonString(RecordedSchema);
+
+type Recorded = typeof RecordedSchema.Type;
+
+type Digests = Recorded["digests"];
+
+const decodeRecorded = Schema.decodeUnknownOption(RecordedJson);
+
+const recordedIn = Effect.fn(function* recordedIn(root: string) {
   const files = yield* RepositoryFiles;
-  const recorded = yield* files.readFile(files.join(root, FINGERPRINT_FILE));
-  const [hash, ...importers] = recorded.pipe(
-    Option.getOrElse(() => ""),
-    Str.split(LINE),
-  );
-  if (hash !== fingerprint) {
+  const text = yield* files.readFile(files.join(root, FINGERPRINT_FILE));
+  return pipe(text, Option.flatMap(decodeRecorded));
+});
+
+const isHeld = Effect.fn(function* isHeld(file: string, digest: string) {
+  const files = yield* RepositoryFiles;
+  const found = yield* files.hashFile(file);
+  return Option.exists(found, (hash) => hash === digest);
+});
+
+const isCurrent = Effect.fn(function* isCurrent(
+  root: string,
+  { digests, installed, isComplete }: Recorded,
+) {
+  const files = yield* RepositoryFiles;
+  const fingerprint = yield* installFingerprint(root);
+  if (!isComplete || !Option.exists(fingerprint, (now) => now === installed)) {
     return false;
   }
-  const present = yield* Effect.forEach(
-    importers,
-    (importer) => files.exists(files.join(root, importer, CLOSURE_FILE)),
+  const held = yield* Effect.forEach(
+    Rec.toEntries(digests),
+    ([workspace, digest]) => isHeld(files.join(root, workspace, CLOSURE_FILE), digest),
     { concurrency: FILE_CONCURRENCY },
   );
-  return pipe(present, Arr.every(Boolean));
+  return pipe(held, Arr.every(Boolean));
 });
 
-const writeAll = Effect.fn(function* writeAll(root: string, fingerprint: string) {
+const writeClosure = Effect.fn(function* writeClosure(file: string, text: string) {
   const files = yield* RepositoryFiles;
-  const closures = yield* lockedClosures(root);
-  const entries = closures.pipe(
-    Option.getOrElse(() => ({})),
-    Rec.toEntries,
-  );
+  const digest = yield* files.hash(text);
+  const isWritten = yield* isHeld(file, digest);
+  if (!isWritten) {
+    yield* files.writeFile(file, text);
+  }
+  return digest;
+});
+
+const removeClosures = Effect.fn(function* removeClosures(
+  root: string,
+  workspaces: readonly string[],
+) {
+  const files = yield* RepositoryFiles;
   yield* Effect.forEach(
-    entries,
-    ([importer, closure]) =>
-      writeChanged(files.join(root, importer, CLOSURE_FILE), Arr.join(closure, LINE)),
+    workspaces,
+    (workspace) => files.removeFile(files.join(root, workspace, CLOSURE_FILE)),
     { concurrency: FILE_CONCURRENCY, discard: true },
   );
-  const importers = pipe(
-    entries,
-    Arr.map(([importer]) => importer),
+});
+
+const writeWithoutClosure = Effect.fn(function* writeWithoutClosure(
+  root: string,
+  workspaces: readonly string[],
+  text: string,
+) {
+  const files = yield* RepositoryFiles;
+  const present = yield* Effect.filter(
+    workspaces,
+    (workspace) => files.exists(files.join(root, workspace, PACKAGE_JSON_FILE)),
+    { concurrency: FILE_CONCURRENCY },
   );
-  yield* files.writeFile(
-    files.join(root, FINGERPRINT_FILE),
-    Arr.join([fingerprint, ...importers], LINE),
+  yield* removeClosures(root, Arr.difference(workspaces, present));
+  yield* Effect.forEach(
+    present,
+    (workspace) => writeClosure(files.join(root, workspace, CLOSURE_FILE), text),
+    { concurrency: FILE_CONCURRENCY, discard: true },
   );
+});
+
+const withoutInstall = Effect.fn(function* withoutInstall(
+  root: string,
+  workspaces: readonly string[],
+) {
+  const files = yield* RepositoryFiles;
+  yield* files.removeFile(files.join(root, FINGERPRINT_FILE));
+  const isStarted = yield* files.exists(files.join(root, NODE_MODULES_DIRECTORY));
+  if (!isStarted) {
+    yield* removeClosures(root, workspaces);
+    return Option.none<Digests>();
+  }
+  const unique = yield* Random.nextInt;
+  yield* writeWithoutClosure(root, workspaces, `${UNFINISHED_INSTALL}${String(unique)}`);
+  return Option.none<Digests>();
+});
+
+const writeAll = Effect.fn(function* writeAll(
+  root: string,
+  installed: string,
+  { isComplete, texts }: LockedClosures,
+) {
+  const files = yield* RepositoryFiles;
+  const digests = yield* Effect.all(
+    pipe(
+      texts,
+      Rec.map((text, workspace) => writeClosure(files.join(root, workspace, CLOSURE_FILE), text)),
+    ),
+    { concurrency: FILE_CONCURRENCY },
+  );
+  const recorded = yield* Schema.encodeEffect(RecordedJson)({
+    digests,
+    installed,
+    isComplete,
+  }).pipe(Effect.orDie);
+  yield* files.writeFile(files.join(root, FINGERPRINT_FILE), recorded);
+  return Option.some(digests);
+});
+
+const settledClosures = (
+  root: string,
+): Effect.Effect<Option.Option<readonly [string, LockedClosures]>, never, RepositoryFiles> =>
+  Effect.gen(function* readSettledClosures() {
+    const before = yield* installFingerprint(root);
+    const closures = yield* lockedClosures(root);
+    const after = yield* installFingerprint(root);
+    if (!Equal.equals(before, after)) {
+      return yield* settledClosures(root);
+    }
+    return Option.all([after, closures]);
+  });
+
+const rewritten = Effect.fn(function* rewritten(root: string, recorded: readonly string[]) {
+  const directories = yield* workspaceDirectories(root);
+  const workspaces = Arr.dedupe([ROOT_WORKSPACE, ...directories, ...recorded]);
+  const settled = yield* settledClosures(root);
+  if (Option.isNone(settled)) {
+    return yield* withoutInstall(root, workspaces);
+  }
+  const [installed, closures] = settled.value;
+  const undescribed = Arr.difference(workspaces, Rec.keys(closures.texts));
+  yield* writeWithoutClosure(root, undescribed, `${WHOLE_INSTALL}${installed}`);
+  return yield* writeAll(root, installed, closures);
 });
 
 /** @internal */
 export const writeLockedClosures = Effect.fn(function* writeLockedClosures(root: string) {
-  const files = yield* RepositoryFiles;
-  const fingerprint = yield* files.hashFile(files.join(root, LOCK_FILE));
-  if (Option.isNone(fingerprint)) {
-    return;
+  const recorded = yield* recordedIn(root);
+  if (Option.isNone(recorded)) {
+    return yield* rewritten(root, []);
   }
-  const written = yield* isWritten(root, fingerprint.value);
-  if (!written) {
-    yield* writeAll(root, fingerprint.value);
+  const { digests } = recorded.value;
+  const isWritten = yield* isCurrent(root, recorded.value);
+  if (isWritten) {
+    return Option.some(digests);
   }
+  return yield* rewritten(root, Rec.keys(digests));
 });

@@ -1,13 +1,15 @@
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Record as Rec, pipe } from "effect";
+import type { Option } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
-import { USAGE_SPOOL } from "#/config/index.ts";
-import type { derivationReads } from "#/derive-cargo-inputs/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
 import { ENTRIES_DIRECTORY, TASK_NAMES } from "#/workspace/index.ts";
 
+import { checkInputsOf, testInputsOf } from "./check-inputs.ts";
 import { dailyCommandOf } from "./daily-command.ts";
+import { cargoTasks, commandOf, usageTasks } from "./optional-tasks.ts";
+import type { CargoInputs, UsageOptions } from "./optional-tasks.ts";
 import { TOOL_COMMANDS } from "./tool-commands.ts";
 import {
   CHECK,
@@ -18,13 +20,6 @@ import {
   unitTasksOf,
 } from "./unit-tasks.ts";
 import type { CompatUnits, PackageUnit, Task, TaskInputs, Tasks } from "./unit-tasks.ts";
-
-type CargoInput = ReturnType<typeof derivationReads>[number];
-
-/** @hime5 msch.repository-tasks.usage-options */
-export interface UsageOptions {
-  readonly endpoint: string;
-}
 
 /** @hime5 msch.repository-tasks.task-options */
 export interface TaskOptions {
@@ -39,28 +34,11 @@ export interface TaskOptions {
   readonly rootTests: boolean;
 }
 
-/** @hime5 msch.repository-tasks.cargo-inputs */
-export type CargoInputs = readonly CargoInput[];
-
-/** @hime5 msch.repository-tasks.not-inputs */
-const NOT_INPUTS = [
-  "!node_modules/.pnpm-store",
-  "!node_modules/.pnpm-store/**",
-  "!node_modules/.tmp",
-  "!node_modules/.tmp/**",
-  "!target/**",
-  "!node_modules/.vitest-cache/**",
-  "!node_modules/.cache/**",
-  "!**/node_modules/.cache/**",
-  `!${USAGE_SPOOL}`,
-  `!${USAGE_SPOOL}/**`,
-];
-
 /** @hime5 msch.repository-tasks.lint-task-exclusions */
 const LINT_TASK_EXCLUSIONS = ["!.git/**", ...SKILL_LINKS] as const;
 
 /** @hime5 msch.repository-tasks.msch-command */
-const MSCH = "msch";
+const MSCH = "msch --no-history";
 
 /** @hime5 msch.repository-tasks.audit-files */
 const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
@@ -83,25 +61,11 @@ const AUDIT = Arr.join(
 /** @hime5 msch.repository-tasks.test-command */
 const TEST = "msch changed -- vp test run --passWithNoTests";
 
-/** @hime5 msch.repository-tasks.cargo-command */
-const CARGO =
-  "cargo fmt --all --check && CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --locked";
-
-const cargoTasks = (cargo: Option.Option<CargoInputs>): Tasks =>
-  Option.match(cargo, {
-    onNone: (): Tasks => ({}),
-    onSome: (inputs): Tasks => ({
-      cargo: {
-        command: CARGO,
-        cache: { input: [...inputs], output: [], untrackedEnv: UNTRACKED_ENV },
-      },
-    }),
-  });
-
 /** @hime5 msch.repository-tasks.verify-commands */
 export const MSCH_VERIFY_COMMANDS = {
   check: CHECK,
   msch: MSCH,
+  history: "msch history",
   audit: AUDIT,
   deprecations: "vp pm audit -- deprecations",
   published: "msch published",
@@ -109,34 +73,6 @@ export const MSCH_VERIFY_COMMANDS = {
 } as const;
 
 export const CI_TASKS = [TASK_NAMES.verify, TASK_NAMES.test] as const;
-
-/** @hime5 msch.repository-tasks.usage-task */
-const USAGE_TASK = "usage";
-
-/** @hime5 msch.repository-tasks.metered-tasks */
-const METERED_TASKS = ["check", "hime5", "msch", "tree-shaking", "y8", "wism", "fu4"] as const;
-
-export const meteredCommand = (command: string): string =>
-  `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
-
-const usageCommandOf = ({ endpoint }: UsageOptions): string => `msch usage --endpoint ${endpoint}`;
-
-const commandOf =
-  (usage: Option.Option<UsageOptions>) =>
-  (command: string): string =>
-    Option.match(usage, { onNone: () => command, onSome: () => meteredCommand(command) });
-
-const usageTasks = (usage: Option.Option<UsageOptions>): Tasks =>
-  Option.match(usage, {
-    onNone: (): Tasks => ({}),
-    onSome: (options): Tasks => ({
-      [USAGE_TASK]: {
-        command: usageCommandOf(options),
-        dependsOn: [...METERED_TASKS],
-        cache: false,
-      },
-    }),
-  });
 
 const lintTaskOf = (
   command: string,
@@ -171,7 +107,8 @@ interface CheckOptions {
 }
 
 const ownChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
-  msch: lintTaskOf(run(MSCH), native, inputs),
+  msch: lintTaskOf(run(MSCH), [...native, ENTRIES_TASK], inputs),
+  history: { command: MSCH_VERIFY_COMMANDS.history, cache: false },
   audit: { command: AUDIT, cache: false },
   deprecations: { command: MSCH_VERIFY_COMMANDS.deprecations, cache: false },
   published: { command: MSCH_VERIFY_COMMANDS.published, cache: false },
@@ -184,7 +121,7 @@ const toolChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
   h56m: lintTaskOf(TOOL_COMMANDS.h56m, native, inputs),
   dependencyRules: lintTaskOf(TOOL_COMMANDS.dependencyRules, native, inputs),
   textlint: lintTaskOf(TOOL_COMMANDS.textlint, native, inputs),
-  fallow: lintTaskOf(TOOL_COMMANDS.fallow, native, inputs),
+  fallow: lintTaskOf(TOOL_COMMANDS.fallow, [...native, ENTRIES_TASK], inputs),
   commitlint: { command: TOOL_COMMANDS.commitlint, dependsOn: [...native], cache: false },
 });
 
@@ -238,7 +175,7 @@ export const tasksOf = ({
   workflows,
   rootTests,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
-  const inputs: TaskInputs = [{ auto: true }, ...workspace.ignoredDirectories, ...NOT_INPUTS];
+  const inputs = checkInputsOf(workspace.ignoredDirectories);
   const run = commandOf(usage);
   const { native } = workspace.tasks;
   const unitTasks = unitTasksOf({ units, compat, treeShaking, run, inputs });
@@ -257,7 +194,7 @@ export const tasksOf = ({
     [ENTRIES_TASK]: entriesTaskOf(inputs),
     ...unitTasks.units,
     ...checks,
-    test: testTaskOf(rootTests, native, inputs),
+    test: testTaskOf(rootTests, native, testInputsOf(workspace.ignoredDirectories)),
     daily: {
       command: dailyCommandOf(workflows),
       dependsOn: [...native],

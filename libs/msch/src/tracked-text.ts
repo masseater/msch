@@ -9,11 +9,7 @@ import {
   checkRemovedPeers,
 } from "#/check-overrides/index.ts";
 import { checkPublishedSkills, checkSkillEntry, checkSkillFiles } from "#/check-skills/index.ts";
-import {
-  checkDowngrades,
-  checkPackageVersions,
-  checkRenovateSettings,
-} from "#/check-version-downgrades/index.ts";
+import { checkRenovateSettings } from "#/check-version-downgrades/index.ts";
 import {
   checkAppliedPackages,
   checkReplacedTools,
@@ -39,8 +35,6 @@ export const checkTrackedText = Effect.fn(function* checkTrackedText(root: strin
       checkComments(root),
       checkAppliedPackages(root),
       checkGitSubpath(root),
-      checkDowngrades(root),
-      checkPackageVersions(root),
       checkRenovateSettings(root),
       checkCatalogEntries(root),
       checkPackageRegistry(root),

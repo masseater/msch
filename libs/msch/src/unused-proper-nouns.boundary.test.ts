@@ -3,8 +3,8 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
+import type { CargoInputs } from "./optional-tasks.ts";
 import { configOf } from "./repository-config.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
 /** @hime5 msch.test.unused-proper-nouns.no-compat */

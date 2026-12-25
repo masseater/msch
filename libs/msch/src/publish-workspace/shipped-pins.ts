@@ -7,7 +7,7 @@ import { HttpClient } from "effect/http";
 import { NODE_MODULES, firstInstalled, sameScope } from "#/check-published-manifest/index.ts";
 import { PUBLIC_REGISTRY } from "#/registries.ts";
 
-import type { raiseFor } from "./release-changes.ts";
+import type { raiseFor } from "./raise.ts";
 
 type Package = Parameters<typeof raiseFor>[0];
 type PackageJson = Parameters<typeof optionalPeerNames>[0];

@@ -12,7 +12,7 @@ import { checkToolUse } from "./tool-use.ts";
 import { checkTrackedText } from "./tracked-text.ts";
 
 /** @internal */
-export const checkAll: (
+export const checkTree: (
   root: string,
 ) => Effect.Effect<
   Effect.Success<ReturnType<typeof checkSources>>,
@@ -31,7 +31,7 @@ export const checkAll: (
     | ReturnType<typeof checkOracles>
     | ReturnType<typeof checkToolUse>
   >
-> = Effect.fn(function* checkAll(root: string) {
+> = Effect.fn(function* checkTree(root: string) {
   const found = yield* Effect.all(
     [
       checkSources(root),

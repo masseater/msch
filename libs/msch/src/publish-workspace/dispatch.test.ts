@@ -4,8 +4,6 @@ import {
   Array as Arr,
   ConfigProvider,
   Effect,
-  Fiber,
-  Number as Num,
   Option,
   Predicate,
   Record as Rec,
@@ -18,19 +16,11 @@ import {
 } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import type { ChildProcess } from "effect/process";
-import { TestClock } from "effect/testing";
 import { array, boolean, constantFrom, record } from "fast-check";
 
-import {
-  PublishFailed,
-  heldBack,
-  RUN_NAME_PREFIX,
-  onlyUnacquired,
-  publishInWaves,
-  startedAlready,
-  stepsOf,
-} from "./dispatch.ts";
-import type { Due } from "./dispatch.ts";
+import { RUN_NAME_PREFIX, onlyUnacquired, startFirstWave, unpublishedRunOf } from "./dispatch.ts";
+import { heldBack, stepsOf } from "./due.ts";
+import type { Due } from "./due.ts";
 
 /** @hime5 msch.test.dispatch.runs */
 const RUNS = 100;
@@ -41,23 +31,20 @@ const ZERO = 0;
 /** @hime5 msch.test.dispatch.one */
 const ONE = 1;
 
-/** @hime5 msch.test.dispatch.two */
-const TWO = 2;
-
 /** @hime5 msch.test.dispatch.runner-id */
 const RUNNER = 7;
 
 /** @hime5 msch.test.dispatch.fake-pid */
 const FAKE_PID = 99;
 
-/** @hime5 msch.test.dispatch.rerun-lag */
-const RERUN_LAG = 2;
-
-/** @hime5 msch.test.dispatch.watched */
-const WATCHED = "1 hour";
-
 /** @hime5 msch.test.dispatch.max-jobs */
 const MAX_JOBS = 6;
+
+/** @hime5 msch.test.dispatch.earlier-run */
+const EARLIER_RUN = 900;
+
+/** @hime5 msch.test.dispatch.last-attempt */
+const LAST_ATTEMPT = 20;
 
 /** @hime5 msch.test.dispatch.released-workspace */
 const RELEASED = "@r_masseater/node-repo";
@@ -74,8 +61,11 @@ const REPOSITORY = "example/ecosystems";
 /** @hime5 msch.test.dispatch.workspace-prefix */
 const WORKSPACE_INPUT_PREFIX = "inputs[workspace]=";
 
-/** @hime5 msch.test.dispatch.run-path-prefix */
-const RUN_PATH_PREFIX = `repos/${REPOSITORY}/actions/runs/`;
+/** @hime5 msch.test.dispatch.rerun-path */
+const RERUN_PATH = `repos/${REPOSITORY}/actions/runs/${String(EARLIER_RUN)}/rerun-failed-jobs`;
+
+/** @hime5 msch.test.dispatch.jobs-path */
+const JOBS_PATH = `repos/${REPOSITORY}/actions/runs/${String(EARLIER_RUN)}/jobs?per_page=100`;
 
 /** @hime5 msch.test.dispatch.runs-path */
 const RUNS_PATH = `repos/${REPOSITORY}/actions/workflows/publish.yml/runs?per_page=100`;
@@ -95,8 +85,8 @@ const WORKSPACE_ORDER = ["libs/msch", "libs/fu4", "libs/wism"] as const;
 /** @hime5 msch.test.dispatch.conclusion */
 type Conclusion = "success" | "failure" | "cancelled" | "skipped";
 
-/** @hime5 msch.test.dispatch.wism-outcome */
-type WismOutcome = "success" | "failure" | "unacquired-then-success";
+/** @hime5 msch.test.dispatch.wism-before */
+type WismBefore = "none" | "running" | "failed" | "no-runner" | "no-runner-at-last";
 
 /** @hime5 msch.test.dispatch.job-plan */
 interface JobPlan {
@@ -120,18 +110,16 @@ interface HeldPlan extends StepsPlan {
   readonly fu4UsesReleased: boolean;
   readonly wismUsesReleased: boolean;
   readonly releasedChanged: boolean;
+  readonly wismChanged: boolean;
 }
 
 /** @hime5 msch.test.dispatch.waves-plan */
 interface WavesPlan {
   readonly emptyDue: boolean;
-  readonly wait: boolean;
   readonly mschNeedsFu4: boolean;
   readonly mschNeedsWism: boolean;
   readonly fu4NeedsWism: boolean;
-  readonly wismOutcome: WismOutcome;
-  readonly fu4Fails: boolean;
-  readonly wismRunning: boolean;
+  readonly wismBefore: WismBefore;
 }
 
 /** @hime5 msch.test.dispatch.field-check */
@@ -142,20 +130,11 @@ interface FieldCheck {
   readonly expected: unknown;
 }
 
-/** @hime5 msch.test.dispatch.run-entry */
-interface RunEntry {
-  readonly directory: string;
-  readonly attempt: number;
-  readonly lag: number;
-}
-
 /** @hime5 msch.test.dispatch.sim-state */
 interface SimState {
-  readonly nextId: number;
   readonly dispatched: readonly string[];
-  readonly polled: readonly number[];
-  readonly rerunIds: readonly number[];
-  readonly runs: Readonly<Record<number, RunEntry>>;
+  readonly reruns: readonly string[];
+  readonly others: readonly string[];
 }
 
 /** @hime5 msch.test.dispatch.encoder */
@@ -181,22 +160,6 @@ const observedAt = (observations: readonly Observation[], checkpoint: string): u
 const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Verdict =>
   differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
-const combineVerdicts = (verdicts: readonly Verdict[]): Verdict => {
-  for (const verdict of verdicts) {
-    if (verdict.kind === "violation") {
-      return verdict;
-    }
-  }
-  return pass;
-};
-
-const maxOf = (values: readonly number[]): number => {
-  if (Arr.isReadonlyArrayNonEmpty(values)) {
-    return Arr.max(values, Num.Order);
-  }
-  return ZERO;
-};
-
 /** @hime5 msch.test.dispatch.steps-plan-arb */
 const stepsPlanArb = record({
   mschNeedsFu4: boolean(),
@@ -219,6 +182,7 @@ const heldPlanArb = record({
   fu4UsesReleased: boolean(),
   wismUsesReleased: boolean(),
   releasedChanged: boolean(),
+  wismChanged: boolean(),
 });
 
 /** @hime5 msch.test.dispatch.job-arb */
@@ -236,13 +200,16 @@ const runPlanArb = record({
 /** @hime5 msch.test.dispatch.waves-plan-arb */
 const wavesPlanArb = record({
   emptyDue: boolean(),
-  wait: boolean(),
   mschNeedsFu4: boolean(),
   mschNeedsWism: boolean(),
   fu4NeedsWism: boolean(),
-  wismOutcome: constantFrom<WismOutcome>("success", "failure", "unacquired-then-success"),
-  fu4Fails: boolean(),
-  wismRunning: boolean(),
+  wismBefore: constantFrom<WismBefore>(
+    "none",
+    "running",
+    "failed",
+    "no-runner",
+    "no-runner-at-last",
+  ),
 });
 
 const isUnacquiredJob = (job: JobPlan): boolean =>
@@ -279,10 +246,14 @@ const withReleased = (
 };
 
 const changedFor = (plan: HeldPlan): readonly string[] => {
+  const changed: string[] = [];
   if (plan.releasedChanged) {
-    return [RELEASED];
+    changed.push(RELEASED);
   }
-  return [];
+  if (plan.wismChanged) {
+    changed.push("@r_masseater/wism");
+  }
+  return changed;
 };
 
 const heldDueFor = (plan: HeldPlan): readonly Due[] => [
@@ -316,15 +287,17 @@ const heldDueFor = (plan: HeldPlan): readonly Due[] => [
 ];
 
 const heldDirectories = (plan: HeldPlan): readonly string[] => {
-  const usesChanged = (npm: boolean, uses: boolean): boolean => npm && uses && plan.releasedChanged;
-  const wism = usesChanged(plan.wismNpm, plan.wismUsesReleased);
+  const wismStale = plan.wismChanged || (plan.wismUsesReleased && plan.releasedChanged);
+  const wism = plan.wismNpm && wismStale;
+  const usesStaleWism = wism || plan.wismChanged;
   const fu4 =
-    plan.fu4Npm && (usesChanged(plan.fu4Npm, plan.fu4UsesReleased) || (plan.fu4NeedsWism && wism));
+    plan.fu4Npm &&
+    ((plan.fu4UsesReleased && plan.releasedChanged) || (plan.fu4NeedsWism && usesStaleWism));
   const msch =
     plan.mschNpm &&
-    (usesChanged(plan.mschNpm, plan.mschUsesReleased) ||
+    ((plan.mschUsesReleased && plan.releasedChanged) ||
       (plan.mschNeedsFu4 && fu4) ||
-      (plan.mschNeedsWism && wism));
+      (plan.mschNeedsWism && usesStaleWism));
   const held = pipe(
     [
       { directory: "libs/msch", held: msch },
@@ -360,104 +333,32 @@ const dueWorkspacesFor = (plan: WavesPlan): readonly Due[] => {
   ];
 };
 
-const fu4DepthOf = (plan: WavesPlan): number => {
-  if (plan.fu4NeedsWism) {
-    return ONE;
-  }
-  return ZERO;
-};
-
-const mschDepthOf = (plan: WavesPlan, fu4Depth: number): number => {
-  const depths: number[] = [];
-  if (plan.mschNeedsFu4) {
-    depths.push(fu4Depth + ONE);
-  }
-  if (plan.mschNeedsWism) {
-    depths.push(ONE);
-  }
-  return maxOf(depths);
-};
-
-const plannedWavesFor = (plan: WavesPlan): readonly (readonly string[])[] => {
+const firstWaveOf = (plan: WavesPlan): readonly string[] => {
   if (plan.emptyDue) {
     return [];
   }
-  const fu4Depth = fu4DepthOf(plan);
-  const mschDepth = mschDepthOf(plan, fu4Depth);
-  const depths: Readonly<Record<string, number>> = {
-    "libs/msch": mschDepth,
-    "libs/fu4": fu4Depth,
-    "libs/wism": ZERO,
+  const waits: Readonly<Record<(typeof WORKSPACE_ORDER)[number], boolean>> = {
+    "libs/msch": plan.mschNeedsFu4 || plan.mschNeedsWism,
+    "libs/fu4": plan.fu4NeedsWism,
+    "libs/wism": false,
   };
-  const maxDepth = maxOf([mschDepth, fu4Depth]);
-  const waves: (readonly string[])[] = [];
-  for (let level = ZERO; level <= maxDepth; level += ONE) {
-    waves.push(
-      pipe(
-        WORKSPACE_ORDER,
-        Arr.filter((dir) => depths[dir] === level),
-      ),
-    );
-  }
-  return waves;
+  return pipe(
+    WORKSPACE_ORDER,
+    Arr.filter((directory) => !waits[directory]),
+  );
 };
 
-const waveFailsIn = (plan: WavesPlan, wave: readonly string[]): boolean =>
-  (Arr.contains(wave, "libs/wism") && plan.wismOutcome === "failure") ||
-  (Arr.contains(wave, "libs/fu4") && plan.fu4Fails);
-
-/** @hime5 msch.test.dispatch.wave-outcome */
-type WaveOutcome = "succeeded" | "publish-failed";
-
-/** @hime5 msch.test.dispatch.expected-dispatch */
-interface ExpectedDispatch {
-  readonly outcome: WaveOutcome;
-  readonly dispatched: readonly string[];
-  readonly polled: boolean;
-  readonly wismReruns: number;
-}
-
-const expectedWaitingResult = (
-  plan: WavesPlan,
-  waves: readonly (readonly string[])[],
-): ExpectedDispatch => {
-  const dispatched: string[] = [];
-  let wismReruns = ZERO;
-  for (const wave of waves) {
-    dispatched.push(...wave);
-    if (Arr.contains(wave, "libs/wism") && plan.wismOutcome === "unacquired-then-success") {
-      wismReruns = ONE;
-    }
-    if (waveFailsIn(plan, wave)) {
-      return { outcome: "publish-failed", dispatched, polled: true, wismReruns };
-    }
-  }
-  return { outcome: "succeeded", dispatched, polled: true, wismReruns };
-};
-
-const expectedDispatchResult = (plan: WavesPlan): ExpectedDispatch =>
-  Arr.matchLeft(plannedWavesFor(plan), {
-    onEmpty: () => ({
-      outcome: "succeeded" as const,
-      dispatched: [],
-      polled: false,
-      wismReruns: ZERO,
-    }),
-    onNonEmpty: (first, rest) => {
-      if (plan.wait) {
-        return expectedWaitingResult(plan, [first, ...rest]);
-      }
-      return {
-        outcome: "succeeded" as const,
-        dispatched: pipe(
-          first,
-          Arr.filter((directory) => !(plan.wismRunning && directory === "libs/wism")),
-        ),
-        polled: false,
-        wismReruns: ZERO,
-      };
-    },
-  });
+const expectedStart = (plan: WavesPlan): SimState => ({
+  dispatched: pipe(
+    firstWaveOf(plan),
+    Arr.filter((directory) => plan.wismBefore === "none" || directory !== "libs/wism"),
+  ),
+  reruns: pipe(
+    [RERUN_PATH],
+    Arr.filter(() => !plan.emptyDue && plan.wismBefore === "no-runner"),
+  ),
+  others: [],
+});
 
 const bytesOf = (text: string): Stream.Stream<Uint8Array> => {
   if (Str.isEmpty(text)) {
@@ -495,49 +396,19 @@ const argsOf = (command: ChildProcess.Command): readonly string[] => {
   );
 };
 
-const runIdFromEndpoint = (endpoint: string): number => {
-  const rest = Str.slice(RUN_PATH_PREFIX.length)(endpoint);
-  const head = Arr.headNonEmpty(Str.split(rest, "/"));
-  return Number(head);
-};
-
-const entryFor = (state: SimState, id: number): RunEntry => {
-  const entry = state.runs[id];
-  if (Predicate.isUndefined(entry)) {
-    return { directory: "", attempt: ONE, lag: ZERO };
-  }
-  return entry;
-};
-
-const conclusionOf = (plan: WavesPlan, directory: string, attempt: number): string => {
-  if (directory === "libs/wism") {
-    if (plan.wismOutcome === "failure") {
-      return "failure";
-    }
-    if (plan.wismOutcome === "unacquired-then-success" && attempt === ONE) {
-      return "failure";
-    }
-    return "success";
-  }
-  if (directory === "libs/fu4" && plan.fu4Fails) {
-    return "failure";
-  }
-  return "success";
-};
-
 const jsonHandle = (value: unknown): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> =>
   encodeJson(value).pipe(Effect.map(okHandle));
 
-const jobsBodyOf = (plan: WavesPlan, directory: string, attempt: number): unknown => {
-  if (
-    directory === "libs/wism" &&
-    plan.wismOutcome === "unacquired-then-success" &&
-    attempt === ONE
-  ) {
-    return { jobs: [{ conclusion: "cancelled", runner_id: ZERO }] };
+const earlierJobsOf = ({ wismBefore }: WavesPlan): unknown => {
+  if (wismBefore === "failed") {
+    return { jobs: [{ conclusion: "failure", runner_id: RUNNER }] };
   }
-  const conclusion = conclusionOf(plan, directory, attempt);
-  return { jobs: [{ conclusion, runner_id: RUNNER }] };
+  return {
+    jobs: [
+      { conclusion: "success", runner_id: RUNNER },
+      { conclusion: "cancelled", runner_id: ZERO },
+    ],
+  };
 };
 
 const dispatchDirectoryOf = (args: readonly string[], workspaceArg: string): string => {
@@ -547,98 +418,45 @@ const dispatchDirectoryOf = (args: readonly string[], workspaceArg: string): str
   return "<invalid-dispatch>";
 };
 
-const handleDispatchCall = (
-  stateRef: Ref.Ref<SimState>,
-  args: readonly string[],
-  workspaceArg: string,
-): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> =>
-  Effect.gen(function* recordDispatch() {
-    const directory = dispatchDirectoryOf(args, workspaceArg);
-    const id = yield* Ref.modify(stateRef, (state) => [
-      state.nextId,
-      {
-        ...state,
-        nextId: state.nextId + ONE,
-        dispatched: [...state.dispatched, directory],
-        runs: { ...state.runs, [state.nextId]: { directory, attempt: ONE, lag: ZERO } },
-      },
-    ]);
-    return yield* jsonHandle({
-      workflow_run_id: id,
-      html_url: `https://github.com/${REPOSITORY}/actions/runs/${String(id)}`,
-    });
-  });
-
-const withAttemptTwo = (state: SimState, id: number): SimState => {
-  const current = state.runs[id];
-  if (Predicate.isUndefined(current)) {
-    return { ...state, rerunIds: [...state.rerunIds, id] };
+const earlierStateOf = ({ wismBefore }: WavesPlan): string => {
+  if (wismBefore === "running") {
+    return '"status":"in_progress","conclusion":null';
   }
-  const runs = { ...state.runs, [id]: { ...current, attempt: TWO, lag: RERUN_LAG } };
-  return { ...state, rerunIds: [...state.rerunIds, id], runs };
+  return '"status":"completed","conclusion":"failure"';
 };
-
-const runStateOf = (
-  plan: WavesPlan,
-  { directory, attempt, lag }: RunEntry,
-): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> => {
-  if (lag === RERUN_LAG) {
-    return jsonHandle({
-      status: "completed",
-      conclusion: conclusionOf(plan, directory, attempt - ONE),
-      run_attempt: attempt - ONE,
-    });
-  }
-  if (lag > ZERO) {
-    return Effect.succeed(
-      okHandle(`{"status":"queued","conclusion":null,"run_attempt":${String(attempt)}}`),
-    );
-  }
-  return jsonHandle({
-    status: "completed",
-    conclusion: conclusionOf(plan, directory, attempt),
-    run_attempt: attempt,
-  });
-};
-
-const pollRunState = (
-  plan: WavesPlan,
-  stateRef: Ref.Ref<SimState>,
-  id: number,
-): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> =>
-  Effect.gen(function* readState() {
-    const entry = yield* Ref.modify(stateRef, (current) => {
-      const polled = entryFor(current, id);
-      const runs = { ...current.runs, [id]: { ...polled, lag: Num.max(ZERO, polled.lag - ONE) } };
-      return [polled, { ...current, polled: [...current.polled, id], runs }];
-    });
-    return yield* runStateOf(plan, entry);
-  });
-
-const handleRunCall = (
-  plan: WavesPlan,
-  stateRef: Ref.Ref<SimState>,
-  endpoint: string,
-): Effect.Effect<ChildProcessSpawner.ChildProcessHandle> =>
-  Effect.gen(function* recordRunCall() {
-    const id = runIdFromEndpoint(endpoint);
-    if (Str.endsWith("/rerun-failed-jobs")(endpoint)) {
-      yield* Ref.update(stateRef, (state) => withAttemptTwo(state, id));
-      return okHandle("{}");
-    }
-    if (Str.includes("/jobs")(endpoint)) {
-      const state = yield* Ref.get(stateRef);
-      const entry = entryFor(state, id);
-      return yield* jsonHandle(jobsBodyOf(plan, entry.directory, entry.attempt));
-    }
-    return yield* pollRunState(plan, stateRef, id);
-  });
 
 const publishRunsFor = (plan: WavesPlan): string => {
-  if (!plan.wismRunning) {
+  if (plan.wismBefore === "none") {
     return '{"workflow_runs":[]}';
   }
-  return `{"workflow_runs":[{"display_title":"${RUN_NAME_PREFIX}libs/wism","status":"in_progress","conclusion":null,"head_sha":"${HEAD}"}]}`;
+  const attempt = pipe(
+    Option.liftPredicate(LAST_ATTEMPT, () => plan.wismBefore === "no-runner-at-last"),
+    Option.getOrElse(() => LAST_ATTEMPT - ONE),
+  );
+  return `{"workflow_runs":[{"id":${String(EARLIER_RUN)},"run_attempt":${String(attempt)},"display_title":"${RUN_NAME_PREFIX}libs/wism",${earlierStateOf(plan)},"head_sha":"${HEAD}"}]}`;
+};
+
+const withCall =
+  (kind: keyof SimState, call: string) =>
+  (state: SimState): SimState => ({ ...state, [kind]: [...state[kind], call] });
+
+const readsOf = (
+  plan: WavesPlan,
+): Readonly<Record<string, Effect.Effect<ChildProcessSpawner.ChildProcessHandle>>> => ({
+  [RUNS_PATH]: Effect.succeed(okHandle(publishRunsFor(plan))),
+  [COMMIT_PATH]: Effect.succeed(okHandle(`${HEAD}\n`)),
+  [JOBS_PATH]: jsonHandle(earlierJobsOf(plan)),
+});
+
+const writeOf = (args: readonly string[]): ((state: SimState) => SimState) => {
+  const workspaceArg = pipe(args, Arr.findFirst(Str.startsWith(WORKSPACE_INPUT_PREFIX)));
+  if (Option.isSome(workspaceArg)) {
+    return withCall("dispatched", dispatchDirectoryOf(args, workspaceArg.value));
+  }
+  if (Arr.contains(args, RERUN_PATH)) {
+    return withCall("reruns", RERUN_PATH);
+  }
+  return withCall("others", Arr.join(args, " "));
 };
 
 const spawnerForPlan = (
@@ -647,57 +465,27 @@ const spawnerForPlan = (
 ): ChildProcessSpawner.ChildProcessSpawner["Service"] =>
   ChildProcessSpawner.make((command) => {
     const args = argsOf(command);
-    const workspaceArg = pipe(
+    const reads = readsOf(plan);
+    return pipe(
       args,
-      Arr.findFirst((arg) => Str.startsWith(WORKSPACE_INPUT_PREFIX)(arg)),
+      Arr.findFirst((arg) => Rec.get(reads, arg)),
+      Option.getOrElse(() =>
+        Ref.update(stateRef, writeOf(args)).pipe(
+          Effect.andThen(() => jsonHandle({ html_url: `https://github.com/${REPOSITORY}` })),
+        ),
+      ),
     );
-    if (Option.isSome(workspaceArg)) {
-      return handleDispatchCall(stateRef, args, workspaceArg.value);
-    }
-    if (Arr.contains(args, RUNS_PATH)) {
-      return Effect.succeed(okHandle(publishRunsFor(plan)));
-    }
-    if (Arr.contains(args, COMMIT_PATH)) {
-      return Effect.succeed(okHandle(`${HEAD}\n`));
-    }
-    const endpoint = pipe(
-      args,
-      Arr.findFirst((arg) => Str.startsWith(RUN_PATH_PREFIX)(arg)),
-      Option.getOrElse(() => ""),
-    );
-    return handleRunCall(plan, stateRef, endpoint);
   });
 
-const wismRerunsIn = (state: SimState): number =>
-  pipe(
-    Rec.toEntries(state.runs),
-    Arr.findFirst(([, value]) => value.directory === "libs/wism"),
-    Option.map(([key]) => Number(key)),
-    Option.match({
-      onNone: () => ZERO,
-      onSome: (id) =>
-        pipe(
-          state.rerunIds,
-          Arr.filter((rerun) => rerun === id),
-        ).length,
-    }),
-  );
-
 /** @hime5 msch.test.dispatch.initial-sim-state */
-const INITIAL_SIM: SimState = {
-  nextId: ONE,
-  dispatched: [],
-  polled: [],
-  rerunIds: [],
-  runs: {},
-};
+const INITIAL_SIM: SimState = { dispatched: [], reruns: [], others: [] };
 
 /** @hime5 msch.test.dispatch.repo-config */
 const repoConfig = ConfigProvider.fromEnvRecord({ GITHUB_REPOSITORY: REPOSITORY });
 
 oracleProperty({
   id: "msch.publish-workspace.steps-of",
-  owns: ["src/publish-workspace/dispatch.ts#stepsOf"],
+  owns: ["src/publish-workspace/due.ts#stepsOf"],
   law: {
     statement:
       "stepsOf maps each due workspace to a step whose needs contain only due workspace:* dependencies that publish to npm, ignoring non-npm and external dependencies.",
@@ -805,130 +593,127 @@ oracleProperty({
 });
 
 oracleProperty({
-  id: "msch.publish-workspace.publish-in-waves",
-  owns: ["src/publish-workspace/dispatch.ts#publishInWaves"],
+  id: "msch.publish-workspace.start-first-wave",
+  owns: ["src/publish-workspace/dispatch.ts#startFirstWave"],
   law: {
     statement:
-      "publishInWaves dispatches independent publish.yml runs per workspace in topological dependency waves; without --wait it dispatches in parallel, with zero polling, the workspaces of wave 1 that have no publish run still going, and with --wait it dispatches wave by wave, re-runs an unacquired run once and waits for its new attempt even while GitHub still reports the old one, and fails with PublishFailed without dispatching downstream waves when a wave fails.",
+      "startFirstWave starts one publish.yml run, in parallel, for each workspace that needs no other unpublished one, except for those with a publish run on this commit that still goes or ended without success, and waits for none of them. It re-runs such a run when it ended only because no runner took a job, up to its twentieth attempt, and asks GitHub for nothing else.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on 3-workspace dependency graphs with wait on/off, unacquired rerun whose new attempt shows only after the old one and a queued state, and wave failure scenarios using an in-memory ChildProcessSpawner under a test clock.",
+      "Evaluated on 3-workspace dependency graphs with one earlier run of a workspace on this commit that still goes, failed, or got no runner on its nineteenth or twentieth attempt, using an in-memory ChildProcessSpawner.",
   },
   histories: {
     arbitrary: wavesPlanArb,
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (plan) => expectedDispatchResult(plan),
+  model: (plan) => expectedStart(plan),
   driver: (plan, observe) =>
     Effect.gen(function* runWaves() {
       const stateRef = yield* Ref.make<SimState>(INITIAL_SIM);
-      const fiber = yield* publishInWaves({
-        ref: "main",
-        due: dueWorkspacesFor(plan),
-        wait: plan.wait,
-      }).pipe(
-        Effect.as("succeeded" as const),
-        Effect.catchIf(Schema.is(PublishFailed), () => Effect.succeed("publish-failed" as const)),
-        Effect.catchCause(() => Effect.succeed("other-error" as const)),
+      yield* startFirstWave("main", dueWorkspacesFor(plan)).pipe(
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
           spawnerForPlan(plan, stateRef),
         ),
         Effect.provideService(ConfigProvider.ConfigProvider, repoConfig),
-        Effect.forkChild,
       );
-      yield* TestClock.adjust(WATCHED);
-      const outcome = yield* Fiber.join(fiber);
-      const finalState = yield* Ref.get(stateRef);
-      observe("outcome", outcome);
-      observe("dispatched", [...finalState.dispatched]);
-      observe("polled", Arr.isReadonlyArrayNonEmpty(finalState.polled));
-      observe("wismReruns", wismRerunsIn(finalState));
-    }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise),
+      const state = yield* Ref.get(stateRef);
+      observe("calls", state);
+    }).pipe(Effect.runPromise),
   check: (_plan, observations, expected) =>
-    combineVerdicts([
-      checkField({
-        observations,
-        checkpoint: "outcome",
-        law: "publishInWaves success or PublishFailed on wave failure",
-        expected: expected.outcome,
-      }),
-      checkField({
-        observations,
-        checkpoint: "dispatched",
-        law: "publishInWaves dispatches exact workspaces in wave order",
-        expected: expected.dispatched,
-      }),
-      checkField({
-        observations,
-        checkpoint: "polled",
-        law: "publishInWaves polls only when --wait is enabled and due is non-empty",
-        expected: expected.polled,
-      }),
-      checkField({
-        observations,
-        checkpoint: "wismReruns",
-        law: "publishInWaves reruns an unacquired run once, only when waiting, and waits for the new attempt before reading it",
-        expected: expected.wismReruns,
-      }),
-    ]),
+    checkField({
+      observations,
+      checkpoint: "calls",
+      law: "startFirstWave starts exactly the workspaces that nothing holds back",
+      expected,
+    }),
 });
 
-/** @hime5 msch.test.dispatch.started-plan-arb */
-const startedPlanArb = record({
+/** @hime5 msch.test.dispatch.most-publish-runs */
+const MOST_PUBLISH_RUNS = 5;
+
+/** @hime5 msch.test.dispatch.publish-run-arb */
+const publishRunArb = record({
   directory: constantFrom("libs/wism", "libs/fu4"),
   status: constantFrom("queued", "in_progress", "completed"),
   conclusion: constantFrom<Conclusion>("success", "failure", "cancelled"),
   head: constantFrom(HEAD, "other"),
 });
 
+const foundUnless = (published: boolean, id: number): readonly number[] => {
+  if (published) {
+    return [];
+  }
+  return [id];
+};
+
+/** @hime5 msch.test.dispatch.started-plan-arb */
+const startedPlanArb = record({ runs: array(publishRunArb, { maxLength: MOST_PUBLISH_RUNS }) });
+
 oracleProperty({
-  id: "msch.publish-workspace.started-already",
-  owns: ["src/publish-workspace/dispatch.ts#startedAlready"],
+  id: "msch.publish-workspace.unpublished-run-of",
+  owns: ["src/publish-workspace/dispatch.ts#unpublishedRunOf"],
   law: {
     statement:
-      "startedAlready holds for a workspace if and only if a publish run titled with its directory is not completed, or failed on the commit being released.",
-    authority: AUTHORITY,
-    limits: "Evaluated on one run that is titled for the workspace or for another one.",
+      "unpublishedRunOf finds a run of a workspace if and only if the newest publish run that is titled with its directory and belongs to the commit being released is not completed or ended without success, and it finds that run; runs of older commits and older runs of this commit do not matter.",
+    authority:
+      "the 2026-12-25 finding that a version waited for a run of an older commit whose end starts nothing",
+    limits: "Evaluated on up to 5 runs, newest first, of two workspaces on two commits.",
   },
   histories: {
     arbitrary: startedPlanArb,
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (plan) => ({
-    started:
-      plan.directory === "libs/wism" &&
-      (plan.status !== "completed" || (plan.conclusion === "failure" && plan.head === HEAD)),
-  }),
+  model: ({ runs }) => {
+    for (const [id, { directory, status, conclusion, head }] of runs.entries()) {
+      if (directory === "libs/wism" && head === HEAD) {
+        return { found: foundUnless(status === "completed" && conclusion === "success", id) };
+      }
+    }
+    return { found: [] };
+  },
   driver: (plan, observe) => {
-    const run = {
-      display_title: `${RUN_NAME_PREFIX}${plan.directory}`,
-      status: plan.status,
-      conclusion: plan.conclusion,
-      head_sha: plan.head,
-    };
-    observe("started", startedAlready({ runs: [run], head: HEAD })("libs/wism"));
+    const runs = pipe(
+      plan.runs,
+      Arr.map(({ directory, status, conclusion, head }, id) => ({
+        id,
+        run_attempt: ONE,
+        display_title: `${RUN_NAME_PREFIX}${directory}`,
+        status,
+        conclusion,
+        head_sha: head,
+      })),
+    );
+    const found = unpublishedRunOf({ runs, head: HEAD })("libs/wism");
+    observe(
+      "found",
+      pipe(
+        found,
+        Option.map(({ id }) => id),
+        Option.toArray,
+      ),
+    );
   },
   check: (_plan, observations, expected) =>
     checkField({
       observations,
-      checkpoint: "started",
-      law: "startedAlready predicate",
-      expected: expected.started,
+      checkpoint: "found",
+      law: "unpublishedRunOf finds the newest run of this commit without success",
+      expected: expected.found,
     }),
 });
 
 oracleProperty({
   id: "msch.publish-workspace.held-back",
-  owns: ["src/publish-workspace/dispatch.ts#heldBack"],
+  owns: ["src/publish-workspace/due.ts#heldBack"],
   law: {
     statement:
-      "heldBack holds back every due workspace that publishes to npm and depends on a workspace changed since its release, then every due npm workspace that needs one held back, and nothing else, so no published version pins a dependency whose version on npm lacks the changes it was built with.",
+      "heldBack holds back every due workspace that publishes to npm and has itself changed since its version was set or depends on a workspace changed since its release, then every due npm workspace that needs one held back, and nothing else, so no version goes out smaller than its changes or pins a dependency whose version on npm lacks the changes it was built with.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on 3 due workspaces with random npm flags, workspace:* edges among them, and random use of one released workspace that may have changed.",
+      "Evaluated on 3 due workspaces with random npm flags, workspace:* edges among them, random use of one released workspace that may have changed, and one due workspace that may have changed itself.",
   },
   histories: {
     arbitrary: heldPlanArb,
@@ -945,7 +730,7 @@ oracleProperty({
     checkField({
       observations,
       checkpoint: "held",
-      law: "heldBack holds back npm workspaces whose dependencies changed since their release",
+      law: "heldBack holds back npm workspaces that changed or whose dependencies changed since their release",
       expected: expected.held,
     }),
 });

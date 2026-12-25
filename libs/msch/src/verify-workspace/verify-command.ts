@@ -33,13 +33,13 @@ export const verifyCommand = Command.make(
     ),
     durations: Flag.String("durations").pipe(
       Flag.withDescription(
-        "A JSON file of the measured duration of each task, used to split and order the tasks",
+        "A JSON file of the measured duration of each task, used to order the tasks and to split them. Every shard needs the same file. Without it all tasks count the same in the split",
       ),
       Flag.optional,
     ),
     report: Flag.String("report").pipe(
       Flag.withDescription(
-        "Where a shard writes the assignment digest and the durations it measured",
+        "Where to write the tasks that did not run because a task they depend on failed. A shard adds the assignment digest and the durations it measured",
       ),
       Flag.optional,
     ),

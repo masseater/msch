@@ -1,5 +1,6 @@
 export {
   KeySchema,
+  WRAPPERS,
   childrenOf,
   keyName,
   keyValues,
@@ -48,6 +49,7 @@ export type { WorkspaceTasks } from "./workspace-tasks.ts";
 export { namedWorkspaces, patternOf } from "./workspace-names.ts";
 export type { NamedWorkspace } from "./workspace-names.ts";
 export { bundledEntries, deployEntries } from "./deploy-entries.ts";
+export { siteEntries } from "./site-entries.ts";
 export { ENTRIES_DIRECTORY, recordedEntries, writeEntries } from "./recorded-entries.ts";
 export { alchemyRuntimeClasses } from "./alchemy-runtime-classes.ts";
 export { launchedEntries } from "./launched-entries.ts";

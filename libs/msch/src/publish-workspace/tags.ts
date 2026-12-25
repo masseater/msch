@@ -1,18 +1,51 @@
 import { run } from "@r_masseater/node-repo/process";
-import { Array as Arr, Config, Effect, Option, pipe } from "effect";
-import semver from "semver";
+import { withoutPrefix } from "@r_masseater/quinvaro";
+import {
+  Array as Arr,
+  Config,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schedule,
+  Schema,
+  pipe,
+} from "effect";
 
-import { raiseBase } from "./bump.ts";
-import { ghApiExists, npmVersions, repositoryOf } from "./existence.ts";
+import { isRelease } from "./bump.ts";
+import { repositoryOf } from "./existence.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
-import { provenanceCommit } from "./provenance.ts";
-
-/** @hime5 msch.tags.unversioned */
-const UNVERSIONED = "0.0.0";
+import { claimsRepository, publishedManifests } from "./npm-lookup.ts";
+import { builtCommit, provenanceCommit } from "./provenance.ts";
+import { checkedOutCommit } from "./verified.ts";
 
 /** @hime5 msch.tags.lookup-concurrency */
-const LOOKUP_CONCURRENCY = 4;
+const LOOKUP_CONCURRENCY = 8;
+
+/** @hime5 msch.tags.ref-prefix */
+const REF_PREFIX = "refs/tags/";
+
+/** @hime5 msch.tags.commit-type */
+const COMMIT = "commit";
+
+/** @hime5 msch.tags.first-retry */
+const FIRST_RETRY = "10 seconds";
+
+/** @hime5 msch.tags.retries */
+const RETRIES = 3;
+
+/** @hime5 msch.tags.target */
+const Target = Schema.Struct({ type: Schema.String, sha: Schema.String });
+
+/** @hime5 msch.tags.tag-ref */
+const TagRef = Schema.Struct({ ref: Schema.String, object: Target });
+
+/** @hime5 msch.tags.tag-refs */
+const TagRefs = TagRef.pipe(Schema.Array, Schema.fromJsonString);
+
+/** @internal */
+export type Tags = ReadonlyMap<string, typeof Target.Type>;
 
 /**
  * @hime5 msch.tags.workspace
@@ -32,10 +65,34 @@ export interface Revision {
   readonly sha: string;
 }
 
+const withoutRefPrefix = withoutPrefix(REF_PREFIX);
+
 /** @internal */
-export const tagged = Effect.fn(function* tagged(tag: string) {
+export const repositoryTags = Effect.fn(function* repositoryTags() {
   const repository = yield* repositoryOf;
-  return yield* ghApiExists(`repos/${repository}/git/ref/tags/${encodeURIComponent(tag)}`);
+  const printed = yield* run("gh", ["api", `repos/${repository}/git/matching-refs/tags`]);
+  const refs = yield* Schema.decodeEffect(TagRefs)(printed);
+  const tags: Tags = new Map(
+    pipe(
+      refs,
+      Arr.map(({ ref, object }) => [withoutRefPrefix(ref), object] as const),
+    ),
+  );
+  return tags;
+});
+
+/** @internal */
+export const tagCommit = Effect.fn(function* tagCommit(tags: Tags, tag: string) {
+  const target = tags.get(tag);
+  if (Predicate.isUndefined(target)) {
+    return Option.none<string>();
+  }
+  if (target.type === COMMIT) {
+    return Option.some(target.sha);
+  }
+  const repository = yield* repositoryOf;
+  const endpoint = `repos/${repository}/commits/${REF_PREFIX}${tag}`;
+  return yield* run("gh", ["api", endpoint, "--jq", ".sha"]).pipe(Effect.asSome);
 });
 
 /** @hime5 msch.tags.token-env */
@@ -61,74 +118,93 @@ export const createTag = Effect.fn(function* createTag({ tag, sha }: Revision) {
       "POST",
       `repos/${repository}/git/refs`,
       "-f",
-      `ref=refs/tags/${tag}`,
+      `ref=${REF_PREFIX}${tag}`,
       "-f",
       `sha=${sha}`,
     ],
     { env, show: true },
-  );
+  ).pipe(Effect.retry({ schedule: Schedule.exponential(FIRST_RETRY), times: RETRIES }));
 });
 
-const isRelease = (version: string): boolean =>
-  version !== UNVERSIONED && semver.valid(version) !== null && semver.prerelease(version) === null;
-
-const publishedVersions = Effect.fn(function* publishedVersions({
+/** @internal */
+export const currentRevision = Effect.fn(function* currentRevision({
   directory,
   manifest,
 }: Workspace) {
+  const tag = tagOf({ directory, ...manifest });
+  if (!goesToNpm(manifest)) {
+    const sha = yield* checkedOutCommit;
+    return Option.some<Revision>({ tag, sha });
+  }
+  const built = yield* builtCommit(manifest);
+  return pipe(
+    built,
+    Option.map((sha): Revision => ({ tag, sha })),
+  );
+});
+
+/**
+ * @hime5 msch.tags.origin
+ * @internal
+ */
+export interface Origin {
+  readonly untagged: boolean;
+  readonly commit: Option.Option<string>;
+}
+
+/** @internal */
+export const originOf = Effect.fn(function* originOf(
+  tags: Tags,
+  workspace: Workspace,
+  npm: boolean,
+) {
+  if (npm) {
+    const commit = yield* checkedOutCommit;
+    return { untagged: false, commit: Option.some(commit) } satisfies Origin;
+  }
+  const { directory, manifest } = workspace;
+  const tagged = yield* tagCommit(tags, tagOf({ directory, ...manifest }));
+  if (Option.isSome(tagged)) {
+    return { untagged: false, commit: tagged } satisfies Origin;
+  }
+  return yield* currentRevision(workspace).pipe(
+    Effect.map(Option.map(({ sha }) => sha)),
+    Effect.map((commit): Origin => ({ untagged: Option.isSome(commit), commit })),
+    Effect.catchTag("ProvenanceNotShown", () =>
+      Effect.succeed<Origin>({ untagged: true, commit: Option.none() }),
+    ),
+  );
+});
+
+/** @internal */
+export const olderRevisions = Effect.fn(function* olderRevisions(
+  tags: Tags,
+  { directory, manifest }: Workspace,
+) {
   if (!goesToNpm(manifest)) {
     return [];
   }
-  const versions = yield* npmVersions(directory, manifest.name);
-  return pipe(
-    versions,
+  const { name } = manifest;
+  const repository = yield* repositoryOf;
+  const published = yield* publishedManifests(name);
+  const untagged = pipe(
+    published,
+    Rec.filter(claimsRepository(repository)),
+    Rec.keys,
     Arr.filter((version) => isRelease(version) && version !== manifest.version),
+    Arr.map((version) => ({ version, tag: tagOf({ directory, name, version }) })),
+    Arr.filter(({ tag }) => !tags.has(tag)),
   );
-});
-
-/** @internal */
-export const untaggedVersions = Effect.fn(function* untaggedVersions(workspace: Workspace) {
-  const versions = yield* publishedVersions(workspace);
-  return yield* Effect.filter(
-    versions,
-    (version) =>
-      tagged(
-        tagOf({ directory: workspace.directory, name: workspace.manifest.name, version }),
-      ).pipe(Effect.map((found) => !found)),
+  const found = yield* Effect.forEach(
+    untagged,
+    ({ version, tag }) =>
+      provenanceCommit({ name, version }).pipe(
+        Effect.map(Option.map((sha): Revision => ({ tag, sha }))),
+        Effect.catchTag("ProvenanceNotShown", ({ message }) =>
+          Effect.logInfo(message).pipe(Effect.as(Option.none<Revision>())),
+        ),
+      ),
     { concurrency: LOOKUP_CONCURRENCY },
   );
-});
-
-const backfillVersion = Effect.fn(function* backfillVersion(workspace: Workspace, version: string) {
-  const { directory, manifest } = workspace;
-  const tag = tagOf({ directory, name: manifest.name, version });
-  const commit = yield* provenanceCommit({ name: manifest.name, version });
-  if (Option.isNone(commit)) {
-    yield* Effect.logWarning(`${tag} has no npm provenance, so it stays untagged`);
-    return;
-  }
-  yield* createTag({ tag, sha: commit.value });
-});
-
-/** @internal */
-export const backfillTags = Effect.fn(function* backfillTags(workspace: Workspace) {
-  const versions = yield* untaggedVersions(workspace);
-  yield* Effect.forEach(versions, (version) => backfillVersion(workspace, version), {
-    concurrency: 1,
-    discard: true,
-  });
-});
-
-/** @internal */
-export const behindNpm = Effect.fn(function* behindNpm(workspace: Workspace) {
-  const { name, version } = workspace.manifest;
-  const published = yield* npmVersions(workspace.directory, name);
-  const base = raiseBase(version, published);
-  if (base === version) {
-    return false;
-  }
-  yield* Effect.logInfo(
-    `${name} ${version} is behind ${base} on npm, so it waits for the release pull request to raise it`,
-  );
-  return true;
+  return Arr.getSomes(found);
 });

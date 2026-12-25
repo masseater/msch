@@ -1,7 +1,14 @@
 import { layer } from "@effect/vitest";
-import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
+import {
+  FixtureFiles,
+  directoryWith,
+  fixtureLayer,
+  gitRepositoryWith,
+} from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
+
+import { writeEntries } from "#/workspace/index.ts";
 
 import { checkOracles } from "./index.ts";
 
@@ -14,13 +21,7 @@ const ORACLE_CONFIG = `export default { msch: { oracles: true } };\n`;
 /** @hime5 msch.test.no-test-only-internal-modules.slash-offset */
 const SLASH_OFFSET = 1;
 
-const unreachableFiles = Effect.fn(function* unreachableFiles(
-  entries: Readonly<Record<string, string>>,
-) {
-  const root = yield* directoryWith({
-    "pnpm-workspace.yaml": WORKSPACE_YAML,
-    ...entries,
-  });
+const unreachableIn = Effect.fn(function* unreachableIn(root: string) {
   const problems = yield* checkOracles(root);
   return pipe(
     problems,
@@ -29,7 +30,61 @@ const unreachableFiles = Effect.fn(function* unreachableFiles(
   );
 });
 
+const unreachableFiles = Effect.fn(function* unreachableFiles(
+  entries: Readonly<Record<string, string>>,
+) {
+  const root = yield* directoryWith({
+    "pnpm-workspace.yaml": WORKSPACE_YAML,
+    ...entries,
+  });
+  return yield* unreachableIn(root);
+});
+
+/** @hime5 msch.test.no-test-only-internal-modules.stack-file */
+const STACK_FILE = "libs/kit/alchemy.run.ts";
+
+/** @hime5 msch.test.no-test-only-internal-modules.worker */
+const WORKER: Readonly<Record<string, string>> = {
+  "pnpm-workspace.yaml": WORKSPACE_YAML,
+  "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts" } }`,
+  "libs/kit/vite.config.ts": ORACLE_CONFIG,
+  [STACK_FILE]: `import { Workers } from "@alchemy.run/cloudflare";\n\nexport const kit = Workers.Worker("kit", { main: "./src/worker.ts" });\n`,
+  "libs/kit/src/index.ts": `export const value = 1;\n`,
+  "libs/kit/src/worker.ts": `export const helper = 2;\n`,
+};
+
+/** @hime5 msch.test.no-test-only-internal-modules.judges-by-the-current-entries */
+const judgesByTheCurrentEntries = Effect.gen(function* judgesByTheCurrentEntries() {
+  const fixtures = yield* FixtureFiles;
+  const root = yield* gitRepositoryWith(WORKER);
+  yield* writeEntries(root);
+  const deployed = yield* unreachableIn(root);
+  yield* fixtures.writeFile(`${root}/${STACK_FILE}`, "export {};\n");
+  const abandoned = yield* unreachableIn(root);
+
+  expect(deployed).toStrictEqual([]);
+  expect(abandoned).toStrictEqual(["libs/kit/src/worker.ts"]);
+});
+
+/** @hime5 msch.test.no-test-only-internal-modules.accepts-reachable */
+const acceptsReachable = Effect.gen(function* acceptsReachable() {
+  const found = yield* unreachableFiles({
+    "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts" }, "bin": { "kit": "./src/cli.ts" } }`,
+    "libs/kit/vite.config.ts": ORACLE_CONFIG,
+    "libs/kit/src/index.ts": `export { shared } from "./shared.ts";\n`,
+    "libs/kit/src/cli.ts": `export { shared } from "./shared.ts";\n`,
+    "libs/kit/src/shared.ts": `export const shared = 1;\n`,
+  });
+
+  expect(found).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("no-test-only-internal-modules", (it) => {
+  it.effect(
+    "rejects the former entry of a worker, although the entries recorded before still name it",
+    () => judgesByTheCurrentEntries,
+  );
+
   it.effect("rejects internal modules not reachable from declared public entries", () =>
     Effect.gen(function* rejectsUnreachableModules() {
       const found = yield* unreachableFiles({
@@ -45,19 +100,7 @@ layer(fixtureLayer)("no-test-only-internal-modules", (it) => {
     }),
   );
 
-  it.effect("accepts modules reachable through exports and bin entries", () =>
-    Effect.gen(function* acceptsReachableModules() {
-      const found = yield* unreachableFiles({
-        "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts" }, "bin": { "kit": "./src/cli.ts" } }`,
-        "libs/kit/vite.config.ts": ORACLE_CONFIG,
-        "libs/kit/src/index.ts": `export { shared } from "./shared.ts";\n`,
-        "libs/kit/src/cli.ts": `export { shared } from "./shared.ts";\n`,
-        "libs/kit/src/shared.ts": `export const shared = 1;\n`,
-      });
-
-      expect(found).toStrictEqual([]);
-    }),
-  );
+  it.effect("accepts modules reachable through exports and bin entries", () => acceptsReachable);
 
   it.effect(
     "rejects un-provenanced fixtures modules while allowing LICENSE-backed upstream corpora",
@@ -74,5 +117,21 @@ layer(fixtureLayer)("no-test-only-internal-modules", (it) => {
 
         expect(found).toStrictEqual(["libs/kit/src/fixtures/hand-rolled.ts"]);
       }),
+  );
+});
+
+layer(fixtureLayer)("the commands of a workspace", (it) => {
+  it.effect("are entries of the modules that they import", () =>
+    Effect.gen(function* acceptsCommandModules() {
+      const found = yield* unreachableFiles({
+        "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts" } }`,
+        "libs/kit/vite.config.ts": `export default { msch: { oracles: true }, run: { tasks: { generate: "node bin/generate.ts" } } };\n`,
+        "libs/kit/bin/generate.ts": `import { generate } from "../src/generate.ts";\n\ngenerate();\n`,
+        "libs/kit/src/index.ts": `export const value = 1;\n`,
+        "libs/kit/src/generate.ts": `export const generate = () => 2;\n`,
+      });
+
+      expect(found).toStrictEqual([]);
+    }),
   );
 });

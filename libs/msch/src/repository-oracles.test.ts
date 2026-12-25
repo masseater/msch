@@ -6,8 +6,8 @@ import type { OxlintOverride } from "vite-plus/lint";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
+import type { CargoInputs } from "./optional-tasks.ts";
 import { configOf } from "./repository-config.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
 
 /** @hime5 msch.test.repository-oracles.runs */
 const RUNS = 100;

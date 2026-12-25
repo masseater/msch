@@ -1,6 +1,16 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Effect, Predicate, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Predicate,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
+import { subarray } from "fast-check";
+import { join } from "pathe";
 
 import { cargoInputsOf } from "./cargo-inputs.ts";
 import type { CargoInput } from "./cargo-inputs.ts";
@@ -74,6 +84,84 @@ const FIXTURE_JSON = `{
     { "pattern": "!apps/other/out", "base": "workspace" },
     { "pattern": "!libs/notes/reference", "base": "workspace" }
   ]
+}`;
+
+/** @hime5 msch.test.cargo-inputs.layouts */
+const LAYOUTS = [
+  { crate: `${ROOT}/libs/member`, helper: `${ROOT}/libs/helper`, asked: "libs/member" },
+  { crate: ROOT, helper: `${ROOT}/libs/helper`, asked: "." },
+  { crate: `${ROOT}/libs/member`, helper: "/elsewhere/helper", asked: "libs/member" },
+  { crate: `${ROOT}/libs/member`, helper: `${ROOT}/libs/helper`, asked: "libs/renamed" },
+] as const;
+
+type Layout = (typeof LAYOUTS)[number];
+
+/** @hime5 msch.test.cargo-inputs.libs */
+const LIBS = "libs/";
+
+/** @hime5 msch.test.cargo-inputs.settings-in-libs */
+const SETTINGS_IN_LIBS = [
+  "libs/.cargo/**",
+  "libs/.clippy.toml",
+  "libs/.rustfmt.toml",
+  "libs/clippy.toml",
+  "libs/rust-toolchain",
+  "libs/rust-toolchain.toml",
+  "libs/rustfmt.toml",
+] as const;
+
+/** @hime5 msch.test.cargo-inputs.runner-settings */
+const RUNNER_SETTINGS = ".config/nextest.toml";
+
+/** @hime5 msch.test.cargo-inputs.depths */
+const DEPTHS = [
+  { crate: "member", helper: "helper", above: [""] },
+  { crate: "libs/member", helper: "libs/helper", above: ["", LIBS] },
+  { crate: "apps/app/src-tauri", helper: "apps/app/helper", above: ["", "apps/", "apps/app/"] },
+] as const;
+
+type Depth = (typeof DEPTHS)[number];
+
+/** @hime5 msch.test.cargo-inputs.runs */
+const RUNS = 100;
+
+/** @hime5 msch.test.cargo-inputs.hidden-by */
+const HIDDEN_BY = {
+  "libs/member/AGENTS.md": "!libs/member/AGENTS.md",
+  "libs/member/dist/table.bin": "!libs/member/**/dist/**",
+  "libs/member/node_modules/data/table.json": "!libs/member/**/node_modules/**",
+  "libs/member/tests/fixtures/sample.ts": "!libs/member/**/*.ts",
+  "libs/member/tests/fixtures/view.tsx": "!libs/member/**/*.tsx",
+  "libs/member/tsconfig.build.json": "!libs/member/tsconfig*.json",
+} as const;
+
+/** @hime5 msch.test.cargo-inputs.hides-none */
+const HIDES_NONE = "!libs/helper/**/*.ts";
+
+type Requestable = keyof typeof HIDDEN_BY;
+
+const REQUESTABLE = Rec.keys(HIDDEN_BY);
+
+/** @hime5 msch.test.cargo-inputs.crates */
+interface Crates {
+  readonly crate: string;
+  readonly helper: string;
+}
+
+const layoutJson = ({ crate, helper }: Crates): string => `{
+  "metadata": {
+    "packages": [
+      { "id": "member", "name": "member", "manifest_path": "${crate}/Cargo.toml", "source": null },
+      { "id": "helper", "name": "helper", "manifest_path": "${helper}/Cargo.toml", "source": null }
+    ],
+    "resolve": {
+      "nodes": [{ "id": "member", "deps": [{ "pkg": "helper" }] }, { "id": "helper", "deps": [] }]
+    },
+    "workspace_members": ["member"],
+    "workspace_root": "${ROOT}"
+  },
+  "manifest": "{}",
+  "ignored": []
 }`;
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
@@ -158,16 +246,23 @@ const deriveObservation = Effect.fn(function* deriveObservation(plan: {
   if (plan.withRootManifest) {
     workspace = { ...baseWorkspace, manifest: MANIFEST };
   }
-  const shell = cargoInputsOf({ workspace, directory: `${ROOT}/libs/shell`, extras: [] });
+  const shell = cargoInputsOf({
+    workspace,
+    directory: `${ROOT}/libs/shell`,
+    extras: [],
+    requested: [],
+  });
   const notes = cargoInputsOf({
     workspace,
     directory: `${ROOT}/libs/notes`,
     extras: notesExtrasFor(plan.keepNotesReference),
+    requested: [],
   });
   const app = cargoInputsOf({
     workspace,
     directory: `${ROOT}/apps/app`,
     extras: ["!src-tauri/permissions/**"],
+    requested: [],
   });
   return summarizeCargoOutputs({ shell, notes, app });
 });
@@ -215,4 +310,159 @@ oracleProperty({
     ),
   check: (_plan, observations, expected) =>
     checkResult(observations, "cargo input derivation closure and exclusions", expected),
+});
+
+const layoutObservation = Effect.fn(function* layoutObservation(layout: Layout) {
+  const workspace = yield* decodeWorkspace(layoutJson(layout));
+  const { inputs } = cargoInputsOf({
+    workspace,
+    directory: join(ROOT, layout.asked),
+    extras: [],
+    requested: [],
+  });
+  return {
+    tracksEveryRead: pipe(
+      inputs,
+      Arr.some((input) => "auto" in input),
+    ),
+    buildOutput: pipe(patternsOf(inputs), Arr.filter(Str.startsWith("!target"))),
+    crateDirectories: pipe(
+      patternsOf(inputs),
+      Arr.filter((pattern) => Str.startsWith("libs/")(pattern) && Str.endsWith("/**")(pattern)),
+      Arr.filter((pattern) => !Str.endsWith("/.cargo/**")(pattern)),
+    ),
+  };
+});
+
+oracleProperty({
+  id: "msch.cargo-inputs.no-crate-left-out",
+  owns: ["src/derive-cargo-inputs/cargo-inputs.ts#cargoInputsOf"],
+  law: {
+    statement:
+      "cargoInputsOf names the directory of every local crate that the directory's crates build on, or tracks every file that the task reads outside the directory that cargo builds into. A crate at the root of the cargo workspace, a crate outside it and a directory without a crate have no such name.",
+    authority: AUTHORITY,
+    limits: "Enumerated over one crate with one path dependency in four places.",
+  },
+  histories: { enumerated: LAYOUTS },
+  model: ({ crate, helper, asked }) => {
+    const named = crate === `${ROOT}/${asked}` && Str.startsWith(`${ROOT}/`)(helper);
+    if (named) {
+      return {
+        tracksEveryRead: false,
+        buildOutput: [],
+        crateDirectories: ["libs/helper/**", "libs/member/**"],
+      };
+    }
+    return { tracksEveryRead: true, buildOutput: ["!target/**"], crateDirectories: [] };
+  },
+  driver: (layout, observe) =>
+    Effect.runPromise(
+      layoutObservation(layout).pipe(
+        Effect.flatMap((result) =>
+          Effect.sync(() => {
+            observe("result", result);
+          }),
+        ),
+      ),
+    ),
+  check: (_layout, observations, expected) =>
+    checkResult(observations, "no crate is left out of the inputs", expected),
+});
+
+const settingsObservation = Effect.fn(function* settingsObservation({ crate, helper }: Depth) {
+  const workspace = yield* decodeWorkspace(
+    layoutJson({ crate: join(ROOT, crate), helper: join(ROOT, helper) }),
+  );
+  const { inputs, closureFile } = cargoInputsOf({
+    workspace,
+    directory: join(ROOT, crate),
+    extras: [],
+    requested: [],
+  });
+  const settings = pipe(
+    patternsOf(inputs),
+    Arr.filter((pattern) => !Str.startsWith("!")(pattern)),
+    Arr.difference([`${crate}/**`, `${helper}/**`, closureFile]),
+  );
+  return Arr.sort(settings, Str.Order);
+});
+
+oracleProperty({
+  id: "msch.cargo-inputs.settings-above-the-crates",
+  owns: ["src/derive-cargo-inputs/cargo-inputs.ts#cargoInputsOf"],
+  law: {
+    statement:
+      "cargoInputsOf names the settings of rustup, Cargo, Clippy and rustfmt in every directory above a crate, because each of these programs looks there, and the settings of cargo-nextest at the root of the cargo workspace.",
+    authority: AUTHORITY,
+    limits:
+      "Enumerated over crates one, two and three directories deep. Settings above the repository and in the home directory are not named.",
+  },
+  histories: { enumerated: DEPTHS },
+  model: ({ above }) => {
+    const settings = pipe(
+      above,
+      Arr.flatMap((directory) => pipe(SETTINGS_IN_LIBS, Arr.map(Str.replace(LIBS, directory)))),
+    );
+    return Arr.sort([RUNNER_SETTINGS, ...settings], Str.Order);
+  },
+  driver: (depth, observe) =>
+    Effect.runPromise(
+      settingsObservation(depth).pipe(
+        Effect.flatMap((result) =>
+          Effect.sync(() => {
+            observe("result", result);
+          }),
+        ),
+      ),
+    ),
+  check: (_depth, observations, expected) =>
+    checkResult(observations, "every settings file above a crate is an input", expected),
+});
+
+const exclusionsObservation = Effect.fn(function* exclusionsObservation(
+  requested: readonly Requestable[],
+) {
+  const workspace = yield* decodeWorkspace(
+    layoutJson({ crate: join(ROOT, "libs/member"), helper: join(ROOT, "libs/helper") }),
+  );
+  const { inputs } = cargoInputsOf({
+    workspace,
+    directory: join(ROOT, "libs/member"),
+    extras: ["requested/**"],
+    requested,
+  });
+  return Arr.intersection([...Rec.values(HIDDEN_BY), HIDES_NONE], patternsOf(inputs));
+});
+
+oracleProperty({
+  id: "msch.cargo-inputs.requested-files-count",
+  owns: ["src/derive-cargo-inputs/cargo-inputs.ts#cargoInputsOf"],
+  law: {
+    statement:
+      "cargoInputsOf hides no file that the extras name, because an exclusion of Vite Task wins over every pattern that includes the file: it drops the exclusions that hide such a file and keeps the others.",
+    authority:
+      "the 2026-12-25 finding that extras in dist, or scripts named by extras, were no input and nothing said so",
+    limits:
+      "Evaluated on one crate with one path dependency and any subset of six files that one exclusion each hides.",
+  },
+  histories: { arbitrary: subarray(REQUESTABLE), runs: RUNS, fixedSeeds: [RUNS] },
+  model: (requested) => {
+    const dropped = pipe(
+      requested,
+      Arr.map((file) => HIDDEN_BY[file]),
+    );
+    return Arr.difference([...Rec.values(HIDDEN_BY), HIDES_NONE], dropped);
+  },
+  driver: (requested, observe) =>
+    Effect.runPromise(
+      exclusionsObservation(requested).pipe(
+        Effect.flatMap((result) =>
+          Effect.sync(() => {
+            observe("result", result);
+          }),
+        ),
+      ),
+    ),
+  check: (_requested, observations, expected) =>
+    checkResult(observations, "no requested file is hidden", expected),
 });

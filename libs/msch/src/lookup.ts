@@ -1,4 +1,4 @@
-import { Config, Effect, Option } from "effect";
+import { Config, Effect, Option, Schedule } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { HttpClientError } from "effect/http";
 
@@ -6,6 +6,12 @@ import { SELF_HOMEPAGE } from "#/config/index.ts";
 
 /** @hime5 msch.lookup.user-agent */
 const USER_AGENT = `msch (${SELF_HOMEPAGE})`;
+
+/** @hime5 msch.lookup.retries */
+const RETRIES = 3;
+
+/** @hime5 msch.lookup.first-retry */
+const FIRST_RETRY = "1 second";
 
 /**
  * @hime5 msch.lookup.json-accept
@@ -42,6 +48,18 @@ export const sent = (
   HttpClientError.HttpClientError,
   HttpClient.HttpClient
 > => HttpClient.HttpClient.pipe(Effect.flatMap((client) => client.execute(requestOf(lookup))));
+
+/** @internal */
+export const sentPatiently = (lookup: Lookup): ReturnType<typeof sent> =>
+  HttpClient.HttpClient.pipe(
+    Effect.map((client) =>
+      HttpClient.retryTransient(client, {
+        schedule: Schedule.exponential(FIRST_RETRY),
+        times: RETRIES,
+      }),
+    ),
+    Effect.flatMap((patient) => patient.execute(requestOf(lookup))),
+  );
 
 /** @internal */
 export const fetched = (

@@ -1,11 +1,12 @@
 import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
+import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import {
   FixtureFiles,
   changedRepositoryWith,
   fixtureLayer,
 } from "@r_masseater/repo-kit/repository-fixtures";
-import { Effect, Record as Rec, String as Str } from "effect";
+import { Effect, Layer, Record as Rec, String as Str } from "effect";
 
 import { withoutUnshippedEdits } from "./unshipped-edits.ts";
 
@@ -95,7 +96,10 @@ const manifestWith = (from: string, to: string): Files => ({
   [MANIFEST]: Str.replaceAll(from, to)(OLD_MANIFEST),
 });
 
-layer(fixtureLayer)("edits that change nothing in the published package", (it) => {
+/** @hime5 msch.test.unshipped-edits.services */
+const services = Layer.merge(fixtureLayer, nodeServicesLayer);
+
+layer(services)("edits that change nothing in the published package", (it) => {
   it.effect("drops a config where only the test task or the cache of the tasks changed", () =>
     Effect.gen(function* dropsCache() {
       yield* expectShipped({ to: configWith("LOCKED", "OTHER") }, []);

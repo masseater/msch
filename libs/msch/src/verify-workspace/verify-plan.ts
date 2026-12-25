@@ -8,9 +8,10 @@ import {
   pipe,
 } from "effect";
 
+import { USAGE_TASK } from "#/config/index.ts";
+
 import { median, rankedBy, reachable } from "./load-scheduler.ts";
 import type { Board, TaskState } from "./load-scheduler.ts";
-import { fieldsOf, itemsOf, namesOf, parsedJson } from "./verify-json.ts";
 import type { NumberRecord } from "./verify-json.ts";
 
 /** @hime5 msch.verify-plan.none */
@@ -99,61 +100,6 @@ interface Weighing {
 /** @hime5 msch.verify-plan.empty-shard */
 const EMPTY_SHARD: Shard = { roots: [], load: NONE };
 
-const at = (value: unknown, key: string): Option.Option<unknown> =>
-  pipe(
-    fieldsOf(value),
-    Option.flatMap((fields) => Rec.get(fields, key)),
-  );
-
-const baselineOf = (step: unknown): number =>
-  pipe(
-    at(step, "cache"),
-    Option.flatMap((cache) => at(cache, "baseline")),
-    Option.flatMap((baseline) => at(baseline, "durationMs")),
-    Option.filter((duration) => typeof duration === "number"),
-    Option.getOrElse(() => NONE),
-  );
-
-const plannedTaskOf = (task: unknown): PlannedTask => {
-  const dependsOn = pipe(
-    at(task, "dependsOn"),
-    Option.flatMap((names) => namesOf(names)),
-    Option.getOrElse((): readonly string[] => []),
-  );
-  return pipe(
-    at(task, "steps"),
-    Option.flatMap((steps) => itemsOf(steps)),
-    Option.match({
-      onNone: () => ({ dependsOn, durationMs: NONE, runs: true }),
-      onSome: (steps) => ({
-        dependsOn,
-        durationMs: Num.sumAll(
-          pipe(
-            steps,
-            Arr.map((step) => baselineOf(step)),
-          ),
-        ),
-        runs: steps.length > NONE,
-      }),
-    }),
-  );
-};
-
-const planOfJson = (json: unknown): Plan =>
-  pipe(
-    at(json, "plan"),
-    Option.flatMap((plan) => fieldsOf(plan)),
-    Option.map(Rec.map((task) => plannedTaskOf(task))),
-    Option.getOrElse((): Plan => ({})),
-  );
-
-export const planOf = (text: string): Plan =>
-  pipe(
-    parsedJson(text),
-    Option.map(planOfJson),
-    Option.getOrElse((): Plan => ({})),
-  );
-
 export const dependenciesOf = (plan: Plan, id: string): readonly string[] =>
   pipe(
     Rec.get(plan, id),
@@ -198,6 +144,24 @@ export const rootsOf = (plan: Plan, verifyTask: string): readonly string[] =>
 
 const isSliced = (plan: Plan, verifyTask: string): boolean =>
   Arr.contains(rootsOf(plan, verifyTask), SLICED_TASK);
+
+const runnableDependencies = (plan: Plan, id: string): readonly string[] =>
+  pipe(
+    dependenciesOf(plan, id),
+    Arr.flatMap((dependency) => expanded(plan, dependency)),
+  );
+
+const everyShardRoots = (plan: Plan, verifyTask: string): readonly string[] =>
+  Arr.intersection(rootsOf(plan, verifyTask), [SLICED_TASK, USAGE_TASK]);
+
+const oneShardRoots = (plan: Plan, verifyTask: string): readonly string[] => {
+  const repeated = everyShardRoots(plan, verifyTask);
+  const metered = pipe(
+    Arr.intersection(repeated, [USAGE_TASK]),
+    Arr.flatMap((usage) => runnableDependencies(plan, usage)),
+  );
+  return pipe([...rootsOf(plan, verifyTask), ...metered], Arr.dedupe, Arr.difference(repeated));
+};
 
 export const weigher = (durations: Durations): ((task: string) => number) => {
   const known = pipe(
@@ -268,11 +232,7 @@ const joined = (
 const groupsOf = (plan: Plan, verifyTask: string): readonly RootGroup[] => {
   const shared = sharedTasks(plan, verifyTask);
   const none: readonly RootGroup[] = [];
-  const roots = pipe(
-    rootsOf(plan, verifyTask),
-    Arr.filter((root) => root !== SLICED_TASK),
-  );
-  return Arr.reduce(roots, none, (groups, root) =>
+  return Arr.reduce(oneShardRoots(plan, verifyTask), none, (groups, root) =>
     joined(groups, root, ownTasks(plan, root, shared)),
   );
 };
@@ -348,12 +308,11 @@ const argsOf = (id: string, slice: Option.Option<Slice>): readonly string[] => {
   return selectorOf(id);
 };
 
-const rootsWithTest = ({ plan, verifyTask, roots, slice }: ShardScope): readonly string[] => {
-  if (Option.isNone(slice) || !isSliced(plan, verifyTask)) {
-    return roots;
-  }
-  return [...roots, SLICED_TASK];
-};
+const testSliceOf = ({ plan, verifyTask, slice }: ShardScope): Option.Option<Slice> =>
+  pipe(
+    slice,
+    Option.filter(() => isSliced(plan, verifyTask)),
+  );
 
 const runnableClosure = (plan: Plan, root: string): readonly string[] =>
   pipe(
@@ -361,19 +320,31 @@ const runnableClosure = (plan: Plan, root: string): readonly string[] =>
     Arr.filter((id) => runsItself(plan, id)),
   );
 
-export const shardTasks = (scope: ShardScope): readonly ScheduledTask[] =>
-  pipe(
-    rootsWithTest(scope),
-    Arr.flatMap((root) => runnableClosure(scope.plan, root)),
-    Arr.dedupe,
-    Arr.map((id) => ({ id, args: argsOf(id, scope.slice) })),
+const repeatedTasks = ({ plan, verifyTask, slice }: ShardScope): readonly string[] => {
+  if (Option.isNone(slice)) {
+    return [];
+  }
+  return pipe(
+    everyShardRoots(plan, verifyTask),
+    Arr.flatMap((root) => {
+      if (root === SLICED_TASK) {
+        return runnableClosure(plan, root);
+      }
+      return [root];
+    }),
   );
+};
 
-const runnableDependencies = (plan: Plan, id: string): readonly string[] =>
-  pipe(
-    dependenciesOf(plan, id),
-    Arr.flatMap((dependency) => expanded(plan, dependency)),
+export const shardTasks = (scope: ShardScope): readonly ScheduledTask[] => {
+  const slice = testSliceOf(scope);
+  return pipe(
+    scope.roots,
+    Arr.flatMap((root) => runnableClosure(scope.plan, root)),
+    Arr.appendAll(repeatedTasks(scope)),
+    Arr.dedupe,
+    Arr.map((id) => ({ id, args: argsOf(id, slice) })),
   );
+};
 
 export const boardOf = (
   plan: Plan,

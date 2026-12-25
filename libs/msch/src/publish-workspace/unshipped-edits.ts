@@ -1,10 +1,10 @@
 import { baseName } from "@r_masseater/quinvaro";
-import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Equal, Option, Record as Rec, Schema, pipe } from "effect";
 
 import { programOf } from "#/workspace/index.ts";
 
 import type { LogEntry } from "./change-log.ts";
+import { textAt } from "./old-files.ts";
 import { ROOT } from "./release-package.ts";
 import { shippedConfig } from "./shipped-config.ts";
 
@@ -50,8 +50,7 @@ const shippedPartAt = Effect.fn(function* shippedPartAt(
   revision: string,
   root: string,
 ) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readAtRevision(root, revision, file);
+  const text = yield* textAt(revision, file, root);
   const found = Option.all([partReader(file), text]);
   if (Option.isNone(found)) {
     return Option.none<unknown>();

@@ -1,9 +1,9 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
-import { array, boolean, constantFrom, integer, record } from "fast-check";
+import { array, boolean, constantFrom, integer, oneof, record } from "fast-check";
 
-import { bumpOf, nextVersion, raiseBase, strongestOf } from "./bump.ts";
+import { bumpOf, isRelease, nextVersion, raiseBase, releaseBefore, strongestOf } from "./bump.ts";
 import type { Bump } from "./bump.ts";
 
 /** @hime5 msch.test.bump.runs */
@@ -99,6 +99,24 @@ const MAX_PUBLISHED = 6;
 const basePlanArb = record({
   version: versionPlanArb,
   published: array(versionPlanArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
+});
+
+/** @hime5 msch.test.bump.max-near */
+const MAX_NEAR = 2;
+
+/** @hime5 msch.test.bump.near-version-arb */
+const nearVersionArb = record({
+  kind: constantFrom<VersionKind>("stable", "prerelease", "invalid"),
+  major: integer({ min: ZERO, max: ONE }),
+  minor: integer({ min: ZERO, max: ONE }),
+  patch: integer({ min: ZERO, max: MAX_NEAR }),
+  bump: bumpArb,
+});
+
+/** @hime5 msch.test.bump.near-plan-arb */
+const nearPlanArb = record({
+  version: nearVersionArb,
+  published: array(nearVersionArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
 });
 
 /** @hime5 msch.test.bump.base-plan */
@@ -201,7 +219,36 @@ const isAbove = (left: VersionPlan, right: VersionPlan): boolean => {
   if (left.minor !== right.minor) {
     return left.minor > right.minor;
   }
-  return left.patch > right.patch;
+  if (left.patch !== right.patch) {
+    return left.patch > right.patch;
+  }
+  return left.kind === "stable" && right.kind === "prerelease";
+};
+
+const isPlaceholder = ({ major, minor, patch }: VersionPlan): boolean =>
+  major === ZERO && minor === ZERO && patch === ZERO;
+
+const isReleasePlan = (plan: VersionPlan): boolean =>
+  plan.kind === "stable" && !isPlaceholder(plan);
+
+const expectedBefore = ({ version, published }: BasePlan): string => {
+  const below = pipe(
+    published,
+    Arr.filter((entry) => isReleasePlan(entry) && isAbove(version, entry)),
+  );
+  const highest = pipe(
+    below,
+    Arr.findFirst(
+      (entry) =>
+        !pipe(
+          below,
+          Arr.some((other) => isAbove(other, entry)),
+        ),
+    ),
+    Option.filter(() => isReleasePlan(version)),
+    Option.map(formatVersion),
+  );
+  return optionLabel(highest);
 };
 
 const expectedBase = ({ version, published }: BasePlan): string => {
@@ -326,10 +373,10 @@ oracleProperty({
       "raiseBase returns the highest of the manifest version and the stable versions already on npm, ignoring prereleases and invalid strings, and returns an invalid manifest version unchanged, so a release never proposes a version that npm already holds.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on generated stable, prerelease and invalid manifest versions against up to six published versions of the same kinds.",
+      "Evaluated on generated stable, prerelease and invalid manifest versions against up to six published versions of the same kinds, apart from each other or close together.",
   },
   histories: {
-    arbitrary: basePlanArb,
+    arbitrary: oneof(basePlanArb, nearPlanArb),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
@@ -344,5 +391,62 @@ oracleProperty({
       checkpoint: "base",
       law: "raiseBase highest published release",
       expected: expected.base,
+    }),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.is-release",
+  owns: ["src/publish-workspace/bump.ts#isRelease"],
+  law: {
+    statement:
+      "isRelease holds for every stable version above 0.0.0 and for nothing else, so the placeholder 0.0.0 that reserves a name on npm, a prerelease and an invalid string never count as a release.",
+    authority: AUTHORITY,
+    limits: "Evaluated on generated stable, prerelease and invalid versions, 0.0.0 included.",
+  },
+  histories: {
+    arbitrary: nearVersionArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ release: isReleasePlan(plan) }),
+  driver: (plan, observe) => {
+    observe("release", isRelease(formatVersion(plan)));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "release",
+      law: "isRelease stable version above the placeholder",
+      expected: expected.release,
+    }),
+});
+
+oracleProperty({
+  id: "msch.publish-workspace.release-before",
+  owns: ["src/publish-workspace/bump.ts#releaseBefore"],
+  law: {
+    statement:
+      "releaseBefore returns the highest release on npm below the given release, and none when there is none or the given version is not a release itself, so the changes of a version start where the version before it ended.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on versions that lie close together, prereleases, invalid strings and 0.0.0 included, against up to six published versions of the same kinds.",
+  },
+  histories: {
+    arbitrary: nearPlanArb,
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: (plan) => ({ before: expectedBefore(plan) }),
+  driver: (plan, observe) => {
+    const published = pipe(plan.published, Arr.map(formatVersion));
+    const before = releaseBefore(formatVersion(plan.version), published);
+    observe("before", optionLabel(before));
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "before",
+      law: "releaseBefore highest release below the version",
+      expected: expected.before,
     }),
 });

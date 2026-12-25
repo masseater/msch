@@ -4,8 +4,9 @@ import semver from "semver";
 import { nextVersion } from "./bump.ts";
 import type { Bump } from "./bump.ts";
 import { withInstalledPins } from "./installed-pins.ts";
-import { ownRaisesAt, raiseFor } from "./release-changes.ts";
-import type { Followed, Raise } from "./release-changes.ts";
+import { raiseFor } from "./raise.ts";
+import type { Raise } from "./raise.ts";
+import { ownRaisesAt } from "./release-changes.ts";
 import { shippedOf } from "./shipped-pins.ts";
 import type { Shipped } from "./shipped-pins.ts";
 
@@ -100,8 +101,8 @@ const alignedWith =
     );
 
 /** @internal */
-export const raisesAt = Effect.fn(function* raisesAt(head: string, followed: Followed) {
-  const { packages, released, raises } = yield* ownRaisesAt(head, followed);
+export const raisesAt = Effect.fn(function* raisesAt(head: string) {
+  const { packages, released, raises } = yield* ownRaisesAt(head);
   const shipped = yield* Effect.forEach(released, shippedOf, { concurrency: LOOKUP_CONCURRENCY });
   return pipe(followingRaises(packages, shipped, raises), Arr.map(alignedWith(shipped)));
 });

@@ -1,5 +1,3 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { toPosix } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -15,7 +13,8 @@ import {
 } from "effect";
 
 import { publicEntryFiles } from "#/build-workspace-settings/index.ts";
-import { literalOf, nestedValues, recordedEntries } from "#/workspace/index.ts";
+import { commandFilesIn } from "#/check-repository-layout/index.ts";
+import { literalOf, nestedValues } from "#/workspace/index.ts";
 
 import {
   collectImportSpecifiers,
@@ -31,6 +30,7 @@ import {
   parseProgram,
 } from "./oracle-workspaces.ts";
 import type { OracleWorkspace } from "./oracle-workspaces.ts";
+import { readSubpathImports, stripLeadingDotSlash } from "./subpath-imports.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -41,15 +41,6 @@ const RULE: RuleName = "no-test-only-internal-modules";
 /** @hime5 msch.no-test-only-internal-modules.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.no-test-only-internal-modules.start */
-const START = 0;
-
-/** @hime5 msch.no-test-only-internal-modules.wildcard-length */
-const WILDCARD_LENGTH = 1;
-
-/** @hime5 msch.no-test-only-internal-modules.dot-slash */
-const DOT_SLASH = "./";
-
 /** @hime5 msch.no-test-only-internal-modules.config-entry-paths */
 const CONFIG_ENTRY_PATHS: readonly (readonly [string, string])[] = [
   ["fallow", "entry"],
@@ -57,12 +48,6 @@ const CONFIG_ENTRY_PATHS: readonly (readonly [string, string])[] = [
   ["lib", "entry"],
   ["rollupOptions", "input"],
 ];
-
-/** @hime5 msch.no-test-only-internal-modules.subpath-imports */
-interface SubpathManifest {
-  readonly imports: readonly (readonly [string, string])[];
-  readonly extraEntries: readonly string[];
-}
 
 /** @hime5 msch.no-test-only-internal-modules.edge-context */
 interface EdgeContext {
@@ -72,30 +57,21 @@ interface EdgeContext {
   readonly productionSet: ReadonlySet<string>;
 }
 
-/** @hime5 msch.no-test-only-internal-modules.entry-context */
-interface EntryContext {
+/** @hime5 msch.no-test-only-internal-modules.oracle-context */
+interface OracleContext {
   readonly root: string;
   readonly workspace: OracleWorkspace;
+  readonly started: readonly string[];
+}
+
+/** @hime5 msch.no-test-only-internal-modules.entry-context */
+interface EntryContext extends OracleContext {
   readonly extraEntries: readonly string[];
   readonly productionSet: ReadonlySet<string>;
 }
 
-/** @hime5 msch.no-test-only-internal-modules.empty-imports */
-const EMPTY_IMPORTS: readonly (readonly [string, string])[] = [];
-
-/** @hime5 msch.no-test-only-internal-modules.empty-manifest */
-const EMPTY_MANIFEST: SubpathManifest = { imports: EMPTY_IMPORTS, extraEntries: [] };
-
 /** @hime5 msch.no-test-only-internal-modules.empty-targets */
 const EMPTY_TARGETS: readonly string[] = [];
-
-const stripLeadingDotSlash = (value: string): string => {
-  const posix = toPosix(value);
-  if (Str.startsWith(DOT_SLASH)(posix)) {
-    return Str.slice(DOT_SLASH.length)(posix);
-  }
-  return posix;
-};
 
 const stripWorkspacePrefix = (directory: string, fullRel: string): Option.Option<string> => {
   const prefix = `${toPosix(directory)}/`;
@@ -128,43 +104,6 @@ const configEntryStrings = (program: unknown): readonly string[] =>
     Arr.map(stripLeadingDotSlash),
   );
 
-const parseWildcardImport = ([pattern, target]: readonly [string, unknown]): Option.Option<
-  readonly [string, string]
-> => {
-  if (!Predicate.isString(target) || !Str.endsWith("*")(pattern) || !Str.endsWith("*")(target)) {
-    return Option.none();
-  }
-  const keyPrefix = Str.slice(START, pattern.length - WILDCARD_LENGTH)(pattern);
-  const targetPrefix = stripLeadingDotSlash(
-    Str.slice(START, target.length - WILDCARD_LENGTH)(target),
-  );
-  return Option.some([keyPrefix, targetPrefix] as const);
-};
-
-const parseSubpathMap = (rawImports: unknown): readonly (readonly [string, string])[] => {
-  if (!Predicate.isReadonlyObject(rawImports)) {
-    return EMPTY_IMPORTS;
-  }
-  return pipe(Rec.toEntries(rawImports), Arr.map(parseWildcardImport), Arr.getSomes);
-};
-
-const readSubpathImports = Effect.fn(function* readSubpathImports(root: string, directory: string) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, PACKAGE_JSON_FILE));
-  const parsed = pipe(text, Option.flatMap(decodePackageJson));
-  if (Option.isNone(parsed)) {
-    return EMPTY_MANIFEST;
-  }
-  const { main, imports: rawImports } = parsed.value;
-  const extraEntries = pipe(
-    Option.fromNullishOr(main),
-    Option.filter(Predicate.isString),
-    Option.map(stripLeadingDotSlash),
-    Option.toArray,
-  );
-  return { imports: parseSubpathMap(rawImports), extraEntries };
-});
-
 const parseEdgesFor = Effect.fn(function* parseEdgesFor(context: EdgeContext, relFile: string) {
   const files = yield* RepositoryFiles;
   const absFile = files.join(context.root, context.directory, relFile);
@@ -195,6 +134,7 @@ const parseEdgesFor = Effect.fn(function* parseEdgesFor(context: EdgeContext, re
 const declaredEntriesOf = Effect.fn(function* declaredEntriesOf({
   root,
   workspace,
+  started,
   extraEntries,
   productionSet,
 }: EntryContext) {
@@ -203,14 +143,14 @@ const declaredEntriesOf = Effect.fn(function* declaredEntriesOf({
     workspace.directory,
     Option.some(workspace.program),
   );
-  const recorded = yield* recordedEntries(root);
+  const commands = yield* commandFilesIn(root, workspace.directory);
   const fromPublic = pipe(
-    [...publicFiles, ...recorded.deploy, ...recorded.site],
+    [...publicFiles, ...started],
     Arr.map((entry) => stripWorkspacePrefix(workspace.directory, entry)),
     Arr.getSomes,
   );
   const fromConfig = configEntryStrings(workspace.program);
-  const candidates = pipe([...fromPublic, ...extraEntries, ...fromConfig], Arr.dedupe);
+  const candidates = Arr.dedupe([...fromPublic, ...extraEntries, ...fromConfig, ...commands]);
   const inSrc = pipe(
     candidates,
     Arr.map((candidate) => matchProductionFile(candidate, productionSet)),
@@ -241,8 +181,7 @@ const productionFilesOf = Effect.fn(function* productionFilesOf(
 });
 
 const reachableFilesOf = Effect.fn(function* reachableFilesOf(
-  root: string,
-  workspace: OracleWorkspace,
+  { root, workspace, started }: OracleContext,
   productionFiles: readonly string[],
 ) {
   const productionSet = new Set(productionFiles);
@@ -253,6 +192,7 @@ const reachableFilesOf = Effect.fn(function* reachableFilesOf(
   const { inSrc, external } = yield* declaredEntriesOf({
     root,
     workspace,
+    started,
     extraEntries,
     productionSet,
   });
@@ -274,12 +214,12 @@ const reachableFilesOf = Effect.fn(function* reachableFilesOf(
 });
 
 export const checkNoTestOnlyInternalModules = Effect.fn(function* checkNoTestOnlyInternalModules(
-  root: string,
-  workspace: OracleWorkspace,
+  context: OracleContext,
 ) {
+  const { root, workspace } = context;
   const files = yield* RepositoryFiles;
   const productionFiles = yield* productionFilesOf(root, workspace);
-  const reachable = yield* reachableFilesOf(root, workspace, productionFiles);
+  const reachable = yield* reachableFilesOf(context, productionFiles);
   return pipe(
     productionFiles,
     Arr.filter((relFile) => !reachable.has(relFile)),

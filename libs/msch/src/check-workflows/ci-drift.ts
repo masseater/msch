@@ -21,7 +21,7 @@ const WORKFLOW_RULE: RuleName = "ci-template-workflow";
 
 /** @hime5 msch.ci-drift.setup-message */
 const SETUP_MESSAGE =
-  "differs from what `msch ci` writes. Run `msch ci`: it puts the shared `setup` action where a job runs `vp`, removes the hand-written cache steps, keeps the cache workflow that cleans up old entries, and keeps one job that calls the shared finished workflow after every other job, which records the run.";
+  "differs from what `msch ci` writes. Run `msch ci`: it puts the shared `setup` action where a job runs `vp`, removes the hand-written cache steps, keeps the cache workflow that cleans up old entries, lets a job with the shared `verify` action read the runs before it, starts the release workflow after every verify run of main that passed, and keeps one job that calls the shared finished workflow after every other job, which records the run.";
 
 /** @hime5 msch.ci-drift.ref-message */
 const REF_MESSAGE =

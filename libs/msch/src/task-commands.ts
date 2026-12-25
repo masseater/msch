@@ -5,6 +5,7 @@ import { changedCommand } from "#/run-changed/index.ts";
 import { verifyCommand } from "#/verify-workspace/index.ts";
 
 import { dependencyRulesCommand } from "./dependency-rules-command.ts";
+import { historyCommand } from "./history-command.ts";
 
 /**
  * @hime5 msch.task-commands.commands
@@ -14,6 +15,7 @@ export const TASK_COMMANDS = [
   changedCommand,
   dependencyRulesCommand,
   entriesCommand,
+  historyCommand,
   publishedCommand,
   treeShakingCommand,
   verifyCommand,
