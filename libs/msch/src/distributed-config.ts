@@ -9,7 +9,7 @@ import { COMMIT_LINT } from "./repository-commit.ts";
 import { dependencyRulesOf } from "./repository-dependencies.ts";
 import { lintOf } from "./repository-lint.ts";
 import { SECRETS, TEXTLINT } from "./repository-text.ts";
-import { TOOL_DEPENDENCIES } from "./tool-dependencies.ts";
+import { dependenciesFor } from "./tool-dependencies.ts";
 
 type WorkspaceSettings = Parameters<typeof lintOf>[0];
 
@@ -27,6 +27,7 @@ const FORMAT = {
 /** @internal */
 export const distributedConfig = (
   workspace: WorkspaceSettings,
+  cargo: Parameters<typeof dependenciesFor>[0],
   zizmorOnline: boolean,
 ): UserConfig => ({
   msch: { comments: { allow: DEFAULT_ALLOWANCES } },
@@ -43,7 +44,7 @@ export const distributedConfig = (
   commitlint: COMMIT_LINT,
   textlint: TEXTLINT,
   attw: {},
-  dependencies: TOOL_DEPENDENCIES,
+  dependencies: dependenciesFor(cargo),
   skills: {},
   test: { projects: [...workspace.testProjects], passWithNoTests: true },
   staged: STAGED,

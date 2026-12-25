@@ -34,7 +34,7 @@ export const configOf = (options: DerivedOptions): UserConfig => {
   ];
   const run = runOf(options);
   const base: UserConfig = {
-    ...distributedConfig(workspace, zizmorOnline),
+    ...distributedConfig(workspace, options.cargo, zizmorOnline),
     fallow: fallowOf([...derivedFallow, ...workspace.fallow]),
     run,
   };

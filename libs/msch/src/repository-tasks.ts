@@ -85,7 +85,7 @@ const TEST = "msch changed -- vp test run --passWithNoTests";
 
 /** @hime5 msch.repository-tasks.cargo-command */
 const CARGO =
-  "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings";
+  "cargo fmt --all --check && CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --locked";
 
 const cargoTasks = (cargo: Option.Option<CargoInputs>): Tasks =>
   Option.match(cargo, {

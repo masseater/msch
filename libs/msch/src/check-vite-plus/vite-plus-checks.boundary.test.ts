@@ -43,6 +43,17 @@ const flagsScriptsThatAreNotLifecycleScripts = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.vite-plus-checks.flags-cargo-test */
+const flagsCargoTestCommands = Effect.gen(function* flagsCargoTestCommands() {
+  const findings = yield* findingsFor({
+    "vite.config.ts":
+      'export default {\n  run: {\n    tasks: {\n      one: "cargo test --locked",\n      two: "cargo nextest run --no-tests=pass",\n      three: "cargo clippy",\n    },\n  },\n};\n',
+    "AGENTS.md": "Run `cargo test`.\n",
+  });
+
+  expect(findings).toStrictEqual(["vite.config.ts:4 cargo-test-command"]);
+});
+
 /** @hime5 msch.test.vite-plus-checks.flags-package-managers-everywhere */
 const flagsPackageManagersInEveryCommandSurface = Effect.gen(
   function* flagsPackageManagersInEveryCommandSurface() {
@@ -165,6 +176,11 @@ layer(fixtureLayer)("commands run through Vite+", (it) => {
   it.effect(
     "flags package.json scripts that are not lifecycle scripts",
     () => flagsScriptsThatAreNotLifecycleScripts,
+  );
+
+  it.effect(
+    "flags cargo test in commands, but not cargo nextest or prose",
+    () => flagsCargoTestCommands,
   );
 
   it.effect("flags node code written inside a command", () => flagsInlineNodeCode);

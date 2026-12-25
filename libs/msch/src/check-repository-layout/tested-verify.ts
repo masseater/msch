@@ -26,8 +26,8 @@ const READ_CONCURRENCY = 8;
 /** @hime5 msch.tested-verify.test-tasks */
 const TESTS: ReadonlySet<string> = new Set(TEST_TASK_NAMES);
 
-/** @hime5 msch.tested-verify.test-runners */
-const TEST_RUNNERS = new Set(["vp", "cargo"]);
+/** @hime5 msch.tested-verify.test-commands */
+const TEST_COMMANDS = new Set(["vp test", "cargo test", "cargo nextest"]);
 
 /** @hime5 msch.tested-verify.whitespace */
 const WHITESPACE = /\s+/u;
@@ -45,7 +45,7 @@ const commandRunsTests = (text: string): boolean => {
   const tokens = Str.split(Str.trim(text), WHITESPACE);
   return pipe(
     Arr.zip(tokens, Arr.drop(STEP)(tokens)),
-    Arr.some(([runner, subcommand]) => TEST_RUNNERS.has(runner) && subcommand === "test"),
+    Arr.some(([runner, subcommand]) => TEST_COMMANDS.has(`${runner} ${subcommand}`)),
   );
 };
 
