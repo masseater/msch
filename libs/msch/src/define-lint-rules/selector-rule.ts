@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
 import { reportFixing } from "./autofix.ts";
@@ -7,6 +7,7 @@ import type { RepairOf } from "./autofix.ts";
 /** @hime5 msch.selector-rule.restriction */
 export interface Restriction {
   readonly message: string;
+  readonly mentions?: readonly string[];
   readonly selectors: readonly string[];
   readonly repair?: RepairOf;
 }
@@ -119,11 +120,27 @@ const visitorsOf = (
     }),
   );
 
+const canMatch = ({ mentions }: Restriction, source: string): boolean =>
+  pipe(
+    Option.fromNullishOr(mentions),
+    Option.match({
+      onNone: () => true,
+      onSome: Arr.some((word) => Str.includes(word)(source)),
+    }),
+  );
+
+const namedVisitors = (context: Context, restriction: Restriction): Visitor => {
+  if (canMatch(restriction, context.sourceCode.text)) {
+    return visitorsOf(context, restriction, restriction.selectors);
+  }
+  return {};
+};
+
 export const selectorRule = (restriction: Restriction | ImportedRestriction): Rule => ({
   meta: { type: "problem", fixable: "code" },
   create: (context): Visitor => {
     if (!("imports" in restriction)) {
-      return visitorsOf(context, restriction, restriction.selectors);
+      return namedVisitors(context, restriction);
     }
     const bound = boundOf(context.sourceCode.ast, restriction.imports);
     if (Rec.isEmptyRecord(bound)) {

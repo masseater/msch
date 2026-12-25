@@ -1,9 +1,9 @@
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Config, Effect, Option, pipe } from "effect";
+import { Array as Arr, Config, Effect, Option, Record as Rec, pipe } from "effect";
 
-import { packedWorkspaces } from "#/package/index.ts";
+import { publicDirectories } from "#/package/index.ts";
 import { isChecked } from "#/publish-workspace/index.ts";
 import { ROOT_UNIT } from "#/run-changed/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
@@ -35,37 +35,24 @@ const unrelatedTo = Effect.fn(function* unrelatedTo(
   return { directory, name, unrelated } satisfies PackageUnit;
 });
 
-const derivedCompat = Effect.fn(function* derivedCompat(root: string, members: readonly string[]) {
+const checkedAmong = Effect.fn(function* checkedAmong(root: string, members: readonly string[]) {
   const files = yield* RepositoryFiles;
-  const checked = yield* Effect.filter(
+  return yield* Effect.filter(
     members,
     (name) => isChecked(files.join(root, name)).pipe(Effect.orElseSucceed(() => false)),
     { concurrency: 1 },
   );
-  const workspaces = yield* Effect.forEach(
-    checked,
-    (directory) =>
-      unrelatedTo(root, members, directory).pipe(
-        Effect.flatMap((unit) => compatUnitOf(root, unit)),
-      ),
-    { concurrency: 1 },
-  );
-  const inCi = yield* Config.Boolean("GITHUB_ACTIONS").pipe(Config.withDefault(false));
-  return { workspaces, inCi } satisfies CompatUnits;
 });
 
-const derivedTreeShaking = Effect.fn(function* derivedTreeShaking(
-  root: string,
-  members: readonly string[],
-) {
-  const files = yield* RepositoryFiles;
-  const packed = yield* packedWorkspaces(root);
-  return yield* Effect.forEach(
-    packed,
-    ({ directory }) => unrelatedTo(root, members, files.relative(root, directory)),
-    { concurrency: 1 },
-  );
-});
+const unitsAmong =
+  (known: readonly PackageUnit[]) =>
+  (directories: readonly string[]): readonly PackageUnit[] => {
+    const byDirectory = Rec.fromIterableBy(known, ({ directory }) => directory);
+    return pipe(
+      directories,
+      Arr.flatMap((directory) => Option.toArray(Rec.get(byDirectory, directory))),
+    );
+  };
 
 /** @internal */
 export const packageUnitsOf = Effect.fn(function* packageUnitsOf(
@@ -77,7 +64,18 @@ export const packageUnitsOf = Effect.fn(function* packageUnitsOf(
     Arr.map(({ name }) => name),
     Arr.filter((name) => name !== ROOT_UNIT),
   );
-  const compat = yield* derivedCompat(root, members);
-  const treeShaking = yield* derivedTreeShaking(root, members);
-  return { compat, treeShaking };
+  const checked = yield* checkedAmong(root, members);
+  const shaken = yield* publicDirectories(root);
+  const known = yield* Effect.forEach(
+    Arr.dedupe([...checked, ...shaken]),
+    (directory) => unrelatedTo(root, members, directory),
+    { concurrency: 1 },
+  );
+  const unitsIn = unitsAmong(known);
+  const workspaces = yield* Effect.forEach(unitsIn(checked), (unit) => compatUnitOf(root, unit), {
+    concurrency: 1,
+  });
+  const inCi = yield* Config.Boolean("GITHUB_ACTIONS").pipe(Config.withDefault(false));
+  const compat: CompatUnits = { workspaces, inCi };
+  return { compat, treeShaking: unitsIn(shaken) };
 });

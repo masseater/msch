@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Boolean as Bool, Option, Record as Rec, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { compatCasesOf, consumerFieldsOf, smokeTargetsOf, viteAliasOf } from "./compat-manifest.ts";
+import { compatCasesOf, consumerOf, smokeTargetsOf, viteOfVitePlus } from "./compat-manifest.ts";
 import type { CompatCase } from "./compat-manifest.ts";
 import { standaloneTarballsFor, tarballsFor } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
@@ -291,19 +291,19 @@ oracleProperty({
 });
 
 oracleProperty({
-  id: "msch.publish-workspace.vite-alias-of",
-  owns: ["src/publish-workspace/compat-manifest.ts#viteAliasOf"],
+  id: "msch.publish-workspace.vite-of-vite-plus",
+  owns: ["src/publish-workspace/compat-manifest.ts#viteOfVitePlus"],
   law: {
     statement:
-      "viteAliasOf extracts vite@<spec> from vite-plus dependencies.vite and returns none when dependencies, vite, or valid JSON is absent.",
+      "viteOfVitePlus is the version of vite that the package.json of vite-plus depends on, and none when dependencies, vite, or valid JSON is absent.",
     authority: AUTHORITY,
     limits:
       "Evaluated on valid manifests with or without vite dependency and invalid JSON strings.",
   },
   histories: { arbitrary: aliasPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => ({
-    alias: Bool.match(plan.kind === "with-vite", {
-      onTrue: () => `vite@${plan.spec}`,
+    vite: Bool.match(plan.kind === "with-vite", {
+      onTrue: () => plan.spec,
       onFalse: () => "none",
     }),
   }),
@@ -313,14 +313,14 @@ oracleProperty({
       onFalse: () => STATIC_ALIAS_TEXTS[plan.kind],
     });
     observe(
-      "alias",
+      "vite",
       pipe(
-        viteAliasOf(text),
+        viteOfVitePlus(text),
         Option.getOrElse(() => "none"),
       ),
     );
   },
-  check: (_plan, observations, expected) => checkField(observations, "alias", expected.alias),
+  check: (_plan, observations, expected) => checkField(observations, "vite", expected.vite),
 });
 
 oracleProperty({
@@ -409,63 +409,38 @@ oracleProperty({
 });
 
 oracleProperty({
-  id: "msch.publish-workspace.consumer-fields-of",
-  owns: ["src/publish-workspace/compat-manifest.ts#consumerFieldsOf"],
+  id: "msch.publish-workspace.consumer-of",
+  owns: ["src/publish-workspace/compat-manifest.ts#consumerOf"],
   law: {
     statement:
-      "consumerFieldsOf lists only the package under test in dependencies for npx mode and places required local siblings only in overrides (omitting overrides when empty), while floor/latest modes include peers and all local tarballs in dependencies and take each of them back with a $ override, so that the peer ranges upstream packages declare against each other cannot stop the install.",
+      "The consumer of a case depends on Node.js in the range of the case. With npx it depends on the package under test only, and the local siblings that this package requires come from their tarballs through overrides. Otherwise it also depends on the peers and on every local tarball, and overrides hold each of them at that version for the packages below it, so that the peer ranges upstream packages declare against each other cannot bring a second copy.",
     authority: AUTHORITY,
     limits:
       "Evaluated across floor, latest, and npx modes with and without a local sibling tarball.",
   },
   histories: { arbitrary: consumerPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
-  model: (plan) => {
-    if (plan.label === "npx") {
-      if (!plan.hasSibling) {
-        return {
-          fields: {
-            private: true,
-            type: "module",
-            dependencies: { "@scope/pkg": "file:pkg.tgz" },
-          },
-        };
-      }
-      return {
-        fields: {
-          private: true,
-          type: "module",
-          dependencies: { "@scope/pkg": "file:pkg.tgz" },
-          overrides: { "@scope/peer": "file:peer.tgz" },
-        },
-      };
+  model: ({ label, hasSibling }) => {
+    const sibling = Rec.fromEntries(maybeEntry(hasSibling, ["@scope/peer", "file:peer.tgz"]));
+    const own = { "@scope/pkg": "file:pkg.tgz" };
+    const runtime = { node: "runtime:~26.0.0" };
+    if (label === "npx") {
+      return { consumer: { dependencies: { ...own, ...runtime }, overrides: sibling } };
     }
-    const siblingDep = Bool.match(plan.hasSibling, {
-      onTrue: (): Readonly<Record<string, string>> => ({ "@scope/peer": "file:peer.tgz" }),
-      onFalse: (): Readonly<Record<string, string>> => ({}),
-    });
-    const siblingOverride = Bool.match(plan.hasSibling, {
-      onTrue: (): Readonly<Record<string, string>> => ({ "@scope/peer": "$@scope/peer" }),
-      onFalse: (): Readonly<Record<string, string>> => ({}),
-    });
-    return {
-      fields: {
-        private: true,
-        type: "module",
-        dependencies: { effect: "^4.1.0", "@scope/pkg": "file:pkg.tgz", ...siblingDep },
-        overrides: { effect: "$effect", "@scope/pkg": "$@scope/pkg", ...siblingOverride },
-      },
-    };
+    const installed = { effect: "^4.1.0", ...own, ...sibling };
+    return { consumer: { dependencies: { ...installed, ...runtime }, overrides: installed } };
   },
-  driver: (plan, observe) => {
-    const tarballs: Readonly<Record<string, string>> = Bool.match(plan.hasSibling, {
-      onTrue: () => ({ "@scope/pkg": "pkg.tgz", "@scope/peer": "peer.tgz" }),
-      onFalse: () => ({ "@scope/pkg": "pkg.tgz" }),
+  driver: ({ label, hasSibling }, observe) => {
+    const { dependencies, overrides } = consumerOf({
+      name: "@scope/pkg",
+      label,
+      node: "~26.0.0",
+      peers: Rec.fromEntries(maybeEntry(label !== "npx", ["effect", "^4.1.0"])),
+      tarballs: Rec.fromEntries([
+        ["@scope/pkg", "pkg.tgz"],
+        ...maybeEntry(hasSibling, ["@scope/peer", "peer.tgz"]),
+      ]),
     });
-    const peers: Readonly<Record<string, string>> = Bool.match(plan.label === "npx", {
-      onTrue: () => ({}),
-      onFalse: () => ({ effect: "^4.1.0" }),
-    });
-    observe("fields", consumerFieldsOf({ name: "@scope/pkg", label: plan.label, peers, tarballs }));
+    observe("consumer", { dependencies: { ...dependencies }, overrides: { ...overrides } });
   },
-  check: (_plan, observations, expected) => checkField(observations, "fields", expected.fields),
+  check: (_plan, observations, expected) => checkField(observations, "consumer", expected.consumer),
 });

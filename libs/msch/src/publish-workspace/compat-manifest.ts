@@ -1,6 +1,5 @@
 import { publicEntriesOf } from "@r_masseater/kestrion";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import type { writePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Option,
@@ -14,7 +13,6 @@ import semver from "semver";
 
 import type { VersionedPackageJson } from "./manifest.ts";
 
-type PackageJsonFields = Parameters<typeof writePackageJson>[1];
 type PublicEntry = ReturnType<typeof publicEntriesOf>[number];
 
 /** @hime5 msch.compat-manifest.unversioned */
@@ -114,12 +112,11 @@ const withoutViteOfVitePlus = (
 };
 
 /** @internal */
-export const viteAliasOf = (vitePlusManifest: string): Option.Option<string> =>
+export const viteOfVitePlus = (vitePlusManifest: string): Option.Option<string> =>
   pipe(
     decodePackageJson(vitePlusManifest),
     Option.flatMapNullishOr(({ dependencies }) => dependencies),
     Option.flatMap(Rec.get(VITE)),
-    Option.map((spec) => `${VITE}@${spec}`),
   );
 
 const loadsAModule = ({ targets }: PublicEntry): boolean =>
@@ -193,48 +190,34 @@ export const compatCasesOf = (manifest: VersionedPackageJson): readonly CompatCa
  * @hime5 msch.compat-manifest.consumer-spec
  * @internal
  */
-export interface ConsumerSpec {
+export interface ConsumerSpec extends CompatCase {
   readonly name: string;
-  readonly label: CompatCase["label"];
-  readonly peers: Readonly<Record<string, string>>;
   readonly tarballs: Readonly<Record<string, string>>;
 }
 
+/**
+ * @hime5 msch.compat-manifest.consumer
+ * @internal
+ */
+export interface Consumer {
+  readonly dependencies: Readonly<Record<string, string>>;
+  readonly overrides: Readonly<Record<string, string>>;
+}
+
 /** @internal */
-export const consumerFieldsOf = ({
-  name,
-  label,
-  peers,
-  tarballs,
-}: ConsumerSpec): PackageJsonFields => {
+export const consumerOf = ({ name, label, node, peers, tarballs }: ConsumerSpec): Consumer => {
+  const runtime = { node: `runtime:${node}` };
+  const files = pipe(
+    tarballs,
+    Rec.map((file) => `file:${file}`),
+  );
   if (label === "npx") {
-    const own = Option.match(Rec.get(tarballs, name), {
-      onNone: (): Readonly<Record<string, string>> => ({}),
-      onSome: (file): Readonly<Record<string, string>> => ({ [name]: `file:${file}` }),
-    });
-    const siblings = pipe(
-      tarballs,
-      Rec.filter((_file, key) => key !== name),
-      Rec.map((file) => `file:${file}`),
+    const own = pipe(
+      files,
+      Rec.filter((_file, key) => key === name),
     );
-    if (Rec.isEmptyRecord(siblings)) {
-      return { private: true, type: "module", dependencies: own };
-    }
-    return { private: true, type: "module", dependencies: own, overrides: siblings };
+    return { dependencies: { ...own, ...runtime }, overrides: Rec.remove(files, name) };
   }
-  return {
-    private: true,
-    type: "module",
-    dependencies: {
-      ...peers,
-      ...pipe(
-        tarballs,
-        Rec.map((file) => `file:${file}`),
-      ),
-    },
-    overrides: Rec.fromIterableWith([...Rec.keys(peers), ...Rec.keys(tarballs)], (dependency) => [
-      dependency,
-      `$${dependency}`,
-    ]),
-  };
+  const installed = { ...peers, ...files };
+  return { dependencies: { ...installed, ...runtime }, overrides: installed };
 };

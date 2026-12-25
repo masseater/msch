@@ -26,7 +26,8 @@ type Resolver = (root: string, path: string) => Effect.Effect<boolean, never, Re
 const matchesAny = Effect.fn(function* matchesAny(root: string, pathspecs: readonly string[]) {
   const files = yield* RepositoryFiles;
   const matched = yield* files.matchingFiles(root, pathspecs);
-  return Arr.isReadonlyArrayNonEmpty(matched);
+  const present = yield* Effect.findFirst(matched, (name) => existsAt(root, name));
+  return Option.isSome(present);
 });
 
 const matchesGlob: Resolver = (root, path) => matchesAny(root, [`:(glob)${path}`]);
@@ -89,6 +90,7 @@ export const workflowPath = defineRule({
   meta: {
     description: "Reports a path that a workflow names and the repository does not have",
     kinds: ["workflow"],
+    readsOtherFiles: true,
   },
   check: ({ project, source, report }) =>
     Effect.gen(function* checkPaths() {

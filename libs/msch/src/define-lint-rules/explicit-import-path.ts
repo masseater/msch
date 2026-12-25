@@ -1,4 +1,11 @@
-import { baseName, isRelativeSpecifier, parent, trimSlashes } from "@r_masseater/quinvaro";
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import {
+  baseName,
+  endsWithAny,
+  isRelativeSpecifier,
+  parent,
+  trimSlashes,
+} from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
@@ -44,6 +51,8 @@ const partsOf = (specifier: string): Parts =>
 
 const withoutTrailingSeparators = trimSlashes({ trailing: true });
 
+const namesScript = endsWithAny(SCRIPT_EXTENSIONS);
+
 const completionOf = (resolved: string, path: string): Option.Option<string> => {
   const file = baseName(resolved);
   const name = baseName(path);
@@ -70,7 +79,7 @@ const resolvedFileOf = (
 const fixedOf = (services: ParserServices, source: ESTree.StringLiteral): Option.Option<string> =>
   pipe(
     Option.some(partsOf(source.value)),
-    Option.filter(({ path }) => isRelativeSpecifier(path)),
+    Option.filter(({ path }) => isRelativeSpecifier(path) && !namesScript(path)),
     Option.flatMap(({ path, query }) => {
       const stripped = withoutTrailingSeparators(path);
       return pipe(

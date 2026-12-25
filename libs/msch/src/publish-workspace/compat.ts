@@ -1,31 +1,12 @@
-import { installedPackageJson } from "@r_masseater/kestrion/node";
-import { readVersionedPackageJson, writePackageJson } from "@r_masseater/kestrion/npm";
-import { run } from "@r_masseater/node-repo/process";
-import {
-  Array as Arr,
-  Console,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Record as Rec,
-  Schema,
-  Semaphore,
-  pipe,
-} from "effect";
-import semver from "semver";
+import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { Array as Arr, Console, Effect, Path, Record as Rec, Semaphore, pipe } from "effect";
 
-import {
-  IncompatiblePackage,
-  VITE_PLUS,
-  compatCasesOf,
-  consumerFieldsOf,
-  smokeTargetsOf,
-  viteAliasOf,
-} from "./compat-manifest.ts";
-import type { CompatCase, ConsumerSpec } from "./compat-manifest.ts";
+import { installedConsumer } from "./compat-consumer.ts";
+import type { InstalledConsumer } from "./compat-consumer.ts";
+import { IncompatiblePackage, compatCasesOf, smokeTargetsOf } from "./compat-manifest.ts";
+import type { CompatCase } from "./compat-manifest.ts";
 import { checkPluginInstall } from "./compat-plugin.ts";
-import { BIN_ARGUMENTS, CRASH, LOAD_FAILURE, loadsCleanly } from "./compat-start.ts";
+import { BIN_ARGUMENTS, CRASH, importsCleanly, loadsCleanly } from "./compat-start.ts";
 import {
   packedManifestOf,
   standaloneTarballsFor,
@@ -35,79 +16,14 @@ import {
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
 
-/** @hime5 msch.compat.install-flags */
-const INSTALL_FLAGS = ["--no-audit", "--no-fund"];
-
 /** @hime5 msch.compat.single */
 const SINGLE = 1;
-
-/** @hime5 msch.compat.import-only */
-const IMPORT_ONLY = "await import(process.argv[1])";
-
-/** @hime5 msch.compat.versions */
-const Versions = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
-
-const installedNode = Effect.fn(function* installedNode(directory: string, range: string) {
-  const path = yield* Path.Path;
-  const fileSystem = yield* FileSystem.FileSystem;
-  yield* fileSystem.makeDirectory(directory, { recursive: true });
-  const listed = yield* run("npm", ["view", "node", "versions", "--json"], { cwd: directory });
-  const versions = yield* Schema.decodeEffect(Versions)(listed);
-  const version = yield* Effect.fromOption(
-    Option.fromNullishOr(semver.maxSatisfying([...versions], range)),
-  ).pipe(
-    Effect.mapError(() =>
-      IncompatiblePackage.make({ message: `No Node.js release satisfies ${range}` }),
-    ),
-  );
-  yield* run("npm", ["install", ...INSTALL_FLAGS, `node@${version}`], {
-    cwd: directory,
-    show: true,
-  });
-  return { version, binary: path.join(directory, "node_modules", "node", "bin", "node") };
-});
-
-const withViteOfVitePlus = Effect.fn(function* withViteOfVitePlus(directory: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const manifest = yield* Effect.fromOption(installedPackageJson(VITE_PLUS, directory)).pipe(
-    Effect.orDie,
-  );
-  const text = yield* fileSystem.readFileString(manifest);
-  yield* Option.match(viteAliasOf(text), {
-    onNone: () => Effect.void,
-    onSome: (alias) =>
-      run("npm", ["install", "--ignore-scripts", "--force", ...INSTALL_FLAGS, alias], {
-        cwd: directory,
-        show: true,
-      }),
-  });
-});
-
-const installedConsumer = Effect.fn(function* installedConsumer(
-  root: string,
-  consumer: ConsumerSpec,
-) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const directory = path.join(root, "consumer");
-  yield* fileSystem.makeDirectory(directory, { recursive: true });
-  yield* writePackageJson(directory, consumerFieldsOf(consumer));
-  yield* run("npm", ["install", "--ignore-scripts", ...INSTALL_FLAGS], {
-    cwd: directory,
-    show: true,
-  });
-  if (Rec.has(consumer.peers, VITE_PLUS)) {
-    yield* withViteOfVitePlus(directory);
-  }
-  return directory;
-});
 
 /** @hime5 msch.compat.smoke */
 interface Smoke {
   readonly manifest: VersionedPackageJson;
   readonly compat: CompatCase;
-  readonly runtime: string;
-  readonly consumer: string;
+  readonly installed: InstalledConsumer;
 }
 
 const importsOf = (manifest: VersionedPackageJson, compat: CompatCase): readonly string[] => {
@@ -117,9 +33,9 @@ const importsOf = (manifest: VersionedPackageJson, compat: CompatCase): readonly
   return smokeTargetsOf(manifest).imports;
 };
 
-const smoke = Effect.fn(function* smoke({ manifest, compat, runtime, consumer }: Smoke) {
+const smoke = Effect.fn(function* smoke({ manifest, compat, installed }: Smoke) {
   const path = yield* Path.Path;
-  const importer = ["--input-type=module", "-e", IMPORT_ONLY];
+  const { directory: consumer, runtime } = installed;
   const runs = pipe(
     smokeTargetsOf(manifest).bins,
     Arr.flatMap((file) =>
@@ -129,12 +45,8 @@ const smoke = Effect.fn(function* smoke({ manifest, compat, runtime, consumer }:
       ),
     ),
   );
-  yield* Effect.forEach(
-    importsOf(manifest, compat),
-    (specifier) =>
-      loadsCleanly({ runtime, consumer, failure: LOAD_FAILURE, args: [...importer, specifier] }),
-    { concurrency: 1, discard: true },
-  );
+  const specifiers = importsOf(manifest, compat);
+  yield* importsCleanly({ runtime, consumer, specifiers });
   yield* Effect.forEach(runs, (args) => loadsCleanly({ runtime, consumer, failure: CRASH, args }), {
     concurrency: 1,
     discard: true,
@@ -157,16 +69,10 @@ const tarballsForCase = ({ manifest, local, compat }: Run): Tarballs => {
 
 const runCase = Effect.fn(function* runCase(checked: Run) {
   const { manifest, compat } = checked;
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = yield* fileSystem.makeTempDirectoryScoped();
-  const runtime = yield* installedNode(path.join(root, "runtime"), compat.node);
-  const tarballs = tarballsForCase(checked);
-  const consumer = yield* installedConsumer(root, {
+  const installed = yield* installedConsumer(".", {
+    ...compat,
     name: manifest.name,
-    label: compat.label,
-    peers: compat.peers,
-    tarballs,
+    tarballs: tarballsForCase(checked),
   });
   const peers = pipe(
     Rec.toEntries(compat.peers),
@@ -174,9 +80,9 @@ const runCase = Effect.fn(function* runCase(checked: Run) {
     Arr.join(", "),
   );
   yield* Console.log(
-    `${manifest.name} ${compat.label}: Node.js ${runtime.version}, peers ${peers}`,
+    `${manifest.name} ${compat.label}: Node.js ${installed.version}, peers ${peers}`,
   );
-  yield* smoke({ manifest, compat, runtime: runtime.binary, consumer });
+  yield* smoke({ manifest, compat, installed });
 }, Effect.scoped);
 
 /** @internal */

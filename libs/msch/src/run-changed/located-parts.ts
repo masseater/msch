@@ -3,7 +3,7 @@ import { Array as Arr, Match, Option, Predicate, Record as Rec, String as Str, p
 import { basename, dirname, normalize } from "pathe";
 import type { ESTree } from "rolldown/utils";
 
-import { WRAPPERS } from "#/workspace/index.ts";
+import { isWrapper } from "#/workspace/index.ts";
 
 /** @hime5 msch.located-parts.path-separator */
 const SEPARATOR = "/";
@@ -50,13 +50,6 @@ export interface Scope {
 
 /** @hime5 msch.located-parts.read */
 type Read = (node: ESTree.Node) => Part;
-
-type Wrapped = Extract<ESTree.Node, { readonly type: (typeof WRAPPERS)[number] }>;
-
-/** @hime5 msch.located-parts.wrapped */
-const WRAPPED: ReadonlySet<string> = new Set(WRAPPERS);
-
-const isWrapped = (node: ESTree.Node): node is Wrapped => WRAPPED.has(node.type);
 
 /** @hime5 msch.located-parts.evaluated */
 const EVALUATED = [
@@ -226,7 +219,7 @@ const sumPart = (sum: ESTree.BinaryExpression | ESTree.PrivateInExpression, read
 export const partOf =
   (scope: Scope): Read =>
   (node) => {
-    if (isWrapped(node)) {
+    if (isWrapper(node)) {
       return partOf(scope)(node.expression);
     }
     if (!isEvaluated(node)) {

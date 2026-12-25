@@ -7,6 +7,7 @@ export {
   PackEntry,
   entriesOf,
   packedWorkspaces,
+  publicDirectories,
   publishedWorkspaces,
   workspaceConfigs,
 } from "./published.ts";

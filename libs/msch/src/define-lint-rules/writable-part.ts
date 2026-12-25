@@ -195,7 +195,14 @@ const indexPart = (search: Search, type: Type): Found =>
     }),
   );
 
+const isFunction = (type: Type): boolean =>
+  Arr.isReadonlyArrayEmpty(type.getProperties()) &&
+  Arr.isReadonlyArrayNonEmpty(type.getCallSignatures());
+
 const membersPart = (search: Search, type: Type): Found => {
+  if (isFunction(type)) {
+    return Option.none();
+  }
   const { project } = search;
   const properties = type.getProperties();
   const taken = pipe(
@@ -228,15 +235,8 @@ const membersPart = (search: Search, type: Type): Found => {
   );
 };
 
-const isFunction = (type: Type): boolean =>
-  Arr.isReadonlyArrayNonEmpty(type.getCallSignatures()) &&
-  Arr.isReadonlyArrayEmpty(type.getProperties());
-
 const objectPart = (search: Search, type: Type): Found => {
-  if (isFunction(type)) {
-    return Option.none();
-  }
-  if (search.project.checker.isArrayType(type)) {
+  if (type.isTypeReference() && search.project.checker.isArrayType(type)) {
     return arrayPart(search, type);
   }
   if (type.isTupleType()) {
@@ -264,16 +264,31 @@ const typePart = (search: Search, type: Type): Found => {
   return objectPart(search, type);
 };
 
+/** @hime5 msch.writable-part.readonly-types */
+const readonlyTypes = new WeakSet<Type>();
+
+const searchFrom = (project: Project, type: Type): Found => {
+  const seen = new Set<Type>();
+  const partOf = (inner: Type): Found => {
+    if (readonlyTypes.has(inner) || seen.has(inner)) {
+      return Option.none();
+    }
+    seen.add(inner);
+    return typePart({ project, partOf }, inner);
+  };
+  const found = partOf(type);
+  if (Option.isNone(found)) {
+    for (const inner of seen) {
+      readonlyTypes.add(inner);
+    }
+  }
+  return found;
+};
+
+/** @hime5 msch.writable-part.found-parts */
+const foundParts = new WeakMap<Type, Found>();
+
 export const writablePartOf =
   (project: Project) =>
-  (type: Type): Option.Option<WritablePart> => {
-    const seen = new Set<Type>();
-    const partOf = (inner: Type): Found => {
-      if (seen.has(inner)) {
-        return Option.none();
-      }
-      seen.add(inner);
-      return typePart({ project, partOf }, inner);
-    };
-    return partOf(type);
-  };
+  (type: Type): Option.Option<WritablePart> =>
+    foundParts.getOrInsertComputed(type, () => searchFrom(project, type));

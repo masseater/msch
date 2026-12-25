@@ -113,40 +113,38 @@ const covers =
 const isDetected = (detected: readonly string[], position: Option.Option<Position>): boolean =>
   Option.exists(position, (found) => pipe(detected, Arr.some(covers(found))));
 
-const reportingUndetected = (context: Context): Context => {
-  const detected = detectedInNode(context.sourceCode.ast);
-  return {
-    get id(): Context["id"] {
-      return context.id;
-    },
-    get options(): unknown[] {
-      return Arr.fromIterable<unknown>(context.options);
-    },
-    get settings(): Context["settings"] {
-      return context.settings;
-    },
-    get languageOptions(): Context["languageOptions"] {
-      return context.languageOptions;
-    },
-    get sourceCode(): Context["sourceCode"] {
-      return context.sourceCode;
-    },
-    get cwd(): Context["cwd"] {
-      return context.cwd;
-    },
-    get filename(): Context["filename"] {
-      return context.filename;
-    },
-    get physicalFilename(): Context["physicalFilename"] {
-      return context.physicalFilename;
-    },
-    report: (descriptor): void => {
-      if (!isDetected(detected, positionOf(context, descriptor))) {
-        context.report(descriptor);
-      }
-    },
-  };
-};
+const reportingUndetected = (context: Context): Context => ({
+  get id(): Context["id"] {
+    return context.id;
+  },
+  get options(): unknown[] {
+    return Arr.fromIterable<unknown>(context.options);
+  },
+  get settings(): Context["settings"] {
+    return context.settings;
+  },
+  get languageOptions(): Context["languageOptions"] {
+    return context.languageOptions;
+  },
+  get sourceCode(): Context["sourceCode"] {
+    return context.sourceCode;
+  },
+  get cwd(): Context["cwd"] {
+    return context.cwd;
+  },
+  get filename(): Context["filename"] {
+    return context.filename;
+  },
+  get physicalFilename(): Context["physicalFilename"] {
+    return context.physicalFilename;
+  },
+  report: (descriptor): void => {
+    const detected = detectedInNode(context.sourceCode.ast);
+    if (!isDetected(detected, positionOf(context, descriptor))) {
+      context.report(descriptor);
+    }
+  },
+});
 
 /** @hime5 msch.baseline-rules.guarded-use-baseline */
 const guardedUseBaseline: RuleModule = {

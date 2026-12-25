@@ -10,12 +10,17 @@ export interface LiteralObject {
 }
 
 /** @hime5 msch.config-literal.wrappers */
-export const WRAPPERS = [
+const WRAPPERS = [
   "TSAsExpression",
   "TSSatisfiesExpression",
   "TSNonNullExpression",
   "ParenthesizedExpression",
 ] as const;
+
+type Wrapper = Extract<ESTree.Node, { readonly type: (typeof WRAPPERS)[number] }>;
+
+/** @hime5 msch.config-literal.wrapper-types */
+const WRAPPER_TYPES: ReadonlySet<unknown> = new Set(WRAPPERS);
 
 /** @hime5 msch.config-literal.key-schema */
 export const KeySchema = Schema.Union([
@@ -33,9 +38,6 @@ const PropertyNode = Schema.Struct({
   key: KeySchema,
   value: Schema.Unknown,
 });
-
-/** @hime5 msch.config-literal.wrapped-node */
-const WrappedNode = Schema.Struct({ type: Schema.Literals(WRAPPERS), expression: Schema.Unknown });
 
 /** @hime5 msch.config-literal.value-node */
 const ValueNode = Schema.Union([
@@ -58,8 +60,6 @@ const ValueNode = Schema.Union([
   }),
 ]);
 
-const decodeWrapped = Schema.decodeUnknownOption(WrappedNode);
-
 const decodeValue = Schema.decodeUnknownOption(ValueNode);
 
 const decodeProperty = Schema.decodeUnknownOption(
@@ -81,13 +81,19 @@ export const keyName = (key: typeof KeySchema.Type): string =>
     }),
   );
 
-export const literalOf = (node: unknown): Option.Option<Literal> => {
-  const wrapped = decodeWrapped(node);
-  if (Option.isSome(wrapped)) {
-    return literalOf(wrapped.value.expression);
+export const isWrapper = (node: unknown): node is Wrapper =>
+  Predicate.isReadonlyObject(node) && WRAPPER_TYPES.has(node["type"]);
+
+const unwrapped = (node: unknown): unknown => {
+  if (isWrapper(node)) {
+    return unwrapped(node.expression);
   }
-  return pipe(
-    decodeValue(node),
+  return node;
+};
+
+export const literalOf = (node: unknown): Option.Option<Literal> =>
+  pipe(
+    decodeValue(unwrapped(node)),
     Option.flatMap((value) =>
       Match.value(value).pipe(
         Match.discriminatorsExhaustive("type")({
@@ -118,25 +124,32 @@ export const literalOf = (node: unknown): Option.Option<Literal> => {
       ),
     ),
   );
-};
+
+const isObjectNode = (node: unknown): node is Readonly<Record<string, unknown>> =>
+  Predicate.isReadonlyObject(node) && node["type"] === "ObjectExpression";
+
+const namedValues = (object: unknown): ReadonlyMap<string, unknown> =>
+  pipe(
+    decodeObject(object),
+    Option.map(({ properties }) => properties),
+    Option.getOrElse((): readonly unknown[] => []),
+    Arr.flatMap((property) => Option.toArray(decodeProperty(property))),
+    Arr.map(({ key, value }) => [keyName(key), value] as const),
+    Arr.reverse,
+    (entries) => new Map(entries),
+  );
+
+/** @hime5 msch.config-literal.named */
+const named = new WeakMap<object, ReadonlyMap<string, unknown>>();
 
 export const propertyValue =
   (name: string) =>
   (object: unknown): Option.Option<unknown> =>
     pipe(
-      decodeObject(object),
-      Option.flatMap(({ properties }) =>
-        pipe(
-          properties,
-          Arr.findFirst((property) =>
-            pipe(
-              decodeProperty(property),
-              Option.filter(({ key }) => keyName(key) === name),
-              Option.map(({ value }) => value),
-            ),
-          ),
-        ),
-      ),
+      Option.liftPredicate(unwrapped(object), isObjectNode),
+      Option.map((node) => named.getOrInsertComputed(node, namedValues)),
+      Option.filter((values) => values.has(name)),
+      Option.map((values) => values.get(name)),
     );
 
 export const childrenOf = (node: unknown): readonly unknown[] => {
@@ -149,25 +162,40 @@ export const childrenOf = (node: unknown): readonly unknown[] => {
   return [];
 };
 
+const objectsIn = (node: unknown): readonly unknown[] => {
+  const nested = pipe(childrenOf(node), Arr.flatMap(objectsIn));
+  if (isObjectNode(node)) {
+    return [node, ...nested];
+  }
+  return nested;
+};
+
+/** @hime5 msch.config-literal.objects */
+const objects = new WeakMap<object, readonly unknown[]>();
+
+const objectsOf = (program: unknown): readonly unknown[] => {
+  if (Predicate.isReadonlyObject(program)) {
+    return objects.getOrInsertComputed(program, objectsIn);
+  }
+  return objectsIn(program);
+};
+
 export const keyValues =
   (name: string) =>
-  (node: unknown): readonly unknown[] => [
-    ...Option.toArray(propertyValue(name)(node)),
-    ...pipe(childrenOf(node), Arr.flatMap(keyValues(name))),
-  ];
+  (program: unknown): readonly unknown[] =>
+    pipe(
+      objectsOf(program),
+      Arr.flatMap((object) => Option.toArray(propertyValue(name)(object))),
+    );
 
 export const nestedValues =
-  (path: readonly [string, string]) =>
-  (node: unknown): readonly unknown[] => {
-    const [outer, inner] = path;
-    const own = pipe(
-      Option.some(node),
-      Option.flatMap(propertyValue(outer)),
-      Option.flatMap(propertyValue(inner)),
-      Option.toArray,
+  ([outer, inner]: readonly [string, string]) =>
+  (program: unknown): readonly unknown[] =>
+    pipe(
+      program,
+      keyValues(outer),
+      Arr.flatMap((value) => Option.toArray(propertyValue(inner)(value))),
     );
-    return [...own, ...pipe(childrenOf(node), Arr.flatMap(nestedValues(path)))];
-  };
 
 /** @hime5 msch.config-literal.string-node */
 const StringNode = Schema.Union([

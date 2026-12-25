@@ -198,7 +198,34 @@ const leavesOutNeverBundledPackages = Effect.gen(function* leavesOutNeverBundled
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.tree-shaking.evaluates-asked-packages */
+const evaluatesOnlyAskedPackages = Effect.gen(function* evaluatesOnlyAskedPackages() {
+  const files = yield* RepositoryFiles;
+  const root = yield* gitRepositoryWith({
+    "libs/pkg/vite.config.ts": config('{ index: "src/index.ts" }'),
+    "libs/pkg/package.json": manifest(['"exports": { ".": "./src/index.ts" }']),
+    "libs/pkg/src/index.ts": "export const first = 1;\n",
+    "libs/other/vite.config.ts":
+      'import { writeFileSync } from "node:fs";\nwriteFileSync(new URL("evaluated", import.meta.url), "");\nexport default {};\n',
+    "libs/other/package.json": '{ "name": "other" }\n',
+  });
+  yield* checkTreeShaking(root, ["libs/pkg"]);
+  const evaluatedBefore = yield* files.exists(files.join(root, "libs/other/evaluated"));
+  yield* checkTreeShaking(root);
+  const evaluatedAfter = yield* files.exists(files.join(root, "libs/other/evaluated"));
+
+  expect({ evaluatedBefore, evaluatedAfter }).toStrictEqual({
+    evaluatedBefore: false,
+    evaluatedAfter: true,
+  });
+});
+
 layer(fixtureLayer)("tree shaking of published packages", (it) => {
+  it.effect(
+    "evaluates the config of no package but those it is asked for",
+    () => evaluatesOnlyAskedPackages,
+  );
+
   it.effect(
     "flags a package whose single export bundles modules and packages it does not use",
     () => flagsMissingSideEffects,

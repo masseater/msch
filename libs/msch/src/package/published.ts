@@ -223,10 +223,6 @@ const packedIn = Effect.fn(function* packedIn(root: string, configName: string) 
   const files = yield* RepositoryFiles;
   const configFile = files.join(root, configName);
   const directory = files.dirname(configFile);
-  const isPublic = yield* isPublicPackage(directory);
-  if (!isPublic) {
-    return Option.none<readonly [PackedWorkspace, unknown]>();
-  }
   const config = yield* settingsIn(configFile);
   return pipe(
     config,
@@ -252,8 +248,40 @@ export const workspaceConfigs = Effect.fn(function* workspaceConfigs(root: strin
   );
 });
 
-const packedPairs = Effect.fn(function* packedPairs(root: string) {
+const publicConfigs = Effect.fn(function* publicConfigs(
+  root: string,
+  directories: readonly string[],
+) {
+  const files = yield* RepositoryFiles;
   const configs = yield* workspaceConfigs(root);
+  const asked = pipe(
+    configs,
+    Arr.filter(
+      (name) =>
+        Arr.isReadonlyArrayEmpty(directories) || Arr.contains(directories, files.dirname(name)),
+    ),
+  );
+  return yield* Effect.filter(
+    asked,
+    (name) => isPublicPackage(files.join(root, files.dirname(name))),
+    {
+      concurrency: READ_CONCURRENCY,
+    },
+  );
+});
+
+/** @internal */
+export const publicDirectories = Effect.fn(function* publicDirectories(root: string) {
+  const files = yield* RepositoryFiles;
+  const configs = yield* publicConfigs(root, []);
+  return pipe(
+    configs,
+    Arr.map((name) => files.dirname(name)),
+  );
+});
+
+const packedPairs = Effect.fn(function* packedPairs(root: string, directories: readonly string[]) {
+  const configs = yield* publicConfigs(root, directories);
   const found = yield* Effect.forEach(configs, (name) => packedIn(root, name), {
     concurrency: READ_CONCURRENCY,
   });
@@ -261,8 +289,11 @@ const packedPairs = Effect.fn(function* packedPairs(root: string) {
 });
 
 /** @internal */
-export const packedWorkspaces = Effect.fn(function* packedWorkspaces(root: string) {
-  const pairs = yield* packedPairs(root);
+export const packedWorkspaces = Effect.fn(function* packedWorkspaces(
+  root: string,
+  directories: readonly string[],
+) {
+  const pairs = yield* packedPairs(root, directories);
   return pipe(
     pairs,
     Arr.map(([workspace]) => workspace),
@@ -271,7 +302,7 @@ export const packedWorkspaces = Effect.fn(function* packedWorkspaces(root: strin
 
 /** @internal */
 export const publishedWorkspaces = Effect.fn(function* publishedWorkspaces(root: string) {
-  const pairs = yield* packedPairs(root);
+  const pairs = yield* packedPairs(root, []);
   return pipe(
     pairs,
     Arr.flatMap(([workspace, config]) =>

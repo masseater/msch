@@ -289,6 +289,7 @@ export const workflowPackage = defineRule({
   meta: {
     description: "Reports workflows, jobs, actions and paths that are made for one workspace",
     kinds: ["workflow", "action"],
+    readsOtherFiles: true,
   },
   check: ({ filename, project, source, report }) =>
     Effect.gen(function* checkPackages() {
