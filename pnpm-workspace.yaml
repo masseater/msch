@@ -88,7 +88,7 @@ catalog:
   rolldown: 1.5.1
   minimatch: 11.0.21
   semver: 7.8.6
-  sentence-splitter: 5.1.0
+  sentence-splitter: 5.1.1
   sql-parser-cst: 0.48.0
   string-width: 9.0.0
   textlint: 16.2.0
