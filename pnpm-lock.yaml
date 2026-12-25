@@ -295,8 +295,8 @@ catalogs:
       specifier: 0.5.1
       version: 0.5.1
     '@r_masseater/repo-kit':
-      specifier: 0.6.1
-      version: 0.6.1
+      specifier: 0.6.2
+      version: 0.6.2
     '@r_masseater/textlint-rule-preset-ja':
       specifier: 0.20.2
       version: 0.20.2
@@ -793,7 +793,7 @@ importers:
         version: 0.19.1(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
       '@r_masseater/repo-kit':
         specifier: 'catalog:'
-        version: 0.6.1(267ce92bf0b4ccdaf636ae4d4d2c8e59)
+        version: 0.6.2(267ce92bf0b4ccdaf636ae4d4d2c8e59)
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
         version: 0.20.2(@bufbuild/protobuf@2.17.0)(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@opentelemetry/api@1.10.0)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(parse5@8.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
@@ -2373,6 +2373,19 @@ packages:
       '@r_masseater/glossary': 0.2.1
       '@r_masseater/kestrion': 0.2.1
       '@r_masseater/quinvaro': 0.5.1
+      effect: ^4.1.0
+      pathe: ^2.0.3
+      tsrs: '>=7.1.0-beta.tsrs7'
+
+  '@r_masseater/repo-kit@0.6.2':
+    resolution: {integrity: sha512-If9Vf5e9vWg8akxuV4pFyeis9MgL4VjzNDDoTQP2KvmZ9cqhGV7v5RZo78O/Zl+4CsVNaC+KX0aYSSP12fa8gQ==}
+    engines: {node: '>=26.13.1'}
+    peerDependencies:
+      '@effect/platform-node-shared': ^4.1.0
+      '@npmcli/package-json': '>=8.0.1'
+      '@r_masseater/glossary': 0.2.1
+      '@r_masseater/kestrion': 0.2.2
+      '@r_masseater/quinvaro': 0.5.2
       effect: ^4.1.0
       pathe: ^2.0.3
       tsrs: '>=7.1.0-beta.tsrs7'
@@ -7577,6 +7590,17 @@ snapshots:
       minimatch: 11.0.21
 
   '@r_masseater/repo-kit@0.6.1(267ce92bf0b4ccdaf636ae4d4d2c8e59)':
+    dependencies:
+      '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@npmcli/package-json': 8.0.1
+      '@r_masseater/glossary': 0.2.1
+      '@r_masseater/kestrion': 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.21))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/quinvaro': 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.21)
+      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      pathe: 2.0.3
+      tsrs: 7.1.0
+
+  '@r_masseater/repo-kit@0.6.2(267ce92bf0b4ccdaf636ae4d4d2c8e59)':
     dependencies:
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
       '@npmcli/package-json': 8.0.1
