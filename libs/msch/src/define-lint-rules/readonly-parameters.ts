@@ -25,6 +25,9 @@ const SEPARATOR = ".";
 /** @hime5 msch.readonly-parameters.taggable-primitives */
 const TAGGABLE: readonly string[] = ["string", "number", "bigint"];
 
+/** @hime5 msch.readonly-parameters.keyword */
+const KEYWORD = "Keyword";
+
 /** @hime5 msch.readonly-parameters.annotated */
 type Annotated = ESTree.FormalParameter | ESTree.FormalParameterRest;
 
@@ -92,9 +95,9 @@ const annotationOf = (parameter: Annotated): Option.Option<ESTree.TSTypeAnnotati
 const annotatedType = (services: ParserServices, parameter: Annotated): Option.Option<Type> =>
   pipe(
     annotationOf(parameter),
-    Option.map((annotation) =>
-      outermost(services.esTreeNodeToTSNodeMap.get(annotation.typeAnnotation)),
-    ),
+    Option.map(({ typeAnnotation }) => typeAnnotation),
+    Option.filter(({ type }) => !Str.endsWith(KEYWORD)(type)),
+    Option.map((annotation) => outermost(services.esTreeNodeToTSNodeMap.get(annotation))),
     Option.filter(isTypeNode),
     Option.map((node) => services.program.native.checker.getTypeFromTypeNode(node)),
   );

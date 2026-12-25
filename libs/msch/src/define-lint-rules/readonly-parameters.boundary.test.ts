@@ -31,6 +31,10 @@ const rejected = (code: string, part: string): RuleTester.InvalidTestCase => ({
 /** @hime5 msch.test.readonly-parameters.vendored */
 const VENDORED = 'import type { Vendored } from "./vendored.d.ts";\n';
 
+/** @hime5 msch.test.readonly-parameters.linked */
+const LINKED =
+  "interface Child {\n  readonly name: string;\n  readonly parent: Parent;\n}\ninterface Parent {\n  readonly child: Child;\n  readonly name: string;\n  readonly tags: string[];\n}\n";
+
 RuleTester.describe = (text, run): void => {
   describe(text, () => {
     run();
@@ -175,5 +179,17 @@ tester.run("readonly-parameters with types declared outside", rule, {
       "class Service {\n  run(): void {}\n}\nexport const run = (service: Service): void => {\n  service.run();\n};\n",
       "`run` is writable",
     ),
+    {
+      code: `${LINKED}export const first = (parent: Parent): string => parent.name;\nexport const second = (child: Child): string => child.name;\nexport const third = (parent: Parent): string => parent.child.name;\n`,
+      errors: pipe(
+        [
+          "`tags` is a mutable array",
+          "`parent.tags` is a mutable array",
+          "`tags` is a mutable array",
+        ],
+        Arr.map((part) => ({ messageId: MESSAGE_ID, data: { part } })),
+      ),
+      filename: FILE,
+    },
   ],
 });

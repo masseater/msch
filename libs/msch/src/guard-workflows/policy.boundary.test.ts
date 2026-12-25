@@ -1,14 +1,34 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { lintText } from "@r_masseater/fu4";
-import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Layer, Record as Rec, String as Str, pipe } from "effect";
+import { fu4, lintText } from "@r_masseater/fu4";
+import {
+  FixtureFiles,
+  fixtureLayer,
+  gitRepositoryWith,
+} from "@r_masseater/repo-kit/repository-fixtures";
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Layer,
+  Record as Rec,
+  Schema,
+  Stream,
+  String as Str,
+  pipe,
+} from "effect";
+import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
 import { workflowPolicy } from "./policy.ts";
 
 /** @hime5 msch.test.policy.rule-prefix */
 const RULE_PREFIX = "msch/";
+
+/** @hime5 msch.test.policy.timeout */
+const TIMEOUT = 60_000;
+
+const jsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
 const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
@@ -273,7 +293,54 @@ const reportsGitWrites = Effect.gen(function* reportsGitWrites() {
   ]);
 });
 
+/** @hime5 msch.test.policy.rules-of-other-files */
+const RULES_OF_OTHER_FILES = ["msch/workflow-package", "msch/workflow-path"];
+
+const reportedIn = Effect.fn(function* reportedIn(root: string) {
+  const [command, ...args] = Str.split(fu4().task.command, " ");
+  const handle = yield* ChildProcess.make(command, args, {
+    cwd: root,
+    extendEnv: true,
+    stdin: "ignore",
+    stderr: "ignore",
+  });
+  const shown = yield* handle.stdout.pipe(Stream.decodeText(), Stream.mkString);
+  return pipe(
+    RULES_OF_OTHER_FILES,
+    Arr.filter((rule) => Str.includes(rule)(shown)),
+  );
+}, Effect.scoped);
+
+/** @hime5 msch.test.policy.reports-changes-elsewhere */
+const reportsChangesElsewhere = Effect.gen(function* reportsChangesElsewhere() {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const fixtures = yield* FixtureFiles;
+  const policy = yield* jsonText(`${import.meta.dirname}/policy.ts`);
+  const root = yield* gitRepositoryWith({
+    ...WORKSPACE_FILES,
+    "package.json": '{"type":"module"}',
+    "vite.config.ts": `import { workflowPolicy } from ${policy};\n\nexport default { fu4: workflowPolicy() };\n`,
+    ".github/workflows/verify.yml": workflowWith([
+      "      - run: node scripts/build.ts",
+      "      - run: vp run --filter @scope/gallery build",
+    ]),
+    "scripts/build.ts": "",
+  });
+  const before = yield* reportedIn(root);
+  yield* fileSystem.remove(`${root}/scripts/build.ts`);
+  yield* fixtures.writeFile(`${root}/apps/gallery/package.json`, '{"name":"@scope/gallery"}');
+  const after = yield* reportedIn(root);
+
+  expect({ before, after }).toStrictEqual({ before: [], after: RULES_OF_OTHER_FILES });
+});
+
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("workflow policy", (it) => {
+  it.effect(
+    "reports a removed script and an added workspace after the unchanged workflow passed",
+    () => reportsChangesElsewhere,
+    TIMEOUT,
+  );
+
   it.effect(
     "flags workflow steps that run more than one command, but not composite actions",
     () => flagsStepsWithMoreThanOneCommand,

@@ -36,10 +36,10 @@ catalog:
   "@r_masseater/node-repo": 0.20.1
   "@r_masseater/oxlint-plugin-decision": 0.27.1
   "@r_masseater/oxlint-plugin-decision-preset": 0.2.1
-  "@r_masseater/oxlint-typed-rules": 0.19.1
-  "@r_masseater/oxlint-typed-rules-drizzle": 0.2.1
-  "@r_masseater/oxlint-typed-rules-react": 0.2.1
-  "@r_masseater/oxlint-typed-rules-tanstack": 0.2.1
+  "@r_masseater/oxlint-typed-rules": 0.19.3
+  "@r_masseater/oxlint-typed-rules-drizzle": 0.2.3
+  "@r_masseater/oxlint-typed-rules-react": 0.2.3
+  "@r_masseater/oxlint-typed-rules-tanstack": 0.2.3
   "@r_masseater/quinvaro": 0.5.1
   "@r_masseater/textlint-rule-preset-ja": 0.20.2
   "@r_masseater/vpa": 0.6.2

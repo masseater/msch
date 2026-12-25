@@ -128,18 +128,11 @@ export const checkTreeShaking = Effect.fn(function* checkTreeShaking(
   root: string,
   directories: readonly string[] = [],
 ) {
-  const files = yield* RepositoryFiles;
-  const workspaces = yield* packedWorkspaces(root);
-  const chosen = pipe(
+  const workspaces = yield* packedWorkspaces(root, directories);
+  const found = yield* Effect.forEach(
     workspaces,
-    Arr.filter(
-      (workspace) =>
-        Arr.isReadonlyArrayEmpty(directories) ||
-        Arr.contains(directories, files.relative(root, workspace.directory)),
-    ),
+    (workspace) => workspaceProblems(root, workspace),
+    { concurrency: 1 },
   );
-  const found = yield* Effect.forEach(chosen, (workspace) => workspaceProblems(root, workspace), {
-    concurrency: 1,
-  });
   return Arr.flatten(found);
 });

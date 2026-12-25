@@ -71,3 +71,14 @@ testRestriction({
   flaggedOnce: ["once();\n", "named;\n"],
   flaggedTwice: ["once(named);\n", "named(); once();\n"],
 });
+
+testRestriction({
+  name: "selectorRule with words that a file must mention",
+  restriction: {
+    message: "Do not call once in a file that knows a gateway.",
+    mentions: ["gateway", "runner"],
+    selectors: ['CallExpression[callee.name="once"]'],
+  },
+  valid: ["once();\n", "gateway();\n"],
+  flaggedOnce: ["once(gateway);\n", "runner(once());\n"],
+});

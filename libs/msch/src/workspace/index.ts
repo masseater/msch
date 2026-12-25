@@ -1,7 +1,7 @@
 export {
   KeySchema,
-  WRAPPERS,
   childrenOf,
+  isWrapper,
   keyName,
   keyValues,
   literalOf,

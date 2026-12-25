@@ -53,6 +53,9 @@ const FIXED: Readonly<Record<string, { readonly output: string }>> = {
       output:
         'AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: true }, cacheTtl: 3600 });\n',
     },
+  'Cloudflare.AI.Gateway("gateway", { cacheTtl: 3600 });\n': {
+    output: 'Cloudflare.AI.Gateway("gateway", { collectLogs: true, cacheTtl: 3600 });\n',
+  },
 };
 
 const expecting =
@@ -102,6 +105,7 @@ testNamedRule({
     "AI.run(MODEL, input);\n",
     "runWorkersAi({ call: () => env.AI.run(MODEL, input, options) });\n",
     "createAI({ binding: env.AI });\n",
+    "createAI({ binding });\n",
     'const headers = { "cf-aig-gateway-id": gateway };\n',
   ],
 });
@@ -125,6 +129,7 @@ testNamedRule({
     "client.post(`/accounts/account/ai/run/MODEL`, { body, headers });\n",
     'HttpRouter.add("POST", "/client/v4/accounts/:account/ai/run/*", handler);\n',
     'client.post("/accounts/account/kv/namespaces", { body });\n',
+    'client.post("/accounts/account/ai-runs", { body });\n',
   ],
   flaggedOnce: [
     "client.post(`/accounts/account/ai/run/MODEL`, { body });\n",
@@ -151,6 +156,7 @@ testNamedRule({
   flaggedOnce: [
     'AI.Gateway("gateway", { spendLimits: { enabled: true }, cacheTtl: 3600 });\n',
     'AI.Gateway("gateway", { collectLogs: false, spendLimits: { enabled: true }, cacheTtl: 3600 });\n',
+    'Cloudflare.AI.Gateway("gateway", { cacheTtl: 3600 });\n',
   ],
 });
 
@@ -161,6 +167,7 @@ testNamedRule({
   flaggedOnce: [
     'AI.Gateway("gateway", { collectLogs: true, cacheTtl: 3600 });\n',
     'AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: false }, cacheTtl: 3600 });\n',
+    'Cloudflare.AI.Gateway("gateway", { collectLogs: true, cacheTtl: 3600 });\n',
   ],
 });
 
@@ -168,5 +175,8 @@ testNamedRule({
   rules: MODEL_CALL_RULES,
   name: "ai-gateway-cache",
   valid: [FULL_GATEWAY],
-  flaggedOnce: ['AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: true } });\n'],
+  flaggedOnce: [
+    'AI.Gateway("gateway", { collectLogs: true, spendLimits: { enabled: true } });\n',
+    'Cloudflare.AI.Gateway("gateway", { collectLogs: true });\n',
+  ],
 });

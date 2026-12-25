@@ -8,6 +8,9 @@ import { CargoMetadataSchema } from "./cargo-metadata.ts";
 /** @hime5 msch.read-metadata.args */
 const METADATA_ARGS = ["metadata", "--format-version", "1", "--offline", "--locked"];
 
+/** @hime5 msch.read-metadata.without-install */
+const WITHOUT_INSTALL = { RUSTUP_AUTO_INSTALL: "0" };
+
 const decodeMetadata = Schema.decodeUnknownEffect(Schema.fromJsonString(CargoMetadataSchema));
 
 const taggedError = Schema.TaggedError;
@@ -33,7 +36,7 @@ export const quietWhileUnwritten = ({
 
 /** @internal */
 export const metadataIn = Effect.fn(function* metadataIn(root: string) {
-  const output = yield* run("cargo", METADATA_ARGS, { cwd: root }).pipe(
+  const output = yield* run("cargo", METADATA_ARGS, { cwd: root, env: WITHOUT_INSTALL }).pipe(
     Effect.catch(
       Effect.fnUntraced(function* unreadable({ message }) {
         const unwritten = yield* unwrittenIncludes(root);

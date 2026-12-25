@@ -370,19 +370,36 @@ const accepted = (
   return [printed(""), { ...world, npm: { ...world.npm, [name]: added } }];
 };
 
-const npmCommand = (
-  { state, fs }: Fakes,
-  [command = ""]: readonly string[],
-  directory: string,
-): Effect.Effect<Answer> => {
-  if (command === "publish") {
-    return fs.readFileString(`${directory}/package.json`).pipe(
-      Effect.flatMap(Schema.decodeEffect(Packed)),
-      Effect.flatMap((packed) => Ref.modify(state, (world) => accepted(world, packed))),
+const publishing = ({ state, fs }: Fakes, directory: string): Effect.Effect<Answer> =>
+  fs.readFileString(`${directory}/package.json`).pipe(
+    Effect.flatMap(Schema.decodeEffect(Packed)),
+    Effect.flatMap((packed) => Ref.modify(state, (world) => accepted(world, packed))),
+    Effect.orDie,
+  );
+
+/** @hime5 msch.test.publish-flow.runtime */
+const RUNTIME = jsonOf({ name: "node", version: "26.0.0" });
+
+const installing = ({ fs }: Fakes, directory: string): Effect.Effect<Answer> => {
+  const runtime = `${directory}/node_modules/node`;
+  return fs
+    .makeDirectory(runtime, { recursive: true })
+    .pipe(
+      Effect.andThen(fs.writeFileString(`${runtime}/package.json`, RUNTIME)),
+      Effect.as(printed("")),
       Effect.orDie,
     );
+};
+
+const vitePlus = (
+  fakes: Fakes,
+  [command]: readonly string[],
+  directory: string,
+): Effect.Effect<Answer> => {
+  if (command === "install") {
+    return installing(fakes, directory);
   }
-  return Effect.succeed(answered(["26.0.0", "26.1.0"]));
+  return fakes.state.pipe(Ref.get, Effect.map(taskGraph));
 };
 
 const packing = (words: readonly string[], directory: string): ChildProcess.Command => {
@@ -440,12 +457,12 @@ const fakeOf = (
     return Option.none();
   }
   const words = wordsOf(command);
-  const { state } = fakes;
-  if (command.command === "vp") {
-    return state.pipe(Ref.get, Effect.map(taskGraph), Option.some);
-  }
+  const directory = command.options.cwd ?? ".";
   if (command.command === "npm") {
-    return Option.some(npmCommand(fakes, words, command.options.cwd ?? "."));
+    return Option.some(publishing(fakes, directory));
+  }
+  if (command.command === "vp") {
+    return Option.some(vitePlus(fakes, words, directory));
   }
   return Option.liftPredicate(hosted(fakes, words), () => command.command === "gh");
 };
@@ -1306,19 +1323,18 @@ const bundlingCli = (source: string): Files => ({
   [`${CLI}/src/index.test.ts`]: `import { kit } from "${KIT_PACKAGE}";\n\nkit;\n`,
 });
 
+const releasedAt = (world: World, head: string, names: readonly string[]): World => ({
+  ...world,
+  head,
+  verify: { [head]: ["success"] },
+  tags: { "kit-v1.0.0": head, "cli-v1.0.0": head, "app-v1.0.0": head },
+  npm: Rec.fromIterableWith(names, (name) => [name, { "1.0.0": builtHere(head) }]),
+});
+
 const bundledBy = Effect.fn(function* bundledBy(source: string) {
   const world = yield* released;
   const { head } = yield* pushed(world, "chore: start again", bundlingCli(source));
-  return {
-    ...world,
-    head,
-    verify: { [head]: ["success"] },
-    tags: { "kit-v1.0.0": head, "cli-v1.0.0": head, "app-v1.0.0": head },
-    npm: {
-      [KIT_PACKAGE]: { "1.0.0": builtHere(head) },
-      [CLI_PACKAGE]: { "1.0.0": builtHere(head) },
-    },
-  } satisfies World;
+  return releasedAt(world, head, [KIT_PACKAGE, CLI_PACKAGE]);
 });
 
 /** @hime5 msch.test.publish-flow.raises-bundling */
@@ -1353,17 +1369,8 @@ const raisesThrough = Effect.gen(function* raiseThrough() {
     }),
     [`${KIT}/src/index.ts`]: `export { base as kit } from "${BASE_PACKAGE}";\n`,
   });
-  const world: World = {
-    ...start,
-    head,
-    verify: { [head]: ["success"] },
-    tags: { "kit-v1.0.0": head, "cli-v1.0.0": head, "base-v1.0.0": head, "app-v1.0.0": head },
-    npm: {
-      [BASE_PACKAGE]: { "1.0.0": builtHere(head) },
-      [KIT_PACKAGE]: { "1.0.0": builtHere(head) },
-      [CLI_PACKAGE]: { "1.0.0": builtHere(head) },
-    },
-  };
+  const again = releasedAt(start, head, [BASE_PACKAGE, KIT_PACKAGE, CLI_PACKAGE]);
+  const world: World = { ...again, tags: { ...again.tags, "base-v1.0.0": head } };
   const fixed = yield* pushed(world, "fix(base): count right", {
     [`${BASE}/src/index.ts`]: "export const base = 2;\n",
   });
@@ -1483,16 +1490,7 @@ const catalogedBy = Effect.fn(function* catalogedBy(source: string, more: Files 
     [`${CLI}/src/index.test.ts`]: 'import { pad } from "leftpad";\n\npad;\n',
     ...more,
   });
-  return {
-    ...world,
-    head,
-    verify: { [head]: ["success"] },
-    tags: { "kit-v1.0.0": head, "cli-v1.0.0": head, "app-v1.0.0": head },
-    npm: {
-      [KIT_PACKAGE]: { "1.0.0": builtHere(head) },
-      [CLI_PACKAGE]: { "1.0.0": builtHere(head) },
-    },
-  } satisfies World;
+  return releasedAt(world, head, [KIT_PACKAGE, CLI_PACKAGE]);
 });
 
 /** @hime5 msch.test.publish-flow.takes-leftpad */
@@ -1632,14 +1630,7 @@ const lockedBy = Effect.fn(function* lockedBy(kit: Files) {
     ...crateAt(`${APP}/native/probe`, "probe"),
     ...lockAt("1.0.0", "1.0.0"),
   });
-  const out = { "1.0.0": builtHere(head) };
-  return {
-    ...world,
-    head,
-    verify: { [head]: ["success"] },
-    tags: { "kit-v1.0.0": head, "cli-v1.0.0": head, "app-v1.0.0": head },
-    npm: { [KIT_PACKAGE]: out, [NATIVE_PACKAGE]: out, [CLI_PACKAGE]: out },
-  } satisfies World;
+  return releasedAt(world, head, [KIT_PACKAGE, NATIVE_PACKAGE, CLI_PACKAGE]);
 });
 
 /** @hime5 msch.test.publish-flow.raises-locked */
