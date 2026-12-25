@@ -1,7 +1,7 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
-import { array, boolean, constantFrom, integer, oneof, record } from "fast-check";
+import { array, boolean, constant, constantFrom, integer, oneof, record } from "fast-check";
 
 import { bumpOf, isRelease, nextVersion, raiseBase, releaseBefore, strongestOf } from "./bump.ts";
 import type { Bump } from "./bump.ts";
@@ -117,6 +117,21 @@ const nearVersionArb = record({
 const nearPlanArb = record({
   version: nearVersionArb,
   published: array(nearVersionArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
+});
+
+/** @hime5 msch.test.bump.placeholder-arb */
+const placeholderArb = record({
+  kind: constantFrom<VersionKind>("stable", "prerelease"),
+  major: constant(ZERO),
+  minor: constant(ZERO),
+  patch: constant(ZERO),
+  bump: bumpArb,
+});
+
+/** @hime5 msch.test.bump.placeholder-plan-arb */
+const placeholderPlanArb = record({
+  version: placeholderArb,
+  published: array(placeholderArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
 });
 
 /** @hime5 msch.test.bump.base-plan */
@@ -373,10 +388,10 @@ oracleProperty({
       "raiseBase returns the highest of the manifest version and the stable versions already on npm, ignoring prereleases and invalid strings, and returns an invalid manifest version unchanged, so a release never proposes a version that npm already holds.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on generated stable, prerelease and invalid manifest versions against up to six published versions of the same kinds, apart from each other or close together.",
+      "Evaluated on generated stable, prerelease and invalid manifest versions against up to six published versions of the same kinds, apart from each other, close together or all at the placeholder 0.0.0.",
   },
   histories: {
-    arbitrary: oneof(basePlanArb, nearPlanArb),
+    arbitrary: oneof(basePlanArb, nearPlanArb, placeholderPlanArb),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },

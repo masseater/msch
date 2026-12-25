@@ -268,7 +268,11 @@ const judgesByTheCurrentEntries = Effect.gen(function* judgesByTheCurrentEntries
   expect(calls).toStrictEqual(["judged by first", "judged by second"]);
 });
 
-layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("cached tasks", (it) => {
+/** @hime5 msch.test.cached-tasks.subject */
+const SUBJECT =
+  "cached tasks, started outside every other cached task because Vite Task remembers no run inside one,";
+
+layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))(SUBJECT, (it) => {
   it.effect(
     "judge by the entries of the current files, not by those recorded before",
     () => judgesByTheCurrentEntries,
