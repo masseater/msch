@@ -1,6 +1,6 @@
 import { publicEntriesOf } from "@r_masseater/kestrion";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import type { updatePackageJson } from "@r_masseater/kestrion/npm";
+import type { writePackageJson } from "@r_masseater/kestrion/npm";
 import {
   Array as Arr,
   Option,
@@ -14,7 +14,7 @@ import semver from "semver";
 
 import type { VersionedPackageJson } from "./manifest.ts";
 
-type PackageJsonFields = Parameters<typeof updatePackageJson>[1];
+type PackageJsonFields = Parameters<typeof writePackageJson>[1];
 type PublicEntry = ReturnType<typeof publicEntriesOf>[number];
 
 /** @hime5 msch.compat-manifest.unversioned */
