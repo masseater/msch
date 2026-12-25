@@ -53,15 +53,23 @@ Read the rule name and the whole message, change the file it names, and run the 
 
 ### Say it with names instead of comments
 
-msch reports every comment in every language as `comment`, except these forms ([default-allowances.ts](../../src/ban-comments/default-allowances.ts)):
+msch reads the comments of these files ([reader-of.ts](../../src/ban-comments/reader-of.ts)):
+
+- code in JavaScript, TypeScript, Rust, C#, C, C++, Objective-C and shader languages
+- shell and PowerShell scripts, Git hooks, and scripts whose hashbang names a shell, Node.js, Bun, Deno or PowerShell
+- HTML, Vue, Svelte, Astro and XML, where a comment is `<!-- -->`, and CSS
+- YAML, TOML, SQL and Dockerfiles
+
+A comment in any other file, such as JSONC or a Makefile, passes because nothing reads it, not because it is allowed. In the files above, every comment is reported as `comment` except these forms ([default-allowances.ts](../../src/ban-comments/default-allowances.ts)):
 
 - `/** @hime5 <concept-id> */` above a module-scope constant that holds a value, or above a type that no value derives, in TypeScript
+- `@hime5-distinct <reason>` in the same block as `@hime5`, on a set of values that another concept also holds, when a change to one must not change the other
 - `/** @internal */` and `/** @stability experimental */` or `/** @stability unstable */` above an export
 - a hashbang on the first line
 - `# v<version>` after a `uses:` pinned to a commit in `.github/**/*.yml`
 - `# exit: <condition>` on an entry of `overrides`, `patchedDependencies` or `packageExtensions` in `pnpm-workspace.yaml`, and of `[patch]` in `Cargo.toml`
 
-The tags share one JSDoc block, one per line, with no description. Move what a comment explained into a name, and the reason for a change into the commit message:
+The tags share one JSDoc block, one per line. The block has no description, and only `@hime5-distinct` carries a sentence. Move what a comment explained into a name, and the reason for a change into the commit message:
 
 ```ts
 // how long a request may wait

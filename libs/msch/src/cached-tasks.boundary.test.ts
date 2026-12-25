@@ -55,6 +55,7 @@ const checksWith = (
           siteEntries: [],
           launchedEntries: [],
           alchemyRuntimeClasses: [],
+          mods: [],
         },
         members: [],
         plugins: [],

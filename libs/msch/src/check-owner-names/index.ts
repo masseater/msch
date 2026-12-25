@@ -1,1 +1,1 @@
-export { checkOwnerNames } from "./owner-names.ts";
+export { checkOwnerNames, ownerOffsets } from "./owner-names.ts";

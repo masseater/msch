@@ -24,6 +24,7 @@ const WORKSPACE = {
     siteEntries: [],
     launchedEntries: [],
     alchemyRuntimeClasses: [],
+    mods: [],
   },
   members: [],
   plugins: [],

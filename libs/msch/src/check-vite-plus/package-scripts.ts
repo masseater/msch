@@ -1,5 +1,11 @@
+import { launchesIn } from "@r_masseater/dravonel";
+import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, pipe } from "effect";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { Array as Arr, Effect, pipe } from "effect";
+
+import { PACKAGE_JSON_FILE } from "#/package/index.ts";
+import { TOOL_NAME } from "#/tool-name.ts";
 
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
@@ -9,6 +15,19 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.package-scripts.rule */
 const RULE: RuleName = "package-script";
+
+/** @hime5 msch.package-scripts.prepare-rule */
+const PREPARE_RULE: RuleName = "missing-prepare";
+
+/** @hime5 msch.package-scripts.prepare */
+const PREPARE = "prepare";
+
+/** @hime5 msch.package-scripts.prepare-flag */
+const PREPARE_FLAG = "--prepare";
+
+/** @hime5 msch.package-scripts.prepare-message */
+const PREPARE_MESSAGE =
+  "No prepare script here runs `msch --prepare`, which patches Oxlint and tsrs with the Effect rules msch turns on and installs the skills and tools of vite.config.ts. Without it vp check stops at an unknown plugin. Add it to the script, as in `vp config && msch --prepare`.";
 
 /** @hime5 msch.package-scripts.lifecycle */
 const LIFECYCLE: readonly string[] = [
@@ -44,3 +63,26 @@ export const packageScriptProblems = (sources: readonly CommandSource[]): readon
     Arr.filter(({ kind, name }) => kind === COMMAND_KIND.script && !Arr.contains(LIFECYCLE, name)),
     Arr.map(problemOf),
   );
+
+const runsPrepare = ({ name, text }: CommandSource): boolean =>
+  name === PREPARE &&
+  pipe(
+    launchesIn(text),
+    Arr.some(({ program, args }) => program === TOOL_NAME && Arr.contains(args, PREPARE_FLAG)),
+  );
+
+export const prepareProblems = Effect.fn(function* prepareProblems(
+  root: string,
+  sources: readonly CommandSource[],
+) {
+  const files = yield* RepositoryFiles;
+  const manifest = files.join(root, PACKAGE_JSON_FILE);
+  const isPrepared = pipe(
+    sources,
+    Arr.some((source) => source.file === manifest && runsPrepare(source)),
+  );
+  if (isPrepared) {
+    return [];
+  }
+  return [problemInFile(PREPARE_RULE)(manifest, PREPARE_MESSAGE)];
+});

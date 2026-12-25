@@ -42,6 +42,7 @@ const WORKSPACE: WorkspaceSettings = {
     siteEntries: ["apps/docs/src/app/entry.server.ts"],
     launchedEntries: [],
     alchemyRuntimeClasses: ["apps/web/src/cache.worker.ts"],
+    mods: ["plugins/a/hooks/**/*.{ts,tsx}"],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
@@ -114,7 +115,7 @@ const reportedByPlacement = (config: UserConfig, files: readonly string[]): read
   );
 };
 
-const defaultExportFiles = (config: UserConfig): readonly string[] =>
+const filesWithout = (config: UserConfig, rule: string): readonly string[] =>
   pipe(
     Option.fromNullishOr(config.lint),
     Option.flatMap(({ overrides }) => Option.fromNullishOr(overrides)),
@@ -123,7 +124,7 @@ const defaultExportFiles = (config: UserConfig): readonly string[] =>
     Arr.filter(({ rules }) =>
       pipe(
         Option.fromNullishOr(rules),
-        Option.exists((ruleMap) => ruleMap["import/no-default-export"] === "off"),
+        Option.exists((ruleMap) => ruleMap[rule] === "off"),
       ),
     ),
     Arr.flatMap(({ files }) => files),
@@ -258,7 +259,7 @@ oracleProperty({
   owns: ["src/repository-config.ts#configOf"],
   law: {
     statement:
-      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
+      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, turns get-or-insert off in the modules of Claude Code plugins, whose types lack getOrInsertComputed, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
     authority: AUTHORITY,
     limits: "Evaluated over remoteCache, native task, and proper noun toggles.",
   },
@@ -279,6 +280,7 @@ oracleProperty({
     exemptionsAligned: true,
     h56mMatchesSecrets: true,
     defaultExportsAllowed: true,
+    modsKeepOlderBuiltins: ["plugins/a/hooks/**/*.{ts,tsx}"],
     writtenValuesWin: true,
     testProjects: [
       { root: "apps/web", test: { name: "apps/web", sequence: { groupOrder: 0 } } },
@@ -287,7 +289,7 @@ oracleProperty({
   }),
   driver: (plan, observe) => {
     const config = buildConfigForPlan(plan);
-    const allowedDefaults = defaultExportFiles(config);
+    const allowedDefaults = filesWithout(config, "import/no-default-export");
     const placement = reportedByPlacement(config, [
       "apps/web/package.json",
       "apps/web/stray.ts",
@@ -307,6 +309,7 @@ oracleProperty({
         Arr.contains(allowedDefaults, "apps/web/src/app/worker.ts") &&
         Arr.contains(allowedDefaults, "apps/docs/src/app/entry.server.ts") &&
         Arr.contains(allowedDefaults, "apps/web/src/cache.worker.ts"),
+      modsKeepOlderBuiltins: filesWithout(config, "msch-lint/get-or-insert"),
       writtenValuesWin: writtenValuesWin(config),
       testProjects: testProjectsOf(config),
     });

@@ -5,10 +5,10 @@ import { constantFrom, record } from "fast-check";
 
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
+import { expectations } from "./check-expectations.ts";
 import { listOf, sectionOf } from "./config-sections.ts";
-import type { Expectations, FinalConfig } from "./config-sections.ts";
+import type { FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
-import { GIT_HOOKS } from "./git-hooks.ts";
 import type { CargoInputs } from "./optional-tasks.ts";
 import { configOf } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-run.ts";
@@ -32,8 +32,24 @@ const LINT_MUTATIONS: readonly string[] = [
   "drop-override",
   "omit-lint",
   "disable-rule",
+  "relax-everywhere",
+  "loosen-core-rule",
+  "loosen-bare-rule",
+  "loosen-aliased-rule",
+  "loosen-built-override",
+  "turn-on-rule",
   "append-rule",
 ];
+
+/** @hime5 msch.test.config-weakenings.expected-lint-map */
+const EXPECTED_LINT_ANCHORS: Readonly<Record<string, readonly string[]>> = {
+  "disable-rule": ["eslint/no-console", "lint"],
+  "relax-everywhere": ["import/no-default-export", "lint"],
+  "loosen-core-rule": ["eslint/max-depth", "lint"],
+  "loosen-bare-rule": ["max-depth", "lint"],
+  "loosen-aliased-rule": ["@typescript-eslint/array-type", "lint"],
+  "loosen-built-override": ["msch-lint/wiring-only-commands", "lint"],
+};
 
 /** @hime5 msch.test.config-weakenings.section-mutations */
 const SECTION_MUTATIONS: readonly string[] = [
@@ -103,10 +119,7 @@ const present = <Value>(value: Value | undefined): Value =>
 /** @hime5 msch.test.config-weakenings.workspace */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
-    overrides: [
-      { files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } },
-      { files: ["plugins/a/mods/**/*.{ts,tsx}"], rules: { "msch-lint/get-or-insert": "off" } },
-    ],
+    overrides: [{ files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } }],
     oracles: [],
     shadcnUi: ["apps/web/src/shared/ui/**"],
     publicEntries: ["libs/kit/src/index.ts"],
@@ -114,6 +127,7 @@ const WORKSPACE: WorkspaceSettings = {
     siteEntries: [],
     launchedEntries: [],
     alchemyRuntimeClasses: [],
+    mods: ["plugins/a/mods/**/*.{ts,tsx}"],
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
@@ -152,18 +166,17 @@ const buildFixture = (): ReturnType<typeof configOf> =>
     },
   });
 
-const anchorsFor = (config: FinalConfig, built: FinalConfig): readonly string[] => {
-  const expectations: Expectations = {
-    enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
-    gitHooks: GIT_HOOKS,
-    built: Option.some(built),
-    fallowRepeats: [],
-  };
-  return pipe(
-    weakeningsOf(expectations)(config),
+const anchorsAgainst = (
+  config: FinalConfig,
+  built: Option.Option<FinalConfig>,
+): readonly string[] =>
+  pipe(
+    weakeningsOf({ ...expectations(), built })(config),
     Arr.map(({ anchor }) => anchor),
   );
-};
+
+const anchorsFor = (config: FinalConfig, built: FinalConfig): readonly string[] =>
+  anchorsAgainst(config, Option.some(built));
 
 const withHooks = (
   built: ReturnType<typeof configOf>,
@@ -173,6 +186,10 @@ const withHooks = (
 const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConfig => {
   const lint = present(built.lint);
   const overrides = present(lint.overrides);
+  const overriding = (files: string, rules: object): FinalConfig => ({
+    ...built,
+    lint: { ...lint, overrides: [...overrides, { files: [files], rules }] },
+  });
   const mutations: Readonly<Record<string, FinalConfig>> = {
     "lower-category": {
       ...built,
@@ -181,23 +198,18 @@ const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConf
     "clear-ignores": { ...built, lint: { ...lint, ignorePatterns: [] } },
     "drop-override": { ...built, lint: { ...lint, overrides: Arr.drop(overrides, ONE) } },
     "omit-lint": Struct.omit(built, ["lint"]),
-    "disable-rule": {
-      ...built,
-      lint: {
-        ...lint,
-        overrides: [...overrides, { files: ["**/*.ts"], rules: { "eslint/no-console": "off" } }],
-      },
-    },
-    "append-rule": {
-      ...built,
-      lint: {
-        ...lint,
-        overrides: [
-          ...overrides,
-          { files: ["**/*.ts"], rules: { "msch-lint/db-writes-in-writers": "error" } },
-        ],
-      },
-    },
+    "disable-rule": overriding("**/*.ts", { "eslint/no-console": "off" }),
+    "relax-everywhere": overriding("**", { "import/no-default-export": "off" }),
+    "loosen-core-rule": overriding("**", { "eslint/max-depth": ["error", { max: 100 }] }),
+    "loosen-bare-rule": overriding("**", { "max-depth": ["error", { max: 100 }] }),
+    "loosen-aliased-rule": overriding("**", {
+      "@typescript-eslint/array-type": ["error", { default: "generic" }],
+    }),
+    "loosen-built-override": overriding("**/bin/**", {
+      "msch-lint/wiring-only-commands": ["error", { max: 100 }],
+    }),
+    "turn-on-rule": overriding("**", { "eslint/sort-keys": ["error", "asc"] }),
+    "append-rule": overriding("**/*.ts", { "msch-lint/db-writes-in-writers": "error" }),
   };
   return Option.getOrElse(Rec.get(mutations, kind), (): FinalConfig => built);
 };
@@ -249,11 +261,9 @@ const mutateTask = (built: ReturnType<typeof configOf>, kind: string): FinalConf
   return Option.getOrElse(Rec.get(mutations, kind), (): FinalConfig => built);
 };
 
-const expectedLintAnchors = (kind: string): readonly string[] => {
-  if (kind === "disable-rule") {
-    return ["eslint/no-console", "lint"];
-  }
-  return ["lint"];
+const anchorsGiven = (lint: NonNullable<DerivedOptions["given"]["lint"]>): readonly string[] => {
+  const config = configOf({ ...DERIVED, given: { lint } });
+  return anchorsFor(config, config);
 };
 
 oracleProperty({
@@ -261,7 +271,7 @@ oracleProperty({
   owns: ["src/config-weakenings.ts#weakeningsOf"],
   law: {
     statement:
-      "weakeningsOf reports no weakenings on an unmodified defineConfig output that relaxes the rules of a mod, flags a missing defineConfig call, detects every lint, section, task, and gitHooks weakening and a rule that the given lint.rules turn off, and accepts additive test projects and untrackedEnv.",
+      "weakeningsOf reports no weakenings on an unmodified defineConfig output that relaxes the rules of a mod, flags a missing defineConfig call, detects every lint, section, task, and gitHooks weakening and a rule that the given lint.rules turn off or loosen, and accepts additive test projects, untrackedEnv and a rule that msch leaves off.",
     authority: AUTHORITY,
     limits:
       "Evaluated across enumerated lint, section, and task mutations on a built repository config.",
@@ -278,7 +288,10 @@ oracleProperty({
   model: (plan) => ({
     unmodified: [],
     notBuilt: ["defineConfig"],
-    lintAnchors: expectedLintAnchors(plan.lintMutation),
+    lintAnchors: Option.getOrElse(
+      Rec.get(EXPECTED_LINT_ANCHORS, plan.lintMutation),
+      (): readonly string[] => ["lint"],
+    ),
     sectionAnchors: Option.getOrElse(
       Rec.get(EXPECTED_SECTION_ANCHORS, plan.sectionMutation),
       (): readonly string[] => [],
@@ -291,18 +304,11 @@ oracleProperty({
     wrappedHookAnchors: [],
     bypassedHookAnchors: ["gitHooks"],
     disabledRuleAnchors: ["eslint/no-console"],
+    loosenedRuleAnchors: ["eslint/complexity"],
+    turnedOnRuleAnchors: [],
   }),
   driver: (plan, observe) => {
     const built = buildFixture();
-    const notBuilt = pipe(
-      weakeningsOf({
-        enabledRules: new Set(["eslint/no-console", "baseline-js/use-baseline"]),
-        gitHooks: GIT_HOOKS,
-        built: Option.none(),
-        fallowRepeats: [],
-      })(built),
-      Arr.map(({ anchor }) => anchor),
-    );
     const droppedHooks = withHooks(built, {
       "pre-push": ["vp exec msch --pre-push"],
       "commit-msg": [],
@@ -314,20 +320,20 @@ oracleProperty({
     const bypassedHooks = withHooks(built, {
       "pre-push": ["vp exec msch --pre-push", "vp run ci"],
     });
-    const disabledRule = configOf({
-      ...DERIVED,
-      given: { lint: { rules: { "eslint/no-console": "off" } } },
-    });
     observe("result", {
       unmodified: anchorsFor(built, built),
-      notBuilt,
+      notBuilt: anchorsAgainst(built, Option.none()),
       lintAnchors: anchorsFor(mutateLint(built, plan.lintMutation), built),
       sectionAnchors: anchorsFor(mutateSection(built, plan.sectionMutation), built),
       taskAnchors: anchorsFor(mutateTask(built, plan.taskMutation), built),
       droppedHookAnchors: anchorsFor(droppedHooks, droppedHooks),
       wrappedHookAnchors: anchorsFor(wrappedHooks, wrappedHooks),
       bypassedHookAnchors: anchorsFor(bypassedHooks, bypassedHooks),
-      disabledRuleAnchors: anchorsFor(disabledRule, disabledRule),
+      disabledRuleAnchors: anchorsGiven({ rules: { "eslint/no-console": "off" } }),
+      loosenedRuleAnchors: anchorsGiven({
+        rules: { "eslint/complexity": ["error", { max: 1000 }] },
+      }),
+      turnedOnRuleAnchors: anchorsGiven({ rules: { "eslint/sort-keys": ["error", "asc"] } }),
     });
   },
   check: (_plan, observations, expected) =>

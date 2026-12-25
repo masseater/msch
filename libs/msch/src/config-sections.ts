@@ -29,7 +29,7 @@ export interface FinalConfig {
 
 /** @hime5 msch.config-sections.expectations */
 export interface Expectations {
-  readonly enabledRules: ReadonlySet<string>;
+  readonly lintOverrides: readonly unknown[];
   readonly gitHooks: Readonly<Record<string, readonly string[]>>;
   readonly built: Option.Option<FinalConfig>;
   readonly fallowRepeats: readonly FallowRepeat[];

@@ -45,7 +45,12 @@ const EXECUTABLE_MODE = 0o755;
 
 /** @hime5 msch.test.cli.fixture-files */
 const fixtureFiles = Effect.gen(function* fixtureFiles() {
-  const manifest = yield* encodeJson({ name: "fixture", private: true, type: "module" });
+  const manifest = yield* encodeJson({
+    name: "fixture",
+    private: true,
+    type: "module",
+    scripts: { prepare: "vp config && msch --prepare" },
+  });
   const tsconfig = yield* encodeJson({
     compilerOptions: {
       strict: true,
@@ -67,21 +72,34 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
   };
 }).pipe(Effect.orDie);
 
+/** @hime5 msch.test.cli.linked-packages */
+const LINKED_PACKAGES = ["vite-plus", "typescript"];
+
 /** @hime5 msch.test.cli.linked-tools */
 const LINKED_TOOLS = ["otelcol", "weaver"];
+
+const linkPackages = Effect.fn(function* linkPackages(root: string) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const modules = path.join(root, "node_modules");
+  const msch = path.join(import.meta.dirname, "..");
+  const linked = path.join(modules, "@r_masseater/msch");
+  yield* fs.makeDirectory(path.dirname(linked), { recursive: true });
+  yield* fs.symlink(msch, linked);
+  yield* Effect.forEach(
+    LINKED_PACKAGES,
+    (name) => fs.symlink(path.join(msch, "../../node_modules", name), path.join(modules, name)),
+    { concurrency: 1, discard: true },
+  );
+});
 
 const installMsch = Effect.fn(function* installMsch(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const msch = path.join(import.meta.dirname, "..");
-  const link = path.join(root, "node_modules", "@r_masseater/msch");
   const shim = path.join(root, "node_modules", ".bin", "msch");
-  yield* Effect.forEach(
-    [link, shim],
-    (file) => fs.makeDirectory(path.dirname(file), { recursive: true }),
-    { concurrency: 1, discard: true },
-  );
-  yield* fs.symlink(msch, link);
+  yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
+  yield* linkPackages(root);
   yield* fs.writeFileString(
     shim,
     `#!/bin/sh\nexec '${process.execPath}' '${path.join(msch, "bin", "msch.ts")}' "$@"\n`,
@@ -307,15 +325,34 @@ const prepareLinksTheSkills = Effect.gen(function* prepareLinksTheSkills() {
   const root = yield* repositoryWith(OWN_SKILLS);
   const run = yield* mschIn(root, [PREPARE_FLAG], NO_TOOLS);
 
-  expect(run).toStrictEqual({
-    stdout: "Linked 1 skills into .agents/skills\n",
-    stderr: "",
-    status: PASSED,
-  });
+  expect(run.status).toBe(PASSED);
+  expect(run.stdout).toContain("Linked 1 skills into .agents/skills\n");
 
   const linked = yield* fs.readDirectory(path.join(root, ".agents", "skills"));
 
   expect(linked).toStrictEqual(["release-notes"]);
+});
+
+/** @hime5 msch.test.cli.patched-tools */
+const PATCHED_TOOLS = ["oxlint", "tsrs", "typescript"];
+
+/** @hime5 msch.test.cli.prepare-patches-linters */
+const preparePatchesTheLinters = Effect.gen(function* preparePatchesTheLinters() {
+  const root = yield* repositoryWith({});
+  const run = yield* mschIn(root, [PREPARE_FLAG], NO_TOOLS);
+  const lines = Str.split(run.stderr, "\n");
+  const patched = pipe(
+    PATCHED_TOOLS,
+    Arr.filter((name) =>
+      pipe(
+        lines,
+        Arr.some((line) => pipe(Str.split(line, " "), Arr.contains(name))),
+      ),
+    ),
+  );
+
+  expect(run.status).toBe(PASSED);
+  expect(patched).toStrictEqual(PATCHED_TOOLS);
 });
 
 /** @hime5 msch.test.cli.prepare-reads-tools */
@@ -344,6 +381,12 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   it.effect(
     "links the skills in vite.config.ts on --prepare",
     () => prepareLinksTheSkills,
+    CLI_TIMEOUT,
+  );
+
+  it.effect(
+    "patches Oxlint, tsrs and TypeScript with the Effect rules on --prepare",
+    () => preparePatchesTheLinters,
     CLI_TIMEOUT,
   );
 

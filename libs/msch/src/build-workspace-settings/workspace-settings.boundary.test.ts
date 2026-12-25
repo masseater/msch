@@ -67,6 +67,7 @@ const LITERAL_SETTINGS = {
     siteEntries: [],
     launchedEntries: [],
     alchemyRuntimeClasses: [],
+    mods: [],
   },
   testProjects: [
     {
@@ -257,9 +258,7 @@ const leavesModsToClaudeCodeTypes = Effect.gen(function* leavesModsToClaudeCodeT
     "libs/plain/package.json": `{ "name": "plain" }`,
   });
 
-  expect(settings.lint.overrides).toStrictEqual([
-    { files: ["libs/mod/hooks/**/*.{ts,tsx}"], rules: { "msch-lint/get-or-insert": "off" } },
-  ]);
+  expect(settings.lint.mods).toStrictEqual(["libs/mod/hooks/**/*.{ts,tsx}"]);
 });
 
 layer(fixtureLayer)("workspace settings", (it) => {
@@ -306,7 +305,7 @@ layer(fixtureLayer)("workspace settings", (it) => {
   it.effect("collects workspaces that opt into msch.oracles", () => listsOracleWorkspaces);
 
   it.effect(
-    "turns get-or-insert off in mods, because the claude-code types they check against lack getOrInsertComputed",
+    "lists the directories of the modules that a Claude Code plugin loads",
     () => leavesModsToClaudeCodeTypes,
   );
 });

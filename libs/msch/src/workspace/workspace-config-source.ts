@@ -2,10 +2,13 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import { parse } from "vite-plus";
 
-import { literalOf, nestedValues } from "./config-literal.ts";
+import { isWrittenInPlace, literalOf, nestedValues } from "./config-literal.ts";
 
 /** @hime5 msch.workspace-config-source.single */
 const SINGLE = 1;
+
+/** @hime5 msch.workspace-config-source.msch-section */
+const MSCH_SECTION = "msch";
 
 /** @hime5 msch.workspace-config-source.config-file */
 const CONFIG_FILE = "vite.config.ts";
@@ -32,8 +35,8 @@ export interface WorkspaceSource {
 /** @hime5 msch.workspace-config-source.settings-path */
 export type SettingsPath = readonly [string, string];
 
-const notLiteral = ([outer, inner]: SettingsPath): string =>
-  `${outer}.${inner} must be written with literal values, because the root vite.config.ts reads it without running this file. Write the values in place instead of importing them.`;
+const notLiteral = (path: readonly string[]): string =>
+  `${Arr.join(path, ".")} must be written with literal values, because the root vite.config.ts reads it without running this file. Write the values in place instead of importing them.`;
 
 export const merged = <Value>(
   records: readonly Readonly<Record<string, Value>>[],
@@ -60,6 +63,10 @@ export const usedFrom = Effect.fn(function* usedFrom<Value>(
 });
 
 const singleValue = Effect.fn(function* singleValue(source: WorkspaceSource, path: SettingsPath) {
+  const [section] = path;
+  if (section === MSCH_SECTION && !isWrittenInPlace(section)(source.program)) {
+    return yield* settingsInvalid(source.file)(notLiteral([section]));
+  }
   const found = nestedValues(path)(source.program);
   if (found.length > SINGLE) {
     return yield* settingsInvalid(source.file)(`${Arr.join(path, ".")} appears more than once.`);

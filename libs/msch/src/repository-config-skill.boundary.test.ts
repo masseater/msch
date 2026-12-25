@@ -4,11 +4,9 @@ import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 import { expect } from "vite-plus/test";
 
-import { lastBuilt } from "./built-config.ts";
-import type { Expectations } from "./config-sections.ts";
+import { expectations } from "./check-expectations.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { configIn } from "./define-config.ts";
-import { GIT_HOOKS } from "./git-hooks.ts";
 
 /** @hime5 msch.test.repository-config-skill.repository */
 const REPOSITORY: Readonly<Record<string, string>> = {
@@ -27,15 +25,10 @@ const ACTIONS_PROJECT = {
 const TIMEOUT = 60_000;
 
 const anchorsOf = (config: UserConfig): readonly string[] => {
-  const expectations: Expectations = {
-    enabledRules: new Set(),
-    gitHooks: GIT_HOOKS,
-    built: lastBuilt(),
-    fallowRepeats: [],
-  };
+  const expected = expectations();
   return Arr.sort(
     pipe(
-      weakeningsOf(expectations)(config),
+      weakeningsOf(expected)(config),
       Arr.map(({ anchor }) => anchor),
     ),
     Str.Order,

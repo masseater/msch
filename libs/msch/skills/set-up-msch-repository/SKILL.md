@@ -9,10 +9,10 @@ The root `vite.config.ts` of a repository that uses msch exports what `defineCon
 
 ## Setup
 
-Install msch. It needs Node.js 26.13.1 or later and Vite+, and pnpm installs its peers with it.
+Install msch at the root. It needs Node.js 26.13.1 or later and Vite+. The packages next to it are the ones that msch runs or reads from the repository itself: the Effect rules of the lint, fallow with its type-aware analysis, and the Node.js types that the `tsconfig.json` below names. Take version 3 of fallow, because version 4 removed arguments that msch passes.
 
 ```sh
-vp add -D @r_masseater/msch
+vp add -D @r_masseater/msch @effect/tsgo fallow@3 fallow-type-aware@3 @types/node
 ```
 
 msch installs the linters and vpa tools it runs and turns them on. The repository does not list them in a `package.json`. The one exception is a linter that the repository writes its own rules for, such as `@r_masseater/y8`.
@@ -35,7 +35,7 @@ Declare the keys of msch and its tools in the root `tsconfig.json`:
 }
 ```
 
-Let the package manager install the skills and tools msch lists, and approve the skills of msch:
+Let `msch --prepare` run after every install. It patches Oxlint, tsrs and an installed TypeScript with the Effect rules and installs the skills and tools msch lists. Approve the skills of msch in `pnpm-workspace.yaml`:
 
 ```json
 {
@@ -115,6 +115,7 @@ Unless a rule is named, each of these is reported as `disabled-rule` on the root
 - **Editing a task of msch.** A `command`, `cache` or `dependsOn` written for `verify`, `test`, `msch` or another task of msch is reported; making `verify` depend on `test` is reported too, because tests run in CI through `ci`. Add work as another task.
 - **Keeping a side config.** `.oxlintrc.json`, `eslint.config.*`, `.textlintrc`, `.markdownlint*`, `knip.json` and similar files are reported, because msch cannot see whether they turn rules off. Delete them; every check setting comes from `vite.config.ts`.
 - **Using a package msch applies.** Listing `@r_masseater/vpa` or another package msch applies in a `package.json`, importing it, or running the command of a linter by hand is reported as `applied-package`. Remove the use; msch applies it.
+- **Leaving `msch --prepare` out of the `prepare` script.** The lint then stops at the unknown plugin `effecttsgo`, and `missing-prepare` names the script. Running `effect-tsgo patch` by hand as well is reported as `effect-patch-command`.
 - **Leaving an unused allowance.** A `textlint.filters.allowlist.allow` entry that no checked text contains is reported as `unused-proper-noun`, and a `msch.comments.allow` entry no comment matches as `unused-comment-allowance`. Remove them.
 
 ## Completion

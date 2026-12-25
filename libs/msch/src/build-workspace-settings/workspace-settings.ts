@@ -11,7 +11,6 @@ import {
   indexSkillIn,
   literalSettings,
   modDirectories,
-  modRules,
   merged,
   sourcePlugins,
   programOf,
@@ -55,13 +54,10 @@ export const MSCH_ORACLES = ["msch", "oracles"] as const;
 /** @hime5 msch.workspace-settings.mod-sources */
 const MOD_SOURCES = "**/*.{ts,tsx}";
 
-const modOverridesOf = (directory: string, mods: readonly string[]): readonly OxlintOverride[] =>
+const modSourcesOf = (directory: string, mods: readonly string[]): readonly string[] =>
   pipe(
     mods,
-    Arr.map((mod): OxlintOverride => ({
-      files: [prefixed(directory)(`${mod}${MOD_SOURCES}`)],
-      rules: modRules,
-    })),
+    Arr.map((mod) => prefixed(directory)(`${mod}${MOD_SOURCES}`)),
   );
 
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
@@ -84,6 +80,7 @@ const WorkspaceLintSettings = Schema.Struct({
 /** @hime5 msch.workspace-settings.workspace-lint */
 export interface WorkspaceLint {
   readonly overrides: readonly OxlintOverride[];
+  readonly mods: readonly string[];
   readonly oracles: readonly string[];
   readonly shadcnUi: readonly string[];
   readonly publicEntries: readonly string[];
@@ -116,6 +113,7 @@ export interface SettingsOptions {
 interface Workspace {
   readonly directory: string;
   readonly overrides: readonly OxlintOverride[];
+  readonly modSources: readonly string[];
   readonly oracles: boolean;
   readonly devDependencies: DependencyAllowances;
   readonly dependencies: DependencyAllowances;
@@ -205,7 +203,8 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
   const vitestConfig = yield* vitestConfigIn(root, directory);
   return {
     directory,
-    overrides: modOverridesOf(directory, mods),
+    overrides: [],
+    modSources: modSourcesOf(directory, mods),
     oracles: false,
     fallow: [],
     devDependencies: {},
@@ -235,7 +234,7 @@ const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, di
   const mods = yield* modDirectories(files.join(options.root, directory));
   return {
     ...settings,
-    overrides: [...settings.overrides, ...modOverridesOf(directory, mods)],
+    modSources: modSourcesOf(directory, mods),
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
     fallow: yield* fallowOf(source),
   };
@@ -270,6 +269,23 @@ const mergedAllowances = (
       found,
       Arr.map(({ dependencies }) => dependencies),
     ),
+  ),
+});
+
+const lintListsOf = (
+  found: readonly Pick<Workspace, "overrides" | "modSources" | "publicEntries">[],
+): Pick<WorkspaceLint, "overrides" | "mods" | "publicEntries"> => ({
+  overrides: pipe(
+    found,
+    Arr.flatMap(({ overrides }) => overrides),
+  ),
+  mods: pipe(
+    found,
+    Arr.flatMap(({ modSources }) => modSources),
+  ),
+  publicEntries: pipe(
+    found,
+    Arr.flatMap(({ publicEntries }) => publicEntries),
   ),
 });
 
@@ -309,20 +325,13 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     plugins: yield* sourcePlugins(options.root, directories),
     ignoredDirectories: yield* collectIgnoredDirectories(options.root),
     lint: {
-      overrides: pipe(
-        found,
-        Arr.flatMap(({ overrides }) => overrides),
-      ),
+      ...lintListsOf(found),
       oracles: pipe(
         found,
         Arr.filter(({ oracles }) => oracles),
         Arr.map(({ directory }) => directory),
       ),
       shadcnUi: Arr.getSomes(shadcnUi),
-      publicEntries: pipe(
-        found,
-        Arr.flatMap(({ publicEntries }) => publicEntries),
-      ),
       ...(yield* entryLists(options.root)),
     },
     testProjects: pipe(

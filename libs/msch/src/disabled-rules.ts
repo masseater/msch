@@ -7,7 +7,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { exempt } from "#/config/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
-import { expectationsIn, resolvedConfig } from "./check-expectations.ts";
+import { expectations, resolvedConfig } from "./check-expectations.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
@@ -98,12 +98,11 @@ const configWeakenings = Effect.fn(function* configWeakenings(root: string, sour
   const files = yield* RepositoryFiles;
   const file = files.join(root, CONFIG_FILE);
   const config = yield* resolvedConfig(file);
-  const expected = yield* expectationsIn(root);
   const at = problemAtIndex(RULE)(file, source);
   const unused = yield* unusedProperNouns({ root, file, source, config });
   return [
     ...pipe(
-      weakeningsOf(expected)(config),
+      weakeningsOf(expectations())(config),
       Arr.map(({ anchor, message }): Problem =>
         at(
           Option.getOrElse(Str.indexOf(anchor)(source), () => START),

@@ -8,6 +8,9 @@ type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;
 /** @hime5 msch.workflow-script.comment */
 const COMMENT = "#";
 
+/** @hime5 msch.workflow-script.continuation */
+const CONTINUATION = "\\";
+
 /** @hime5 msch.workflow-script.one-command */
 const ONE_COMMAND = 1;
 
@@ -91,8 +94,26 @@ const chainsCommands = (line: string): boolean => {
   return false;
 };
 
+const isContinued = (line: string): boolean =>
+  Str.endsWith(CONTINUATION)(line) && !Str.startsWith(COMMENT)(line);
+
+const commandLinesOf = (text: string): readonly string[] => {
+  const joined: string[] = [];
+  let open = "";
+  for (const line of Str.split("\n")(text)) {
+    const whole = `${open}${Str.trim(line)}`;
+    if (isContinued(whole)) {
+      open = Str.slice(START, -CONTINUATION.length)(whole);
+    } else {
+      joined.push(whole);
+      open = "";
+    }
+  }
+  return pipe([...joined, open], Arr.filter(isCommand));
+};
+
 const runsMoreThanOneCommand = (text: string): boolean => {
-  const lines = pipe(Str.split("\n")(text), Arr.map(Str.trim), Arr.filter(isCommand));
+  const lines = commandLinesOf(text);
   return lines.length > ONE_COMMAND || pipe(lines, Arr.some(chainsCommands));
 };
 

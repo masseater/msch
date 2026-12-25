@@ -31,8 +31,8 @@ const COMMENT_OPEN = "<!--";
 /** @hime5 msch.directives.comment-close */
 const COMMENT_CLOSE = "-->";
 
-/** @hime5 msch.directives.directive-prefixes */
-const DIRECTIVE_PREFIXES: readonly string[] = pipe(
+/** @hime5 msch.directives.linter-directives */
+const LINTER_DIRECTIVES = pipe(
   ["y8", "markdownlint", "textlint"],
   Arr.flatMap((tool) =>
     pipe(
@@ -47,9 +47,23 @@ const DIRECTIVE_PREFIXES: readonly string[] = pipe(
   ),
 );
 
+/** @hime5 msch.directives.formatter-directives */
+const FORMATTER_DIRECTIVES = pipe(
+  ["oxfmt", "prettier"],
+  Arr.flatMap((tool) =>
+    pipe(
+      ["", "-start", "-end"],
+      Arr.map((scope) => `${tool}-ignore${scope}`),
+    ),
+  ),
+);
+
+/** @hime5 msch.directives.directive-prefixes */
+const DIRECTIVE_PREFIXES: readonly string[] = [...LINTER_DIRECTIVES, ...FORMATTER_DIRECTIVES];
+
 /** @hime5 msch.directives.message */
 const MESSAGE =
-  "This comment turns a Markdown or text check off. Checks are not turned off in a repository that uses msch: fix what the check reports, or, when the check itself is wrong, fix the check in msch.";
+  "This comment turns a Markdown, text or formatting check off. Checks are not turned off in a repository that uses msch: fix what the check reports, or, when the check itself is wrong, fix the check in msch.";
 
 const isWhitespaceStart = (text: string): boolean =>
   Option.exists(Str.charAt(START)(text), (ch) => Str.isEmpty(Str.trim(ch)));

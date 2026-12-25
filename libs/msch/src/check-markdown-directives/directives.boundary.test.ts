@@ -30,6 +30,9 @@ const flagsEveryDisableComment = Effect.gen(function* flagsEveryDisableComment()
     "e.md": "# E\n\n<!-- y8-disable MD033 MD041 -->\ntext\n<!-- y8-enable MD033 MD041 -->\n",
     "f.md":
       "# F\n\nsentence <!-- textlint-disable no-taigendome -- why -->text<!-- textlint-enable no-taigendome -->\n",
+    "g.md": "# G\n\n<!-- oxfmt-ignore -->\n| a |\n|--|\n\n<!-- prettier-ignore -->\n| a |\n|--|\n",
+    "h.md":
+      "# H\n\n<!-- prettier-ignore-start -->\n\n| a |\n|--|\n\n<!-- prettier-ignore-end -->\n",
   });
 
   expect(findings).toStrictEqual([
@@ -43,6 +46,10 @@ const flagsEveryDisableComment = Effect.gen(function* flagsEveryDisableComment()
     "e.md:5:1 markdown-directive",
     "f.md:3:10 markdown-directive",
     "f.md:3:60 markdown-directive",
+    "g.md:3:1 markdown-directive",
+    "g.md:7:1 markdown-directive",
+    "h.md:3:1 markdown-directive",
+    "h.md:8:1 markdown-directive",
   ]);
 });
 
@@ -61,7 +68,10 @@ const passesQuotedComments = Effect.gen(function* passesQuotedComments() {
 });
 
 layer(fixtureLayer)("markdown directives", (it) => {
-  it.effect("flags every comment that turns a check off", () => flagsEveryDisableComment);
+  it.effect(
+    "flags every comment that turns a check or the formatter off",
+    () => flagsEveryDisableComment,
+  );
 
   it.effect("passes quoted examples, fixtures and other file types", () => passesQuotedComments);
 });

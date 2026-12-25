@@ -86,6 +86,8 @@ jobs:
     steps:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/absent
+      - uses: $/.github/actions/setup
+      - uses: $/.github/actions/gone
       - uses: actions/setup-node@v6
         with:
           cache-dependency-path: |
@@ -165,6 +167,13 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
         '          -f branch="$HEAD_BRANCH"',
         `      - run: vp run deploy -- --stage ${EXPRESSION_START} inputs.stage || 'prod' }}`,
         '      - run: echo "a && b; c | d"',
+        "      - run: |",
+        "          vp run deploy \\",
+        "            --stage prod",
+        "      - run: |",
+        "          # the next line is a command \\",
+        "          vp install",
+        "          vp run verify",
       ]),
       ".github/actions/setup/action.yml": pipe(
         ["runs:", "  using: composite", "  steps:", "    - run: |", "        a", "        b", ""],
@@ -178,6 +187,7 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
     ".github/workflows/verify.yml:4 workflow-script",
     ".github/workflows/verify.yml:7 workflow-script",
     ".github/workflows/verify.yml:8 workflow-script",
+    ".github/workflows/verify.yml:18 workflow-script",
   ]);
 });
 
@@ -200,10 +210,11 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
     ".github/workflows/ci.yml:5 workflow-path",
     ".github/workflows/ci.yml:14 workflow-path",
     ".github/workflows/ci.yml:19 workflow-path",
-    ".github/workflows/ci.yml:22 workflow-path",
-    ".github/workflows/ci.yml:25 workflow-path",
-    ".github/workflows/ci.yml:29 workflow-path",
-    ".github/workflows/ci.yml:32 workflow-path",
+    ".github/workflows/ci.yml:21 workflow-path",
+    ".github/workflows/ci.yml:24 workflow-path",
+    ".github/workflows/ci.yml:27 workflow-path",
+    ".github/workflows/ci.yml:31 workflow-path",
+    ".github/workflows/ci.yml:34 workflow-path",
   ]);
 });
 

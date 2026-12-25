@@ -6,12 +6,13 @@ import {
   Option,
   Predicate,
   Record as Rec,
+  Schema,
   String as Str,
   pipe,
 } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
 
-import { readManifest } from "#/package/index.ts";
+import { PACKAGE_JSON_FILE, readManifest } from "#/package/index.ts";
 
 import { declarationHooks } from "./declaration-hooks.ts";
 import { entriesOf } from "./entries.ts";
@@ -48,6 +49,13 @@ const DEFAULTS: LibraryPack = {
   inputOptions: { experimental: { attachDebugInfo: "none" } },
   outputOptions: { comments: { jsdoc: false } },
 };
+
+const taggedError = Schema.TaggedError;
+
+class UnknownSubpaths extends taggedError<UnknownSubpaths, { readonly brand: unique symbol }>()(
+  "UnknownSubpaths",
+  { message: Schema.String },
+) {}
 
 const matches =
   (key: string) =>
@@ -113,18 +121,39 @@ const packsOf = (
   return pipe([...restPackOf(rest, shared, exports), ...groupPacks], Arr.map(checkedOnce));
 };
 
+const unknownSubpaths = (
+  entries: readonly LibraryEntry[],
+  groups: readonly LibraryGroup[],
+): readonly string[] =>
+  pipe(
+    groups,
+    Arr.flatMap(({ subpaths }) => subpaths),
+    Arr.filter((pattern) => !pipe(entries, Arr.some(inGroup([pattern])))),
+  );
+
 const libraryPacks = Effect.fn(function* libraryPacks(options: LibraryOptions) {
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(options.directory);
-  return Option.match(manifest, {
-    onNone: (): PackUserConfig[] => [],
-    onSome: (found) =>
-      packsOf(
-        entriesOf(found),
-        options,
-        packExportsOf({ root: options.directory, manifest: found, files }),
-      ),
-  });
+  if (Option.isNone(manifest)) {
+    return [];
+  }
+  const entries = entriesOf(manifest.value);
+  const unknown = unknownSubpaths(entries, options.groups ?? []);
+  if (Arr.isReadonlyArrayNonEmpty(unknown)) {
+    const known = pipe(
+      entries,
+      Arr.map(({ key }) => key),
+      Arr.dedupe,
+    );
+    return yield* UnknownSubpaths.make({
+      message: `The groups of library() name ${Arr.join(unknown, ", ")}, which is no export or bin that ${files.join(options.directory, PACKAGE_JSON_FILE)} builds from source. It builds ${Arr.join(known, ", ")}.`,
+    });
+  }
+  return packsOf(
+    entries,
+    options,
+    packExportsOf({ root: options.directory, manifest: manifest.value, files }),
+  );
 });
 
 export const library = (options: LibraryOptions): Promise<PackUserConfig[]> =>

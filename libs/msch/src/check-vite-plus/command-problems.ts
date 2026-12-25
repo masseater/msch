@@ -2,6 +2,8 @@ import { launchesIn } from "@r_masseater/dravonel";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
+import { splitAtScript, splitAtTask } from "#/command-operands.ts";
+
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandKind, CommandSource } from "./command-kinds.ts";
 
@@ -34,7 +36,10 @@ const SKIP_HOOKS = "--no-verify";
 const BYPASS_RULESET = "--admin";
 
 const isFilterFlag = (word: string): boolean =>
-  word === "-F" || word === "--filter" || Str.startsWith("--filter=")(word);
+  Str.startsWith("-F")(word) || word === "--filter" || Str.startsWith("--filter=")(word);
+
+const filtersPackages = ([subcommand, ...args]: readonly string[]): boolean =>
+  subcommand === RUN && pipe(splitAtTask(args).options, Arr.some(isFilterFlag));
 
 /** @hime5 msch.command-problems.task-kinds */
 const TASK_KINDS: readonly CommandKind[] = [COMMAND_KIND.script, COMMAND_KIND.task];
@@ -50,6 +55,12 @@ const CARGO = "cargo";
 
 /** @hime5 msch.command-problems.cargo-test */
 const CARGO_TEST = "test";
+
+/** @hime5 msch.command-problems.effect-lint */
+const EFFECT_LINT = "effect-tsgo";
+
+/** @hime5 msch.command-problems.effect-patch */
+const EFFECT_PATCH = "patch";
 
 const isLowerAlphaChar = (ch: string): boolean => ch >= "a" && ch <= "z";
 
@@ -103,10 +114,7 @@ const RULES: readonly CommandRule[] = [
   {
     rule: "filter-task",
     applies: (source, { program, args }) =>
-      Arr.contains(TASK_KINDS, source.kind) &&
-      program === VITE_PLUS &&
-      Option.contains(Arr.head(args), RUN) &&
-      pipe(args, Arr.some(isFilterFlag)),
+      Arr.contains(TASK_KINDS, source.kind) && program === VITE_PLUS && filtersPackages(args),
     message: (command) =>
       `\`${command}\` wraps one package's task in another task. Write <package>#<task> in dependsOn instead, so that Vite+ sees the dependency and caches it.`,
   },
@@ -118,9 +126,20 @@ const RULES: readonly CommandRule[] = [
       `\`${command}\` runs the test binaries one after another. Run \`cargo nextest run --no-tests=pass\` with the same package flags, which runs every test in parallel. msch installs cargo-nextest.`,
   },
   {
+    rule: "effect-patch-command",
+    applies: (source, { program, args }) =>
+      source.kind !== DOC_KIND &&
+      program === EFFECT_LINT &&
+      Option.contains(Arr.head(args), EFFECT_PATCH),
+    message: (command) =>
+      `\`${command}\` does what \`msch --prepare\` already does: it patches Oxlint, tsrs and an installed TypeScript with the Effect rules msch turns on. Remove the command.`,
+  },
+  {
     rule: "inline-script",
     applies: (source, { program, args }) =>
-      source.kind !== DOC_KIND && program === NODE && pipe(args, Arr.some(isInlineCodeFlag)),
+      source.kind !== DOC_KIND &&
+      program === NODE &&
+      pipe(splitAtScript(args).options, Arr.some(isInlineCodeFlag)),
     message: (command) =>
       `\`${command}\` runs code written inside a command, which gets copied from package to package. Put the code in bin/<name>.ts of the package that owns it, or in a shared package, and run it with node bin/<name>.ts.`,
   },

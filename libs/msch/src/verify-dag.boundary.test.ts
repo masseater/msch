@@ -65,6 +65,7 @@ const workspaceFixture = (): WorkspaceSettings => ({
     siteEntries: [],
     launchedEntries: [],
     alchemyRuntimeClasses: [],
+    mods: [],
   },
   members: ["libs/kit"],
   plugins: [],

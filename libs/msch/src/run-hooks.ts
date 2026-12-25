@@ -30,7 +30,7 @@ const running = Effect.fn(function* running(root: string, task: Task, args: read
   );
   const code = yield* handle.exitCode;
   if (code !== PASSED) {
-    return yield* checksFailed(`${TOOL_NAME}: ${Arr.join(args, " ")}`);
+    return yield* checksFailed(Arr.join(args, " "));
   }
   return yield* Effect.void;
 }, Effect.scoped);

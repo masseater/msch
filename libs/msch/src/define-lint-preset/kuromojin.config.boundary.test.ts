@@ -20,4 +20,16 @@ layer(nodeServicesLayer)("kuromojin resolver", (it) => {
         expect(exists).toBe(true);
       }),
   );
+
+  it.effect("a rule kept where no node_modules holds the preset gets the same tokenizer", () =>
+    Effect.gen(function* checkRuleElsewhere() {
+      const fs = yield* FileSystem.FileSystem;
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "msch-kuromojin-" });
+      const rule = `${directory}/rule.cjs`;
+      yield* fs.writeFileString(rule, 'module.exports = require.resolve("kuromojin");\n');
+      const required = requireWithLinderaKuromojin(import.meta.url);
+
+      expect(required(rule)).toBe(required.resolve(KUROMOJIN));
+    }),
+  );
 });

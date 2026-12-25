@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { Array as Arr, Option } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { boundariesOf, fallowOf, repeatsOf } from "#/define-lint-preset/index.ts";
@@ -25,6 +25,14 @@ const withBuiltTasks = (config: UserConfig, tasks: Tasks): UserConfig => ({
   run: { ...config.run, tasks: { ...runTasksOf(config), ...tasks } },
 });
 
+const lintOverridesOf = (
+  base: UserConfig,
+  { lint }: DerivedOptions["workspace"],
+): readonly unknown[] => {
+  const { overrides = [] } = base.lint ?? {};
+  return Arr.difference(overrides, lint.overrides);
+};
+
 /** @internal */
 export const configOf = (options: DerivedOptions): UserConfig => {
   const { given, workspace, zizmorOnline = false } = options;
@@ -45,9 +53,9 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     gitHooks: gitHooksOf(runTasksOf(merged), gitHooks),
   };
   const givenFallow = Option.toArray(Option.fromUndefinedOr(given.fallow));
-  recordBuilt(
-    withStableShards(withBuiltTasks(config, { ...run.tasks })),
-    repeatsOf(derivedFallow, [...workspace.fallow, ...givenFallow]),
-  );
+  recordBuilt(withStableShards(withBuiltTasks(config, { ...run.tasks })), {
+    fallowRepeats: repeatsOf(derivedFallow, [...workspace.fallow, ...givenFallow]),
+    lintOverrides: lintOverridesOf(base, workspace),
+  });
   return config;
 };

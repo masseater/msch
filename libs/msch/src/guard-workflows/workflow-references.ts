@@ -18,6 +18,9 @@ const ROOT = ".";
 /** @hime5 msch.workflow-references.local */
 const LOCAL = "./";
 
+/** @hime5 msch.workflow-references.self-repository */
+const SELF_REPOSITORY = "$/";
+
 /** @hime5 msch.workflow-references.negation */
 const NEGATION = "!";
 
@@ -204,13 +207,17 @@ const located =
   (found: Option.Option<Located>): readonly WorkflowReference[] =>
     pipe(found, Option.toArray, Arr.flatMap(reference(kind, field, base)));
 
-const localUses = (node: Option.Option<YamlNode>): Option.Option<Located> =>
-  pipe(
-    node,
-    childOf("uses"),
-    stringOf,
-    Option.filter(({ text }) => Str.startsWith(LOCAL)(text)),
-  );
+const fromRoot = (uses: Located): Located => {
+  if (!Str.startsWith(SELF_REPOSITORY)(uses.text)) {
+    return uses;
+  }
+  return { ...uses, text: `${LOCAL}${Str.slice(SELF_REPOSITORY.length)(uses.text)}` };
+};
+
+const isLocal = ({ text }: Located): boolean => Str.startsWith(LOCAL)(text);
+
+const usesOf = (node: YamlNode): Option.Option<Located> =>
+  pipe(node, Option.some, childOf("uses"), stringOf);
 
 const scriptsIn =
   (field: string, base: string) =>
@@ -274,7 +281,12 @@ const stepReferences =
     const own = pipe(step, Option.some, childOf("working-directory"), stringOf);
     const directory = directoryOf(own, base);
     return [
-      ...pipe(step, Option.some, localUses, located("action", `${field}.uses`)),
+      ...pipe(
+        usesOf(step),
+        Option.map(fromRoot),
+        Option.filter(isLocal),
+        located("action", `${field}.uses`),
+      ),
       ...pipe(own, located("directory", `${field}.working-directory`)),
       ...scriptReferencesOf(field, directory, step),
       ...fileInputsIn(field, step),
@@ -288,7 +300,7 @@ const jobReferences =
     const steps = pipe(node, Option.some, childOf("steps"), itemsOf);
     const directory = directoryOf(own, base);
     return [
-      ...pipe(node, Option.some, localUses, located("file", `jobs.${job}.uses`)),
+      ...pipe(usesOf(node), Option.filter(isLocal), located("file", `jobs.${job}.uses`)),
       ...pipe(own, located("directory", `jobs.${job}.defaults.run.working-directory`)),
       ...pipe(steps, Arr.flatMap(stepReferences(job, directory))),
     ];

@@ -36,22 +36,23 @@ const AGENTS = "# repo\n";
 
 /** @hime5 msch.test.claude-link.flags-copies-and-other-targets */
 const flagsCopiesAndOtherTargets = Effect.gen(function* flagsCopiesAndOtherTargets() {
-  const findings = yield* findingsFor(
-    { "AGENTS.md": AGENTS, "CLAUDE.md": "@AGENTS.md\n", "apps/site/README.md": "# site\n" },
-    { "apps/site/CLAUDE.md": "README.md" },
+  const copied = yield* findingsFor({ "AGENTS.md": AGENTS, "CLAUDE.md": "@AGENTS.md\n" }, {});
+  const linked = yield* findingsFor(
+    { "AGENTS.md": AGENTS, "README.md": "# repo\n" },
+    { "CLAUDE.md": "README.md" },
   );
 
-  expect(findings).toStrictEqual([
+  expect([...copied, ...linked]).toStrictEqual([
     "CLAUDE.md CLAUDE.md must be a symbolic link to AGENTS.md",
-    "apps/site/CLAUDE.md CLAUDE.md must be a symbolic link to AGENTS.md",
+    "CLAUDE.md CLAUDE.md must be a symbolic link to AGENTS.md",
   ]);
 });
 
-/** @hime5 msch.test.claude-link.passes-links-to-agents */
-const passesLinksToAgents = Effect.gen(function* passesLinksToAgents() {
+/** @hime5 msch.test.claude-link.passes-links-and-nested-files */
+const passesLinksAndNestedFiles = Effect.gen(function* passesLinksAndNestedFiles() {
   const findings = yield* findingsFor(
-    { "AGENTS.md": AGENTS, "apps/site/AGENTS.md": "# site\n" },
-    { "CLAUDE.md": "AGENTS.md", "apps/site/CLAUDE.md": "AGENTS.md" },
+    { "AGENTS.md": AGENTS, "apps/site/AGENTS.md": "# site\n", "apps/site/CLAUDE.md": "# site\n" },
+    { "CLAUDE.md": "AGENTS.md" },
   );
 
   expect(findings).toStrictEqual([]);
@@ -63,5 +64,8 @@ layer(fixtureLayer)("CLAUDE.md links to AGENTS.md", (it) => {
     () => flagsCopiesAndOtherTargets,
   );
 
-  it.effect("passes a CLAUDE.md that links to AGENTS.md", () => passesLinksToAgents);
+  it.effect(
+    "passes a CLAUDE.md that links to AGENTS.md, and leaves nested ones to nested-docs",
+    () => passesLinksAndNestedFiles,
+  );
 });

@@ -48,6 +48,9 @@ export const UNTRACKED_ENV = [
   "TRACEPARENT",
 ];
 
+/** @hime5 msch.unit-tasks.decision-switch */
+const DECISION_SWITCH = "OXLINT_PLUGIN_DECISION";
+
 /** @hime5 msch.unit-tasks.check-command */
 export const CHECK =
   "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern";
@@ -119,6 +122,7 @@ const checkUnitsOf = (
           cache: {
             input: [...inputs, ...otherConfigsOf(units, name)],
             output: [],
+            env: [DECISION_SWITCH],
             untrackedEnv: UNTRACKED_ENV,
           },
         },

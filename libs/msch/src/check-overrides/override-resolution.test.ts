@@ -21,8 +21,8 @@ const ZERO = 0;
 const ONE = 1;
 /** @hime5 msch.test.override-resolution.three */
 const THREE = 3;
-/** @hime5 msch.test.override-resolution.four */
-const FOUR = 4;
+/** @hime5 msch.test.override-resolution.lines-around-catalog */
+const LINES_AROUND_CATALOG = 5;
 /** @hime5 msch.test.override-resolution.fixed-seeds */
 const FIXED_SEEDS: readonly number[] = [ONE];
 /** @hime5 msch.test.override-resolution.authority */
@@ -102,7 +102,7 @@ const manifestOf = (entries: readonly OverrideEntry[]): string => {
     Arr.map((entry) => `  "${entry.key}": "${entry.value}"`),
     Arr.join("\n"),
   );
-  return `packages:\n  - apps/*\noverrides:\n${rows}\n`;
+  return `packages:\n  - apps/*\ncatalog:\n${rows}\noverrides:\n${rows}\n`;
 };
 
 const formatPeerLog = (
@@ -147,7 +147,7 @@ oracleProperty({
   ],
   law: {
     statement:
-      "overrideKeysOf locates each override key in YAML, withoutOverride removes only the targeted key, and withBaselineProbe adds msch-baseline-probe.",
+      "overrideKeysOf locates each override key under overrides, also when the catalog names it first, withoutOverride removes only the targeted key, and withBaselineProbe adds msch-baseline-probe.",
     authority: AUTHORITY,
     limits: "Evaluated on finite YAML workspace manifests with distinct override keys.",
   },
@@ -164,7 +164,11 @@ oracleProperty({
     const target = targetKeyOf(unique, plan.removeIndex);
     const positions = pipe(
       unique,
-      Arr.map((entry, index) => ({ key: entry.key, line: index + FOUR, column: THREE })),
+      Arr.map((entry, index) => ({
+        key: entry.key,
+        line: index + unique.length + LINES_AROUND_CATALOG,
+        column: THREE,
+      })),
     );
     const remaining = entriesRecord(
       pipe(

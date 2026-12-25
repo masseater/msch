@@ -9,6 +9,7 @@ import {
   lint as preset,
   tracedRules,
 } from "#/define-lint-preset/index.ts";
+import { modRules } from "#/workspace/index.ts";
 
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
 
@@ -84,6 +85,7 @@ export const lintOf = (workspace: WorkspaceSettings): NonNullable<UserConfig["li
       files: [...workspace.lint.alchemyRuntimeClasses],
       rules: alchemyRuntimeClassRules,
     },
+    { files: [...workspace.lint.mods], rules: modRules },
     ...workspace.lint.overrides,
     ...pipe(workspace.lint.oracles, Arr.flatMap(oracleOverridesOf)),
     { files: ["**/*.test.ts"], rules: decisionTestRules },

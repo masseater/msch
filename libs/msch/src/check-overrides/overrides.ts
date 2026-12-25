@@ -16,20 +16,23 @@ import {
 import type { PlatformError } from "effect";
 import type { ChildProcessSpawner } from "effect/process";
 
-import { overrideProblem } from "./override-findings.ts";
+import { overrideProblem, unjudgedOverride } from "./override-findings.ts";
+import type { LocatedOverride } from "./override-findings.ts";
 import { unlessPassed } from "./override-records.ts";
 import {
   BASELINE_PROBE,
   advisoriesIn,
+  auditFailureIn,
   judge,
   overrideKeysOf,
   peerIssuesIn,
+  resolutionFailureIn,
   resolutionOf,
   withBaselineProbe,
   withoutOverride,
   workspaceOverrides,
 } from "./override-resolution.ts";
-import type { OverrideKey, Overrides } from "./override-resolution.ts";
+import type { Overrides } from "./override-resolution.ts";
 
 type LockedNode = Option.Option.Value<Effect.Success<ReturnType<typeof lockedGraph>>>[number];
 
@@ -70,9 +73,6 @@ class OverrideResolutionFailed extends taggedError<
   { readonly brand: unique symbol }
 >()("OverrideResolutionFailed", { override: Schema.String, message: Schema.String }) {}
 
-/** @hime5 msch.overrides.candidate-failure */
-type CandidateFailure = OverrideResolutionFailed | PlatformError.PlatformError;
-
 /** @hime5 msch.overrides.candidate-services */
 type CandidateServices =
   | FileSystem.FileSystem
@@ -91,7 +91,12 @@ const resolveIn = (
   override: string,
 ): Effect.Effect<string, OverrideResolutionFailed, ChildProcessSpawner.ChildProcessSpawner> =>
   run("sh", ["-c", RESOLVE_COMMAND], { cwd: directory, env: { CI: "true" } }).pipe(
-    Effect.mapError(({ message }) => OverrideResolutionFailed.make({ override, message })),
+    Effect.mapError(({ output }) =>
+      OverrideResolutionFailed.make({
+        override,
+        message: `pnpm could not resolve the workspace: ${resolutionFailureIn(output)}`,
+      }),
+    ),
   );
 
 const auditIn = Effect.fn(function* auditIn(directory: string, override: string) {
@@ -102,7 +107,7 @@ const auditIn = Effect.fn(function* auditIn(directory: string, override: string)
     Effect.mapError(() =>
       OverrideResolutionFailed.make({
         override,
-        message: `The advisories of npm are missing, so the override cannot be judged. ${report}`,
+        message: `npm gave no audit: ${auditFailureIn(report)}`,
       }),
     ),
   );
@@ -158,21 +163,22 @@ const resolutionWith = Effect.fn(function* resolutionWith(
   return resolutionOf({ peerIssues: peerIssuesIn(output), advisories })(nodes);
 }, Effect.scoped);
 
-const problemsFor = Effect.fn(function* problemsFor(
+const judgedProblems = Effect.fn(function* judgedProblems(
   workspace: Workspace,
-  keys: readonly OverrideKey[],
+  keys: readonly LocatedOverride[],
 ) {
-  const path = yield* Path.Path;
-  const { root, overrides } = workspace;
+  const { overrides } = workspace;
   const baseline = yield* resolutionWith(workspace, BASELINE_PROBE, withBaselineProbe(overrides));
   const judgeAgainstBaseline = judge(baseline);
-  const file = path.join(root, WORKSPACE_FILE);
   const problemOf = (
-    located: OverrideKey,
-  ): Effect.Effect<Option.Option<Problem>, CandidateFailure, CandidateServices> =>
+    located: LocatedOverride,
+  ): Effect.Effect<Option.Option<Problem>, PlatformError.PlatformError, CandidateServices> =>
     resolutionWith(workspace, located.key, withoutOverride(located.key)(overrides)).pipe(
       Effect.map((candidate) =>
-        overrideProblem({ ...located, file })(judgeAgainstBaseline(located.key, candidate)),
+        overrideProblem(located)(judgeAgainstBaseline(located.key, candidate)),
+      ),
+      Effect.catchTag("OverrideResolutionFailed", ({ message }) =>
+        Effect.succeedSome(unjudgedOverride(located, message)),
       ),
     );
   const problems = yield* Effect.forEach(keys, problemOf, {
@@ -181,16 +187,27 @@ const problemsFor = Effect.fn(function* problemsFor(
   return Arr.getSomes(problems);
 });
 
+const problemsFor = (
+  workspace: Workspace,
+  keys: Arr.NonEmptyReadonlyArray<LocatedOverride>,
+): Effect.Effect<readonly Problem[], PlatformError.PlatformError, CandidateServices> =>
+  judgedProblems(workspace, keys).pipe(
+    Effect.catchTag("OverrideResolutionFailed", ({ message }) =>
+      Effect.succeed([unjudgedOverride(Arr.headNonEmpty(keys), message)]),
+    ),
+  );
+
 /** @internal */
 export const checkOverrides = Effect.fn(function* checkOverrides(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const source = yield* fs.readFileString(path.join(root, WORKSPACE_FILE)).pipe(Effect.option);
+  const file = path.join(root, WORKSPACE_FILE);
+  const source = yield* fs.readFileString(file).pipe(Effect.option);
   const overrides = yield* workspaceOverrides(root);
   const keys = pipe(
-    source,
-    Option.map((text) => overrideKeysOf(text)(overrides)),
-    Option.getOrElse((): readonly OverrideKey[] => []),
+    Option.toArray(source),
+    Arr.flatMap((text) => overrideKeysOf(text)(overrides)),
+    Arr.map((key): LocatedOverride => ({ ...key, file })),
   );
   if (!Arr.isReadonlyArrayNonEmpty(keys)) {
     return [];

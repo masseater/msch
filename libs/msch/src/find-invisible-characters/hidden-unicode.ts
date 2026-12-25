@@ -21,8 +21,8 @@ const START = 0;
 /** @hime5 msch.hidden-unicode.hex-radix */
 const HEX = 16;
 
-/** @hime5 msch.hidden-unicode.code-point-width */
-const CODE_POINT_WIDTH = 4;
+/** @hime5 msch.hidden-unicode.short-escape-width */
+const SHORT_ESCAPE_WIDTH = 4;
 
 /** @hime5 msch.hidden-unicode.rule */
 const RULE: RuleName = "hidden-unicode";
@@ -33,8 +33,15 @@ const hexOf = (character: string): string =>
     Option.getOrElse(() => START),
     (code) => code.toString(HEX),
     Str.toUpperCase,
-    Str.padStart(CODE_POINT_WIDTH, "0"),
+    Str.padStart(SHORT_ESCAPE_WIDTH, "0"),
   );
+
+const escapeOf = (hex: string): string => {
+  if (hex.length > SHORT_ESCAPE_WIDTH) {
+    return `\\u{${hex}}`;
+  }
+  return `\\u${hex}`;
+};
 
 const problemOf =
   (file: string, source: string) =>
@@ -44,7 +51,7 @@ const problemOf =
       file,
       ...positionOf(source)(found.index ?? START),
       rule: RULE,
-      message: `U+${hex} is invisible in editors and reviews and can change what the text means. Remove it, or write it as the escape \\u${hex}.`,
+      message: `U+${hex} is invisible in editors and reviews and can change what the text means. Remove it, or write it as the escape ${escapeOf(hex)}.`,
     };
   };
 

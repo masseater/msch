@@ -70,7 +70,7 @@ const READ_CONCURRENCY = 8;
 
 /** @hime5 msch.deploy-entry-patterns.message */
 const MESSAGE =
-  "selects deploy entries by their name or location. A deploy entry is the file that an Alchemy resource names in main, and its name and place change with the code. Use workspaceSettings().lint.deployEntries in lint settings; msch hands every main to fallow by itself.";
+  "selects deploy entries by their name or location. A deploy entry is the file that an Alchemy resource names in main, and its name and place change with the code. Remove the pattern: msch reads every main from the Alchemy stacks and hands it to fallow and to the lint settings by itself.";
 
 const decodeKey = Schema.decodeUnknownOption(KeySchema);
 

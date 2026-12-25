@@ -38,7 +38,7 @@ const passesTasksThatExist = Effect.gen(function* passesTasksThatExist() {
   const found = yield* findingsFor({
     "AGENTS.md": "Run `vp run verify`.\n",
     "libs/tool/AGENTS.md":
-      "Build with `vp run native`.\nOr `vp run --filter @example/tool native` and `vp run -r verify`.\nRun `vp run <name>` for anything else.\n",
+      "Build with `vp run native`.\nOr `vp run --filter @example/tool native` and `vp run -r verify`.\nRun `vp run <name>` for anything else.\nRun `vp run --concurrency-limit 1 native --filter render` on a small machine.\n",
   });
 
   expect(found).toStrictEqual([]);
@@ -58,8 +58,30 @@ const flagsTasksThatDoNotExist = Effect.gen(function* flagsTasksThatDoNotExist()
   ]);
 });
 
+/** @hime5 msch.test.commands.shows-why-tasks-are-unlisted */
+const showsWhyTasksAreUnlisted = Effect.gen(function* showsWhyTasksAreUnlisted() {
+  const root = yield* gitRepositoryWith({
+    "package.json": '{ "name": "lab", "private": true }\n',
+    "vite.config.ts":
+      'export default { run: { tasks: { serve: { command: "echo hi", dependsOn: ["buildd"] } } } };\n',
+    "AGENTS.md": "Run `vp run serve`.\n",
+  });
+  const problems = yield* checkDocumentedCommands(root);
+
+  expect(
+    pipe(
+      problems,
+      Arr.map(({ message }) => message),
+    ),
+  ).toStrictEqual([
+    expect.stringContaining("Failed to lookup dependency 'buildd' for task lab#serve"),
+  ]);
+});
+
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("commands in AGENTS.md", (it) => {
   it.effect("passes commands that run existing tasks", () => passesTasksThatExist);
 
   it.effect("flags commands that run missing tasks", () => flagsTasksThatDoNotExist);
+
+  it.effect("shows what vp said when it cannot list the tasks", () => showsWhyTasksAreUnlisted);
 });

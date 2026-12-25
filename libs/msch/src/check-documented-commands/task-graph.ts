@@ -1,8 +1,5 @@
-import { Array as Arr, Context, Effect, Option, Record as Rec, Schema, Stream, pipe } from "effect";
-import { ChildProcess } from "effect/process";
-
-/** @hime5 msch.task-graph.success */
-const SUCCESS = 0;
+import { run } from "@r_masseater/node-repo/process";
+import { Array as Arr, Context, Effect, Option, Record as Rec, Schema, Struct, pipe } from "effect";
 
 /** @hime5 msch.task-graph.package-schema */
 const PackageSchema = Schema.Struct({ name: Schema.optional(Schema.String) });
@@ -27,26 +24,16 @@ export const hasTask =
       Arr.some((task) => task.package === directory && task.name === name),
     );
 
-const decodeGraph = Schema.decodeUnknownOption(Schema.fromJsonString(TaskGraphSchema));
+const decodeGraph = Schema.decodeEffect(Schema.fromJsonString(TaskGraphSchema));
 
 /** @internal */
 export const listedTasks = Effect.fn(
   function* listedTasks(root: string) {
-    const handle = yield* ChildProcess.make("vp", ["run", "--json"], {
-      cwd: root,
-      extendEnv: true,
-      stdin: "ignore",
-      stderr: "ignore",
-    });
-    const text = yield* handle.stdout.pipe(Stream.decodeText(), Stream.mkString);
-    const code = yield* handle.exitCode;
-    return pipe(
-      Option.liftPredicate(text, () => Number(code) === SUCCESS),
-      Option.flatMap(decodeGraph),
-    );
+    const text = yield* run("vp", ["run", "--json"], { cwd: root });
+    return yield* decodeGraph(text);
   },
-  Effect.scoped,
-  Effect.orElseSucceed(() => Option.none<TaskGraph>()),
+  Effect.mapError(Struct.get("message")),
+  Effect.result,
 );
 
 /** @hime5 msch.task-graph.given-task-graph */

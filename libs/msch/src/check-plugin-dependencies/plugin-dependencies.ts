@@ -3,16 +3,9 @@ import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  Option,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Record as Rec, pipe } from "effect";
 
+import { firstLines } from "#/first-lines.ts";
 import { PLUGIN_FILE, workspaceProjects } from "#/workspace/index.ts";
 import type { WorkspaceProject } from "#/workspace/index.ts";
 
@@ -28,9 +21,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.plugin-dependencies.rule */
 const RULE: RuleName = "plugin-dependencies";
-
-/** @hime5 msch.plugin-dependencies.detail-lines */
-const DETAIL_LINES = 3;
 
 /** @hime5 msch.plugin-dependencies.plugin-concurrency */
 const PLUGIN_CONCURRENCY = 2;
@@ -68,9 +58,6 @@ const installerNotStarted = (): Installed => ({
   linked: false,
   detail: "sh could not be started.",
 });
-
-const firstLines = (detail: string): string =>
-  pipe(Str.split(detail, "\n"), Arr.filter(Str.isNonEmpty), Arr.take(DETAIL_LINES), Arr.join(" "));
 
 const installProblem = (file: string, { detail }: Installed): Problem =>
   problemFor(

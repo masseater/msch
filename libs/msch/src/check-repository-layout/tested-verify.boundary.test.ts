@@ -19,6 +19,12 @@ const reportsVerifyThatRunsTests = Effect.gen(function* reportsVerifyThatRunsTes
     "libs/cargo/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: { command: [], dependsOn: ["lint"] },\n      lint: { command: [], dependsOn: ["cargo"] },\n      cargo: { command: "cargo clippy && cargo test -p core" },\n    },\n  },\n};\n`,
     "libs/nextest/package.json": `{ "name": "nextest" }`,
     "libs/nextest/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: { command: [], dependsOn: ["units"] },\n      units: "cargo nextest run -p core",\n    },\n  },\n};\n`,
+    "libs/direct/package.json": `{ "name": "direct" }`,
+    "libs/direct/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: { command: "vp test run" },\n    },\n  },\n};\n`,
+    "libs/runner/package.json": `{ "name": "runner" }`,
+    "libs/runner/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: "vp run --concurrency-limit 1 test",\n    },\n  },\n};\n`,
+    "libs/borrower/package.json": `{ "name": "borrower" }`,
+    "libs/borrower/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: { command: [], dependsOn: ["clean#test", "clean#build", "cargo#lint"] },\n    },\n  },\n};\n`,
     "libs/clean/package.json": `{ "name": "clean" }`,
     "libs/clean/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      "cargo-test": "cargo test -p core",\n      test: { command: "vp test run", dependsOn: ["cargo-test"] },\n      verify: { command: [], dependsOn: ["build"] },\n    },\n  },\n};\n`,
   });
@@ -28,18 +34,25 @@ const reportsVerifyThatRunsTests = Effect.gen(function* reportsVerifyThatRunsTes
   expect(
     pipe(
       problems,
-      Arr.map(({ file, rule, line }) => `${rule} ${files.relative(root, file)}:${String(line)}`),
+      Arr.map(
+        ({ file, line, column }) =>
+          `${files.relative(root, file)}:${String(line)}:${String(column)}`,
+      ),
     ),
   ).toStrictEqual([
-    "tested-verify libs/cargo/vite.config.ts:5",
-    "tested-verify libs/nextest/vite.config.ts:4",
-    "tested-verify libs/tested/vite.config.ts:5",
+    "libs/borrower/vite.config.ts:4:42",
+    "libs/borrower/vite.config.ts:4:71",
+    "libs/cargo/vite.config.ts:5:40",
+    "libs/direct/vite.config.ts:4:26",
+    "libs/nextest/vite.config.ts:4:42",
+    "libs/runner/vite.config.ts:4:15",
+    "libs/tested/vite.config.ts:5:51",
   ]);
 });
 
 layer(fixtureLayer)("tested verify", (it) => {
   it.effect(
-    "reports a workspace verify that reaches the test task or a test command, and passes tests kept under test",
+    "reports a workspace verify that runs tests itself, through its own tasks or through another workspace, and passes tests kept under test",
     () => reportsVerifyThatRunsTests,
   );
 });

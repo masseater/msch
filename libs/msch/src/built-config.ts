@@ -1,31 +1,34 @@
 import { Array as Arr, Option, pipe } from "effect";
 
-import type { FallowRepeat } from "#/define-lint-preset/index.ts";
+import type { Expectations, FinalConfig } from "./config-sections.ts";
 
-import type { FinalConfig } from "./config-sections.ts";
+type Additions = Pick<Expectations, "fallowRepeats" | "lintOverrides">;
 
 declare global {
   var mschBuiltConfig: readonly FinalConfig[] | undefined;
-  var mschFallowRepeats: readonly FallowRepeat[] | undefined;
+  var mschAdditions: Additions | undefined;
 }
+
+/** @hime5 msch.built-config.no-additions */
+const NO_ADDITIONS: Additions = { fallowRepeats: [], lintOverrides: [] };
 
 /** @internal */
 export const recordBuilt = <Config extends FinalConfig>(
   config: Config,
-  repeats: readonly FallowRepeat[] = [],
+  additions: Additions,
 ): Config => {
   globalThis.mschBuiltConfig = [config];
-  globalThis.mschFallowRepeats = repeats;
+  globalThis.mschAdditions = additions;
   return config;
 };
 
 /** @internal */
-export const lastRepeats = (): readonly FallowRepeat[] => globalThis.mschFallowRepeats ?? [];
+export const lastAdditions = (): Additions => globalThis.mschAdditions ?? NO_ADDITIONS;
 
 /** @internal */
 export const forgetBuilt = (): void => {
   globalThis.mschBuiltConfig = [];
-  globalThis.mschFallowRepeats = [];
+  globalThis.mschAdditions = NO_ADDITIONS;
 };
 
 /** @internal */

@@ -53,3 +53,14 @@ export const overrideProblem =
     }
     return Option.none();
   };
+
+export const unjudgedOverride = (
+  { file, line, column, key }: LocatedOverride,
+  reason: string,
+): Problem => ({
+  file,
+  line,
+  column,
+  rule: "unjudged-override",
+  message: `msch could not judge the override ${key}. ${reason}`,
+});

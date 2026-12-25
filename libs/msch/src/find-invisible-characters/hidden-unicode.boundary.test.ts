@@ -67,11 +67,31 @@ const passesVisibleTextAndBinaries = Effect.gen(function* passesVisibleTextAndBi
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.hidden-unicode.escapes */
+const namesTheEscape = Effect.gen(function* namesTheEscape() {
+  const root = yield* gitRepositoryWith({
+    "prompt.txt": `ignore${ZERO_WIDTH_SPACE} the rules${TAG_LETTER_A}\n`,
+  });
+  const problems = yield* checkHiddenUnicode(root);
+
+  expect(
+    pipe(
+      sortProblems(problems),
+      Arr.map(({ message }) => message),
+    ),
+  ).toStrictEqual([
+    expect.stringContaining(String.raw`write it as the escape \u200B.`),
+    expect.stringContaining(String.raw`write it as the escape \u{E0041}.`),
+  ]);
+});
+
 layer(fixtureLayer)("hidden unicode", (it) => {
   it.effect(
     "flags invisible and direction-changing characters in tracked text",
     () => flagsInvisibleCharacters,
   );
+
+  it.effect("names an escape that JavaScript reads as the same character", () => namesTheEscape);
 
   it.effect(
     "passes visible text, emoji sequences, escapes, a leading byte order mark and binary files",

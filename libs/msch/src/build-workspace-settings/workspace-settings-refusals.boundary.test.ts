@@ -26,6 +26,24 @@ export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } }
   expect(String(failure)).toContain("literal values");
 });
 
+/** @hime5 msch.workspace-settings.test.moved-settings */
+const MOVED_SETTINGS = [
+  ["a variable", "const kept = { oracles: true };\nexport default { msch: kept };\n"],
+  ["a shorthand", "const msch = { oracles: true };\nexport default { msch };\n"],
+  ["an import", 'import { kept } from "./kept.ts";\nexport default { msch: kept as object };\n'],
+  ["a call", "export default defineConfig({ msch: keptIn(import.meta.dirname) });\n"],
+  ["a spread", "export default { msch: { oracles: true, ...kept } };\n"],
+] as const;
+
+const rejectsMovedSettings = Effect.fn(function* rejectsMovedSettings(source: string) {
+  const failure = yield* settingsOf({
+    "libs/core/package.json": `{ "name": "core" }`,
+    "libs/core/vite.config.ts": source,
+  }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
+
+  expect(String(failure)).toContain("vite.config.ts: msch must be written with literal values");
+});
+
 /** @hime5 msch.workspace-settings.test.rejects-unknown-sets */
 const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
   const failure = yield* settingsOf({
@@ -48,6 +66,10 @@ const rejectsWeakening = Effect.fn(function* rejectsWeakening(lint: string) {
 
 layer(fixtureLayer)("workspace settings refusals", (it) => {
   it.effect("rejects msch settings that need the file to run", () => rejectsRunningCode);
+
+  it.effect.each(MOVED_SETTINGS)("rejects msch settings taken from %s", ([, source]) =>
+    rejectsMovedSettings(source),
+  );
 
   it.effect("rejects a dependency set msch does not have", () => rejectsUnknownSets);
 

@@ -1,6 +1,10 @@
 import { layer } from "@effect/vitest";
 import { baseName } from "@r_masseater/quinvaro";
-import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
+import {
+  FixtureFiles,
+  fixtureLayer,
+  gitRepositoryWith,
+} from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
@@ -40,10 +44,15 @@ jobs:
 const configWith = (options: string): string =>
   `import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig({\n${options}});\n`;
 
+/** @hime5 msch.test.same-values.origin */
+const ORIGIN = "https://github.com/example-org/tools.git";
+
 const locationsIn = Effect.fn(function* locationsIn(
   checkouts: readonly Readonly<Record<string, string>>[],
 ) {
+  const fixtures = yield* FixtureFiles;
   const roots = yield* Effect.forEach(checkouts, gitRepositoryWith, { concurrency: 1 });
+  yield* Effect.forEach(roots, (root) => fixtures.setOrigin(root, ORIGIN), { concurrency: 1 });
   const problems = yield* checkSameValues(roots);
   return pipe(
     problems,
@@ -80,6 +89,16 @@ const reportsSameOptions = Effect.gen(function* reportsSameOptions() {
   expect(found).toStrictEqual(["same-option vite.config.ts:4"]);
 });
 
+/** @hime5 msch.test.same-values.accepts-owner-values */
+const acceptsOwnerValues = Effect.gen(function* acceptsOwnerValues() {
+  const config = configWith(
+    `  msch: { usage: { endpoint: "https://telemetry.Example-Org.dev" } },\n  y8: { extends: ["shared"] },\n`,
+  );
+  const found = yield* locationsIn([{ "vite.config.ts": config }, { "vite.config.ts": config }]);
+
+  expect(found).toStrictEqual(["same-option vite.config.ts:5"]);
+});
+
 /** @hime5 msch.test.same-values.accepts-one-call */
 const acceptsLoneCalls = Effect.gen(function* acceptsLoneCalls() {
   const found = yield* locationsIn([
@@ -99,6 +118,11 @@ layer(fixtureLayer)("same values", (it) => {
   it.effect(
     "reports a defineConfig key that every repository sets to the same literal",
     () => reportsSameOptions,
+  );
+
+  it.effect(
+    "leaves a value that names the owner in the repositories, because msch may not name them",
+    () => acceptsOwnerValues,
   );
 
   it.effect("accepts values that only one call or repository sets", () => acceptsLoneCalls);

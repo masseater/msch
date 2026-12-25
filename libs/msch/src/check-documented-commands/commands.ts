@@ -7,11 +7,14 @@ import {
   Option,
   Predicate,
   Record as Rec,
+  Result,
   String as Str,
   pipe,
 } from "effect";
 import { fromMarkdown } from "mdast-util-from-markdown";
 
+import { splitAtTask } from "#/command-operands.ts";
+import { firstLines } from "#/first-lines.ts";
 import { positionOf, startOffsetOf } from "#/text-position.ts";
 
 import { GivenTaskGraph, hasTask, listedTasks } from "./task-graph.ts";
@@ -55,9 +58,6 @@ const SEPARATOR = "/";
 
 /** @hime5 msch.commands.end-of-options */
 const END_OF_OPTIONS = "--";
-
-/** @hime5 msch.commands.flag */
-const FLAG = "-";
 
 /** @hime5 msch.commands.task-separator */
 const TASK_SEPARATOR = "#";
@@ -119,21 +119,6 @@ const filterOf = (tokens: readonly string[]): Option.Option<string> =>
     ),
   );
 
-const follows =
-  (tokens: readonly string[]) =>
-  (index: number): boolean =>
-    pipe(
-      Arr.get(tokens, index - ONE),
-      Option.exists((previous) => FILTER_FLAGS.has(previous)),
-    );
-
-const specifierOf = (tokens: readonly string[]): Option.Option<string> =>
-  pipe(
-    tokens,
-    Arr.findFirstIndex((token, index) => !Str.startsWith(FLAG)(token) && !follows(tokens)(index)),
-    Option.flatMap((index) => Arr.get(tokens, index)),
-  );
-
 const hasAny =
   (flags: ReadonlySet<string>) =>
   (tokens: readonly string[]): boolean =>
@@ -171,10 +156,11 @@ const invocationOf =
 
 const parsed = (args: string): Option.Option<Invocation> => {
   const tokens = optionsOf(args);
+  const { options, operand } = splitAtTask(tokens);
   return pipe(
-    specifierOf(tokens),
+    operand,
     Option.filter(() => !pipe(tokens, Arr.some(hasPlaceholder))),
-    Option.map(invocationOf(tokens)),
+    Option.map(invocationOf(options)),
   );
 };
 
@@ -308,25 +294,25 @@ export const checkDocumentedCommands = Effect.fn(function* checkDocumentedComman
     return [];
   }
   const given = yield* GivenTaskGraph;
-  const graph = yield* Option.match(given, {
-    onNone: () => listedTasks(root),
-    onSome: Effect.succeedSome,
-  });
   const absolute = (file: string): string => files.join(root, file);
-  return Option.match(graph, {
-    onNone: (): readonly Problem[] => [
+  const listedGraph = yield* Option.match(given, {
+    onNone: () => listedTasks(root),
+    onSome: (graph) => Effect.succeed(Result.succeed(graph)),
+  });
+  return Result.match(listedGraph, {
+    onFailure: (reason): readonly Problem[] => [
       {
         file: absolute(Arr.headNonEmpty(commanded).file),
         line: ONE,
         column: ONE,
         rule: RULE,
-        message: "msch could not list the tasks with `vp run --json`",
+        message: `msch could not list the tasks. ${firstLines(reason)}`,
       },
     ],
-    onSome: (found) =>
+    onSuccess: (graph) =>
       pipe(
         commanded,
-        Arr.flatMap((document) => problemsIn(found, absolute, document)),
+        Arr.flatMap((document) => problemsIn(graph, absolute, document)),
       ),
   });
 });

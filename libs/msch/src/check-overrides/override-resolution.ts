@@ -11,6 +11,7 @@ import {
   pipe,
 } from "effect";
 
+import { workspaceDeviations } from "#/check-upstream-exits/index.ts";
 import { positionOf } from "#/text-position.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
@@ -100,6 +101,19 @@ const AuditReport = Schema.fromJsonString(
   Schema.Struct({ advisories: Schema.Record(Schema.String, AdvisorySchema) }),
 );
 
+/** @hime5 msch.override-resolution.audit-failure */
+const AuditFailure = Schema.fromJsonString(
+  Schema.Struct({ error: Schema.Struct({ message: Schema.String }) }),
+);
+
+/** @hime5 msch.override-resolution.resolution-failure */
+const ResolutionFailure = Schema.fromJsonString(
+  Schema.Struct({
+    level: Schema.Literal("error"),
+    err: Schema.Struct({ message: Schema.String }),
+  }),
+);
+
 /** @hime5 msch.override-resolution.scope-prefix */
 const SCOPE_PREFIX = "@";
 
@@ -163,6 +177,29 @@ export const advisoriesIn = (output: string): Option.Option<readonly string[]> =
         ),
       ),
     ),
+  );
+
+const lastLineOf = (output: string): string =>
+  pipe(
+    Str.split(output, "\n"),
+    Arr.filter(Str.isNonEmpty),
+    Arr.last,
+    Option.getOrElse(() => ""),
+  );
+
+export const auditFailureIn = (output: string): string =>
+  pipe(
+    Schema.decodeOption(AuditFailure)(output),
+    Option.match({ onNone: () => lastLineOf(output), onSome: ({ error }) => error.message }),
+  );
+
+export const resolutionFailureIn = (output: string): string =>
+  pipe(
+    Str.split(output, "\n"),
+    Arr.map((line) => Schema.decodeOption(ResolutionFailure)(line)),
+    Arr.getSomes,
+    Arr.last,
+    Option.match({ onNone: () => lastLineOf(output), onSome: ({ err }) => err.message }),
   );
 
 const separatorOf = (key: string): Option.Option<number> => {
@@ -330,11 +367,8 @@ export const BASELINE_PROBE = "msch-baseline-probe";
 /** @hime5 msch.override-resolution.removed-dependency */
 const REMOVED_DEPENDENCY = "-";
 
-/** @hime5 msch.override-resolution.quotes */
-const QUOTES = ['"', "'"];
-
-/** @hime5 msch.override-resolution.previous */
-const PREVIOUS = 1;
+/** @hime5 msch.override-resolution.file-start */
+const FILE_START = 0;
 
 /** @hime5 msch.override-resolution.overrides */
 export type Overrides = Readonly<Record<string, string>>;
@@ -355,26 +389,25 @@ export interface OverrideKey {
   readonly column: number;
 }
 
-const keyStart =
-  (source: string) =>
-  (index: number): number => {
-    const before = Str.slice(index - PREVIOUS, index)(source);
-    return index - Number(Arr.contains(QUOTES, before)) * PREVIOUS;
-  };
-
 export const overrideKeysOf =
   (source: string) =>
   (overrides: Overrides): readonly OverrideKey[] => {
     const at = positionOf(source);
+    const written = pipe(
+      workspaceDeviations(source).entries,
+      Arr.filter(({ section }) => section === "overrides"),
+    );
     return pipe(
       Rec.keys(overrides),
-      Arr.flatMap((key) =>
-        pipe(
-          Str.indexOf(key)(source),
-          Option.map((index) => ({ key, ...at(keyStart(source)(index)) })),
-          Option.toArray,
-        ),
-      ),
+      Arr.map((key) => {
+        const index = pipe(
+          written,
+          Arr.findFirst((entry) => entry.key === key),
+          Option.match({ onNone: () => FILE_START, onSome: (entry) => entry.index }),
+        );
+        const { line, column } = at(index);
+        return { key, line, column };
+      }),
     );
   };
 

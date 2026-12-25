@@ -13,9 +13,12 @@ const BLOCK_START = Arr.join(["<!--", "VITE PLUS START", "-->"], "");
 /** @hime5 msch.test.vite-plus-checks.workspace-file */
 const WORKSPACE_FILE = "packages:\n  - apps/*\n";
 
+/** @hime5 msch.test.vite-plus-checks.prepared-package */
+const PREPARED_PACKAGE = '{ "scripts": { "prepare": "vp config && msch --prepare" } }\n';
+
 const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
-  const root = yield* gitRepositoryWith(files);
+  const root = yield* gitRepositoryWith({ "package.json": PREPARED_PACKAGE, ...files });
   const problems = yield* checkVitePlus(root);
   return pipe(
     sortProblems(problems),
@@ -31,7 +34,7 @@ const flagsScriptsThatAreNotLifecycleScripts = Effect.gen(
   function* flagsScriptsThatAreNotLifecycleScripts() {
     const findings = yield* findingsFor({
       "package.json":
-        '{\n  "scripts": {\n    "prepare": "vp config",\n    "test": "vp test run",\n    "lint:design": "design.md lint DESIGN.md"\n  }\n}\n',
+        '{\n  "scripts": {\n    "prepare": "vp config && msch --prepare",\n    "test": "vp test run",\n    "lint:design": "design.md lint DESIGN.md"\n  }\n}\n',
       "apps/site/package.json":
         '{\n  "scripts": {\n    "postinstall": "node setup.ts",\n    "prepublishOnly": "vp run build"\n  }\n}\n',
     });
@@ -60,7 +63,7 @@ const flagsPackageManagersInEveryCommandSurface = Effect.gen(
     const findings = yield* findingsFor({
       "pnpm-workspace.yaml": WORKSPACE_FILE,
       "package.json":
-        '{\n  "scripts": {\n    "prepare": "vp config && pnpm exec skills install"\n  }\n}\n',
+        '{\n  "scripts": {\n    "prepare": "msch --prepare && pnpm exec skills install"\n  }\n}\n',
       "vite.config.ts":
         'export default {\n  run: {\n    tasks: {\n      size: "npx size-limit",\n      verify: { command: ["vp check", "pnpm audit"], dependsOn: ["size"] },\n    },\n  },\n};\n',
       "apps/site/package.json": '{ "name": "site" }\n',
@@ -92,7 +95,6 @@ const flagsPackageManagersInEveryCommandSurface = Effect.gen(
 const passesCommandsThatOnlyNameAPackageManager = Effect.gen(
   function* passesCommandsThatOnlyNameAPackageManager() {
     const findings = yield* findingsFor({
-      "package.json": '{\n  "scripts": {\n    "prepare": "vp config"\n  }\n}\n',
       "vite.config.ts":
         'export default {\n  run: { tasks: { pack: "vp pm pack", audit: "vp exec pnpm-audit-export" } },\n};\n',
       ".github/workflows/verify.yml":
@@ -130,7 +132,7 @@ const flagsInlineNodeCode = Effect.gen(function* flagsInlineNodeCode() {
     "libs/a/package.json":
       '{\n  "scripts": {\n    "prepublishOnly": "node -e \\"process.exit(1)\\" && vp run build"\n  }\n}\n',
     "vite.config.ts":
-      'export default {\n  run: {\n    tasks: {\n      read: "node --print 1",\n      short: "node -pe 1",\n      file: "node bin/read.ts",\n      typed: "node --experimental-strip-types bin/read.ts",\n    },\n  },\n};\n',
+      'export default {\n  run: {\n    tasks: {\n      read: "node --print 1",\n      short: "node -pe 1",\n      file: "node bin/read.ts",\n      typed: "node --experimental-strip-types bin/read.ts",\n      serve: "node bin/serve.ts -p 3000 --eval none",\n      loaded: "node --import ./register.ts -p 1",\n    },\n  },\n};\n',
     ".github/workflows/verify.yml":
       "jobs:\n  verify:\n    steps:\n      - run: node -e 'console.log(1)'\n      - run: node bin/check.ts\n",
     "docs/setup.md": "`node -e 'x'` を書かない。\n",
@@ -141,6 +143,7 @@ const flagsInlineNodeCode = Effect.gen(function* flagsInlineNodeCode() {
     "libs/a/package.json:3 inline-script",
     "vite.config.ts:4 inline-script",
     "vite.config.ts:5 inline-script",
+    "vite.config.ts:9 inline-script",
   ]);
 });
 
@@ -148,7 +151,7 @@ const flagsInlineNodeCode = Effect.gen(function* flagsInlineNodeCode() {
 const flagsSkippedGatesAndFilterTasks = Effect.gen(function* flagsSkippedGatesAndFilterTasks() {
   const findings = yield* findingsFor({
     "vite.config.ts":
-      'export default {\n  run: {\n    tasks: {\n      push: "git push --no-verify",\n      land: "gh pr merge 12 --squash --admin",\n      web: "vp run --filter web build",\n      all: "vp run -r build",\n      merge: "gh pr merge 12 --squash",\n    },\n  },\n};\n',
+      'export default {\n  run: {\n    tasks: {\n      push: "git push --no-verify",\n      land: "gh pr merge 12 --squash --admin",\n      web: "vp run --filter web build",\n      all: "vp run -r build",\n      merge: "gh pr merge 12 --squash",\n      bench: "vp run bench-all --filter render",\n      limited: "vp run --concurrency-limit 1 -F web build",\n    },\n  },\n};\n',
     ".github/workflows/merge.yml":
       "jobs:\n  merge:\n    steps:\n      - run: git commit --no-verify -m release\n      - run: vp run --filter web deploy\n",
   });
@@ -158,6 +161,7 @@ const flagsSkippedGatesAndFilterTasks = Effect.gen(function* flagsSkippedGatesAn
     "vite.config.ts:4 skipped-gate",
     "vite.config.ts:5 skipped-gate",
     "vite.config.ts:6 filter-task",
+    "vite.config.ts:10 filter-task",
   ]);
 });
 
@@ -172,7 +176,44 @@ const flagsTheVitePlusBlockInAgentDocs = Effect.gen(function* flagsTheVitePlusBl
   expect(findings).toStrictEqual(["AGENTS.md:3 vite-plus-block"]);
 });
 
+/** @hime5 msch.test.vite-plus-checks.flags-missing-prepare */
+const flagsRootsThatMschDoesNotPrepare = Effect.gen(function* flagsRootsThatMschDoesNotPrepare() {
+  const withoutScript = yield* findingsFor({ "package.json": '{ "name": "tools" }\n' });
+  const inWorkspace = yield* findingsFor({
+    "pnpm-workspace.yaml": WORKSPACE_FILE,
+    "package.json": '{ "scripts": { "prepare": "vp config" } }\n',
+    "apps/site/package.json": PREPARED_PACKAGE,
+  });
+
+  expect([withoutScript, inWorkspace]).toStrictEqual([
+    ["package.json:1 missing-prepare"],
+    ["package.json:1 missing-prepare"],
+  ]);
+});
+
+/** @hime5 msch.test.vite-plus-checks.flags-effect-patches */
+const flagsPatchesThatPrepareMakes = Effect.gen(function* flagsPatchesThatPrepareMakes() {
+  const findings = yield* findingsFor({
+    "package.json":
+      '{\n  "scripts": {\n    "prepare": "effect-tsgo patch --oxlint --tsrs && msch --prepare"\n  }\n}\n',
+    "vite.config.ts":
+      'export default { run: { tasks: { diagnose: "effect-tsgo diagnostics --project tsconfig.json" } } };\n',
+  });
+
+  expect(findings).toStrictEqual(["package.json:3 effect-patch-command"]);
+});
+
 layer(fixtureLayer)("commands run through Vite+", (it) => {
+  it.effect(
+    "flags a root package.json whose prepare script does not run msch --prepare",
+    () => flagsRootsThatMschDoesNotPrepare,
+  );
+
+  it.effect(
+    "flags a patch that msch --prepare already makes, but not other commands of the same tool",
+    () => flagsPatchesThatPrepareMakes,
+  );
+
   it.effect(
     "flags package.json scripts that are not lifecycle scripts",
     () => flagsScriptsThatAreNotLifecycleScripts,
@@ -183,7 +224,10 @@ layer(fixtureLayer)("commands run through Vite+", (it) => {
     () => flagsCargoTestCommands,
   );
 
-  it.effect("flags node code written inside a command", () => flagsInlineNodeCode);
+  it.effect(
+    "flags node code written inside a command, but not the arguments of a script",
+    () => flagsInlineNodeCode,
+  );
 
   it.effect(
     "flags package managers in scripts, tasks, steps, hooks and MCP commands",
@@ -201,7 +245,7 @@ layer(fixtureLayer)("commands run through Vite+", (it) => {
   );
 
   it.effect(
-    "flags flags that skip a gate and tasks that wrap --filter",
+    "flags flags that skip a gate and tasks that wrap --filter, but not the arguments of a task",
     () => flagsSkippedGatesAndFilterTasks,
   );
 

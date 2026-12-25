@@ -62,6 +62,13 @@ const ValueNode = Schema.Union([
 
 const decodeValue = Schema.decodeUnknownOption(ValueNode);
 
+const isPlainObject = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("ObjectExpression"),
+    properties: Schema.Array(PropertyNode),
+  }),
+);
+
 const decodeProperty = Schema.decodeUnknownOption(
   Schema.Struct({ type: Schema.Literal("Property"), key: KeySchema, value: Schema.Unknown }),
 );
@@ -186,6 +193,22 @@ export const keyValues =
     pipe(
       objectsOf(program),
       Arr.flatMap((object) => Option.toArray(propertyValue(name)(object))),
+    );
+
+const outermostObjects = (node: unknown): readonly unknown[] => {
+  if (isObjectNode(node)) {
+    return [node];
+  }
+  return pipe(childrenOf(node), Arr.flatMap(outermostObjects));
+};
+
+export const isWrittenInPlace =
+  (name: string) =>
+  (program: unknown): boolean =>
+    pipe(
+      outermostObjects(program),
+      Arr.flatMap((object) => Option.toArray(propertyValue(name)(object))),
+      Arr.every((value) => isPlainObject(unwrapped(value))),
     );
 
 export const nestedValues =

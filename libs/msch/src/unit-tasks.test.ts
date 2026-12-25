@@ -77,6 +77,13 @@ const taskStringInputsOf = (task: unknown): readonly string[] => {
   return pipe(input, Arr.filter(Predicate.isString));
 };
 
+const taskEnvOf = (task: unknown): unknown => {
+  if (!Predicate.isObject(task) || !Predicate.isObject(task["cache"])) {
+    return [];
+  }
+  return task["cache"]["env"];
+};
+
 const taskPatternsOf = (task: unknown): readonly string[] => {
   if (!Predicate.isObject(task)) {
     return [];
@@ -407,21 +414,28 @@ oracleProperty({
     ),
 });
 
-const expectedConfigExclusions = (
-  dirs: readonly string[],
-): Readonly<Record<string, readonly string[]>> =>
+/** @hime5 msch.test.unit-tasks.check-key */
+interface CheckKey {
+  readonly inputs: readonly string[];
+  readonly env: unknown;
+}
+
+const expectedCheckKeys = (dirs: readonly string[]): Readonly<Record<string, CheckKey>> =>
   pipe(
     [".", ...dirs],
-    Arr.map((unit): readonly [string, readonly string[]] => [
+    Arr.map((unit): readonly [string, CheckKey] => [
       unit,
-      Arr.sort(
-        pipe(
-          dirs,
-          Arr.filter((other) => other !== unit),
-          Arr.map((other) => `!${other}/vite.config.ts`),
+      {
+        inputs: Arr.sort(
+          pipe(
+            dirs,
+            Arr.filter((other) => other !== unit),
+            Arr.map((other) => `!${other}/vite.config.ts`),
+          ),
+          Order.String,
         ),
-        Order.String,
-      ),
+        env: ["OXLINT_PLUGIN_DECISION"],
+      },
     ]),
     Rec.fromEntries,
   );
@@ -441,7 +455,7 @@ oracleProperty({
   owns: ["src/unit-tasks.ts#unitTasksOf"],
   law: {
     statement:
-      "unitTasksOf keeps the vite.config.ts of every other workspace out of a check unit's cache inputs and keeps its own, so that changing one workspace's vite.config.ts leaves the checks of the other workspaces cached.",
+      "unitTasksOf keeps the vite.config.ts of every other workspace out of a check unit's cache inputs and keeps its own, so that changing one workspace's vite.config.ts leaves the checks of the other workspaces cached, and passes the switch of the decision rules on as a part of the key, so that a pass made without asking a model is not taken for one that asked.",
     authority: AUTHORITY,
     limits: "Evaluated on generated subsets of workspace directories next to the root unit.",
   },
@@ -450,7 +464,7 @@ oracleProperty({
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (plan) => expectedConfigExclusions(plan.directories),
+  model: (plan) => expectedCheckKeys(plan.directories),
   driver: (plan, observe) => {
     const result = unitTasksOf({
       units: checkedUnitsOver(plan.directories),
@@ -469,14 +483,21 @@ oracleProperty({
       "result",
       pipe(
         [".", ...plan.directories],
-        Arr.map((unit): readonly [string, readonly string[]] => [
-          unit,
-          Arr.sort(taskStringInputsOf(result.units[`check:${unit}`]), Order.String),
-        ]),
+        Arr.map((unit): readonly [string, CheckKey] => {
+          const task = result.units[`check:${unit}`];
+          return [
+            unit,
+            { inputs: Arr.sort(taskStringInputsOf(task), Order.String), env: taskEnvOf(task) },
+          ];
+        }),
         Rec.fromEntries,
       ),
     );
   },
   check: (_plan, observations, expected) =>
-    checkResult(observations, "check units exclude the other workspaces' vite.config.ts", expected),
+    checkResult(
+      observations,
+      "check units exclude the other workspaces' vite.config.ts and key on the decision switch",
+      expected,
+    ),
 });

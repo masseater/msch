@@ -9,6 +9,15 @@ import { namespaceDestructuringIn } from "./namespace-destructuring.ts";
 
 const stringifyUnknown = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
+/** @hime5 msch.namespace-destructuring.test.library */
+const LIBRARY = {
+  "node_modules/library/package.json": '{ "name": "library", "types": "index.d.ts" }',
+  "node_modules/library/index.d.ts":
+    'export * as Schema from "./schema.js";\nexport declare const env: { readonly HOME: string };\n',
+  "node_modules/library/schema.d.ts":
+    "export declare const Finite: number;\nexport type Span = number;\n",
+};
+
 const findingsFor = Effect.fn(function* findingsFor(source: string) {
   const files = yield* RepositoryFiles;
   const tsconfig = yield* stringifyUnknown({
@@ -21,6 +30,7 @@ const findingsFor = Effect.fn(function* findingsFor(source: string) {
     include: ["src"],
   });
   const root = yield* directoryWith({
+    ...LIBRARY,
     "package.json": '{ "name": "fixture" }',
     "tsconfig.json": tsconfig,
     "src/local.ts": "export const Local = { size: 1 };\n",
@@ -29,11 +39,11 @@ const findingsFor = Effect.fn(function* findingsFor(source: string) {
   const compiler = yield* typeScriptCompiler;
   const found = yield* withProject({ compiler, root, generated: [], marker: "" })(
     files.join(root, "tsconfig.json"),
-  )((project) =>
+  )(({ checker, sourceFiles }) =>
     Effect.sync(() =>
       pipe(
-        project.sourceFiles,
-        Arr.flatMap(namespaceDestructuringIn()),
+        sourceFiles,
+        Arr.flatMap(namespaceDestructuringIn(checker)),
         Arr.map((problem) => `${files.relative(root, problem.file)}:${String(problem.line)}`),
       ),
     ),
@@ -46,7 +56,7 @@ const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructur
   const findings = yield* findingsFor(
     pipe(
       [
-        'import { Schema } from "effect";',
+        'import { Schema } from "library";',
         'import * as Path from "node:path";',
         "const { Finite } = Schema;",
         "export const { join } = Path;",
@@ -60,20 +70,22 @@ const reportsDestructuredPackageImports = Effect.gen(function* reportsDestructur
   expect(findings).toStrictEqual(["src/use.ts:3", "src/use.ts:4"]);
 });
 
-/** @hime5 msch.namespace-destructuring.test.keeps-local */
-const keepsMemberAccessAndLocalObjects = Effect.gen(function* keepsMemberAccessAndLocalObjects() {
+/** @hime5 msch.namespace-destructuring.test.keeps-values */
+const keepsMemberAccessAndValues = Effect.gen(function* keepsMemberAccessAndValues() {
   const findings = yield* findingsFor(
     pipe(
       [
-        'import { Schema } from "effect";',
-        'import type { Duration } from "effect";',
+        'import { env, Schema } from "library";',
+        'import type { Schema as Types } from "library";',
         'import { Local } from "./local.ts";',
         "const { size } = Local;",
+        "const { HOME } = env;",
         "const settings = { width: 1 };",
         "const { width } = settings;",
         "export const number = Schema.Finite;",
         "export const total = size + width;",
-        "export type Span = Duration.Duration;",
+        "export const home = HOME;",
+        "export type Span = Types.Span;",
         "",
       ],
       Arr.join("\n"),
@@ -86,5 +98,8 @@ const keepsMemberAccessAndLocalObjects = Effect.gen(function* keepsMemberAccessA
 layer(fixtureLayer)("namespace-destructuring", (it) => {
   it.effect("reports destructured package imports", () => reportsDestructuredPackageImports);
 
-  it.effect("keeps member access and local objects", () => keepsMemberAccessAndLocalObjects);
+  it.effect(
+    "keeps member access, local objects and package exports that are plain values",
+    () => keepsMemberAccessAndValues,
+  );
 });

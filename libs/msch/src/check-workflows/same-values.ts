@@ -1,9 +1,20 @@
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import { parse } from "vite-plus";
 import { parse as parseYaml } from "yaml";
 
+import { ownerOffsets } from "#/check-owner-names/index.ts";
+import { repositoryOrigin } from "#/repository-origin.ts";
 import { positionOf } from "#/text-position.ts";
 
 import { configValuesIn, sameValue } from "./config-values.ts";
@@ -108,7 +119,7 @@ const inputProblems = (target: string, calls: readonly PlacedCall[]): readonly P
           message: `Every one of the ${calls.length} calls of ${target} passes ${name}: ${pipe(
             Arr.head(values),
             Option.getOrElse(() => ""),
-          )}. Make it the input's default and remove it from the calls.`,
+          )}. Write the value where ${target} reads the input, then remove the input and pass it in no call.`,
         })),
         Option.toArray,
       );
@@ -127,6 +138,29 @@ const configValuesOf = Effect.fn(function* configValuesOf(checkout: string) {
   return pipe(
     configValuesIn(parsed.program),
     Arr.map((value): PlacedValue => ({ file, source: text.value, value })),
+  );
+});
+
+const encodeJson = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
+
+const namesOwner =
+  (owners: readonly string[]) =>
+  ({ value }: PlacedValue): boolean => {
+    const source = Option.getOrElse(encodeJson(value.value), () => "");
+    return pipe(
+      owners,
+      Arr.some((owner) => Arr.isReadonlyArrayNonEmpty(ownerOffsets({ owner, scopes: [], source }))),
+    );
+  };
+
+const ownersOf = Effect.fn(function* ownersOf(checkouts: readonly string[]) {
+  const origins = yield* Effect.forEach(checkouts, repositoryOrigin, {
+    concurrency: READ_CONCURRENCY,
+  });
+  return pipe(
+    Arr.getSomes(origins),
+    Arr.map(({ owner }) => owner),
+    Arr.dedupe,
   );
 });
 
@@ -166,6 +200,7 @@ export const checkSameValues = Effect.fn(function* checkSameValues(checkouts: re
   const configs = yield* Effect.forEach(checkouts, configValuesOf, {
     concurrency: READ_CONCURRENCY,
   });
+  const owners = yield* ownersOf(checkouts);
   const inputs = pipe(
     Arr.flatten(calls),
     Arr.groupBy(({ call }) => call.target),
@@ -173,5 +208,7 @@ export const checkSameValues = Effect.fn(function* checkSameValues(checkouts: re
     Arr.flatMap(([target, found]) => inputProblems(target, found)),
   );
   const configured = pipe(configs, Arr.filter(Arr.isReadonlyArrayNonEmpty));
-  return [...inputs, ...optionProblems(configured.length, Arr.flatten(configured))];
+  const isMovable = Predicate.not(namesOwner(owners));
+  const movable = pipe(Arr.flatten(configured), Arr.filter(isMovable));
+  return [...inputs, ...optionProblems(configured.length, movable)];
 });
