@@ -39,6 +39,17 @@ const problemIn = (file: string, message: string): Problem => ({
   message,
 });
 
+const listedProblem = (
+  file: string,
+  found: readonly string[],
+  message: (listed: string) => string,
+): readonly Problem[] => {
+  if (Arr.isReadonlyArrayEmpty(found)) {
+    return [];
+  }
+  return [problemIn(file, message(Arr.join(found, ", ")))];
+};
+
 const tableProblems =
   (file: string, manifest: Table) =>
   ({ path, entries }: RustTable): readonly Problem[] => {
@@ -47,24 +58,26 @@ const tableProblems =
     const differing = pipe(
       Rec.toEntries(entries),
       Arr.filter(([key, value]) => !Equal.equals(written[key], value)),
-      Arr.map(([key, value]) =>
-        problemIn(
-          file,
-          `[${name}] does not hold ${key} = ${settingText(value)}. Every repository builds Rust with the same lints and profiles, so write this line there.`,
-        ),
-      ),
+      Arr.map(([key, value]) => `${key} = ${settingText(value)}`),
     );
     const added = pipe(
       Rec.keys(written),
       Arr.filter((key) => !Rec.has(entries, key) && !PROFILE_OVERRIDES.has(key)),
-      Arr.map((key) =>
-        problemIn(
-          file,
-          `[${name}] sets ${key}, which the other repositories do not. Remove it, or add it to the standard in msch if every repository should have it.`,
-        ),
-      ),
     );
-    return [...differing, ...added];
+    return [
+      ...listedProblem(
+        file,
+        differing,
+        (lines) =>
+          `[${name}] does not hold these lines of the standard that every repository builds Rust with: ${lines}. Write them there.`,
+      ),
+      ...listedProblem(
+        file,
+        added,
+        (keys) =>
+          `[${name}] sets ${keys}, which the other repositories do not. Remove it, or add it to the standard in msch if every repository should have it.`,
+      ),
+    ];
   };
 
 const inheritanceProblems = (file: string, manifest: Table): readonly Problem[] =>

@@ -1,4 +1,16 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>masseater/msch//libs/msch/renovate"]
+  "extends": ["github>masseater/msch//libs/msch/renovate"],
+  "customManagers": [
+    {
+      "description": "msch が配る道具の版。nextest のリリースは cargo-nextest-<版> のタグで出る。",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)tool-dependencies\\.ts$/"],
+      "matchStrings": [
+        "\"(?<depName>[\\w.-]+/[\\w.-]+)\": \\{\\s*version: \"(?<currentValue>[0-9][^\"]*)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^(?:v|cargo-nextest-)(?<version>\\d.+)$"
+    }
+  ]
 }

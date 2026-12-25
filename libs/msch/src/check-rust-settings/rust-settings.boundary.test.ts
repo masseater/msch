@@ -81,7 +81,7 @@ const reportsDifferences = Effect.gen(function* reportsDifferences() {
   });
 
   expect(found).toStrictEqual([
-    "rust-settings Cargo.toml [profile.release] does not hold lto =",
+    "rust-settings Cargo.toml [profile.release] does not hold these lines",
     "rust-settings Cargo.toml [profile.release] sets panic, which the other",
     "rust-settings app/Cargo.toml [lints] does not hold only workspace",
   ]);
