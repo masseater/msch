@@ -26,3 +26,6 @@ export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
 
 /** @hime5 msch.config.usage-spool */
 export const USAGE_SPOOL = "node_modules/.cache/usage-meter.sqlite";
+
+/** @hime5 msch.config.usage-task */
+export const USAGE_TASK = "usage";

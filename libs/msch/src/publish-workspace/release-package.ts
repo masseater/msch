@@ -29,16 +29,21 @@ export interface Package {
   readonly name: string;
   readonly version: string;
   readonly base: string;
+  readonly previous: Option.Option<string>;
   readonly out: boolean;
   readonly text: string;
   readonly depends: readonly string[];
+  readonly links: readonly string[];
+  readonly installs: readonly string[];
   readonly requires: readonly string[];
 }
 
 /** @hime5 msch.release-changes.hidden */
 export interface Hidden {
+  readonly file: string;
   readonly directory: string;
   readonly depends: readonly string[];
+  readonly links: readonly string[];
 }
 
 export const partsOf = (file: string): readonly string[] =>
@@ -52,9 +57,12 @@ const directoryOf = (file: string): string => {
   return Arr.join(dirs, "/");
 };
 
-const workspaceRequirements = (manifest: PackageJson): readonly string[] =>
+const linkedIn = (
+  manifest: PackageJson,
+  sections: typeof DEPENDENCY_SECTIONS | typeof RUNTIME_SECTIONS,
+): readonly string[] =>
   pipe(
-    RUNTIME_SECTIONS,
+    [...sections],
     Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
     Arr.filter(([, specifier]) => Str.startsWith(WORKSPACE_PROTOCOL)(specifier)),
     Arr.map(([name]) => name),
@@ -71,10 +79,13 @@ export const packageAt = ({ file, text }: ManifestText): Option.Option<Package> 
       name: manifest.name,
       version: manifest.version,
       base: manifest.version,
+      previous: Option.none(),
       out: false,
       text,
       depends: namesIn(manifest, DEPENDENCY_SECTIONS),
-      requires: workspaceRequirements(manifest),
+      links: linkedIn(manifest, DEPENDENCY_SECTIONS),
+      installs: namesIn(manifest, RUNTIME_SECTIONS),
+      requires: linkedIn(manifest, RUNTIME_SECTIONS),
     })),
   );
 
@@ -86,7 +97,12 @@ export const hiddenAt = ({ file, text }: ManifestText): Option.Option<readonly [
     Option.flatMap((manifest) =>
       Option.map(Option.fromUndefinedOr(manifest.name), (name): readonly [string, Hidden] => [
         name,
-        { directory: directoryOf(file), depends: namesIn(manifest, DEPENDENCY_SECTIONS) },
+        {
+          file,
+          directory: directoryOf(file),
+          depends: namesIn(manifest, DEPENDENCY_SECTIONS),
+          links: linkedIn(manifest, DEPENDENCY_SECTIONS),
+        },
       ]),
     ),
   );

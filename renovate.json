@@ -11,6 +11,16 @@
       ],
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^(?:v|cargo-nextest-)(?<version>\\d.+)$"
+    },
+    {
+      "description": "msch ci が各リポジトリのワークフローに書く、共有アクションのコミット。ここが古いままだと、msch ci は Renovate が上げた参照を古いコミットへ戻す。",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)shared-actions\\.json$/"],
+      "matchStrings": ["\"ref\": \"(?<currentDigest>[0-9a-f]{40})\""],
+      "currentValueTemplate": "main",
+      "depNameTemplate": "masseater/ecosystems",
+      "packageNameTemplate": "https://github.com/masseater/ecosystems",
+      "datasourceTemplate": "git-refs"
     }
   ]
 }

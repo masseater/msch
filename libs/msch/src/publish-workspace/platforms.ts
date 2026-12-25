@@ -114,6 +114,9 @@ export const nativeFileOf = ({ binary, target, executable }: NativePackage): str
   return `${binary}.${target}`;
 };
 
+/** @internal */
+export const nativeName = (name: string, target: string): string => `${name}-${target}`;
+
 const entryOf = (native: NativePackage, file: string): PackageJsonFields => {
   if (native.executable === true) {
     return {};
@@ -126,7 +129,7 @@ export const nativeFields = (native: NativePackage): PackageJsonFields => {
   const parts = Str.split(native.target, "-");
   const file = nativeFileOf(native);
   return {
-    name: `${native.name}-${native.target}`,
+    name: nativeName(native.name, native.target),
     version: native.version,
     os: Option.toArray(Arr.head(parts)),
     cpu: Option.toArray(Arr.get(parts, CPU_INDEX)),
@@ -142,5 +145,5 @@ export const nativeReadme = ({ name, target, executable }: NativePackage): strin
     onTrue: () => "executable",
     onFalse: () => "native addon",
   });
-  return `# ${name}-${target}\n\nThe prebuilt ${target} ${kind} of [${name}](https://www.npmjs.com/package/${name}). Install ${name} instead; npm picks this package for your platform.\n\n## Core Concepts\n\n- **Prebuilt ${kind}**: the compiled part of ${name} for one platform. It has no API of its own.\n`;
+  return `# ${nativeName(name, target)}\n\nThe prebuilt ${target} ${kind} of [${name}](https://www.npmjs.com/package/${name}). Install ${name} instead; npm picks this package for your platform.\n\n## Core Concepts\n\n- **Prebuilt ${kind}**: the compiled part of ${name} for one platform. It has no API of its own.\n`;
 };

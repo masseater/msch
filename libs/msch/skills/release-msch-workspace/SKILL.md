@@ -5,7 +5,7 @@ description: Use when a workspace of a repository that uses @r_masseater/msch is
 
 # release-msch-workspace
 
-msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts), [following-raises.ts](../../src/publish-workspace/following-raises.ts)).
+msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release. Both the dispatcher and the publish workflow publish only a commit on which the job `verify` of the workflow `verify.yml` passed ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts), [following-raises.ts](../../src/publish-workspace/following-raises.ts), [verified.ts](../../src/publish-workspace/verified.ts)).
 
 ## 前提
 
@@ -42,7 +42,7 @@ export default defineConfig({
 
 ### Raise the version through the commit message
 
-For each released workspace, `msch publish propose` reads the full messages of the commits since its release tag that touch files it ships, including files of the private workspace packages it depends on. Changes only under `test/`, `tests/`, `fixtures/` or `__tests__/`, to `*.test.*` files, or to `AGENTS.md`, `CLAUDE.md` or `CHANGELOG.md` raise nothing. Neither does a `vite.config.ts` that differs from the released one only in its `msch`, `test`, `lint`, `fmt` or `staged` section or in the `cache` of its tasks, nor a `package.json` that differs only in `bugs`. The strongest commit decides the raise:
+For each released workspace, `msch publish propose` reads the full messages of the commits since its release tag that touch files it ships, including files of the workspace packages that its bundle takes in. A bundle also follows the npm packages it takes in: the commits that change a version or a patch of one of them in the root `pnpm-lock.yaml`. A package with `native` also follows the crates that its binary is compiled from: the commits that change one of them in the root `Cargo.lock`, and those that change a crate it takes in from another directory of the repository. Changes only under `test/`, `tests/`, `fixtures/` or `__tests__/`, to `*.test.*` files, or to `AGENTS.md`, `CLAUDE.md` or `CHANGELOG.md` raise nothing. Neither does a `vite.config.ts` that differs from the released one only in its `msch`, `test`, `lint`, `fmt` or `staged` section or in the `cache` of its tasks, nor a `package.json` that differs only in `bugs`. The strongest commit decides the raise:
 
 | Commit message                                     | Raise                                     |
 | -------------------------------------------------- | ----------------------------------------- |
@@ -52,6 +52,8 @@ For each released workspace, `msch publish propose` reads the full messages of t
 
 With squash merges, the pull request title becomes the commit header, so it carries the type. A prerelease version such as `1.0.0-rc.1` is not raised.
 
+A raise counts from the last version that was released, so a version that is raised but not on npm yet is raised further when a later commit calls for more: a `feat` that is merged while `0.4.3` waits for its publish run turns it into `0.5.0`. When npm already holds a newer version than the repository, for example after a revert of the release pull request, the raise starts from the newest version on npm and is at least a patch.
+
 A published package names the other packages of its own scope by their exact version: a dependency written `workspace:*` is packed as that workspace's version and kept exact, while packages of other scopes are widened to `^`. So the release pull request raises by a patch every released workspace whose version on npm names a workspace it lists through `workspace:*` in `dependencies`, `peerDependencies` or `optionalDependencies` at a version other than the one the release leaves that workspace at, whether that workspace is raised in the same pull request or was raised earlier without it, and its next version names the new one. A version counts as released once its tag exists, or once npm holds its provenance while the tag is still missing.
 
 ### Follow a change to npm
@@ -59,9 +61,10 @@ A published package names the other packages of its own scope by their exact ver
 1. Merge the pull request with the code change and its Conventional Commit title.
 2. The `release` workflow on the default branch runs `msch publish propose main`, which opens or updates the pull request `chore(release): 公開する版を上げる` from the branch `msch/release`, raising every changed workspace.
 3. Merge that pull request; its commits start with `chore(release):`, so msch accepts the raised versions.
-4. The same workflow runs `msch publish dispatch main`, which starts in parallel the `publish` workflow for each version that has no tag yet and whose dependencies are out, skipping a workspace whose publish run is still going or failed on that commit. A workspace whose dependency changed since its last release waits until the release pull request raises that dependency, because its published version would name a version on npm that lacks the change. Each `publish` run that publishes starts the `release` workflow again, which starts the next dependency wave, so nothing runs by hand. Each `publish` run plans with `msch publish plan <directory>`, publishes with `msch publish npm <directory>` and `msch publish release <directory>`, and tags the published commit `<unscoped name>-v<version>`. A GitHub Release is made for the root package and for a workspace whose release build leaves assets.
+4. When the job `verify` passed on the merged commit, the `release` workflow runs `msch publish dispatch main`, which starts in parallel the `publish` workflow for each version that has no tag yet and whose dependencies are out. It skips a workspace whose publish run is still going or ended without success on that commit; the next commit starts it again. When such a run failed only because GitHub gave one of its jobs no runner, it re-runs the failed jobs instead, up to the 20th attempt. A workspace whose dependency changed since its last release waits until the release pull request raises that dependency, because its published version would name a version on npm that lacks the change. The end of each `publish` run starts the `release` workflow again, which starts the next dependency wave, so nothing runs by hand.
+5. Each `publish` run plans with `msch publish plan <directory>`, publishes with `msch publish npm <directory>` and `msch publish release <directory>`, and sets the tag `<unscoped name>-v<version>` on the commit that the provenance on npm names, which is not the commit of the run when an earlier run already published the version. It also adds the tags that older versions lack. A GitHub Release is made for the root package and for a workspace whose release build leaves assets. When an upload failed, the next run builds the assets again from the commit that the tag names, not from the head of main.
 
-To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`. Its plan fails while a dependency is not out or changed since its release.
+To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`. The run ends without publishing while the job `verify` has not passed on that commit, a dependency is not out, or a dependency changed since its release; the log of its `plan` job names the reason.
 
 ## Common Mistakes
 
@@ -73,4 +76,4 @@ To publish one workspace by hand, dispatch the `publish` workflow on the default
 
 ## Completion
 
-Before merging the code change, `vp exec msch` reports no `hand-set-version` or `install-size` finding for the workspace. After the release pull request is merged, the tag `<unscoped name>-v<version>` exists and the version is on npm; if not, read the failed job of the `publish` workflow for that workspace.
+Before merging the code change, `vp exec msch` reports no `hand-set-version` or `install-size` finding for the workspace. After the release pull request is merged, the tag `<unscoped name>-v<version>` exists and the version is on npm. If not, read the failed job of the `publish` workflow for that workspace, or, when no such run exists, the log of the `release` workflow, which names each workspace that it holds back.

@@ -27,9 +27,5 @@ export const withPath = (text: string, path: readonly string[], value: string): 
 };
 
 /** @internal */
-export const withField = (text: string, key: string, value: string): string =>
-  withPath(text, [key], value);
-
-/** @internal */
 export const withVersion = (text: string, version: string): string =>
-  withField(text, VERSION_KEY, version);
+  withPath(text, [VERSION_KEY], version);

@@ -29,6 +29,8 @@ const FIXED_SEEDS: readonly number[] = [ONE];
 const AUTHORITY = "libs/msch/src/check-overrides/override-resolution.ts and repository#2281";
 /** @hime5 msch.test.override-resolution.empty-strings */
 const EMPTY_STRINGS: readonly string[] = [];
+/** @hime5 msch.test.override-resolution.no-report */
+const NO_REPORT: readonly string[] = ["no report"];
 /** @hime5 msch.test.override-resolution.override-names */
 const OVERRIDE_NAMES: readonly string[] = ["sharp@<0.35.5", "zod@<4.6.6", "vite@*"];
 /** @hime5 msch.test.override-resolution.override-values */
@@ -261,7 +263,8 @@ const candidateFor = (plan: {
     const audit = formatAuditJson([
       { moduleName: plan.moduleName ?? "sharp", advisoryId: plan.advisoryId ?? "GHSA-1" },
     ]);
-    return resolutionOf({ peerIssues: EMPTY_STRINGS, advisories: advisoriesIn(audit) })(graph);
+    const advisories = Option.getOrElse(advisoriesIn(audit), () => EMPTY_STRINGS);
+    return resolutionOf({ peerIssues: EMPTY_STRINGS, advisories })(graph);
   }
   return resolutionOf(NO_FINDINGS)(graph);
 };
@@ -343,7 +346,7 @@ oracleProperty({
   ],
   law: {
     statement:
-      "peerIssuesIn attributes each unmet peer to the last package in the parent chain and ignores non-JSON lines; advisoriesIn extracts sorted module+GHSA pairs from audit JSON.",
+      "peerIssuesIn attributes each unmet peer to the last package in the parent chain and ignores non-JSON lines; advisoriesIn extracts sorted module+GHSA pairs from audit JSON, and tells an output that is no audit report, such as the error of a registry that did not answer, from a report without advisories.",
     authority: AUTHORITY,
     limits: "Evaluated on generated pnpm peer-issue NDJSON logs and pnpm audit JSON payloads.",
   },
@@ -369,7 +372,7 @@ oracleProperty({
       plan.advisories,
       Arr.map((item) => `${item.moduleName} ${item.advisoryId}`),
     );
-    let advisories = EMPTY_STRINGS;
+    let advisories = NO_REPORT;
     if (plan.validAudit) {
       advisories = Arr.sort(Arr.dedupe(labels), Order.String);
     }
@@ -385,7 +388,7 @@ oracleProperty({
     }
     observe("peerViaPath", [...peerIssuesIn(viaLog)]);
     observe("peerDirect", [...peerIssuesIn(directLog)]);
-    observe("advisories", [...advisoriesIn(auditInput)]);
+    observe("advisories", [...Option.getOrElse(advisoriesIn(auditInput), () => NO_REPORT)]);
   },
   check: (_plan, observations, expected) => checkExpected(observations, expected),
 });

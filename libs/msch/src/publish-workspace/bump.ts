@@ -25,6 +25,9 @@ const FIRST_MAJOR = 1;
 /** @hime5 msch.bump.no-prerelease */
 const NO_PRERELEASE = 0;
 
+/** @hime5 msch.bump.releases */
+const RELEASES = ">0.0.0";
+
 const groupsOf = (message: string): Readonly<Record<string, string | undefined>> => {
   const header = HEADER.exec(Str.trim(message));
   return pipe(
@@ -84,19 +87,30 @@ export const nextVersion = (version: string, bump: Bump): Option.Option<string> 
   );
 
 /** @internal */
+export const isRelease = (version: string): boolean => semver.satisfies(version, RELEASES);
+
+const greatestIn = (published: readonly string[], range: string): Option.Option<string> =>
+  Option.fromNullishOr(semver.maxSatisfying(published, range));
+
+/** @internal */
 export const raiseBase = (version: string, published: readonly string[]): string => {
   if (semver.valid(version) === null) {
     return version;
   }
-  let base = version;
-  for (const found of published) {
-    if (
-      semver.valid(found) !== null &&
-      semver.prerelease(found) === null &&
-      semver.gt(found, base)
-    ) {
-      base = found;
-    }
+  return pipe(
+    greatestIn(published, RELEASES),
+    Option.filter((found) => semver.gt(found, version)),
+    Option.getOrElse(() => version),
+  );
+};
+
+/** @internal */
+export const releaseBefore = (
+  version: string,
+  published: readonly string[],
+): Option.Option<string> => {
+  if (!isRelease(version)) {
+    return Option.none();
   }
-  return base;
+  return greatestIn(published, `${RELEASES} <${version}`);
 };

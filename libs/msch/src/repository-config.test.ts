@@ -8,8 +8,8 @@ import type { UserConfig } from "vite-plus";
 import type { WorkspaceSettings } from "#/build-workspace-settings/index.ts";
 import { exempt } from "#/config/index.ts";
 
+import type { CargoInputs } from "./optional-tasks.ts";
 import { configOf } from "./repository-config.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
 import { SECRETS, TEXT_IGNORES } from "./repository-text.ts";
 
 type DerivedOptions = Parameters<typeof configOf>[0];

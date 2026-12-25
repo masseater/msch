@@ -1,134 +1,83 @@
-import { keepOnly } from "@r_masseater/repo-kit/pass-records";
-import { Array as Arr, Effect, Option, Stdio, Stream, pipe } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { Array as Arr, Effect, Option, Random, pipe } from "effect";
 
-import { batchesOf } from "./batches.ts";
+import { CHANGED_RUN_MARK } from "#/changed-run-mark.ts";
+
+import { LIST_SEPARATOR, SUCCESS, attempted, recordPassed, report } from "./attempt.ts";
+import type { Attempt, Plan } from "./attempt.ts";
 import type { Invocation } from "./invocation.ts";
-import { recordsOf } from "./records.ts";
-import { unitsOf } from "./units.ts";
+import { snapshotOf } from "./snapshot.ts";
 import type { Unit } from "./units.ts";
 
-type Records = Parameters<typeof keepOnly>[0];
+/** @hime5 msch.run-changed.failure-code */
+const FAILURE = 1;
 
-/** @hime5 msch.run-changed.success-code */
-const SUCCESS = 0;
+const isSettled = ({ code, moved }: Attempt): boolean =>
+  code !== SUCCESS || !Arr.isReadonlyArrayNonEmpty(moved);
 
-/** @hime5 msch.run-changed.list-separator */
-const LIST_SEPARATOR = ", ";
-
-/** @hime5 msch.run-changed.argument-separator */
-const ARGUMENT_SEPARATOR = " ";
-
-/** @hime5 msch.run-changed.everything */
-const EVERYTHING = "everything";
-
-/** @hime5 msch.run-changed.single-batch */
-const SINGLE_BATCH = 1;
-
-const report = Effect.fn(function* report(text: string) {
-  const stdio = yield* Stdio.Stdio;
-  yield* Stream.make(`msch changed: ${text}\n`).pipe(Stream.run(stdio.stderr()), Effect.orDie);
-});
-
-const pathsOf = (units: readonly Unit[], changed: readonly Unit[]): readonly string[] => {
-  if (changed.length === units.length) {
-    return [];
-  }
+const missingFrom = (units: readonly Unit[], others: readonly Unit[]): readonly string[] => {
+  const keys = new Set(
+    pipe(
+      others,
+      Arr.map(({ key }) => key),
+    ),
+  );
   return pipe(
-    changed,
-    Arr.flatMap(({ paths }) => paths),
-  );
-};
-
-const namesOf = (units: readonly Unit[], changed: readonly Unit[]): string => {
-  if (changed.length === units.length) {
-    return EVERYTHING;
-  }
-  return pipe(
-    changed,
-    Arr.map(({ name }) => name),
-    Arr.join(LIST_SEPARATOR),
-  );
-};
-
-const exitCodeOf = Effect.fn(function* exitCodeOf(
-  root: string,
-  [command, ...args]: readonly [string, ...string[]],
-) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const code = yield* spawner.exitCode(
-    ChildProcess.make(command, args, {
-      cwd: root,
-      extendEnv: true,
-      stdin: "ignore",
-      stdout: "inherit",
-      stderr: "inherit",
-    }),
-  );
-  return Number(code);
-});
-
-/** @hime5 msch.run-changed.plan */
-interface Plan {
-  readonly root: string;
-  readonly command: readonly [string, ...string[]];
-  readonly units: readonly Unit[];
-  readonly changed: readonly Unit[];
-}
-
-const keyOf = ({ key }: Unit): string => key;
-
-const keysAfter = (plan: Plan, records: Records, batch: readonly Unit[]): readonly string[] => {
-  const current = pipe(plan.units, Arr.map(keyOf));
-  const kept = pipe(
-    records.passed,
-    Arr.filter((key) => Arr.contains(current, key)),
-  );
-  return Arr.dedupe([...kept, ...pipe(batch, Arr.map(keyOf))]);
-};
-
-const ranBatch = Effect.fn(function* ranBatch(plan: Plan, batch: readonly Unit[]) {
-  const code = yield* exitCodeOf(plan.root, [...plan.command, ...pathsOf(plan.units, batch)]);
-  const records = yield* recordsOf(plan.root, plan.command);
-  const keys = keysAfter(plan, records, batch);
-  yield* Effect.when(keepOnly(records, keys), Effect.succeed(code === SUCCESS));
-  return code;
-});
-
-const ran = Effect.fn(function* ran(plan: Plan, batchSources: number) {
-  const batches = batchesOf(plan.changed, batchSources);
-  yield* Effect.when(
-    report(`${String(batches.length)} batches of at most ${String(batchSources)} source files`),
-    Effect.succeed(batches.length > SINGLE_BATCH),
-  );
-  const codes = yield* Effect.forEach(batches, (batch) => ranBatch(plan, batch), {
-    concurrency: 1,
-  });
-  return pipe(
-    codes,
-    Arr.findFirst((code) => code !== SUCCESS),
-    Option.getOrElse(() => SUCCESS),
-  );
-});
-
-/** @internal */
-export const runChanged = Effect.fn(function* runChanged(
-  root: string,
-  { command, batchSources }: Invocation,
-) {
-  const units = yield* unitsOf(root);
-  const records = yield* recordsOf(root, command);
-  const changed = pipe(
     units,
-    Arr.filter(({ key }) => !Arr.contains(records.passed, key)),
+    Arr.filter(({ key }) => !keys.has(key)),
+    Arr.map(({ name }) => name),
   );
-  const since = `since \`${Arr.join(command, ARGUMENT_SEPARATOR)}\` last passed`;
-  if (!Arr.isReadonlyArrayNonEmpty(changed)) {
-    yield* report(`nothing changed ${since}`);
+};
+
+const unsettledIn = Effect.fn(function* unsettledIn(plan: Plan, moved: readonly string[]) {
+  const { root, before, invocation } = plan;
+  const after = yield* Effect.option(snapshotOf(root, invocation.runtime));
+  if (Option.isNone(after)) {
+    return moved;
+  }
+  const { units } = after.value;
+  const gone = missingFrom(before.units, units);
+  const settled = pipe(
+    before.units,
+    Arr.filter(({ name }) => Arr.contains(moved, name) && !Arr.contains(gone, name)),
+  );
+  yield* recordPassed(plan, settled);
+  return Arr.dedupe([...gone, ...missingFrom(units, before.units)]);
+});
+
+const judged = Effect.fn(function* judged({ plan, moved }: Attempt) {
+  const unsettled = yield* Option.match(plan, {
+    onNone: () => Effect.succeed(moved),
+    onSome: (found) => unsettledIn(found, moved),
+  });
+  if (!Arr.isReadonlyArrayNonEmpty(unsettled)) {
     return SUCCESS;
   }
   yield* report(
-    `${String(changed.length)} of ${String(units.length)} changed ${since}: ${namesOf(units, changed)}`,
+    `${Arr.join(unsettled, LIST_SEPARATOR)} changed again while the command ran, so no run checked the files as they are now. Run it again when nothing edits them`,
   );
-  return yield* ran({ root, command, units, changed }, batchSources);
+  return FAILURE;
+});
+
+const marked = Effect.fn(function* marked(root: string) {
+  const files = yield* RepositoryFiles;
+  const mark = yield* Random.next;
+  yield* files.writeFile(files.join(root, CHANGED_RUN_MARK), String(mark));
+});
+
+/** @internal */
+export const runChanged = Effect.fn(function* runChanged(root: string, invocation: Invocation) {
+  yield* marked(root);
+  const first = yield* attempted(root, invocation);
+  if (isSettled(first)) {
+    return first.code;
+  }
+  yield* report(
+    `${Arr.join(first.moved, LIST_SEPARATOR)} changed while the command ran, so it runs again`,
+  );
+  const second = yield* attempted(root, invocation);
+  if (isSettled(second)) {
+    return second.code;
+  }
+  return yield* judged(second);
 });

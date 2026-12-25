@@ -77,7 +77,21 @@ const flagsReplacedSections = Effect.gen(function* flagsReplacedSections() {
     },
   };
 
-  expect(anchorsOf(config)).toStrictEqual(["eslint/no-console", "lint", "passWithNoTests", "test"]);
+  expect(anchorsOf(config)).toStrictEqual([
+    "eslint/no-console",
+    "lint",
+    "passWithNoTests",
+    "sequencer",
+    "test",
+  ]);
+});
+
+/** @hime5 msch.test.repository-config-skill.flags-own-sequencer */
+const flagsASequencerOfTheRepository = Effect.gen(function* flagsASequencerOfTheRepository() {
+  const { BaseSequencer } = yield* Effect.promise(() => import("vite-plus/test/node"));
+  const config = yield* builtFor({ test: { sequence: { sequencer: BaseSequencer } } });
+
+  expect(anchorsOf(config)).toStrictEqual(["sequencer"]);
 });
 
 /** @hime5 msch.test.repository-config-skill.flags-dropped-hook-commands */
@@ -101,6 +115,12 @@ layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   it.effect(
     "flags replaced test projects and a rule turned off in a lint override",
     () => flagsReplacedSections,
+    TIMEOUT,
+  );
+
+  it.effect(
+    "flags a test sequencer other than the one msch sets",
+    () => flagsASequencerOfTheRepository,
     TIMEOUT,
   );
 

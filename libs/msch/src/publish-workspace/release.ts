@@ -1,34 +1,27 @@
 import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { writeOutputs } from "@r_masseater/node-repo/actions";
 import { run } from "@r_masseater/node-repo/process";
-import { Array as Arr, Config, Effect, FileSystem, Option, Order, Path, pipe } from "effect";
+import {
+  Array as Arr,
+  Config,
+  Effect,
+  FileSystem,
+  Option,
+  Order,
+  Path,
+  String as Str,
+  pipe,
+} from "effect";
 
 import { repositoryOf } from "./existence.ts";
-import type { VersionedPackageJson } from "./manifest.ts";
-import { goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
-import { released, releasedWithAssets } from "./plan.ts";
-import { provenanceCommit } from "./provenance.ts";
-import { backfillTags, createTag, tagged } from "./tags.ts";
+import { released, uploadedAssets } from "./github-releases.ts";
+import { isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
+import { untilShown } from "./provenance.ts";
+import { createTag, currentRevision, olderRevisions, repositoryTags, tagCommit } from "./tags.ts";
+import type { Tags, Workspace } from "./tags.ts";
 
 /** @hime5 msch.release.assets-folder */
 const ASSETS = "release-assets";
-
-const revisionOf = Effect.fn(function* revisionOf(manifest: VersionedPackageJson) {
-  const head = yield* Config.String("GITHUB_SHA");
-  if (!goesToNpm(manifest)) {
-    return head;
-  }
-  const published = yield* provenanceCommit(manifest);
-  return Option.getOrElse(published, () => head);
-});
-
-const tagRevision = Effect.fn(function* tagRevision(tag: string, manifest: VersionedPackageJson) {
-  if (yield* tagged(tag)) {
-    return;
-  }
-  const sha = yield* revisionOf(manifest);
-  yield* createTag({ tag, sha });
-});
 
 const assetsIn = Effect.fn(function* assetsIn(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -52,6 +45,23 @@ const assetsIn = Effect.fn(function* assetsIn(directory: string) {
   return Arr.sort(files, Order.String);
 });
 
+/** @hime5 msch.release.assets-commit */
+const assetsCommit = Config.option(Config.String("ASSETS_COMMIT")).pipe(
+  Effect.map(Option.filter(Str.isNonEmpty)),
+);
+
+const assetsFrom = Effect.fn(function* assetsFrom(directory: string, commit: string) {
+  const files = yield* assetsIn(directory);
+  const source = yield* assetsCommit;
+  if (Option.exists(source, (sha) => sha !== commit)) {
+    yield* Effect.logWarning(
+      `the assets of ${directory} were not built from ${commit}, which the tag names, so they are not uploaded`,
+    );
+    return [];
+  }
+  return files;
+});
+
 /** @hime5 msch.release.library-notes */
 const LIBRARY_NOTES = ["--latest=false", "--notes", ""];
 
@@ -65,13 +75,10 @@ const notesOf = (directory: string): readonly string[] => {
   return LIBRARY_NOTES;
 };
 
-/** @hime5 msch.release.release */
-interface Release {
-  readonly directory: string;
-  readonly manifest: VersionedPackageJson;
-}
-
-const createRelease = Effect.fn(function* createRelease({ directory, manifest }: Release) {
+const createRelease = Effect.fn(function* createRelease(
+  { directory, manifest }: Workspace,
+  files: readonly string[],
+) {
   const tag = tagOf({ directory, ...manifest });
   const notes = notesOf(directory);
   const repository = yield* repositoryOf;
@@ -85,6 +92,7 @@ const createRelease = Effect.fn(function* createRelease({ directory, manifest }:
       "release",
       "create",
       tag,
+      ...files,
       "--repo",
       repository,
       "--verify-tag",
@@ -96,17 +104,53 @@ const createRelease = Effect.fn(function* createRelease({ directory, manifest }:
   );
 });
 
-const uploadAssets = Effect.fn(function* uploadAssets({ directory, manifest }: Release) {
-  const tag = tagOf({ directory, ...manifest });
-  const files = yield* assetsIn(directory);
-  if (Arr.isReadonlyArrayEmpty(files) || (yield* releasedWithAssets(tag))) {
+const uploadMissing = Effect.fn(function* uploadMissing(tag: string, files: readonly string[]) {
+  const path = yield* Path.Path;
+  const uploaded = yield* uploadedAssets(tag);
+  const missing = pipe(
+    files,
+    Arr.filter((file) => !Arr.contains(uploaded, path.basename(file))),
+  );
+  if (Arr.isReadonlyArrayEmpty(missing)) {
     return;
   }
   const repository = yield* repositoryOf;
-  yield* createRelease({ directory, manifest });
-  yield* run("gh", ["release", "upload", tag, ...files, "--repo", repository, "--clobber"], {
+  yield* run("gh", ["release", "upload", tag, ...missing, "--repo", repository, "--clobber"], {
     show: true,
   });
+});
+
+const tagCurrent = Effect.fn(function* tagCurrent(tags: Tags, workspace: Workspace) {
+  const tag = tagOf({ directory: workspace.directory, ...workspace.manifest });
+  const tagged = yield* tagCommit(tags, tag);
+  if (Option.isSome(tagged)) {
+    return tagged;
+  }
+  const revision = yield* untilShown(currentRevision(workspace));
+  if (Option.isNone(revision)) {
+    yield* Effect.logWarning(
+      `npm names no commit of this repository that ${tag} was built from, so it gets no tag and no release`,
+    );
+    return Option.none();
+  }
+  yield* createTag(revision.value);
+  return Option.some(revision.value.sha);
+});
+
+const releaseCurrent = Effect.fn(function* releaseCurrent(workspace: Workspace, commit: string) {
+  const { directory, manifest } = workspace;
+  const tag = tagOf({ directory, ...manifest });
+  yield* writeOutputs({ tag });
+  const files = yield* assetsFrom(directory, commit);
+  if (isRoot(directory) || Arr.isReadonlyArrayNonEmpty(files)) {
+    yield* createRelease(workspace, files);
+    yield* uploadMissing(tag, files);
+  }
+});
+
+const tagOlder = Effect.fn(function* tagOlder(tags: Tags, workspace: Workspace) {
+  const older = yield* olderRevisions(tags, workspace);
+  yield* Effect.forEach(older, createTag, { concurrency: 1, discard: true });
 });
 
 /** @internal */
@@ -116,11 +160,11 @@ export const publishRelease = Effect.fn(function* publishRelease(directory: stri
     yield* Effect.logInfo(`${manifest.name} has no version to publish`);
     return;
   }
-  const tag = tagOf({ directory, ...manifest });
-  yield* Effect.andThen(tagRevision(tag, manifest), backfillTags({ directory, manifest }));
-  yield* writeOutputs({ tag });
-  if (isRoot(directory)) {
-    yield* createRelease({ directory, manifest });
+  const workspace: Workspace = { directory, manifest };
+  const tags = yield* repositoryTags();
+  const commit = yield* tagCurrent(tags, workspace);
+  if (Option.isSome(commit)) {
+    yield* releaseCurrent(workspace, commit.value);
   }
-  yield* uploadAssets({ directory, manifest });
+  yield* tagOlder(tags, workspace);
 });

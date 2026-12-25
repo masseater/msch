@@ -1,40 +1,23 @@
+import { relativeTo } from "@r_masseater/quinvaro";
 import {
   nodeRepositoryFiles,
   nodeServicesLayer,
 } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Console, Effect, Layer, Option, Schema, pipe } from "effect";
+import { Array as Arr, Console, Effect, Equal, Layer, Option, String as Str, pipe } from "effect";
 
 import { collectPlacedIgnoredDirectories } from "#/ignored-directories.ts";
 import { startedOnce } from "#/started-once.ts";
 
-import { cargoInputsOf } from "./cargo-inputs.ts";
+import { sourceIn } from "./cached-source.ts";
+import { EVERY_READ, cargoInputsOf, everyReadOutside, scopedExtra } from "./cargo-inputs.ts";
 import type { CargoInput, DerivedInputs } from "./cargo-inputs.ts";
-import { CargoSourceSchema, LOCK_FILE, MANIFEST_FILE, WORKSPACE_CACHE } from "./cargo-metadata.ts";
-import type { CargoSource, CargoWorkspace } from "./cargo-metadata.ts";
-import { metadataIn, quietWhileUnwritten } from "./read-metadata.ts";
-import { readManifest } from "./root-manifest.ts";
+import { LOCK_FILE } from "./cargo-metadata.ts";
+import type { CargoWorkspace } from "./cargo-metadata.ts";
+import { quietWhileUnwritten } from "./read-metadata.ts";
 
-/** @hime5 msch.derive.key-separator */
-const KEY_SEPARATOR = "\u0000";
-
-/** @hime5 msch.derive.keys */
-const KEYS = [LOCK_FILE, MANIFEST_FILE] as const;
-
-/** @hime5 msch.derive.cached-source */
-const CachedSource = Schema.fromJsonString(
-  Schema.Struct({
-    fingerprint: Schema.String,
-    source: CargoSourceSchema,
-  }),
-);
-
-const decodeCached = Schema.decodeUnknownOption(CachedSource);
-
-const encodeCached = Schema.encodeEffect(CachedSource);
-
-/** @hime5 msch.derive.auto */
-const AUTO: readonly CargoInput[] = [{ auto: true }];
+/** @hime5 msch.derive.workspace-file */
+const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** @hime5 msch.derive.node-layer */
 const nodeLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
@@ -45,50 +28,9 @@ export interface CargoInputOptions {
   readonly extras?: readonly string[];
 }
 
-const fingerprintOf = Effect.fn(function* fingerprintOf(root: string) {
-  const files = yield* RepositoryFiles;
-  const texts = yield* Effect.forEach(KEYS, (key) => files.readFile(files.join(root, key)), {
-    concurrency: "unbounded",
-  });
-  return yield* files.hash(
-    pipe(
-      texts,
-      Arr.map((text) => Option.getOrElse(text, () => "")),
-      Arr.join(KEY_SEPARATOR),
-    ),
-  );
-});
-
-const cachedSource = Effect.fn(function* cachedSource(root: string) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, WORKSPACE_CACHE));
-  const fingerprint = yield* fingerprintOf(root);
-  return text.pipe(
-    Option.flatMap(decodeCached),
-    Option.filter((cached) => cached.fingerprint === fingerprint),
-    Option.map((cached) => cached.source),
-  );
-});
-
-const readSource = Effect.fn(function* readSource(root: string) {
-  const files = yield* RepositoryFiles;
-  const source: CargoSource = {
-    metadata: yield* metadataIn(root),
-    manifest: yield* readManifest(root),
-  };
-  const text = yield* encodeCached({ fingerprint: yield* fingerprintOf(root), source });
-  yield* files.writeFile(files.join(root, WORKSPACE_CACHE), text);
-  return source;
-});
-
 const workspaceIn = Effect.fn(function* workspaceIn(root: string) {
-  const cached = yield* cachedSource(root);
-  const source = yield* Option.match(cached, {
-    onNone: () => readSource(root),
-    onSome: Effect.succeed,
-  });
   const workspace: CargoWorkspace = {
-    ...source,
+    ...(yield* sourceIn(root)),
     ignored: yield* collectPlacedIgnoredDirectories(root),
   };
   return workspace;
@@ -114,20 +56,52 @@ const loadedOnce = startedOnce<Option.Option<CargoWorkspace>>();
 const loadWorkspace = (root: string): Promise<Option.Option<CargoWorkspace>> =>
   loadedOnce(root, () => Effect.runPromise(loaded(root).pipe(Effect.provide(nodeLayer))));
 
-const lockDirectory = (
+const nearestHolding = (
+  name: string,
   directory: string,
 ): Effect.Effect<Option.Option<string>, never, RepositoryFiles> =>
-  Effect.gen(function* findLockDirectory() {
+  Effect.gen(function* findNearestHolding() {
     const files = yield* RepositoryFiles;
-    if (yield* files.exists(files.join(directory, LOCK_FILE))) {
+    if (yield* files.exists(files.join(directory, name))) {
       return Option.some(directory);
     }
     const parent = files.dirname(directory);
     if (parent === directory) {
       return Option.none<string>();
     }
-    return yield* lockDirectory(parent);
+    return yield* nearestHolding(name, parent);
   });
+
+/** @hime5 msch.derive.roots */
+interface Roots {
+  readonly cargo: Option.Option<string>;
+  readonly packages: Option.Option<string>;
+}
+
+const rootsAbove = Effect.fn(function* rootsAbove(directory: string) {
+  return {
+    cargo: yield* nearestHolding(LOCK_FILE, directory),
+    packages: yield* nearestHolding(WORKSPACE_FILE, directory),
+  } satisfies Roots;
+});
+
+const sharedRoot = ({ cargo, packages }: Roots): Option.Option<string> =>
+  cargo.pipe(
+    Option.filter((root) =>
+      pipe(
+        packages,
+        Option.getOrElse(() => root),
+        Equal.equals(root),
+      ),
+    ),
+  );
+
+const nestedIn = ({ cargo, packages }: Roots): string =>
+  pipe(
+    Option.all([packages, cargo]),
+    Option.flatMap(([above, below]) => relativeTo(above)(below)),
+    Option.getOrElse(() => ""),
+  );
 
 const writeClosure = Effect.fn(function* writeClosure(root: string, derived: DerivedInputs) {
   const files = yield* RepositoryFiles;
@@ -139,16 +113,47 @@ const writeClosure = Effect.fn(function* writeClosure(root: string, derived: Der
   return derived.inputs;
 });
 
+/** @hime5 msch.derive.negation */
+const NEGATION = "!";
+
+/** @hime5 msch.derive.glob-pathspec */
+const GLOB_PATHSPEC = ":(glob)";
+
+/** @internal */
+export const requestedFiles = Effect.fn(function* requestedFiles(
+  root: string,
+  extras: readonly string[],
+) {
+  const pathspecs = pipe(
+    extras,
+    Arr.filter((extra) => !Str.startsWith(NEGATION)(extra)),
+    Arr.map((extra) => `${GLOB_PATHSPEC}${extra}`),
+  );
+  if (Arr.isReadonlyArrayEmpty(pathspecs)) {
+    return [];
+  }
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.matchingFiles(root, pathspecs);
+  const ignored = yield* files.ignoredFiles(root, pathspecs);
+  return [...listed, ...ignored];
+});
+
 const inputsIn = Effect.fn(function* inputsIn(
   root: string,
   directory: string,
   extras: readonly string[],
 ) {
   const workspace = yield* Effect.promise(() => loadWorkspace(root));
-  return yield* Option.match(workspace, {
-    onNone: () => Effect.succeed(AUTO),
-    onSome: (found) => writeClosure(root, cargoInputsOf({ workspace: found, directory, extras })),
-  });
+  if (Option.isNone(workspace)) {
+    return EVERY_READ;
+  }
+  const files = yield* RepositoryFiles;
+  const scoped = scopedExtra(files.relative(root, directory));
+  const requested = yield* requestedFiles(root, pipe(extras, Arr.map(scoped)));
+  return yield* writeClosure(
+    root,
+    cargoInputsOf({ workspace: workspace.value, directory, extras, requested }),
+  );
 });
 
 const deriveCargoInputs = Effect.fn(function* deriveCargoInputs({
@@ -157,9 +162,9 @@ const deriveCargoInputs = Effect.fn(function* deriveCargoInputs({
 }: CargoInputOptions) {
   const files = yield* RepositoryFiles;
   const absolute = files.resolve(directory);
-  const root = yield* lockDirectory(absolute);
-  return yield* Option.match(root, {
-    onNone: () => Effect.succeed(AUTO),
+  const roots = yield* rootsAbove(absolute);
+  return yield* Option.match(sharedRoot(roots), {
+    onNone: () => Effect.succeed(everyReadOutside(nestedIn(roots))),
     onSome: (found) => inputsIn(found, absolute, extras),
   });
 });

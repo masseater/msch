@@ -156,10 +156,10 @@ export const checkDowngrades = Effect.fn(function* checkDowngrades(root: string)
   if (Option.isNone(base)) {
     return [];
   }
-  const listed = yield* files.listedFiles(root);
+  const changed = yield* files.changedFiles(root, base.value);
   const found = yield* Effect.forEach(
     pipe(
-      listed,
+      changed,
       Arr.flatMap((name) =>
         pipe(
           READERS,

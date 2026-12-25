@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
 import { PluginDefinitionUnloadable, pluginEdits } from "./plugin-versions.ts";
-import type { Raise } from "./release-changes.ts";
+import type { Raise } from "./raise.ts";
 
 /** @hime5 msch.test.plugin-versions.definition */
 const DEFINITION = `export const plugin = {

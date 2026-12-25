@@ -12,6 +12,7 @@ import { SUBCOMMANDS } from "./subcommands.ts";
 /** @hime5 msch.cli.input */
 interface Input extends HookInput {
   readonly json: boolean;
+  readonly history: boolean;
 }
 
 const checks = Effect.fn(function* checks(input: Input) {
@@ -19,14 +20,14 @@ const checks = Effect.fn(function* checks(input: Input) {
   const root = files.resolve(".");
   if (input.json) {
     const { writeJson } = yield* Effect.promise(() => import("./repository-report.ts"));
-    return yield* writeJson(root);
+    return yield* writeJson(root, input.history);
   }
   const { chosenHooks } = yield* Effect.promise(() => import("./chosen-hooks.ts"));
   const chosen = chosenHooks(input, root);
   if (Arr.isReadonlyArrayNonEmpty(chosen)) {
     return yield* Effect.all(chosen, { discard: true, concurrency: 1 });
   }
-  return yield* checkEverything(root);
+  return yield* checkEverything(root, input.history);
 });
 
 /**

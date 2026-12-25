@@ -1,11 +1,11 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Option, Order, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 import { array, boolean, constant, integer, record, subarray, tuple } from "fast-check";
 import type { Arbitrary } from "fast-check";
 
-import { partition, shardTasks } from "./verify-plan.ts";
-import type { Durations, Plan, PlannedTask } from "./verify-plan.ts";
+import { boardOf, partition, shardTasks } from "./verify-plan.ts";
+import type { Durations, Plan, PlannedTask, Slice } from "./verify-plan.ts";
 
 /** @hime5 msch.test.verify-plan.zero */
 const ZERO = 0;
@@ -47,8 +47,14 @@ const MAX_DURATION = 5000;
 /** @hime5 msch.test.verify-plan.sliced-task */
 const SLICED_TASK = "test";
 
+/** @hime5 msch.test.verify-plan.usage-task */
+const USAGE_TASK = "usage";
+
 /** @hime5 msch.test.verify-plan.verify-task */
 const VERIFY_TASK = "verify";
+
+/** @hime5 msch.test.verify-plan.names */
+const NAMES: Readonly<Record<number, string>> = { 1: USAGE_TASK, 3: SLICED_TASK };
 
 /** @hime5 msch.test.verify-plan.dag-case */
 interface DagCase {
@@ -57,15 +63,14 @@ interface DagCase {
   readonly count: number;
 }
 
-const taskName = (index: number): string => {
-  if (index === ONE) {
-    return SLICED_TASK;
-  }
+const unnamedTask = (index: number): string => {
   if (index % EVEN === ZERO) {
     return `libs/pkg-${String(index)}#check`;
   }
   return `root-task-${String(index)}`;
 };
+
+const taskName = (index: number): string => NAMES[index] ?? unnamedTask(index);
 
 const buildDurations = (recorded: readonly string[], values: readonly number[]): Durations =>
   pipe(
@@ -188,6 +193,27 @@ const specExecutableRoots = (plan: Plan, verifyTask: string): readonly string[] 
       ),
   });
 
+const meteredTasks = (plan: Plan): readonly string[] => {
+  if (Arr.contains(specExecutableRoots(plan, VERIFY_TASK), USAGE_TASK)) {
+    return specExecutableRoots(plan, USAGE_TASK);
+  }
+  return [];
+};
+
+const onEveryShard = (plan: Plan): readonly string[] =>
+  pipe(
+    specExecutableRoots(plan, VERIFY_TASK),
+    Arr.filter((root) => root === SLICED_TASK || root === USAGE_TASK),
+  );
+
+const onOneShard = (plan: Plan): readonly string[] =>
+  pipe(
+    [...specExecutableRoots(plan, VERIFY_TASK), ...meteredTasks(plan)],
+    Arr.difference(onEveryShard(plan)),
+    Arr.dedupe,
+    Arr.sortBy(Order.String),
+  );
+
 const runsOrUnknown = (plan: Plan, id: string): boolean =>
   Option.match(Rec.get(plan, id), { onNone: () => true, onSome: (task) => task.runs });
 
@@ -214,7 +240,7 @@ oracleProperty({
   ],
   law: {
     statement:
-      "For any acyclic task DAG, duration map, and shard count >= 1, partition assigns every executable root except the sliced test task to exactly one shard, every shard runs its slice of the test task, and the tasks each shard schedules, its roots, their dependencies and its slice of the test task, cover 100% of reachable tasks that run with zero omissions.",
+      "For any acyclic task DAG, duration map, and shard count >= 1, partition assigns every executable root except the sliced test task and the usage task, and every task that the usage task waits for, to exactly one shard, every shard runs its slice of the test task and the usage task, and the tasks each shard schedules, its roots, their dependencies, its slice of the test task and the usage task, cover 100% of reachable tasks that run with zero omissions.",
     authority: AUTHORITY,
     limits: "Assumes an acyclic task dependency graph (DAG) with finite non-negative durations.",
   },
@@ -224,13 +250,9 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => {
-    const executable = specExecutableRoots(plan.plan, VERIFY_TASK);
-    const roots = pipe(
-      executable,
-      Arr.filter((root) => root !== SLICED_TASK),
-    );
+    const roots = onOneShard(plan.plan);
     const covered = pipe(
-      [...reachableFrom(plan.plan, executable)],
+      [...reachableFrom(plan.plan, specExecutableRoots(plan.plan, VERIFY_TASK))],
       Arr.filter((id) => runsOrUnknown(plan.plan, id)),
       Arr.sortBy(Order.String),
     );
@@ -309,13 +331,15 @@ const onSeveralShards = (ids: readonly string[]): readonly string[] =>
   );
 
 const everyShardRuns = (dag: DagCase): readonly string[] => {
-  const executable = specExecutableRoots(dag.plan, VERIFY_TASK);
-  if (dag.count <= ONE || !Arr.contains(executable, SLICED_TASK)) {
+  if (dag.count <= ONE) {
     return [];
   }
+  const repeated = onEveryShard(dag.plan);
+  const testing = reachableFrom(dag.plan, Arr.intersection(repeated, [SLICED_TASK]));
   return pipe(
-    [...reachableFrom(dag.plan, [SLICED_TASK])],
+    [...testing, ...repeated],
     Arr.filter((id) => runsOrUnknown(dag.plan, id)),
+    Arr.dedupe,
     Arr.sortBy(Order.String),
   );
 };
@@ -325,7 +349,7 @@ oracleProperty({
   owns: ["src/verify-workspace/verify-plan.ts#partition"],
   law: {
     statement:
-      "For any acyclic task DAG, duration map, and shard count >= 1, a task is scheduled on more than one shard only when every shard runs it for its slice of the test task, so each task outside the test task's dependencies runs on exactly one shard.",
+      "For any acyclic task DAG, duration map, and shard count >= 1, a task is scheduled on more than one shard only when every shard runs it for its slice of the test task or it is the usage task, so each other task outside the test task's dependencies runs on exactly one shard.",
     authority: ONCE_AUTHORITY,
     limits: "Assumes an acyclic task dependency graph (DAG) with finite non-negative durations.",
   },
@@ -347,8 +371,195 @@ oracleProperty({
   check: (_dag, observations, expected): Verdict =>
     differs(
       "onSeveral",
-      "only the tasks every shard runs for its slice of the test task appear on several shards",
+      "only the usage task and the tasks every shard runs for its slice of the test task appear on several shards",
       observedAt(observations, "onSeveral"),
       expected.onSeveral,
+    ) ?? pass,
+});
+
+/** @hime5 msch.test.verify-plan.usage-authority */
+const USAGE_AUTHORITY =
+  "the checks count the calls of metered libraries in a file on the machine that runs them, and the usage task sends that file";
+
+/** @hime5 msch.test.verify-plan.usage-on-shard */
+interface UsageOnShard {
+  readonly sends: boolean;
+  readonly unawaited: readonly string[];
+}
+
+const usageOnShard = (plan: Plan, roots: readonly string[], slice: Slice): UsageOnShard => {
+  const tasks = shardTasks({ plan, verifyTask: VERIFY_TASK, roots, slice: Option.some(slice) });
+  const { dependsOn } = boardOf(plan, tasks, () => ONE);
+  const awaited = dependsOn.get(USAGE_TASK) ?? [];
+  const unawaited = pipe(
+    tasks,
+    Arr.map(({ id }) => id),
+    Arr.intersection(meteredTasks(plan)),
+    Arr.difference(awaited),
+  );
+  return { sends: dependsOn.has(USAGE_TASK), unawaited };
+};
+
+oracleProperty({
+  id: "verify.every-shard-sends-its-usage",
+  owns: [
+    "src/verify-workspace/verify-plan.ts#partition",
+    "src/verify-workspace/verify-plan.ts#shardTasks",
+    "src/verify-workspace/verify-plan.ts#boardOf",
+  ],
+  law: {
+    statement:
+      "For any acyclic task DAG whose verify task names the usage task, every shard runs the usage task, and on each shard it waits for every task it depends on that the shard runs.",
+    authority: USAGE_AUTHORITY,
+    limits: "Assumes an acyclic task dependency graph (DAG) with finite non-negative durations.",
+  },
+  histories: {
+    arbitrary: dagArb.filter(({ plan }) => Arr.contains(onEveryShard(plan), USAGE_TASK)),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: ({ count }) => ({ shards: Arr.makeBy(count, () => ({ sends: true, unawaited: [] })) }),
+  driver: ({ plan, durations, count }, observe) => {
+    const shards = partition({ plan, durations, count, verifyTask: VERIFY_TASK });
+    observe(
+      "shards",
+      pipe(
+        shards,
+        Arr.map((roots, index) => usageOnShard(plan, roots, { index, count })),
+      ),
+    );
+  },
+  check: (_dag, observations, expected): Verdict =>
+    differs(
+      "shards",
+      "each shard sends the counters its own checks wrote",
+      observedAt(observations, "shards"),
+      expected.shards,
+    ) ?? pass,
+});
+
+/** @hime5 msch.test.verify-plan.slice-option */
+const SLICE_OPTION = "--shard=";
+
+/** @hime5 msch.test.verify-plan.whole-test */
+const WHOLE_TEST = "every test";
+
+/** @hime5 msch.test.verify-plan.coverage-task */
+const COVERAGE_TASK = "coverage";
+
+/** @hime5 msch.test.verify-plan.named-tasks */
+const NAMED_TASKS: readonly (readonly string[])[] = [
+  [],
+  ["lint"],
+  [SLICED_TASK],
+  [COVERAGE_TASK],
+  [COVERAGE_TASK, "lint"],
+  [COVERAGE_TASK, SLICED_TASK],
+  [COVERAGE_TASK, "lint", SLICED_TASK],
+];
+
+/** @hime5 msch.test.verify-plan.test-states */
+const TEST_STATES = ["no test", "one shard runs every test", "each shard runs a slice"] as const;
+
+/** @hime5 msch.test.verify-plan.testing-case */
+interface TestingCase {
+  readonly named: readonly string[];
+  readonly coverageDependsOnTest: boolean;
+  readonly testRuns: boolean;
+  readonly count: number;
+}
+
+/** @hime5 msch.test.verify-plan.testing-cases */
+const TESTING_CASES: readonly TestingCase[] = pipe(
+  Arr.Do,
+  Arr.bind("named", () => NAMED_TASKS),
+  Arr.bind("coverageDependsOnTest", () => [true, false]),
+  Arr.bind("testRuns", () => [true, false]),
+  Arr.bind("count", () => Arr.range(ONE, MAX_SHARDS)),
+);
+
+const testingPlan = ({ named, coverageDependsOnTest, testRuns }: TestingCase): Plan => {
+  const task: PlannedTask = { dependsOn: [], durationMs: ONE, runs: true };
+  const tested = pipe(
+    [SLICED_TASK],
+    Arr.filter(() => coverageDependsOnTest),
+  );
+  return {
+    lint: task,
+    [SLICED_TASK]: { ...task, runs: testRuns },
+    [COVERAGE_TASK]: { ...task, dependsOn: tested },
+    [VERIFY_TASK]: { ...task, dependsOn: named, runs: false },
+  };
+};
+
+const testPartOf = (args: readonly string[]): string =>
+  pipe(
+    Arr.last(args),
+    Option.filter(Str.startsWith(SLICE_OPTION)),
+    Option.match({ onNone: () => WHOLE_TEST, onSome: Str.slice(SLICE_OPTION.length) }),
+  );
+
+const scheduledTestParts = (testing: TestingCase): readonly string[] => {
+  const plan = testingPlan(testing);
+  const { count } = testing;
+  return pipe(
+    partition({ plan, durations: {}, count, verifyTask: VERIFY_TASK }),
+    Arr.flatMap((roots, index) => {
+      const slice = Option.some({ index, count });
+      return shardTasks({ plan, verifyTask: VERIFY_TASK, roots, slice });
+    }),
+    Arr.filter(({ id }) => id === SLICED_TASK),
+    Arr.map(({ args }) => testPartOf(args)),
+  );
+};
+
+const stateOf = (testing: TestingCase): (typeof TEST_STATES)[number] => {
+  const { named, coverageDependsOnTest, testRuns } = testing;
+  if (testRuns && Arr.contains(named, SLICED_TASK)) {
+    return "each shard runs a slice";
+  }
+  if (testRuns && coverageDependsOnTest && Arr.contains(named, COVERAGE_TASK)) {
+    return "one shard runs every test";
+  }
+  return "no test";
+};
+
+const owedTestParts = (testing: TestingCase): readonly string[] => {
+  const parts = {
+    "no test": [],
+    "one shard runs every test": [WHOLE_TEST],
+    "each shard runs a slice": Arr.makeBy(
+      testing.count,
+      (index) => `${String(index + ONE)}/${String(testing.count)}`,
+    ),
+  };
+  return parts[stateOf(testing)];
+};
+
+oracleProperty({
+  id: "verify.shards-run-every-test",
+  owns: [
+    "src/verify-workspace/verify-plan.ts#partition",
+    "src/verify-workspace/verify-plan.ts#shardTasks",
+  ],
+  law: {
+    statement:
+      "The shards together run every test: each shard its own slice when the verify task names the test task, and one shard the whole test task when only another task that verify names depends on it.",
+    authority: AUTHORITY,
+    limits:
+      "Evaluated on every plan of a verify task, a lint task, a test task and a coverage task that may depend on the test task, for one to eight shards.",
+  },
+  histories: { enumerated: TESTING_CASES, states: TEST_STATES },
+  model: (testing) => ({ testParts: owedTestParts(testing) }),
+  driver: (testing, observe) => {
+    observe("reach", stateOf(testing));
+    observe("testParts", scheduledTestParts(testing));
+  },
+  check: (_testing, observations, expected): Verdict =>
+    differs(
+      "testParts",
+      "the shards together run every test",
+      observedAt(observations, "testParts"),
+      expected.testParts,
     ) ?? pass,
 });

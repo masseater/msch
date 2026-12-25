@@ -16,11 +16,17 @@ const SEPARATOR = "/";
 /** @hime5 msch.crate-versions.crate-directories */
 const CRATE_DIRECTORIES: readonly string[] = ["", "src-tauri", "crate"];
 
-/** @hime5 msch.crate-versions.crate-manifest */
-const CRATE_MANIFEST = "Cargo.toml";
+/**
+ * @hime5 msch.crate-versions.crate-manifest
+ * @internal
+ */
+export const CRATE_MANIFEST = "Cargo.toml";
 
-/** @hime5 msch.crate-versions.crate-lock */
-const CRATE_LOCK = "Cargo.lock";
+/**
+ * @hime5 msch.crate-versions.crate-lock
+ * @internal
+ */
+export const CRATE_LOCK = "Cargo.lock";
 
 /** @hime5 msch.crate-versions.read-concurrency */
 const READ_CONCURRENCY = 4;

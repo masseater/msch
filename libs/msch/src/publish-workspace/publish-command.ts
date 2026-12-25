@@ -48,39 +48,23 @@ const compat = Command.make(
 ).pipe(Command.withDescription("Checks the packed workspace against what it says it supports"));
 
 /** @hime5 msch.publish-command.compat-plan */
-const compatPlan = Command.make(
-  "compat-plan",
-  {
-    since: Flag.String("since").pipe(
-      Flag.withDescription(
-        "Lists only the workspaces that changed since this commit, or every one when the root dependencies changed or the commit is unknown",
-      ),
-      Flag.optional,
-    ),
-  },
-  (input) =>
-    Effect.promise(() => import("./compat-plan.ts")).pipe(
-      Effect.flatMap((loaded) => loaded.writeCompatPlan(input.since)),
-    ),
+const compatPlan = Command.make("compat-plan", {}, () =>
+  Effect.promise(() => import("./compat-plan.ts")).pipe(
+    Effect.flatMap((loaded) => loaded.writeCompatPlan()),
+  ),
 ).pipe(Command.withDescription("Lists the workspaces whose compatibility is checked"));
 
 /** @hime5 msch.publish-command.dispatch */
 const dispatch = Command.make(
   "dispatch",
-  {
-    ref: Argument.String("ref").pipe(Argument.withDescription("The ref to publish from")),
-    wait: Flag.Boolean("wait").pipe(
-      Flag.withDescription("Waits for each dependency wave to finish and dispatches the next"),
-      Flag.withDefault(false),
-    ),
-  },
+  { ref: Argument.String("ref").pipe(Argument.withDescription("The ref to publish from")) },
   (input) =>
     Effect.promise(() => import("./dispatch.ts")).pipe(
-      Effect.flatMap((loaded) => loaded.dispatchPending(input)),
+      Effect.flatMap((loaded) => loaded.dispatchPending(input.ref)),
     ),
 ).pipe(
   Command.withDescription(
-    "Dispatches the publish workflow in parallel for each dependency wave of unpublished workspaces",
+    "Starts the publish workflow of every unpublished workspace whose dependencies are out",
   ),
 );
 

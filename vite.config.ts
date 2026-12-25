@@ -2,7 +2,11 @@ import { defineConfig } from "@r_masseater/msch";
 
 export default defineConfig({
   msch: { usage: { endpoint: "https://telemetry.masseater.dev" } },
-  fallow: { production: true, ignoreDependencies: ["@tanstack/oracles", "modern-web-guidance"] },
+  fallow: {
+    production: true,
+    ignoreDependencies: ["@tanstack/oracles", "modern-web-guidance"],
+    usedClassMembers: [{ implements: "TestSequencer", members: ["shard", "sort"] }],
+  },
   run: { cache: { remote: { url: "https://task-cache.masseater.dev/projects" } } },
   skills: {
     "Effect-TS/skills": {

@@ -78,6 +78,8 @@ const projectName = (project: unknown): string =>
     Option.getOrElse(() => "a project"),
   );
 
+const sequencerOf = (test: Section): unknown => sectionOf(test["sequence"])["sequencer"];
+
 const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weakening[] => {
   const test = sectionOf(config.test);
   const builtTest = sectionOf(built.test);
@@ -103,6 +105,16 @@ const testWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weake
         },
       ],
       () => !Equal.equals(test["passWithNoTests"], builtTest["passWithNoTests"]),
+    ),
+    ...Arr.filter(
+      [
+        {
+          anchor: "sequencer",
+          message:
+            "test.sequence.sequencer differs from what defineConfig builds, so a test file can move to another shard when other files change, and a shard that skips what passed can leave it out. Leave it as defineConfig builds it.",
+        },
+      ],
+      () => !Equal.equals(sequencerOf(test), sequencerOf(builtTest)),
     ),
   ];
 };

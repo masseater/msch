@@ -1,10 +1,15 @@
-import { CLOSURE_FILE, FINGERPRINT_FILE, LOCK_FILE } from "#/locked-closure-paths.ts";
+import {
+  CLOSURE_FILE,
+  FINGERPRINT_FILE,
+  INSTALLED_LOCK_FILE,
+  INSTALL_STATE_FILE,
+} from "#/locked-closure-paths.ts";
 
 /** @hime5 msch.locked-inputs.negation */
 const NEGATION = "!";
 
-/** @hime5 msch.locked-inputs.installed-lock-file */
-const INSTALLED_LOCK_FILE = "node_modules/.pnpm/lock.yaml";
+/** @hime5 msch.locked-inputs.lock-file */
+const LOCK_FILE = "pnpm-lock.yaml";
 
 /** @hime5 msch.locked-inputs.workspace-file */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
@@ -33,6 +38,7 @@ const LOCKED: LockedCache = {
     notInput(FINGERPRINT_FILE),
     notInput(LOCK_FILE),
     notInput(INSTALLED_LOCK_FILE),
+    notInput(INSTALL_STATE_FILE),
     notInput(WORKSPACE_FILE),
   ],
 };

@@ -15,6 +15,10 @@ export const jsonFlag = Flag.Boolean("json").pipe(
  */
 export const rootFlags = {
   json: jsonFlag,
+  history: Flag.Boolean("history").pipe(
+    Flag.withDescription("Compares the repository with its history too, as msch history does"),
+    Flag.withDefault(true),
+  ),
   prepare: Flag.Boolean("prepare").pipe(
     Flag.withDescription("Installs the skills and tools in vite.config.ts (prepare)"),
     Flag.withDefault(false),

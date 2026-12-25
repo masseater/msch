@@ -10,7 +10,12 @@ export interface LiteralObject {
 }
 
 /** @hime5 msch.config-literal.wrappers */
-const WRAPPERS = ["TSAsExpression", "TSSatisfiesExpression", "ParenthesizedExpression"] as const;
+export const WRAPPERS = [
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "ParenthesizedExpression",
+] as const;
 
 /** @hime5 msch.config-literal.key-schema */
 export const KeySchema = Schema.Union([

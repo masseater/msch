@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 import { array, boolean, constantFrom, record } from "fast-check";
 
 import { commitOf } from "./provenance.ts";
@@ -117,7 +117,10 @@ const sameId = ({ idKnown, targetId, builtId }: ProvenancePlan): boolean =>
   !idKnown || targetId === builtId;
 
 const expectedCommit = (plan: ProvenancePlan): string => {
-  if (plan.validPayload && plan.builtRepo === plan.targetRepo && sameId(plan)) {
+  if (!plan.validPayload) {
+    return "unreadable";
+  }
+  if (plan.builtRepo === plan.targetRepo && sameId(plan)) {
     return plan.commit;
   }
   return "none";
@@ -128,7 +131,7 @@ oracleProperty({
   owns: ["src/publish-workspace/provenance.ts#commitOf"],
   law: {
     statement:
-      "commitOf decodes a base64 SLSA statement and returns the gitCommit when the first resolved dependency URI belongs to the target GitHub repository and, when the target repository id is known, the statement names the same repository id; otherwise, or on invalid payloads, it returns none.",
+      "commitOf decodes a base64 SLSA statement and returns the gitCommit when the first resolved dependency URI belongs to the target GitHub repository and, when the target repository id is known, the statement names the same repository id, and returns none otherwise; it fails on a payload it cannot read, so an unreadable statement never passes for one of another repository.",
     authority: AUTHORITY,
     limits:
       "Evaluated on valid single-dependency SLSA statements and malformed base64/JSON payloads.",
@@ -145,14 +148,11 @@ oracleProperty({
     const payload = payloadFor(plan);
     return Effect.runPromise(
       Effect.gen(function* runCommitOf() {
-        const found = yield* commitOf(plan.targetRepo, knownId(plan))(payload);
-        observe(
-          "commit",
-          pipe(
-            found,
-            Option.getOrElse(() => "none"),
-          ),
+        const commit = yield* commitOf(plan.targetRepo, knownId(plan), payload).pipe(
+          Effect.map(Option.getOrElse(() => "none")),
+          Effect.orElseSucceed(() => "unreadable"),
         );
+        observe("commit", commit);
       }),
     );
   },

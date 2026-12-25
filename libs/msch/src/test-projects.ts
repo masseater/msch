@@ -1,6 +1,8 @@
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { TestProjectInlineConfiguration, UserConfig } from "vite-plus";
 
+import { StableShards } from "./stable-shards.ts";
+
 type TestProject = NonNullable<NonNullable<UserConfig["test"]>["projects"]>[number];
 
 const isInline = (project: TestProject): project is TestProjectInlineConfiguration =>
@@ -27,3 +29,9 @@ export const withGroups = (config: UserConfig): UserConfig => ({
   ...config,
   test: { ...config.test, projects: pipe(projectsOf(config), Arr.map(inGroup)) },
 });
+
+/** @internal */
+export const withStableShards = (config: UserConfig): UserConfig => {
+  const { test = {} } = config;
+  return { ...config, test: { ...test, sequence: { ...test.sequence, sequencer: StableShards } } };
+};

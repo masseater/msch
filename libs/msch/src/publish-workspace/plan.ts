@@ -1,34 +1,20 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { writeOutputs } from "@r_masseater/node-repo/actions";
-import { run } from "@r_masseater/node-repo/process";
 import { withoutSuffix } from "@r_masseater/quinvaro";
-import { Array as Arr, Effect, Option, Path, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Path, Schema, pipe } from "effect";
 
-import { onNpm, requirePublishedDependencies } from "./dependencies.ts";
-import { ghApiExists, ghApiLookup, repositoryOf } from "./existence.ts";
+import { NO_WORK } from "./due.ts";
+import { graphTasks, listedAt, listedIn } from "./graph.ts";
+import type { Listed, Tasks } from "./graph.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
-import { environmentOf, goesToNpm, isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
+import { environmentOf, isVersioned, releaseName, tagOf } from "./manifest.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
-import { behindNpm, tagged, untaggedVersions } from "./tags.ts";
+import { workNow } from "./ready.ts";
+import { checkedOutCommit, passedVerify } from "./verified.ts";
 
 /** @hime5 msch.plan.release-hook */
 const HOOK = "release:publish";
 
-/** @hime5 msch.plan.concurrency */
-const PLAN_CONCURRENCY = 4;
-
-/** @hime5 msch.plan.none */
-const NONE = 0;
-
 const withoutTrailingSlash = withoutSuffix("/");
-
-/** @hime5 msch.plan.task */
-const Task = Schema.Struct({ package: Schema.String, name: Schema.String });
-
-/** @hime5 msch.plan.task-graph */
-const TaskGraph = Schema.fromJsonString(
-  Schema.Struct({ workspaceRoot: Schema.String, tasks: Schema.Record(Schema.String, Task) }),
-);
 
 /** @hime5 msch.plan.runner */
 const Runner = Schema.Struct({ os: Schema.String, runner: Schema.String });
@@ -42,6 +28,7 @@ const PlanSchema = Schema.Struct({
   name: Schema.String,
   version: Schema.String,
   tag: Schema.String,
+  commit: Schema.String,
   environment: Schema.String,
   npm: Schema.Boolean,
   native: Schema.Array(NativeTarget),
@@ -55,63 +42,8 @@ const PlanSchema = Schema.Struct({
 /** @internal */
 export type Plan = typeof PlanSchema.Type;
 
-/** @hime5 msch.plan.release-assets */
-const ReleaseAssets = Schema.fromJsonString(
-  Schema.Struct({ assets: Schema.Array(Schema.Unknown) }),
-);
-
-/**
- * @hime5 msch.plan.graph-tasks
- * @internal
- */
-export const graphTasks = run("vp", ["run", "--json"]).pipe(
-  Effect.flatMap(Schema.decodeEffect(TaskGraph)),
-  Effect.map(({ tasks }) => Rec.values(tasks)),
-);
-
-const tasksIn = (tasks: readonly (typeof Task.Type)[], directory: string): readonly string[] =>
-  pipe(
-    tasks,
-    Arr.filter((task) => task.package === directory),
-    Arr.map(({ name }) => name),
-  );
-
-/** @internal */
-export const workspacesOf = (tasks: readonly (typeof Task.Type)[]): readonly string[] =>
-  pipe(
-    tasks,
-    Arr.map((task) => task.package),
-    Arr.dedupe,
-  );
-
-const allTagged = Effect.fn(function* allTagged(directory: string, manifest: VersionedPackageJson) {
-  if (!isVersioned(manifest)) {
-    return true;
-  }
-  const current = yield* tagged(tagOf({ directory, ...manifest }));
-  const older = yield* untaggedVersions({ directory, manifest });
-  return current && Arr.isReadonlyArrayEmpty(older);
-});
-
 const workspaceOf = (directory: string): Effect.Effect<string, never, Path.Path> =>
   Path.Path.pipe(Effect.map((path) => withoutTrailingSlash(path.normalize(directory))));
-
-/** @internal */
-export const released = Effect.fn(function* released(tag: string) {
-  const repository = yield* repositoryOf;
-  return yield* ghApiExists(`repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
-});
-
-/** @internal */
-export const releasedWithAssets = Effect.fn(function* releasedWithAssets(tag: string) {
-  const repository = yield* repositoryOf;
-  const found = yield* ghApiLookup(`repos/${repository}/releases/tags/${encodeURIComponent(tag)}`);
-  if (Option.isNone(found)) {
-    return false;
-  }
-  const { assets } = yield* Schema.decodeEffect(ReleaseAssets)(found.value);
-  return assets.length > NONE;
-});
 
 const keepWhen =
   (kept: boolean) =>
@@ -121,49 +53,6 @@ const keepWhen =
       Arr.filter(() => kept),
     );
 
-const unpublished = Effect.fn(function* unpublished(
-  directory: string,
-  manifest: VersionedPackageJson,
-) {
-  if (!goesToNpm(manifest)) {
-    return false;
-  }
-  if (yield* onNpm({ directory, ...manifest })) {
-    return false;
-  }
-  return !(yield* behindNpm({ directory, manifest }));
-});
-
-const needsNpm = Effect.fn(function* needsNpm(
-  directory: string,
-  manifest: VersionedPackageJson,
-  workspaces: readonly string[],
-) {
-  if (!(yield* unpublished(directory, manifest))) {
-    return false;
-  }
-  yield* requirePublishedDependencies({ manifest, workspaces });
-  return true;
-});
-
-const needsRelease = Effect.fn(function* needsRelease(
-  directory: string,
-  manifest: VersionedPackageJson,
-  builds: readonly unknown[],
-) {
-  const tag = tagOf({ directory, ...manifest });
-  if (!isVersioned(manifest)) {
-    return false;
-  }
-  if (isRoot(directory)) {
-    return !(yield* released(tag));
-  }
-  if (Arr.isReadonlyArrayEmpty(builds)) {
-    return false;
-  }
-  return !(yield* releasedWithAssets(tag));
-});
-
 const nativeOf = (manifest: VersionedPackageJson): readonly (typeof NativeTarget.Type)[] =>
   pipe(
     Option.fromUndefinedOr(manifest.native),
@@ -171,68 +60,50 @@ const nativeOf = (manifest: VersionedPackageJson): readonly (typeof NativeTarget
     Option.getOrElse((): readonly (typeof NativeTarget.Type)[] => []),
   );
 
+const verifiedWork = Effect.fn(function* verifiedWork(graph: Tasks, own: Listed) {
+  const commit = yield* checkedOutCommit;
+  const passed = yield* passedVerify(commit);
+  if (!passed) {
+    yield* Effect.logWarning(
+      `not publishing ${own.directory}: the job verify has not passed on ${commit}`,
+    );
+    return NO_WORK;
+  }
+  const workspaces = yield* listedIn(graph);
+  return yield* workNow(own, workspaces);
+});
+
+const workOf = Effect.fn(function* workOf(graph: Tasks, own: Listed) {
+  if (!isVersioned(own.manifest)) {
+    return NO_WORK;
+  }
+  return yield* verifiedWork(graph, own);
+});
+
 /** @internal */
 export const planOf = Effect.fn(function* planOf(directory: string) {
   const workspace = yield* workspaceOf(directory);
-  const manifest = yield* readVersionedPackageJson(workspace);
   const graph = yield* graphTasks;
-  const tasks = tasksIn(graph, workspace);
-  const npm = yield* needsNpm(workspace, manifest, workspacesOf(graph));
-  const release = yield* needsRelease(workspace, manifest, buildsOf(tasks));
+  const own = yield* listedAt(graph, workspace);
+  const { manifest, tasks } = own;
+  const { npm, release, untagged, commit, added } = yield* workOf(graph, own);
   const built = keepWhen(release || !isVersioned(manifest));
-  const tag = tagOf({ directory: workspace, ...manifest });
+  const buildable = Arr.difference(tasks, added);
   return {
     directory: workspace,
     name: releaseName(manifest),
     version: manifest.version,
-    tag,
-    tagged: yield* allTagged(workspace, manifest),
+    tag: tagOf({ directory: workspace, ...manifest }),
+    commit: Option.getOrElse(commit, () => ""),
+    tagged: !npm && !untagged,
     environment: environmentOf(manifest),
     npm,
     native: keepWhen(npm)(nativeOf(manifest)),
-    builds: built(buildsOf(tasks)),
-    checks: built(checksOf(tasks)),
+    builds: built(buildsOf(buildable)),
+    checks: built(checksOf(buildable)),
     release,
     hook: release && Arr.contains(tasks, HOOK),
   } satisfies Plan;
-});
-
-const untaggedCurrent = Effect.fn(function* untaggedCurrent(
-  directory: string,
-  manifest: VersionedPackageJson,
-) {
-  if (!isVersioned(manifest)) {
-    return false;
-  }
-  return !(yield* tagged(tagOf({ directory, ...manifest })));
-});
-
-const dueOf = Effect.fn(function* dueOf(graph: readonly (typeof Task.Type)[], directory: string) {
-  const manifest = yield* readVersionedPackageJson(directory);
-  const builds = buildsOf(tasksIn(graph, directory));
-  const [npm, release, untagged] = yield* Effect.all(
-    [
-      unpublished(directory, manifest),
-      needsRelease(directory, manifest, builds),
-      untaggedCurrent(directory, manifest),
-    ],
-    { concurrency: "unbounded" },
-  );
-  return { directory, manifest, npm, pending: npm || release || untagged };
-});
-
-/** @internal */
-export const pendingDue = Effect.fn(function* pendingDue() {
-  const graph = yield* graphTasks;
-  const workspaces = yield* Effect.forEach(
-    workspacesOf(graph),
-    (directory) => dueOf(graph, directory),
-    { concurrency: PLAN_CONCURRENCY },
-  );
-  return pipe(
-    workspaces,
-    Arr.filter(({ pending }) => pending),
-  );
 });
 
 /** @internal */

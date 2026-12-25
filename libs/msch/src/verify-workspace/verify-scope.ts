@@ -4,16 +4,15 @@ import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
 import { MSCH_CACHE } from "#/cache-directory.ts";
 
+import { planOf } from "./run-plan.ts";
 import { jsonText, numbersFromText } from "./verify-json.ts";
 import type { Peaks } from "./verify-memory.ts";
-import { closureOf, partition, planOf, rootsOf, shardTasks } from "./verify-plan.ts";
+import { closureOf, partition, rootsOf, shardTasks } from "./verify-plan.ts";
 import type { Durations, Plan, ScheduledTask, Slice } from "./verify-plan.ts";
+import { planWithTasks, sliceOf, withoutPlan } from "./verify-refusals.ts";
 
 /** @hime5 msch.verify-scope.none */
 const NONE = 0;
-
-/** @hime5 msch.verify-scope.one */
-const ONE = 1;
 
 /** @hime5 msch.verify-scope.peaks-file */
 const PEAKS_FILE = "verify-weights.json";
@@ -27,51 +26,63 @@ export interface VerifyInput {
   readonly report: Option.Option<string>;
 }
 
-/** @hime5 msch.verify-scope.scope */
-export interface Scope {
-  readonly assignment: readonly (readonly string[])[];
-  readonly tasks: readonly ScheduledTask[];
-}
-
-/** @hime5 msch.verify-scope.scope-input */
-export interface ScopeInput {
-  readonly input: VerifyInput;
-  readonly plan: Plan;
-  readonly durations: Durations;
-}
-
-/** @hime5 msch.verify-scope.shard-report */
-export interface ShardReport {
-  readonly file: string;
-  readonly index: number;
-  readonly assignment: readonly (readonly string[])[];
-  readonly verifyTask: string;
+/** @hime5 msch.verify-scope.launch */
+export interface Launch {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
 }
 
-/** @internal */
-export const planFor = Effect.fn(function* planFor(
-  verifyTask: string,
-  cwd: string,
-  env: Readonly<Record<string, string>>,
-) {
-  const text = yield* run("vp", ["run", "--dry-run", "--json", verifyTask], { cwd, env });
-  return planOf(text);
+/** @hime5 msch.verify-scope.assigned */
+interface Assigned {
+  readonly assignment: readonly (readonly string[])[];
+  readonly tasks: readonly ScheduledTask[];
+}
+
+/** @hime5 msch.verify-scope.scope */
+export interface Scope extends Assigned {
+  readonly plan: Plan;
+  readonly durations: Durations;
+  readonly slice: Option.Option<Slice>;
+}
+
+/** @hime5 msch.verify-scope.scope-input */
+interface ScopeInput {
+  readonly verifyTask: string;
+  readonly plan: Plan;
+  readonly durations: Durations;
+  readonly slice: Option.Option<Slice>;
+}
+
+/** @hime5 msch.verify-scope.report */
+export interface Report {
+  readonly file: string;
+  readonly scope: Pick<Scope, "assignment" | "slice">;
+  readonly verifyTask: string;
+  readonly launch: Launch;
+  readonly notRun: readonly string[];
+}
+
+const planFor = Effect.fn(function* planFor(verifyTask: string, launch: Launch) {
+  const text = yield* run("vp", ["run", "--dry-run", "--json", verifyTask], launch);
+  return yield* Option.match(planOf(text), {
+    onNone: () => withoutPlan(verifyTask, text),
+    onSome: (plan) => planWithTasks(plan, verifyTask),
+  });
 });
 
-export const durationsFrom = Effect.fn(function* durationsFrom(
-  file: Option.Option<string>,
-  plan: Plan,
-) {
-  const files = yield* RepositoryFiles;
-  if (Option.isNone(file)) {
-    return pipe(
-      plan,
-      Rec.map((planned): number => planned.durationMs),
-    ) satisfies Durations;
+const lastDurations = (plan: Plan, slice: Option.Option<Slice>): Durations => {
+  if (Option.isSome(slice)) {
+    return {};
   }
-  const text = yield* files.readFile(files.resolve(file.value));
+  return pipe(
+    plan,
+    Rec.map((planned) => planned.durationMs),
+  );
+};
+
+const durationsIn = Effect.fn(function* durationsIn(file: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.resolve(file));
   return Option.match(text, { onNone: (): Durations => ({}), onSome: numbersFromText });
 });
 
@@ -104,40 +115,50 @@ const measured = (plan: Plan, roots: readonly string[]): Durations =>
     Rec.fromEntries,
   );
 
-/** @internal */
-export const reported = Effect.fn(function* reported({
-  file,
-  index,
-  assignment,
-  verifyTask,
-  cwd,
-  env,
-}: ShardReport) {
+const shareOf = Effect.fn(function* shareOf(index: number, report: Report) {
   const files = yield* RepositoryFiles;
-  const after = yield* planFor(verifyTask, cwd, env);
+  const { assignment } = report.scope;
+  const after = yield* planFor(report.verifyTask, report.launch);
   const digest = yield* files.hash(jsonText(assignment));
   const roots = Option.getOrElse(Arr.get(assignment, index), (): readonly string[] => []);
   const durations = measured(after, roots);
-  yield* files.writeFile(
-    files.resolve(file),
-    jsonText({
-      shard: index,
-      shards: assignment.length,
-      assignment: digest,
-      durations,
-    }),
-  );
+  return { shard: index, shards: assignment.length, assignment: digest, durations };
 });
 
-export const scopeOf = ({ input, plan, durations }: ScopeInput): Scope => {
-  if (input.shards <= ONE) {
-    const roots = rootsOf(plan, input.task);
-    const slice = Option.none<Slice>();
-    return { assignment: [], tasks: shardTasks({ plan, verifyTask: input.task, roots, slice }) };
-  }
-  const index = Option.getOrElse(input.shard, () => NONE);
-  const assignment = partition({ plan, durations, count: input.shards, verifyTask: input.task });
-  const roots = Option.getOrElse(Arr.get(assignment, index), (): readonly string[] => []);
-  const slice = Option.some<Slice>({ index, count: input.shards });
-  return { assignment, tasks: shardTasks({ plan, verifyTask: input.task, roots, slice }) };
-};
+/** @internal */
+export const reported = Effect.fn(function* reported(report: Report) {
+  const files = yield* RepositoryFiles;
+  const share = yield* Option.match(report.scope.slice, {
+    onNone: () => Effect.succeed({}),
+    onSome: ({ index }) => shareOf(index, report),
+  });
+  const text = jsonText({ ...share, notRun: report.notRun });
+  yield* files.writeFile(files.resolve(report.file), text);
+});
+
+const assignedIn = ({ verifyTask, plan, durations, slice }: ScopeInput): Assigned =>
+  Option.match(slice, {
+    onNone: () => {
+      const roots = rootsOf(plan, verifyTask);
+      return { assignment: [], tasks: shardTasks({ plan, verifyTask, roots, slice }) };
+    },
+    onSome: ({ index, count }) => {
+      const assignment = partition({ plan, durations, count, verifyTask });
+      const roots = Option.getOrElse(Arr.get(assignment, index), (): readonly string[] => []);
+      return { assignment, tasks: shardTasks({ plan, verifyTask, roots, slice }) };
+    },
+  });
+
+/** @internal */
+export const scopeFor = Effect.fn(function* scopeFor(input: VerifyInput, launch: Launch) {
+  const verifyTask = input.task;
+  const slice = yield* sliceOf(input.shard, input.shards);
+  const plan = yield* planFor(verifyTask, launch);
+  const durations = yield* Option.match(input.durations, {
+    onNone: () => Effect.succeed(lastDurations(plan, slice)),
+    onSome: durationsIn,
+  });
+  const assigned = assignedIn({ verifyTask, plan, durations, slice });
+  const scope: Scope = { ...assigned, plan, durations, slice };
+  return scope;
+});

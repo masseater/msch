@@ -1,4 +1,3 @@
-import { installedPackages, workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -8,51 +7,8 @@ import { workspaceDirectories } from "#/workspace/index.ts";
 /** @hime5 msch.units.path-separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.units.field-separator */
-const FIELD_SEPARATOR = "\0";
-
-/** @hime5 msch.units.line-separator */
-const LINE_SEPARATOR = "\n";
-
-/** @hime5 msch.units.empty */
-const EMPTY = "";
-
-/** @hime5 msch.units.read-concurrency */
-const READ_CONCURRENCY = 16;
-
 /** @hime5 msch.units.source-file */
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
-
-/** @hime5 msch.units.shared-config */
-const CONFIG_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
-
-const isSourceFile = (file: string): boolean => SOURCE_EXTENSIONS.has(extname(file));
-
-/** @hime5 msch.units.start */
-const START = 0;
-
-const isNamedConfigScript = (file: string): boolean => {
-  const extension = extname(file);
-  if (!CONFIG_EXTENSIONS.has(extension)) {
-    return false;
-  }
-  const stem = Str.slice(START, file.length - extension.length)(file);
-  return Str.endsWith(".config")(stem) && stem.length > ".config".length;
-};
-
-const isSharedConfig = (file: string): boolean => {
-  if (Str.includes(SEPARATOR)(file)) {
-    return false;
-  }
-  if (
-    file === ".gitignore" ||
-    file === "tsconfig.json" ||
-    (Str.startsWith("tsconfig.")(file) && Str.endsWith(".json")(file))
-  ) {
-    return true;
-  }
-  return isNamedConfigScript(file);
-};
 
 /** @hime5 msch.units.root-unit */
 export const ROOT_UNIT = ".";
@@ -64,132 +20,40 @@ export interface UnitPaths {
 }
 
 /** @hime5 msch.units.unit */
-export interface Unit {
-  readonly name: string;
-  readonly paths: readonly string[];
+export interface Unit extends UnitPaths {
   readonly key: string;
-  readonly sources: number;
 }
 
-/** @hime5 msch.units.member */
-interface Member {
-  readonly name: string;
-  readonly sources: number;
-  readonly digest: string;
-  readonly installed: readonly string[];
-  readonly closure: readonly string[];
-}
+/** @hime5 msch.units.keys */
+export type Keys = Readonly<Record<string, string>>;
 
-/** @hime5 msch.units.entry */
-type Entry = readonly [file: string, digest: string];
-
-/** @hime5 msch.units.listing */
-interface Listing {
-  readonly root: string;
+/** @hime5 msch.units.contents */
+interface Contents {
   readonly names: readonly string[];
-  readonly owned: Readonly<Record<string, readonly Entry[]>>;
+  readonly listed: readonly string[];
 }
 
-const memberOf =
-  (names: readonly string[]) =>
-  (file: string): string =>
+export const isSourceFile = (file: string): boolean => SOURCE_EXTENSIONS.has(extname(file));
+
+const deepestFirst = Order.mapInput(Order.flip(Order.Number), (name: string) => name.length);
+
+export const ownerAmong = (names: readonly string[]): ((file: string) => string) => {
+  const ordered = Arr.sort(names, deepestFirst);
+  return (file) =>
     pipe(
-      names,
+      ordered,
       Arr.findFirst((name) => Str.startsWith(`${name}${SEPARATOR}`)(file)),
       Option.getOrElse(() => ROOT_UNIT),
     );
-
-const entryOf = ([file, digest]: Entry): string => `${file}${FIELD_SEPARATOR}${digest}`;
-
-const digested = Effect.fn(function* digested(root: string, file: string) {
-  const files = yield* RepositoryFiles;
-  const digest = yield* files.hashFile(files.join(root, file));
-  return [file, Option.getOrElse(digest, () => EMPTY)] as const;
-});
-
-const hashed = (lines: readonly string[]): Effect.Effect<string, never, RepositoryFiles> =>
-  Effect.gen(function* hashLines() {
-    const files = yield* RepositoryFiles;
-    return yield* files.hash(Arr.join(lines, LINE_SEPARATOR));
-  });
-
-const ownedBy = (listing: Listing, name: string): readonly Entry[] =>
-  Option.getOrElse(Rec.get(listing.owned, name), (): readonly Entry[] => []);
-
-const entriesIn = (listing: Listing, name: string): readonly string[] =>
-  pipe(ownedBy(listing, name), Arr.map(entryOf));
-
-const sourcesIn = (listing: Listing, name: string): number =>
-  pipe(
-    ownedBy(listing, name),
-    Arr.filter(([file]) => isSourceFile(file)),
-  ).length;
-
-const closureOf = Effect.fn(function* closureOf(root: string, name: string) {
-  const files = yield* RepositoryFiles;
-  const directories = yield* workspaceClosure(files.join(root, name));
-  const names = pipe(
-    directories,
-    Arr.map((directory) => files.relative(root, directory)),
-    Arr.filter(Str.isNonEmpty),
-  );
-  return Arr.sort(names, Order.String);
-});
-
-const memberIn =
-  (listing: Listing) =>
-  (name: string): Effect.Effect<Member, never, RepositoryFiles> =>
-    Effect.gen(function* readMember() {
-      const files = yield* RepositoryFiles;
-      return {
-        name,
-        sources: sourcesIn(listing, name),
-        digest: yield* hashed(entriesIn(listing, name)),
-        installed: yield* installedPackages(listing.root, files.join(listing.root, name)),
-        closure: yield* closureOf(listing.root, name),
-      };
-    });
-
-const reached =
-  (members: readonly Member[]) =>
-  (closure: readonly string[]): readonly Member[] =>
-    pipe(
-      members,
-      Arr.filter(({ name }) => Arr.contains(closure, name)),
-    );
-
-const linesOf = (found: readonly Member[]): readonly string[] => {
-  const installed = pipe(
-    found,
-    Arr.flatMap((member) => member.installed),
-    Arr.dedupe,
-  );
-  const digests = pipe(
-    found,
-    Arr.map(({ name, digest }) => entryOf([name, digest])),
-  );
-  return [...Arr.sort(installed, Order.String), ...digests];
 };
 
-const sharedKey = Effect.fn(function* sharedKey(listing: Listing, members: readonly Member[]) {
-  const installed = yield* installedPackages(listing.root, listing.root);
-  const closure = yield* closureOf(listing.root, EMPTY);
-  const config = pipe(
-    ownedBy(listing, ROOT_UNIT),
-    Arr.filter(([file]) => isSharedConfig(file)),
-    Arr.map(entryOf),
-  );
-  return yield* hashed([...installed, ...config, ...linesOf(reached(members)(closure))]);
-});
-
-const rootPaths = (listing: Listing): readonly string[] =>
+const rootPaths = (names: readonly string[], owned: readonly string[]): readonly string[] =>
   pipe(
-    ownedBy(listing, ROOT_UNIT),
-    Arr.map(([file]) => file),
+    owned,
     Arr.map((file) => {
       const [top] = Str.split(file, SEPARATOR);
       const holdsMembers = pipe(
-        listing.names,
+        names,
         Arr.some((name) => Str.startsWith(`${top}${SEPARATOR}`)(name)),
       );
       if (holdsMembers) {
@@ -198,61 +62,37 @@ const rootPaths = (listing: Listing): readonly string[] =>
       return top;
     }),
     Arr.dedupe,
+    Arr.sortBy(Str.Order),
   );
 
-const rootUnit = Effect.fn(function* rootUnit(listing: Listing, shared: string) {
-  const key = yield* hashed([shared, ROOT_UNIT, ...entriesIn(listing, ROOT_UNIT)]);
-  return {
-    name: ROOT_UNIT,
-    paths: rootPaths(listing),
-    key,
-    sources: sourcesIn(listing, ROOT_UNIT),
-  } satisfies Unit;
-});
+const ownedBy = (
+  owned: Readonly<Record<string, readonly string[]>>,
+  name: string,
+): readonly string[] => Option.getOrElse(Rec.get(owned, name), (): readonly string[] => []);
 
-const memberUnit =
-  (shared: string, members: readonly Member[]) =>
-  (member: Member): Effect.Effect<Unit, never, RepositoryFiles> =>
-    hashed([shared, member.name, ...linesOf(reached(members)(member.closure))]).pipe(
-      Effect.map((key) => ({
-        name: member.name,
-        paths: [member.name],
-        key,
-        sources: member.sources,
-      })),
-    );
-
-export const unitsOf = Effect.fn(function* unitsOf(root: string) {
-  const files = yield* RepositoryFiles;
-  const listed = yield* files.listedFiles(root);
-  const names = yield* workspaceDirectories(root);
-  const entries = yield* Effect.forEach(listed, (file) => digested(root, file), {
-    concurrency: READ_CONCURRENCY,
+export const unitsWith = ({ names, listed }: Contents, keys: Keys): readonly Unit[] => {
+  const owned = Arr.groupBy(listed, ownerAmong(names));
+  const unitOf = (name: string, paths: readonly string[]): Unit => ({
+    name,
+    paths,
+    key: Option.getOrElse(Rec.get(keys, name), () => ""),
   });
-  const owned = Arr.groupBy(entries, ([file]) => memberOf(names)(file));
-  const listing: Listing = { root, names, owned };
-  const members = yield* Effect.forEach(names, memberIn(listing), {
-    concurrency: READ_CONCURRENCY,
-  });
-  const shared = yield* sharedKey(listing, members);
-  const units = yield* Effect.forEach(members, memberUnit(shared, members), { concurrency: 1 });
-  return [yield* rootUnit(listing, shared), ...units];
-});
+  return [
+    unitOf(ROOT_UNIT, rootPaths(names, ownedBy(owned, ROOT_UNIT))),
+    ...pipe(
+      names,
+      Arr.map((name) => unitOf(name, [name])),
+    ),
+  ];
+};
 
 /** @internal */
 export const unitPathsOf = Effect.fn(function* unitPathsOf(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);
   const names = yield* workspaceDirectories(root);
-  const entries = pipe(
-    listed,
-    Arr.map((file): Entry => [file, EMPTY]),
+  return pipe(
+    unitsWith({ names, listed }, {}),
+    Arr.map(({ name, paths }): UnitPaths => ({ name, paths })),
   );
-  const owned = Arr.groupBy(entries, ([file]) => memberOf(names)(file));
-  const listing: Listing = { root, names, owned };
-  const members = pipe(
-    names,
-    Arr.map((name): UnitPaths => ({ name, paths: [name] })),
-  );
-  return [{ name: ROOT_UNIT, paths: rootPaths(listing) } satisfies UnitPaths, ...members];
 });

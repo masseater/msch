@@ -1,3 +1,4 @@
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
 import { run } from "@r_masseater/node-repo/process";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
@@ -6,6 +7,7 @@ import {
   Effect,
   FileSystem,
   Option,
+  Order,
   Path,
   Schema,
   String as Str,
@@ -41,6 +43,18 @@ const LOCKFILE = "pnpm-lock.yaml";
 
 /** @hime5 msch.overrides.resolution-files */
 const RESOLUTION_FILES = ["*package.json", WORKSPACE_FILE, LOCKFILE, ".npmrc", "patches/*"];
+
+/** @hime5 msch.overrides.list-files */
+const LIST_FILES = [
+  "ls-files",
+  "-z",
+  "--cached",
+  "--others",
+  "--exclude-standard",
+  `--exclude=${NODE_MODULES_DIRECTORY}/`,
+  "--",
+  ...RESOLUTION_FILES,
+];
 
 /** @hime5 msch.overrides.resolve-command */
 const RESOLVE_COMMAND =
@@ -80,16 +94,24 @@ const resolveIn = (
     Effect.mapError(({ message }) => OverrideResolutionFailed.make({ override, message })),
   );
 
-const auditIn = Effect.fn(function* auditIn(directory: string) {
+const auditIn = Effect.fn(function* auditIn(directory: string, override: string) {
   const report = yield* run("vp", ["pm", "audit", "--json"], { cwd: directory }).pipe(
     Effect.catch(({ output }) => Effect.succeed(output)),
   );
-  return advisoriesIn(report);
+  return yield* Effect.fromOption(advisoriesIn(report)).pipe(
+    Effect.mapError(() =>
+      OverrideResolutionFailed.make({
+        override,
+        message: `The advisories of npm are missing, so the override cannot be judged. ${report}`,
+      }),
+    ),
+  );
 });
 
-const trackedResolutionFiles = Effect.fn(function* trackedFiles(root: string) {
-  const listed = yield* run("git", ["ls-files", "-z", "--", ...RESOLUTION_FILES], { cwd: root });
-  return pipe(Str.split(listed, "\0"), Arr.filter(Str.isNonEmpty));
+const resolutionFiles = Effect.fn(function* resolutionFiles(root: string) {
+  const listed = yield* run("git", LIST_FILES, { cwd: root });
+  const names = pipe(Str.split(listed, "\0"), Arr.filter(Str.isNonEmpty));
+  return Arr.sort(names, Order.String);
 });
 
 const copyFiles = Effect.fn(function* copyFiles(workspace: Workspace, directory: string) {
@@ -132,7 +154,7 @@ const resolutionWith = Effect.fn(function* resolutionWith(
   const output = yield* resolveIn(directory, override);
   const nodes = yield* lockedNodesIn(directory, override);
   yield* Effect.annotateCurrentSpan({ "msch.override": override });
-  const advisories = yield* auditIn(directory);
+  const advisories = yield* auditIn(directory, override);
   return resolutionOf({ peerIssues: peerIssuesIn(output), advisories })(nodes);
 }, Effect.scoped);
 
@@ -173,6 +195,6 @@ export const checkOverrides = Effect.fn(function* checkOverrides(root: string) {
   if (!Arr.isReadonlyArrayNonEmpty(keys)) {
     return [];
   }
-  const files = yield* trackedResolutionFiles(root);
+  const files = yield* resolutionFiles(root);
   return yield* unlessPassed(root, files, problemsFor({ root, files, overrides }, keys));
 });

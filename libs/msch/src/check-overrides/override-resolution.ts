@@ -152,17 +152,18 @@ export const peerIssuesIn = (output: string): readonly string[] =>
     ),
   );
 
-export const advisoriesIn = (output: string): readonly string[] =>
-  Option.match(Schema.decodeOption(AuditReport)(output), {
-    onNone: () => [],
-    onSome: (report) =>
+export const advisoriesIn = (output: string): Option.Option<readonly string[]> =>
+  pipe(
+    Schema.decodeOption(AuditReport)(output),
+    Option.map((report) =>
       sorted(
         pipe(
           Rec.values(report.advisories),
           Arr.map((advisory) => `${advisory.module_name} ${advisory.github_advisory_id}`),
         ),
       ),
-  });
+    ),
+  );
 
 const separatorOf = (key: string): Option.Option<number> => {
   if (!Str.startsWith(SCOPE_PREFIX)(key)) {

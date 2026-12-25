@@ -145,7 +145,7 @@ const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState
   Effect.gen(function* executing() {
     const handle = yield* ChildProcess.make(
       "vp",
-      ["run", "--ignore-depends-on", "--log", "grouped", ...task.args],
+      ["run", "--fail-if-no-match", "--ignore-depends-on", "--log", "grouped", ...task.args],
       { stdin: "ignore", stdout: "pipe", stderr: "pipe", extendEnv: true, env: ctx.env },
     );
     yield* Ref.update(

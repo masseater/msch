@@ -1,8 +1,7 @@
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-import type { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 
-import { jsonLookup, sent } from "./lookup.ts";
+import { jsonLookup } from "./lookup.ts";
 import type { Lookup } from "./lookup.ts";
 import { manifestTexts } from "./manifest-texts.ts";
 import { PUBLIC_REGISTRY, scopeOfName } from "./registries.ts";
@@ -53,12 +52,3 @@ export const abbreviatedLookup = (name: string): Lookup => ({
   ...packageLookup(name),
   accept: ABBREVIATED,
 });
-
-/** @internal */
-export const abbreviatedPackument = (
-  name: string,
-): Effect.Effect<
-  HttpClientResponse.HttpClientResponse,
-  HttpClientError.HttpClientError,
-  HttpClient.HttpClient
-> => sent(abbreviatedLookup(name));

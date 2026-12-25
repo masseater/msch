@@ -3,6 +3,7 @@ import { isMap, isPair, isScalar, parseDocument, visit } from "yaml";
 import type { Document, YAMLMap } from "yaml";
 
 import { reportsFinish } from "./finish-jobs.ts";
+import { jobEdits } from "./job-edits.ts";
 import { stepEdits } from "./rewrite-steps.ts";
 import type { SetupDefaults } from "./rewrite-steps.ts";
 import { MAINTAIN_WORKFLOW, SETUP_ACTION, ACTIONS_REF, isActionsUse } from "./shared-actions.ts";
@@ -131,6 +132,7 @@ export const rewriteDocument = ({
 }: Original): Rewritten => {
   const document = parseDocument(source);
   const inputs = inputNames(document);
+  const conditionsAndPermissions = pipe(jobsOf(document), Arr.flatMap(jobEdits(source)));
   const edits = pipe(
     [
       ...pipe(
@@ -143,6 +145,7 @@ export const rewriteDocument = ({
     Arr.appendAll(pinEdits(document, source)),
     Arr.appendAll(tokenEdits(document, source)),
     Arr.appendAll(telemetryEdits(document)),
+    Arr.appendAll(conditionsAndPermissions),
   );
   const rewritten = applyEdits({ source, edits });
   const result = parseDocument(rewritten);

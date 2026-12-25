@@ -1,14 +1,10 @@
 import { readPackageJson, readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { writeOutputs } from "@r_masseater/node-repo/actions";
-import { run } from "@r_masseater/node-repo/process";
-import { workspaceClosure } from "@r_masseater/repo-kit/project";
-import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import { extname } from "pathe";
+import { Array as Arr, Effect, Schema } from "effect";
 
 import { compatCasesOf } from "./compat-manifest.ts";
+import { graphTasks, workspacesOf } from "./graph.ts";
 import { goesToNpm } from "./manifest.ts";
-import { graphTasks, workspacesOf } from "./plan.ts";
 
 /** @hime5 msch.compat-plan.directories */
 const Directories = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
@@ -23,117 +19,10 @@ export const isChecked = Effect.fn(function* isChecked(directory: string) {
   return !Arr.isReadonlyArrayEmpty(compatCasesOf(manifest));
 });
 
-/** @hime5 msch.compat-plan.root-input */
-const ROOT_FILES = new Set(["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"]);
-
-/** @hime5 msch.compat-plan.config-extensions */
-const CONFIG_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
-
-/** @hime5 msch.compat-plan.separator */
-const SEPARATOR = "/";
-
-/** @hime5 msch.compat-plan.start */
-const START = 0;
-
-const isRootConfigFile = (path: string): boolean => {
-  const extension = extname(path);
-  if (!CONFIG_EXTENSIONS.has(extension)) {
-    return false;
-  }
-  const stem = Str.slice(START, path.length - extension.length)(path);
-  return Str.endsWith(".config")(stem) && stem.length > ".config".length;
-};
-
-const isRootInput = (path: string): boolean => {
-  if (Str.includes(SEPARATOR)(path)) {
-    return false;
-  }
-  if (ROOT_FILES.has(path) || path === "tsconfig.json") {
-    return true;
-  }
-  if (Str.startsWith("tsconfig.")(path) && Str.endsWith(".json")(path)) {
-    return true;
-  }
-  return isRootConfigFile(path);
-};
-
-/**
- * @hime5 msch.compat-plan.reach
- * @internal
- */
-export interface Reach {
-  readonly workspace: string;
-  readonly closure: readonly string[];
-}
-
-const holdsAny =
-  (paths: readonly string[]) =>
-  (directory: string): boolean =>
-    pipe(paths, Arr.some(Str.startsWith(`${directory}${SEPARATOR}`)));
-
-const workspaceOf = ({ workspace }: Reach): string => workspace;
-
 /** @internal */
-export const touchedBy = (
-  reaches: readonly Reach[],
-  paths: readonly string[],
-): readonly string[] => {
-  if (pipe(paths, Arr.some(isRootInput))) {
-    return pipe(reaches, Arr.map(workspaceOf));
-  }
-  return pipe(
-    reaches,
-    Arr.filter(({ closure }) => pipe(closure, Arr.some(holdsAny(paths)))),
-    Arr.map(workspaceOf),
-  );
-};
-
-const fetchCommit = Effect.fn(function* fetchCommit(commit: string) {
-  const present = yield* run("git", ["cat-file", "-e", `${commit}^{commit}`]).pipe(
-    Effect.isSuccess,
-  );
-  if (!present) {
-    yield* run("git", ["fetch", "--depth=1", "origin", commit]).pipe(Effect.isSuccess);
-  }
-});
-
-const changedSince = Effect.fn(function* changedSince(since: string) {
-  yield* fetchCommit(since);
-  const output = yield* run("git", ["diff", "--name-only", since, "HEAD"]);
-  return pipe(Str.split(output, "\n"), Arr.filter(Str.isNonEmpty));
-}, Effect.option);
-
-const reachOf = Effect.fn(function* reachOf(workspace: string) {
-  const files = yield* RepositoryFiles;
-  const root = files.resolve(".");
-  const directories = yield* workspaceClosure(files.join(root, workspace));
-  const closure = pipe(
-    directories,
-    Arr.map((directory) => files.relative(root, directory)),
-  );
-  return { workspace, closure } satisfies Reach;
-});
-
-const touchedSince = Effect.fn(function* touchedSince(
-  workspaces: readonly string[],
-  since: string,
-) {
-  const paths = yield* changedSince(since);
-  if (Option.isNone(paths)) {
-    return workspaces;
-  }
-  const reaches = yield* Effect.forEach(workspaces, reachOf, { concurrency: 1 });
-  return touchedBy(reaches, paths.value);
-});
-
-/** @internal */
-export const writeCompatPlan = Effect.fn(function* writeCompatPlan(since: Option.Option<string>) {
+export const writeCompatPlan = Effect.fn(function* writeCompatPlan() {
   const graph = yield* graphTasks;
-  const listed = yield* Effect.filter(workspacesOf(graph), isChecked, { concurrency: 1 });
-  const checked = yield* Option.match(since, {
-    onNone: () => Effect.succeed(listed),
-    onSome: (commit) => touchedSince(listed, commit),
-  });
+  const checked = yield* Effect.filter(workspacesOf(graph), isChecked, { concurrency: 1 });
   const encoded = yield* Schema.encodeEffect(Directories)(checked);
   yield* Effect.logInfo(encoded);
   yield* writeOutputs({ directories: encoded });

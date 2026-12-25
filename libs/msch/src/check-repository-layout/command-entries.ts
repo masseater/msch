@@ -160,7 +160,8 @@ const declaredEntries = Effect.fn(function* declaredEntries(root: string, direct
 
 const isCommand = (path: string): boolean => isCommandPath(path) && !isNotCommand(path);
 
-const commandFilesIn = Effect.fn(function* commandFilesIn(root: string, directory: string) {
+/** @internal */
+export const commandFilesIn = Effect.fn(function* commandFilesIn(root: string, directory: string) {
   const files = yield* RepositoryFiles;
   const names = yield* files.readDirectory(files.join(root, directory, BIN));
   return pipe(

@@ -3,7 +3,7 @@ import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 
 /** @hime5 msch.cargo-config.file */
-const CONFIG_FILE = ".cargo/config.toml";
+export const CONFIG_FILE = ".cargo/config.toml";
 
 /** @hime5 msch.cargo-config.include-entry */
 const IncludeEntry = Schema.Union([Schema.String, Schema.Struct({ path: Schema.String })]);

@@ -2,7 +2,7 @@ import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/p
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
-import { baseName } from "#/base-revision.ts";
+import { comparedBase } from "#/base-revision.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -106,11 +106,11 @@ const outOfOrder =
 /** @internal */
 export const checkMigrationOrder = Effect.fn(function* checkMigrationOrder(root: string) {
   const files = yield* RepositoryFiles;
-  const base = yield* baseName;
-  const found = yield* files.mergeBase(root, base);
+  const found = yield* comparedBase(root);
   if (Option.isNone(found)) {
     return [];
   }
+  const { name: base } = found.value;
   const [listed, changed] = yield* Effect.all(
     [files.matchingFiles(root, SNAPSHOTS), files.changedFiles(root, base)],
     { concurrency: "unbounded" },

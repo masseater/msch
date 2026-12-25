@@ -9,9 +9,9 @@ import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 import { weakeningsOf } from "./config-weakenings.ts";
 import { GIT_HOOKS } from "./git-hooks.ts";
+import type { CargoInputs } from "./optional-tasks.ts";
 import { configOf } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-run.ts";
-import type { CargoInputs } from "./repository-tasks.ts";
 
 /** @hime5 msch.test.config-weakenings.runs */
 const RUNS = 100;
@@ -43,6 +43,7 @@ const SECTION_MUTATIONS: readonly string[] = [
   "replace-commitlint-fu4",
   "drop-test-projects",
   "disable-pass-with-no-tests",
+  "drop-stable-shards",
   "add-test-project",
 ];
 
@@ -64,6 +65,7 @@ const EXPECTED_SECTION_ANCHORS: Readonly<Record<string, readonly string[]>> = {
   "replace-commitlint-fu4": ["commitlint", "fu4"],
   "drop-test-projects": ["test"],
   "disable-pass-with-no-tests": ["passWithNoTests"],
+  "drop-stable-shards": ["sequencer"],
   "add-test-project": [],
 };
 
@@ -212,6 +214,7 @@ const mutateSection = (built: ReturnType<typeof configOf>, kind: string): FinalC
     "replace-commitlint-fu4": { ...built, commitlint: { extends: [] }, fu4: { extends: [] } },
     "drop-test-projects": { ...built, test: { ...test, projects: [] } },
     "disable-pass-with-no-tests": { ...built, test: { ...test, passWithNoTests: false } },
+    "drop-stable-shards": { ...built, test: { ...test, sequence: {} } },
     "add-test-project": {
       ...built,
       test: { ...test, projects: [...present(test.projects), { test: { name: "actions" } }] },

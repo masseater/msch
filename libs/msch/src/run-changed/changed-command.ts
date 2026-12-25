@@ -1,6 +1,6 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Effect, Schema } from "effect";
-import { Argument, Command, Flag } from "effect/cli";
+import { Array as Arr, Effect } from "effect";
+import { Argument, Command } from "effect/cli";
 
 import { ProblemsFound } from "#/output.ts";
 
@@ -10,28 +10,21 @@ const SUCCESS = 0;
 /** @hime5 msch.changed-command.one-failure */
 const ONE_FAILURE = 1;
 
-/** @hime5 msch.changed-command.no-limit */
-const NO_LIMIT = Number.POSITIVE_INFINITY;
+/** @hime5 msch.changed-command.runtime-separator */
+const RUNTIME_SEPARATOR = " ";
 
-/** @hime5 msch.changed-command.smallest-limit */
-const SMALLEST_LIMIT = 1;
-
-/** @hime5 msch.changed-command.at-least-one */
-const atLeastOne = Schema.isGreaterThanOrEqualTo(SMALLEST_LIMIT);
-
-/** @hime5 msch.changed-command.batch-size */
-const BatchSize = Schema.Int.check(atLeastOne);
+const runtimeOf = (): string =>
+  Arr.join([process.platform, process.arch, process.version], RUNTIME_SEPARATOR);
 
 const changed = Effect.fn(function* changed(input: {
-  readonly batchSources: number;
   readonly program: string;
   readonly rest: readonly string[];
 }) {
   const files = yield* RepositoryFiles;
   const { runChanged } = yield* Effect.promise(() => import("./run.ts"));
   const code = yield* runChanged(files.resolve("."), {
-    batchSources: input.batchSources,
     command: [input.program, ...input.rest],
+    runtime: runtimeOf(),
   });
   if (code !== SUCCESS) {
     return yield* ProblemsFound.make({ count: ONE_FAILURE });
@@ -46,11 +39,6 @@ const changed = Effect.fn(function* changed(input: {
 export const changedCommand = Command.make(
   "changed",
   {
-    batchSources: Flag.Int("batch-sources").pipe(
-      Flag.withDescription("Runs the command in batches of at most this many source files"),
-      Flag.withSchema(BatchSize),
-      Flag.withDefault(NO_LIMIT),
-    ),
     program: Argument.String("command").pipe(
       Argument.withDescription("The command to run, written after --"),
     ),

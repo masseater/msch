@@ -35,10 +35,33 @@ const passesWhenEveryTargetExists = Effect.gen(function* passesWhenEveryTargetEx
   expect(Exit.isSuccess(exit)).toBe(true);
 });
 
+/** @hime5 msch.test.export-targets.untyped */
+const UNTYPED = `{"name":"x","exports":{"./package.json":"./package.json","./styles.css":"./dist/styles.css",".":"./dist/index.mjs","./node":{"import":"./dist/node.mjs"}}}`;
+
+/** @hime5 msch.test.export-targets.fails-without-types */
+const failsWhenTheBuildLeftOutTypes = Effect.gen(function* failsWhenTheBuildLeftOutTypes() {
+  const directory = yield* directoryWith({
+    "package.json": UNTYPED,
+    "dist/styles.css": "",
+    "dist/index.mjs": "",
+    "dist/index.d.mts": "",
+    "dist/node.mjs": "",
+  });
+  const exit = yield* Effect.exit(checkExportTargets(directory));
+
+  expect(Exit.isFailure(exit)).toBe(true);
+  expect(String(exit)).toContain("need: ./dist/node.d.mts");
+});
+
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("published export files", (it) => {
   it.effect(
     "fails when publishConfig.exports names files the build did not write",
     () => failsWhenTheBuildWroteOtherNames,
+  );
+
+  it.effect(
+    "fails when the build left out the types of an entry point",
+    () => failsWhenTheBuildLeftOutTypes,
   );
 
   it.effect("passes when every published export file exists", () => passesWhenEveryTargetExists);

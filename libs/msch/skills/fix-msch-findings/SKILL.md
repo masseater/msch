@@ -17,16 +17,17 @@ vp run verify
 
 Each check is a task of its own, so one check runs alone with `vp run <task>`:
 
-| Task                                 | What it checks                                               |
-| ------------------------------------ | ------------------------------------------------------------ |
-| `check`                              | Formatting, lint and types                                   |
-| `msch`                               | The repository conventions, also run by `vp exec msch`       |
-| `hime5`                              | One tag for every concept                                    |
-| `y8`, `textlint`                     | Markdown and Japanese prose                                  |
-| `wism`, `dependencyRules`, `fallow`  | Structure and imports, declared dependencies, and dead code  |
-| `fu4`, `h56m`, `commitlint`          | GitHub Actions, secrets, and commit messages                 |
-| `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds |
-| `audit`, `deprecations`, `published` | Dependencies and versions on npm                             |
+| Task                                 | What it checks                                                 |
+| ------------------------------------ | -------------------------------------------------------------- |
+| `check`                              | Formatting, lint and types                                     |
+| `msch`                               | The repository conventions, also run by `vp exec msch`         |
+| `history`                            | Versions and migrations against `main`, also in `vp exec msch` |
+| `hime5`                              | One tag for every concept                                      |
+| `y8`, `textlint`                     | Markdown and Japanese prose                                    |
+| `wism`, `dependencyRules`, `fallow`  | Structure and imports, declared dependencies, and dead code    |
+| `fu4`, `h56m`, `commitlint`          | GitHub Actions, secrets, and commit messages                   |
+| `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds   |
+| `audit`, `deprecations`, `published` | Dependencies and versions on npm                               |
 
 Each finding shows its rule, its message, and the file, line and column it points at. A task exits non-zero when it found anything. `vp exec msch --json` prints the findings of the `msch` task as a JSON array of `{ file, line, column, rule, message }`.
 

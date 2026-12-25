@@ -1,28 +1,18 @@
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import {
-  Array as Arr,
-  Effect,
-  HashMap,
-  Option,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
-import { HttpClientResponse } from "effect/http";
-import type { HttpClient } from "effect/http";
+import { Array as Arr, Effect, HashMap, Option, Result, String as Str, pipe } from "effect";
 import semver from "semver";
 
-import { baseName } from "#/base-revision.ts";
+import { comparedBase } from "#/base-revision.ts";
 import { manifestTexts } from "#/manifest-texts.ts";
-import { abbreviatedPackument, isOwnPackage, packageRoutes } from "#/package-routes.ts";
+import { isOwnPackage, packageRoutes } from "#/package-routes.ts";
 import type { PackageRoutes } from "#/package-routes.ts";
 import { DEPENDENCY_SECTION, fieldsOf, namedCatalogsOf, specifiedIn } from "#/package/index.ts";
 import type { Specified } from "#/package/index.ts";
 import { workspaceManifest } from "#/workspace/index.ts";
 
-import { overdue } from "./overdue.ts";
-import type { Due } from "./overdue.ts";
+import { versionsOnNpm } from "./npm-versions.ts";
+import type { LookedUp } from "./npm-versions.ts";
+import { heldAt, settledRevision } from "./overdue.ts";
 
 /** @hime5 msch.published-dependencies.workspace-protocol */
 const WORKSPACE_PROTOCOL = "workspace:";
@@ -39,9 +29,6 @@ const FIRST_LINE = 1;
 /** @hime5 msch.published-dependencies.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published-dependencies.lookup-concurrency */
-const LOOKUP_CONCURRENCY = 4;
-
 const SECTIONS = [
   DEPENDENCY_SECTION.dependencies,
   DEPENDENCY_SECTION.optionalDependencies,
@@ -57,9 +44,6 @@ export interface MissingVersion {
   readonly dependency: string;
   readonly reason: string;
 }
-
-/** @hime5 msch.published-dependencies.packument */
-const Packument = Schema.Struct({ versions: Schema.Record(Schema.String, Schema.Unknown) });
 
 /** @hime5 msch.published-dependencies.package */
 interface Package {
@@ -92,35 +76,6 @@ const packageAt = (file: string, text: string): Option.Option<Package> =>
         })),
       ),
     ),
-  );
-
-/** @hime5 msch.published-dependencies.status-ok */
-const OK = 200;
-
-/** @hime5 msch.published-dependencies.status-not-found */
-const NOT_FOUND = 404;
-
-/** @hime5 msch.published-dependencies.versions */
-type Versions = Effect.Effect<Option.Option<readonly string[]>, unknown>;
-
-const versionsIn = (response: HttpClientResponse.HttpClientResponse): Versions => {
-  if (response.status === OK) {
-    return HttpClientResponse.schemaBodyJson(Packument)(response).pipe(
-      Effect.map(({ versions }) => Option.some(Rec.keys(versions))),
-    );
-  }
-  if (response.status === NOT_FOUND) {
-    return Effect.succeedSome<readonly string[]>([]);
-  }
-  return Effect.succeedNone;
-};
-
-const publishedVersions = (
-  name: string,
-): Effect.Effect<Option.Option<readonly string[]>, never, HttpClient.HttpClient> =>
-  abbreviatedPackument(name).pipe(
-    Effect.flatMap(versionsIn),
-    Effect.orElseSucceed(() => Option.none<readonly string[]>()),
   );
 
 const catalogRanges = (
@@ -220,26 +175,6 @@ const wantedBy =
       }),
     );
 
-const lookupsOf = (
-  wanted: readonly Wanted[],
-): Effect.Effect<
-  HashMap.HashMap<string, Option.Option<readonly string[]>>,
-  never,
-  HttpClient.HttpClient
-> =>
-  pipe(
-    wanted,
-    Arr.map(({ name }) => name),
-    Arr.dedupe,
-    (names) =>
-      Effect.forEach(
-        names,
-        (name) => Effect.map(publishedVersions(name), (found) => [name, found] as const),
-        { concurrency: LOOKUP_CONCURRENCY },
-      ),
-    Effect.map(HashMap.fromIterable),
-  );
-
 const reasonOf = (sibling: Option.Option<Package>): string =>
   Option.match(sibling, {
     onNone: () => "is not on npm. Publish it first, or lower the range to a version that is.",
@@ -247,18 +182,31 @@ const reasonOf = (sibling: Option.Option<Package>): string =>
       `is still not on npm two hours after ${file} reached main. Read the failed publish run for it.`,
   });
 
+const reasonAgainst =
+  ({ range, sibling }: Wanted) =>
+  (looked: LookedUp): Option.Option<string> => {
+    if (Result.isFailure(looked)) {
+      return Option.some(
+        `could not be checked (${looked.failure.message}). Check it by hand or rerun where npm is reachable.`,
+      );
+    }
+    if (semver.maxSatisfying([...looked.success], range) === null) {
+      return pipe(sibling, reasonOf, Option.some);
+    }
+    return Option.none();
+  };
+
 const missingIn =
-  (known: HashMap.HashMap<string, Option.Option<readonly string[]>>) =>
-  ({ owner, name, range, sibling }: Wanted): readonly MissingVersion[] =>
+  (known: HashMap.HashMap<string, LookedUp>) =>
+  (wanted: Wanted): readonly MissingVersion[] =>
     pipe(
-      HashMap.get(known, name),
-      Option.flatten,
-      Option.filter((published) => semver.maxSatisfying([...published], range) === null),
-      Option.map((): MissingVersion => ({
-        file: owner.file,
-        line: lineOf(owner.text, name),
-        dependency: `${name}@${range}`,
-        reason: reasonOf(sibling),
+      HashMap.get(known, wanted.name),
+      Option.flatMap(reasonAgainst(wanted)),
+      Option.map((reason): MissingVersion => ({
+        file: wanted.owner.file,
+        line: lineOf(wanted.owner.text, wanted.name),
+        dependency: `${wanted.name}@${wanted.range}`,
+        reason,
       })),
       Option.toArray,
     );
@@ -287,23 +235,67 @@ const wantedIn = Effect.fn(function* wantedIn(root: string) {
  */
 export type Reach = "change" | "landed";
 
-const dueIn = (reach: Reach, due: Due): ReturnType<typeof overdue> => {
-  if (Option.isNone(due.sibling)) {
-    return Effect.succeed(reach === "change");
+const settledRevisions = Effect.fn(function* settledRevisions(root: string) {
+  const base = yield* comparedBase(root);
+  if (Option.isNone(base)) {
+    return Option.none();
   }
+  const { name: tip } = base.value;
+  const settled = yield* settledRevision(root, tip);
+  return pipe(
+    settled,
+    Option.map((revision) => [tip, revision]),
+  );
+});
+
+const landedAmong = Effect.fn(function* landedAmong(root: string, wanted: readonly Wanted[]) {
+  if (Arr.isReadonlyArrayEmpty(wanted)) {
+    return [];
+  }
+  const revisions = yield* settledRevisions(root);
+  if (Option.isNone(revisions)) {
+    return [];
+  }
+  return yield* Effect.filter(
+    wanted,
+    ({ sibling }) =>
+      Option.match(sibling, {
+        onNone: () => Effect.succeed(false),
+        onSome: (landed) => heldAt(root, revisions.value, landed),
+      }),
+    { concurrency: READ_CONCURRENCY },
+  );
+});
+
+const dueAmong = Effect.fn(function* dueAmong(
+  root: string,
+  reach: Reach,
+  wanted: readonly Wanted[],
+) {
   if (reach === "change") {
-    return Effect.succeed(false);
+    return pipe(
+      wanted,
+      Arr.filter(({ sibling }) => Option.isNone(sibling)),
+    );
   }
-  return overdue(due);
-};
+  return yield* landedAmong(
+    root,
+    pipe(
+      wanted,
+      Arr.filter(({ sibling }) => Option.isSome(sibling)),
+    ),
+  );
+});
 
 /** @internal */
 export const missingVersions = Effect.fn(function* missingVersions(root: string, reach: Reach) {
-  const tip = yield* baseName;
   const wanted = yield* wantedIn(root);
-  const due = yield* Effect.filter(wanted, ({ sibling }) => dueIn(reach, { root, tip, sibling }), {
-    concurrency: READ_CONCURRENCY,
-  });
-  const known = yield* lookupsOf(due);
+  const due = yield* dueAmong(root, reach, wanted);
+  const known = yield* versionsOnNpm(
+    pipe(
+      due,
+      Arr.map(({ name }) => name),
+    ),
+  );
   return pipe(due, Arr.flatMap(missingIn(known)));
 });

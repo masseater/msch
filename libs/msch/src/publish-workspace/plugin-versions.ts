@@ -5,7 +5,7 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 import { PLUGIN_DEFINITION_FILE, loadPluginFiles } from "#/write-plugin-definition/index.ts";
 
 import type { Edit } from "./crate-versions.ts";
-import type { Raise } from "./release-changes.ts";
+import type { Raise } from "./raise.ts";
 
 /** @hime5 msch.plugin-versions.root */
 const ROOT = ".";
