@@ -2,16 +2,12 @@ import { baseName, parent } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { loadLanguage, readTree } from "#/tree-sitter.ts";
+import { rustFileIn } from "#/rust-file.ts";
 
 import { fileProblem } from "./member-sources.ts";
-import { readRustFile } from "./rust-syntax.ts";
 
 /** @hime5 msch.rust-tests.test-rule */
 const TEST_RULE = "colocated-test";
-
-/** @hime5 msch.rust-tests.grammar */
-const GRAMMAR = "rust";
 
 /** @hime5 msch.rust-tests.manifest */
 const MANIFEST = "Cargo.toml";
@@ -81,12 +77,10 @@ export const checkRustTests = Effect.fn(function* checkRustTests(root: string) {
   if (!Arr.isReadonlyArrayNonEmpty(tests)) {
     return [];
   }
-  const language = yield* loadLanguage(GRAMMAR).pipe(Effect.orDie);
   const found = yield* Effect.forEach(
     tests,
     (name) =>
-      files.readFile(files.join(root, name)).pipe(
-        Effect.map(Option.flatMap((source) => readTree({ language, source, read: readRustFile }))),
+      rustFileIn(files.join(root, name)).pipe(
         Effect.map(Option.filter((parsed) => !parsed.replacesAllocator)),
         Effect.map(
           Option.match({

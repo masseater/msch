@@ -17,6 +17,8 @@ const reportsVerifyThatRunsTests = Effect.gen(function* reportsVerifyThatRunsTes
     "libs/tested/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      test: "vp test run",\n      verify: { command: [], dependsOn: ["build", "test"] },\n    },\n  },\n};\n`,
     "libs/cargo/package.json": `{ "name": "cargo" }`,
     "libs/cargo/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: { command: [], dependsOn: ["lint"] },\n      lint: { command: [], dependsOn: ["cargo"] },\n      cargo: { command: "cargo clippy && cargo test -p core" },\n    },\n  },\n};\n`,
+    "libs/nextest/package.json": `{ "name": "nextest" }`,
+    "libs/nextest/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      verify: { command: [], dependsOn: ["units"] },\n      units: "cargo nextest run -p core",\n    },\n  },\n};\n`,
     "libs/clean/package.json": `{ "name": "clean" }`,
     "libs/clean/vite.config.ts": `export default {\n  run: {\n    tasks: {\n      "cargo-test": "cargo test -p core",\n      test: { command: "vp test run", dependsOn: ["cargo-test"] },\n      verify: { command: [], dependsOn: ["build"] },\n    },\n  },\n};\n`,
   });
@@ -30,6 +32,7 @@ const reportsVerifyThatRunsTests = Effect.gen(function* reportsVerifyThatRunsTes
     ),
   ).toStrictEqual([
     "tested-verify libs/cargo/vite.config.ts:5",
+    "tested-verify libs/nextest/vite.config.ts:4",
     "tested-verify libs/tested/vite.config.ts:5",
   ]);
 });

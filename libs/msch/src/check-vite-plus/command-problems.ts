@@ -45,6 +45,12 @@ const DOC_KIND: CommandKind = COMMAND_KIND.doc;
 /** @hime5 msch.command-problems.node */
 const NODE = "node";
 
+/** @hime5 msch.command-problems.cargo */
+const CARGO = "cargo";
+
+/** @hime5 msch.command-problems.cargo-test */
+const CARGO_TEST = "test";
+
 const isLowerAlphaChar = (ch: string): boolean => ch >= "a" && ch <= "z";
 
 const isLowerAlpha = (text: string): boolean =>
@@ -103,6 +109,13 @@ const RULES: readonly CommandRule[] = [
       pipe(args, Arr.some(isFilterFlag)),
     message: (command) =>
       `\`${command}\` wraps one package's task in another task. Write <package>#<task> in dependsOn instead, so that Vite+ sees the dependency and caches it.`,
+  },
+  {
+    rule: "cargo-test-command",
+    applies: (source, { program, args }) =>
+      source.kind !== DOC_KIND && program === CARGO && Option.contains(Arr.head(args), CARGO_TEST),
+    message: (command) =>
+      `\`${command}\` runs the test binaries one after another. Run \`cargo nextest run --no-tests=pass\` with the same package flags, which runs every test in parallel. msch installs cargo-nextest.`,
   },
   {
     rule: "inline-script",

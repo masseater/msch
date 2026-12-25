@@ -80,6 +80,12 @@ A repository adds forms to the list through `msch.comments.allow` of its root co
 
 The `hime5` task runs the concept check over the whole repository. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
 
+### Build Rust as every repository does
+
+A repository with crates holds the lint tables, `[profile.dev]` and `[profile.release]` of [rust-standard.ts](../../src/check-rust-settings/rust-standard.ts) in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free. The `cargo` task fails on every warning of rustc, Clippy and Cargo.
+
+`rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
+
 ### Keep an entry to what runs
 
 msch reads the `exports` of each `package.json` and reports every name of an entry that callers do not need, types and names of other packages as `public-entry-name` and values as `public-entry-value` ([public-entry-names.ts](../../src/check-public-entries/public-entry-names.ts)). Names from a private workspace count as the package's own, because the package bundles that workspace. Functions, Effects, Layers and the default export, which tools read, stay. The values of a package whose entries export nothing that runs, such as a package of shared constants, stay too. A type stays only when no function call can carry it, which msch reads from the declaration: a Worker RPC contract that extends `Rpc.WorkerEntrypointBranded`, or an interface that a `declare module` block in the package, such as one in its tests, adds members to.

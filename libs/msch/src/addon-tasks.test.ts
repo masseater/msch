@@ -40,9 +40,9 @@ const checkResult = (
 
 const cargoTestCommandFor = (crate: string, release: boolean): string => {
   if (release) {
-    return `cargo test -p ${crate}-core --release --locked`;
+    return `cargo nextest run -p ${crate}-core --release --locked --no-tests=pass`;
   }
-  return `cargo test -p ${crate}-core --locked`;
+  return `cargo nextest run -p ${crate}-core --locked --no-tests=pass`;
 };
 
 const envListFor = (withEnv: boolean): readonly string[] => {
