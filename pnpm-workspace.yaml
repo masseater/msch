@@ -24,40 +24,40 @@ catalog:
   "@pnpm/workspace.projects-reader": 1101.1.9
   "@pnpm/workspace.workspace-manifest-reader": 1100.3.4
   "@pnpm/workspace.workspace-manifest-writer": 1100.2.13
-  "@r_masseater/agent-effect-plugins": 0.23.0
-  "@r_masseater/dravonel": 0.1.0
-  "@r_masseater/fu4": 0.28.0
-  "@r_masseater/fu4-rules": 0.4.0
-  "@r_masseater/h56m": 0.24.2
-  "@r_masseater/hime5": 0.23.0
-  "@r_masseater/kestrion": 0.2.0
-  "@r_masseater/mdlct": 0.29.3
+  "@r_masseater/agent-effect-plugins": 0.23.1
+  "@r_masseater/dravonel": 0.1.1
+  "@r_masseater/fu4": 0.28.2
+  "@r_masseater/fu4-rules": 0.4.2
+  "@r_masseater/h56m": 0.24.4
+  "@r_masseater/hime5": 0.23.2
+  "@r_masseater/kestrion": 0.2.1
+  "@r_masseater/mdlct": 0.29.5
   "@r_masseater/glossary": 0.2.1
-  "@r_masseater/node-repo": 0.20.0
+  "@r_masseater/node-repo": 0.20.1
   "@r_masseater/oxlint-plugin-decision": 0.27.0
   "@r_masseater/oxlint-plugin-decision-preset": 0.2.0
   "@r_masseater/oxlint-typed-rules": 0.19.0
   "@r_masseater/oxlint-typed-rules-drizzle": 0.2.0
   "@r_masseater/oxlint-typed-rules-react": 0.2.0
   "@r_masseater/oxlint-typed-rules-tanstack": 0.2.0
-  "@r_masseater/quinvaro": 0.5.0
-  "@r_masseater/textlint-rule-preset-ja": 0.20.0
-  "@r_masseater/vpa": 0.6.0
-  "@r_masseater/vpa-lintframe": 0.6.0
-  "@r_masseater/wism": 0.25.0
-  "@r_masseater/wism-rules": 0.4.0
+  "@r_masseater/quinvaro": 0.5.1
+  "@r_masseater/textlint-rule-preset-ja": 0.20.1
+  "@r_masseater/vpa": 0.6.2
+  "@r_masseater/vpa-lintframe": 0.6.2
+  "@r_masseater/wism": 0.25.2
+  "@r_masseater/wism-rules": 0.4.2
   "@r_masseater/workers-otel": 0.20.2
-  "@r_masseater/y8": 0.31.0
-  "@r_masseater/y8-rules": 0.3.0
-  "@r_masseater/vpa-attw": 0.4.3
-  "@r_masseater/vpa-commitlint": 0.4.1
-  "@r_masseater/vpa-dependencies": 0.5.1
-  "@r_masseater/vpa-fallow": 0.4.3
-  "@r_masseater/vpa-git-hooks": 0.4.1
-  "@r_masseater/vpa-skills": 0.5.1
-  "@r_masseater/vpa-textlint": 0.5.0
-  "@r_masseater/h56m-rules": 0.4.2
-  "@r_masseater/hime5-rules": 0.6.0
+  "@r_masseater/y8": 0.31.2
+  "@r_masseater/y8-rules": 0.3.2
+  "@r_masseater/vpa-attw": 0.4.5
+  "@r_masseater/vpa-commitlint": 0.4.3
+  "@r_masseater/vpa-dependencies": 0.5.3
+  "@r_masseater/vpa-fallow": 0.4.5
+  "@r_masseater/vpa-git-hooks": 0.4.3
+  "@r_masseater/vpa-skills": 0.5.3
+  "@r_masseater/vpa-textlint": 0.5.2
+  "@r_masseater/h56m-rules": 0.4.4
+  "@r_masseater/hime5-rules": 0.6.2
   "@shadcn/lint": 0.2.5
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.8

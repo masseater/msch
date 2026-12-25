@@ -68,19 +68,6 @@ const decodeFields = Schema.decodeUnknownOption(SkillFields);
 
 const problem = problemInFile(RULE);
 
-const cellCharacter = (character: string): string => {
-  if (character === "|") {
-    return String.raw`\|`;
-  }
-  if (character === "\n") {
-    return " ";
-  }
-  return character;
-};
-
-const cell = (text: string): string =>
-  pipe(Str.split("")(text), Arr.map(cellCharacter), Arr.join(EMPTY));
-
 const sceneOf = (description: string): string =>
   pipe(
     split(description),
@@ -119,8 +106,8 @@ const rowOf =
         );
         const scene = sceneOf(Str.trim(fields.description ?? EMPTY));
         return {
-          [labels.call]: cell(`\`${call}\``),
-          [labels.scene]: cell(scene),
+          [labels.call]: `\`${call}\``,
+          [labels.scene]: scene,
           [labels.target]: targetOf(fields, frontmatter.body),
         };
       }),
