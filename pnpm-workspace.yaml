@@ -60,7 +60,7 @@ catalog:
   "@r_masseater/hime5-rules": 0.6.0
   "@shadcn/lint": 0.2.5
   "@tanstack/intent": 0.5.7
-  "@tanstack/oracles": 0.0.7
+  "@tanstack/oracles": 0.0.8
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.2
   "@textlint/kernel": 16.2.0
   "@textlint/types": 16.2.0
