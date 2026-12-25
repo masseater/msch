@@ -15,9 +15,10 @@ import semver from "semver";
 
 import { IncompatiblePackage } from "./compat-manifest.ts";
 import { nativeTarballs } from "./compat-native.ts";
+import type { Outputs } from "./compat-native.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
 import { pack } from "./pack.ts";
-import { unpacked } from "./plugin-lock.ts";
+import { unpacked } from "./tarball.ts";
 
 /** @hime5 msch.compat-workspace.workspace */
 interface Workspace {
@@ -107,8 +108,8 @@ type Entry = readonly [string, string];
 /** @hime5 msch.compat-workspace.build-args */
 const BUILD_ARGS = ["run", "--no-cache", "build"];
 
-const builtTarball = Effect.fn(function* builtTarball(directory: string, alreadyBuilt: boolean) {
-  if (!alreadyBuilt) {
+const builtTarball = Effect.fn(function* builtTarball(directory: string, outputs: Outputs) {
+  if (outputs !== "built") {
     yield* run("vp", BUILD_ARGS, { cwd: directory, show: true });
   }
   return yield* pack(directory);
@@ -121,10 +122,10 @@ interface Member extends Workspace {
 
 const tarballsOf = Effect.fn(function* tarballsOf(
   { directory, manifest, required }: Member,
-  alreadyBuilt: boolean,
+  outputs: Outputs,
 ) {
-  const tarball = yield* builtTarball(directory, alreadyBuilt);
-  const natives = yield* nativeTarballs(directory, manifest, alreadyBuilt);
+  const tarball = yield* builtTarball(directory, outputs);
+  const natives = yield* nativeTarballs({ directory, manifest, tarball }, outputs);
   const own: readonly Entry[] = [[manifest.name, tarball]];
   return {
     name: manifest.name,
@@ -166,14 +167,24 @@ export const compatMembers = Effect.fn(function* compatMembers(
   );
 });
 
+const outputsFor =
+  (checked: string, outputs: Outputs) =>
+  ({ directory }: Member): Outputs => {
+    if (outputs === "released" && directory !== checked) {
+      return "fresh";
+    }
+    return outputs;
+  };
+
 /** @internal */
 export const workspaceTarballs = Effect.fn(function* workspaceTarballs(
   directory: string,
   manifest: VersionedPackageJson,
-  alreadyBuilt: boolean,
+  outputs: Outputs,
 ) {
   const members = yield* compatMembers(directory, manifest);
-  return yield* Effect.forEach(members, (member) => tarballsOf(member, alreadyBuilt), {
+  const outputsOf = outputsFor(directory, outputs);
+  return yield* Effect.forEach(members, (member) => tarballsOf(member, outputsOf(member)), {
     concurrency: 1,
   });
 });

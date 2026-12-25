@@ -39,6 +39,17 @@ const MODULE_TEXT = ["--input-type=module", "-e"];
 /** @hime5 msch.compat-start.import-one */
 const IMPORT_ONE = "await import(process.argv[1])";
 
+/** @hime5 msch.compat-start.script-text */
+const SCRIPT_TEXT = ["--input-type=commonjs", "-e"];
+
+/** @hime5 msch.compat-start.required */
+const REQUIRED = "msch required the add-on";
+
+/** @hime5 msch.compat-start.require-one */
+const REQUIRE_ONE = `require(process.argv[1]);
+console.log("${REQUIRED}");
+`;
+
 /** @hime5 msch.compat-start.all-imported */
 const ALL_IMPORTED = "msch imported every entry";
 
@@ -149,6 +160,28 @@ export const importsCleanly = Effect.fn(function* importsCleanly({
         failure: LOAD_FAILURE,
         args: [...MODULE_TEXT, IMPORT_ONE, specifier],
       }),
+    { concurrency: 1, discard: true },
+  );
+});
+
+/** @internal */
+export const requiresCleanly = Effect.fn(function* requiresCleanly({
+  runtime,
+  consumer,
+  specifiers,
+}: Imported) {
+  yield* Effect.forEach(
+    specifiers,
+    (specifier) =>
+      printedBy({ runtime, consumer, args: [...SCRIPT_TEXT, REQUIRE_ONE, specifier] }).pipe(
+        Effect.filterOrFail(
+          ({ stdout }) => Str.includes(REQUIRED)(stdout),
+          ({ stderr }) =>
+            IncompatiblePackage.make({
+              message: `${runtime} cannot load the native add-on ${specifier}:\n${stderr}`,
+            }),
+        ),
+      ),
     { concurrency: 1, discard: true },
   );
 });

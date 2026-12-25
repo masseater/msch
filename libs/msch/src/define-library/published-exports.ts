@@ -4,6 +4,8 @@ import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } f
 import type { PackUserConfig } from "vite-plus/pack";
 import type { ExportsOptions, RolldownChunk } from "vite/pack";
 
+import { shippedBy } from "#/files-field.ts";
+
 import { isSource, relativeOf, sourceBinsOf } from "./entries.ts";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
@@ -25,17 +27,6 @@ const ROOT_CONDITION = ".";
 
 /** @hime5 msch.published-exports.start */
 const START = 0;
-
-/** @hime5 msch.published-exports.manifest-target */
-const MANIFEST_TARGET = "./package.json";
-
-/** @hime5 msch.published-exports.wildcard-tail */
-const WILDCARD = "*";
-
-/** @hime5 msch.published-exports.directory-separator */
-const DIRECTORY_SEPARATOR = "/";
-
-const beforeWildcard = (target: string): string => Arr.headNonEmpty(Str.split(target, WILDCARD));
 
 /**
  * @hime5 msch.published-exports.declaration-extension-by-built
@@ -71,21 +62,6 @@ const builtTargetOf =
           `${RELATIVE_PREFIX}${files.relative(root, files.join(outDir, fileName))}`,
       ),
       Option.getOrElse(() => target),
-    );
-  };
-
-const isShippedBy =
-  (shipped: readonly string[]) =>
-  (target: string): boolean => {
-    const path = relativeOf(beforeWildcard(target));
-    return (
-      target === MANIFEST_TARGET ||
-      pipe(
-        shipped,
-        Arr.some(
-          (entry) => path === entry || Str.startsWith(`${entry}${DIRECTORY_SEPARATOR}`)(path),
-        ),
-      )
     );
   };
 
@@ -171,7 +147,7 @@ const exportsOf = ({ root, manifest, files }: ExportsSource): ExportsOptions => 
       isPublish,
       publishing: {
         built: builtTargetOf(root, chunks.es ?? [], files),
-        shipped: isShippedBy(pkg.files ?? []),
+        shipped: shippedBy(pkg.files),
       },
     }),
 });

@@ -4,14 +4,12 @@ import { Effect, FileSystem, Path } from "effect";
 import { MDLCT_BIN } from "#/publish-workspace/mdlct.ts";
 
 import { packHookEnv } from "./pack-hook.ts";
-import { isPlugin, lockPlugin, unpacked } from "./plugin-lock.ts";
+import { isPlugin, lockPlugin } from "./plugin-lock.ts";
+import { repacked, unpacked } from "./tarball.ts";
 import { workspacePins } from "./workspace-pins.ts";
 
 /** @hime5 msch.pack.tarball */
 const TARBALL = "package.tgz";
-
-/** @hime5 msch.pack.packed-root */
-const PACKED_ROOT = "package";
 
 /** @hime5 msch.pack.skills-directory */
 const SKILLS = "skills";
@@ -25,7 +23,7 @@ const writeIntent = Effect.fn(function* writeIntent(tarball: string, temporary: 
     return;
   }
   yield* run("node", [MDLCT_BIN, "intent", root], { show: true });
-  yield* run("tar", ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT], { show: true });
+  yield* repacked(tarball, unpackedTo);
 });
 
 const finishTarball = Effect.fn(function* finishTarball(

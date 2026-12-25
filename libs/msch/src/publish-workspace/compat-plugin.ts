@@ -14,7 +14,8 @@ import { IncompatiblePackage, smokeTargetsOf } from "./compat-manifest.ts";
 import { BIN_ARGUMENTS, CRASH, loadsCleanly } from "./compat-start.ts";
 import type { Tarballs } from "./compat-workspace.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
-import { NPM_QUIET, PLUGIN_LOCK, installsDependencies, isPlugin, unpacked } from "./plugin-lock.ts";
+import { NPM_QUIET, PLUGIN_LOCK, installsDependencies, isPlugin } from "./plugin-lock.ts";
+import { unpacked } from "./tarball.ts";
 
 /** @hime5 msch.compat-plugin.npm-lock */
 const NPM_LOCK = "package-lock.json";

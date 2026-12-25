@@ -1,12 +1,19 @@
 import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
-import { Array as Arr, Console, Effect, Path, Record as Rec, Semaphore, pipe } from "effect";
+import { Array as Arr, Console, Effect, Option, Path, Record as Rec, pipe } from "effect";
 
 import { installedConsumer } from "./compat-consumer.ts";
 import type { InstalledConsumer } from "./compat-consumer.ts";
 import { IncompatiblePackage, compatCasesOf, smokeTargetsOf } from "./compat-manifest.ts";
 import type { CompatCase } from "./compat-manifest.ts";
+import type { Outputs } from "./compat-native.ts";
 import { checkPluginInstall } from "./compat-plugin.ts";
-import { BIN_ARGUMENTS, CRASH, importsCleanly, loadsCleanly } from "./compat-start.ts";
+import {
+  BIN_ARGUMENTS,
+  CRASH,
+  importsCleanly,
+  loadsCleanly,
+  requiresCleanly,
+} from "./compat-start.ts";
 import {
   packedManifestOf,
   standaloneTarballsFor,
@@ -15,9 +22,7 @@ import {
 } from "./compat-workspace.ts";
 import type { LocalPackage, Tarballs } from "./compat-workspace.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
-
-/** @hime5 msch.compat.single */
-const SINGLE = 1;
+import { hostAddonOf } from "./native-package.ts";
 
 /** @hime5 msch.compat.smoke */
 interface Smoke {
@@ -26,11 +31,20 @@ interface Smoke {
   readonly installed: InstalledConsumer;
 }
 
-const importsOf = (manifest: VersionedPackageJson, compat: CompatCase): readonly string[] => {
-  if (compat.label === "npx") {
-    return [];
+/** @hime5 msch.compat.loaded */
+interface Loaded {
+  readonly imports: readonly string[];
+  readonly addons: readonly string[];
+}
+
+const loadedIn = ({ label }: CompatCase, manifest: VersionedPackageJson): Loaded => {
+  if (label === "npx") {
+    return { imports: [], addons: [] };
   }
-  return smokeTargetsOf(manifest).imports;
+  return {
+    imports: smokeTargetsOf(manifest).imports,
+    addons: Option.toArray(hostAddonOf(manifest)),
+  };
 };
 
 const smoke = Effect.fn(function* smoke({ manifest, compat, installed }: Smoke) {
@@ -45,8 +59,9 @@ const smoke = Effect.fn(function* smoke({ manifest, compat, installed }: Smoke) 
       ),
     ),
   );
-  const specifiers = importsOf(manifest, compat);
-  yield* importsCleanly({ runtime, consumer, specifiers });
+  const { imports, addons } = loadedIn(compat, manifest);
+  yield* importsCleanly({ runtime, consumer, specifiers: imports });
+  yield* requiresCleanly({ runtime, consumer, specifiers: addons });
   yield* Effect.forEach(runs, (args) => loadsCleanly({ runtime, consumer, failure: CRASH, args }), {
     concurrency: 1,
     discard: true,
@@ -86,20 +101,14 @@ const runCase = Effect.fn(function* runCase(checked: Run) {
 }, Effect.scoped);
 
 /** @internal */
-export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
-  directory: string,
-  packing: Semaphore.Semaphore,
-  alreadyBuilt: boolean,
-) {
+export const checkCompat = Effect.fn(function* checkCompat(directory: string, outputs: Outputs) {
   const manifest = yield* readVersionedPackageJson(directory);
   if (Arr.isReadonlyArrayEmpty(compatCasesOf(manifest))) {
     return yield* IncompatiblePackage.make({
       message: `${manifest.name} declares no engines.node, so there is no supported Node.js range to check`,
     });
   }
-  const local = yield* workspaceTarballs(directory, manifest, alreadyBuilt).pipe(
-    Semaphore.withPermits(packing, SINGLE),
-  );
+  const local = yield* workspaceTarballs(directory, manifest, outputs);
   const packed = yield* packedManifestOf(local, manifest);
   const cases = compatCasesOf(packed);
   yield* Effect.forEach(cases, (compat) => runCase({ manifest, local, compat }), {
@@ -108,12 +117,3 @@ export const checkCompatPacking = Effect.fn(function* checkCompatPacking(
   });
   return yield* checkPluginInstall(directory, manifest, tarballsFor({})(local));
 }, Effect.scoped);
-
-/** @internal */
-export const checkCompat = Effect.fn(function* checkCompat(
-  directory: string,
-  alreadyBuilt: boolean,
-) {
-  const packing = yield* Semaphore.make(SINGLE);
-  return yield* checkCompatPacking(directory, packing, alreadyBuilt);
-});

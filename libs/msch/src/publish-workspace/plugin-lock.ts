@@ -15,8 +15,7 @@ import {
 import { PUBLIC_REGISTRY } from "#/registries.ts";
 import { PLUGIN_FILE } from "#/workspace/index.ts";
 
-/** @hime5 msch.plugin-lock.packed-root */
-const PACKED_ROOT = "package";
+import { repacked, unpacked } from "./tarball.ts";
 
 /** @hime5 msch.plugin-lock.npm-lock */
 const NPM_LOCK = "package-lock.json";
@@ -56,15 +55,6 @@ export const isPlugin = Effect.fn(function* isPlugin(directory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   return yield* fileSystem.exists(path.join(directory, PLUGIN_FILE));
-});
-
-/** @internal */
-export const unpacked = Effect.fn(function* unpacked(tarball: string, directory: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  yield* fileSystem.makeDirectory(directory, { recursive: true });
-  yield* run("tar", ["-xzf", tarball, "-C", directory], { show: true });
-  return path.join(directory, PACKED_ROOT);
 });
 
 /** @internal */
@@ -135,5 +125,5 @@ export const lockPlugin = Effect.fn(function* lockPlugin(tarball: string, tempor
   }
   yield* writeLock(root, locked.value);
   yield* fileSystem.rename(path.join(root, NPM_LOCK), path.join(root, PLUGIN_LOCK));
-  yield* run("tar", ["-czf", tarball, "-C", unpackedTo, PACKED_ROOT], { show: true });
+  yield* repacked(tarball, unpackedTo);
 });

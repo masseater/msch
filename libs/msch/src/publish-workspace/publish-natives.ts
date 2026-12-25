@@ -1,10 +1,10 @@
 import { readVersionedPackageJson, updatePackageJson } from "@r_masseater/kestrion/npm";
 import { run } from "@r_masseater/node-repo/process";
-import { Array as Arr, Console, Effect, Predicate, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Console, Effect, Record as Rec, Schema, pipe } from "effect";
 
 import { PUBLISH_FLAGS, changedDependencies } from "./dependencies.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
-import { RELEASE_DIR, writeNative } from "./native-package.ts";
+import { RELEASE_DIR, separateNativesOf, writeNative } from "./native-package.ts";
 import { onNpm } from "./npm-lookup.ts";
 import type { Version } from "./npm-lookup.ts";
 import { builtCommit, untilShown } from "./provenance.ts";
@@ -59,18 +59,13 @@ export const publishNatives = Effect.fn(function* publishNatives(
   directory: string,
   manifest: VersionedPackageJson,
 ) {
-  if (Predicate.isUndefined(manifest.native)) {
+  const natives = separateNativesOf(manifest);
+  if (Arr.isReadonlyArrayEmpty(natives)) {
     return;
   }
-  const { binary, targets, executable } = manifest.native;
   const written = yield* Effect.forEach(
-    targets,
-    (target) =>
-      writeNative(
-        directory,
-        { name: manifest.name, version: manifest.version, binary, target, executable },
-        { builtIn: RELEASE_DIR, root: directory },
-      ),
+    natives,
+    (native) => writeNative(directory, native, { builtIn: RELEASE_DIR, root: directory }),
     { concurrency: 1 },
   );
   const names = yield* Effect.forEach(written, (target) => publishNative(target, manifest.name), {

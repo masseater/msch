@@ -4,7 +4,7 @@ import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fi
 import { Array as Arr, Effect, Exit, Layer, Record as Rec, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { CRASH, importsCleanly, loadsCleanly } from "./compat-start.ts";
+import { CRASH, importsCleanly, loadsCleanly, requiresCleanly } from "./compat-start.ts";
 
 /** @hime5 msch.test.compat-start.timeout */
 const TIMEOUT = 60_000;
@@ -51,6 +51,10 @@ const consumer = Effect.gen(function* consumer() {
       '{"name":"fixture","version":"1.0.0","type":"module","exports":{"./*":"./*.mjs"}}\n',
     "node_modules/fixture/tool.mjs": 'import "not-installed";\n',
     "node_modules/fixture/usage.mjs": 'console.error("fixture: usage: fixture <file>");\n',
+    "node_modules/addon/index.js": "module.exports = {};\n",
+    "node_modules/killed/index.js": 'process.kill(process.pid, "SIGKILL");\n',
+    "node_modules/broken/package.json": '{"name":"broken","main":"broken.node"}\n',
+    "node_modules/broken/broken.node": "no add-on\n",
     ...Rec.fromEntries(files),
   });
 });
@@ -75,6 +79,16 @@ const starting = Effect.fn(function* starting(file: string) {
     consumer: directory,
     failure: CRASH,
     args: [`node_modules/fixture/${file}`, "--help"],
+  }).pipe(Effect.exit);
+  return Exit.isSuccess(exit);
+});
+
+const requiring = Effect.fn(function* requiring(specifiers: readonly string[]) {
+  const directory = yield* consumer;
+  const exit = yield* requiresCleanly({
+    runtime: process.execPath,
+    consumer: directory,
+    specifiers,
   }).pipe(Effect.exit);
   return Exit.isSuccess(exit);
 });
@@ -117,12 +131,37 @@ const aBinMayPrintItsUsageButNotCrash = Effect.gen(function* aBinMayPrintItsUsag
   expect(started).toStrictEqual({ usage: true, crash: false });
 });
 
+/** @hime5 msch.test.compat-start.add-ons */
+const everyAddonHasToLoad = Effect.gen(function* everyAddonHasToLoad() {
+  const loaded = {
+    none: yield* requiring([]),
+    addon: yield* requiring(["addon"]),
+    missing: yield* requiring(["addon", "not-installed"]),
+    broken: yield* requiring(["broken"]),
+    killed: yield* requiring(["killed"]),
+  };
+
+  expect(loaded).toStrictEqual({
+    none: true,
+    addon: true,
+    missing: false,
+    broken: false,
+    killed: false,
+  });
+});
+
 layer(Layer.merge(fixtureLayer, nodeServicesLayer), { timeout: TIMEOUT })(
   "the start of a packed package in a consumer",
   (it) => {
     it.effect(
       "judges every entry as if it were imported alone",
       () => entriesOfOnePackageAreJudgedAsIfAlone,
+      TIMEOUT,
+    );
+
+    it.effect(
+      "fails when an add-on is missing, broken or ends the process",
+      () => everyAddonHasToLoad,
       TIMEOUT,
     );
 
