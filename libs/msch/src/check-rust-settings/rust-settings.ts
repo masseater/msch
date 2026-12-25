@@ -102,19 +102,23 @@ export const checkRustSettings = Effect.fn(function* checkRustSettings(root: str
   }
   const manifest = manifestTable(source.value);
   const crates = yield* cratesIn(root);
-  const found = yield* Effect.forEach(
+  const manifests = yield* Effect.forEach(
     crates,
-    Effect.fn(function* crateProblems(crate) {
-      const text = yield* files.readFile(crate.manifest);
-      const own = pipe(
-        text,
-        Option.getOrElse(() => ""),
-        manifestTable,
-      );
-      const allocator = yield* allocatorProblems(root, crate, own);
-      return [...inheritanceProblems(crate.manifest, own), ...allocator];
-    }),
+    (crate) =>
+      pipe(
+        files.readFile(crate.manifest),
+        Effect.map(Option.getOrElse(() => "")),
+        Effect.map((text) => ({ crate, manifest: manifestTable(text) })),
+      ),
     { concurrency: READ_CONCURRENCY },
   );
-  return [...pipe(RUST_TABLES, Arr.flatMap(tableProblems(file, manifest))), ...Arr.flatten(found)];
+  const allocators = yield* allocatorProblems(root, manifests);
+  return [
+    ...pipe(RUST_TABLES, Arr.flatMap(tableProblems(file, manifest))),
+    ...pipe(
+      manifests,
+      Arr.flatMap((own) => inheritanceProblems(own.crate.manifest, own.manifest)),
+    ),
+    ...allocators,
+  ];
 });

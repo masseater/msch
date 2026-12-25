@@ -106,9 +106,18 @@ const requiresAnAllocator = Effect.gen(function* requiresAnAllocator() {
     "app/src/lib.rs": "",
   });
 
-  expect([missing, unloadable, ownAllocator]).toStrictEqual([
+  const shared = yield* findingsFor({
+    "Cargo.toml": `${Str.replace(WORKSPACE, '"app"', '"app", "lib"')}${STANDARD}\n`,
+    "app/Cargo.toml": `${PACKAGE}[dependencies]\nshared = { path = "../lib" }\n\n${INHERITS}`,
+    "app/src/main.rs": "fn main() {}\n",
+    "lib/Cargo.toml": `${Str.replace(PACKAGE, '"app"', '"shared"')}[dependencies]\nmimalloc = "1"\n\n${INHERITS}`,
+    "lib/src/lib.rs": ALLOCATOR,
+  });
+
+  expect([missing, unloadable, ownAllocator, shared]).toStrictEqual([
     ["rust-allocator app/Cargo.toml crate app builds a program or"],
     ["rust-allocator app/Cargo.toml crate app is loaded into a"],
+    [],
     [],
   ]);
 });
@@ -125,7 +134,7 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("Rust settings", (it) => 
   );
 
   it.effect(
-    "requires a program and a loaded library to replace the allocator, unless a dependency does",
+    "requires a program and a loaded library to replace the allocator, unless a crate it links does",
     () => requiresAnAllocator,
   );
 });

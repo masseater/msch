@@ -49,6 +49,12 @@ const featuresOf = (dependency: unknown): readonly string[] =>
     Option.getOrElse((): readonly string[] => []),
   );
 
+/** @hime5 msch.rust-allocator.crate-manifest */
+interface CrateManifest {
+  readonly crate: Crate;
+  readonly manifest: Table;
+}
+
 const problemFor = (crate: Crate, message: string): Problem => ({
   file: crate.manifest,
   line: FIRST,
@@ -60,7 +66,7 @@ const problemFor = (crate: Crate, message: string): Problem => ({
 const missingProblem = (crate: Crate): Problem =>
   problemFor(
     crate,
-    `crate ${crate.name} builds a program or a loaded library with the allocator of the system, which is slower under parallel work. Add ${ALLOCATOR} to its dependencies and write #[global_allocator] static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc; in its crate root.`,
+    `crate ${crate.name} builds a program or a loaded library with the allocator of the system, which is slower under parallel work. Add ${ALLOCATOR} to its dependencies and write #[global_allocator] static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc; in its crate root, or in a crate of this repository that it depends on.`,
   );
 
 const loadingProblems = (crate: Crate, dependencies: Table): readonly Problem[] =>
@@ -93,31 +99,68 @@ const replacesAllocator = Effect.fn(function* replacesAllocator(root: string, cr
   );
 });
 
-const needsAllocator = (crate: Crate, dependencies: Table): boolean =>
+const isLinked = ({ crate }: CrateManifest): boolean =>
   pipe(
     LINKED_KINDS,
     Arr.some((kind) => Arr.contains(crate.kinds, kind)),
-  ) &&
-  !pipe(
-    Rec.values(dependencies),
+  );
+
+const dependenciesOf = ({ manifest }: CrateManifest): Table => tableAt(manifest, ["dependencies"]);
+
+const bringsAllocator = (own: CrateManifest): boolean =>
+  pipe(
+    Rec.values(dependenciesOf(own)),
     Arr.flatMap(featuresOf),
     Arr.some((feature) => Arr.contains(FEATURES_WITH_AN_ALLOCATOR, feature)),
   );
 
+const declaringCrates = Effect.fn(function* declaringCrates(
+  root: string,
+  manifests: readonly CrateManifest[],
+) {
+  const files = yield* RepositoryFiles;
+  const read = yield* Effect.forEach(
+    manifests,
+    ({ crate }) =>
+      pipe(
+        replacesAllocator(root, crate),
+        Effect.map((replaced) => ({ directory: files.dirname(crate.manifest), replaced })),
+      ),
+    { concurrency: READ_CONCURRENCY },
+  );
+  return pipe(
+    read,
+    Arr.filter(({ replaced }) => replaced),
+    Arr.map(({ directory }) => directory),
+  );
+});
+
 /** @internal */
 export const allocatorProblems = Effect.fn(function* allocatorProblems(
   root: string,
-  crate: Crate,
-  manifest: Table,
+  manifests: readonly CrateManifest[],
 ) {
-  const dependencies = tableAt(manifest, ["dependencies"]);
-  if (!needsAllocator(crate, dependencies)) {
+  if (pipe(manifests, Arr.some(bringsAllocator))) {
     return [];
   }
-  const loading = loadingProblems(crate, dependencies);
-  const replaced = yield* replacesAllocator(root, crate);
-  if (replaced) {
-    return loading;
-  }
-  return [missingProblem(crate), ...loading];
+  const files = yield* RepositoryFiles;
+  const declaring = yield* declaringCrates(root, manifests);
+  return pipe(
+    manifests,
+    Arr.filter(isLinked),
+    Arr.flatMap((own) => {
+      const { crate } = own;
+      const linked = [files.dirname(crate.manifest), ...crate.pathDependencies];
+      const loading = loadingProblems(crate, dependenciesOf(own));
+      if (
+        pipe(
+          linked,
+          Arr.some((directory) => Arr.contains(declaring, directory)),
+        )
+      ) {
+        return loading;
+      }
+      return pipe(loading, Arr.prepend(missingProblem(crate)));
+    }),
+  );
 });
