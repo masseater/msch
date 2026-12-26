@@ -46,7 +46,7 @@ catalog:
   "@r_masseater/vpa-lintframe": 0.6.2
   "@r_masseater/wism": 0.25.2
   "@r_masseater/wism-rules": 0.4.2
-  "@r_masseater/workers-otel": 0.20.2
+  "@r_masseater/workers-otel": 0.20.3
   "@r_masseater/y8": 0.31.2
   "@r_masseater/y8-rules": 0.3.2
   "@r_masseater/vpa-attw": 0.4.5
@@ -60,7 +60,7 @@ catalog:
   "@r_masseater/hime5-rules": 0.6.4
   "@shadcn/lint": 0.2.5
   "@tanstack/intent": 0.5.7
-  "@tanstack/oracles": 0.0.8
+  "@tanstack/oracles": 0.0.9
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.2
   "@textlint/kernel": 16.2.0
   "@textlint/types": 16.2.0
@@ -101,7 +101,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   yaml: 2.9.1
   "@r_masseater/msch": 0.205.0
-  "@r_masseater/repo-kit": 0.6.2
+  "@r_masseater/repo-kit": 0.6.3
 catalogs:
   stack:
     "@effect/tsgo": 0.80.0
