@@ -5,9 +5,9 @@ import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { entriesIn } from "./change-log.ts";
 import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
+import { describeRaises } from "./explain-raises.ts";
 import { followingRaises } from "./following-raises.ts";
 import { withVersion } from "./json-field.ts";
-import { describeRaises } from "./propose.ts";
 import { isShipped, shippedMessages } from "./shipped-files.ts";
 
 /** @hime5 msch.test.propose.runs */
@@ -184,7 +184,7 @@ oracleProperty({
   id: "msch.publish-workspace.version-rewrites-and-raises",
   owns: [
     "src/publish-workspace/json-field.ts#withVersion",
-    "src/publish-workspace/propose.ts#describeRaises",
+    "src/publish-workspace/explain-raises.ts#describeRaises",
     "src/publish-workspace/crate-versions.ts#withCrateVersion",
     "src/publish-workspace/crate-versions.ts#withLockedVersion",
   ],
@@ -221,6 +221,7 @@ oracleProperty({
           directory: `libs/${plan.name}`,
           from: plan.from,
           to: plan.to,
+          reasons: [],
           manifest: { path: `libs/${plan.name}/package.json`, text: "" },
         },
       ]),
@@ -448,6 +449,7 @@ oracleProperty({
         directory: `libs/${name}`,
         from: GRAPH_VERSION,
         to: DIRECT_VERSION,
+        reasons: [],
         manifest: { path: `libs/${name}/package.json`, text: "" },
       })),
     );

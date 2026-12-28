@@ -42,17 +42,18 @@ const targetOf =
     return Rec.get(installed, name);
   };
 
-const isStale =
+const reasonsOf =
   (targets: ReadonlyMap<string, string>) =>
-  (shipped: Shipped): boolean =>
+  (shipped: Shipped): readonly string[] =>
     pipe(
       Rec.toEntries(shipped.pins),
-      Arr.some(([name, range]) =>
+      Arr.filter(([name, range]) =>
         Option.exists(
           targetOf(targets, shipped)(name),
           (version) => !semver.satisfies(version, range),
         ),
       ),
+      Arr.map(([name]) => `依存の ${name} が上がったため`),
     );
 
 /** @internal */
@@ -71,9 +72,14 @@ export const followingRaises = (
   const following = pipe(
     shipped,
     Arr.filter(({ pack }) => !raised.has(pack.name)),
-    Arr.filter(isStale(targets)),
-    Arr.flatMap(({ pack }) =>
-      pipe(nextVersion(pack.base, FOLLOWING_BUMP), Option.map(raiseFor(pack)), Option.toArray),
+    Arr.map((each) => ({ pack: each.pack, reasons: reasonsOf(targets)(each) })),
+    Arr.filter(({ reasons }) => Arr.isReadonlyArrayNonEmpty(reasons)),
+    Arr.flatMap(({ pack, reasons }) =>
+      pipe(
+        nextVersion(pack.base, FOLLOWING_BUMP),
+        Option.map(raiseFor(pack, reasons)),
+        Option.toArray,
+      ),
     ),
   );
   if (Arr.isReadonlyArrayEmpty(following)) {

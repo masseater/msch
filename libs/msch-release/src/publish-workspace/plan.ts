@@ -7,6 +7,7 @@ import { graphTasks, listedAt, listedIn } from "./graph.ts";
 import type { Listed, Tasks } from "./graph.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
 import { environmentOf, isVersioned, releaseName, tagOf } from "./manifest.ts";
+import { requireNames } from "./missing-names.ts";
 import { buildsOf, checksOf, nativeTargetsOf } from "./platforms.ts";
 import { workNow } from "./ready.ts";
 import { checkedOutCommit, passedVerify } from "./verified.ts";
@@ -87,6 +88,9 @@ export const planOf = Effect.fn(function* planOf(directory: string) {
   const own = yield* listedAt(graph, workspace);
   const { manifest, tasks } = own;
   const { npm, release, untagged, commit, added } = yield* workOf(graph, own);
+  if (npm && isVersioned(manifest)) {
+    yield* requireNames(manifest);
+  }
   const built = keepWhen(release || !isVersioned(manifest));
   const buildable = Arr.difference(tasks, added);
   return {
