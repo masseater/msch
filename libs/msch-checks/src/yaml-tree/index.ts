@@ -25,17 +25,24 @@ export const yamlResolver =
   (raw) =>
     resolveWithSeen(document, raw, new Set());
 
+const isMergeTag = (tag: string | undefined): boolean =>
+  Option.match(Option.fromUndefinedOr(tag), {
+    onNone: () => true,
+    onSome: (value) => value === "tag:yaml.org,2002:merge",
+  });
+
 /** @internal */
 export const isMergePair = (pair: { readonly key: unknown }): boolean => {
   if (!isScalar(pair.key)) {
     return false;
   }
+  if (!isMergeTag(pair.key.tag)) {
+    return false;
+  }
   if (typeof pair.key.value === "symbol") {
     return String(pair.key.value) === "Symbol(<<)";
   }
-  return (
-    pair.key.type === "PLAIN" && pair.key.tag !== "tag:yaml.org,2002:str" && pair.key.value === "<<"
-  );
+  return pair.key.type === "PLAIN" && pair.key.value === "<<";
 };
 
 const scalarStringValue = (node: unknown): Option.Option<string> => {

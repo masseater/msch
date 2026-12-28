@@ -46,12 +46,40 @@ const continuationWidthAt = ({ text, escapeChar }: EscapeText, cursor: number): 
   return START;
 };
 
+const commentLineEnd = (text: string, from: number): number => {
+  let index = from;
+  while (index < text.length && text[index] !== "\n") {
+    index += NEXT;
+  }
+  if (text[index] === "\n") {
+    return index + NEXT;
+  }
+  return index;
+};
+
+const dockerfileCommentLineWidth = (text: string, cursor: number): number => {
+  if (cursor !== START && text[cursor - NEXT] !== "\n") {
+    return START;
+  }
+  let index = cursor;
+  while (text[index] === " " || text[index] === "\t") {
+    index += NEXT;
+  }
+  if (text[index] !== "#") {
+    return START;
+  }
+  return commentLineEnd(text, index) - cursor;
+};
+
 const skipWhitespace = (input: EscapeText, from: number): number => {
   let cursor = from;
   while (cursor < input.text.length) {
     const continuation = continuationWidthAt(input, cursor);
+    const comment = dockerfileCommentLineWidth(input.text, cursor);
     if (continuation > START) {
       cursor += continuation;
+    } else if (comment > START) {
+      cursor += comment;
     } else if (WHITESPACE.has(input.text[cursor] ?? "")) {
       cursor += NEXT;
     } else {
@@ -142,6 +170,15 @@ const runArgumentsOf = (
   return { text: Str.slice(afterKeyword)(full), offset: rawStart + afterKeyword };
 };
 
+const isDockerfileCommentLine = (line: string): boolean => Str.startsWith("#")(Str.trimStart(line));
+
+const stripDockerfileCommentLines = (text: string): string =>
+  pipe(
+    Str.split("\n")(text),
+    Arr.filter((line) => !isDockerfileCommentLine(line)),
+    Arr.join("\n"),
+  );
+
 const joinLineContinuations = ({ text, escapeChar }: EscapeText): string =>
   pipe(text, Str.replaceAll(`${escapeChar}\r\n`, ""), Str.replaceAll(`${escapeChar}\n`, ""));
 
@@ -153,7 +190,11 @@ const runMatchesIn = (
   const stripped = stripBuildkitFlags(input);
   const startOffset = baseOffset + stripped.offset;
   const strippedInput: EscapeText = { text: stripped.text, escapeChar: input.escapeChar };
-  const execForm = decodeExecForm(Str.trim(joinLineContinuations(strippedInput)));
+  const execText = joinLineContinuations({
+    text: stripDockerfileCommentLines(stripped.text),
+    escapeChar: input.escapeChar,
+  });
+  const execForm = decodeExecForm(Str.trim(execText));
   if (Option.isSome(execForm)) {
     return argvMatchesAt(execForm.value, startOffset, matcher);
   }

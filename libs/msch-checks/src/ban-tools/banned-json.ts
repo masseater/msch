@@ -138,11 +138,11 @@ const jsonRunValueMatches = (
   });
 
 const isCommandPropertyValue = (raw: unknown): boolean => {
-  const value = unwrapExpression(raw);
-  if (!isPlainRecord(value)) {
-    return false;
+  if (Option.isSome(argumentTextOf(raw))) {
+    return true;
   }
-  return value["type"] !== "ObjectExpression";
+  const value = unwrapExpression(raw);
+  return isPlainRecord(value) && value["type"] === "ArrayExpression";
 };
 
 const isJsonCommandProperty = (prop: unknown): boolean => {
