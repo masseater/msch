@@ -172,6 +172,32 @@ const flagsDeepDockerForms = Effect.gen(function* flagsDeepDockerForms() {
   ]);
 });
 
+/** @hime5 msch.test.docker.flags-iteration-nine-forms */
+const flagsIterationNineDockerForms = Effect.gen(function* flagsIterationNineDockerForms() {
+  const findings = yield* findingsFor({
+    "src/nested.ts": `wrapper(exec("${CLI} ps"));\n`,
+    "src/unwrapped.ts": `cp[("exec")]("${CLI} ps");\ncp["exec" as const]("${CLI} ps");\n(ChildProcess).make("${CLI}", ["ps"]);\nChildProcess["make"]("${CLI}", ["ps"]);\n(0, exec)("${CLI} ps");\nexec(("${CLI} ps"));\nspawn("sh", ["-c", "${CLI} ps"] as const);\n`,
+    "agent.json": `{ "command": "sh", "args": ["-c", "${CLI} ps"] }\n`,
+    "apps/andor/Containerfile": `FROM node:26\nRUN set -e && <<EOF\n${CLI} ps\nEOF\n`,
+    "apps/sh-heredoc/Containerfile": `FROM node:26\nRUN sh <<EOF\n${CLI} ps\nEOF\n`,
+    "non-string.yaml": `steps:\n  - command: [123, "${CLI}"]\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "agent.json:1 docker-command",
+    "apps/andor/Containerfile:3 docker-command",
+    "apps/sh-heredoc/Containerfile:3 docker-command",
+    "src/nested.ts:1 docker-command",
+    "src/unwrapped.ts:1 docker-command",
+    "src/unwrapped.ts:2 docker-command",
+    "src/unwrapped.ts:3 docker-command",
+    "src/unwrapped.ts:4 docker-command",
+    "src/unwrapped.ts:5 docker-command",
+    "src/unwrapped.ts:6 docker-command",
+    "src/unwrapped.ts:7 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -193,5 +219,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags heredocs, parenthesized or computed shell calls, and YAML aliases without false positives on TOML args",
     () => flagsDeepDockerForms,
+  );
+
+  it.effect(
+    "flags nested calls, unwrapped TS/sequence expressions, JSON command+args, and compound/shell heredocs",
+    () => flagsIterationNineDockerForms,
   );
 });

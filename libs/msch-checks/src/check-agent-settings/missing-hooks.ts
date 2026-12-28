@@ -1,7 +1,6 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import {
-  afterShellOptions,
-  isShellCommandFlag,
+  shellCommandArgIndex,
   unwrapWrapperWords,
 } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
@@ -202,7 +201,7 @@ const unwrapScriptWord = (word: Word): string => {
   }
   return pipe(
     parts,
-    Arr.map((part) => unwrapSinglePart(part, word.value)),
+    Arr.map((part) => unwrapSinglePart(part, part.text)),
     Arr.join(""),
   );
 };
@@ -220,20 +219,34 @@ const wordTextAt = (part: Word): string => part.value;
 /** @hime5 msch.missing-hooks.delegated-script */
 type DelegatedScript =
   | { readonly kind: "split"; readonly script: string; readonly words: readonly Word[] }
+  | { readonly kind: "eval"; readonly words: readonly Word[]; readonly script: string }
   | { readonly kind: "shell"; readonly word: Word; readonly script: string };
 
+const delegatedFromEval = (args: readonly Word[]): Option.Option<DelegatedScript> => {
+  const words = pipe(
+    args,
+    Arr.dropWhile((word) => word.value === "--"),
+  );
+  const script = pipe(words, Arr.map(unwrapScriptWord), Arr.join(" "));
+  return Option.map(Option.liftPredicate(script, Str.isNonEmpty), (text): DelegatedScript => ({
+    kind: "eval",
+    words,
+    script: text,
+  }));
+};
+
 const delegatedFromShell = (name: Word, args: readonly Word[]): Option.Option<DelegatedScript> => {
-  if (!Arr.contains(SHELL_INTERPRETERS, baseName(name.value))) {
+  const program = baseName(name.value);
+  if (program === "eval") {
+    return delegatedFromEval(args);
+  }
+  if (!Arr.contains(SHELL_INTERPRETERS, program)) {
     return Option.none();
   }
   const argTexts = pipe(args, Arr.map(wordTextAt));
-  const leading = pipe(
-    argTexts,
-    Arr.takeWhile((text) => text !== "--" && Str.startsWith("-")(text)),
-  );
   return pipe(
-    Arr.findFirstIndex(leading, isShellCommandFlag),
-    Option.flatMap((flagAt) => Arr.get(args, afterShellOptions(argTexts, flagAt + NEXT))),
+    shellCommandArgIndex(argTexts),
+    Option.flatMap((index) => Arr.get(args, index)),
     Option.map((word): DelegatedScript => ({
       kind: "shell",
       word,
@@ -246,7 +259,11 @@ const delegatedScriptOf = (command: Command): Option.Option<DelegatedScript> => 
   const words = commandWordsOf(command);
   const { split, offset } = unwrapWrapperWords(pipe(words, Arr.map(wordTextAt)));
   if (Option.isSome(split)) {
-    return Option.some({ kind: "split", script: split.value, words });
+    return Option.some({
+      kind: "split",
+      script: split.value.text,
+      words: Option.toArray(Arr.get(words, split.value.argIndex)),
+    });
   }
   const unwrapped = Arr.drop(words, offset);
   const head = Arr.head(unwrapped);
@@ -264,13 +281,13 @@ interface ScanContext {
 }
 
 const recordDelegated = (delegated: WeakSet<Word>, script: DelegatedScript): void => {
-  if (script.kind === "split") {
-    for (const word of script.words) {
-      delegated.add(word);
-    }
+  if (script.kind === "shell") {
+    delegated.add(script.word);
     return;
   }
-  delegated.add(script.word);
+  for (const word of script.words) {
+    delegated.add(word);
+  }
 };
 
 const walkHookAst = (

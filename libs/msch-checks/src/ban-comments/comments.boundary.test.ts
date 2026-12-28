@@ -45,38 +45,41 @@ const findingsFor = Effect.fn(function* findingsFor(
   );
 });
 
+/** @hime5 msch.test.comments.every-language-fixtures */
+const EVERY_LANGUAGE_FIXTURES: Readonly<Record<string, string>> = {
+  "src/main.ts": 'const URL_TEXT = "https://example.com";\n// says what the code says\n',
+  "src/view.tsx": "const View = () => <div>{/* hidden */}</div>;\n",
+  "src/lib.rs": '/// Explains the function.\nfn main() { let text = "// not a comment"; }\n',
+  "src/Mod.cs": "class Mod { int Count; // why it counts\n}\n",
+  "scripts/run.sh": '#!/usr/bin/env bash\n# what it runs\necho "# kept"\n',
+  "scripts/run.ps1": "# what it runs\nWrite-Output 'x'\n",
+  "scripts/check": "#!/usr/bin/env tsx\nconst value: number = 1; // typed\n",
+  "alias-comments.yaml": "a: &a [1, 2]\nb:\n  - *a # trail\n",
+  "pages/index.html":
+    "<!-- page -->\n<style>/* layout */ a { color: red; }</style>\n<script type=\"module\">\n  // step\n  const url = 'https://a//b';\n</script>\n",
+  "pages/typed.html":
+    '<script lang="tsx">\nconst value: number = 1; // typed\n</script>\n<script>#!/bin/sh\n</script>\n',
+  "build/Directory.Build.props": "<Project>\n  <!-- shared -->\n</Project>\n",
+  "shaders/glow.frag": "// note: kept by the allow list\n/* glow */\nvoid main() {}\n",
+  ".github/workflows/ci.yml": `jobs:\n  a:\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      # check out first\n      - run: echo "#1" # v1.0.0\n`,
+  "mise.toml": '# tools\n[tools]\nnode = "26"\n',
+  "migrations/0001.sql":
+    "CREATE TABLE t (id integer);\n--> statement-breakpoint\n-- adds the index\nCREATE INDEX i ON t (id);\n",
+  "container/Dockerfile": "# syntax=docker/dockerfile:1\n# base image\nFROM node:26\n",
+};
+
 /** @hime5 msch.test.comments.flags-comments-in-every-language */
 const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLanguage() {
-  const findings = yield* findingsFor(
-    {
-      "src/main.ts": 'const URL_TEXT = "https://example.com";\n// says what the code says\n',
-      "src/view.tsx": "const View = () => <div>{/* hidden */}</div>;\n",
-      "src/lib.rs": '/// Explains the function.\nfn main() { let text = "// not a comment"; }\n',
-      "src/Mod.cs": "class Mod { int Count; // why it counts\n}\n",
-      "scripts/run.sh": '#!/usr/bin/env bash\n# what it runs\necho "# kept"\n',
-      "scripts/run.ps1": "# what it runs\nWrite-Output 'x'\n",
-      "pages/index.html":
-        "<!-- page -->\n<style>/* layout */ a { color: red; }</style>\n<script type=\"module\">\n  // step\n  const url = 'https://a//b';\n</script>\n",
-      "pages/typed.html":
-        '<script lang="tsx">\nconst value: number = 1; // typed\n</script>\n<script>#!/bin/sh\n</script>\n',
-      "build/Directory.Build.props": "<Project>\n  <!-- shared -->\n</Project>\n",
-      "shaders/glow.frag": "// note: kept by the allow list\n/* glow */\nvoid main() {}\n",
-      ".github/workflows/ci.yml": `jobs:\n  a:\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      # check out first\n      - run: echo "#1" # v1.0.0\n`,
-      "mise.toml": '# tools\n[tools]\nnode = "26"\n',
-      "migrations/0001.sql":
-        "CREATE TABLE t (id integer);\n--> statement-breakpoint\n-- adds the index\nCREATE INDEX i ON t (id);\n",
-      "container/Dockerfile": "# syntax=docker/dockerfile:1\n# base image\nFROM node:26\n",
-    },
-    [
-      { files: ["shaders/**"], field: "note" },
-      { files: ["**/*"], hashbang: true },
-      { files: [".github/**/*.yml"], after: "uses", version: true },
-    ],
-  );
+  const findings = yield* findingsFor(EVERY_LANGUAGE_FIXTURES, [
+    { files: ["shaders/**"], field: "note" },
+    { files: ["**/*"], hashbang: true },
+    { files: [".github/**/*.yml"], after: "uses", version: true },
+  ]);
 
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:5:7 comment",
     ".github/workflows/ci.yml:6:24 comment",
+    "alias-comments.yaml:3:8 comment",
     "build/Directory.Build.props:2:3 comment",
     "container/Dockerfile:2:1 comment",
     "migrations/0001.sql:2:1 comment",
@@ -87,6 +90,7 @@ const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLa
     "pages/index.html:4:3 comment",
     "pages/typed.html:2:26 comment",
     "pages/typed.html:4:9 comment",
+    "scripts/check:2:26 comment",
     "scripts/run.ps1:1:1 comment",
     "scripts/run.sh:2:1 comment",
     "shaders/glow.frag:2:1 comment",
