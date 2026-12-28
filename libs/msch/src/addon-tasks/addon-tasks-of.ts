@@ -1,3 +1,4 @@
+import { TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { derivationReads } from "@r_masseater/msch-workspace/derive-cargo-inputs";
 import type { UserConfig } from "vite-plus";
 
@@ -20,6 +21,9 @@ export interface AddonTaskOptions {
 interface AddonTaskSource extends Omit<AddonTaskOptions, "directory"> {
   readonly inputs: readonly CargoInput[];
 }
+
+/** @hime5 msch.addon-tasks.native-task */
+const NATIVE_TASK = "native";
 
 /** @hime5 msch.addon-tasks.native-output */
 const NATIVE_OUTPUT = "native/*.node";
@@ -45,11 +49,11 @@ export const addonTasksOf = ({
   command,
   untrackedEnv = [],
 }: AddonTaskSource): AddonTasks => ({
-  "cargo-test": {
+  [TASK_NAMES.cargoTest]: {
     command: cargoTestCommand(crate, release),
     cache: { input: [...inputs], output: [], untrackedEnv: [...untrackedEnv] },
   },
-  native: {
+  [NATIVE_TASK]: {
     command: `${command} --profile dev`,
     cache: {
       input: [...inputs],
@@ -67,7 +71,7 @@ export const addonTasksOf = ({
   },
   build: {
     command: "vp pack",
-    dependsOn: ["native", { task: "build", from: "dependencies" }],
+    dependsOn: [NATIVE_TASK, { task: "build", from: "dependencies" }],
     cache: { input: [...ADDON_LOCKED] },
   },
 });
@@ -75,6 +79,6 @@ export const addonTasksOf = ({
 /** @hime5 msch.addon-tasks.addon-test */
 export const ADDON_TEST = {
   command: "vp test run",
-  dependsOn: ["native", "cargo-test"],
+  dependsOn: [NATIVE_TASK, TASK_NAMES.cargoTest],
   cache: { input: [...ADDON_LOCKED] },
 } as const satisfies AddonTasks[string];

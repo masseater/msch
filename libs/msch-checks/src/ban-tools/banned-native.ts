@@ -7,6 +7,7 @@ import { extname } from "pathe";
 import { argvMatchesAt, launchMatchesAt } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 import { collectionStringArgs } from "./banned-native-collections.ts";
+import type { MacroCollectionResolver } from "./banned-native-collections.ts";
 import {
   PLACEHOLDER,
   RUST_BLOCK_NODE_TYPES,
@@ -18,11 +19,16 @@ import {
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
+type LoadedLanguage = Effect.Success<ReturnType<typeof loadLanguage>>;
+
 /** @hime5 msch.banned-native.start */
 const START = 0;
 
 /** @hime5 msch.banned-native.next */
 const NEXT = 1;
+
+/** @hime5 msch.banned-native.min-macro-body-width */
+const MIN_MACRO_BODY_WIDTH = 2;
 
 /** @hime5 msch.banned-native.grammar-by-extension */
 const GRAMMAR_BY_EXTENSION = new Map<string, string>([
@@ -116,7 +122,70 @@ const goCommandMatches = (
   return argvMatchesAt([prog.value, ...rest], node.startIndex, matcher);
 };
 
-const rustBuilderStepArgs = (call: SyntaxNode, method: string): readonly string[] => {
+const isRustVecMacro = (node: SyntaxNode): boolean =>
+  Option.exists(Option.fromNullishOr(node.childForFieldName("macro")), (macroNode) => {
+    const name = normalizedCalleeText(macroNode);
+    return name === "vec" || Str.endsWith("::vec")(name);
+  });
+
+const vecMacroInnerSource = (node: SyntaxNode): Option.Option<string> => {
+  if (!isRustVecMacro(node)) {
+    return Option.none();
+  }
+  return pipe(
+    nonNullChildren(node),
+    Arr.findFirst(({ type }) => type === "token_tree"),
+    Option.map(({ text }) => text),
+    Option.filter((raw) => raw.length >= MIN_MACRO_BODY_WIDTH),
+    Option.map((raw) => Str.slice(NEXT, raw.length - NEXT)(raw)),
+  );
+};
+
+const firstLetValueInRoot = (root: SyntaxNode): Option.Option<SyntaxNode> =>
+  pipe(
+    Arr.head(nonNullChildren(root)),
+    Option.flatMap((fnItem) => Option.fromNullishOr(fnItem.childForFieldName("body"))),
+    Option.flatMap((body) => Arr.head(nonNullChildren(body))),
+    Option.flatMap((letDecl) => Option.fromNullishOr(letDecl.childForFieldName("value"))),
+  );
+
+const readReparsedVecArray = (
+  root: SyntaxNode,
+  resolver: MacroCollectionResolver,
+): Option.Option<readonly string[]> => {
+  if (root.hasError) {
+    return Option.none();
+  }
+  return pipe(
+    firstLetValueInRoot(root),
+    Option.flatMap((arrayNode) => collectionStringArgs(arrayNode, resolver)),
+  );
+};
+
+const createRustVecMacroResolver =
+  (language: LoadedLanguage, seen: ReadonlySet<string>): MacroCollectionResolver =>
+  (node) =>
+    pipe(
+      vecMacroInnerSource(node),
+      Option.filter((inner) => !seen.has(inner)),
+      Option.flatMap((inner) => {
+        const nextResolver = createRustVecMacroResolver(language, new Set([...seen, inner]));
+        return pipe(
+          readTree({
+            language,
+            source: `fn _m() {\nlet _v = [\n${inner}\n];\n}`,
+            read: (root) => readReparsedVecArray(root, nextResolver),
+          }),
+          Option.flatten,
+        );
+      }),
+    );
+
+const rustBuilderStepArgs = (
+  call: SyntaxNode,
+  method: string,
+  resolveMacro: MacroCollectionResolver,
+): readonly string[] => {
   const args = argsNodeChildren(call);
   if (method === "arg") {
     return [
@@ -128,7 +197,7 @@ const rustBuilderStepArgs = (call: SyntaxNode, method: string): readonly string[
   }
   if (method === "args") {
     return Arr.head(args).pipe(
-      Option.flatMap(collectionStringArgs),
+      Option.flatMap((head) => collectionStringArgs(head, resolveMacro)),
       Option.getOrElse((): readonly string[] => []),
     );
   }
@@ -211,22 +280,33 @@ const nextRustBuilderCall = (
   );
 };
 
-const rustChainedArgs = (start: SyntaxNode): readonly string[] => {
+const rustChainedArgs = (
+  start: SyntaxNode,
+  resolveMacro: MacroCollectionResolver,
+): readonly string[] => {
   const collected: string[] = [];
   let next = nextRustBuilderCall(start);
   while (Option.isSome(next)) {
-    collected.push(...rustBuilderStepArgs(next.value.call, next.value.method));
+    collected.push(...rustBuilderStepArgs(next.value.call, next.value.method, resolveMacro));
     next = nextRustBuilderCall(next.value.call);
   }
   return collected;
 };
 
-const rustCommandMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly CommandMatch[] => {
+const rustCommandMatches = (
+  node: SyntaxNode,
+  matcher: BannedMatcher,
+  resolveMacro: MacroCollectionResolver,
+): readonly CommandMatch[] => {
   const prog = Option.flatMap(Arr.head(argsNodeChildren(node)), directStringArg);
   if (Option.isNone(prog)) {
     return [];
   }
-  return argvMatchesAt([prog.value, ...rustChainedArgs(node)], node.startIndex, matcher);
+  return argvMatchesAt(
+    [prog.value, ...rustChainedArgs(node, resolveMacro)],
+    node.startIndex,
+    matcher,
+  );
 };
 
 const csharpArgsLineMatches = (
@@ -303,7 +383,11 @@ const csharpCommandMatches = (
   return argvMatchesAt([prog.value], node.startIndex, matcher);
 };
 
-const rustNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly CommandMatch[] => {
+const rustNodeMatches = (
+  node: SyntaxNode,
+  matcher: BannedMatcher,
+  resolveMacro: MacroCollectionResolver,
+): readonly CommandMatch[] => {
   if (node.type !== "call_expression") {
     return [];
   }
@@ -312,7 +396,7 @@ const rustNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly Com
     (target) => Str.endsWith(RUST_CALLEE)(normalizedCalleeText(target)),
   );
   if (isMatch) {
-    return rustCommandMatches(node, matcher);
+    return rustCommandMatches(node, matcher, resolveMacro);
   }
   return [];
 };
@@ -345,28 +429,34 @@ const csharpNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly C
   return [];
 };
 
+/** @hime5 msch.banned-native.walk-context */
+interface NativeWalkContext {
+  readonly grammar: string;
+  readonly matcher: BannedMatcher;
+  readonly rustMacros: MacroCollectionResolver;
+}
+
 const nativeNodeMatches = (
-  grammar: string,
+  context: NativeWalkContext,
   node: SyntaxNode,
-  matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  if (grammar === TREE_SITTER_GRAMMAR.rust) {
-    return rustNodeMatches(node, matcher);
+  if (context.grammar === TREE_SITTER_GRAMMAR.rust) {
+    return rustNodeMatches(node, context.matcher, context.rustMacros);
   }
-  if (grammar === TREE_SITTER_GRAMMAR.go) {
-    return goNodeMatches(node, matcher);
+  if (context.grammar === TREE_SITTER_GRAMMAR.go) {
+    return goNodeMatches(node, context.matcher);
   }
-  if (grammar === TREE_SITTER_GRAMMAR["c-sharp"]) {
-    return csharpNodeMatches(node, matcher);
+  if (context.grammar === TREE_SITTER_GRAMMAR["c-sharp"]) {
+    return csharpNodeMatches(node, context.matcher);
   }
   return [];
 };
 
 const walkNative =
-  (grammar: string, matcher: BannedMatcher) =>
+  (context: NativeWalkContext) =>
   (node: SyntaxNode): readonly CommandMatch[] => [
-    ...nativeNodeMatches(grammar, node, matcher),
-    ...pipe(nonNullChildren(node), Arr.flatMap(walkNative(grammar, matcher))),
+    ...nativeNodeMatches(context, node),
+    ...pipe(nonNullChildren(node), Arr.flatMap(walkNative(context))),
   ];
 
 export const isNativeFile = (name: string): boolean => GRAMMAR_BY_EXTENSION.has(extname(name));
@@ -381,12 +471,17 @@ export const nativeMatchesIn = (
     return Effect.succeed([]);
   }
   return loadLanguage(grammar.value).pipe(
-    Effect.map((language) =>
-      Option.getOrElse(
-        readTree({ language, source, read: walkNative(grammar.value, matcher) }),
+    Effect.map((language) => {
+      const context: NativeWalkContext = {
+        grammar: grammar.value,
+        matcher,
+        rustMacros: createRustVecMacroResolver(language, new Set()),
+      };
+      return Option.getOrElse(
+        readTree({ language, source, read: walkNative(context) }),
         (): readonly CommandMatch[] => [],
-      ),
-    ),
+      );
+    }),
     Effect.orElseSucceed((): readonly CommandMatch[] => []),
   );
 };

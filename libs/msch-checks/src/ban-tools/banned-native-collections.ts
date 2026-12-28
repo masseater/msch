@@ -35,7 +35,6 @@ const MAX_KEYED_SEQUENCE_LENGTH = 256;
 /** @hime5 msch.banned-native-collections.sequence-arg-types */
 const SEQUENCE_ARG_NODE_TYPES = new Set([
   "array_expression",
-  "token_tree",
   "initializer_expression",
   "collection_expression",
   "element_binding_expression",
@@ -152,10 +151,32 @@ const sequenceElementStrings = (
     onSome: (target) => Option.getOrElse(resolve(target), () => [PLACEHOLDER]),
   });
 
+const repeatSequenceStringArgs = (
+  node: SyntaxNode,
+  lengthNode: SyntaxNode,
+): Option.Option<readonly string[]> => {
+  const count = nonNegativeIntOf(lengthNode);
+  if (Option.isNone(count) || count.value > MAX_KEYED_SEQUENCE_LENGTH) {
+    return Option.none();
+  }
+  const item = pipe(
+    Arr.head(nonNullChildren(node)),
+    Option.flatMap(directStringArg),
+    Option.getOrElse(() => PLACEHOLDER),
+  );
+  return Option.some(Arr.makeBy(count.value, () => item));
+};
+
 const sequenceStringArgs = (
   node: SyntaxNode,
   resolve: (target: SyntaxNode | null) => Option.Option<readonly string[]>,
 ): Option.Option<readonly string[]> => {
+  if (node.type === "array_expression") {
+    const repeatLength = Option.fromNullishOr(node.childForFieldName("length"));
+    if (Option.isSome(repeatLength)) {
+      return repeatSequenceStringArgs(node, repeatLength.value);
+    }
+  }
   const children = nonNullChildren(node);
   if (
     pipe(
@@ -221,14 +242,6 @@ const csharpElementAccessArgs = (
   return sliceResolved(target, bounds, resolve);
 };
 
-const macroCollectionArgs = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.orElse(Option.fromNullishOr(node.childForFieldName("arguments")), () =>
-    pipe(
-      nonNullChildren(node),
-      Arr.findFirst(({ type }) => type === "token_tree"),
-    ),
-  );
-
 const collectionFieldChild = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   Option.fromUndefinedOr(COLLECTION_CHILD_FIELDS.get(node.type)).pipe(
     Option.flatMap((field) =>
@@ -267,12 +280,7 @@ const arrayCreationInitializer = (node: SyntaxNode): Option.Option<SyntaxNode> =
 const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   collectionFieldChild(node).pipe(
     Option.orElse(() => zeroArgMethodReceiver(node, ZERO_ARG_COLLECTION_METHODS)),
-    Option.orElse(() => {
-      if (node.type === "macro_invocation") {
-        return macroCollectionArgs(node);
-      }
-      return arrayCreationInitializer(node);
-    }),
+    Option.orElse(() => arrayCreationInitializer(node)),
     Option.orElse(() => unwrapExpressionNode(node)),
   );
 
@@ -300,15 +308,29 @@ const slicedCollectionArgs = (
   return csharpElementAccessArgs(node, resolve);
 };
 
-export const collectionStringArgs = (node: SyntaxNode | null): Option.Option<readonly string[]> => {
+/** @hime5 msch.banned-native-collections.macro-resolver */
+export type MacroCollectionResolver = (node: SyntaxNode) => Option.Option<readonly string[]>;
+
+export const collectionStringArgs = (
+  node: SyntaxNode | null,
+  resolveMacro?: MacroCollectionResolver,
+): Option.Option<readonly string[]> => {
   if (node === null) {
     return Option.none();
   }
+  const resolve = (target: SyntaxNode | null): Option.Option<readonly string[]> =>
+    collectionStringArgs(target, resolveMacro);
+  if (node.type === "macro_invocation") {
+    return pipe(
+      Option.fromUndefinedOr(resolveMacro),
+      Option.flatMap((readMacro) => readMacro(node)),
+    );
+  }
   if (SLICE_NODE_TYPES.has(node.type)) {
-    return slicedCollectionArgs(node, collectionStringArgs);
+    return slicedCollectionArgs(node, resolve);
   }
   if (SEQUENCE_ARG_NODE_TYPES.has(node.type)) {
-    return sequenceStringArgs(node, collectionStringArgs);
+    return sequenceStringArgs(node, resolve);
   }
-  return unwrappedCollectionTarget(node).pipe(Option.flatMap(collectionStringArgs));
+  return unwrappedCollectionTarget(node).pipe(Option.flatMap(resolve));
 };
