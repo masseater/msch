@@ -89,6 +89,7 @@ const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEach
     "plugins/guard/hooks/hooks.json",
     "plugins/guard/.antigravity-plugin/plugin.json",
     "plugins/guard/hooks.json",
+    "plugins/guard/plugin.json",
   ]);
   expect(pipe(written, Arr.map(Option.getOrNull))).toStrictEqual([
     PLUGIN_JSON,
