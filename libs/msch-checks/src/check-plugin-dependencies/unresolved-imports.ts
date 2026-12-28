@@ -21,6 +21,8 @@ const isNotAPackage = (specifier: string): boolean =>
   isAbsolute(specifier) ||
   isWindowsDrivePath(specifier);
 
+const isNativeAddon = Str.endsWith(".node");
+
 /** @hime5 msch.unresolved-imports.unresolved-code */
 const UNRESOLVED_CODE = "UNRESOLVED_IMPORT";
 
@@ -66,7 +68,7 @@ const optionsFor = (
     }
   },
   treeshake: false,
-  external: (specifier: string): boolean => isBuiltin(specifier),
+  external: (specifier: string): boolean => isBuiltin(specifier) || isNativeAddon(specifier),
 });
 
 /** @internal */

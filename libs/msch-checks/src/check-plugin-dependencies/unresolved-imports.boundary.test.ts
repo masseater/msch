@@ -24,6 +24,10 @@ const FILES = {
   "node_modules/guarded/package.json": '{ "name": "guarded", "exports": "./index.js" }\n',
   "node_modules/guarded/index.js":
     'let mask = null;\ntry {\n  mask = require("bufferutil");\n} catch {}\nmodule.exports = { mask };\n',
+  "node_modules/native/package.json": '{ "name": "native", "exports": "./index.js" }\n',
+  "node_modules/native/index.js": 'module.exports = require("./native.linux-x64-gnu.node");\n',
+  "node_modules/native/native.linux-x64-gnu.node": "\u007FELF",
+  "hooks/native.ts": `import native from "native";\n\nconsole.log(native);\n`,
   "hooks/guarded.ts": `import guarded from "guarded";\n\nconsole.log(guarded);\n`,
 };
 
@@ -72,6 +76,15 @@ const leavesOutRequiresThatCatchTheirFailure = Effect.gen(
   },
 );
 
+/** @hime5 msch.unresolved-imports.test.leaves-native */
+const leavesNativeAddonsToNode = Effect.gen(function* leavesNativeAddonsToNode() {
+  const files = yield* RepositoryFiles;
+  const root = yield* directoryWith(FILES);
+  const missing = yield* unresolvedFrom([files.join(root, "hooks/native.ts")]);
+
+  expect(missing).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("unresolved imports", (it) => {
   it.effect(
     "names the packages that an entry or an installed dependency imports but node_modules lacks",
@@ -88,5 +101,10 @@ layer(fixtureLayer)("unresolved imports", (it) => {
   it.effect(
     "leaves out a package that a dependency requires inside try, since the dependency runs without it",
     () => leavesOutRequiresThatCatchTheirFailure,
+  );
+
+  it.effect(
+    "accepts a dependency that loads a native addon, which Node.js reads without a bundler",
+    () => leavesNativeAddonsToNode,
   );
 });
