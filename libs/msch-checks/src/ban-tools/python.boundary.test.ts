@@ -146,7 +146,7 @@ const flagsGlobalOptionAndToolSubtable = Effect.gen(function* flagsGlobalOptionA
 
   expect(findings).toStrictEqual([
     ".tool-versions:1 python-command",
-    "mise.toml:2 python-command",
+    "mise.toml:1 python-command",
     "scripts/run.sh:1 python-command",
     "scripts/run.sh:2 python-command",
   ]);

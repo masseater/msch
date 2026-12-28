@@ -1,13 +1,17 @@
-import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
-import { shellScriptOf, unwrapWrapperWords } from "@r_masseater/msch-workspace/shell-launches";
+import {
+  commandAcceptsShellHeredoc,
+  commandWordsOf,
+  shellScriptOf,
+  unwrapWrapperWords,
+} from "@r_masseater/msch-workspace/shell-launches";
 import { baseName } from "@r_masseater/quinvaro";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 import { forEachChild, parse as parseShell } from "unbash";
 import type { Command, SyntaxNode as ShellNode } from "unbash";
 
-import { argvMatchesAt, shellLaunchMatches } from "./banned-native.ts";
-import type { BannedMatcher, CommandMatch } from "./banned-native.ts";
+import { argvMatchesAt, shellLaunchMatches } from "./banned-matchers.ts";
+import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 
 /** @hime5 msch.banned-containerfile.start */
 const START = 0;
@@ -17,6 +21,9 @@ const NEXT = 1;
 
 /** @hime5 msch.banned-containerfile.double-quote-width */
 const DOUBLE_QUOTE_WIDTH = 2;
+
+/** @hime5 msch.banned-containerfile.triple-width */
+const TRIPLE_WIDTH = 3;
 
 /** @hime5 msch.banned-containerfile.whitespace */
 const WHITESPACE = new Set([" ", "\t", "\r", "\n"]);
@@ -33,10 +40,30 @@ const lineOffsetOf = (source: string, lineStart: number): number => {
   return offset;
 };
 
+const continuationWidthAt = (text: string, cursor: number): number => {
+  if (text[cursor] !== "\\") {
+    return START;
+  }
+  if (text[cursor + NEXT] === "\n") {
+    return DOUBLE_QUOTE_WIDTH;
+  }
+  if (text[cursor + NEXT] === "\r" && text[cursor + DOUBLE_QUOTE_WIDTH] === "\n") {
+    return TRIPLE_WIDTH;
+  }
+  return START;
+};
+
 const skipWhitespace = (text: string, from: number): number => {
   let cursor = from;
-  while (cursor < text.length && WHITESPACE.has(text[cursor] ?? "")) {
-    cursor += NEXT;
+  while (cursor < text.length) {
+    const continuation = continuationWidthAt(text, cursor);
+    if (continuation > START) {
+      cursor += continuation;
+    } else if (WHITESPACE.has(text[cursor] ?? "")) {
+      cursor += NEXT;
+    } else {
+      break;
+    }
   }
   return cursor;
 };
@@ -113,30 +140,6 @@ const runArgumentsOf = (
 
 const joinLineContinuations = (text: string): string =>
   pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
-
-const wordTextOf = (part: Command["args"][number]): string => {
-  if (part.type === "Word") {
-    return part.value;
-  }
-  return part.text;
-};
-
-const commandWordsOf = (command: Command): readonly string[] => {
-  const prefixWords = pipe(
-    command.prefix,
-    Arr.flatMap((part) => {
-      if (part.type === "Assignment") {
-        return [part.text];
-      }
-      return [];
-    }),
-  );
-  const nameWords = Option.match(Option.fromUndefinedOr(command.name), {
-    onNone: (): readonly string[] => [],
-    onSome: (node) => [node.value],
-  });
-  return [...prefixWords, ...nameWords, ...pipe(command.args, Arr.map(wordTextOf))];
-};
 
 const nestedScriptsOf = (
   program: string,
@@ -222,18 +225,18 @@ const heredocMatchesForCommand = (
   const after = Arr.drop(words, offset);
   const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
   const args = Arr.drop(after, NEXT);
-  const acceptsHeredoc =
-    Option.isNone(Option.fromUndefinedOr(command.name)) ||
-    Arr.contains(SHELL_INTERPRETERS, program);
   const splitText = pipe(
     split,
     Option.map(({ text }) => text),
   );
   const scriptAnchor = Option.getOrElse(context.anchor, () => context.startOffset + command.pos);
-  const heredocs = Option.match(Option.liftPredicate(acceptsHeredoc, Boolean), {
-    onNone: (): readonly CommandMatch[] => [],
-    onSome: () => commandHeredocMatches(command, context, scan),
-  });
+  const heredocs = Option.match(
+    Option.liftPredicate(commandAcceptsShellHeredoc(command), Boolean),
+    {
+      onNone: (): readonly CommandMatch[] => [],
+      onSome: () => commandHeredocMatches(command, context, scan),
+    },
+  );
   return [
     ...heredocs,
     ...nestedScriptMatches(

@@ -46,10 +46,57 @@ const WRAPPERS: ReadonlyMap<string, Wrapper> = new Map([
   ["exec", wrapper(["-a"])],
   ["nice", wrapper(["-n", "--adjustment"])],
   ["nohup", wrapper()],
-  ["sudo", wrapper(["-u", "--user", "-g", "--group"])],
+  [
+    "sudo",
+    wrapper([
+      "-u",
+      "--user",
+      "-g",
+      "--group",
+      "-p",
+      "--prompt",
+      "-C",
+      "--close-from",
+      "-D",
+      "--chdir",
+      "-R",
+      "--chroot",
+      "-r",
+      "--role",
+      "-t",
+      "--type",
+      "-h",
+      "--host",
+      "-T",
+      "--command-timeout",
+      "-U",
+      "--other-user",
+    ]),
+  ],
   ["time", wrapper(["-f", "--format", "-o", "--output"])],
   ["timeout", wrapper(["-k", "--kill-after", "-s", "--signal"], NEXT)],
-  ["xargs", wrapper(["-I", "-n", "--max-args", "-P", "--max-procs", "-d", "--delimiter", "-L"])],
+  [
+    "xargs",
+    wrapper([
+      "-I",
+      "-n",
+      "--max-args",
+      "-P",
+      "--max-procs",
+      "-d",
+      "--delimiter",
+      "-L",
+      "-E",
+      "-a",
+      "--arg-file",
+      "-s",
+      "--max-chars",
+      "-R",
+      "--max-replacements",
+      "-J",
+      "-S",
+    ]),
+  ],
 ]);
 
 /** @hime5 msch.shell-launches.launch */
@@ -412,7 +459,7 @@ const wordOf = (part: Command["args"][number]): string => {
   return part.text;
 };
 
-const wordsOf = ({ prefix, name, args }: Command): readonly string[] => [
+export const commandWordsOf = ({ prefix, name, args }: Command): readonly string[] => [
   ...pipe(
     prefix,
     Arr.filter((part) => part.type === "Assignment"),
@@ -446,7 +493,7 @@ export const shellScriptOf = (program: string, args: readonly string[]): Option.
 const scriptOf = ({ program, args }: Launch): Option.Option<string> => shellScriptOf(program, args);
 
 const launchOf = (command: Command): Launch => {
-  const words = wordsOf(command);
+  const words = commandWordsOf(command);
   const [program = "", ...args] = withoutWrappers(words);
   return { program: baseName(program), args, words, redirects: writtenBy(command.redirects) };
 };
@@ -480,3 +527,21 @@ const launchesFrom = (node: SyntaxNode, seen: ReadonlySet<string>): readonly Lau
 };
 
 export const launchesIn = (text: string): readonly Launch[] => launchesFrom(parse(text), new Set());
+
+const isInteractiveShellLaunch = ({ program, args }: Launch): boolean =>
+  Arr.contains(SHELL_INTERPRETERS, program) && Option.isNone(shellCommandArgIndex(args));
+
+export const commandAcceptsShellHeredoc = (command: Command): boolean => {
+  if (Option.isNone(Option.fromNullishOr(command.name))) {
+    return true;
+  }
+  const words = commandWordsOf(command);
+  const { split, offset } = unwrapWrapperWords(words);
+  if (Option.isSome(split)) {
+    return pipe(launchesIn(split.value.text), Arr.some(isInteractiveShellLaunch));
+  }
+  const after = Arr.drop(words, offset);
+  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
+  const args = Arr.drop(after, NEXT);
+  return Arr.contains(SHELL_INTERPRETERS, program) && Option.isNone(shellCommandArgIndex(args));
+};

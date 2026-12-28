@@ -89,6 +89,9 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
         String.raw`          { "type": "command", "command": "bash -euo pipefail -c '\"$${PROJECT}\"/.claude/hooks/euo-missing.sh'" }`,
         String.raw`          { "type": "command", "command": "ksh -c '\"$${PROJECT}\"/.claude/hooks/ksh-missing.sh'" }`,
         String.raw`          { "type": "command", "command": "env -S 'sh -c' \"$${PROJECT}\"/.claude/hooks/env-split-once-missing.sh" }`,
+        String.raw`          { "type": "command", "command": "sh <<EOF\nnode \"$${PROJECT}/.claude/hooks/heredoc-missing.js\"\nEOF" }`,
+        String.raw`          { "type": "command", "command": "sh -c \"sh -c '$${PROJECT}/.claude/hooks/double-single-missing.sh'\"" }`,
+        String.raw`          { "type": "command", "command": "sh -c \"echo '\\$${PROJECT}/.claude/hooks/escaped-literal.sh'\"" }`,
       ]),
       ".claude/hooks/stop-gate.ts": "export {};\n",
     });
@@ -105,6 +108,8 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
       ".claude/settings.json:15 missing-hook",
       ".claude/settings.json:16 missing-hook",
       ".claude/settings.json:17 missing-hook",
+      ".claude/settings.json:18 missing-hook",
+      ".claude/settings.json:19 missing-hook",
     ]);
   },
 );

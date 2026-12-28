@@ -34,7 +34,9 @@ const routes: Readonly<Record<string, () => Response>> = {
       refs(["refs/heads/v1.8.0", "refs/tags/v1.7.12", "refs/tags/v1.7.13", "refs/tags/v1.7.13^{}"]),
     ),
   "github.com/koalaman/shellcheck.git/info/refs": () =>
-    new Response(refs(["refs/tags/latest", "refs/tags/v0.11.0", "refs/tags/v0.9.0"])),
+    new Response(
+      refs(["refs/tags/latest", "refs/tags/v0.11.0\0multi_ack side-band\r", "refs/tags/v0.9.0"]),
+    ),
 };
 
 const respond = (

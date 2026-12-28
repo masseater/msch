@@ -162,6 +162,14 @@ const CASES = [
       { program: "banned", args: [], redirects: [] },
     ],
   },
+  {
+    text: 'sudo -p "Password:" banned',
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "xargs -E EOF banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
 ];
 
 oracleProperty({

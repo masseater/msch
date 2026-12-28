@@ -1,6 +1,7 @@
 import {
   JSX_MODULE_EXTENSIONS,
   SCRIPT_LANGUAGE,
+  SHELL_INTERPRETERS,
   TREE_SITTER_GRAMMAR,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
@@ -34,11 +35,12 @@ const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
   ".rs": TREE_SITTER_GRAMMAR.rust,
   ".cs": TREE_SITTER_GRAMMAR["c-sharp"],
   ".csx": TREE_SITTER_GRAMMAR["c-sharp"],
-  ".sh": TREE_SITTER_GRAMMAR.bash,
-  ".bash": TREE_SITTER_GRAMMAR.bash,
-  ".zsh": TREE_SITTER_GRAMMAR.bash,
-  ".dash": TREE_SITTER_GRAMMAR.bash,
-  ".ksh": TREE_SITTER_GRAMMAR.bash,
+  ...Rec.fromEntries(
+    pipe(
+      SHELL_INTERPRETERS,
+      Arr.map((name) => [`.${name}`, TREE_SITTER_GRAMMAR.bash] as const),
+    ),
+  ),
   ".ps1": TREE_SITTER_GRAMMAR.powershell,
   ".psm1": TREE_SITTER_GRAMMAR.powershell,
   ".psd1": TREE_SITTER_GRAMMAR.powershell,
@@ -89,11 +91,12 @@ const HOOK_DIRECTORIES = new Set([".vite-hooks", ".husky", ".githooks"]);
 
 /** @hime5 msch.reader-of.shebang-interpreters */
 const SHEBANG_INTERPRETERS: Readonly<Record<string, Reader>> = {
-  sh: TREE_SITTER_GRAMMAR.bash,
-  bash: TREE_SITTER_GRAMMAR.bash,
-  zsh: TREE_SITTER_GRAMMAR.bash,
-  ksh: TREE_SITTER_GRAMMAR.bash,
-  dash: TREE_SITTER_GRAMMAR.bash,
+  ...Rec.fromEntries(
+    pipe(
+      SHELL_INTERPRETERS,
+      Arr.map((name) => [name, TREE_SITTER_GRAMMAR.bash] as const),
+    ),
+  ),
   node: TREE_SITTER_GRAMMAR.javascript,
   bun: TREE_SITTER_GRAMMAR.javascript,
   deno: TREE_SITTER_GRAMMAR.javascript,
