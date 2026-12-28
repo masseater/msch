@@ -208,6 +208,18 @@ const CASES = [
       { program: "--", args: ["foo"], redirects: [] },
     ],
   },
+  {
+    text: 'sh -oc pipefail "banned"',
+    expected: [{ program: "sh", args: ["-oc", "pipefail", "banned"], redirects: [] }],
+  },
+  {
+    text: 'bash -Oc globstar "banned"',
+    expected: [{ program: "bash", args: ["-Oc", "globstar", "banned"], redirects: [] }],
+  },
+  {
+    text: 'bash -oceu pipefail "banned"',
+    expected: [{ program: "bash", args: ["-oceu", "pipefail", "banned"], redirects: [] }],
+  },
 ];
 
 oracleProperty({

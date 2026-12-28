@@ -3,6 +3,8 @@ import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
 import { argvMatchesAt, rawShellMatches } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
+import { preprocessDockerShell } from "./containerfile-shell.ts";
+import type { EscapeText } from "./containerfile-shell.ts";
 
 /** @hime5 msch.banned-containerfile.start */
 const START = 0;
@@ -30,12 +32,6 @@ const lineOffsetOf = (source: string, lineStart: number): number => {
   }
   return offset;
 };
-
-/** @hime5 msch.banned-containerfile.escape-input */
-interface EscapeText {
-  readonly text: string;
-  readonly escapeChar: string;
-}
 
 const continuationWidthAt = ({ text, escapeChar }: EscapeText, cursor: number): number => {
   if (text[cursor] !== escapeChar) {
@@ -149,17 +145,6 @@ const runArgumentsOf = (
 const joinLineContinuations = ({ text, escapeChar }: EscapeText): string =>
   pipe(text, Str.replaceAll(`${escapeChar}\r\n`, ""), Str.replaceAll(`${escapeChar}\n`, ""));
 
-const normalizeShellContinuations = ({ text, escapeChar }: EscapeText): string => {
-  if (escapeChar === "\\") {
-    return text;
-  }
-  return pipe(
-    text,
-    Str.replaceAll(`${escapeChar}\r\n`, "\\\r\n"),
-    Str.replaceAll(`${escapeChar}\n`, "\\\n"),
-  );
-};
-
 const runMatchesIn = (
   input: EscapeText,
   baseOffset: number,
@@ -172,7 +157,14 @@ const runMatchesIn = (
   if (Option.isSome(execForm)) {
     return argvMatchesAt(execForm.value, startOffset, matcher);
   }
-  return rawShellMatches(normalizeShellContinuations(strippedInput), startOffset, matcher);
+  const preprocessed = preprocessDockerShell(strippedInput);
+  return pipe(
+    rawShellMatches(preprocessed.text, START, matcher),
+    Arr.map(({ index, command }): CommandMatch => ({
+      index: startOffset + preprocessed.toRawOffset(index),
+      command,
+    })),
+  );
 };
 
 const hasTriggerInstruction = (

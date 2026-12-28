@@ -1,6 +1,6 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import {
-  heredocBodiesOfCommand,
+  heredocBodiesOfNode,
   parseNormalizedShellSafely,
   shellCommandArgIndex,
   unwrapWrapperWords,
@@ -375,14 +375,14 @@ const walkHookAst = (
   const delegated = new WeakSet<Word>();
   const found: Reference[] = [];
   const walk = (node: SyntaxNode): void => {
+    for (const body of heredocBodiesOfNode(node)) {
+      found.push(...onDelegated(body.text));
+    }
     if (node.type === "Command") {
       const inner = delegatedScriptOf(node, context.variable);
       if (Option.isSome(inner)) {
         recordDelegated(delegated, inner.value);
         found.push(...onDelegated(inner.value.script));
-      }
-      for (const body of heredocBodiesOfCommand(node)) {
-        found.push(...onDelegated(body.text));
       }
     }
     if (node.type === "Word" && !delegated.has(node)) {
