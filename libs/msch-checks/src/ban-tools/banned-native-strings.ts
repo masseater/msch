@@ -462,8 +462,25 @@ const VALUE_CHILD_FIELDS = new Map<string, string>([
 /** @hime5 msch.banned-native-strings.rust-block-wrappers */
 const RUST_BLOCK_WRAPPERS = new Set(["unsafe_block", "const_block"]);
 
+/** @hime5 msch.banned-native-strings.rust-block-types */
+export const RUST_BLOCK_NODE_TYPES = new Set(["block", ...RUST_BLOCK_WRAPPERS]);
+
 /** @hime5 msch.banned-native-strings.rust-non-tail-statements */
 const RUST_NON_TAIL_TYPES = new Set(["expression_statement", "let_declaration", "empty_statement"]);
+
+export const unterminatedBlockInStatement = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (node.type !== "expression_statement") {
+    return Option.none();
+  }
+  const tokens = nonCommentTokens(node);
+  if (tokens.length !== NEXT) {
+    return Option.none();
+  }
+  return pipe(
+    Arr.head(tokens),
+    Option.filter((child) => RUST_BLOCK_NODE_TYPES.has(child.type)),
+  );
+};
 
 const unwrapRustBlockTail = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (RUST_BLOCK_WRAPPERS.has(node.type)) {
@@ -472,7 +489,11 @@ const unwrapRustBlockTail = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type === "block") {
     return pipe(
       Arr.last(nonNullChildren(node)),
-      Option.filter((tail) => !RUST_NON_TAIL_TYPES.has(tail.type)),
+      Option.flatMap((tail) =>
+        Option.orElse(unterminatedBlockInStatement(tail), () =>
+          Option.liftPredicate(tail, (item) => !RUST_NON_TAIL_TYPES.has(item.type)),
+        ),
+      ),
     );
   }
   return Option.none();
@@ -516,11 +537,7 @@ export const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode
   if (WRAPPER_ELEMENT_TYPES.has(node.type)) {
     return Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon");
   }
-  return zeroArgMethodReceiver(node, ZERO_ARG_STRING_METHODS).pipe(
-    Option.orElse(() => unwrapGoTypeConversion(node, GO_STRING_CONVERSION_TYPES)),
-    Option.orElse(() => unwrapPointerUnary(node)),
-    Option.orElse(() => unwrapRustBlockTail(node)),
-  );
+  return Option.orElse(unwrapPointerUnary(node), () => unwrapRustBlockTail(node));
 };
 
 export const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {
@@ -530,5 +547,9 @@ export const directStringArg = (node: SyntaxNode | null): Option.Option<string> 
   if (STRING_NODE_TYPES.has(node.type)) {
     return Option.some(decodeStringNode(node));
   }
-  return unwrapExpressionNode(node).pipe(Option.flatMap(directStringArg));
+  return zeroArgMethodReceiver(node, ZERO_ARG_STRING_METHODS).pipe(
+    Option.orElse(() => unwrapGoTypeConversion(node, GO_STRING_CONVERSION_TYPES)),
+    Option.orElse(() => unwrapExpressionNode(node)),
+    Option.flatMap(directStringArg),
+  );
 };
