@@ -1,4 +1,5 @@
 import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import { publishedManifestOf } from "@r_masseater/msch-workspace/package";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { viteConfigOf } from "@r_masseater/msch-workspace/vite-config";
@@ -21,11 +22,7 @@ const START = 0;
 /** @hime5 msch.pack-settings.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.pack-settings.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.pack-settings.strict-pack */
 const StrictPack = Schema.Struct({ publint: Schema.Struct({ strict: Schema.Literal(true) }) });

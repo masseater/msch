@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { RUN_TASKS } from "@r_masseater/msch-vocabulary";
+import { CARGO_TOML_FILE, RUN_TASKS } from "@r_masseater/msch-vocabulary";
 import {
   cratesIn,
   deployEntries,
@@ -27,7 +27,7 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 const RULE: RuleName = "unused-workspace";
 
 /** @hime5 msch.unused-workspaces.cargo-file */
-const CARGO_FILE = "Cargo.toml";
+const CARGO_FILE = CARGO_TOML_FILE;
 
 /** @hime5 msch.unused-workspaces.root-directory */
 const ROOT_DIRECTORY = "";

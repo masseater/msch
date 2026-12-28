@@ -1,4 +1,9 @@
-import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import {
+  MARKDOWN_EXTENSION,
+  PACKAGE_JSON_FILE,
+  SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+} from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
@@ -30,20 +35,7 @@ const CONCURRENCY = 16;
 const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
 
 /** @hime5 msch.skill-structure.test-extensions */
-const TEST_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
-]);
+const TEST_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.skill-structure.binary-extensions */
 const BINARY_EXTENSIONS = new Set([

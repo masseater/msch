@@ -2,11 +2,13 @@ import { launchesIn } from "@r_masseater/dravonel";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
+import { baseName } from "@r_masseater/quinvaro";
+import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
-export { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
+export { isContainerfileName as isDockerfile } from "@r_masseater/msch-workspace/scanned-files";
 
 export const isYamlPath = (name: string): boolean =>
   pipe(
@@ -44,6 +46,9 @@ const TOOLS_TABLE = "tools";
 /** @hime5 msch.version-pins.version-key */
 const VERSION_KEY = "version";
 
+/** @hime5 msch.version-pins.tag-separator */
+const TAG_SEPARATOR = "-";
+
 /** @hime5 msch.version-pins.line-break */
 const LINE_BREAK = "\n";
 
@@ -64,6 +69,29 @@ const THIRD = 2;
 
 /** @hime5 msch.version-pins.first-column */
 const FIRST_COLUMN = 1;
+
+const dockerfilePinOf = (
+  instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getFROMs"]>[number],
+): Option.Option<Pin> => {
+  const imageName = instruction.getImageName();
+  const imageTag = instruction.getImageTag();
+  if (imageName === null || imageTag === null || baseName(imageName) !== "node") {
+    return Option.none();
+  }
+  return pipe(
+    Str.split(TAG_SEPARATOR)(imageTag),
+    Arr.head,
+    Option.map((version): Pin => ({
+      line: instruction.getRange().start.line + SECOND,
+      column: FIRST_COLUMN,
+      text: Str.trim(instruction.getTextContent()),
+      version,
+    })),
+  );
+};
+
+export const dockerfilePins = (source: string): readonly Pin[] =>
+  pipe(DockerfileParser.parse(source).getFROMs(), Arr.map(dockerfilePinOf), Arr.getSomes);
 
 const scalarVersion = (value: unknown): Option.Option<string> => {
   if (isScalar(value) && (Predicate.isString(value.value) || Predicate.isNumber(value.value))) {
@@ -114,16 +142,23 @@ const toolVersionsPin = (line: string, index: number): readonly Pin[] =>
     launchesIn(Str.trimEnd(line)),
     Arr.head,
     Option.flatMap(({ words }) =>
-      Option.all({ tool: Arr.get(words, FIRST), version: Arr.get(words, SECOND) }),
+      Arr.head(words).pipe(
+        Option.filter((tool) => Arr.contains(NODE_TOOLS, tool)),
+        Option.map((tool) => ({ tool, versions: Arr.drop(words, SECOND) })),
+      ),
     ),
-    Option.filter(({ tool }) => Arr.contains(NODE_TOOLS, tool)),
-    Option.map(({ tool, version }): Pin => ({
-      line: index + SECOND,
-      column: FIRST_COLUMN,
-      text: `${tool} ${version}`,
-      version,
-    })),
-    Option.toArray,
+    Option.map(({ tool, versions }) =>
+      pipe(
+        versions,
+        Arr.map((version): Pin => ({
+          line: index + SECOND,
+          column: FIRST_COLUMN,
+          text: `${tool} ${version}`,
+          version,
+        })),
+      ),
+    ),
+    Option.getOrElse((): readonly Pin[] => []),
   );
 
 export const toolVersionsPins = (source: string): readonly Pin[] =>

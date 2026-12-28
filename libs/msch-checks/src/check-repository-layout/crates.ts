@@ -1,5 +1,6 @@
 import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import {
   cratesIn,
   hasCargoTask,
@@ -26,7 +27,7 @@ const VERSION_RULE: RuleName = "release-version";
 const APP_DIRECTORIES: readonly string[] = ["", "src-tauri", "crate"];
 
 /** @hime5 msch.crates.cargo-file */
-const CARGO_FILE = "Cargo.toml";
+const CARGO_FILE = CARGO_TOML_FILE;
 
 /** @hime5 msch.crates.separator */
 const SEPARATOR = "/";

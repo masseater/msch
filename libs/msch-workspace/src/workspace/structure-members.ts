@@ -1,4 +1,4 @@
-import { exempt, PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
+import { CARGO_TOML_FILE, exempt, PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -10,7 +10,7 @@ import { workspaceProjects } from "./workspace-projects.ts";
 const ROOT_WORKSPACE = ".";
 
 /** @hime5 msch.structure-members.cargo-manifest */
-const CARGO_MANIFEST = "Cargo.toml";
+const CARGO_MANIFEST = CARGO_TOML_FILE;
 
 /** @hime5 msch.structure-members.separator */
 const SEPARATOR = "/";

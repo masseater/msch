@@ -53,12 +53,21 @@ interface Listed {
   readonly file: string;
 }
 
+const matchesContainerKind = (lower: string, kind: string): boolean =>
+  lower === kind || Str.startsWith(`${kind}.`)(lower) || Str.endsWith(`.${kind}`)(lower);
+
+/** @internal */
+export const isContainerfileName = (name: string): boolean => {
+  const lower = Str.toLowerCase(baseName(name));
+  return matchesContainerKind(lower, "dockerfile") || matchesContainerKind(lower, "containerfile");
+};
+
 const isScannedFile = (name: string): boolean => {
   const base = baseName(name);
   if (SCANNED_EXTENSIONS.has(extname(base)) || SCANNED_NAMES.has(base)) {
     return true;
   }
-  if (Str.startsWith("Dockerfile")(base) || Str.startsWith("Containerfile")(base)) {
+  if (isContainerfileName(base)) {
     return true;
   }
   return Str.isNonEmpty(base) && !Str.includes(".")(base);

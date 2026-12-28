@@ -148,15 +148,44 @@ const pathsFromWord = (variable: string, word: Word): readonly string[] => {
 const isShellCommandFlag = (arg: string): boolean =>
   Str.startsWith("-")(arg) && arg !== "--" && Str.endsWith("c")(arg);
 
+/** @hime5 msch.missing-hooks.escaped-double-quote-chars */
+const ESCAPED_DOUBLE_QUOTE_CHARS = new Set(['"', "\\", "$", "`"]);
+
+const unescapeStep = (
+  inner: string,
+  cursor: number,
+): { readonly emitted: string; readonly next: number } => {
+  const ch = inner[cursor] ?? "";
+  const after = inner[cursor + NEXT];
+  if (ch === "\\" && after === "\n") {
+    return { emitted: "", next: cursor + NEXT + NEXT };
+  }
+  if (
+    ch === "\\" &&
+    Option.exists(Option.fromUndefinedOr(after), (char) => ESCAPED_DOUBLE_QUOTE_CHARS.has(char))
+  ) {
+    return { emitted: after ?? "", next: cursor + NEXT + NEXT };
+  }
+  return { emitted: ch, next: cursor + NEXT };
+};
+
+const unescapeDoubleQuoted = (inner: string): string => {
+  let out = "";
+  let cursor = START;
+  while (cursor < inner.length) {
+    const step = unescapeStep(inner, cursor);
+    out = `${out}${step.emitted}`;
+    cursor = step.next;
+  }
+  return out;
+};
+
 const unwrapSinglePart = (part: WordPart, fallback: string): string => {
   if (part.type === "SingleQuoted" || part.type === "Literal") {
     return part.value;
   }
   if (part.type === "DoubleQuoted" && part.text.length >= NEXT + NEXT) {
-    return pipe(
-      Str.slice(NEXT, part.text.length - NEXT)(part.text),
-      Str.replaceAll(String.raw`\"`, '"'),
-    );
+    return unescapeDoubleQuoted(Str.slice(NEXT, part.text.length - NEXT)(part.text));
   }
   return fallback;
 };

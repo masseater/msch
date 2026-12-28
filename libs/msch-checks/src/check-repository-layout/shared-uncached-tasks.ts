@@ -54,8 +54,7 @@ const commandText = (command: typeof UncachedTask.Type.command): string =>
 const runsOwnProgram = (command: string): boolean =>
   pipe(
     launchesIn(command),
-    Arr.head,
-    Option.exists(
+    Arr.some(
       (launch) =>
         OWN_PROGRAMS.has(launch.program) ||
         Option.exists(Arr.head(launch.words), Str.includes("/")),

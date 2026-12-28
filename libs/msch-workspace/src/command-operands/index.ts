@@ -60,6 +60,43 @@ const splitAt =
     );
   };
 
+/** @hime5 msch.command-operands.start */
+const START = 0;
+
+/** @hime5 msch.command-operands.value-flag-step */
+const VALUE_FLAG_STEP = 2;
+
+const flagStep = (arg: string, valueFlags: ReadonlySet<string>): number => {
+  if (valueFlags.has(arg)) {
+    return VALUE_FLAG_STEP;
+  }
+  return BEFORE;
+};
+
+const positionalAt = (
+  args: readonly string[],
+  valueFlags: ReadonlySet<string>,
+  index: number,
+): Option.Option<string> => {
+  const current = Arr.get(args, index);
+  if (Option.isNone(current)) {
+    return Option.none();
+  }
+  if (current.value === "--") {
+    return Arr.get(args, index + BEFORE);
+  }
+  if (!isFlag(current.value)) {
+    return current;
+  }
+  return positionalAt(args, valueFlags, index + flagStep(current.value, valueFlags));
+};
+
+/** @internal */
+export const firstPositionalArg = (
+  args: readonly string[],
+  valueFlags: ReadonlySet<string>,
+): Option.Option<string> => positionalAt(args, valueFlags, START);
+
 export const splitAtTask = splitAt({
   valueFlags: RUN_VALUE_FLAGS,
   isOperand: (word) => !isFlag(word),

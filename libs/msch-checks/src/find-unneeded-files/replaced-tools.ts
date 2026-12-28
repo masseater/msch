@@ -1,4 +1,4 @@
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { JSONC_EXTENSION, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { listedFiles, presentFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { baseName, segments } from "@r_masseater/quinvaro";
@@ -43,7 +43,7 @@ const STEP = 1;
 const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
 
 /** @hime5 msch.replaced-tools.json-or-script */
-const JSON_OR_SCRIPT = new Set([".json", ".jsonc", ...SCRIPT_EXTENSIONS]);
+const JSON_OR_SCRIPT = new Set([".json", JSONC_EXTENSION, ...SCRIPT_EXTENSIONS]);
 
 /** @hime5 msch.replaced-tools.lefthook-extensions */
 const LEFTHOOK_EXTENSIONS = new Set([...YAML_EXTENSIONS, ".toml", ".json"]);

@@ -1,3 +1,4 @@
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -18,11 +19,7 @@ const PLUGIN = "@effect/language-service";
 /** @hime5 msch.effect-diagnostics.config-pathspec */
 const CONFIG_PATHSPEC = ":(glob)**/tsconfig*.json";
 
-/** @hime5 msch.effect-diagnostics.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.effect-diagnostics.start */
 const START = 0;

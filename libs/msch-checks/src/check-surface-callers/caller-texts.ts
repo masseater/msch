@@ -1,5 +1,5 @@
 import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { JSONC_EXTENSION, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import {
   baseName,
   endsWithAny,
@@ -38,7 +38,7 @@ const TEXT_EXTENSIONS = new Set([
   ".mjs",
   ".cjs",
   ".json",
-  ".jsonc",
+  JSONC_EXTENSION,
   ...YAML_EXTENSIONS,
   ".toml",
   ".sh",

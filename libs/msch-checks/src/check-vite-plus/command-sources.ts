@@ -1,4 +1,5 @@
 import { AGENTS_FILE, CLAUDE_FILE, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
 import {
@@ -11,13 +12,11 @@ import {
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import { shellStatements } from "#/literal-strings/index.ts";
-
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
 import { docSources } from "./doc-sources.ts";
-import { agentSources, scriptSources } from "./json-command-sources.ts";
-import { GIT_ATTR_EXCLUDED, STEP_FILE_GLOBS, runScriptsOf } from "./workflow-run.ts";
+import { agentSources, hookSources, scriptSources } from "./json-command-sources.ts";
+import { STEP_FILE_GLOBS, runScriptsOf } from "./workflow-run.ts";
 
 type RunTask = ReturnType<typeof runTasksIn>[number];
 
@@ -72,20 +71,6 @@ const stepSources =
         file,
         position: positionOf(source)(start),
         name: "run",
-        text,
-      })),
-    );
-
-const hookSources =
-  (file: string, name: string) =>
-  (source: string): readonly CommandSource[] =>
-    pipe(
-      shellStatements(source),
-      Arr.map(({ pos, text }): CommandSource => ({
-        kind: COMMAND_KIND.hook,
-        file,
-        position: positionOf(source)(pos),
-        name,
         text,
       })),
     );

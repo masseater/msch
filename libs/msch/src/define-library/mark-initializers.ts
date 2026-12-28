@@ -53,15 +53,42 @@ const evaluatedIn = (node: ESTree.Expression | null): readonly Span[] =>
     Option.toArray,
   );
 
-const initializersOf = (statement: ESTree.Statement): readonly Span[] => {
+const defaultExportInitializers = (
+  declaration: ESTree.ExportDefaultDeclaration["declaration"],
+): readonly Span[] => {
+  if (declaration.type === "FunctionDeclaration" || declaration.type === "TSInterfaceDeclaration") {
+    return [];
+  }
+  if (declaration.type === "ClassDeclaration") {
+    return evaluatedIn(declaration.superClass);
+  }
+  return evaluatedIn(declaration);
+};
+
+const variableInitializers = (statement: ESTree.VariableDeclaration): readonly Span[] => {
+  if (statement.kind === "using" || statement.kind === "await using") {
+    return [];
+  }
+  return pipe(
+    statement.declarations,
+    Arr.flatMap(({ init }) => evaluatedIn(init)),
+  );
+};
+
+const initializersOf = (
+  statement: ESTree.Statement | ESTree.ModuleDeclaration,
+): readonly Span[] => {
   if (statement.type === "VariableDeclaration") {
-    return pipe(
-      statement.declarations,
-      Arr.flatMap(({ init }) => evaluatedIn(init)),
-    );
+    return variableInitializers(statement);
   }
   if (statement.type === "ClassDeclaration") {
     return evaluatedIn(statement.superClass);
+  }
+  if (statement.type === "ExportNamedDeclaration" && statement.declaration !== null) {
+    return initializersOf(statement.declaration);
+  }
+  if (statement.type === "ExportDefaultDeclaration") {
+    return defaultExportInitializers(statement.declaration);
   }
   return [];
 };

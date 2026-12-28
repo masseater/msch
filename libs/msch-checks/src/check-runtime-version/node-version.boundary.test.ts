@@ -65,7 +65,8 @@ const flagsPinnedVersionsBelowTheMinimum = Effect.gen(
 /** @hime5 msch.test.node-version.flags-the-other-spellings-of-a-pin */
 const flagsTheOtherSpellingsOfAPin = Effect.gen(function* flagsTheOtherSpellingsOfAPin() {
   const findings = yield* findingsFor({
-    ".tool-versions": "python 3.14.0\nnodejs 22.11.0 # lts\n",
+    ".tool-versions": "python 3.14.0\nnodejs 22.11.0 # lts\nnode 26.0.0 20.0.0\n",
+    "apps/worker/app.Containerfile": "FROM node:20\n",
     "action.yml":
       "runs:\n  steps:\n    - uses: actions/setup-node@v7\n      with:\n        node-version: '22.x'\n",
     "apps/web/mise.toml": '[tools]\nnode = { version = "22" }\n',
@@ -77,9 +78,11 @@ const flagsTheOtherSpellingsOfAPin = Effect.gen(function* flagsTheOtherSpellings
   expect(findings).toStrictEqual([
     ".nvmrc:3 node-version",
     ".tool-versions:2 node-version",
+    ".tool-versions:3 node-version",
     "action.yml:5 node-version",
     "apps/api/mise.toml:2 node-version",
     "apps/web/mise.toml:2 node-version",
+    "apps/worker/app.Containerfile:1 node-version",
   ]);
 });
 

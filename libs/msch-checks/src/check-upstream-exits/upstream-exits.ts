@@ -1,4 +1,4 @@
-import { WORKSPACE_SECTION } from "@r_masseater/msch-vocabulary";
+import { CARGO_LOCK_FILE, CARGO_TOML_FILE, WORKSPACE_SECTION } from "@r_masseater/msch-vocabulary";
 import { lockedPackages } from "@r_masseater/msch-workspace/locked-packages";
 import type { registryRelease } from "@r_masseater/msch-workspace/registry-releases";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
@@ -33,12 +33,12 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 const RULE: RuleName = "upstream-exit";
 
 /** @hime5 msch.upstream-exits.cargo-lock */
-const CARGO_LOCK = "Cargo.lock";
+const CARGO_LOCK = CARGO_LOCK_FILE;
 
 /** @hime5 msch.upstream-exits.root-files */
 const ROOT_FILES = [
   { name: "pnpm-workspace.yaml", deviationsOf: workspaceDeviations },
-  { name: "Cargo.toml", deviationsOf: cargoDeviations },
+  { name: CARGO_TOML_FILE, deviationsOf: cargoDeviations },
 ] as const;
 
 /** @hime5 msch.upstream-exits.reason */

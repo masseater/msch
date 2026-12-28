@@ -1,3 +1,4 @@
+import { CARGO_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { reachable } from "@r_masseater/msch-workspace/reachable";
 import { readStaticToml } from "@r_masseater/msch-workspace/toml-entries";
 import {
@@ -12,7 +13,6 @@ import {
 } from "effect";
 
 import { commitsOn } from "./change-log.ts";
-import { CRATE_LOCK } from "./crate-versions.ts";
 import { textAt } from "./old-files.ts";
 
 type Edges = Parameters<typeof reachable>[0];
@@ -129,7 +129,7 @@ export const reachedIn = (text: string, roots: readonly string[]): Reached =>
   );
 
 const entriesAt = Effect.fn(function* entriesAt(revision: string, roots: readonly string[]) {
-  const lock = yield* textAt(revision, CRATE_LOCK);
+  const lock = yield* textAt(revision, CARGO_LOCK_FILE);
   return pipe(
     Option.toArray(lock),
     Arr.flatMap((text) => reachedIn(text, roots).entries),
@@ -143,7 +143,7 @@ export const lockMessages = Effect.fn(function* lockMessages(
   since: string,
   head: string,
 ) {
-  const commits = yield* commitsOn(CRATE_LOCK, since, head);
+  const commits = yield* commitsOn(CARGO_LOCK_FILE, since, head);
   const moved = yield* Effect.filter(
     commits,
     Effect.fn(function* isMoved({ commit }) {

@@ -1,9 +1,9 @@
 import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 
-import { CRATE_LOCK, CRATE_MANIFEST } from "./crate-versions.ts";
 import { lockMessages, reachedIn } from "./locked-crates.ts";
 import { ROOT } from "./release-package.ts";
 import { isShipped, under } from "./shipped-files.ts";
@@ -49,7 +49,7 @@ const repositoryCrates = Effect.gen(function* repositoryCrates() {
   const listed = yield* files.listedFiles(ROOT);
   const manifests = pipe(
     listed,
-    Arr.filter((file) => baseName(file) === CRATE_MANIFEST && isShipped(file)),
+    Arr.filter((file) => baseName(file) === CARGO_TOML_FILE && isShipped(file)),
   );
   const found = yield* Effect.forEach(manifests, crateAt, { concurrency: READ_CONCURRENCY });
   return Arr.getSomes(found);
@@ -71,7 +71,7 @@ export const compiledCrates = Effect.fn(function* compiledCrates(
     Arr.filter((crate) => under([directory])(crate.directory)),
     Arr.map(({ name }) => name),
   );
-  const lock = yield* files.readFile(CRATE_LOCK);
+  const lock = yield* files.readFile(CARGO_LOCK_FILE);
   const local = pipe(
     Option.toArray(lock),
     Arr.flatMap((held) => reachedIn(held, roots).local),

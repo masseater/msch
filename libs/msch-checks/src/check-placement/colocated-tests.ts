@@ -1,5 +1,9 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import {
+  PACKAGE_JSON_FILE,
+  SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+} from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { GIT_ATTR_EXCLUDED, JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { publicEntriesOf } from "@r_masseater/msch-workspace/package";
 import { parent, segments } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -30,9 +34,7 @@ const READ_CONCURRENCY = 64;
 const ROOT_SUBPATH = ".";
 
 /** @hime5 msch.colocated-tests.script-extensions */
-const SCRIPT_EXTENSIONS = new Set(
-  Str.split(" ")(".js .jsx .mjs .mjsx .cjs .cjsx .ts .tsx .mts .mtsx .cts .ctsx"),
-);
+const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.colocated-tests.separate-test-directories */
 const SEPARATE_TEST_DIRECTORIES = new Set(["__tests__", "__mocks__", "test", "tests"]);
@@ -40,11 +42,7 @@ const SEPARATE_TEST_DIRECTORIES = new Set(["__tests__", "__mocks__", "test", "te
 /** @hime5 msch.colocated-tests.spec-directories */
 const SPEC_DIRECTORIES = new Set(["spec", "specs"]);
 
-/** @hime5 msch.colocated-tests.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.colocated-tests.directory-message */
 const DIRECTORY_MESSAGE =

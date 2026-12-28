@@ -1,3 +1,4 @@
+import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
@@ -49,7 +50,7 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
       "readWantedLockfile, lockedPackageIds or lockedGraph from @r_masseater/kestrion/pnpm, which run @pnpm/lockfile.fs",
   },
   {
-    matches: (name) => name === "Cargo.toml" || name === "Cargo.lock",
+    matches: (name) => name === CARGO_TOML_FILE || name === CARGO_LOCK_FILE,
     format: "toml",
     officialModules: [],
     reader: "cargo metadata",

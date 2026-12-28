@@ -266,12 +266,24 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
       - uses: actions/cache@v5
         with:
           key: \${{ hashFiles('unclosed }}
+      - uses: actions/cache@v5
+        with:
+          key: \${{ 'hashFiles(''apps/gone/*.lock'')' }}
+      - uses: actions/cache@v5
+        with:
+          key: \${{ hashFiles(contains(x, 'apps/gone/*.lock') && 'ok') }}
+      - uses: actions/cache@v5
+        with:
+          key: \${{ format('{0}', hashFiles('apps/gone/*.lock')) }}
 `,
     },
     ["workflow-path"],
   );
 
-  expect(found).toStrictEqual([".github/workflows/cache.yml:7 workflow-path"]);
+  expect(found).toStrictEqual([
+    ".github/workflows/cache.yml:7 workflow-path",
+    ".github/workflows/cache.yml:20 workflow-path",
+  ]);
 });
 
 /** @hime5 msch.test.policy.reports-scoped-workflows */

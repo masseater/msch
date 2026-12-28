@@ -96,6 +96,7 @@ const passesPodmanAndNames = Effect.gen(function* passesPodmanAndNames() {
     "src/hints.rs": `const HINT: &str = "use \`${CLI} run\` in a script step";\n`,
     "src/cases.ts": `export const CASES = ["${CLI} run --rm app", "uses: ${CLI}://alpine"];\n`,
     "src/spawn.ts": `execSync("${CLI}.io/probe");\n`,
+    "src/dynamic.go": `package main\nimport "os/exec"\nfunc f(cmd string) { _ = exec.Command(cmd, "${CLI}") }\n`,
   });
 
   expect(findings).toStrictEqual([]);
@@ -104,24 +105,32 @@ const passesPodmanAndNames = Effect.gen(function* passesPodmanAndNames() {
 /** @hime5 msch.test.docker.flags-nested-docker-forms */
 const flagsNestedDockerForms = Effect.gen(function* flagsNestedDockerForms() {
   const findings = yield* findingsFor({
-    "src/run.go": `package main\nimport "os/exec"\nfunc f() { _ = exec.Command("${CLI}", "ps") }\n`,
+    "src/run.go": `package main\nimport ("context"; "os/exec")\nfunc f() { _ = exec.Command("${CLI}", "ps") }\nfunc g(ctx context.Context) { _ = exec.CommandContext(ctx, "${CLI}", "ps") }\n`,
     "src/raw.rs": `fn f() { let _ = Command::new(r#"${CLI}"#); }\n`,
-    "src/Run.cs": `class R { object F() => new ProcessStartInfo { FileName = "${CLI}" }; }\n`,
+    "src/Run.cs": `class R { object F() => new ProcessStartInfo { FileName = "${CLI}" }; object G() => new ProcessStartInfo { FileName = """${CLI}""" }; }\n`,
     "apps/api/Containerfile": `FROM node:26\nRUN --mount=type=cache,target=/root/.cache ${CLI} build .\nRUN ["${CLI}", "ps"]\n`,
+    "apps/worker/app.Containerfile": `FROM node:26\nRUN --mount=type=bind,source="a b",target=/mnt ["${CLI}", "ps"]\n`,
     "scripts/check.sh": `${CLI} -H tcp://127.0.0.1:2375 ps\n${COMPOSE} -f compose.yml up\n`,
     "src/wrap.ts": `cp.spawn("sh", ["-c", "${CLI} ps"]);\n`,
     "compose.yaml": `services:\n  app:\n    command: ["${CLI}", "ps"]\n`,
+    "settings.jsonc": `{\n  // comment before scripts\n  "scripts": {\n    "up": "${CLI} ps"\n  }\n}\n`,
+    "mise.toml": `[tasks.run]\nrun = "${CLI} ps"\n`,
   });
 
   expect(findings).toStrictEqual([
     "apps/api/Containerfile:2 docker-command",
     "apps/api/Containerfile:3 docker-command",
+    "apps/worker/app.Containerfile:2 docker-command",
     "compose.yaml:3 docker-command",
+    "mise.toml:2 docker-command",
     "scripts/check.sh:1 docker-command",
     "scripts/check.sh:2 docker-command",
+    "settings.jsonc:4 docker-command",
+    "src/Run.cs:1 docker-command",
     "src/Run.cs:1 docker-command",
     "src/raw.rs:1 docker-command",
     "src/run.go:3 docker-command",
+    "src/run.go:4 docker-command",
     "src/wrap.ts:1 docker-command",
   ]);
 });

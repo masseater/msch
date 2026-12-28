@@ -1,3 +1,4 @@
+import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { cratesIn } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -16,7 +17,7 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 const RULE: RuleName = "rust-settings";
 
 /** @hime5 msch.rust-settings.manifest */
-const MANIFEST = "Cargo.toml";
+const MANIFEST = CARGO_TOML_FILE;
 
 /** @hime5 msch.rust-settings.first */
 const FIRST = 1;

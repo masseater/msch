@@ -1,4 +1,5 @@
 import { launchesIn } from "@r_masseater/dravonel";
+import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
 import {
@@ -9,7 +10,7 @@ import {
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 type RunTask = ReturnType<typeof runTasksIn>[number];
 type RunTasks = Option.Option.Value<Effect.Success<ReturnType<typeof runTasksOf>>>;
@@ -23,6 +24,21 @@ const RULE: RuleName = "unlocked-task";
 /** @hime5 msch.unlocked-tasks.read-concurrency */
 const READ_CONCURRENCY = 8;
 
+/** @hime5 msch.unlocked-tasks.vp-value-flags */
+const VP_VALUE_FLAGS = new Set([
+  "-C",
+  "--dir",
+  "--cwd",
+  "-c",
+  "--config",
+  "--filter",
+  "-F",
+  "--mode",
+  "-m",
+  "--logLevel",
+  "-l",
+]);
+
 /** @hime5 msch.unlocked-tasks.dependency-subcommands */
 const DEPENDENCY_SUBCOMMANDS = new Set(["test", "pack", "build"]);
 
@@ -32,9 +48,8 @@ const readsDependencies = (line: string): boolean =>
     Arr.some(
       (launch) =>
         launch.program === "vp" &&
-        Option.exists(
-          Arr.findFirst(launch.args, (arg) => !Str.startsWith("-")(arg)),
-          (subcommand) => DEPENDENCY_SUBCOMMANDS.has(subcommand),
+        Option.exists(firstPositionalArg(launch.args, VP_VALUE_FLAGS), (subcommand) =>
+          DEPENDENCY_SUBCOMMANDS.has(subcommand),
         ),
     ),
   );

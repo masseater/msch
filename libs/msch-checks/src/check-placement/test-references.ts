@@ -1,4 +1,4 @@
-import { SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
+import { JSX_MODULE_EXTENSIONS, SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
 import { afterPrefix, segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -151,13 +151,22 @@ export const collectReferences = (node: unknown): References => {
   ]);
 };
 
+const jsxModuleSuffixes = (suffix: string): readonly string[] =>
+  pipe(JSX_MODULE_EXTENSIONS, Arr.filter(Str.endsWith(suffix)));
+
+/** @hime5 msch.test-references.tsx-extensions */
+const TSX_EXTENSIONS = new Set<string>([".tsx", ...jsxModuleSuffixes("tsx")]);
+
+/** @hime5 msch.test-references.jsx-extensions */
+const JSX_EXTENSIONS = new Set<string>([".jsx", ...jsxModuleSuffixes("jsx")]);
+
 /** @internal */
 export const parseScript = (file: string, source: string): ReturnType<typeof parse> => {
   const extension = extname(file);
-  if (extension === ".tsx" || extension === ".mtsx" || extension === ".ctsx") {
+  if (TSX_EXTENSIONS.has(extension)) {
     return parse(file, source, { lang: SCRIPT_LANGUAGE.tsx });
   }
-  if (extension === ".jsx" || extension === ".mjsx" || extension === ".cjsx") {
+  if (JSX_EXTENSIONS.has(extension)) {
     return parse(file, source, { lang: SCRIPT_LANGUAGE.javascript });
   }
   if (extension === ".js" || extension === ".mjs" || extension === ".cjs") {
