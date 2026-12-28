@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { baseName, endsWithAny, hasExtension, parent } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -45,9 +46,6 @@ const KINDS: readonly TestOnlyScript[] = [
 /** @hime5 msch.test-only-scripts.test-stem-suffixes */
 const TEST_STEM_SUFFIXES: readonly string[] = [".test", ".spec"];
 
-/** @hime5 msch.test-only-scripts.script-extensions */
-const SCRIPT_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
-
 /** @hime5 msch.test-only-scripts.read-concurrency */
 const READ_CONCURRENCY = 8;
 
@@ -65,7 +63,7 @@ export const isTestOnlyScript = (base: string): boolean => Option.isSome(kindOf(
 
 const withoutExtension = (path: string): string => {
   const extension = extname(path);
-  if (!SCRIPT_EXTENSIONS.has(extension)) {
+  if (!Arr.contains(SCRIPT_EXTENSIONS, extension)) {
     return path;
   }
   return Str.slice(START, path.length - extension.length)(path);
@@ -200,7 +198,9 @@ export const checkTestOnlyScripts = Effect.fn(function* checkTestOnlyScripts(
   );
   const candidates = pipe(
     names,
-    Arr.filter((name) => SCRIPT_EXTENSIONS.has(extname(name)) && !isTestOnlyScript(baseName(name))),
+    Arr.filter(
+      (name) => Arr.contains(SCRIPT_EXTENSIONS, extname(name)) && !isTestOnlyScript(baseName(name)),
+    ),
   );
   const found = yield* Effect.forEach(scripts, (script) => problemsOf(root, script, candidates), {
     concurrency: READ_CONCURRENCY,

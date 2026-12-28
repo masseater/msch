@@ -42,7 +42,7 @@ const resolvedAlias = (
 ): Option.Option<string> =>
   pipe(Rec.toEntries(imports), Arr.findFirst(importTarget(alias)), Option.map(withoutRelative));
 
-/** @hime5 msch-workspace.shadcn.component-paths */
+/** @hime5 msch.shadcn.component-paths */
 export type ShadcnUi = Readonly<{
   file: string;
   alias: string;

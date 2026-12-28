@@ -13,7 +13,7 @@ const Names = Schema.String.pipe(Schema.Array, Schema.optional);
 /** @hime5 msch.workspace-fallow.ignored-exports */
 const IgnoredExports = Schema.Struct({ file: Schema.String, exports: Schema.Array(Schema.String) });
 
-/** @hime5 msch-workspace.fallow.settings */
+/** @hime5 msch.fallow.settings */
 const WorkspaceFallowSettings = Schema.Struct({
   entry: Names,
   dynamicallyLoaded: Names,
@@ -31,7 +31,7 @@ type FallowPathKey = Extract<
 /** @hime5 msch.workspace-fallow.fallow-paths */
 const FALLOW_PATHS: readonly FallowPathKey[] = ["entry", "dynamicallyLoaded", "ignorePatterns"];
 
-/** @hime5 msch-workspace.fallow.config-map */
+/** @hime5 msch.fallow.config-map */
 export type WorkspaceFallow = Readonly<Record<string, unknown>>;
 
 const fallowPathsOf = (

@@ -36,7 +36,7 @@ export interface Dependency {
   readonly specifier: string;
 }
 
-/** @hime5 msch-checks.dependencies.declared-map */
+/** @hime5 msch.dependencies.declared-map */
 type DeclaredDependencies = Readonly<
   Partial<Record<DependencyField, Readonly<Record<string, string>>>>
 >;

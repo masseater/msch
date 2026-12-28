@@ -35,7 +35,7 @@ export interface RegistrySource {
 export type GithubSource = Pick<GithubReference, "kind" | "owner" | "repo">;
 
 /**
- * @hime5 msch-checks.upstream-updates.source
+ * @hime5 msch.upstream-updates.source
  * @internal
  */
 export type UpstreamSource = RegistrySource | GithubSource;

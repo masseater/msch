@@ -7,7 +7,7 @@ export const INSTRUMENTATION = "計装は Effect のトレーシングだけで�
 /** @hime5 msch.required-stack.infrastructure */
 const INFRASTRUCTURE = "インフラは Alchemy の IaC と Cloudflare だけで扱い、wrangler は使わない";
 
-/** @hime5 msch-vocabulary.stack.requirements */
+/** @hime5 msch.stack.requirements */
 export const requiredStack: Readonly<Record<string, readonly string[]>> = {
   [UI_STATE]: [
     "zustand",

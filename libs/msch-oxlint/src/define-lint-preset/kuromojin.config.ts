@@ -1,6 +1,6 @@
 import { createRequire, registerHooks } from "node:module";
 
-/** @hime5 msch-oxlint.textlint.kuromojin-entry */
+/** @hime5 msch.textlint.kuromojin-entry */
 export const KUROMOJIN = "kuromojin";
 
 /** @hime5 msch.kuromojin.on-lindera */

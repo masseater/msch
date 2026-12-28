@@ -27,7 +27,7 @@ const MANIFESTS = `:(glob)**/${MANIFEST_FILE}`;
 /** @hime5 msch.cached-source.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch-workspace.cargo-inputs.cached-source */
+/** @hime5 msch.cargo-inputs.cached-source */
 const CachedSource = Schema.fromJsonString(
   Schema.Struct({
     fingerprint: Schema.String,

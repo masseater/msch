@@ -37,7 +37,7 @@ const scopeOf = (name: string): Option.Option<string> => {
 };
 
 /**
- * @hime5 msch-release.publish.plugin-lock-state
+ * @hime5 msch.publish.plugin-lock-state
  * @internal
  */
 export const PLUGIN_LOCK = "npm-shrinkwrap.json";

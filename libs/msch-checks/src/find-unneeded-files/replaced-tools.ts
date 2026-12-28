@@ -1,3 +1,4 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { listedFiles, presentFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { baseName, segments } from "@r_masseater/quinvaro";
@@ -56,9 +57,6 @@ const TURBO_FILES = new Set(["turbo.json", "turbo.jsonc"]);
 /** @hime5 msch.replaced-tools.terraform-extensions */
 const TERRAFORM_EXTENSIONS = new Set([".tf", ".tfvars"]);
 
-/** @hime5 msch.replaced-tools.yaml-extensions */
-const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
-
 const dirSegmentsOf = (name: string): readonly string[] => Arr.dropRight(segments(name), STEP);
 
 const hasDirSegment = (name: string, target: string): boolean =>
@@ -72,10 +70,19 @@ const hasDirPair = (name: string, first: string, second: string): boolean => {
   );
 };
 
-const stemWithExtension = (name: string, extensions: ReadonlySet<string>): string => {
+const hasOwnExt = (extensions: Iterable<string>, ext: string): boolean => {
+  for (const candidate of extensions) {
+    if (candidate === ext) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const stemWithExtension = (name: string, extensions: Iterable<string>): string => {
   const file = baseName(name);
   const ext = extname(file);
-  if (!extensions.has(ext)) {
+  if (!hasOwnExt(extensions, ext)) {
     return "";
   }
   return Str.slice(START, file.length - ext.length)(file);

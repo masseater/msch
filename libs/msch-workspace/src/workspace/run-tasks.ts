@@ -10,7 +10,7 @@ const decodeTaskObject = Schema.decodeUnknownOption(ObjectExpressionNode);
 
 export type RunTask = typeof LocatedPropertyNode.Type;
 
-/** @hime5 msch-workspace.workspace.task-definitions */
+/** @hime5 msch.workspace.task-definitions */
 export interface RunTasks {
   readonly file: string;
   readonly source: string;

@@ -1,5 +1,5 @@
 import { launchesIn } from "@r_masseater/dravonel";
-import { SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
+import { SCRIPT_LANGUAGE, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -43,9 +43,6 @@ const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
 
 /** @hime5 msch.literal-strings.json-extensions */
 const JSON_EXTENSIONS: ReadonlySet<string> = new Set([".json", ".jsonc"]);
-
-/** @hime5 msch.literal-strings.yaml-extensions */
-const YAML_EXTENSIONS: ReadonlySet<string> = new Set([".yaml", ".yml"]);
 
 /** @hime5 msch.literal-strings.shell-extensions */
 const SHELL_EXTENSIONS: ReadonlySet<string> = new Set([".sh", ".bash", ".zsh"]);
@@ -160,7 +157,7 @@ export const hasStrings = (name: string): boolean => {
   return (
     SCRIPT_EXTENSIONS.has(extension) ||
     JSON_EXTENSIONS.has(extension) ||
-    YAML_EXTENSIONS.has(extension) ||
+    Arr.contains(YAML_EXTENSIONS, extension) ||
     SHELL_EXTENSIONS.has(extension)
   );
 };
@@ -168,7 +165,7 @@ export const hasStrings = (name: string): boolean => {
 /** @internal */
 export const stringsOf = (name: string, source: string): Effect.Effect<readonly LocatedText[]> => {
   const extension = extname(name);
-  if (YAML_EXTENSIONS.has(extension)) {
+  if (Arr.contains(YAML_EXTENSIONS, extension)) {
     return Effect.succeed(scalarStrings(parseDocument(source).contents));
   }
   if (SHELL_EXTENSIONS.has(extension)) {

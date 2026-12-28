@@ -11,7 +11,7 @@ import {
   pipe,
 } from "effect";
 
-/** @hime5 msch-oxlint.fallow.preset-config */
+/** @hime5 msch.fallow.preset-config */
 export type FallowConfig = Readonly<Record<string, unknown>>;
 
 /** @hime5 msch.fallow-config.preset */

@@ -159,27 +159,64 @@ const offsetOfMarker =
       Option.flatMap((start) => Option.map(markerIndex(marker)(node), (index) => start + index)),
     );
 
+const childNodesOf = (node: Node): readonly Node[] => {
+  if ("children" in node) {
+    const children: readonly Node[] = node.children;
+    return children;
+  }
+  return [];
+};
+
+const allNodesIn = (nodes: readonly Node[]): readonly Node[] =>
+  pipe(
+    nodes,
+    Arr.flatMap((node) => [node, ...allNodesIn(childNodesOf(node))]),
+  );
+
+const isInsideRange =
+  (from: number, to: number) =>
+  (node: Node): boolean =>
+    Option.exists(
+      Option.all({ start: startOf(node), end: endOf(node) }),
+      ({ start, end }) => start > from && end <= to,
+    );
+
+const nodesBetween = (
+  children: readonly Node[],
+  all: readonly Node[],
+  bounds: {
+    readonly opening: number;
+    readonly closing: number;
+    readonly from: number;
+    readonly to: number;
+  },
+): readonly Node[] => {
+  const topInside = pipe(children, Arr.filter(isInsideRange(bounds.from, bounds.to)));
+  if (topInside.length > START) {
+    return topInside;
+  }
+  return Arr.take(Arr.drop(all, bounds.opening + NEXT), bounds.closing - bounds.opening - NEXT);
+};
+
 const blockOf = (readme: string): Option.Option<Block> => {
   const { children } = readGfm(readme);
+  const all = allNodesIn(children);
   return Option.gen(function* blockBetweenMarkers() {
-    const opening = yield* Arr.findFirstIndex(children, (node) =>
+    const opening = yield* Arr.findFirstIndex(all, (node) =>
       Option.isSome(offsetOfMarker(SKILLS_START)(node)),
     );
     const closing = yield* pipe(
-      children,
+      all,
       Arr.drop(opening + NEXT),
       Arr.findFirstIndex((node) => Option.isSome(offsetOfMarker(SKILLS_END)(node))),
       Option.map((index) => index + opening + NEXT),
     );
-    const from = yield* pipe(
-      Arr.get(children, opening),
-      Option.flatMap(offsetOfMarker(SKILLS_START)),
-    );
-    const to = yield* pipe(Arr.get(children, closing), Option.flatMap(offsetOfMarker(SKILLS_END)));
+    const from = yield* pipe(Arr.get(all, opening), Option.flatMap(offsetOfMarker(SKILLS_START)));
+    const to = yield* pipe(Arr.get(all, closing), Option.flatMap(offsetOfMarker(SKILLS_END)));
     return {
       from,
       to: to + SKILLS_END.length,
-      inside: Arr.take(Arr.drop(children, opening + NEXT), closing - opening - NEXT),
+      inside: nodesBetween(children, all, { opening, closing, from, to }),
     };
   });
 };

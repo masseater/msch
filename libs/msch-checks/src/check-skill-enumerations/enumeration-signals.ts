@@ -1,4 +1,5 @@
 import { launchesIn } from "@r_masseater/dravonel";
+import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import { SKILLS_END, SKILLS_START } from "@r_masseater/msch-vocabulary";
 import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
@@ -7,6 +8,7 @@ import {
   Array as Arr,
   Effect,
   Option,
+  Order,
   Predicate,
   Record as Rec,
   String as Str,
@@ -53,9 +55,6 @@ const PLUGIN_SEPARATOR = ":";
 /** @hime5 msch.enumeration-signals.name-characters */
 const NAME_CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789-";
 
-/** @hime5 msch.enumeration-signals.markdown */
-const MARKDOWN = ".md";
-
 /** @hime5 msch.enumeration-signals.signal */
 export interface Signal {
   readonly line: number;
@@ -97,18 +96,70 @@ const lineOfMarker =
   (nodes: readonly Node[]): readonly LineRange[] =>
     pipe(nodes, Arr.filter(mentions(marker)), Arr.map(linesOf));
 
-const generatedRanges = (nodes: readonly Node[], lastLine: number): readonly LineRange[] => {
-  const closings = lineOfMarker(SKILLS_END)(nodes);
-  return pipe(
+/** @hime5 msch.enumeration-signals.marker-event */
+interface MarkerEvent {
+  readonly kind: "start" | "end";
+  readonly from: number;
+  readonly to: number;
+}
+
+const eventRank = (kind: MarkerEvent["kind"]): number => {
+  if (kind === "start") {
+    return NONE;
+  }
+  return FIRST;
+};
+
+const byFrom: Order.Order<MarkerEvent> = Order.mapInput(
+  Order.Number,
+  (event: MarkerEvent) => event.from,
+);
+
+const byEventRank: Order.Order<MarkerEvent> = Order.mapInput(Order.Number, (event: MarkerEvent) =>
+  eventRank(event.kind),
+);
+
+const markerEventsOf = (nodes: readonly Node[]): readonly MarkerEvent[] => {
+  const starts = pipe(
     lineOfMarker(SKILLS_START)(nodes),
-    Arr.map(({ from }): LineRange => {
-      const closing = Arr.findFirst(closings, ({ to }) => to >= from);
-      return {
-        from,
-        to: Option.match(closing, { onNone: () => lastLine, onSome: ({ to }) => to }),
-      };
-    }),
+    Arr.map(({ from, to }): MarkerEvent => ({ kind: "start", from, to })),
   );
+  const ends = pipe(
+    lineOfMarker(SKILLS_END)(nodes),
+    Arr.map(({ from, to }): MarkerEvent => ({ kind: "end", from, to })),
+  );
+  return pipe([...starts, ...ends], Arr.sortBy(byFrom, byEventRank));
+};
+
+/** @hime5 msch.enumeration-signals.marker-state */
+interface MarkerState {
+  readonly stack: readonly number[];
+  readonly ranges: readonly LineRange[];
+}
+
+const stepMarkerEvent = (state: MarkerState, event: MarkerEvent): MarkerState => {
+  if (event.kind === "start") {
+    return { stack: [...state.stack, event.from], ranges: state.ranges };
+  }
+  const top = Arr.last(state.stack);
+  if (Option.isNone(top)) {
+    return state;
+  }
+  const rest = Arr.dropRight(state.stack, FIRST);
+  if (rest.length === NONE) {
+    return { stack: rest, ranges: [...state.ranges, { from: top.value, to: event.to }] };
+  }
+  return { stack: rest, ranges: state.ranges };
+};
+
+const generatedRanges = (nodes: readonly Node[], lastLine: number): readonly LineRange[] => {
+  const initial: MarkerState = { stack: [], ranges: [] };
+  const finalState = Arr.reduce(markerEventsOf(nodes), initial, stepMarkerEvent);
+  const unclosed = pipe(
+    finalState.stack,
+    Arr.map((from): LineRange => ({ from, to: lastLine })),
+  );
+  return [...finalState.ranges, ...unclosed];
 };
 
 const codeLines = (nodes: readonly Node[]): readonly LineRange[] =>
@@ -145,13 +196,6 @@ const nameStartingWith = (text: string): string => {
   return Option.getOrElse(skill, () => plugin);
 };
 
-const startOf = (node: Node): Option.Option<string> => {
-  if (node.type === "text" || node.type === "inlineCode") {
-    return Option.some(node.value);
-  }
-  return Option.none();
-};
-
 const childNodes = (node: Node): readonly Node[] => {
   if ("children" in node) {
     const children: readonly Node[] = node.children;
@@ -160,23 +204,26 @@ const childNodes = (node: Node): readonly Node[] => {
   return [];
 };
 
-const firstInline = (node: Node): Option.Option<Node> => Arr.head(childNodes(node));
+const firstLeafText = (node: Node): Option.Option<string> => {
+  if (node.type === "text" || node.type === "inlineCode") {
+    return Option.some(node.value);
+  }
+  return pipe(childNodes(node), Arr.map(firstLeafText), Arr.getSomes, Arr.head);
+};
 
 const rowName = (node: Node): Option.Option<string> => {
   if (node.type === "listItem") {
     return pipe(
       Arr.head(node.children),
       Option.filter((child) => child.type === "paragraph"),
-      Option.flatMap(firstInline),
-      Option.flatMap(startOf),
+      Option.flatMap(firstLeafText),
       Option.map(nameStartingWith),
     );
   }
   if (node.type === "tableRow") {
     return pipe(
       Arr.head(node.children),
-      Option.flatMap(firstInline),
-      Option.flatMap(startOf),
+      Option.flatMap(firstLeafText),
       Option.map(nameStartingWith),
     );
   }
@@ -449,7 +496,7 @@ const scriptSignals = (
 export const enumerationSignals =
   (entities: readonly string[]) =>
   (file: string, text: string): Effect.Effect<readonly Signal[]> => {
-    if (Str.endsWith(MARKDOWN)(file)) {
+    if (Str.endsWith(MARKDOWN_EXTENSION)(file)) {
       return Effect.succeed(markdownSignals(entities, text));
     }
     return scriptSignals(entities, file, text);

@@ -17,7 +17,7 @@ export interface DependencyAllowance {
   readonly dependencies: readonly string[];
 }
 
-/** @hime5 msch-checks.workspace-settings.dependency-allowances */
+/** @hime5 msch.workspace-settings.dependency-allowances */
 export type DependencyAllowances = Readonly<Record<string, DependencyAllowance>>;
 
 /** @hime5 msch.dependency-allowances.dev-path */

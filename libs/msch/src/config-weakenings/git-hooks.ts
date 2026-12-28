@@ -84,11 +84,21 @@ const entryOfLaunch = ({ program, args }: Launch): Option.Option<TaskEntry> => {
   return Option.none();
 };
 
+const dependsOf = (tasks: Section, named: string): readonly string[] =>
+  pipe(listOf(sectionOf(tasks[named])["dependsOn"]), Arr.filter(Predicate.isString));
+
 const tasksRunBy =
   (tasks: Section) =>
   (named: string): readonly string[] => {
-    const dependsOn = listOf(sectionOf(tasks[named])["dependsOn"]);
-    return [named, ...pipe(dependsOn, Arr.filter(Predicate.isString))];
+    const seen = new Set<string>();
+    const queue: string[] = [named];
+    for (const current of queue) {
+      if (!seen.has(current)) {
+        seen.add(current);
+        queue.push(...dependsOf(tasks, current));
+      }
+    }
+    return [...seen];
   };
 
 const launchCovers =

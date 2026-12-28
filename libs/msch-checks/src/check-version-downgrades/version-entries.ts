@@ -135,10 +135,24 @@ const singleEntry = (key: string, value: unknown): readonly VersionEntry[] =>
     Option.toArray,
   );
 
+const targetSectionsIn = (target: unknown): readonly VersionEntry[] =>
+  pipe(
+    Rec.toEntries(fieldsOf(target)),
+    Arr.flatMap(([name, body]) =>
+      pipe(
+        CARGO_SECTIONS,
+        Arr.flatMap((section) =>
+          entriesIn(`target.${name}.${section}`, false)(fieldOf(section)(body)),
+        ),
+      ),
+    ),
+  );
+
 export const cargoEntries = (text: string): readonly VersionEntry[] => {
   const cargo = parseToml(text);
   return [
     ...sectionsIn(CARGO_SECTIONS, false)(cargo),
+    ...targetSectionsIn(cargo["target"]),
     ...entriesIn("workspace.dependencies", false)(fieldOf("dependencies")(cargo["workspace"])),
     ...singleEntry("rust-version", fieldOf("rust-version")(cargo["package"])),
   ];

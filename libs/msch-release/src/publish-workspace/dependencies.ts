@@ -12,7 +12,7 @@ const WORKSPACE_PROTOCOL = "workspace:";
 const PUBLISH_BASE_FLAGS = ["--provenance", "--access", "public"] as const;
 
 /**
- * @hime5 msch-release.dependencies.publish-flags
+ * @hime5 msch.dependencies.publish-flags
  * @internal
  */
 export const PUBLISH_FLAGS = [...PUBLISH_BASE_FLAGS, ...REGISTRY_FLAGS] as const;

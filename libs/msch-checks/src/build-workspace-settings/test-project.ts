@@ -11,7 +11,7 @@ type PackageJson = Parameters<typeof optionalPeerNames>[0];
 /** @hime5 msch.test-project.isolation-path */
 const TEST_ISOLATION: readonly [string, string] = ["test", "isolate"];
 
-/** @hime5 msch-checks.workspace-settings.test-project */
+/** @hime5 msch.workspace-settings.test-project */
 export interface TestProject {
   readonly extends: string | false;
   readonly root: string;

@@ -152,7 +152,7 @@ const guardedUseBaseline: RuleModule = {
   create: (context) => useBaseline.create(reportingUndetected(context)),
 };
 
-/** @hime5 msch-oxlint.baseline-rules.plugin */
+/** @hime5 msch.baseline-rules.plugin */
 const baselineRules: typeof baselineJs = {
   ...baselineJs,
   rules: { ...baselineJs.rules, "use-baseline": guardedUseBaseline },

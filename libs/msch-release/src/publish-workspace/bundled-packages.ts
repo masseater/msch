@@ -15,7 +15,7 @@ export interface Bundled {
 }
 
 /**
- * @hime5 msch-release.publish.bundled-set
+ * @hime5 msch.publish.bundled-set
  * @internal
  */
 export type BundledPackages = ReadonlyMap<string, Bundled>;

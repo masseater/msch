@@ -65,7 +65,7 @@ const VERDICT_CHOICES = pipe(
 const SHAPE = `Write \`"<source>": { "reviewed": "<version>", "verdict": ${VERDICT_CHOICES}, "reason": "<why>" }\``;
 
 /**
- * @hime5 msch-checks.upstream-updates.record
+ * @hime5 msch.upstream-updates.record
  * @internal
  */
 export interface UpstreamRecord {

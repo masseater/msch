@@ -39,7 +39,7 @@ export interface Closed {
   readonly number: number;
 }
 
-/** @hime5 msch-checks.upstream-exits.condition */
+/** @hime5 msch.upstream-exits.condition */
 export type ExitCondition = Unused | Published | Declares | Closed;
 
 /** @hime5 msch.exit-condition.alternative */

@@ -9,7 +9,7 @@ import { scopeOfName } from "#/registries/index.ts";
 type Lookup = ReturnType<typeof jsonLookup>;
 
 /**
- * @hime5 msch-workspace.package-routes.route-table
+ * @hime5 msch.package-routes.route-table
  */
 interface PackageRoutes {
   readonly ownScopes: readonly string[];

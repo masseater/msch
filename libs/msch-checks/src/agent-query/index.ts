@@ -17,7 +17,7 @@ interface AgentRequest {
   readonly maxTurns: number;
 }
 
-/** @hime5 msch-checks.agent-query.service-tag */
+/** @hime5 msch.agent-query.service-tag */
 type AgentQuery = (request: AgentRequest) => Effect.Effect<unknown, string>;
 
 /** @hime5 msch.agent-query.result-message */

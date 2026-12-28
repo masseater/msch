@@ -63,7 +63,7 @@ const SCRIPT_SOURCES: readonly string[] = ["ts", "tsx", "mts", "cts", "js", "jsx
 /** @hime5 msch.cargo-inputs.workspace-documents */
 const WORKSPACE_DOCUMENTS: readonly string[] = ["AGENTS.md", "tsconfig*.json"];
 
-/** @hime5 msch-workspace.cargo-inputs.pattern */
+/** @hime5 msch.cargo-inputs.pattern */
 export type CargoInput =
   | { readonly pattern: string; readonly base: "workspace" }
   | { readonly auto: true };

@@ -18,7 +18,7 @@ const FIRST_RETRY = "1 second";
 const JSON_ACCEPT = "application/json";
 
 /**
- * @hime5 msch-workspace.lookup.service-tag
+ * @hime5 msch.lookup.service-tag
  */
 interface Lookup {
   readonly url: string;

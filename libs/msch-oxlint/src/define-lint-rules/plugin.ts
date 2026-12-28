@@ -7,7 +7,7 @@ import { INTENTS } from "./intents.ts";
 import { SELECTOR_RULES } from "./selector-rules.ts";
 import { wiringOnlyCommands } from "./wiring-only-commands.ts";
 
-/** @hime5 msch-oxlint.lint-rules.plugin */
+/** @hime5 msch.lint-rules.plugin */
 export const mschLintPlugin: Plugin & { readonly meta: { readonly name: string } } = {
   meta: { name: "msch-lint" },
   rules: {

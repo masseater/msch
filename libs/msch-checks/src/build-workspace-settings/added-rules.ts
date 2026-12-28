@@ -23,7 +23,7 @@ const EnabledWithOptions = Schema.mutable(
 /** @hime5 msch.added-rules.added-rule */
 const AddedRule = Schema.Union([Enabled, EnabledWithOptions]);
 
-/** @hime5 msch-checks.workspace-settings.added-rules */
+/** @hime5 msch.workspace-settings.added-rules */
 export const AddedRules = Schema.Record(Schema.String, AddedRule);
 
 /** @hime5 msch.workspace-settings.lint-path */

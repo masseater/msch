@@ -1,4 +1,5 @@
 import { launchesIn } from "@r_masseater/dravonel";
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
@@ -43,9 +44,6 @@ const RUST_SETUP_ACTIONS = new Set([
 
 /** @hime5 msch.setup-problems.rust-tools */
 const RUST_TOOLS = new Set(["rust", "rustup"]);
-
-/** @hime5 msch.setup-problems.yaml-extensions */
-const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 
 /** @hime5 msch.setup-problems.toml-extension */
 const TOML_EXTENSION = ".toml";
@@ -187,7 +185,7 @@ const shellProblems = (input: ScriptInput): readonly Problem[] => {
   return Arr.flatten(found);
 };
 
-const isYamlFile = ({ name }: Listed): boolean => YAML_EXTENSIONS.has(extname(name));
+const isYamlFile = ({ name }: Listed): boolean => Arr.contains(YAML_EXTENSIONS, extname(name));
 
 const actionRepoOf = (uses: string): string => Arr.headNonEmpty(Str.split("@")(uses));
 

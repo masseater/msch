@@ -21,5 +21,5 @@ export const vendored = [
   ".claude/skills/**",
 ];
 
-/** @hime5 msch-vocabulary.exempt.directories */
+/** @hime5 msch.exempt.directories */
 export const exempt = [...generated, ...checkerInputs, ...vendored];

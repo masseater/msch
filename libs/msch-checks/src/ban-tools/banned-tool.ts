@@ -73,7 +73,7 @@ const FIRST_COLUMN = 1;
 /** @hime5 msch.banned-tool.whole-match */
 const WHOLE_MATCH = 0;
 
-/** @hime5 msch-checks.ban-tools.definition */
+/** @hime5 msch.ban-tools.definition */
 export interface BannedTool {
   readonly fileRule: RuleName;
   readonly commandRule: RuleName;

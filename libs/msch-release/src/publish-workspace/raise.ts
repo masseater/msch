@@ -3,7 +3,7 @@ import { withVersion } from "./json-field.ts";
 import type { Package } from "./release-package.ts";
 
 /**
- * @hime5 msch-release.publish.version-raise
+ * @hime5 msch.publish.version-raise
  * @internal
  */
 export interface Raise extends Moved {

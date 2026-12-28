@@ -12,7 +12,7 @@ export type Mutability =
   | { readonly kind: "index" }
   | { readonly kind: "form"; readonly name: string; readonly readonlyName: string };
 
-/** @hime5 msch-oxlint.lint-rules.writable-part */
+/** @hime5 msch.lint-rules.writable-part */
 export interface WritablePart {
   readonly path: readonly string[];
   readonly mutability: Mutability;

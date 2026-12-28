@@ -19,7 +19,7 @@ import { quietWhileUnwritten } from "./read-metadata.ts";
 /** @hime5 msch.derive.node-layer */
 const nodeLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
-/** @hime5 msch-workspace.cargo-inputs.options */
+/** @hime5 msch.cargo-inputs.options */
 export interface CargoInputOptions {
   readonly directory: string;
   readonly extras?: readonly string[];

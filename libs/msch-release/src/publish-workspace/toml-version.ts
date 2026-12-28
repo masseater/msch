@@ -1,3 +1,4 @@
+import { tomlTables } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
 import { parseTOML } from "toml-eslint-parser";
@@ -56,13 +57,7 @@ const fieldIn = (
 const tablesIn = (text: string): readonly AST.TOMLTable[] =>
   pipe(
     Option.liftThrowable(() => parseTOML(text))(),
-    Option.map((program) =>
-      pipe(
-        program.body,
-        Arr.flatMap((top) => top.body),
-        Arr.filter((node): node is AST.TOMLTable => node.type === "TOMLTable"),
-      ),
-    ),
+    Option.map(tomlTables),
     Option.getOrElse((): readonly AST.TOMLTable[] => []),
   );
 

@@ -21,7 +21,7 @@ export const CONCRETE_BOUNDARY_GLOBALS: readonly string[] = [
   "Miniflare",
 ];
 
-/** @hime5 msch-workspace.package.stack-catalog-name */
+/** @hime5 msch.package.stack-catalog-name */
 export const STACK_CATALOG = "catalog:stack";
 
 /** @hime5 msch.path-existence.wildcard-characters */
@@ -99,3 +99,6 @@ export const WORKSPACE_SECTIONS = [
 
 /** @hime5 msch.guard-workflows.zizmor-online-variable */
 export const ZIZMOR_ONLINE = "MSCH_ZIZMOR_ONLINE";
+
+/** @hime5 msch.yaml.extensions */
+export const YAML_EXTENSIONS = [".yml", ".yaml"] as const;

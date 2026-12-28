@@ -1,8 +1,11 @@
-import { SELF_REPOSITORY } from "@r_masseater/msch-vocabulary";
+import { SELF_REPOSITORY, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import sharedActions from "#shared-actions.json" with { type: "json" };
+
+export const isYamlExtension = (extension: string): boolean =>
+  Arr.contains(YAML_EXTENSIONS, extension);
 
 /** @hime5 msch.shared-actions.ref */
 export const ACTIONS_REF = sharedActions.ref;

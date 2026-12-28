@@ -51,7 +51,7 @@ interface Mention {
   readonly offset: number;
 }
 
-/** @hime5 msch-checks.docs-mirror.text-span */
+/** @hime5 msch.docs-mirror.text-span */
 interface TextSpan {
   readonly text: string;
   readonly from: number;

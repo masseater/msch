@@ -8,7 +8,7 @@ export interface ReadComment {
   readonly text: string;
 }
 
-/** @hime5 msch-checks.ban-comments.comment-entry */
+/** @hime5 msch.ban-comments.comment-entry */
 export interface FoundComment extends ReadComment {
   readonly body: string;
   readonly places: readonly Place[];

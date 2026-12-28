@@ -158,7 +158,13 @@ const textOf = (node: MarkdownNode): Option.Option<string> => {
 
 const isAutolink = (link: Extract<MarkdownNode, { type: "link" }>): boolean => {
   const showsUrl = (child: MarkdownNode): boolean =>
-    pipe(textOf(child), Option.exists(Str.endsWith(link.url)));
+    pipe(
+      textOf(child),
+      Option.exists(
+        (text) =>
+          Str.isNonEmpty(text) && (Str.endsWith(link.url)(text) || Str.endsWith(text)(link.url)),
+      ),
+    );
   return Arr.isReadonlyArrayNonEmpty(link.children) && pipe(link.children, Arr.every(showsUrl));
 };
 
@@ -178,7 +184,12 @@ const gapsIn = ([start, end]: Span, inner: readonly Span[]): readonly Span[] => 
 
 const ownUrlSpans = (node: MarkdownNode): readonly Span[] => {
   const whole = pipe(spanOf(node), Option.toArray);
-  if (node.type === "image" || node.type === "definition") {
+  if (
+    node.type === "image" ||
+    node.type === "definition" ||
+    node.type === "html" ||
+    node.type === "yaml"
+  ) {
     return whole;
   }
   if (node.type !== "link") {

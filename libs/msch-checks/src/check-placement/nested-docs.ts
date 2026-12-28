@@ -1,4 +1,4 @@
-import { AGENTS_FILE, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { AGENTS_FILE, MARKDOWN_EXTENSION, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import type { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -23,9 +23,6 @@ const MISSING_RULE: RuleName = "workspace-agents-md";
 
 /** @hime5 msch.nested-docs.start */
 const START = 0;
-
-/** @hime5 msch.nested-docs.markdown-extension */
-const MARKDOWN_EXTENSION = ".md";
 
 const isAgentDoc = (base: string): boolean => {
   const lower = Str.toLowerCase(base);
