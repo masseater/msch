@@ -371,10 +371,18 @@ const commandScalarsIn = (node: unknown): readonly Reference[] => {
 
 const referencesIn = (variable: string, source: string): readonly Reference[] => {
   const hooks = parseDocument(source).get("hooks", true);
-  return pipe(
-    commandScalarsIn(hooks),
-    Arr.flatMap(({ path, index }) => referencesInText(variable, path, index)),
-  );
+  const seen = new Set<string>();
+  const unique: Reference[] = [];
+  for (const scalar of commandScalarsIn(hooks)) {
+    for (const reference of referencesInText(variable, scalar.path, scalar.index)) {
+      const key = `${String(reference.index)}\0${reference.path}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        unique.push(reference);
+      }
+    }
+  }
+  return unique;
 };
 
 const problemsIn = Effect.fn(function* problemsIn({ root, file, base, variable }: HookFile) {

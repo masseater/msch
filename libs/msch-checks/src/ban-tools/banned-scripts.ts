@@ -1,5 +1,5 @@
 import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { JSX_MODULE_EXTENSIONS, TS_WRAPPER_TYPES } from "@r_masseater/msch-vocabulary";
 import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
 import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
@@ -55,13 +55,7 @@ const templateText = (quasi: unknown): string => {
 };
 
 /** @hime5 msch.banned-scripts.wrapper-expressions */
-const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set([
-  "ParenthesizedExpression",
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "TSTypeAssertion",
-]);
+const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 const unwrapExpression = (node: unknown): unknown => {
   if (isPlainRecord(node) && Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
@@ -112,14 +106,22 @@ const propertyNameOf = (node: Readonly<Record<string, unknown>>): Option.Option<
   return Option.none();
 };
 
-const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean => {
-  const obj = unwrapExpression(node["object"]);
-  return (
-    isPlainRecord(obj) &&
-    obj["name"] === "ChildProcess" &&
-    Option.contains(propertyNameOf(node), "make")
-  );
+const endsWithChildProcess = (node: unknown): boolean => {
+  if (!isPlainRecord(node)) {
+    return false;
+  }
+  if (node["type"] === "Identifier") {
+    return node["name"] === "ChildProcess";
+  }
+  if (node["type"] === "MemberExpression") {
+    return Option.contains(propertyNameOf(node), "ChildProcess");
+  }
+  return false;
 };
+
+const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean =>
+  endsWithChildProcess(unwrapExpression(node["object"])) &&
+  Option.contains(propertyNameOf(node), "make");
 
 const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind => {
   if (isChildProcessMake(node)) {
@@ -398,11 +400,30 @@ const walkJsonProperty = (prop: unknown, context: JsonWalkContext): readonly Com
   return walkJsonEntry({ key: jsonKeyOf(keyNode), keyAt: jsonKeyStart(prop), value }, context);
 };
 
+const isJsonCommandProperty = (prop: unknown): boolean => {
+  if (!isPlainRecord(prop) || prop["type"] !== "Property") {
+    return false;
+  }
+  const key = jsonKeyOf(prop["key"]);
+  return Option.contains(key, "command") || Option.contains(key, "entrypoint");
+};
+
+const nextInScripts = (inScripts: boolean, properties: readonly unknown[]): boolean => {
+  if (!inScripts) {
+    return false;
+  }
+  return !pipe(properties, Arr.some(isJsonCommandProperty));
+};
+
 const walkJsonObject = (
   properties: readonly unknown[],
   context: Omit<JsonWalkContext, "siblingArgs">,
 ): readonly CommandMatch[] => {
-  const withArgs: JsonWalkContext = { ...context, siblingArgs: jsonArgsInObject(properties) };
+  const withArgs: JsonWalkContext = {
+    ...context,
+    inScripts: nextInScripts(context.inScripts, properties),
+    siblingArgs: jsonArgsInObject(properties),
+  };
   return pipe(
     properties,
     Arr.flatMap((prop) => walkJsonProperty(prop, withArgs)),

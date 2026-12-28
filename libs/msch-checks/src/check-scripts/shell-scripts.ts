@@ -15,13 +15,12 @@ const SHELL_EXTENSIONS = new Set([
     BASE_SHELL_INTERPRETERS,
     Arr.map((name) => `.${name}`),
   ),
-  ".ksh",
   ".fish",
   ".command",
 ]);
 
 /** @hime5 msch.shell-scripts.shell-interpreters */
-const SHELL_INTERPRETERS = new Set([...BASE_SHELL_INTERPRETERS, "ksh", "dash", "fish"]);
+const SHELL_INTERPRETERS = new Set([...BASE_SHELL_INTERPRETERS, "fish"]);
 
 /** @hime5 msch.shell-scripts.plugin-hooks */
 const PLUGIN_HOOKS = "hooks/hooks.json";

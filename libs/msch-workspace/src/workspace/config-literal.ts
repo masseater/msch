@@ -1,3 +1,4 @@
+import { TS_WRAPPER_TYPES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Match, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
@@ -9,24 +10,10 @@ export interface LiteralObject {
   readonly [key: string]: Literal;
 }
 
-type Wrapper = Extract<
-  ESTree.Node,
-  {
-    readonly type:
-      | "TSAsExpression"
-      | "TSSatisfiesExpression"
-      | "TSNonNullExpression"
-      | "ParenthesizedExpression";
-  }
->;
+type Wrapper = Extract<ESTree.Node, { readonly type: (typeof TS_WRAPPER_TYPES)[number] }>;
 
 /** @hime5 msch.config-literal.wrapper-set */
-const WRAPPER_TYPES: ReadonlySet<unknown> = new Set<Wrapper["type"]>([
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "ParenthesizedExpression",
-]);
+const WRAPPER_TYPES: ReadonlySet<unknown> = new Set<string>(TS_WRAPPER_TYPES);
 
 /** @hime5 msch.config-literal.key-schema */
 export const KeySchema = Schema.Union([

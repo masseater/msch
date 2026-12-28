@@ -1,3 +1,4 @@
+import { TS_WRAPPER_TYPES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Number as Num, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { isAstNode, stringField } from "./oracle-workspaces.ts";
@@ -38,14 +39,7 @@ const OPERATOR_TYPES = new Set([
 ]);
 
 /** @hime5 msch.ast-similarity.wrapper-types */
-const WRAPPER_TYPES = new Set([
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "TSTypeAssertion",
-  "ChainExpression",
-  "ParenthesizedExpression",
-]);
+const WRAPPER_TYPES: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 /** @hime5 msch.ast-similarity.skipped-types */
 const SKIPPED_TYPES = new Set([

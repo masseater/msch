@@ -266,6 +266,7 @@ const PLACED_FILES: Readonly<Record<string, string>> = {
     "overrides:\n  a: 1.0.0 # exit: upstream fixes it\ncatalog:\n  b: 1.0.0 # exit: misplaced\n# exit: alone\npackageExtensions:\n  c@^1.0.0: # exit: upstream fixes it\n    dependencies:\n      d: 1.0.0\n",
   "Cargo.toml":
     '[patch.crates-io]\nfoo = { git = "x" } # exit: upstream fixes it\n[dependencies]\nbar = "1" # exit: misplaced\n',
+  "seq-path.yaml": "a:\n  - { b: 1 } # exit: flow item\n  - # exit: seq indicator\n    b: 1\n",
 };
 
 /** @hime5 msch.test.comments.placed-allowances */
@@ -280,6 +281,7 @@ const PLACED_ALLOWANCES: readonly Allowance[] = [
     within: ["overrides", "patchedDependencies", "packageExtensions"],
     field: "exit",
   },
+  { files: ["seq-path.yaml"], within: ["a"], field: "exit" },
   { files: ["Cargo.toml"], within: ["patch"], field: "exit" },
 ];
 
