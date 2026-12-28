@@ -130,6 +130,7 @@ const WORKSPACE: WorkspaceSettings = {
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
+  packagedPlugins: [],
   crates: [],
   ignoredDirectories: [],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],

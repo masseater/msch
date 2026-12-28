@@ -31,6 +31,7 @@ export const policySections = (
   wism: structureOf({
     members: workspace.members,
     plugins: workspace.plugins,
+    packagedPlugins: workspace.packagedPlugins,
     crates: workspace.crates,
     ignorePatterns: exempt,
   }),

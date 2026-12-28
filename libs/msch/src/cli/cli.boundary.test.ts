@@ -21,6 +21,8 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
+import { MSCH_VERIFY_COMMANDS } from "#/repository-tasks/index.ts";
+
 /** @hime5 msch.test.cli.json-flag */
 const JSON_FLAG = "--json";
 
@@ -169,6 +171,19 @@ const textOf = <Err, Req>(
   stream: Stream.Stream<Uint8Array, Err, Req>,
 ): Effect.Effect<string, Err, Req> => stream.pipe(Stream.decodeText(), Stream.mkString);
 
+const runIn = Effect.fn(function* runIn(
+  root: string,
+  [program, ...args]: Arr.NonEmptyReadonlyArray<string>,
+  env: Readonly<Record<string, string>> = {},
+) {
+  const handle = yield* ChildProcess.make(program, args, { cwd: root, env, extendEnv: true });
+  const [stdout, stderr, status] = yield* Effect.all(
+    [textOf(handle.stdout), textOf(handle.stderr), handle.exitCode],
+    { concurrency: "unbounded" },
+  );
+  return { stdout, stderr, status: Number(status) };
+});
+
 const mschIn = Effect.fn(function* mschIn(
   root: string,
   args: readonly string[],
@@ -176,16 +191,7 @@ const mschIn = Effect.fn(function* mschIn(
 ) {
   const path = yield* Path.Path;
   const cli = path.join(import.meta.dirname, "..", "..", "bin", "msch.ts");
-  const handle = yield* ChildProcess.make(process.execPath, [cli, ...args], {
-    cwd: root,
-    env,
-    extendEnv: true,
-  });
-  const [stdout, stderr, status] = yield* Effect.all(
-    [textOf(handle.stdout), textOf(handle.stderr), handle.exitCode],
-    { concurrency: "unbounded" },
-  );
-  return { stdout, stderr, status: Number(status) };
+  return yield* runIn(root, [process.execPath, cli, ...args], env);
 });
 
 /** @hime5 msch.test.cli.passes-clean-repository */
@@ -194,6 +200,30 @@ const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryW
   const run = yield* mschIn(root, [JSON_FLAG]);
 
   expect(run).toStrictEqual({ stdout: "[]", stderr: "", status: PASSED });
+});
+
+/** @hime5 msch.test.cli.linted-source */
+const LINTED_SOURCE: Readonly<Record<string, string>> = {
+  ...CLEAN_SOURCE,
+  "README.md": "# fixture\n\nThis repository holds one answer.\n",
+  ".github/workflows/verify.yml":
+    "name: verify\non: push\npermissions: {}\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node --version\n",
+};
+
+/** @hime5 msch.test.cli.linters */
+const LINTERS = ["y8", "fu4", "wism", "h56m", "hime5"] as const;
+
+/** @hime5 msch.test.cli.inspected */
+const INSPECTED = "個のルールで 検査して";
+
+const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
+  linter: (typeof LINTERS)[number],
+) {
+  const root = yield* repositoryWith(LINTED_SOURCE);
+  const run = yield* runIn(root, ["sh", "-c", MSCH_VERIFY_COMMANDS[linter]]);
+
+  expect(run.stderr).toBe("");
+  expect(run.stdout).toContain(INSPECTED);
 });
 
 /** @hime5 msch.test.cli.fails-and-shows-problems */
@@ -377,6 +407,8 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
     () => passesARepositoryWithoutProblems,
     CLI_TIMEOUT,
   );
+
+  it.effect.each(LINTERS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
 
   it.effect("fails and shows every problem", () => failsAndShowsEveryProblem, CLI_TIMEOUT);
 

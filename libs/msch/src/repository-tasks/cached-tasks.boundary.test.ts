@@ -57,6 +57,7 @@ const checksWith = (
         },
         members: [],
         plugins: [],
+        packagedPlugins: [],
         crates: [],
         ignoredDirectories,
         testProjects: [],

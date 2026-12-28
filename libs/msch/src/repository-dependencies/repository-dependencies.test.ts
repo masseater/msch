@@ -44,6 +44,7 @@ const WORKSPACE: WorkspaceSettings = {
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
+  packagedPlugins: [],
   crates: [],
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],

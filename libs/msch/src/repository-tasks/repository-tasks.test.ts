@@ -131,6 +131,7 @@ const workspaceFixture = (
   },
   members: ["libs/kit"],
   plugins: [],
+  packagedPlugins: [],
   crates: [],
   ignoredDirectories: pipe(
     ignored,
