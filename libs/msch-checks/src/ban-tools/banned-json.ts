@@ -91,52 +91,6 @@ const jsonKeyStart = (prop: Readonly<Record<string, unknown>>): number => {
   return Math.max(START, startOf(prop) - WRAP_OFFSET);
 };
 
-const jsonRunArrayItems = (
-  elements: readonly unknown[],
-  context: JsonWalkContext,
-): readonly RunArrayItem[] =>
-  pipe(
-    elements,
-    Arr.map((element): RunArrayItem =>
-      Option.match(argumentTextOf(element), {
-        onNone: (): RunArrayItem => ({ kind: "other", matches: context.recurse(element, false) }),
-        onSome: (text): RunArrayItem => ({ kind: "scalar", text, index: jsonNodeStart(element) }),
-      }),
-    ),
-  );
-
-const jsonScriptMatches = (
-  entry: { readonly keyAt: number; readonly value: unknown },
-  matcher: BannedMatcher,
-  handlers: {
-    readonly onArray: (elements: readonly unknown[]) => readonly CommandMatch[];
-    readonly onOther: () => readonly CommandMatch[];
-  },
-): readonly CommandMatch[] => {
-  const scalar = argumentTextOf(entry.value);
-  if (Option.isSome(scalar)) {
-    return launchMatchesAt(scalar.value, entry.keyAt, matcher);
-  }
-  const unwrapped = unwrapExpression(entry.value);
-  if (isPlainRecord(unwrapped) && unwrapped["type"] === "ArrayExpression") {
-    const { elements } = unwrapped;
-    if (Arr.isArray(elements)) {
-      return handlers.onArray(elements);
-    }
-  }
-  return handlers.onOther();
-};
-
-const jsonRunValueMatches = (
-  entry: { readonly keyAt: number; readonly value: unknown },
-  context: JsonWalkContext,
-): readonly CommandMatch[] =>
-  jsonScriptMatches(entry, context.matcher, {
-    onArray: (elements) =>
-      runArrayMatches(jsonRunArrayItems(elements, context), entry.keyAt, context.matcher),
-    onOther: () => context.recurse(entry.value, false),
-  });
-
 const isCommandPropertyValue = (raw: unknown): boolean => {
   if (Option.isSome(argumentTextOf(raw))) {
     return true;
@@ -166,16 +120,92 @@ const hasCommandField = (value: unknown): boolean => {
   return Arr.isArray(properties) && pipe(properties, Arr.some(isJsonCommandProperty));
 };
 
+const nonScalarRunArrayItem = (
+  element: unknown,
+  context: JsonWalkContext,
+  options: {
+    readonly inScripts: boolean;
+    readonly collect: (elements: readonly unknown[]) => readonly RunArrayItem[];
+  },
+): RunArrayItem => {
+  const unwrapped = unwrapExpression(element);
+  if (
+    isPlainRecord(unwrapped) &&
+    unwrapped["type"] === "ArrayExpression" &&
+    Arr.isArray(unwrapped["elements"])
+  ) {
+    return {
+      kind: "other",
+      matches: runArrayMatches(
+        options.collect(unwrapped["elements"]),
+        jsonNodeStart(element),
+        context.matcher,
+      ),
+    };
+  }
+  return {
+    kind: "other",
+    matches: context.recurse(element, options.inScripts && !hasCommandField(element)),
+  };
+};
+
+const jsonRunArrayItems = (
+  elements: readonly unknown[],
+  context: JsonWalkContext,
+  inScripts: boolean,
+): readonly RunArrayItem[] => {
+  const collect = (nested: readonly unknown[]): readonly RunArrayItem[] =>
+    jsonRunArrayItems(nested, context, inScripts);
+  return pipe(
+    elements,
+    Arr.map((element): RunArrayItem =>
+      Option.match(argumentTextOf(element), {
+        onNone: (): RunArrayItem => nonScalarRunArrayItem(element, context, { inScripts, collect }),
+        onSome: (text): RunArrayItem => ({ kind: "scalar", text, index: jsonNodeStart(element) }),
+      }),
+    ),
+  );
+};
+
+const jsonScriptMatches = (
+  entry: { readonly keyAt: number; readonly value: unknown },
+  matcher: BannedMatcher,
+  handlers: {
+    readonly onArray: (elements: readonly unknown[]) => readonly CommandMatch[];
+    readonly onOther: () => readonly CommandMatch[];
+  },
+): readonly CommandMatch[] => {
+  const scalar = argumentTextOf(entry.value);
+  if (Option.isSome(scalar)) {
+    return launchMatchesAt(scalar.value, entry.keyAt, matcher);
+  }
+  const unwrapped = unwrapExpression(entry.value);
+  if (isPlainRecord(unwrapped) && unwrapped["type"] === "ArrayExpression") {
+    const { elements } = unwrapped;
+    if (Arr.isArray(elements)) {
+      return handlers.onArray(elements);
+    }
+  }
+  return handlers.onOther();
+};
+
+const jsonRunValueMatches = (
+  entry: { readonly keyAt: number; readonly value: unknown },
+  context: JsonWalkContext,
+): readonly CommandMatch[] =>
+  jsonScriptMatches(entry, context.matcher, {
+    onArray: (elements) =>
+      runArrayMatches(jsonRunArrayItems(elements, context, false), entry.keyAt, context.matcher),
+    onOther: () => context.recurse(entry.value, false),
+  });
+
 const walkScriptEntry = (
   entry: { readonly key: Option.Option<string>; readonly keyAt: number; readonly value: unknown },
   context: JsonWalkContext,
 ): readonly CommandMatch[] =>
   jsonScriptMatches(entry, context.matcher, {
-    onArray: () =>
-      Option.match(stringArrayWords(entry.value), {
-        onNone: () => context.recurse(entry.value, true),
-        onSome: (words) => argvMatchesAt(words, entry.keyAt, context.matcher),
-      }),
+    onArray: (elements) =>
+      runArrayMatches(jsonRunArrayItems(elements, context, true), entry.keyAt, context.matcher),
     onOther: () => context.recurse(entry.value, !hasCommandField(entry.value)),
   });
 
