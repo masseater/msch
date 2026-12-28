@@ -31,8 +31,8 @@
       "groupSlug": "all"
     },
     {
-      "description": "fallow は同じ版の fallow-type-aware しか読まず、版が違うと type-aware 解析が落ちる。companion は fallow より先に公開されるので、待機期間の明けた fallow-type-aware だけが先に上がり、利用側の main の verify が落ちた。2 つがそろって上がるときだけ PR を作る。msch の preset が全部の更新を日次の 1 つの PR にまとめるので、この組はその PR から分けて待ち合わせる。extends の規則はこの preset の規則より先に当たるので、vpa の preset ではなく、全体の組より後ろのここに書く。また @r_masseater/vpa-fallow が fallow 4 で消えた --skip dupes をまだ渡すため、vpa-fallow が 4 に対応するまで 3 系に留める。",
-      "matchPackageNames": ["fallow", "fallow-type-aware"],
+      "description": "fallow は同じ版の fallow-type-aware と fallow-similar-code しか読まず、版が違うと type-aware 解析と類似コードの検査が落ちる。companion は fallow より先に公開されるので、待機期間の明けた fallow-type-aware だけが先に上がり、利用側の main の verify が落ちた。2 つ以上がそろって上がるときだけ PR を作る。msch の preset が全部の更新を日次の 1 つの PR にまとめるので、この組はその PR から分けて待ち合わせる。extends の規則はこの preset の規則より先に当たるので、vpa の preset ではなく、全体の組より後ろのここに書く。また @r_masseater/vpa-fallow が fallow 4 で消えた --skip dupes をまだ渡すため、vpa-fallow が 4 に対応するまで 3 系に留める。",
+      "matchPackageNames": ["fallow", "fallow-similar-code", "fallow-type-aware"],
       "allowedVersions": "/^3\\./",
       "groupName": "fallow",
       "minimumGroupSize": 2
