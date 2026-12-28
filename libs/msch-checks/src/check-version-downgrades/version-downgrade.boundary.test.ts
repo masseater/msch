@@ -83,33 +83,46 @@ const prereleaseOrder = Effect.gen(function* prereleaseOrder() {
   });
 });
 
+/** @hime5 msch.version-downgrade.test.before-fixtures */
+const BEFORE_FIXTURES: Readonly<Record<string, string>> = {
+  "package.json": lines([
+    "{",
+    '  "dependencies": { "effect": "^4.1.2", "kept": "1.0.0" },',
+    '  "engines": { "node": ">=26" },',
+    '  "packageManager": "pnpm@12.20.0"',
+    "}",
+  ]),
+  "pnpm-workspace.yaml": lines(["catalog:", "  semver: 7.8.6", "  raised: 1.0.0"]),
+  "Cargo.toml": lines([
+    "[workspace.package]",
+    'rust-version = "1.90"',
+    "[dependencies]",
+    'serde = "1.0.220"',
+  ]),
+};
+
+/** @hime5 msch.version-downgrade.test.after-fixtures */
+const AFTER_FIXTURES: Readonly<Record<string, string>> = {
+  "package.json": lines([
+    "{",
+    '  "dependencies": { "effect": "^4.0.0", "kept": "1.0.0", "added": "0.1.0" },',
+    '  "engines": { "node": ">=24" },',
+    '  "packageManager": "pnpm@12.20.0"',
+    "}",
+  ]),
+  "pnpm-workspace.yaml": lines(["catalog:", "  semver: 7.7.0", "  raised: 2.0.0"]),
+  "Cargo.toml": lines([
+    "[workspace.package]",
+    'rust-version = "1.88"',
+    "[dependencies]",
+    'serde = { version = "1.0.200" }',
+  ]),
+};
+
 /** @hime5 msch.version-downgrade.test.flags-downgrades */
 const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
   const repositoryFiles = yield* RepositoryFiles;
-  const root = yield* changedRepositoryWith(
-    {
-      "package.json": lines([
-        "{",
-        '  "dependencies": { "effect": "^4.1.2", "kept": "1.0.0" },',
-        '  "engines": { "node": ">=26" },',
-        '  "packageManager": "pnpm@12.20.0"',
-        "}",
-      ]),
-      "pnpm-workspace.yaml": lines(["catalog:", "  semver: 7.8.6", "  raised: 1.0.0"]),
-      "Cargo.toml": lines(["[dependencies]", 'serde = "1.0.220"']),
-    },
-    {
-      "package.json": lines([
-        "{",
-        '  "dependencies": { "effect": "^4.0.0", "kept": "1.0.0", "added": "0.1.0" },',
-        '  "engines": { "node": ">=24" },',
-        '  "packageManager": "pnpm@12.20.0"',
-        "}",
-      ]),
-      "pnpm-workspace.yaml": lines(["catalog:", "  semver: 7.7.0", "  raised: 2.0.0"]),
-      "Cargo.toml": lines(["[dependencies]", 'serde = { version = "1.0.200" }']),
-    },
-  );
+  const root = yield* changedRepositoryWith(BEFORE_FIXTURES, AFTER_FIXTURES);
   const problems = yield* checkDowngrades(root).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, withBase),
     Effect.provideService(HttpClient.HttpClient, registryUnavailable),
@@ -125,6 +138,7 @@ const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
     ),
   ).toStrictEqual([
     "Cargo.toml:2 version-downgrade",
+    "Cargo.toml:4 version-downgrade",
     "package.json:2 version-downgrade",
     "package.json:3 version-downgrade",
     "pnpm-workspace.yaml:2 version-downgrade",

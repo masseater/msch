@@ -24,7 +24,7 @@ export const rootOf = ({ source }: RuleContext): Option.Option<YamlNode> =>
 export const stringOf = (node: Option.Option<YamlNode>): Option.Option<Located> =>
   pipe(
     node,
-    Option.filter(({ kind }) => kind === "scalar"),
+    Option.filter(({ kind }) => kind === yamlKind().scalar),
     Option.map(({ value, line, column }) => ({ text: value, line, column })),
   );
 
@@ -50,7 +50,7 @@ export const keyNodeOf =
 export const itemsOf = (node: Option.Option<YamlNode>): readonly YamlNode[] =>
   pipe(
     node,
-    Option.filter(({ kind }) => kind === "sequence"),
+    Option.filter(({ kind }) => kind === yamlKind().sequence),
     Option.map(({ children }) => children),
     Option.getOrElse((): readonly YamlNode[] => []),
   );

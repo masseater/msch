@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import { WORKSPACE_SECTIONS } from "@r_masseater/msch-vocabulary";
+import { DEVIATION_SECTION, WORKSPACE_SECTIONS } from "@r_masseater/msch-vocabulary";
 import { listedFiles, scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { baseName, parent } from "@r_masseater/quinvaro";
@@ -33,8 +33,7 @@ const isCargoConfig = (name: string): boolean =>
 type Manifest = Option.Option.Value<ReturnType<typeof decodePackageJson>>;
 type ManagerField = Extract<keyof Manifest, "overrides" | "resolutions">;
 
-/** @hime5 msch.scattered-deviations.manager-fields */
-const MANAGER_FIELDS: readonly ManagerField[] = ["overrides", "resolutions"];
+const MANAGER_FIELDS: readonly ManagerField[] = [DEVIATION_SECTION.overrides, "resolutions"];
 
 /** @hime5 msch.scattered-deviations.start */
 const START = 0;

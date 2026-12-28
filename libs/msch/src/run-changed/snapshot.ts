@@ -1,4 +1,3 @@
-import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { workspaceDirectories, writeLockedClosures } from "@r_masseater/msch-workspace/workspace";
 import { withinAny } from "@r_masseater/quinvaro";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
@@ -10,7 +9,7 @@ import { listingOf } from "./listing.ts";
 import type { Listed } from "./listing.ts";
 import { outsideReads, reachAmong } from "./outside-reads.ts";
 import type { Reach } from "./outside-reads.ts";
-import { ROOT_UNIT, ownerAmong, unitsWith } from "./units.ts";
+import { CONFIG_EXTENSIONS, ROOT_UNIT, SHARED_FILES, ownerAmong, unitsWith } from "./units.ts";
 import type { Keys, Unit } from "./units.ts";
 
 /** @hime5 msch.snapshot.path-separator */
@@ -27,19 +26,6 @@ const START = 0;
 
 /** @hime5 msch.snapshot.read-concurrency */
 const READ_CONCURRENCY = 16;
-
-/** @hime5 msch.snapshot.config-extensions */
-const CONFIG_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
-
-/** @hime5 msch.snapshot.shared-files */
-const SHARED_FILES: ReadonlySet<string> = new Set([
-  ".cargo/config.toml",
-  ".gitignore",
-  CARGO_LOCK_FILE,
-  CARGO_TOML_FILE,
-  "rust-toolchain.toml",
-  "tsconfig.json",
-]);
 
 /** @hime5 msch.snapshot.no-listing */
 const NO_LISTING = "git does not list the files here";

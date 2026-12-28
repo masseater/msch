@@ -93,7 +93,7 @@ const isMissing = Effect.fn(function* isMissing(
 export const workflowPath = defineRule({
   meta: {
     description: "Reports a path that a workflow names and the repository does not have",
-    kinds: ["workflow"],
+    kinds: ["workflow", "action"],
     readsOtherFiles: true,
   },
   check: ({ project, source, report }) =>

@@ -42,10 +42,13 @@ const hasWhitespace = (text: string): boolean =>
   Arr.some(Arr.fromIterable(text), (ch) => WHITESPACE.has(ch));
 
 const templateText = (quasi: unknown): string => {
-  if (isPlainRecord(quasi)) {
+  if (isPlainRecord(quasi) && isPlainRecord(quasi["value"])) {
     const { value } = quasi;
-    if (isPlainRecord(value) && Str.isString(value["cooked"])) {
+    if (Str.isString(value["cooked"])) {
       return value["cooked"];
+    }
+    if (Str.isString(value["raw"])) {
+      return value["raw"];
     }
   }
   return "";
@@ -276,7 +279,7 @@ const jsonCommandValueMatches = (
 };
 
 /** @hime5 msch.banned-scripts.wrap-offset */
-const WRAP_OFFSET = 1;
+const WRAP_OFFSET = 2;
 
 const jsonKeyStart = (prop: Readonly<Record<string, unknown>>): number => {
   const keyNode = prop["key"];
@@ -385,7 +388,7 @@ const walkJsonNode = (
   }
   return pipe(
     jsonChildren(kind, node),
-    Arr.flatMap((child) => walkJsonNode(child, false, matcher)),
+    Arr.flatMap((child) => walkJsonNode(child, inScripts, matcher)),
   );
 };
 

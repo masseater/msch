@@ -40,6 +40,27 @@ const CASES = [
     text: "cat <<'EOF'\nnpm ci\nEOF",
     expected: [{ program: "cat", args: [], redirects: [] }],
   },
+  {
+    text: "sh -ce 'npm test' && bash --norc -c 'npm run build'",
+    expected: [
+      { program: "sh", args: ["-ce", "npm test"], redirects: [] },
+      { program: "npm", args: ["test"], redirects: [] },
+      { program: "bash", args: ["--norc", "-c", "npm run build"], redirects: [] },
+      { program: "npm", args: ["run", "build"], redirects: [] },
+    ],
+  },
+  {
+    text: 'env -u FOO -C /tmp FOO="a b" npm test',
+    expected: [{ program: "npm", args: ["test"], redirects: [] }],
+  },
+  {
+    text: "env -S \"sh -ce 'npm test'\"",
+    expected: [
+      { program: "env", args: ["-S", "sh -ce 'npm test'"], redirects: [] },
+      { program: "sh", args: ["-ce", "npm test"], redirects: [] },
+      { program: "npm", args: ["test"], redirects: [] },
+    ],
+  },
 ];
 
 oracleProperty({

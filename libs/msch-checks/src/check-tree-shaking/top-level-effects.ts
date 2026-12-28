@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { problemAt } from "@r_masseater/repo-kit/problem";
 import { typeScriptCompiler } from "@r_masseater/repo-kit/project";
@@ -17,7 +18,7 @@ export { bundledSideEffectProblems } from "./bundled-side-effects.ts";
 const RULE: RuleName = "top-level-effect";
 
 /** @hime5 msch.top-level-effects.code-file */
-const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const CODE_EXTENSIONS: ReadonlySet<string> = new Set(SCRIPT_EXTENSIONS);
 
 /** @hime5 msch.top-level-effects.read-concurrency */
 const READ_CONCURRENCY = 16;

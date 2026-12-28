@@ -111,35 +111,38 @@ const walkPairs =
     return [];
   };
 
-const yamlRunMatches = (info: PairInfo, matcher: BannedMatcher): readonly CommandMatch[] => {
-  if (Option.isSome(info.value)) {
-    return shellLaunchMatches(info.value.value, info.valueAt, matcher);
+const yamlRunValueMatches = (
+  value: unknown,
+  matcher: BannedMatcher,
+  visit: (node: unknown) => readonly CommandMatch[],
+): readonly CommandMatch[] => {
+  const scalar = scalarText(value);
+  if (Option.isSome(scalar)) {
+    return shellLaunchMatches(scalar.value.text, scalar.value.index, matcher);
   }
-  if (isSeq(info.rawValue)) {
+  if (isSeq(value)) {
     return pipe(
-      info.rawValue.items,
-      Arr.flatMap((item) =>
-        Option.match(scalarText(item), {
-          onNone: (): readonly CommandMatch[] => [],
-          onSome: ({ text, index }) => shellLaunchMatches(text, index, matcher),
-        }),
-      ),
+      value.items,
+      Arr.flatMap((item) => yamlRunValueMatches(item, matcher, visit)),
     );
+  }
+  return visit(value);
+};
+
+const usesOwnMatches = (info: PairInfo, matcher: BannedMatcher): readonly CommandMatch[] => {
+  if (Option.isSome(info.value) && matcher.isBannedAction(info.value.value)) {
+    return [{ index: info.keyAt, command: info.value.value }];
   }
   return [];
 };
 
 const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
   const visit: (node: unknown) => readonly CommandMatch[] = walkPairs((info) => {
-    if (
-      info.key === "uses" &&
-      Option.isSome(info.value) &&
-      matcher.isBannedAction(info.value.value)
-    ) {
-      return [{ index: info.keyAt, command: info.value.value }];
+    if (info.key === "uses") {
+      return [...usesOwnMatches(info, matcher), ...visit(info.rawValue)];
     }
     if (info.key === "run") {
-      return yamlRunMatches(info, matcher);
+      return yamlRunValueMatches(info.rawValue, matcher, visit);
     }
     if (info.key === "command" || info.key === "entrypoint") {
       return [...commandNodeMatches(info, matcher), ...visit(info.rawValue)];

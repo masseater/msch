@@ -1,4 +1,5 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
+import { isEnvValuedOption, isShellCommandFlag } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -145,9 +146,6 @@ const pathsFromWord = (variable: string, word: Word): readonly string[] => {
   );
 };
 
-const isShellCommandFlag = (arg: string): boolean =>
-  Str.startsWith("-")(arg) && !Str.startsWith("--")(arg) && Str.includes("c")(Str.slice(NEXT)(arg));
-
 /** @hime5 msch.missing-hooks.escaped-double-quote-chars */
 const ESCAPED_DOUBLE_QUOTE_CHARS = new Set(['"', "\\", "$", "`"]);
 
@@ -210,17 +208,32 @@ const asWord = (arg: Command["args"][number] | undefined): Option.Option<Word> =
 
 const isEnvAssignment = (value: string): boolean => Str.includes("=")(value);
 
+const nextEnvIndex = (args: Command["args"], index: number): number => {
+  const word = asWord(args[index]);
+  if (Option.isSome(word) && isEnvValuedOption(word.value.value)) {
+    return index + NEXT + NEXT;
+  }
+  return index + NEXT;
+};
+
 const firstEnvCommand = (
   args: Command["args"],
 ): Option.Option<{ readonly name: Word; readonly args: Command["args"] }> => {
-  for (let index = START; index < args.length; index += NEXT) {
+  let index = START;
+  let afterDoubleDash = false;
+  while (index < args.length) {
     const word = asWord(args[index]);
-    if (
+    if (Option.isSome(word) && !afterDoubleDash && word.value.value === "--") {
+      afterDoubleDash = true;
+      index += NEXT;
+    } else if (
       Option.isSome(word) &&
-      !Str.startsWith("-")(word.value.value) &&
-      !isEnvAssignment(word.value.value)
+      (afterDoubleDash ||
+        (!Str.startsWith("-")(word.value.value) && !isEnvAssignment(word.value.value)))
     ) {
       return Option.some({ name: word.value, args: Arr.drop(args, index + NEXT) });
+    } else {
+      index = nextEnvIndex(args, index);
     }
   }
   return Option.none();

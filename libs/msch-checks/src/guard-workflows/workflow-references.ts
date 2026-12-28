@@ -1,11 +1,12 @@
 import type { defineRule } from "@r_masseater/fu4";
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { SHELL_INTERPRETERS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { includesAny, startsWithAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { hashFileQuotedIn, hashFilesInExpression } from "./hash-files.ts";
+import { hashFileQuotedIn, hashFilesInExpression, stripExpressionSpans } from "./hash-files.ts";
 import { childOf, descend, entriesOf, itemsOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
 
@@ -47,7 +48,17 @@ const DEPENDENCY_PATH_INPUT = "cache-dependency-path";
 const FILTER_KEYS = ["paths", "paths-ignore"];
 
 /** @hime5 msch.workflow-references.script */
-const SCRIPT_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".sh"]);
+const RUNNABLE_EXTENSIONS = new Set([
+  ...pipe(
+    SCRIPT_EXTENSIONS,
+    Arr.filter((ext) => Str.endsWith("ts")(ext)),
+  ),
+  ...pipe(
+    Arr.head(SHELL_INTERPRETERS),
+    Option.map((shell) => `.${shell}`),
+    Option.toArray,
+  ),
+]);
 
 /** @hime5 msch.workflow-references.script-chars */
 const SCRIPT_CHARS = new Set(
@@ -59,7 +70,7 @@ const START = 0;
 
 const isScriptToken = (token: string): boolean => {
   const ext = extname(token);
-  if (!SCRIPT_EXTENSIONS.has(ext)) {
+  if (!RUNNABLE_EXTENSIONS.has(ext)) {
     return false;
   }
   const stem = Str.slice(START, token.length - ext.length)(token);
@@ -221,9 +232,9 @@ const scriptReferencesOf = (
   );
 
 const stepReferences =
-  (job: string, base: string) =>
+  (prefix: string, base: string) =>
   (step: YamlNode, index: number): readonly WorkflowReference[] => {
-    const field = `jobs.${job}.steps[${index}]`;
+    const field = `${prefix}.steps[${index}]`;
     const own = pipe(step, Option.some, childOf("working-directory"), stringOf);
     const directory = directoryOf(own, base);
     return [
@@ -248,7 +259,7 @@ const jobReferences =
     return [
       ...pipe(usesOf(node), Option.filter(isLocal), located("file", `jobs.${job}.uses`)),
       ...pipe(own, located("directory", `jobs.${job}.defaults.run.working-directory`)),
-      ...pipe(steps, Arr.flatMap(stepReferences(job, directory))),
+      ...pipe(steps, Arr.flatMap(stepReferences(`jobs.${job}`, directory))),
     ];
   };
 
@@ -258,21 +269,27 @@ const ifConditionOf = (node: YamlNode): readonly Located[] =>
     Option.some,
     childOf("if"),
     stringOf,
-    Option.filter(({ text }) => !Str.includes("${{")(text)),
+    Option.map((item): Located => ({ ...item, text: stripExpressionSpans(item.text) })),
+    Option.filter(({ text }) => Str.isNonEmpty(Str.trim(text))),
     Option.toArray,
   );
 
 const jobsOf = (root: YamlNode): readonly Entry[] =>
   pipe(root, Option.some, childOf("jobs"), entriesOf);
 
-const bareIfConditionsIn = (root: YamlNode): readonly Located[] =>
-  pipe(
+const compositeStepsOf = (root: YamlNode): readonly YamlNode[] =>
+  pipe(root, Option.some, descend("runs", "steps"), itemsOf);
+
+const bareIfConditionsIn = (root: YamlNode): readonly Located[] => [
+  ...pipe(
     jobsOf(root),
     Arr.flatMap(([, job]) => [
       ...ifConditionOf(job),
       ...pipe(job, Option.some, childOf("steps"), itemsOf, Arr.flatMap(ifConditionOf)),
     ]),
-  );
+  ),
+  ...pipe(compositeStepsOf(root), Arr.flatMap(ifConditionOf)),
+];
 
 const hashFilesIn = (root: YamlNode): readonly WorkflowReference[] =>
   pipe(
@@ -295,6 +312,7 @@ export const workflowReferences = (root: YamlNode): readonly WorkflowReference[]
     ...pipe(root, Option.some, childOf("on"), entriesOf, Arr.flatMap(filtersOf)),
     ...pipe(workflowDefault, located("directory", "defaults.run.working-directory")),
     ...pipe(jobsOf(root), Arr.flatMap(jobReferences(base))),
+    ...pipe(compositeStepsOf(root), Arr.flatMap(stepReferences("runs", base))),
     ...hashFilesIn(root),
   ];
 };
@@ -314,7 +332,12 @@ const outputPathsOf = (step: YamlNode): readonly string[] =>
 /** @internal */
 export const producedPaths = (root: YamlNode): readonly string[] =>
   pipe(
-    jobsOf(root),
-    Arr.flatMap(([, job]) => pipe(job, Option.some, childOf("steps"), itemsOf)),
+    [
+      ...pipe(
+        jobsOf(root),
+        Arr.flatMap(([, job]) => pipe(job, Option.some, childOf("steps"), itemsOf)),
+      ),
+      ...compositeStepsOf(root),
+    ],
     Arr.flatMap(outputPathsOf),
   );

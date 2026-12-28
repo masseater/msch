@@ -8,7 +8,7 @@ import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Predicate, pipe } from "effect";
 import { parse as parseSql } from "sql-parser-cst";
 
-import { commentsFrom, unplaced } from "./found-comment.ts";
+import { CONFIG_READER, commentsFrom, unplaced } from "./found-comment.ts";
 import type { FoundComment } from "./found-comment.ts";
 
 type SourceComment = ReturnType<typeof tomlSourceComments>[number];
@@ -27,9 +27,9 @@ const keyed =
       Arr.map((comment): FoundComment => ({ ...comment, places: [], hashbang: false })),
     );
 
-export const yamlComments = commentsFrom("yaml")(keyed(yamlSourceComments));
+export const yamlComments = commentsFrom(CONFIG_READER.yaml)(keyed(yamlSourceComments));
 
-export const tomlComments = commentsFrom("toml")(keyed(tomlSourceComments));
+export const tomlComments = commentsFrom(CONFIG_READER.toml)(keyed(tomlSourceComments));
 
 /** @hime5 msch.config-comments.sql-comment */
 interface SqlComment {
@@ -43,7 +43,7 @@ const isSqlComment = (value: unknown): value is SqlComment =>
   Predicate.isString(value["text"]) &&
   Arr.isArray(value["range"]);
 
-export const sqlComments = commentsFrom("sql")(
+export const sqlComments = commentsFrom(CONFIG_READER.sql)(
   unplaced((source) => {
     const program = parseSql(source, {
       dialect: "sqlite",
@@ -73,7 +73,7 @@ const offsetAt =
   ({ line, character }: Readonly<{ line: number; character: number }>): number =>
     (starts[line] ?? START) + character;
 
-export const dockerfileComments = commentsFrom("dockerfile")(
+export const dockerfileComments = commentsFrom(CONFIG_READER.dockerfile)(
   unplaced((source) => {
     const starts = lineStartsOf(source);
     return pipe(
