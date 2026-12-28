@@ -54,7 +54,24 @@ const templateText = (quasi: unknown): string => {
   return "";
 };
 
-const argumentTextOf = (node: unknown): Option.Option<string> => {
+/** @hime5 msch.banned-scripts.wrapper-expressions */
+const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set([
+  "ParenthesizedExpression",
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+]);
+
+const unwrapExpression = (node: unknown): unknown => {
+  if (isPlainRecord(node) && Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
+    return unwrapExpression(node["expression"]);
+  }
+  return node;
+};
+
+const argumentTextOf = (raw: unknown): Option.Option<string> => {
+  const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
     return Option.none();
   }
@@ -80,19 +97,9 @@ const identifierCalleeKind = (name: string): CalleeKind => {
   return "none";
 };
 
-const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean => {
-  const obj = node["object"];
-  const prop = node["property"];
-  return (
-    isPlainRecord(obj) &&
-    isPlainRecord(prop) &&
-    obj["name"] === "ChildProcess" &&
-    prop["name"] === "make"
-  );
-};
-
 const propertyNameOf = (node: Readonly<Record<string, unknown>>): Option.Option<string> => {
-  const { computed, property } = node;
+  const { computed } = node;
+  const property = unwrapExpression(node["property"]);
   if (!isPlainRecord(property)) {
     return Option.none();
   }
@@ -105,6 +112,15 @@ const propertyNameOf = (node: Readonly<Record<string, unknown>>): Option.Option<
   return Option.none();
 };
 
+const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean => {
+  const obj = unwrapExpression(node["object"]);
+  return (
+    isPlainRecord(obj) &&
+    obj["name"] === "ChildProcess" &&
+    Option.contains(propertyNameOf(node), "make")
+  );
+};
+
 const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind => {
   if (isChildProcessMake(node)) {
     return "spawn";
@@ -115,26 +131,16 @@ const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind =
   );
 };
 
-/** @hime5 msch.banned-scripts.wrapper-expressions */
-const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set([
-  "ParenthesizedExpression",
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "TSTypeAssertion",
-]);
-
-const unwrapExpression = (node: unknown): unknown => {
-  if (isPlainRecord(node) && Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
-    return unwrapExpression(node["expression"]);
-  }
-  return node;
-};
-
 const calleeKindOf = (raw: unknown): CalleeKind => {
   const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
     return "none";
+  }
+  if (node["type"] === "SequenceExpression" && Arr.isArray(node["expressions"])) {
+    return pipe(
+      Arr.last(node["expressions"]),
+      Option.match({ onNone: (): CalleeKind => "none", onSome: calleeKindOf }),
+    );
   }
   if (node["type"] === "Identifier" && Str.isString(node["name"])) {
     return identifierCalleeKind(node["name"]);
@@ -162,7 +168,8 @@ const isShellTag = (raw: unknown): boolean => {
 const startOf = (node: Readonly<Record<string, unknown>>): number =>
   Option.getOrElse(Option.liftPredicate(node["start"], Predicate.isNumber), () => START);
 
-const argWordsOf = (node: unknown): Option.Option<readonly string[]> => {
+const argWordsOf = (raw: unknown): Option.Option<readonly string[]> => {
+  const node = unwrapExpression(raw);
   if (
     !isPlainRecord(node) ||
     node["type"] !== "ArrayExpression" ||
@@ -260,10 +267,11 @@ const jsonKeyOf = (keyNode: unknown): Option.Option<string> => {
 };
 
 const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
-  if (!isPlainRecord(node) || node["type"] !== "ArrayExpression") {
+  const unwrapped = unwrapExpression(node);
+  if (!isPlainRecord(unwrapped) || unwrapped["type"] !== "ArrayExpression") {
     return Option.none();
   }
-  const { elements } = node;
+  const { elements } = unwrapped;
   if (!Arr.isArray(elements)) {
     return Option.none();
   }
@@ -274,24 +282,44 @@ const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
   if (!hasText) {
     return Option.none();
   }
-  return Option.some(pipe(elements, Arr.map(argumentTextOf), Arr.getSomes));
+  return Option.some(
+    pipe(
+      elements,
+      Arr.map((el) => Option.getOrElse(argumentTextOf(el), () => "_")),
+    ),
+  );
+};
+
+const jsonScalarCommandMatches = (
+  entry: { readonly command: string; readonly keyAt: number },
+  siblingArgs: readonly string[],
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  if (Arr.isReadonlyArrayNonEmpty(siblingArgs)) {
+    return argvMatchesAt([entry.command, ...siblingArgs], entry.keyAt, matcher);
+  }
+  if (matcher.isBannedProgram(entry.command)) {
+    return [{ index: entry.keyAt, command: entry.command }];
+  }
+  return launchMatchesAt(entry.command, entry.keyAt, matcher);
 };
 
 const jsonCommandValueMatches = (
-  valueNode: unknown,
-  keyAt: number,
+  entry: { readonly value: unknown; readonly keyAt: number },
+  siblingArgs: readonly string[],
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const scalar = argumentTextOf(valueNode);
+  const scalar = argumentTextOf(entry.value);
   if (Option.isSome(scalar)) {
-    if (matcher.isBannedProgram(scalar.value)) {
-      return [{ index: keyAt, command: scalar.value }];
-    }
-    return launchMatchesAt(scalar.value, keyAt, matcher);
+    return jsonScalarCommandMatches(
+      { command: scalar.value, keyAt: entry.keyAt },
+      siblingArgs,
+      matcher,
+    );
   }
-  const words = stringArrayWords(valueNode);
+  const words = stringArrayWords(entry.value);
   if (Option.isSome(words)) {
-    return argvMatchesAt(words.value, keyAt, matcher);
+    return argvMatchesAt([...words.value, ...siblingArgs], entry.keyAt, matcher);
   }
   return [];
 };
@@ -310,6 +338,7 @@ const jsonKeyStart = (prop: Readonly<Record<string, unknown>>): number => {
 /** @hime5 msch.banned-scripts.json-walk-context */
 interface JsonWalkContext {
   readonly inScripts: boolean;
+  readonly siblingArgs: readonly string[];
   readonly matcher: BannedMatcher;
   readonly recurse: (node: unknown, scripts: boolean) => readonly CommandMatch[];
 }
@@ -341,12 +370,25 @@ const walkJsonEntry = (
   }
   if (Option.contains(entry.key, "command") || Option.contains(entry.key, "entrypoint")) {
     return [
-      ...jsonCommandValueMatches(entry.value, entry.keyAt, context.matcher),
+      ...jsonCommandValueMatches(entry, context.siblingArgs, context.matcher),
       ...context.recurse(entry.value, false),
     ];
   }
   return context.recurse(entry.value, false);
 };
+
+const jsonArgsInObject = (properties: readonly unknown[]): readonly string[] =>
+  pipe(
+    properties,
+    Arr.findFirst(
+      (prop): prop is Readonly<Record<string, unknown>> =>
+        isPlainRecord(prop) &&
+        prop["type"] === "Property" &&
+        Option.contains(jsonKeyOf(prop["key"]), "args"),
+    ),
+    Option.flatMap((prop) => stringArrayWords(prop["value"])),
+    Option.getOrElse((): readonly string[] => []),
+  );
 
 const walkJsonProperty = (prop: unknown, context: JsonWalkContext): readonly CommandMatch[] => {
   if (!isPlainRecord(prop) || prop["type"] !== "Property") {
@@ -358,12 +400,14 @@ const walkJsonProperty = (prop: unknown, context: JsonWalkContext): readonly Com
 
 const walkJsonObject = (
   properties: readonly unknown[],
-  context: JsonWalkContext,
-): readonly CommandMatch[] =>
-  pipe(
+  context: Omit<JsonWalkContext, "siblingArgs">,
+): readonly CommandMatch[] => {
+  const withArgs: JsonWalkContext = { ...context, siblingArgs: jsonArgsInObject(properties) };
+  return pipe(
     properties,
-    Arr.flatMap((prop) => walkJsonProperty(prop, context)),
+    Arr.flatMap((prop) => walkJsonProperty(prop, withArgs)),
   );
+};
 
 /** @hime5 msch.banned-scripts.json-list-fields */
 const JSON_LIST_FIELDS: Readonly<Record<string, string>> = {

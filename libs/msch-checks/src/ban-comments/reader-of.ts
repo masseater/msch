@@ -96,7 +96,7 @@ const SHEBANG_INTERPRETERS: Readonly<Record<string, Reader>> = {
   node: TREE_SITTER_GRAMMAR.javascript,
   bun: TREE_SITTER_GRAMMAR.javascript,
   deno: TREE_SITTER_GRAMMAR.javascript,
-  tsx: TREE_SITTER_GRAMMAR.javascript,
+  tsx: TREE_SITTER_GRAMMAR.typescript,
   pwsh: TREE_SITTER_GRAMMAR.powershell,
 };
 

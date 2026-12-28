@@ -57,16 +57,23 @@ const seqStrings = (
   if (!isSeq(node) || ancestors.has(node)) {
     return Option.none();
   }
-  return pipe(
+  const hasString = pipe(
     node.items,
-    Arr.map((item) =>
-      pipe(
-        scalarText(resolve(item)),
-        Option.map(({ text }) => text),
+    Arr.some((item) => Option.isSome(scalarText(resolve(item)))),
+  );
+  if (!hasString) {
+    return Option.none();
+  }
+  return Option.some(
+    pipe(
+      node.items,
+      Arr.map((item) =>
+        pipe(
+          scalarText(resolve(item)),
+          Option.match({ onNone: () => "_", onSome: ({ text }) => text }),
+        ),
       ),
     ),
-    Arr.getSomes,
-    Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
   );
 };
 
@@ -237,7 +244,17 @@ const tomlArrayStrings = (node: TomlValueNode): readonly string[] => {
   if (node.type !== "TOMLArray") {
     return [];
   }
-  return pipe(node.elements, Arr.map(tomlStringValue), Arr.getSomes);
+  const hasString = pipe(
+    node.elements,
+    Arr.some((item) => Option.isSome(tomlStringValue(item))),
+  );
+  if (!hasString) {
+    return [];
+  }
+  return pipe(
+    node.elements,
+    Arr.map((item) => Option.getOrElse(tomlStringValue(item), () => "_")),
+  );
 };
 
 const tomlRunMatches = (
