@@ -284,14 +284,18 @@ type DelegatedScript =
   | { readonly kind: "eval"; readonly words: readonly Word[]; readonly script: string }
   | { readonly kind: "shell"; readonly word: Word; readonly script: string };
 
+const dropLeadingEndOfOptions = (args: readonly Word[]): readonly Word[] => {
+  if (Option.exists(Arr.head(args), (word) => word.value === "--")) {
+    return Arr.drop(args, NEXT);
+  }
+  return args;
+};
+
 const delegatedFromEval = (
   args: readonly Word[],
   variable: string,
 ): Option.Option<DelegatedScript> => {
-  const words = pipe(
-    args,
-    Arr.dropWhile((word) => word.value === "--"),
-  );
+  const words = dropLeadingEndOfOptions(args);
   const script = pipe(
     words,
     Arr.map((word) => unwrapScriptWord(word, variable)),

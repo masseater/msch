@@ -69,6 +69,7 @@ const SEQUENCE_ARG_NODE_TYPES = new Set([
   "initializer_expression",
   "collection_expression",
   "element_binding_expression",
+  "literal_value",
 ]);
 
 /** @hime5 msch.banned-native-strings.array-creation-types */
@@ -78,7 +79,7 @@ const ARRAY_CREATION_NODE_TYPES = new Set([
 ]);
 
 /** @hime5 msch.banned-native-strings.wrapper-element-types */
-const WRAPPER_ELEMENT_TYPES = new Set(["argument", "collection_element"]);
+const WRAPPER_ELEMENT_TYPES = new Set(["argument", "collection_element", "literal_element"]);
 
 const decodeJsonString = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.String));
 
@@ -222,8 +223,11 @@ const isMultilineRawDelimiter = (node: SyntaxNode): boolean =>
   (node.type === "raw_string_start" || node.type === "interpolation_quote") &&
   node.text.length >= TRIPLE_QUOTE_WIDTH;
 
-const stringPartText = (child: SyntaxNode): string => {
+const stringPartText = (child: SyntaxNode, verbatimInterpolated: boolean): string => {
   if (CONTENT_NODE_TYPES.has(child.type)) {
+    if (verbatimInterpolated) {
+      return Str.replaceAll('""', '"')(child.text);
+    }
     return child.text;
   }
   if (child.type === "escape_sequence") {
@@ -235,16 +239,52 @@ const stringPartText = (child: SyntaxNode): string => {
   return "";
 };
 
+const isVerbatimInterpolatedNode = (children: readonly SyntaxNode[]): boolean =>
+  pipe(
+    children,
+    Arr.some((child) => child.type === "interpolation_start" && Str.includes("@")(child.text)),
+  );
+
 const decodeStringNode = (node: SyntaxNode): string => {
   const children = nonNullChildren(node);
   if (!pipe(children, Arr.some(isStringPartNode))) {
     return unquote(node.text);
   }
-  const joined = pipe(children, Arr.map(stringPartText), Arr.join(""));
+  const verbatimInterpolated = isVerbatimInterpolatedNode(children);
+  const joined = pipe(
+    children,
+    Arr.map((child) => stringPartText(child, verbatimInterpolated)),
+    Arr.join(""),
+  );
   if (pipe(children, Arr.some(isMultilineRawDelimiter))) {
     return trimRawMultiline(joined);
   }
   return joined;
+};
+
+/** @hime5 msch.banned-native-strings.value-wrapper-types */
+const VALUE_WRAPPER_TYPES = new Set([
+  "parenthesized_expression",
+  "postfix_unary_expression",
+  "variadic_argument",
+]);
+
+const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (node.type === "reference_expression") {
+    return Option.fromNullishOr(node.childForFieldName("value")).pipe(
+      Option.orElse(() => Arr.head(nonNullChildren(node))),
+    );
+  }
+  if (node.type === "cast_expression") {
+    return Option.fromNullishOr(node.childForFieldName("value"));
+  }
+  if (VALUE_WRAPPER_TYPES.has(node.type)) {
+    return Arr.head(nonNullChildren(node));
+  }
+  if (WRAPPER_ELEMENT_TYPES.has(node.type)) {
+    return Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon");
+  }
+  return Option.none();
 };
 
 export const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {
@@ -254,14 +294,7 @@ export const directStringArg = (node: SyntaxNode | null): Option.Option<string> 
   if (STRING_NODE_TYPES.has(node.type)) {
     return Option.some(decodeStringNode(node));
   }
-  if (WRAPPER_ELEMENT_TYPES.has(node.type)) {
-    return pipe(
-      nonNullChildren(node),
-      Arr.findFirst(({ type }) => STRING_NODE_TYPES.has(type)),
-      Option.map(decodeStringNode),
-    );
-  }
-  return Option.none();
+  return unwrapExpressionNode(node).pipe(Option.flatMap(directStringArg));
 };
 
 const macroCollectionArgs = (node: SyntaxNode): Option.Option<SyntaxNode> =>
@@ -280,9 +313,26 @@ const sequenceStringArgs = (node: SyntaxNode): Option.Option<readonly string[]> 
     ),
   );
 
+/** @hime5 msch.banned-native-strings.collection-child-fields */
+const COLLECTION_CHILD_FIELDS = new Map<string, string>([
+  ["index_expression", "value"],
+  ["slice_expression", "operand"],
+  ["composite_literal", "body"],
+]);
+
+const collectionFieldChild = (node: SyntaxNode): Option.Option<SyntaxNode> =>
+  Option.fromUndefinedOr(COLLECTION_CHILD_FIELDS.get(node.type)).pipe(
+    Option.flatMap((field) =>
+      Option.fromNullishOr(node.childForFieldName(field)).pipe(
+        Option.orElse(() => Arr.head(nonNullChildren(node))),
+      ),
+    ),
+  );
+
 const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  if (node.type === "reference_expression" || WRAPPER_ELEMENT_TYPES.has(node.type)) {
-    return Arr.head(nonNullChildren(node));
+  const byField = collectionFieldChild(node);
+  if (Option.isSome(byField)) {
+    return byField;
   }
   if (node.type === "macro_invocation") {
     return macroCollectionArgs(node);
@@ -293,7 +343,7 @@ const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> 
       Arr.findFirst(({ type }) => type === "initializer_expression"),
     );
   }
-  return Option.none();
+  return unwrapExpressionNode(node);
 };
 
 export const collectionStringArgs = (node: SyntaxNode | null): Option.Option<readonly string[]> => {

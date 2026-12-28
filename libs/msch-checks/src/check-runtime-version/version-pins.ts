@@ -179,6 +179,12 @@ const setupPinsOf =
       },
     });
 
+const samePin = (left: Pin, right: Pin): boolean =>
+  left.line === right.line &&
+  left.column === right.column &&
+  left.text === right.text &&
+  left.version === right.version;
+
 export const setupPins = (source: string): readonly Pin[] =>
   pipe(
     Arr.fromIterable(parseAllDocuments(source, { merge: true })),
@@ -189,6 +195,7 @@ export const setupPins = (source: string): readonly Pin[] =>
         ...recurse(pair.value),
       ]);
     }),
+    Arr.dedupeWith(samePin),
   );
 
 const toolVersionsPin = (line: string, index: number): readonly Pin[] =>

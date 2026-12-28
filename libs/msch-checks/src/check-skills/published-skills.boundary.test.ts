@@ -133,6 +133,7 @@ const flagsUngradedEvals = Effect.gen(function* flagsUngradedEvals() {
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
     ...evalOf("run-checks"),
     "libs/kit/skills/run-checks/evals/staged/prompt.md": "Check only the staged files.\n",
+    "libs/kit/skills/run-checks/evals/staged/graders/notes.txt": "Not a markdown grader.\n",
   });
 
   expect(findings).toStrictEqual([
