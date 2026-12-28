@@ -34,6 +34,7 @@ const flagsAJobThatRunsVpWithoutTheSharedSetup = Effect.gen(
       ),
     ).toStrictEqual([
       ".github/workflows/cache.yml ci-setup",
+      ".github/workflows/pr-title.yml ci-setup",
       ".github/workflows/verify-renovate.yml ci-setup",
       ".github/workflows/verify.yml ci-setup",
     ]);

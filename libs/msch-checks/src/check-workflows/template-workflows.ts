@@ -10,7 +10,6 @@ import { REGISTRY_ACCESS, pinned, workflowPath } from "./shared-actions.ts";
 export interface TemplateWorkflow {
   readonly name: string;
   readonly source: string;
-  readonly ownInputs: readonly string[];
 }
 
 /** @hime5 msch.template-workflows.workflow-template-spec */
@@ -19,7 +18,7 @@ interface WorkflowTemplateSpec {
   readonly file: string;
   readonly runName?: string;
   readonly on: readonly string[];
-  readonly permissions: readonly string[];
+  readonly permissions?: readonly string[];
   readonly inputs?: readonly string[];
   readonly secrets?: readonly string[];
 }
@@ -73,17 +72,24 @@ const workflowTemplateSource = (spec: WorkflowTemplateSpec): string =>
 const UP_TO_DATE_SOURCE = workflowTemplateSource({
   name: "up-to-date",
   file: "up-to-date.yml",
-  on: ["pull_request:", "  types: [opened, synchronize, reopened, ready_for_review, edited]"],
-  permissions: ["contents: read", "pull-requests: read"],
-  inputs: ["full-check: false"],
-  secrets: [`TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`],
+  on: ["pull_request:"],
+});
+
+/** @hime5 msch.template-workflows.pr-title-workflow */
+const PR_TITLE_WORKFLOW = "pr-title.yml";
+
+/** @hime5 msch.template-workflows.pr-title-source */
+const PR_TITLE_SOURCE = workflowTemplateSource({
+  name: "pr-title",
+  file: PR_TITLE_WORKFLOW,
+  on: ["pull_request:", "  types: [opened, synchronize, reopened, edited]"],
 });
 
 /** @hime5 msch.template-workflows.verify-renovate-workflow */
-export const VERIFY_RENOVATE_WORKFLOW = "verify-renovate.yml";
+const VERIFY_RENOVATE_WORKFLOW = "verify-renovate.yml";
 
 /** @hime5 msch.template-workflows.verify-renovate-source */
-export const VERIFY_RENOVATE_SOURCE = workflowTemplateSource({
+const VERIFY_RENOVATE_SOURCE = workflowTemplateSource({
   name: "verify-renovate",
   file: VERIFY_RENOVATE_WORKFLOW,
   on: ["pull_request:", "  types: [opened, synchronize, reopened]"],
@@ -130,13 +136,22 @@ const RELEASE_SOURCE = workflowTemplateSource({
 });
 
 /**
+ * @hime5 msch.template-workflows.pull-request-templates
+ * @internal
+ */
+export const PULL_REQUEST_TEMPLATES: readonly TemplateWorkflow[] = [
+  { name: PR_TITLE_WORKFLOW, source: PR_TITLE_SOURCE },
+  { name: VERIFY_RENOVATE_WORKFLOW, source: VERIFY_RENOVATE_SOURCE },
+];
+
+/**
  * @hime5 msch.workflows.template-sources
  * @internal
  */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
-  { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE, ownInputs: ["up-to-date"] },
-  { name: VERIFY_RENOVATE_WORKFLOW, source: VERIFY_RENOVATE_SOURCE, ownInputs: [] },
-  { name: "update-branches.yml", source: UPDATE_BRANCHES_SOURCE, ownInputs: [] },
-  { name: "publish.yml", source: PUBLISH_SOURCE, ownInputs: [] },
-  { name: "release.yml", source: RELEASE_SOURCE, ownInputs: [] },
+  ...PULL_REQUEST_TEMPLATES,
+  { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE },
+  { name: "update-branches.yml", source: UPDATE_BRANCHES_SOURCE },
+  { name: "publish.yml", source: PUBLISH_SOURCE },
+  { name: "release.yml", source: RELEASE_SOURCE },
 ];
