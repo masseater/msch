@@ -2,6 +2,7 @@ import { isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
 import { keyName as tomlKeyName, readTomlProgram } from "@r_masseater/msch-workspace/toml-entries";
 import type { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import {
   argvMatchesAt,
@@ -11,6 +12,8 @@ import {
   shellLaunchMatches,
 } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch, RunArrayItem } from "./banned-matchers.ts";
+
+export const isTomlFile = (name: string): boolean => extname(name) === ".toml";
 
 /** @hime5 msch.banned-toml.start */
 const START = 0;

@@ -6,13 +6,13 @@ import {
   SHELL_INTERPRETERS,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
-import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
+import { launchesIn, parseNormalizedShellSafely } from "@r_masseater/msch-workspace/shell-launches";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { parse } from "rolldown/utils";
-import { forEachChild, parse as parseShell } from "unbash";
+import { forEachChild } from "unbash";
 import type { SyntaxNode } from "unbash";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
@@ -60,8 +60,6 @@ const WRAP_OFFSET = 2;
 
 /** @hime5 msch.literal-strings.start */
 const START = 0;
-
-const parseShellSafely = Option.liftThrowable(parseShell);
 
 const languageOf = (
   name: string,
@@ -139,22 +137,24 @@ const NEXT = 1;
 export const shellStatements = (
   source: string,
 ): readonly { readonly pos: number; readonly text: string }[] => {
-  const parsedShell = parseShellSafely(source);
+  const parsedShell = parseNormalizedShellSafely(source);
   if (Option.isNone(parsedShell)) {
     return [];
   }
-  const statements = parsedShell.value.commands;
+  const { script, toOriginalOffset } = parsedShell.value;
+  const statements = script.commands;
   return pipe(
     statements,
     Arr.map((statement, index) => {
+      const start = toOriginalOffset(statement.pos);
       const end = pipe(
         Arr.get(statements, index + NEXT),
         Option.match({
           onNone: () => source.length,
-          onSome: (next) => next.pos,
+          onSome: (next) => toOriginalOffset(next.pos),
         }),
       );
-      return { pos: statement.pos, text: Str.slice(statement.pos, end)(source) };
+      return { pos: start, text: Str.slice(start, end)(source) };
     }),
   );
 };
@@ -194,16 +194,16 @@ const locatedLaunchTokens = (source: string, base: number): readonly LocatedText
 
 const walkShellSyntax = (
   root: SyntaxNode,
-  base: number,
+  mapOffset: (lfOffset: number) => number,
   onHereDoc: (text: string, pos: number) => readonly LocatedText[],
 ): readonly LocatedText[] => {
   const found: LocatedText[] = [];
   const walk = (node: SyntaxNode): void => {
     if (node.type === "Word") {
-      found.push({ index: base + node.pos, text: node.value });
+      found.push({ index: mapOffset(node.pos), text: node.value });
     }
     if (node.type === "HereDocBody") {
-      found.push(...onHereDoc(node.text, base + node.pos));
+      found.push(...onHereDoc(node.text, mapOffset(node.pos)));
     }
     forEachChild(node, walk);
   };
@@ -219,14 +219,17 @@ const collectShellWords = (
   if (Str.isEmpty(source) || seen.has(source)) {
     return [];
   }
-  const parsedShell = parseShellSafely(source);
+  const parsedShell = parseNormalizedShellSafely(source);
   if (Option.isNone(parsedShell)) {
     return [];
   }
+  const { script, toOriginalOffset } = parsedShell.value;
   const nextSeen = new Set([...seen, source]);
   return [
-    ...walkShellSyntax(parsedShell.value, base, (text, pos) =>
-      collectShellWords(text, pos, nextSeen),
+    ...walkShellSyntax(
+      script,
+      (lfOffset) => base + toOriginalOffset(lfOffset),
+      (text, pos) => collectShellWords(text, pos, nextSeen),
     ),
     ...locatedLaunchTokens(source, base),
   ];

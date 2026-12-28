@@ -6,7 +6,10 @@ import { baseName } from "@r_masseater/quinvaro";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
-import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
+import { isAlias, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
+
+import { collectYaml, yamlResolver } from "#/yaml-tree/index.ts";
+import type { YamlResolver } from "#/yaml-tree/index.ts";
 
 export { isContainerfileName as isDockerfile } from "@r_masseater/msch-workspace/scanned-files";
 
@@ -106,49 +109,86 @@ const scalarRange = (node: unknown): Option.Option<readonly [number, number, num
     Option.flatMap(({ range }) => Option.fromNullishOr(range)),
   );
 
-const pinFromNode = (source: string, from: number, node: unknown): Option.Option<Pin> =>
+const aliasRange = (node: unknown): Option.Option<readonly [number, number, number]> =>
+  pipe(
+    Option.liftPredicate(node, isAlias),
+    Option.flatMap(({ range }) => Option.fromNullishOr(range)),
+  );
+
+const rawOrResolvedEnd = (
+  rawNode: unknown,
+  resolved: unknown,
+  from: number,
+): Option.Option<number> => {
+  const rawRange = Option.orElse(scalarRange(rawNode), () => aliasRange(rawNode));
+  if (Option.isSome(rawRange)) {
+    const [, rawTo] = rawRange.value;
+    if (rawTo >= from) {
+      return Option.some(rawTo);
+    }
+  }
+  return Option.map(scalarRange(resolved), ([, to]) => to);
+};
+
+const pinFromNode = (
+  resolve: YamlResolver,
+  source: string,
+  target: { readonly from: number; readonly rawNode: unknown },
+): Option.Option<Pin> =>
   Option.gen(function* nodePin() {
-    const version = yield* scalarVersion(node);
-    const [, to] = yield* scalarRange(node);
-    return { ...positionOf(source)(from), text: Str.slice(from, to)(source), version };
+    const resolved = resolve(target.rawNode);
+    const version = yield* scalarVersion(resolved);
+    const to = yield* rawOrResolvedEnd(target.rawNode, resolved, target.from);
+    return {
+      ...positionOf(source)(target.from),
+      text: Str.slice(target.from, to)(source),
+      version,
+    };
   });
 
-const setupPinsOf =
-  (source: string) =>
-  (pair: unknown): readonly Pin[] => {
-    if (!isPair(pair) || !isScalar(pair.key) || pair.key.value !== SETUP_INPUT) {
-      return [];
-    }
-    const range = scalarRange(pair.key);
-    if (Option.isNone(range)) {
-      return [];
-    }
-    const [from] = range.value;
-    if (isSeq(pair.value)) {
-      return pipe(
-        pair.value.items,
-        Arr.flatMap((item) => Option.toArray(pinFromNode(source, from, item))),
-      );
-    }
-    return Option.toArray(pinFromNode(source, from, pair.value));
-  };
+const setupKeyStart = (resolve: YamlResolver, pair: unknown): Option.Option<number> => {
+  if (!isPair(pair)) {
+    return Option.none();
+  }
+  const resolvedKey = resolve(pair.key);
+  if (!isScalar(resolvedKey) || resolvedKey.value !== SETUP_INPUT) {
+    return Option.none();
+  }
+  return pipe(
+    Option.orElse(scalarRange(pair.key), () => scalarRange(resolvedKey)),
+    Option.map(([from]) => from),
+  );
+};
 
-const setupPinsIn =
-  (source: string) =>
-  (node: unknown): readonly Pin[] => {
-    if (isPair(node)) {
-      return [...setupPinsOf(source)(node), ...setupPinsIn(source)(node.value)];
-    }
-    if (isMap(node) || isSeq(node)) {
-      return pipe(node.items, Arr.flatMap(setupPinsIn(source)));
-    }
-    return [];
-  };
+const setupPinsOf =
+  (resolve: YamlResolver, source: string) =>
+  (pair: { readonly key: unknown; readonly value: unknown }): readonly Pin[] =>
+    Option.match(setupKeyStart(resolve, pair), {
+      onNone: (): readonly Pin[] => [],
+      onSome: (from) => {
+        const resolvedValue = resolve(pair.value);
+        if (isSeq(resolvedValue)) {
+          return pipe(
+            resolvedValue.items,
+            Arr.flatMap((item) =>
+              Option.toArray(pinFromNode(resolve, source, { from, rawNode: item })),
+            ),
+          );
+        }
+        return Option.toArray(pinFromNode(resolve, source, { from, rawNode: pair.value }));
+      },
+    });
 
 export const setupPins = (source: string): readonly Pin[] =>
   pipe(
     Arr.fromIterable(parseAllDocuments(source, { merge: true })),
-    Arr.flatMap((document) => setupPinsIn(source)(document.contents)),
+    Arr.flatMap((document) => {
+      const resolve = yamlResolver(document);
+      return collectYaml<Pin>(resolve, document.contents, (pair, recurse) => [
+        ...setupPinsOf(resolve, source)(pair),
+        ...recurse(pair.value),
+      ]);
+    }),
   );
 
 const toolVersionsPin = (line: string, index: number): readonly Pin[] =>

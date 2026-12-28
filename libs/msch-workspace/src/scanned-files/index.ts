@@ -34,6 +34,7 @@ const SCANNED_EXTENSIONS = new Set([
   ".fish",
   ".rs",
   ".cs",
+  ".csx",
   ".go",
   ".mk",
 ]);

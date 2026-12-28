@@ -1,5 +1,6 @@
 import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { readPackageJson } from "@r_masseater/kestrion/npm";
+import { DECLARATION_EXTENSION_BY_BUILT } from "@r_masseater/msch-vocabulary";
 import {
   Array as Arr,
   Effect,
@@ -21,13 +22,6 @@ const PATTERN = "*";
 
 /** @hime5 msch.export-targets.start */
 const START = 0;
-
-/** @hime5 msch.export-targets.declaration-extensions */
-const DECLARATION_EXTENSIONS: Readonly<Record<string, string>> = {
-  ".cjs": ".d.cts",
-  ".js": ".d.ts",
-  ".mjs": ".d.mts",
-};
 
 const taggedError = Schema.TaggedError;
 
@@ -79,8 +73,9 @@ const declarationBeside = (target: string): readonly string[] => {
   const extension = extname(target);
   const stem = Str.slice(START, target.length - extension.length)(target);
   return pipe(
-    Rec.get(DECLARATION_EXTENSIONS, extension),
-    Option.map((declaration) => `${stem}${declaration}`),
+    Rec.toEntries(DECLARATION_EXTENSION_BY_BUILT),
+    Arr.findFirst(([key]) => key === extension),
+    Option.map(([, declaration]) => `${stem}${declaration}`),
     Option.toArray,
   );
 };

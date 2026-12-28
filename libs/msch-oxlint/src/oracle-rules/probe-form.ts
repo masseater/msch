@@ -1,3 +1,4 @@
+import { TS_WRAPPER_TYPE } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
@@ -169,7 +170,10 @@ const isCanonicalProbeCall = (
     return false;
   }
   let container: ESTree.Node = call.value;
-  if (Predicate.isNotNullish(call.value.parent) && call.value.parent.type === "ChainExpression") {
+  if (
+    Predicate.isNotNullish(call.value.parent) &&
+    call.value.parent.type === TS_WRAPPER_TYPE.chainExpression
+  ) {
     container = call.value.parent;
   }
   return isGuardedProbeContainer(container, guardNames);

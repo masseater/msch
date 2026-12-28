@@ -7,7 +7,9 @@ import { readTomlProgram, tomlEntries, tomlTables } from "@r_masseater/msch-work
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
+import { isScalar, parseAllDocuments } from "yaml";
+
+import { collectYaml, yamlResolver } from "#/yaml-tree/index.ts";
 
 type Listed = Parameters<typeof scanText>[0][number];
 type TomlEntry = ReturnType<typeof tomlEntries>[number];
@@ -249,25 +251,18 @@ const scalarPairProblems = (
   return Option.none();
 };
 
-const yamlProblemsIn =
-  (context: FindingContext) =>
-  (node: unknown): readonly Problem[] => {
-    if (isSeq(node) || isMap(node)) {
-      return pipe(node.items, Arr.flatMap(yamlProblemsIn(context)));
-    }
-    if (!isPair(node)) {
-      return [];
-    }
-    return pipe(
-      scalarPairProblems(context, node.key, node.value),
-      Option.getOrElse(() => yamlProblemsIn(context)(node.value)),
-    );
-  };
-
 const yamlProblems = (context: FindingContext): readonly Problem[] =>
   pipe(
     [...parseAllDocuments(context.source, { merge: true })],
-    Arr.flatMap((document) => yamlProblemsIn(context)(document.contents)),
+    Arr.flatMap((document) => {
+      const resolve = yamlResolver(document);
+      return collectYaml<Problem>(resolve, document.contents, (pair, recurse) =>
+        pipe(
+          scalarPairProblems(context, resolve(pair.key), resolve(pair.value)),
+          Option.getOrElse(() => recurse(pair.value)),
+        ),
+      );
+    }),
   );
 
 const isRustToolEntry = ({ path }: TomlEntry): boolean => {

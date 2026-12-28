@@ -1,6 +1,7 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import {
-  commandAcceptsShellHeredoc,
+  heredocBodiesOfCommand,
+  parseNormalizedShellSafely,
   shellCommandArgIndex,
   unwrapWrapperWords,
 } from "@r_masseater/msch-workspace/shell-launches";
@@ -9,9 +10,11 @@ import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-import { forEachChild, parse as parseShell } from "unbash";
+import { forEachChild } from "unbash";
 import type { Command, SyntaxNode, Word, WordPart } from "unbash";
-import { isMap, isPair, isScalar, isSeq, parseDocument } from "yaml";
+import { isScalar, isSeq, parseDocument } from "yaml";
+
+import { collectYaml, expandedMapPairs, yamlResolver } from "#/yaml-tree/index.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -71,8 +74,6 @@ const NEXT = 1;
 
 /** @hime5 msch.missing-hooks.path-separator */
 const PATH_SEPARATOR = "/";
-
-const parseShellSafely = Option.liftThrowable(parseShell);
 
 const isPluginHooksFile = (name: string): boolean =>
   name === PLUGIN_HOOKS_FILE || Str.endsWith(PLUGIN_HOOKS_SUFFIX)(name);
@@ -362,25 +363,6 @@ const recordDelegated = (delegated: WeakSet<Word>, script: DelegatedScript): voi
   }
 };
 
-const heredocScriptsOf = (command: Command): readonly string[] => {
-  if (!commandAcceptsShellHeredoc(command)) {
-    return [];
-  }
-  return pipe(
-    command.redirects,
-    Arr.flatMap((redirect) => {
-      if (redirect.type !== "HereDoc") {
-        return [];
-      }
-      return pipe(
-        Option.fromNullishOr(redirect.body),
-        Option.map(({ text }) => text),
-        Option.toArray,
-      );
-    }),
-  );
-};
-
 const walkHookAst = (
   root: SyntaxNode,
   context: ScanContext,
@@ -395,8 +377,8 @@ const walkHookAst = (
         recordDelegated(delegated, inner.value);
         found.push(...onDelegated(inner.value.script));
       }
-      for (const body of heredocScriptsOf(node)) {
-        found.push(...onDelegated(body));
+      for (const body of heredocBodiesOfCommand(node)) {
+        found.push(...onDelegated(body.text));
       }
     }
     if (node.type === "Word" && !delegated.has(node)) {
@@ -417,12 +399,14 @@ const scanReferences = (text: string, context: ScanContext): readonly Reference[
   if (context.seen.has(text)) {
     return [];
   }
-  const parsed = parseShellSafely(text);
+  const parsed = parseNormalizedShellSafely(text);
   if (Option.isNone(parsed)) {
     return [];
   }
   const nextContext = { ...context, seen: new Set([...context.seen, text]) };
-  return walkHookAst(parsed.value, nextContext, (script) => scanReferences(script, nextContext));
+  return walkHookAst(parsed.value.script, nextContext, (script) =>
+    scanReferences(script, nextContext),
+  );
 };
 
 const referencesInText = (variable: string, text: string, index: number): readonly Reference[] =>
@@ -446,37 +430,62 @@ const keyNameOf = (node: unknown): string => {
   return "";
 };
 
-const commandScalarsIn = (node: unknown): readonly Reference[] => {
-  if (isPair(node)) {
-    const key = keyNameOf(node.key);
+const commandScalarsIn = (
+  resolve: ReturnType<typeof yamlResolver>,
+  rawNode: unknown,
+): readonly Reference[] =>
+  collectYaml(resolve, rawNode, (pair, recurse) => {
+    const key = keyNameOf(resolve(pair.key));
+    const value = resolve(pair.value);
     if (key === "command") {
-      return Option.toArray(scalarReference(node.value));
+      return Option.toArray(scalarReference(value));
     }
-    if (key === "args" && isSeq(node.value)) {
-      return pipe(node.value.items, Arr.map(scalarReference), Arr.getSomes);
+    if (key === "args" && isSeq(value)) {
+      return pipe(
+        value.items,
+        Arr.map((item) => scalarReference(resolve(item))),
+        Arr.getSomes,
+      );
     }
-    return commandScalarsIn(node.value);
-  }
-  if (isMap(node) || isSeq(node)) {
-    return pipe(node.items, Arr.flatMap(commandScalarsIn));
-  }
-  return [];
+    return recurse(value);
+  });
+
+const hooksNodeOf = (
+  document: ReturnType<typeof parseDocument>,
+  resolve: ReturnType<typeof yamlResolver>,
+): unknown =>
+  pipe(
+    expandedMapPairs(resolve, document.contents),
+    Arr.findFirst((pair) => keyNameOf(resolve(pair.key)) === "hooks"),
+    Option.map((pair) => pair.value),
+    Option.getOrNull,
+  );
+
+const uniqueReferences = (references: readonly Reference[]): readonly Reference[] => {
+  const seen = new Set<string>();
+  return pipe(
+    references,
+    Arr.filter((reference) => {
+      const key = `${String(reference.index)}\0${reference.path}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    }),
+  );
 };
 
 const referencesIn = (variable: string, source: string): readonly Reference[] => {
-  const hooks = parseDocument(source).get("hooks", true);
-  const seen = new Set<string>();
-  const unique: Reference[] = [];
-  for (const scalar of commandScalarsIn(hooks)) {
-    for (const reference of referencesInText(variable, scalar.path, scalar.index)) {
-      const key = `${String(reference.index)}\0${reference.path}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        unique.push(reference);
-      }
-    }
-  }
-  return unique;
+  const document = parseDocument(source, { merge: true });
+  const resolve = yamlResolver(document);
+  const hooks = hooksNodeOf(document, resolve);
+  return uniqueReferences(
+    pipe(
+      commandScalarsIn(resolve, hooks),
+      Arr.flatMap((scalar) => referencesInText(variable, scalar.path, scalar.index)),
+    ),
+  );
 };
 
 const problemsIn = Effect.fn(function* problemsIn({ root, file, base, variable }: HookFile) {

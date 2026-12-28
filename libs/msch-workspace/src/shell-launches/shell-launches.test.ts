@@ -186,6 +186,14 @@ const CASES = [
     text: "sudo -uroot banned",
     expected: [{ program: "banned", args: [], redirects: [] }],
   },
+  {
+    text: "banned ps\r\n",
+    expected: [{ program: "banned", args: ["ps"], redirects: [] }],
+  },
+  {
+    text: "banned \\\r\n  ps\r\n",
+    expected: [{ program: "banned", args: ["ps"], redirects: [] }],
+  },
 ];
 
 oracleProperty({

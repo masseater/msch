@@ -2,7 +2,7 @@ import { layer } from "@effect/vitest";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { checkMissingHooks } from "./missing-hooks.ts";
@@ -114,6 +114,38 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.missing-hooks.flags-crlf-heredoc-hooks */
+const flagsCrlfHeredocHooksWithoutTrailingCr = Effect.gen(
+  function* flagsCrlfHeredocHooksWithoutTrailingCr() {
+    const repositoryFiles = yield* RepositoryFiles;
+    const root = yield* gitRepositoryWith({
+      "scripts/present.sh": "#!/bin/sh\n",
+      ".claude/settings.json": hooksWith([
+        `          { "type": "command", "command": "sh <<EOF\\r\\n\\"$${PROJECT}\\"/scripts/present.sh\\r\\nEOF\\r\\n" }`,
+        `          { "type": "command", "command": "sh <<EOF\\r\\n\\"$${PROJECT}\\"/scripts/missing.sh\\r\\nEOF\\r\\n" }`,
+      ]),
+    });
+    const problems = yield* checkMissingHooks(root);
+
+    expect(
+      pipe(
+        sortProblems(problems),
+        Arr.map((problem) => ({
+          at: `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
+          hasCr: Str.includes("\r")(problem.message),
+          hasPath: Str.includes("scripts/missing.sh")(problem.message),
+        })),
+      ),
+    ).toStrictEqual([
+      {
+        at: ".claude/settings.json:7 missing-hook",
+        hasCr: false,
+        hasPath: true,
+      },
+    ]);
+  },
+);
+
 layer(fixtureLayer)("hooks run files that exist", (it) => {
   it.effect(
     "flags project and plugin hooks that run a missing file",
@@ -128,5 +160,10 @@ layer(fixtureLayer)("hooks run files that exist", (it) => {
   it.effect(
     "flags missing paths inside fully double-quoted words, flag prefixes and nested sh -c scripts",
     () => flagsQuotedPrefixedAndNestedShellHooks,
+  );
+
+  it.effect(
+    "handles CRLF heredoc hook scripts without trailing carriage return",
+    () => flagsCrlfHeredocHooksWithoutTrailingCr,
   );
 });

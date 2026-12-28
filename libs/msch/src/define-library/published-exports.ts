@@ -1,4 +1,5 @@
 import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { DECLARATION_EXTENSION_BY_BUILT } from "@r_masseater/msch-vocabulary";
 import { shippedBy } from "@r_masseater/msch-workspace/files-field";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
@@ -27,15 +28,9 @@ const ROOT_CONDITION = ".";
 /** @hime5 msch.published-exports.start */
 const START = 0;
 
-/**
- * @hime5 msch.published-exports.declaration-extension-by-built
- * @hime5-distinct the declaration file that vite-plus pack writes beside each built entry, named by the bundler rather than by the resolver of TypeScript
- */
-const DECLARATION_EXTENSION = { ".mjs": ".d.mts", ".cjs": ".d.cts", ".js": ".d.ts" } as const;
-
 const declarationOf = (built: string): string =>
   pipe(
-    Rec.toEntries(DECLARATION_EXTENSION),
+    Rec.toEntries(DECLARATION_EXTENSION_BY_BUILT),
     Arr.findFirst(([extension]) => Str.endsWith(extension)(built)),
     Option.map(
       ([extension, declaration]) =>

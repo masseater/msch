@@ -113,8 +113,22 @@ export const CARGO_DEPENDENCY_TABLES = [
   "build-dependencies",
 ] as const;
 
-/** @hime5 msch.shell.interpreters */
-export const SHELL_INTERPRETERS = ["sh", "bash", "zsh", "dash", "ksh"] as const;
+/** @hime5 msch.shell.interpreter-by-name */
+export const SHELL_INTERPRETER = {
+  sh: "sh",
+  bash: "bash",
+  zsh: "zsh",
+  dash: "dash",
+  ksh: "ksh",
+} as const;
+
+export const SHELL_INTERPRETERS = [
+  SHELL_INTERPRETER.sh,
+  SHELL_INTERPRETER.bash,
+  SHELL_INTERPRETER.zsh,
+  SHELL_INTERPRETER.dash,
+  SHELL_INTERPRETER.ksh,
+] as const;
 
 /** @hime5 msch.markdown.shell-labels */
 const SHELL_MARKDOWN_LABELS = ["shell", "console"] as const;
@@ -127,6 +141,22 @@ export const SHELL_CODE_LANGUAGES: readonly string[] = [
 
 /** @hime5 msch.scripts.jsx-module-extensions */
 export const JSX_MODULE_EXTENSIONS = [".mjsx", ".cjsx", ".mtsx", ".ctsx"] as const;
+
+/**
+ * @hime5 msch.typescript.declaration-extension-by-built
+ * @hime5-distinct built-entry declaration mapping owned by zero-dependency msch-vocabulary, independent of hime5
+ */
+export const DECLARATION_EXTENSION_BY_BUILT = {
+  ".cjs": ".d.cts",
+  ".js": ".d.ts",
+  ".mjs": ".d.mts",
+} as const;
+
+export const DECLARATION_EXTENSIONS = [
+  DECLARATION_EXTENSION_BY_BUILT[".cjs"],
+  DECLARATION_EXTENSION_BY_BUILT[".js"],
+  DECLARATION_EXTENSION_BY_BUILT[".mjs"],
+] as const;
 
 /** @hime5 msch.json.jsonc-extension */
 export const JSONC_EXTENSION = ".jsonc";
@@ -161,13 +191,23 @@ export const TREE_SITTER_GRAMMAR = {
   typescript: "typescript",
 } as const;
 
-/** @hime5 msch.ast.wrapper-expression-types */
+/** @hime5 msch.ast.wrapper-expression-type-by-name */
+export const TS_WRAPPER_TYPE = {
+  asExpression: "TSAsExpression",
+  satisfiesExpression: "TSSatisfiesExpression",
+  nonNullExpression: "TSNonNullExpression",
+  typeAssertion: "TSTypeAssertion",
+  instantiationExpression: "TSInstantiationExpression",
+  chainExpression: "ChainExpression",
+  parenthesizedExpression: "ParenthesizedExpression",
+} as const;
+
 export const TS_WRAPPER_TYPES = [
-  "TSAsExpression",
-  "TSSatisfiesExpression",
-  "TSNonNullExpression",
-  "TSTypeAssertion",
-  "TSInstantiationExpression",
-  "ChainExpression",
-  "ParenthesizedExpression",
+  TS_WRAPPER_TYPE.asExpression,
+  TS_WRAPPER_TYPE.satisfiesExpression,
+  TS_WRAPPER_TYPE.nonNullExpression,
+  TS_WRAPPER_TYPE.typeAssertion,
+  TS_WRAPPER_TYPE.instantiationExpression,
+  TS_WRAPPER_TYPE.chainExpression,
+  TS_WRAPPER_TYPE.parenthesizedExpression,
 ] as const;

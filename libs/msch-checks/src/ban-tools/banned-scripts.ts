@@ -57,14 +57,14 @@ const templateText = (quasi: unknown): string => {
 /** @hime5 msch.banned-scripts.wrapper-expressions */
 const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
-const unwrapExpression = (node: unknown): unknown => {
+export const unwrapExpression = (node: unknown): unknown => {
   if (isPlainRecord(node) && Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
     return unwrapExpression(node["expression"]);
   }
   return node;
 };
 
-const argumentTextOf = (raw: unknown): Option.Option<string> => {
+export const argumentTextOf = (raw: unknown): Option.Option<string> => {
   const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
     return Option.none();
@@ -167,7 +167,7 @@ const isShellTag = (raw: unknown): boolean => {
   return false;
 };
 
-const startOf = (node: Readonly<Record<string, unknown>>): number =>
+export const startOf = (node: Readonly<Record<string, unknown>>): number =>
   Option.getOrElse(Option.liftPredicate(node["start"], Predicate.isNumber), () => START);
 
 const argWordsOf = (raw: unknown): Option.Option<readonly string[]> => {
@@ -257,20 +257,7 @@ const isInterestingJsNode = (value: unknown): value is Readonly<Record<string, u
   isPlainRecord(value) &&
   (value["type"] === "CallExpression" || value["type"] === "TaggedTemplateExpression");
 
-const jsonKeyOf = (keyNode: unknown): Option.Option<string> => {
-  if (!isPlainRecord(keyNode)) {
-    return Option.none();
-  }
-  if (keyNode["type"] === "Literal" && Str.isString(keyNode["value"])) {
-    return Option.some(keyNode["value"]);
-  }
-  if (keyNode["type"] === "Identifier" && Str.isString(keyNode["name"])) {
-    return Option.some(keyNode["name"]);
-  }
-  return Option.none();
-};
-
-const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
+export const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
   const unwrapped = unwrapExpression(node);
   if (!isPlainRecord(unwrapped) || unwrapped["type"] !== "ArrayExpression") {
     return Option.none();
@@ -281,204 +268,6 @@ const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
   }
   return placeholderWordsOf(elements, argumentTextOf);
 };
-
-const jsonScalarCommandMatches = (
-  entry: { readonly command: string; readonly keyAt: number },
-  siblingArgs: readonly string[],
-  matcher: BannedMatcher,
-): readonly CommandMatch[] => {
-  if (Arr.isReadonlyArrayNonEmpty(siblingArgs)) {
-    return argvMatchesAt([entry.command, ...siblingArgs], entry.keyAt, matcher);
-  }
-  if (matcher.isBannedProgram(entry.command)) {
-    return [{ index: entry.keyAt, command: entry.command }];
-  }
-  return launchMatchesAt(entry.command, entry.keyAt, matcher);
-};
-
-const jsonCommandValueMatches = (
-  entry: { readonly value: unknown; readonly keyAt: number },
-  siblingArgs: readonly string[],
-  matcher: BannedMatcher,
-): readonly CommandMatch[] => {
-  const scalar = argumentTextOf(entry.value);
-  if (Option.isSome(scalar)) {
-    return jsonScalarCommandMatches(
-      { command: scalar.value, keyAt: entry.keyAt },
-      siblingArgs,
-      matcher,
-    );
-  }
-  const words = stringArrayWords(entry.value);
-  if (Option.isSome(words)) {
-    return argvMatchesAt([...words.value, ...siblingArgs], entry.keyAt, matcher);
-  }
-  return [];
-};
-
-/** @hime5 msch.banned-scripts.wrap-offset */
-const WRAP_OFFSET = 2;
-
-const jsonKeyStart = (prop: Readonly<Record<string, unknown>>): number => {
-  const keyNode = prop["key"];
-  if (isPlainRecord(keyNode)) {
-    return Math.max(START, startOf(keyNode) - WRAP_OFFSET);
-  }
-  return Math.max(START, startOf(prop) - WRAP_OFFSET);
-};
-
-/** @hime5 msch.banned-scripts.json-walk-context */
-interface JsonWalkContext {
-  readonly inScripts: boolean;
-  readonly siblingArgs: readonly string[];
-  readonly matcher: BannedMatcher;
-  readonly recurse: (node: unknown, scripts: boolean) => readonly CommandMatch[];
-}
-
-const walkScriptEntry = (
-  entry: { readonly key: Option.Option<string>; readonly keyAt: number; readonly value: unknown },
-  context: JsonWalkContext,
-): readonly CommandMatch[] => {
-  const scalar = argumentTextOf(entry.value);
-  if (Option.isSome(scalar)) {
-    return launchMatchesAt(scalar.value, entry.keyAt, context.matcher);
-  }
-  const words = stringArrayWords(entry.value);
-  if (Option.isSome(words)) {
-    return argvMatchesAt(words.value, entry.keyAt, context.matcher);
-  }
-  return context.recurse(entry.value, true);
-};
-
-const walkJsonEntry = (
-  entry: { readonly key: Option.Option<string>; readonly keyAt: number; readonly value: unknown },
-  context: JsonWalkContext,
-): readonly CommandMatch[] => {
-  if (context.inScripts) {
-    return walkScriptEntry(entry, context);
-  }
-  if (Option.contains(entry.key, "scripts")) {
-    return context.recurse(entry.value, true);
-  }
-  if (Option.contains(entry.key, "command") || Option.contains(entry.key, "entrypoint")) {
-    return [
-      ...jsonCommandValueMatches(entry, context.siblingArgs, context.matcher),
-      ...context.recurse(entry.value, false),
-    ];
-  }
-  return context.recurse(entry.value, false);
-};
-
-const jsonArgsInObject = (properties: readonly unknown[]): readonly string[] =>
-  pipe(
-    properties,
-    Arr.findFirst(
-      (prop): prop is Readonly<Record<string, unknown>> =>
-        isPlainRecord(prop) &&
-        prop["type"] === "Property" &&
-        Option.contains(jsonKeyOf(prop["key"]), "args"),
-    ),
-    Option.flatMap((prop) => stringArrayWords(prop["value"])),
-    Option.getOrElse((): readonly string[] => []),
-  );
-
-const walkJsonProperty = (prop: unknown, context: JsonWalkContext): readonly CommandMatch[] => {
-  if (!isPlainRecord(prop) || prop["type"] !== "Property") {
-    return [];
-  }
-  const { key: keyNode, value } = prop;
-  return walkJsonEntry({ key: jsonKeyOf(keyNode), keyAt: jsonKeyStart(prop), value }, context);
-};
-
-const isJsonCommandProperty = (prop: unknown): boolean => {
-  if (!isPlainRecord(prop) || prop["type"] !== "Property") {
-    return false;
-  }
-  const key = jsonKeyOf(prop["key"]);
-  return Option.contains(key, "command") || Option.contains(key, "entrypoint");
-};
-
-const nextInScripts = (inScripts: boolean, properties: readonly unknown[]): boolean => {
-  if (!inScripts) {
-    return false;
-  }
-  return !pipe(properties, Arr.some(isJsonCommandProperty));
-};
-
-const walkJsonObject = (
-  properties: readonly unknown[],
-  context: Omit<JsonWalkContext, "siblingArgs">,
-): readonly CommandMatch[] => {
-  const withArgs: JsonWalkContext = {
-    ...context,
-    inScripts: nextInScripts(context.inScripts, properties),
-    siblingArgs: jsonArgsInObject(properties),
-  };
-  return pipe(
-    properties,
-    Arr.flatMap((prop) => walkJsonProperty(prop, withArgs)),
-  );
-};
-
-/** @hime5 msch.banned-scripts.json-list-fields */
-const JSON_LIST_FIELDS: Readonly<Record<string, string>> = {
-  ArrayExpression: "elements",
-  Program: "body",
-};
-
-const jsonChildren = (
-  kind: string,
-  node: Readonly<Record<string, unknown>>,
-): readonly unknown[] => {
-  const listField = Option.fromUndefinedOr(JSON_LIST_FIELDS[kind]);
-  if (Option.isSome(listField)) {
-    const value = node[listField.value];
-    if (Arr.isArray(value)) {
-      return value;
-    }
-  }
-  if (kind === "ExpressionStatement" || kind === "ParenthesizedExpression") {
-    return [node["expression"]];
-  }
-  return [];
-};
-
-const walkJsonNode = (
-  node: unknown,
-  inScripts: boolean,
-  matcher: BannedMatcher,
-): readonly CommandMatch[] => {
-  if (!isPlainRecord(node) || typeof node["type"] !== "string") {
-    return [];
-  }
-  const kind = node["type"];
-  if (kind === "ObjectExpression" && Arr.isArray(node["properties"])) {
-    return walkJsonObject(node["properties"], {
-      inScripts,
-      matcher,
-      recurse: (child, scripts) => walkJsonNode(child, scripts, matcher),
-    });
-  }
-  return pipe(
-    jsonChildren(kind, node),
-    Arr.flatMap((child) => walkJsonNode(child, inScripts, matcher)),
-  );
-};
-
-export const jsonMatchesIn = (
-  name: string,
-  source: string,
-  matcher: BannedMatcher,
-): Effect.Effect<readonly CommandMatch[]> =>
-  Effect.tryPromise({
-    try: () => parseScript(`${name}.ts`, `(\n${source}\n)`),
-    catch: (): readonly CommandMatch[] => [],
-  }).pipe(
-    Effect.match({
-      onFailure: (empty) => empty,
-      onSuccess: ({ program }) => walkJsonNode(program, false, matcher),
-    }),
-  );
 
 export const isJsFile = (name: string): boolean => JS_EXTENSIONS.has(extname(name));
 

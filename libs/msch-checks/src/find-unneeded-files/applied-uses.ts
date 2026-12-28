@@ -1,7 +1,6 @@
 import { DEPENDENCY_SECTION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { SHELL_INTERPRETERS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
-import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
@@ -10,6 +9,8 @@ import { isMap, isPair, isSeq, parseAllDocuments, parseDocument } from "yaml";
 import type { Document } from "yaml";
 
 import { scalarText, shellWordsIn } from "#/literal-strings/index.ts";
+import { expandedMapPairs, yamlResolver } from "#/yaml-tree/index.ts";
+import type { YamlResolver } from "#/yaml-tree/index.ts";
 
 /** @hime5 msch.applied-uses.applied-package */
 export interface AppliedPackage {
@@ -137,7 +138,8 @@ interface TemplateLiteralNode {
 }
 
 const isTemplateLiteral = (value: unknown): value is TemplateLiteralNode =>
-  isPlainRecord(value) &&
+  Predicate.isReadonlyObject(value) &&
+  !Arr.isArray(value) &&
   value["type"] === "TemplateLiteral" &&
   Arr.isArray(value["expressions"]) &&
   Arr.isArray(value["quasis"]) &&
@@ -190,33 +192,49 @@ const pairsOf = (node: unknown): readonly unknown[] => {
   return [];
 };
 
-const scalarTextsOf = (node: unknown): readonly LocatedText[] => {
-  if (isSeq(node)) {
-    return pipe(node.items, Arr.map(scalarText), Arr.getSomes);
+const scalarTextsOf = (resolve: YamlResolver, node: unknown): readonly LocatedText[] => {
+  const resolved = resolve(node);
+  if (isSeq(resolved)) {
+    return pipe(
+      resolved.items,
+      Arr.map((item) => scalarText(resolve(item))),
+      Arr.getSomes,
+    );
   }
-  return Option.toArray(scalarText(node));
+  return Option.toArray(scalarText(resolved));
 };
 
 const valuesUnder =
-  (key: string) =>
-  (node: unknown): readonly LocatedText[] =>
-    pipe(
-      pairsOf(node),
-      Arr.flatMap((item) => {
+  (key: string, resolve: YamlResolver, ancestors: ReadonlySet<object>) =>
+  (rawNode: unknown): readonly LocatedText[] => {
+    const node = resolve(rawNode);
+    if (node === null || typeof node !== "object" || ancestors.has(node)) {
+      return [];
+    }
+    const next = new Set([...ancestors, node]);
+    let items = pairsOf(node);
+    if (isMap(node)) {
+      items = expandedMapPairs(resolve, node, ancestors);
+    }
+    return pipe(
+      items,
+      Arr.flatMap((rawItem) => {
+        const item = resolve(rawItem);
         if (!isPair(item)) {
-          return valuesUnder(key)(item);
+          return valuesUnder(key, resolve, next)(item);
         }
         const own = pipe(
-          scalarText(item.key),
+          Option.orElse(scalarText(item.key), () => scalarText(resolve(item.key))),
           Option.filter(({ text }) => text === key),
           Option.match({
             onNone: (): readonly LocatedText[] => [],
-            onSome: () => scalarTextsOf(item.value),
+            onSome: () => scalarTextsOf(resolve, item.value),
           }),
         );
-        return [...own, ...valuesUnder(key)(item.value)];
+        return [...own, ...valuesUnder(key, resolve, next)(item.value)];
       }),
     );
+  };
 
 const fieldOf = (document: Document, field: string): unknown => document.get(field, true);
 
@@ -274,7 +292,9 @@ export const usesInFile =
       return Effect.succeed(
         pipe(
           documents,
-          Arr.flatMap((document) => valuesUnder(RUN_KEY)(document.contents)),
+          Arr.flatMap((document) =>
+            valuesUnder(RUN_KEY, yamlResolver(document), new Set())(document.contents),
+          ),
           Arr.flatMap(commands),
         ),
       );

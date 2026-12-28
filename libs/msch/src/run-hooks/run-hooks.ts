@@ -1,5 +1,5 @@
 import { h56m } from "@r_masseater/h56m";
-import { TOOL_NAME } from "@r_masseater/msch-vocabulary";
+import { SHELL_INTERPRETER, TOOL_NAME } from "@r_masseater/msch-vocabulary";
 import { baseRevision } from "@r_masseater/msch-workspace/base-revision";
 import { checksFailed } from "@r_masseater/vpa";
 import { commitlint } from "@r_masseater/vpa-commitlint";
@@ -17,7 +17,7 @@ type Task = ReturnType<typeof h56m>["task"];
 
 const running = Effect.fn(function* running(root: string, task: Task, args: readonly string[]) {
   const handle = yield* ChildProcess.make(
-    "sh",
+    SHELL_INTERPRETER.sh,
     ["-c", `${task.command} "$@"`, TOOL_NAME, ...args],
     {
       cwd: root,

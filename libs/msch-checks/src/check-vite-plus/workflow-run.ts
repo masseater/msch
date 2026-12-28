@@ -1,7 +1,10 @@
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { Range } from "yaml";
-import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
+import { isMap, isScalar, isSeq, parseAllDocuments } from "yaml";
+
+import { expandedMapPairs, yamlResolver } from "#/yaml-tree/index.ts";
+import type { YamlResolver } from "#/yaml-tree/index.ts";
 
 /** @hime5 msch.workflow-run.step-file-globs */
 export const STEP_FILE_GLOBS: readonly string[] = pipe(
@@ -37,20 +40,19 @@ const startOf = (range: Readonly<Range> | null | undefined): number =>
     Option.getOrElse(() => START),
   );
 
-const mapField = (node: unknown, key: string): Option.Option<unknown> => {
-  if (!isMap(node)) {
-    return Option.none();
-  }
-  return pipe(
-    node.items,
-    Arr.findFirst((item) => isPair(item) && isScalar(item.key) && item.key.value === key),
-    Option.map((pair) => pair.value),
-  );
-};
-
-const runScriptOfStep = (step: unknown): readonly RunScript[] =>
+const mapField = (resolve: YamlResolver, node: unknown, key: string): Option.Option<unknown> =>
   pipe(
-    mapField(step, RUN_KEY),
+    expandedMapPairs(resolve, node),
+    Arr.findFirst((pair) => {
+      const resolvedKey = resolve(pair.key);
+      return isScalar(resolvedKey) && resolvedKey.value === key;
+    }),
+    Option.map((pair) => resolve(pair.value)),
+  );
+
+const runScriptOfStep = (resolve: YamlResolver, step: unknown): readonly RunScript[] =>
+  pipe(
+    mapField(resolve, step, RUN_KEY),
     Option.filter(
       (
         node,
@@ -63,43 +65,47 @@ const runScriptOfStep = (step: unknown): readonly RunScript[] =>
     Option.toArray,
   );
 
-const stepsRunsOf = (owner: unknown): readonly RunScript[] =>
+const stepsRunsOf = (resolve: YamlResolver, owner: unknown): readonly RunScript[] =>
   pipe(
-    mapField(owner, STEPS_KEY),
+    mapField(resolve, owner, STEPS_KEY),
     Option.filter(isSeq),
-    Option.map((seq) => pipe(seq.items, Arr.flatMap(runScriptOfStep))),
-    Option.getOrElse((): readonly RunScript[] => []),
-  );
-
-const jobRunsOf = (contents: unknown): readonly RunScript[] =>
-  pipe(
-    mapField(contents, JOBS_KEY),
-    Option.filter(isMap),
-    Option.map((jobs) =>
+    Option.map((seq) =>
       pipe(
-        jobs.items,
-        Arr.flatMap((pair) => {
-          if (isPair(pair)) {
-            return stepsRunsOf(pair.value);
-          }
-          return [];
-        }),
+        seq.items,
+        Arr.flatMap((item) => runScriptOfStep(resolve, item)),
       ),
     ),
     Option.getOrElse((): readonly RunScript[] => []),
   );
 
-const actionRunsOf = (contents: unknown): readonly RunScript[] =>
+const jobRunsOf = (resolve: YamlResolver, contents: unknown): readonly RunScript[] =>
   pipe(
-    mapField(contents, RUNS_KEY),
-    Option.map(stepsRunsOf),
+    mapField(resolve, contents, JOBS_KEY),
+    Option.filter(isMap),
+    Option.map((jobs) =>
+      pipe(
+        expandedMapPairs(resolve, jobs),
+        Arr.flatMap((pair) => stepsRunsOf(resolve, pair.value)),
+      ),
+    ),
+    Option.getOrElse((): readonly RunScript[] => []),
+  );
+
+const actionRunsOf = (resolve: YamlResolver, contents: unknown): readonly RunScript[] =>
+  pipe(
+    mapField(resolve, contents, RUNS_KEY),
+    Option.map((runs) => stepsRunsOf(resolve, runs)),
     Option.getOrElse(() => []),
   );
 
 export const runScriptsOf = (source: string): readonly RunScript[] =>
   pipe(
     Arr.fromIterable(parseAllDocuments(source, { merge: true })),
-    Arr.flatMap((document) =>
-      Arr.appendAll(jobRunsOf(document.contents), actionRunsOf(document.contents)),
-    ),
+    Arr.flatMap((document) => {
+      const resolve = yamlResolver(document);
+      return Arr.appendAll(
+        jobRunsOf(resolve, document.contents),
+        actionRunsOf(resolve, document.contents),
+      );
+    }),
   );

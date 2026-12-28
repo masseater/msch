@@ -1,10 +1,12 @@
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, pipe } from "effect";
 import { extname } from "pathe";
-import { isAlias, isMap, isPair, isSeq, parseAllDocuments } from "yaml";
+import { isMap, isPair, isSeq, parseAllDocuments } from "yaml";
 import type { Document } from "yaml";
 
 import { scalarText } from "#/literal-strings/index.ts";
+import { expandedMapPairs, yamlResolver } from "#/yaml-tree/index.ts";
+import type { YamlResolver } from "#/yaml-tree/index.ts";
 
 import {
   argvMatchesAt,
@@ -20,12 +22,9 @@ export const isYamlFile = (name: string): boolean => Arr.contains(YAML_EXTENSION
 /** @hime5 msch.banned-yaml.start */
 const START = 0;
 
-/** @hime5 msch.banned-yaml.resolve-alias */
-type ResolveAlias = (raw: unknown) => unknown;
-
 /** @hime5 msch.banned-yaml.context */
 interface YamlContext {
-  readonly resolve: ResolveAlias;
+  readonly resolve: YamlResolver;
   readonly matcher: BannedMatcher;
   readonly siblingArgs: readonly string[];
   readonly visit: (raw: unknown, ancestors: ReadonlySet<object>) => readonly CommandMatch[];
@@ -37,7 +36,7 @@ const nextAncestors = (ancestors: ReadonlySet<object>, node: object): ReadonlySe
   new Set([...ancestors, node]);
 
 const seqStrings = (
-  resolve: ResolveAlias,
+  resolve: YamlResolver,
   rawNode: unknown,
   ancestors: ReadonlySet<object>,
 ): Option.Option<readonly string[]> => {
@@ -83,7 +82,7 @@ const commandNodeMatches = (
 };
 
 const pairInfoOf = (
-  resolve: ResolveAlias,
+  resolve: YamlResolver,
   node: { readonly key: unknown; readonly value: unknown },
 ): PairInfo => {
   const keyText = Option.orElse(scalarText(node.key), () => scalarText(resolve(node.key)));
@@ -104,23 +103,14 @@ const pairInfoOf = (
 };
 
 const mapSiblingArgs = (
-  resolve: ResolveAlias,
-  items: readonly unknown[],
+  resolve: YamlResolver,
+  mapNode: unknown,
   ancestors: ReadonlySet<object>,
 ): readonly string[] =>
   pipe(
-    items,
-    Arr.findFirst((item) => {
-      const resolved = resolve(item);
-      return isPair(resolved) && pairInfoOf(resolve, resolved).key === "args";
-    }),
-    Option.flatMap((item) => {
-      const resolved = resolve(item);
-      if (!isPair(resolved)) {
-        return Option.none();
-      }
-      return seqStrings(resolve, resolved.value, ancestors);
-    }),
+    expandedMapPairs(resolve, mapNode),
+    Arr.findFirst((pair) => pairInfoOf(resolve, pair).key === "args"),
+    Option.flatMap((pair) => seqStrings(resolve, pair.value, ancestors)),
     Option.getOrElse((): readonly string[] => []),
   );
 
@@ -129,20 +119,6 @@ const usesOwnMatches = (info: PairInfo, matcher: BannedMatcher): readonly Comman
     return [{ index: info.keyAt, command: info.value.value }];
   }
   return [];
-};
-
-const resolvedNode = (
-  document: Document.Parsed,
-  node: unknown,
-  seen: ReadonlySet<unknown>,
-): unknown => {
-  if (isAlias(node) && !seen.has(node)) {
-    const next = Option.fromUndefinedOr(node.resolve(document));
-    if (Option.isSome(next)) {
-      return resolvedNode(document, next.value, new Set([...seen, node]));
-    }
-  }
-  return node;
 };
 
 const yamlRunSeqMatches = (
@@ -207,7 +183,7 @@ const visitYamlPair = (
 
 /** @hime5 msch.banned-yaml.visit-state */
 interface YamlVisitState {
-  readonly resolve: ResolveAlias;
+  readonly resolve: YamlResolver;
   readonly matcher: BannedMatcher;
   readonly ancestors: ReadonlySet<object>;
   readonly siblingArgs: readonly string[];
@@ -244,8 +220,9 @@ const visitYamlContainer = (
   state: YamlVisitState,
 ): readonly CommandMatch[] => {
   if (isMap(node)) {
-    const args = mapSiblingArgs(state.resolve, node.items, next);
-    return visitYamlItems(node.items, { ...state, ancestors: next, siblingArgs: args });
+    const args = mapSiblingArgs(state.resolve, node, next);
+    const pairs = expandedMapPairs(state.resolve, node);
+    return visitYamlItems(pairs, { ...state, ancestors: next, siblingArgs: args });
   }
   if (isSeq(node)) {
     return visitYamlItems(node.items, { ...state, ancestors: next, siblingArgs: [] });
@@ -286,7 +263,7 @@ const yamlMatchesInDoc = (
 ): readonly CommandMatch[] =>
   dedupeMatches(
     visitYamlWithArgs(document.contents, {
-      resolve: (raw) => resolvedNode(document, raw, new Set()),
+      resolve: yamlResolver(document),
       matcher,
       ancestors: new Set(),
       siblingArgs: [],
