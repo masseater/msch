@@ -3,11 +3,10 @@ import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
+import { readTomlProgram, tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { parseTOML } from "toml-eslint-parser";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
 type Listed = Parameters<typeof scanText>[0][number];
@@ -301,7 +300,7 @@ const tomlRangeProblem =
 
 const tomlToolProblems = (context: FindingContext): readonly Problem[] =>
   pipe(
-    Option.liftThrowable(() => parseTOML(context.source))(),
+    readTomlProgram(context.source),
     Option.map((program) => [
       ...pipe(
         tomlTables(program),

@@ -1,5 +1,5 @@
+import { readStaticToml } from "@r_masseater/msch-workspace/toml-entries";
 import { Option, Record as Rec, Schema, pipe } from "effect";
-import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 
 /** @hime5 msch.manifest-tables.table */
 export type Table = Readonly<Record<string, unknown>>;
@@ -11,7 +11,7 @@ const NO_ENTRIES: Table = {};
 
 export const manifestTable = (source: string): Table =>
   pipe(
-    Option.liftThrowable(() => getStaticTOMLValue(parseTOML(source)))(),
+    readStaticToml(source),
     Option.flatMap(decodeTable),
     Option.getOrElse(() => NO_ENTRIES),
   );

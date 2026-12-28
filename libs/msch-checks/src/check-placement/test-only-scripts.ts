@@ -1,17 +1,10 @@
 import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, parent } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Predicate,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname, join, normalize } from "pathe";
 
 import { parseScript } from "./test-references.ts";
@@ -72,27 +65,6 @@ const withoutExtension = (path: string): string => {
 const isTestScript = (name: string): boolean =>
   hasExtension(SCRIPT_EXTENSIONS)(name) && endsWithAny(TEST_STEM_SUFFIXES)(withoutExtension(name));
 
-const literalOf = (node: Readonly<Record<string, unknown>>): Option.Option<string> => {
-  if (node["type"] === "Literal" && Predicate.isString(node["value"])) {
-    return Option.some(node["value"]);
-  }
-  if (node["type"] === "TemplateElement" && Predicate.isReadonlyObject(node["value"])) {
-    const { raw } = node["value"];
-    return Option.liftPredicate(raw, Predicate.isString);
-  }
-  return Option.none();
-};
-
-const stringsIn = (node: unknown): readonly string[] => {
-  if (Arr.isArray(node)) {
-    return pipe(node, Arr.flatMap(stringsIn));
-  }
-  if (!Predicate.isReadonlyObject(node)) {
-    return [];
-  }
-  return [...Option.toArray(literalOf(node)), ...pipe(Rec.values(node), Arr.flatMap(stringsIn))];
-};
-
 const withoutQuery = (text: string): string => pipe(Str.split("?")(text), Arr.headNonEmpty);
 
 const pointsAt =
@@ -117,7 +89,10 @@ const readStrings = Effect.fn(function* readStrings(root: string, name: string, 
     return [];
   }
   const parsed = yield* Effect.promise(() => parseScript(name, source.value));
-  return stringsIn(parsed.program);
+  return pipe(
+    stringsIn(parsed.program),
+    Arr.map(({ text }) => text),
+  );
 });
 
 /** @hime5 msch.test-only-scripts.loader */

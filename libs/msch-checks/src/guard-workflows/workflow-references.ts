@@ -1,4 +1,6 @@
+import { launchesIn } from "@r_masseater/dravonel";
 import type { defineRule } from "@r_masseater/fu4";
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { includesAny, startsWithAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
@@ -47,9 +49,6 @@ const FILTER_KEYS = ["paths", "paths-ignore"];
 /** @hime5 msch.workflow-references.script */
 const SCRIPT_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".sh"]);
 
-/** @hime5 msch.workflow-references.token-separator */
-const SEPARATOR_CHARS = new Set(Str.split("")(" \t\r\n;&|()<>\"'`="));
-
 /** @hime5 msch.workflow-references.script-chars */
 const SCRIPT_CHARS = new Set(
   Str.split("")("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.@/-"),
@@ -58,11 +57,11 @@ const SCRIPT_CHARS = new Set(
 /** @hime5 msch.workflow-references.start */
 const START = 0;
 
-/** @hime5 msch.workflow-references.delimited-span */
-interface DelimitedSpan {
-  readonly slice: string;
-  readonly next: number;
-}
+/** @hime5 msch.workflow-references.step-one */
+const STEP = 1;
+
+/** @hime5 msch.workflow-references.hash-files-open */
+const HASH_FILES_OPEN = "hashFiles(";
 
 const isScriptToken = (token: string): boolean => {
   const ext = extname(token);
@@ -73,64 +72,107 @@ const isScriptToken = (token: string): boolean => {
   return Str.isNonEmpty(stem) && Arr.every(Arr.fromIterable(stem), (ch) => SCRIPT_CHARS.has(ch));
 };
 
-const splitTokens = (text: string): readonly string[] => {
-  const tokens: string[] = [];
-  let current = "";
-  for (const ch of `${text} `) {
-    if (SEPARATOR_CHARS.has(ch) && Str.isNonEmpty(current)) {
-      tokens.push(current);
-      current = "";
-    } else if (!SEPARATOR_CHARS.has(ch)) {
-      current = `${current}${ch}`;
-    }
+const scriptTokensIn = (text: string): readonly string[] =>
+  pipe(
+    launchesIn(text),
+    Arr.flatMap((launch) => [...launch.words, ...launch.redirects]),
+    Arr.flatMap((token) => [token, ...Str.split("=")(token)]),
+    Arr.filter(isScriptToken),
+    Arr.dedupe,
+  );
+
+/** @hime5 msch.workflow-references.scan-state */
+interface ScanState {
+  readonly cursor: number;
+  readonly depth: number;
+  readonly inQuote: boolean;
+  readonly current: string;
+  readonly quoted: readonly Located[];
+}
+
+const advanceQuoted = (text: string, state: ScanState, location: Located): ScanState => {
+  const ch = text[state.cursor];
+  if (ch === "'" && text[state.cursor + STEP] === "'") {
+    return { ...state, cursor: state.cursor + STEP + STEP, current: `${state.current}'` };
   }
-  return tokens;
+  if (ch === "'") {
+    return {
+      ...state,
+      cursor: state.cursor + STEP,
+      inQuote: false,
+      current: "",
+      quoted: [
+        ...state.quoted,
+        { text: state.current, line: location.line, column: location.column },
+      ],
+    };
+  }
+  return { ...state, cursor: state.cursor + STEP, current: `${state.current}${ch}` };
 };
 
-const nextDelimited =
-  (text: string, open: string, close: string): ((from: number) => Option.Option<DelimitedSpan>) =>
-  (from) =>
-    pipe(
-      indexFrom(text, open, from),
-      Option.flatMap((openAt) => {
-        const start = openAt + open.length;
-        return pipe(
-          indexFrom(text, close, start),
-          Option.map((closeAt): DelimitedSpan => ({
-            slice: Str.slice(start, closeAt)(text),
-            next: closeAt + close.length,
-          })),
-        );
-      }),
-    );
+const advanceUnquoted = (text: string, state: ScanState): ScanState => {
+  const ch = text[state.cursor];
+  if (ch === "'") {
+    return { ...state, cursor: state.cursor + STEP, inQuote: true, current: "" };
+  }
+  if (ch === "(") {
+    return { ...state, cursor: state.cursor + STEP, depth: state.depth + STEP };
+  }
+  if (ch === ")") {
+    return { ...state, cursor: state.cursor + STEP, depth: state.depth - STEP };
+  }
+  return { ...state, cursor: state.cursor + STEP };
+};
 
-const delimitedSpansIn = (
-  { text, line, column }: Located,
-  open: string,
-  close: string,
-): readonly Located[] => {
+const nextScanState = (text: string, state: ScanState, location: Located): ScanState => {
+  if (state.inQuote) {
+    return advanceQuoted(text, state, location);
+  }
+  return advanceUnquoted(text, state);
+};
+
+const scanBalancedSingleQuoted = (
+  text: string,
+  from: number,
+  location: Located,
+): readonly [readonly Located[], number] => {
+  let state: ScanState = { cursor: from, depth: STEP, inQuote: false, current: "", quoted: [] };
+  while (state.cursor < text.length && state.depth > START) {
+    state = nextScanState(text, state, location);
+  }
+  if (state.inQuote) {
+    return [
+      [...state.quoted, { text: state.current, line: location.line, column: location.column }],
+      state.cursor,
+    ] as const;
+  }
+  return [state.quoted, state.cursor] as const;
+};
+
+const hashFileQuotedIn = (located: Located): readonly Located[] => {
   const found: Located[] = [];
-  const findNext = nextDelimited(text, open, close);
   let cursor = START;
-  while (cursor < text.length) {
-    const match = findNext(cursor);
-    if (Option.isNone(match)) {
+  while (cursor < located.text.length) {
+    const openAt = indexFrom(located.text, HASH_FILES_OPEN, cursor);
+    if (Option.isNone(openAt)) {
       return found;
     }
-    found.push({ text: match.value.slice, line, column });
-    cursor = match.value.next;
+    const [quoted, next] = scanBalancedSingleQuoted(
+      located.text,
+      openAt.value + HASH_FILES_OPEN.length,
+      located,
+    );
+    found.push(...quoted);
+    cursor = next;
   }
   return found;
 };
 
-const hashFileArgumentsIn = (located: Located): readonly Located[] =>
-  delimitedSpansIn(located, "hashFiles(", ")");
-
-const singleQuotedIn = (located: Located): readonly Located[] =>
-  delimitedSpansIn(located, "'", "'");
-
 /** @hime5 msch.workflow-references.action-definitions */
-export const ACTION_DEFINITIONS: readonly string[] = ["action.yml", "action.yaml"];
+export const ACTION_DEFINITIONS: readonly string[] = pipe(
+  YAML_EXTENSIONS,
+  Arr.map((extension) => `action${extension}`),
+);
 
 /** @hime5 msch.workflow-references.reference-kind */
 export type ReferenceKind = "glob" | "file" | "script" | "directory" | "action";
@@ -222,9 +264,7 @@ const scriptsIn =
   (field: string, base: string) =>
   ({ text, line, column }: Located): readonly WorkflowReference[] =>
     pipe(
-      splitTokens(text),
-      Arr.filter(isScriptToken),
-      Arr.dedupe,
+      scriptTokensIn(text),
       Arr.flatMap((token) => pipe({ text: token, line, column }, reference("script", field, base))),
     );
 
@@ -308,8 +348,7 @@ const jobReferences =
 const hashFilesIn = (root: YamlNode): readonly WorkflowReference[] =>
   pipe(
     scalarsIn(root),
-    Arr.flatMap(hashFileArgumentsIn),
-    Arr.flatMap(singleQuotedIn),
+    Arr.flatMap(hashFileQuotedIn),
     Arr.filter(isPositive),
     Arr.flatMap(reference("glob", "hashFiles")),
   );

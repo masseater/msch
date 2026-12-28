@@ -1,3 +1,5 @@
+import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName, segments } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -40,20 +42,7 @@ const EXCLUDED: readonly string[] = [
 ];
 
 /** @hime5 msch.test-fixtures.script-extensions */
-const SCRIPT_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
-]);
+const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.test-fixtures.support-infixes */
 const SUPPORT_INFIXES: readonly string[] = [".test.support.", ".spec.support."];

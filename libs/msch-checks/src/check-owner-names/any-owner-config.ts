@@ -1,5 +1,10 @@
-import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import {
+  MARKDOWN_EXTENSION,
+  PACKAGE_JSON_FILE,
+  SCRIPT_EXTENSIONS,
+  VITE_CONFIG_FILE,
+} from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { workspaceConfigs } from "@r_masseater/msch-workspace/package";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
@@ -14,18 +19,8 @@ const SKIPPED_FILES = new Set([PACKAGE_JSON_FILE, VITE_CONFIG_FILE, "renovate.js
 
 /** @hime5 msch.owner-names.text-extensions */
 const TEXT_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
+  ...SCRIPT_EXTENSIONS,
+  ...JSX_MODULE_EXTENSIONS,
   ".json",
   ".jsonc",
   MARKDOWN_EXTENSION,

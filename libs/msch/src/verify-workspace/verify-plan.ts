@@ -1,4 +1,4 @@
-import { USAGE_TASK } from "@r_masseater/msch-vocabulary";
+import { TASK_NAMES, USAGE_TASK } from "@r_masseater/msch-vocabulary";
 import {
   Array as Arr,
   Number as Num,
@@ -23,7 +23,7 @@ const ONE = 1;
 const SEPARATOR = "#";
 
 /** @hime5 msch.verify-plan.sliced-task */
-const SLICED_TASK = "test";
+const SLICED_TASK = TASK_NAMES.test;
 
 /** @hime5 msch.verify-plan.planned-task */
 export interface PlannedTask {

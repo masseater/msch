@@ -1,3 +1,4 @@
+import { SHELL_INTERPRETERS as BASE_SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { shebangTokens } from "@r_masseater/msch-workspace/text-position";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -9,10 +10,18 @@ import { extname } from "pathe";
 type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.shell-scripts.shell-extensions */
-const SHELL_EXTENSIONS = new Set([".sh", ".bash", ".zsh", ".ksh", ".fish", ".command"]);
+const SHELL_EXTENSIONS = new Set([
+  ...pipe(
+    BASE_SHELL_INTERPRETERS,
+    Arr.map((name) => `.${name}`),
+  ),
+  ".ksh",
+  ".fish",
+  ".command",
+]);
 
 /** @hime5 msch.shell-scripts.shell-interpreters */
-const SHELL_INTERPRETERS = new Set(["sh", "bash", "zsh", "ksh", "dash", "fish"]);
+const SHELL_INTERPRETERS = new Set([...BASE_SHELL_INTERPRETERS, "ksh", "dash", "fish"]);
 
 /** @hime5 msch.shell-scripts.plugin-hooks */
 const PLUGIN_HOOKS = "hooks/hooks.json";

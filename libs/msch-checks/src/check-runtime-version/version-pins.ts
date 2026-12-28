@@ -1,9 +1,8 @@
 import { launchesIn } from "@r_masseater/dravonel";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
+import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
-import { parseTOML } from "toml-eslint-parser";
 import type { AST } from "toml-eslint-parser";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
@@ -12,6 +11,14 @@ export const isYamlPath = (name: string): boolean =>
     YAML_EXTENSIONS,
     Arr.some((extension) => Str.endsWith(extension)(name)),
   );
+
+/** @hime5 msch.node-version.action-files */
+export const ACTION_FILES = new Set(
+  pipe(
+    YAML_EXTENSIONS,
+    Arr.map((extension) => `action${extension}`),
+  ),
+);
 
 type TomlEntry = ReturnType<typeof tomlEntries>[number];
 
@@ -163,7 +170,7 @@ const misePinsIn = (source: string, entries: readonly TomlEntry[]): readonly Pin
 
 export const misePins = (source: string): readonly Pin[] =>
   pipe(
-    Option.liftThrowable(() => parseTOML(source))(),
+    readTomlProgram(source),
     Option.map(tomlEntries),
     Option.map((entries) => misePinsIn(source, entries)),
     Option.getOrElse((): readonly Pin[] => []),

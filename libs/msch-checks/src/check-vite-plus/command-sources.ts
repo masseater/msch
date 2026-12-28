@@ -22,10 +22,12 @@ import {
   pipe,
 } from "effect";
 
+import { shellStatements } from "#/literal-strings/index.ts";
+
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
 import { docSources } from "./doc-sources.ts";
-import { runScriptsOf } from "./workflow-run.ts";
+import { STEP_FILE_GLOBS, runScriptsOf } from "./workflow-run.ts";
 
 type RunTask = ReturnType<typeof runTasksIn>[number];
 
@@ -48,13 +50,7 @@ const EXCLUDED: readonly string[] = [
 const MANIFESTS: readonly string[] = [`:(glob)**/${PACKAGE_JSON_FILE}`, ...EXCLUDED];
 
 /** @hime5 msch.command-sources.step-files */
-const STEP_FILES: readonly string[] = [
-  ":(glob).github/workflows/*.yml",
-  ":(glob).github/workflows/*.yaml",
-  ":(glob)**/action.yml",
-  ":(glob)**/action.yaml",
-  ...EXCLUDED,
-];
+const STEP_FILES: readonly string[] = [...STEP_FILE_GLOBS, ...EXCLUDED];
 
 /** @hime5 msch.command-sources.hook-files */
 const HOOK_FILES: readonly string[] = [":(glob).vite-hooks/*"];
@@ -70,9 +66,6 @@ const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.command-sources.start */
 const START = 0;
-
-/** @hime5 msch.command-sources.first */
-const FIRST = 1;
 
 /** @hime5 msch.command-sources.line */
 const LINE = "\n";
@@ -133,11 +126,11 @@ const hookSources =
   (file: string, name: string) =>
   (source: string): readonly CommandSource[] =>
     pipe(
-      Str.split(source, LINE),
-      Arr.map((text, index): CommandSource => ({
+      shellStatements(source),
+      Arr.map(({ pos, text }): CommandSource => ({
         kind: COMMAND_KIND.hook,
         file,
-        position: { line: index + FIRST, column: FIRST },
+        position: positionOf(source)(pos),
         name,
         text,
       })),

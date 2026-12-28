@@ -14,8 +14,7 @@ const marked = ([operation, line]: readonly [number, string]): string =>
     Match.orElse(() => `- ${line}`),
   );
 
-/** @internal */
-export const differingLines = (actual: string, expected: string): readonly string[] =>
+const differingLines = (actual: string, expected: string): readonly string[] =>
   pipe(
     diff(Str.split("\n")(actual), Str.split("\n")(expected)),
     Arr.filter(([operation]) => operation !== SAME),

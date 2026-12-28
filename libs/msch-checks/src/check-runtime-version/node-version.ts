@@ -9,7 +9,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { manifestProblems, problemAt } from "./engines-problems.ts";
 import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
-import { isYamlPath, misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
+import { ACTION_FILES, isYamlPath, misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
 import type { Pin } from "./version-pins.ts";
 
 type Listed = Parameters<typeof scanText>[0][number];
@@ -21,9 +21,6 @@ const FIRST_COLUMN = 1;
 
 /** @hime5 msch.node-version.version-files */
 const VERSION_FILES = new Set([".node-version", ".nvmrc"]);
-
-/** @hime5 msch.node-version.action-files */
-const ACTION_FILES = new Set(["action.yml", "action.yaml"]);
 
 /** @hime5 msch.node-version.tool-versions-file */
 const TOOL_VERSIONS_FILE = ".tool-versions";
@@ -102,15 +99,33 @@ const pinnedProblems =
       ),
     );
 
+const firstVersionLine = (
+  source: string,
+): Option.Option<{ readonly line: string; readonly index: number }> => {
+  let offset = START;
+  for (const line of Str.split(LINE_BREAK)(source)) {
+    const trimmed = Str.trim(line);
+    if (Str.isNonEmpty(trimmed) && !Str.startsWith("#")(trimmed)) {
+      return Option.some({ line: trimmed, index: offset });
+    }
+    offset += line.length + LINE_BREAK.length;
+  }
+  return Option.none();
+};
+
 const versionFileProblems = (entry: Listed, source: string): readonly Problem[] =>
   pipe(
-    Str.split(LINE_BREAK)(source),
-    Arr.head,
-    Option.flatMap(pinnedMajor),
-    Option.filter(isOld),
-    Option.map((major) =>
+    firstVersionLine(source),
+    Option.flatMap(({ line, index }) =>
+      pipe(
+        pinnedMajor(line),
+        Option.filter(isOld),
+        Option.map((major) => ({ major, index })),
+      ),
+    ),
+    Option.map(({ major, index }) =>
       problemAt(
-        { entry, source, index: START },
+        { entry, source, index },
         `${SUPPORTED} This file pins ${String(major)}. Raise it to ${String(MINIMUM)} or later.`,
       ),
     ),

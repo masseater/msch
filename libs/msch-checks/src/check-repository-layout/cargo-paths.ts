@@ -3,10 +3,9 @@ import {
   DEVIATION_SECTION,
   WILDCARD_CHARACTERS,
 } from "@r_masseater/msch-vocabulary";
-import { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
+import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { includesAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import { parseTOML } from "toml-eslint-parser";
 import type { AST } from "toml-eslint-parser";
 
 import type { PathMention } from "./path-mention.ts";
@@ -107,7 +106,7 @@ const mentionOfEntry = (entry: ReturnType<typeof tomlEntries>[number]): readonly
 /** @internal */
 export const cargoMentions = (source: string): readonly PathMention[] =>
   pipe(
-    Option.liftThrowable(() => parseTOML(source))(),
+    readTomlProgram(source),
     Option.map(tomlEntries),
     Option.getOrElse((): readonly ReturnType<typeof tomlEntries>[number][] => []),
     Arr.flatMap(mentionOfEntry),
