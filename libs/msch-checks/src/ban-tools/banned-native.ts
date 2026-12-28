@@ -7,7 +7,12 @@ import { extname } from "pathe";
 import { argvMatchesAt, launchMatchesAt } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 import { collectionStringArgs } from "./banned-native-collections.ts";
-import { PLACEHOLDER, directStringArg, nonNullChildren } from "./banned-native-strings.ts";
+import {
+  PLACEHOLDER,
+  directStringArg,
+  nonNullChildren,
+  normalizedCalleeText,
+} from "./banned-native-strings.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
@@ -72,7 +77,10 @@ const csharpInitializerAssignment = (
 const isCsharpSpawnCallee = (text: string): boolean =>
   pipe(
     Arr.fromIterable(CS_CALLEES),
-    Arr.some((callee) => text === callee || Str.endsWith(`.${callee}`)(text)),
+    Arr.some(
+      (callee) =>
+        text === callee || Str.endsWith(`.${callee}`)(text) || Str.endsWith(`::${callee}`)(text),
+    ),
   );
 
 const argsNodeChildren = (node: SyntaxNode): readonly SyntaxNode[] =>
@@ -134,6 +142,47 @@ const climbBuilderWrappers = (node: SyntaxNode): SyntaxNode =>
     Option.match({ onNone: () => node, onSome: climbBuilderWrappers }),
   );
 
+const isWrappedCalleeParent = (node: SyntaxNode, parent: SyntaxNode): boolean => {
+  if (parent.type === "parenthesized_expression") {
+    return true;
+  }
+  if (parent.type === "generic_function") {
+    return Option.exists(
+      Option.fromNullishOr(parent.childForFieldName("function")),
+      (fn) => fn.id === node.id,
+    );
+  }
+  return false;
+};
+
+const climbRustCalleeWrappers = (node: SyntaxNode): SyntaxNode =>
+  Option.fromNullishOr(node.parent).pipe(
+    Option.filter((parent) => isWrappedCalleeParent(node, parent)),
+    Option.match({ onNone: () => node, onSome: climbRustCalleeWrappers }),
+  );
+
+const callFromFieldExpression = (
+  fieldExpr: SyntaxNode,
+): Option.Option<{ readonly call: SyntaxNode; readonly method: string }> => {
+  const climbedCallee = climbRustCalleeWrappers(fieldExpr);
+  return Option.fromNullishOr(climbedCallee.parent).pipe(
+    Option.filter((call) => call.type === "call_expression"),
+    Option.filter((call) =>
+      Option.exists(
+        Option.fromNullishOr(call.childForFieldName("function")),
+        (fn) => fn.id === climbedCallee.id,
+      ),
+    ),
+    Option.map((call) => ({
+      call,
+      method: Option.fromNullishOr(fieldExpr.childForFieldName("field")).pipe(
+        Option.map(({ text }) => text),
+        Option.getOrElse(() => ""),
+      ),
+    })),
+  );
+};
+
 const nextRustBuilderCall = (
   current: SyntaxNode,
 ): Option.Option<{ readonly call: SyntaxNode; readonly method: string }> => {
@@ -146,18 +195,7 @@ const nextRustBuilderCall = (
         (value) => value.id === climbed.id,
       ),
     ),
-    Option.flatMap((fieldExpr) =>
-      Option.fromNullishOr(fieldExpr.parent).pipe(
-        Option.filter((call) => call.type === "call_expression"),
-        Option.map((call) => ({
-          call,
-          method: Option.fromNullishOr(fieldExpr.childForFieldName("field")).pipe(
-            Option.map(({ text }) => text),
-            Option.getOrElse(() => ""),
-          ),
-        })),
-      ),
-    ),
+    Option.flatMap(callFromFieldExpression),
   );
 };
 
@@ -259,7 +297,7 @@ const rustNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly Com
   }
   const isMatch = Option.exists(
     Option.fromNullishOr(node.childForFieldName("function")),
-    (target) => Str.endsWith(RUST_CALLEE)(target.text),
+    (target) => Str.endsWith(RUST_CALLEE)(normalizedCalleeText(target)),
   );
   if (isMatch) {
     return rustCommandMatches(node, matcher);
@@ -272,7 +310,9 @@ const goNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly Comma
     return [];
   }
   const argIndex = Option.fromNullishOr(node.childForFieldName("function")).pipe(
-    Option.flatMap((target) => Option.fromUndefinedOr(GO_CALLEE_ARG_INDEX.get(target.text))),
+    Option.flatMap((target) =>
+      Option.fromUndefinedOr(GO_CALLEE_ARG_INDEX.get(normalizedCalleeText(target))),
+    ),
   );
   return Option.match(argIndex, {
     onNone: (): readonly CommandMatch[] => [],
@@ -285,7 +325,7 @@ const csharpNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly C
     return [];
   }
   const isMatch = Option.exists(Option.fromNullishOr(csharpCalleeOf(node)), (target) =>
-    isCsharpSpawnCallee(target.text),
+    isCsharpSpawnCallee(normalizedCalleeText(target)),
   );
   if (isMatch) {
     return csharpCommandMatches(node, matcher);

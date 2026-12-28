@@ -64,6 +64,21 @@ export const unwrapExpression = (node: unknown): unknown => {
   return node;
 };
 
+const unwrapCalleeNode = (raw: unknown): unknown => {
+  const node = unwrapExpression(raw);
+  if (
+    isPlainRecord(node) &&
+    node["type"] === "SequenceExpression" &&
+    Arr.isArray(node["expressions"])
+  ) {
+    return Option.match(Arr.last(node["expressions"]), {
+      onNone: () => node,
+      onSome: unwrapCalleeNode,
+    });
+  }
+  return node;
+};
+
 export const argumentTextOf = (raw: unknown): Option.Option<string> => {
   const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
@@ -120,7 +135,7 @@ const endsWithChildProcess = (node: unknown): boolean => {
 };
 
 const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean =>
-  endsWithChildProcess(unwrapExpression(node["object"])) &&
+  endsWithChildProcess(unwrapCalleeNode(node["object"])) &&
   Option.contains(propertyNameOf(node), "make");
 
 const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind => {
@@ -134,15 +149,9 @@ const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind =
 };
 
 const calleeKindOf = (raw: unknown): CalleeKind => {
-  const node = unwrapExpression(raw);
+  const node = unwrapCalleeNode(raw);
   if (!isPlainRecord(node)) {
     return "none";
-  }
-  if (node["type"] === "SequenceExpression" && Arr.isArray(node["expressions"])) {
-    return pipe(
-      Arr.last(node["expressions"]),
-      Option.match({ onNone: (): CalleeKind => "none", onSome: calleeKindOf }),
-    );
   }
   if (node["type"] === "Identifier" && Str.isString(node["name"])) {
     return identifierCalleeKind(node["name"]);
@@ -154,7 +163,7 @@ const calleeKindOf = (raw: unknown): CalleeKind => {
 };
 
 const isShellTag = (raw: unknown): boolean => {
-  const tag = unwrapExpression(raw);
+  const tag = unwrapCalleeNode(raw);
   if (!isPlainRecord(tag)) {
     return false;
   }

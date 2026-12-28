@@ -20,8 +20,8 @@ export interface HeredocBody {
   readonly text: string;
 }
 
-/** @hime5 msch.shell-heredocs.helpers */
-export interface HeredocLaunchHelpers {
+/** @hime5 msch.shell-heredocs.rules */
+export interface HeredocLaunchRules {
   readonly shellScriptOf: (program: string, args: readonly string[]) => Option.Option<string>;
   readonly shellCommandArgIndex: (args: readonly string[]) => Option.Option<number>;
   readonly unwrapWrapperWords: (words: readonly string[]) => {
@@ -136,7 +136,7 @@ const isBareHeredocCommand = (command: Command): boolean =>
 
 /** @hime5 msch.shell-heredocs.scan-context */
 interface HeredocScan {
-  readonly helpers: HeredocLaunchHelpers;
+  readonly rules: HeredocLaunchRules;
   readonly seen: ReadonlySet<string>;
 }
 
@@ -160,7 +160,7 @@ const nestedScriptSatisfies = (
     return false;
   }
   const nextScan: HeredocScan = {
-    helpers: scan.helpers,
+    rules: scan.rules,
     seen: new Set([...scan.seen, script]),
   };
   return checkAst(nextScan, parsed.value.script);
@@ -172,12 +172,12 @@ const programScriptSatisfies = (
   mode: CommandStdinMode,
 ): boolean => {
   if (launch.program === "eval") {
-    return Option.exists(scan.helpers.shellScriptOf(launch.program, launch.args), (nested) =>
+    return Option.exists(scan.rules.shellScriptOf(launch.program, launch.args), (nested) =>
       nestedScriptSatisfies(scan, nested, mode.checkAst),
     );
   }
   if (Arr.contains(SHELL_INTERPRETERS, launch.program)) {
-    const commandArg = scan.helpers.shellCommandArgIndex(launch.args);
+    const commandArg = scan.rules.shellCommandArgIndex(launch.args);
     if (Option.isNone(commandArg)) {
       return mode.onBareShell;
     }
@@ -193,7 +193,7 @@ const commandSatisfies = (scan: HeredocScan, command: Command, mode: CommandStdi
     return false;
   }
   const words = commandWordsOf(command);
-  const { split, offset } = scan.helpers.unwrapWrapperWords(words);
+  const { split, offset } = scan.rules.unwrapWrapperWords(words);
   if (Option.isSome(split)) {
     return nestedScriptSatisfies(scan, split.value.text, mode.checkAst);
   }
@@ -345,11 +345,11 @@ const stageOutputHeredocs = (scan: HeredocScan, node: SyntaxNode): readonly Here
 };
 
 const pipelineHeredocBodies = (
-  helpers: HeredocLaunchHelpers,
+  rules: HeredocLaunchRules,
   pipeline: Pipeline,
 ): readonly HeredocBody[] => {
   const found: HeredocBody[] = [];
-  const scan: HeredocScan = { helpers, seen: new Set() };
+  const scan: HeredocScan = { rules, seen: new Set() };
   const { commands } = pipeline;
   for (const [index, stage] of commands.entries()) {
     if (stageHasDownstreamShell(scan, commands, index)) {
@@ -360,9 +360,9 @@ const pipelineHeredocBodies = (
 };
 
 export const createHeredocBodiesOfNode =
-  (helpers: HeredocLaunchHelpers) =>
+  (rules: HeredocLaunchRules) =>
   (node: SyntaxNode): readonly HeredocBody[] => {
-    const scan: HeredocScan = { helpers, seen: new Set() };
+    const scan: HeredocScan = { rules, seen: new Set() };
     if (
       node.type === "Command" &&
       (isBareHeredocCommand(node) ||
@@ -374,7 +374,7 @@ export const createHeredocBodiesOfNode =
       return hereDocBodiesInRedirects(node.redirects);
     }
     if (node.type === "Pipeline") {
-      return pipelineHeredocBodies(helpers, node);
+      return pipelineHeredocBodies(rules, node);
     }
     return [];
   };

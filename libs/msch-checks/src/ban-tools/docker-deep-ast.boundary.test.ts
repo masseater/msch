@@ -158,3 +158,34 @@ layer(fixtureLayer)("Docker iteration nineteen slice forms", (it) => {
     () => flagsIterationNineteenSliceForms,
   );
 });
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty */
+const flagsIterationTwentyForms = Effect.gen(function* flagsIterationTwentyForms() {
+  const findings = yield* findingsFor({
+    "src/callees.rs": `fn f() { Command::new::<&str>("sh").arg::<&str>("-c").arg("${CLI} ps"); Command::new("sh").args::<[&str; 2], _>(["-c", "${CLI} images"]); (Command::new)("sh").arg("-c").arg("${CLI} build ."); <std::process::Command>::new("sh").arg("-c").arg("${CLI} pull alpine"); }\n`,
+    "src/callees.go": `package p\nfunc f() { (exec.Command)("sh", "-c", "${CLI} ps"); (exec).Command("sh", "-c", "${CLI} images"); }\n`,
+    "src/Callees.cs": `class C { void M() { (Process.Start)("sh", new[] { "ignored", "-c", "${CLI} ps" }[(Index)^2..]); (Process).Start("sh", new[] { "ignored", "-c", "${CLI} images" }[1Ul..]); } }\n`,
+    "src/sequence-tags.ts": `declare const $: any; declare const ChildProcess: any; (0, $)\`${CLI} ps\`; (0, ChildProcess.make)\`${CLI} images\`; (0, ChildProcess).make\`${CLI} build .\`;\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "src/Callees.cs:1 docker-command",
+    "src/Callees.cs:1 docker-command",
+    "src/callees.go:2 docker-command",
+    "src/callees.go:2 docker-command",
+    "src/callees.rs:1 docker-command",
+    "src/callees.rs:1 docker-command",
+    "src/callees.rs:1 docker-command",
+    "src/callees.rs:1 docker-command",
+    "src/sequence-tags.ts:1 docker-command",
+    "src/sequence-tags.ts:1 docker-command",
+    "src/sequence-tags.ts:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration twenty callee, cast, and tag forms", (it) => {
+  it.effect(
+    "handles Rust turbofish/parenthesized/bracketed callees, Go/C# wrapped callees, C# Index casts/mixed suffixes, and TS SequenceExpression tags",
+    () => flagsIterationTwentyForms,
+  );
+});

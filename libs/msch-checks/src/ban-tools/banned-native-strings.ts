@@ -290,14 +290,86 @@ const memberNameText = (nameNode: SyntaxNode): string => {
   return nameNode.text;
 };
 
-const unwrapCallee = (callee: SyntaxNode): SyntaxNode => {
+/** @hime5 msch.banned-native-strings.callee-wrapper-types */
+const CALLEE_WRAPPER_TYPES = new Set([
+  "parenthesized_expression",
+  "postfix_unary_expression",
+  "bracketed_type",
+]);
+
+export const unwrapCallee = (callee: SyntaxNode): SyntaxNode => {
   if (callee.type === "generic_function") {
     return Option.match(Option.fromNullishOr(callee.childForFieldName("function")), {
       onNone: () => callee,
       onSome: unwrapCallee,
     });
   }
+  if (CALLEE_WRAPPER_TYPES.has(callee.type)) {
+    const inner = nonNullChildren(callee);
+    if (inner.length === NEXT) {
+      return Option.match(Option.fromUndefinedOr(inner[START]), {
+        onNone: () => callee,
+        onSome: unwrapCallee,
+      });
+    }
+  }
   return callee;
+};
+
+const combineCalleeSegments = (
+  prefix: Option.Option<string>,
+  separator: string,
+  leaf: Option.Option<string>,
+): Option.Option<string> =>
+  pipe(
+    leaf,
+    Option.map((name) =>
+      Option.match(prefix, {
+        onNone: () => name,
+        onSome: (head) => `${head}${separator}${name}`,
+      }),
+    ),
+  );
+
+const fieldCalleeText = (
+  node: SyntaxNode,
+  field: string,
+  render: (child: SyntaxNode) => string,
+): Option.Option<string> => Option.map(Option.fromNullishOr(node.childForFieldName(field)), render);
+
+export const normalizedCalleeText = (raw: SyntaxNode): string => {
+  const target = unwrapCallee(raw);
+  if (target.type === "selector_expression") {
+    return Option.getOrElse(
+      combineCalleeSegments(
+        fieldCalleeText(target, "operand", normalizedCalleeText),
+        ".",
+        fieldCalleeText(target, "field", ({ text }) => text),
+      ),
+      () => target.text,
+    );
+  }
+  if (target.type === "member_access_expression") {
+    return Option.getOrElse(
+      combineCalleeSegments(
+        fieldCalleeText(target, "expression", normalizedCalleeText),
+        ".",
+        fieldCalleeText(target, "name", memberNameText),
+      ),
+      () => target.text,
+    );
+  }
+  if (target.type === "scoped_identifier" || target.type === "scoped_type_identifier") {
+    return Option.getOrElse(
+      combineCalleeSegments(
+        fieldCalleeText(target, "path", normalizedCalleeText),
+        "::",
+        fieldCalleeText(target, "name", ({ text }) => text),
+      ),
+      () => target.text,
+    );
+  }
+  return target.text;
 };
 
 const memberReceiverOf = (
@@ -349,7 +421,7 @@ const unwrapGoStringConversion = (node: SyntaxNode): Option.Option<SyntaxNode> =
   if (node.type !== "call_expression") {
     return Option.none();
   }
-  const callee = Option.fromNullishOr(node.childForFieldName("function"));
+  const callee = Option.map(Option.fromNullishOr(node.childForFieldName("function")), unwrapCallee);
   const isStringType = Option.exists(
     callee,
     (target) => target.type === "identifier" && target.text === "string",
