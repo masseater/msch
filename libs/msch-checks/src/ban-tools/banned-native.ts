@@ -1,8 +1,10 @@
+import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
+import { parse as parseShell } from "unbash";
 
 import { shellStatements } from "#/literal-strings/index.ts";
 
@@ -42,9 +44,9 @@ const TRIPLE_QUOTE_WIDTH = 3;
 
 /** @hime5 msch.banned-native.grammar-by-extension */
 const GRAMMAR_BY_EXTENSION = new Map<string, string>([
-  [".rs", "rust"],
-  [".go", "go"],
-  [".cs", "c-sharp"],
+  [".rs", TREE_SITTER_GRAMMAR.rust],
+  [".go", TREE_SITTER_GRAMMAR.go],
+  [".cs", TREE_SITTER_GRAMMAR["c-sharp"]],
 ]);
 
 /** @hime5 msch.banned-native.string-node-types */
@@ -473,6 +475,37 @@ const runArgumentsOf = (
 const joinLineContinuations = (text: string): string =>
   pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
 
+const bareHeredocBodiesIn = (
+  text: string,
+): readonly { readonly text: string; readonly pos: number }[] =>
+  pipe(
+    parseShell(text).commands,
+    Arr.flatMap(({ command }) => {
+      if (command.type !== "Command" || Option.isSome(Option.fromNullishOr(command.name))) {
+        return [];
+      }
+      return pipe(
+        command.prefix,
+        Arr.flatMap((part) => {
+          if (part.type === "HereDoc") {
+            return Option.toArray(Option.fromNullishOr(part.body));
+          }
+          return [];
+        }),
+      );
+    }),
+  );
+
+const heredocMatchesIn = (
+  text: string,
+  startOffset: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] =>
+  pipe(
+    bareHeredocBodiesIn(text),
+    Arr.flatMap(({ text: body, pos }) => shellLaunchMatches(body, startOffset + pos, matcher)),
+  );
+
 const runMatchesIn = (
   text: string,
   baseOffset: number,
@@ -484,7 +517,10 @@ const runMatchesIn = (
   if (Option.isSome(execForm)) {
     return argvMatchesAt(execForm.value, startOffset, matcher);
   }
-  return shellLaunchMatches(stripped.text, startOffset, matcher);
+  return [
+    ...shellLaunchMatches(stripped.text, startOffset, matcher),
+    ...heredocMatchesIn(stripped.text, startOffset, matcher),
+  ];
 };
 
 type DockerInstruction = ReturnType<

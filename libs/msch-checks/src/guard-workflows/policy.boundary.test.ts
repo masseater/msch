@@ -285,6 +285,11 @@ const HASH_FILES_WORKFLOW = `jobs:
           key: \${{ hashFiles(format('{0}/{1}', '{1}', 'apps/gone')) }}
       - if: hashFiles('apps/gone/*.lock') != '' && \${{ vars.FLAG }} == '1'
         run: echo ok
+      - uses: actions/cache@v5
+        with:
+          key: \${{ hashFiles('apps/\${{ env.APP }}/pnpm-lock.yaml') }}
+      - if: "'\${{' == vars.X && hashFiles('apps/gone/*.lock') != ''"
+        run: echo ok
 `;
 
 /** @hime5 msch.test.policy.composite-action-fixture */
@@ -311,6 +316,7 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
     ".github/workflows/cache.yml:25 workflow-path",
     ".github/workflows/cache.yml:28 workflow-path",
     ".github/workflows/cache.yml:32 workflow-path",
+    ".github/workflows/cache.yml:37 workflow-path",
     ".github/actions/build/action.yml:4 workflow-path",
   ]);
 });

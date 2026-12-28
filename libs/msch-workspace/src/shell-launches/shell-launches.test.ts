@@ -61,6 +61,35 @@ const CASES = [
       { program: "npm", args: ["test"], redirects: [] },
     ],
   },
+  {
+    text: "env -iS \"sh -c 'npm test'\"",
+    expected: [
+      { program: "env", args: ["-iS", "sh -c 'npm test'"], redirects: [] },
+      { program: "sh", args: ["-c", "npm test"], redirects: [] },
+      { program: "npm", args: ["test"], redirects: [] },
+    ],
+  },
+  {
+    text: 'env -S "FOO=1" npm test',
+    expected: [
+      { program: "env", args: ["-S", "FOO=1", "npm", "test"], redirects: [] },
+      { program: "npm", args: ["test"], redirects: [] },
+    ],
+  },
+  {
+    text: 'sh script.sh -c "npm test" && bash -- -c "npm test"',
+    expected: [
+      { program: "sh", args: ["script.sh", "-c", "npm test"], redirects: [] },
+      { program: "bash", args: ["--", "-c", "npm test"], redirects: [] },
+    ],
+  },
+  {
+    text: 'eval "npm test"',
+    expected: [
+      { program: "eval", args: ["npm test"], redirects: [] },
+      { program: "npm", args: ["test"], redirects: [] },
+    ],
+  },
 ];
 
 oracleProperty({

@@ -57,6 +57,8 @@ const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLa
       "scripts/run.ps1": "# what it runs\nWrite-Output 'x'\n",
       "pages/index.html":
         "<!-- page -->\n<style>/* layout */ a { color: red; }</style>\n<script type=\"module\">\n  // step\n  const url = 'https://a//b';\n</script>\n",
+      "pages/typed.html":
+        '<script lang="tsx">\nconst value: number = 1; // typed\n</script>\n<script>#!/bin/sh\n</script>\n',
       "build/Directory.Build.props": "<Project>\n  <!-- shared -->\n</Project>\n",
       "shaders/glow.frag": "// note: kept by the allow list\n/* glow */\nvoid main() {}\n",
       ".github/workflows/ci.yml": `jobs:\n  a:\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      # check out first\n      - run: echo "#1" # v1.0.0\n`,
@@ -83,6 +85,8 @@ const flagsCommentsInEveryLanguage = Effect.gen(function* flagsCommentsInEveryLa
     "pages/index.html:1:1 comment",
     "pages/index.html:2:8 comment",
     "pages/index.html:4:3 comment",
+    "pages/typed.html:2:26 comment",
+    "pages/typed.html:4:9 comment",
     "scripts/run.ps1:1:1 comment",
     "scripts/run.sh:2:1 comment",
     "shaders/glow.frag:2:1 comment",

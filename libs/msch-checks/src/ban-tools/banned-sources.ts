@@ -4,7 +4,8 @@ import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { isMap, isPair, isSeq, parseAllDocuments } from "yaml";
+import { isAlias, isMap, isPair, isSeq, parseAllDocuments } from "yaml";
+import type { Document } from "yaml";
 
 import { isConfigSource } from "#/check-placement/index.ts";
 
@@ -32,15 +33,35 @@ const NEXT = 1;
 /** @hime5 msch.banned-sources.comment */
 const HASH = "#";
 
-const seqStrings = (node: unknown): Option.Option<readonly string[]> => {
-  if (!isSeq(node)) {
+/** @hime5 msch.banned-sources.resolve-alias */
+type ResolveAlias = (raw: unknown) => unknown;
+
+/** @hime5 msch.banned-sources.yaml-context */
+interface YamlContext {
+  readonly resolve: ResolveAlias;
+  readonly matcher: BannedMatcher;
+  readonly visit: (raw: unknown, ancestors: ReadonlySet<object>) => readonly CommandMatch[];
+}
+
+const isObjectNode = (node: unknown): node is object => node !== null && typeof node === "object";
+
+const nextAncestors = (ancestors: ReadonlySet<object>, node: object): ReadonlySet<object> =>
+  new Set([...ancestors, node]);
+
+const seqStrings = (
+  resolve: ResolveAlias,
+  rawNode: unknown,
+  ancestors: ReadonlySet<object>,
+): Option.Option<readonly string[]> => {
+  const node = resolve(rawNode);
+  if (!isSeq(node) || ancestors.has(node)) {
     return Option.none();
   }
   return pipe(
     node.items,
     Arr.map((item) =>
       pipe(
-        scalarText(item),
+        scalarText(resolve(item)),
         Option.map(({ text }) => text),
       ),
     ),
@@ -71,23 +92,28 @@ interface PairInfo {
 
 const commandNodeMatches = (
   { value, keyAt, valueAt, rawValue }: PairInfo,
-  matcher: BannedMatcher,
+  context: YamlContext,
+  ancestors: ReadonlySet<object>,
 ): readonly CommandMatch[] => {
   if (Option.isSome(value)) {
-    return commandValueMatches(value.value, valueAt, matcher);
+    return commandValueMatches(value.value, valueAt, context.matcher);
   }
   return pipe(
-    seqStrings(rawValue),
+    seqStrings(context.resolve, rawValue, ancestors),
     Option.match({
       onNone: (): readonly CommandMatch[] => [],
-      onSome: (words) => argvMatchesAt(words, keyAt, matcher),
+      onSome: (words) => argvMatchesAt(words, keyAt, context.matcher),
     }),
   );
 };
 
-const pairInfoOf = (node: { readonly key: unknown; readonly value: unknown }): PairInfo => {
-  const keyText = scalarText(node.key);
-  const valText = scalarText(node.value);
+const pairInfoOf = (
+  resolve: ResolveAlias,
+  node: { readonly key: unknown; readonly value: unknown },
+): PairInfo => {
+  const keyText = Option.orElse(scalarText(node.key), () => scalarText(resolve(node.key)));
+  const resolvedValue = resolve(node.value);
+  const valText = scalarText(resolvedValue);
   const keyAt = Option.match(keyText, { onNone: () => START, onSome: ({ index }) => index });
   const valueAt = Option.match(valText, { onNone: () => keyAt, onSome: ({ index }) => index });
   return {
@@ -95,38 +121,8 @@ const pairInfoOf = (node: { readonly key: unknown; readonly value: unknown }): P
     value: valText.pipe(Option.map(({ text }) => text)),
     keyAt,
     valueAt,
-    rawValue: node.value,
+    rawValue: resolvedValue,
   };
-};
-
-const walkPairs =
-  (onPair: (info: PairInfo) => readonly CommandMatch[]) =>
-  (node: unknown): readonly CommandMatch[] => {
-    if (isPair(node)) {
-      return onPair(pairInfoOf(node));
-    }
-    if (isMap(node) || isSeq(node)) {
-      return pipe(node.items, Arr.flatMap(walkPairs(onPair)));
-    }
-    return [];
-  };
-
-const yamlRunValueMatches = (
-  value: unknown,
-  matcher: BannedMatcher,
-  visit: (node: unknown) => readonly CommandMatch[],
-): readonly CommandMatch[] => {
-  const scalar = scalarText(value);
-  if (Option.isSome(scalar)) {
-    return shellLaunchMatches(scalar.value.text, scalar.value.index, matcher);
-  }
-  if (isSeq(value)) {
-    return pipe(
-      value.items,
-      Arr.flatMap((item) => yamlRunValueMatches(item, matcher, visit)),
-    );
-  }
-  return visit(value);
 };
 
 const usesOwnMatches = (info: PairInfo, matcher: BannedMatcher): readonly CommandMatch[] => {
@@ -136,24 +132,97 @@ const usesOwnMatches = (info: PairInfo, matcher: BannedMatcher): readonly Comman
   return [];
 };
 
-const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
-  const visit: (node: unknown) => readonly CommandMatch[] = walkPairs((info) => {
-    if (info.key === "uses") {
-      return [...usesOwnMatches(info, matcher), ...visit(info.rawValue)];
+const resolvedNode = (
+  document: Document.Parsed,
+  node: unknown,
+  seen: ReadonlySet<unknown>,
+): unknown => {
+  if (isAlias(node) && !seen.has(node)) {
+    const next = Option.fromUndefinedOr(node.resolve(document));
+    if (Option.isSome(next)) {
+      return resolvedNode(document, next.value, new Set([...seen, node]));
     }
-    if (info.key === "run") {
-      return yamlRunValueMatches(info.rawValue, matcher, visit);
-    }
-    if (info.key === "command" || info.key === "entrypoint") {
-      return [...commandNodeMatches(info, matcher), ...visit(info.rawValue)];
-    }
-    return visit(info.rawValue);
-  });
-  return pipe(
-    Arr.fromIterable(parseAllDocuments(source, { merge: true })),
-    Arr.flatMap((document) => visit(document.contents)),
-  );
+  }
+  return node;
 };
+
+const yamlRunValueMatches = (
+  rawValue: unknown,
+  context: YamlContext,
+  ancestors: ReadonlySet<object>,
+): readonly CommandMatch[] => {
+  const value = context.resolve(rawValue);
+  const scalar = scalarText(value);
+  if (Option.isSome(scalar)) {
+    return shellLaunchMatches(scalar.value.text, scalar.value.index, context.matcher);
+  }
+  if (isSeq(value)) {
+    if (ancestors.has(value)) {
+      return [];
+    }
+    const next = nextAncestors(ancestors, value);
+    return pipe(
+      value.items,
+      Arr.flatMap((item) => yamlRunValueMatches(item, context, next)),
+    );
+  }
+  return context.visit(value, ancestors);
+};
+
+const visitYamlPair = (
+  info: PairInfo,
+  context: YamlContext,
+  ancestors: ReadonlySet<object>,
+): readonly CommandMatch[] => {
+  if (info.key === "uses") {
+    return [...usesOwnMatches(info, context.matcher), ...context.visit(info.rawValue, ancestors)];
+  }
+  if (info.key === "run") {
+    return yamlRunValueMatches(info.rawValue, context, ancestors);
+  }
+  if (info.key === "command" || info.key === "entrypoint") {
+    return [
+      ...commandNodeMatches(info, context, ancestors),
+      ...context.visit(info.rawValue, ancestors),
+    ];
+  }
+  return context.visit(info.rawValue, ancestors);
+};
+
+const yamlMatchesInDoc = (
+  document: Document.Parsed,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const resolve: ResolveAlias = (raw) => resolvedNode(document, raw, new Set());
+  const context: YamlContext = {
+    resolve,
+    matcher,
+    visit: (raw, ancestors) => {
+      const node = resolve(raw);
+      if (!isObjectNode(node) || ancestors.has(node)) {
+        return [];
+      }
+      const next = nextAncestors(ancestors, node);
+      if (isPair(node)) {
+        return visitYamlPair(pairInfoOf(resolve, node), context, next);
+      }
+      if (isMap(node) || isSeq(node)) {
+        return pipe(
+          node.items,
+          Arr.flatMap((item) => context.visit(item, next)),
+        );
+      }
+      return [];
+    },
+  };
+  return context.visit(document.contents, new Set());
+};
+
+const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] =>
+  pipe(
+    Arr.fromIterable(parseAllDocuments(source, { merge: true })),
+    Arr.flatMap((document) => yamlMatchesInDoc(document, matcher)),
+  );
 
 type TomlValueNode = ReturnType<typeof tomlEntries>[number]["pair"]["value"];
 
@@ -180,15 +249,7 @@ const tomlRunMatches = (
   if (Option.isSome(direct)) {
     return shellLaunchMatches(direct.value, index, matcher);
   }
-  const items = tomlArrayStrings(value);
-  const launched = pipe(
-    items,
-    Arr.flatMap((item) => shellLaunchMatches(item, index, matcher)),
-  );
-  if (Arr.isReadonlyArrayNonEmpty(launched)) {
-    return launched;
-  }
-  return argvMatchesAt(items, index, matcher);
+  return argvMatchesAt(tomlArrayStrings(value), index, matcher);
 };
 
 const tomlCommandMatches = (
