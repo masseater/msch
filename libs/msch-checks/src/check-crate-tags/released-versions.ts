@@ -1,0 +1,60 @@
+import { CARGO_DEPENDENCY_TABLES, SELF_NAME } from "@r_masseater/msch-vocabulary";
+import { fieldsOf, namedCatalogsOf, specifiedIn } from "@r_masseater/msch-workspace/package";
+import { scopeOfName } from "@r_masseater/msch-workspace/registries";
+import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
+import { Array as Arr, Option, pipe } from "effect";
+
+type Specified = ReturnType<typeof specifiedIn>[number];
+type TomlEntry = ReturnType<typeof tomlEntries>[number];
+
+/** @hime5 msch.crate-tags.tag-key */
+const TAG_KEY = "tag";
+
+/** @hime5 msch.crate-tags.crate-and-tag */
+const CRATE_AND_TAG = 2;
+
+/** @hime5 msch.crate-tags.start */
+const START = 0;
+
+/** @hime5 msch.crate-tags.crate-tag */
+interface CrateTag {
+  readonly tag: string;
+  readonly index: number;
+}
+
+const isOwn = ({ name }: Specified): boolean =>
+  Option.exists(scopeOfName(name), (scope) => Option.contains(scopeOfName(SELF_NAME), scope));
+
+/** @internal */
+export const ownCatalogEntries = (manifest: unknown): readonly Specified[] => {
+  const settings = fieldsOf(manifest);
+  return pipe(
+    [settings["catalog"], ...Arr.map(namedCatalogsOf(settings), ([, catalog]) => catalog)],
+    Arr.flatMap(specifiedIn),
+    Arr.filter(isOwn),
+  );
+};
+
+const isDependencyTag = (path: readonly string[]): boolean =>
+  Option.contains(Arr.last(path), TAG_KEY) &&
+  pipe(
+    Arr.last(Arr.dropRight(path, CRATE_AND_TAG)),
+    Option.exists((table) => Arr.contains(CARGO_DEPENDENCY_TABLES, table)),
+  );
+
+const crateTagOf = ({ path, pair: { value } }: TomlEntry): Option.Option<CrateTag> => {
+  if (!isDependencyTag(path) || value.type !== "TOMLValue" || value.kind !== "string") {
+    return Option.none();
+  }
+  return Option.some({ tag: value.value, index: value.range[START] });
+};
+
+/** @internal */
+export const crateTagsIn = (source: string): readonly CrateTag[] =>
+  pipe(
+    readTomlProgram(source),
+    Option.map(tomlEntries),
+    Option.getOrElse((): readonly TomlEntry[] => []),
+    Arr.map(crateTagOf),
+    Arr.getSomes,
+  );

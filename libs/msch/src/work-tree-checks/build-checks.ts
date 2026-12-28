@@ -1,3 +1,4 @@
+import { checkCrateTags } from "@r_masseater/msch-checks/check-crate-tags";
 import { checkPluginDependencies } from "@r_masseater/msch-checks/check-plugin-dependencies";
 import { checkRustSettings } from "@r_masseater/msch-checks/check-rust-settings";
 import { checkTypescriptGeneration } from "@r_masseater/msch-checks/check-typescript-generation";
@@ -18,6 +19,7 @@ export const checkBuilds = Effect.fn(function* checkBuilds(root: string) {
       checkPluginDependencies(root),
       checkDisabledRules(root),
       checkRustSettings(root),
+      checkCrateTags(root),
       checkTrackedText(root, RENOVATE_PRESET_SETTINGS),
     ],
     {

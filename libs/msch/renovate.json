@@ -168,14 +168,22 @@
       "rangeStrategy": "update-lockfile"
     },
     {
-      "description": "vpa-lintframe は npm と crate を同じ版で使う。Cargo.toml は git の tag で取り込み、tag は vpa-lintframe-v0.2.4 の形なので、版の読み方を与えないと Renovate は更新を見つけられず、npm だけが上がって Rust の規則の読み込みが落ちる。msch の組に入れて同じ PR で上げる。",
+      "description": "vpa-lintframe は npm と crate を同じ版で使い、crate は git の tag（vpa-lintframe-v0.2.4 の形）で取り込む。tag の版も GitHub の tag ではなく npm の公開版から決める。Renovate は npm の版を 15 分、GitHub の tag を 30 分キャッシュするので、別々に引くと公開の直後は片方だけが新しく見える。tag ができて 11 分後の巡回が古い tag を読み、npm だけを上げて main の verify が落ちた (masseater/fu4#58)。",
       "matchManagers": ["cargo"],
       "matchDepNames": ["vpa-lintframe"],
-      "versioning": "regex:^vpa-lintframe-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$",
+      "overrideDatasource": "npm",
+      "overridePackageName": "@r_masseater/vpa-lintframe",
+      "registryUrls": ["https://npm.flatt.tech/"],
+      "versioning": "npm",
+      "versionCompatibility": "^(?:vpa-lintframe-v)?(?<version>\\d+\\.\\d+\\.\\d+)$",
       "rangeStrategy": "replace",
       "groupName": "msch",
-      "minimumReleaseAge": null,
       "schedule": ["at any time"]
+    },
+    {
+      "description": "vpa-lintframe の tag は npm に出た後の別のジョブが打つので、npm に出た直後に上げると、Cargo.toml がまだ無い tag を指して Cargo.lock を作れない。公開から tag までは 22 回の公開で 1 分から 28 分だった。npm と Cargo.toml のどちらも npm の公開時刻から 1 時間待つので、そろって上がる。",
+      "matchPackageNames": ["@r_masseater/vpa-lintframe"],
+      "minimumReleaseAge": "1 hour"
     }
   ]
 }

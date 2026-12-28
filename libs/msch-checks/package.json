@@ -15,6 +15,7 @@
     "./ban-comments": "./src/ban-comments/index.ts",
     "./build-workspace-settings": "./src/build-workspace-settings/index.ts",
     "./check-catalog-entries": "./src/check-catalog-entries/index.ts",
+    "./check-crate-tags": "./src/check-crate-tags/index.ts",
     "./check-dependencies": "./src/check-dependencies/index.ts",
     "./check-oracles": "./src/check-oracles/index.ts",
     "./check-overrides": "./src/check-overrides/index.ts",

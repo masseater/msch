@@ -1,5 +1,6 @@
 import { unscopedNameOf } from "@r_masseater/kestrion";
 import type { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { releaseTagOf } from "@r_masseater/msch-workspace/package-name";
 import type { Effect } from "effect";
 import { Option, pipe } from "effect";
 
@@ -31,7 +32,7 @@ export const tagOf = ({ directory, name, version }: Tagged): string => {
   if (isRoot(directory)) {
     return `v${version}`;
   }
-  return `${releaseName({ name })}-v${version}`;
+  return releaseTagOf(name, version);
 };
 
 /** @internal */
