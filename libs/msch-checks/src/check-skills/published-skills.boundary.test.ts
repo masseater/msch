@@ -159,14 +159,16 @@ const passesShippedLinks = Effect.gen(function* passesShippedLinks() {
   expect(findings).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.published-skills.flags-unshipped-and-missing-links */
-const flagsUnshippedAndMissingLinks = Effect.gen(function* flagsUnshippedAndMissingLinks() {
+/** @hime5 msch.test.published-skills.flags-links-that-npm-lacks */
+const flagsLinksThatNpmLacks = Effect.gen(function* flagsLinksThatNpmLacks() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": SHIPPED_KIT,
     "libs/kit/src/internal.ts": "export const internal = 1;\n",
     "libs/kit/skills/run-checks/SKILL.md": Arr.join("\n")([
       SKILL,
       "- > | [internal](../../src/internal.ts) |",
+      "- [sources](../../src)",
+      "- [other package](../../../other/README.md)",
       "- [missing][missing-ref]",
       "",
       "[missing-ref]: ./missing.md",
@@ -176,8 +178,12 @@ const flagsUnshippedAndMissingLinks = Effect.gen(function* flagsUnshippedAndMiss
   });
 
   expect(findings).toStrictEqual([
+    expect.stringContaining("Link target is outside the package: ../../../other/README.md"),
     expect.stringContaining(
-      "libs/kit/skills/run-checks/SKILL.md links ../../src/internal.ts, which is not shipped",
+      "libs/kit/skills/run-checks/SKILL.md links the folder ../../src, which package.json files leaves out",
+    ),
+    expect.stringContaining(
+      "libs/kit/skills/run-checks/SKILL.md links ../../../other/README.md, which lies outside the package",
     ),
     expect.stringContaining(
       "libs/kit/skills/run-checks/SKILL.md links ./missing.md, which does not exist",
@@ -217,8 +223,8 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))(
     );
 
     it.effect(
-      "flags nested links that point to unshipped or missing files",
-      () => flagsUnshippedAndMissingLinks,
+      "flags links that npm lacks and lets a link ship its file",
+      () => flagsLinksThatNpmLacks,
     );
   },
 );
