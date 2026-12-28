@@ -82,7 +82,9 @@ const patternRoot = (text: string): readonly string[] =>
 
 /** @internal */
 export const tsconfigMentions = Effect.fn(function* tsconfigMentions(file: string, source: string) {
-  const parsed = yield* Effect.promise(() => parse(`${file}.ts`, `(${source})`, { lang: "ts" }));
+  const parsed = yield* Effect.promise(() =>
+    parse(`${file}.ts`, `(\n${source}\n)`, { lang: "ts" }),
+  );
   const program: unknown = parsed.program;
   const root = firstObject(program);
   return pipe(

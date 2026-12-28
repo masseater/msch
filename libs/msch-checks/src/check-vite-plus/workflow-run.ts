@@ -98,7 +98,7 @@ const actionRunsOf = (contents: unknown): readonly RunScript[] =>
 
 export const runScriptsOf = (source: string): readonly RunScript[] =>
   pipe(
-    Arr.fromIterable(parseAllDocuments(source)),
+    Arr.fromIterable(parseAllDocuments(source, { merge: true })),
     Arr.flatMap((document) =>
       Arr.appendAll(jobRunsOf(document.contents), actionRunsOf(document.contents)),
     ),

@@ -20,17 +20,30 @@ const RULE: RuleName = "crate-tag-version";
 
 const tagIn = ({ name, specifier }: Specified): string => releaseTagOf(name, specifier);
 
+/** @hime5 msch.crate-tags.tag-suffix */
+const TAG_SUFFIX = "-v";
+
+/** @hime5 msch.crate-tags.prefix-start */
+const START = 0;
+
 const isReleaseOf =
-  (tag: string) =>
-  ({ name }: Specified): boolean =>
-    Str.startsWith(releaseTagOf(name, ""))(tag);
+  (crate: Option.Option<string>, tag: string) =>
+  ({ name }: Specified): boolean => {
+    const prefix = releaseTagOf(name, "");
+    const crateName = Option.liftPredicate(prefix, Str.endsWith(TAG_SUFFIX)).pipe(
+      Option.map((text) => Str.slice(START, text.length - TAG_SUFFIX.length)(text)),
+    );
+    return (
+      Option.isSome(crate) && Option.contains(crateName, crate.value) && Str.startsWith(prefix)(tag)
+    );
+  };
 
 const differingFrom =
   (cataloged: readonly Specified[]) =>
-  ({ tag }: CrateTag): Option.Option<Specified> =>
+  ({ crate, tag }: CrateTag): Option.Option<Specified> =>
     pipe(
       cataloged,
-      Arr.filter(isReleaseOf(tag)),
+      Arr.filter(isReleaseOf(crate, tag)),
       Option.liftPredicate((released) => !pipe(released, Arr.map(tagIn), Arr.contains(tag))),
       Option.flatMap(Arr.head),
     );

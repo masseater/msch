@@ -8,7 +8,8 @@ interface TomlEntry {
   readonly pair: AST.TOMLKeyValue;
 }
 
-const keyName = (part: AST.TOMLBare | AST.TOMLQuoted): string => {
+/** @internal */
+export const keyName = (part: AST.TOMLBare | AST.TOMLQuoted): string => {
   if (part.type === "TOMLBare") {
     return part.name;
   }

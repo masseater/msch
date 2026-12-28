@@ -244,6 +244,12 @@ const csharpInitializerTarget = (extension: string, node: SyntaxNode): Option.Op
   return Option.none();
 };
 
+const isCsharpSpawnCallee = (text: string): boolean =>
+  pipe(
+    Arr.fromIterable(CS_CALLEES),
+    Arr.some((callee) => text === callee || Str.endsWith(`.${callee}`)(text)),
+  );
+
 const nativeSpawnArgIndex = (extension: string, node: SyntaxNode): Option.Option<number> => {
   if (extension === ".rs" && node.type === "call_expression") {
     return pipe(
@@ -264,7 +270,7 @@ const nativeSpawnArgIndex = (extension: string, node: SyntaxNode): Option.Option
   ) {
     return pipe(
       Option.fromNullishOr(csharpCalleeOf(node)),
-      Option.filter((target) => CS_CALLEES.has(target.text)),
+      Option.filter((target) => isCsharpSpawnCallee(target.text)),
       Option.as(START),
     );
   }
@@ -385,6 +391,9 @@ const quotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
 };
 
 const unquotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
+  if (ch === "\\") {
+    return { ...state, cursor: state.cursor + DOUBLE_QUOTE_WIDTH };
+  }
   if (ch === "'" || ch === '"') {
     return { ...state, cursor: state.cursor + NEXT, quote: ch };
   }
@@ -430,6 +439,9 @@ const runArgumentsOf = (
   return { text: Str.slice(afterKeyword)(full), offset: rawStart + afterKeyword };
 };
 
+const joinLineContinuations = (text: string): string =>
+  pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
+
 const runMatchesIn = (
   text: string,
   baseOffset: number,
@@ -437,7 +449,7 @@ const runMatchesIn = (
 ): readonly CommandMatch[] => {
   const stripped = stripBuildkitFlags(text);
   const startOffset = baseOffset + stripped.offset;
-  const execForm = decodeExecForm(Str.trim(stripped.text));
+  const execForm = decodeExecForm(Str.trim(joinLineContinuations(stripped.text)));
   if (Option.isSome(execForm)) {
     return argvMatchesAt(execForm.value, startOffset, matcher);
   }

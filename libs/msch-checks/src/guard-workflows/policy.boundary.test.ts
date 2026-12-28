@@ -275,6 +275,11 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
       - uses: actions/cache@v5
         with:
           key: \${{ format('{0}', hashFiles('apps/gone/*.lock')) }}
+      - if: hashFiles('apps/gone/*.lock') != ''
+        run: echo ok
+      - uses: actions/cache@v5
+        with:
+          key: \${{ hashFiles(format('apps/gone/{0}', '*.lock')) }}
 `,
     },
     ["workflow-path"],
@@ -283,6 +288,8 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
   expect(found).toStrictEqual([
     ".github/workflows/cache.yml:7 workflow-path",
     ".github/workflows/cache.yml:20 workflow-path",
+    ".github/workflows/cache.yml:21 workflow-path",
+    ".github/workflows/cache.yml:25 workflow-path",
   ]);
 });
 

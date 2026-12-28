@@ -111,6 +111,24 @@ const walkPairs =
     return [];
   };
 
+const yamlRunMatches = (info: PairInfo, matcher: BannedMatcher): readonly CommandMatch[] => {
+  if (Option.isSome(info.value)) {
+    return shellLaunchMatches(info.value.value, info.valueAt, matcher);
+  }
+  if (isSeq(info.rawValue)) {
+    return pipe(
+      info.rawValue.items,
+      Arr.flatMap((item) =>
+        Option.match(scalarText(item), {
+          onNone: (): readonly CommandMatch[] => [],
+          onSome: ({ text, index }) => shellLaunchMatches(text, index, matcher),
+        }),
+      ),
+    );
+  }
+  return [];
+};
+
 const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
   const visit: (node: unknown) => readonly CommandMatch[] = walkPairs((info) => {
     if (
@@ -120,8 +138,8 @@ const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMa
     ) {
       return [{ index: info.keyAt, command: info.value.value }];
     }
-    if (info.key === "run" && Option.isSome(info.value)) {
-      return shellLaunchMatches(info.value.value, info.valueAt, matcher);
+    if (info.key === "run") {
+      return yamlRunMatches(info, matcher);
     }
     if (info.key === "command" || info.key === "entrypoint") {
       return [...commandNodeMatches(info, matcher), ...visit(info.rawValue)];
@@ -129,7 +147,7 @@ const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMa
     return visit(info.rawValue);
   });
   return pipe(
-    Arr.fromIterable(parseAllDocuments(source)),
+    Arr.fromIterable(parseAllDocuments(source, { merge: true })),
     Arr.flatMap((document) => visit(document.contents)),
   );
 };

@@ -338,7 +338,11 @@ const toolVersionsProblems = (context: FindingContext): readonly Problem[] => {
       if (Str.isEmpty(trimmed) || Str.startsWith("#")(trimmed)) {
         return [];
       }
-      const tool = Arr.head(Str.split(" ")(trimmed));
+      const tool = pipe(
+        launchesIn(trimmed),
+        Arr.head,
+        Option.map(({ program }) => program),
+      );
       if (Option.exists(tool, (name) => RUST_TOOLS.has(name))) {
         return [setupFinding(context, offset, removeSetup(trimmed))];
       }

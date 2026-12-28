@@ -56,7 +56,7 @@ const SHELL_EXTENSIONS: ReadonlySet<string> = new Set(
 const JSX_MARKER = "x";
 
 /** @hime5 msch.literal-strings.wrap-offset */
-const WRAP_OFFSET = 1;
+const WRAP_OFFSET = 2;
 
 /** @hime5 msch.literal-strings.start */
 const START = 0;
@@ -95,7 +95,7 @@ export const scriptOf = (
     return parsed(name, source, START);
   }
   if (JSON_EXTENSIONS.has(extension)) {
-    return parsed(`${name}.ts`, `(${source})`, WRAP_OFFSET);
+    return parsed(`${name}.ts`, `(\n${source}\n)`, WRAP_OFFSET);
   }
   return Effect.succeedNone;
 };

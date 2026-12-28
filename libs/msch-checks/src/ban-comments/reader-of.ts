@@ -1,4 +1,5 @@
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { JSX_MODULE_EXTENSIONS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { isContainerfileName } from "@r_masseater/msch-workspace/scanned-files";
 import { shebangTokens } from "@r_masseater/msch-workspace/text-position";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
@@ -7,14 +8,19 @@ import { extname } from "pathe";
 import { CONFIG_READER, GRAMMAR, MARKUP } from "./comment-readers.ts";
 import type { Reader } from "./comment-readers.ts";
 
+const jsxModuleReader = (ext: string): Reader => {
+  if (Str.endsWith("tsx")(ext)) {
+    return GRAMMAR.tsx;
+  }
+  return GRAMMAR.javascript;
+};
+
 /** @hime5 msch.reader-of.readers-by-extension */
 const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
   ".js": GRAMMAR.javascript,
   ".jsx": GRAMMAR.javascript,
   ".mjs": GRAMMAR.javascript,
-  ".mjsx": GRAMMAR.javascript,
   ".cjs": GRAMMAR.javascript,
-  ".cjsx": GRAMMAR.javascript,
   ".ts": GRAMMAR.typescript,
   ".mts": GRAMMAR.typescript,
   ".cts": GRAMMAR.typescript,
@@ -91,12 +97,6 @@ const SHEBANG_INTERPRETERS: Readonly<Record<string, Reader>> = {
 /** @hime5 msch.reader-of.project-xml-suffix */
 const PROJECT_XML_SUFFIX = ".proj";
 
-const isDockerfileName = (base: string): boolean =>
-  base === "Dockerfile" ||
-  base === "Containerfile" ||
-  Str.startsWith("Dockerfile.")(base) ||
-  Str.startsWith("Containerfile.")(base);
-
 const isProjectXmlExtension = (extension: string): boolean =>
   Str.startsWith(".")(extension) &&
   Str.endsWith("proj")(extension) &&
@@ -108,10 +108,13 @@ const isHookScript = (name: string, base: string): boolean =>
   HOOK_DIRECTORIES.has(baseName(parent(name)));
 
 const specialReader = (name: string, base: string, extension: string): Option.Option<Reader> => {
+  if (Arr.contains(JSX_MODULE_EXTENSIONS, extension)) {
+    return Option.some(jsxModuleReader(extension));
+  }
   if (isProjectXmlExtension(extension)) {
     return Option.some<Reader>(MARKUP.xml);
   }
-  if (isDockerfileName(base)) {
+  if (isContainerfileName(base)) {
     return Option.some<Reader>(CONFIG_READER.dockerfile);
   }
   if (isHookScript(name, base)) {

@@ -106,24 +106,38 @@ const scalarRange = (node: unknown): Option.Option<readonly [number, number, num
     Option.flatMap(({ range }) => Option.fromNullishOr(range)),
   );
 
-const setupPin =
+const pinFromNode = (source: string, from: number, node: unknown): Option.Option<Pin> =>
+  Option.gen(function* nodePin() {
+    const version = yield* scalarVersion(node);
+    const [, to] = yield* scalarRange(node);
+    return { ...positionOf(source)(from), text: Str.slice(from, to)(source), version };
+  });
+
+const setupPinsOf =
   (source: string) =>
-  (pair: unknown): Option.Option<Pin> =>
-    Option.gen(function* setupInputPin() {
-      const { key, value } = yield* Option.liftPredicate(pair, isPair);
-      const name = yield* Option.liftPredicate(key, isScalar);
-      yield* Option.liftPredicate(name.value, (text) => text === SETUP_INPUT);
-      const version = yield* scalarVersion(value);
-      const [from] = yield* scalarRange(key);
-      const [, to] = yield* scalarRange(value);
-      return { ...positionOf(source)(from), text: Str.slice(from, to)(source), version };
-    });
+  (pair: unknown): readonly Pin[] => {
+    if (!isPair(pair) || !isScalar(pair.key) || pair.key.value !== SETUP_INPUT) {
+      return [];
+    }
+    const range = scalarRange(pair.key);
+    if (Option.isNone(range)) {
+      return [];
+    }
+    const [from] = range.value;
+    if (isSeq(pair.value)) {
+      return pipe(
+        pair.value.items,
+        Arr.flatMap((item) => Option.toArray(pinFromNode(source, from, item))),
+      );
+    }
+    return Option.toArray(pinFromNode(source, from, pair.value));
+  };
 
 const setupPinsIn =
   (source: string) =>
   (node: unknown): readonly Pin[] => {
     if (isPair(node)) {
-      return [...Option.toArray(setupPin(source)(node)), ...setupPinsIn(source)(node.value)];
+      return [...setupPinsOf(source)(node), ...setupPinsIn(source)(node.value)];
     }
     if (isMap(node) || isSeq(node)) {
       return pipe(node.items, Arr.flatMap(setupPinsIn(source)));

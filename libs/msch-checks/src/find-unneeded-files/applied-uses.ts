@@ -185,6 +185,13 @@ const pairsOf = (node: unknown): readonly unknown[] => {
   return [];
 };
 
+const scalarTextsOf = (node: unknown): readonly LocatedText[] => {
+  if (isSeq(node)) {
+    return pipe(node.items, Arr.map(scalarText), Arr.getSomes);
+  }
+  return Option.toArray(scalarText(node));
+};
+
 const valuesUnder =
   (key: string) =>
   (node: unknown): readonly LocatedText[] =>
@@ -197,8 +204,10 @@ const valuesUnder =
         const own = pipe(
           scalarText(item.key),
           Option.filter(({ text }) => text === key),
-          Option.flatMap(() => scalarText(item.value)),
-          Option.toArray,
+          Option.match({
+            onNone: (): readonly LocatedText[] => [],
+            onSome: () => scalarTextsOf(item.value),
+          }),
         );
         return [...own, ...valuesUnder(key)(item.value)];
       }),
@@ -256,7 +265,7 @@ export const usesInFile =
       return Effect.succeed(commands({ index: START, text: source }));
     }
     if (isYamlFile(name)) {
-      const documents = Arr.fromIterable(parseAllDocuments(source));
+      const documents = Arr.fromIterable(parseAllDocuments(source, { merge: true }));
       return Effect.succeed(
         pipe(
           documents,
