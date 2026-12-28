@@ -74,6 +74,12 @@ export const publishedManifests = Effect.fn(function* publishedManifests(name: s
 });
 
 /** @internal */
+export const hasName = Effect.fn(function* hasName(name: string) {
+  const answer = yield* npmAnswer(`${packageLookup(name).url}${UNCACHED}`);
+  return Option.isSome(answer);
+});
+
+/** @internal */
 export const npmVersions = Effect.fn(function* npmVersions(name: string) {
   const published = yield* publishedManifests(name);
   return Rec.keys(published);

@@ -1126,6 +1126,9 @@ importers:
       '@r_masseater/vpa':
         specifier: 'catalog:'
         version: 0.6.2(3395e0a7ff52e9958cebfc4d5b4a853c)
+      '@r_masseater/y8':
+        specifier: 'catalog:'
+        version: 0.31.2(020b72d180400667f99235106f4f8cd8)
       effect:
         specifier: catalog:stack
         version: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)

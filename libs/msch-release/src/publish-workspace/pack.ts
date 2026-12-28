@@ -2,6 +2,7 @@ import { run } from "@r_masseater/node-repo/process";
 import { Effect, FileSystem, Path } from "effect";
 
 import { AGENT_MD_RULES_BIN } from "./agent-md-rules.ts";
+import { shipLinkedFiles } from "./linked-files.ts";
 import { packHookEnv } from "./pack-hook.ts";
 import { isPlugin, lockPlugin } from "./plugin-lock.ts";
 import { repacked, unpacked } from "./tarball.ts";
@@ -28,8 +29,9 @@ const writeIntent = Effect.fn(function* writeIntent(tarball: string, temporary: 
 const finishTarball = Effect.fn(function* finishTarball(
   tarball: string,
   temporary: string,
-  plugin: boolean,
+  { directory, plugin }: { readonly directory: string; readonly plugin: boolean },
 ) {
+  yield* shipLinkedFiles(directory, tarball, temporary);
   if (plugin) {
     yield* lockPlugin(tarball, temporary);
   }
@@ -46,6 +48,6 @@ export const pack = Effect.fn(function* pack(directory: string) {
   const pins = yield* workspacePins(directory);
   const env = yield* packHookEnv(temporary, { plugin, pins });
   yield* run("vp", ["pm", "pack", "--out", tarball], { env, cwd: directory, show: true });
-  yield* finishTarball(tarball, temporary, plugin);
+  yield* finishTarball(tarball, temporary, { directory, plugin });
   return tarball;
 });
