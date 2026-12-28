@@ -6,6 +6,7 @@ import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { checkNodeVersion } from "./node-version.ts";
+import { setupPins } from "./version-pins.ts";
 
 const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
@@ -120,27 +121,32 @@ const passesTheSupportedRuntime = Effect.gen(function* passesTheSupportedRuntime
 
 /** @hime5 msch.test.node-version.flags-aliased-and-merged-pins */
 const flagsAliasedAndMergedPins = Effect.gen(function* flagsAliasedAndMergedPins() {
+  const workflow = Arr.join(
+    [
+      'x-node: &node-ver "24"',
+      "x-with: &node-with",
+      '  node-version: "22"',
+      "jobs:",
+      "  a:",
+      "    steps:",
+      "      - uses: actions/setup-node@v7",
+      "        with:",
+      "          node-version: *node-ver",
+      "      - uses: actions/setup-node@v7",
+      "        with:",
+      "          <<: *node-with",
+      "",
+    ],
+    "\n",
+  );
   const findings = yield* findingsFor({
-    ".github/workflows/ci.yml": Arr.join(
-      [
-        'x-node: &node-ver "24"',
-        "x-with: &node-with",
-        '  node-version: "22"',
-        "jobs:",
-        "  a:",
-        "    steps:",
-        "      - uses: actions/setup-node@v7",
-        "        with:",
-        "          node-version: *node-ver",
-        "      - uses: actions/setup-node@v7",
-        "        with:",
-        "          <<: *node-with",
-        "",
-      ],
-      "\n",
-    ),
+    ".github/workflows/ci.yml": workflow,
   });
 
+  expect(setupPins(workflow)).toStrictEqual([
+    { line: 3, column: 3, text: 'node-version: "22"', version: "22" },
+    { line: 9, column: 11, text: "node-version: *node-ver", version: "24" },
+  ]);
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:3 node-version",
     ".github/workflows/ci.yml:9 node-version",

@@ -326,6 +326,36 @@ const flagsIterationThirteenDockerForms = Effect.gen(function* flagsIterationThi
   ]);
 });
 
+/** @hime5 msch.test.docker.iteration-fourteen */
+const flagsIterationFourteenDockerForms = Effect.gen(function* flagsIterationFourteenDockerForms() {
+  const findings = yield* findingsFor({
+    "scripts-sibling.json": `{"scripts":{"run":"echo ok","command":"echo ok","build":"${CLI} build .","task":{"command":"sh","args":["-c","${CLI} ps"]}}}\n`,
+    "quoted-merge.yaml": `b: &b\n  args: ["-c", "${CLI} ps"]\nchild:\n  "<<": *b\n  command: sh\n`,
+    "apps/esc-sh/Containerfile": `# escape=\`\nFROM alpine\nRUN echo ok \`\n    && ${CLI} ps\n`,
+    "apps/esc-exec/Containerfile": `# escape=\`\nFROM alpine\nRUN ["${CLI}", \`\n    "ps"]\n`,
+    "apps/esc-flag/Containerfile": `# escape=\`\nFROM alpine\nRUN --mount=type=bind,source="a b",target=/t \`\n    ["${CLI}", "ps"]\n`,
+    "src/Verbatim.cs": `class C { void M() { Process.Start("sh", $@"-c ""{x}; ${CLI} ps"""); Process.Start(("${CLI}"), (string)"ps"); Process.Start("sh", ($"-c \\"${CLI} ps {u}\\"")); } }`,
+    "src/lib.rs": `fn f() { Command::new(&"${CLI}").status(); Command::new(("${CLI}")).status(); Command::new("sh").args(&(["-c", "${CLI} ps"])).status(); Command::new("sh").args(&["-c", "${CLI} ps"][..]).status(); }`,
+    "src/main.go": `package p\nfunc f() { exec.Command(("${CLI}"), ("ps")) }`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/esc-exec/Containerfile:3 docker-command",
+    "apps/esc-flag/Containerfile:4 docker-command",
+    "apps/esc-sh/Containerfile:3 docker-command",
+    "scripts-sibling.json:1 docker-command",
+    "scripts-sibling.json:1 docker-command",
+    "src/Verbatim.cs:1 docker-command",
+    "src/Verbatim.cs:1 docker-command",
+    "src/Verbatim.cs:1 docker-command",
+    "src/lib.rs:1 docker-command",
+    "src/lib.rs:1 docker-command",
+    "src/lib.rs:1 docker-command",
+    "src/lib.rs:1 docker-command",
+    "src/main.go:2 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -358,7 +388,9 @@ layer(fixtureLayer)("Docker is not used", (it) => {
     "flags nested JSON script objects, optional-chained/namespaced calls, wrapped/nested heredocs, and YAML/TOML sibling args",
     () => flagsIterationTenDockerForms,
   );
+});
 
+layer(fixtureLayer)("Docker deep AST forms", (it) => {
   it.effect(
     "flags dotted TOML args, script arrays, env -S/continued heredocs, and nested native shell args without data-heredoc or argv false positives",
     () => flagsIterationElevenDockerForms,
@@ -372,5 +404,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags CRLF shell inputs, .csx, C# escapes/interpolations/collections, YAML merge keys, shared heredocs, and JSON run keys",
     () => flagsIterationThirteenDockerForms,
+  );
+
+  it.effect(
+    "flags JSON scripts siblings, Dockerfile escape directives, C# verbatim interpolated quotes, and native expression wrappers",
+    () => flagsIterationFourteenDockerForms,
   );
 });

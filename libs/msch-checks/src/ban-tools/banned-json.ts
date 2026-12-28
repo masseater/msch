@@ -137,6 +137,27 @@ const jsonRunValueMatches = (
     onOther: () => context.recurse(entry.value, false),
   });
 
+const isJsonCommandProperty = (prop: unknown): boolean => {
+  if (!isPlainRecord(prop) || prop["type"] !== "Property") {
+    return false;
+  }
+  const key = jsonKeyOf(prop["key"]);
+  return (
+    Option.contains(key, "command") ||
+    Option.contains(key, "entrypoint") ||
+    Option.contains(key, "run")
+  );
+};
+
+const hasCommandField = (value: unknown): boolean => {
+  const unwrapped = unwrapExpression(value);
+  if (!isPlainRecord(unwrapped) || unwrapped["type"] !== "ObjectExpression") {
+    return false;
+  }
+  const { properties } = unwrapped;
+  return Arr.isArray(properties) && pipe(properties, Arr.some(isJsonCommandProperty));
+};
+
 const walkScriptEntry = (
   entry: { readonly key: Option.Option<string>; readonly keyAt: number; readonly value: unknown },
   context: JsonWalkContext,
@@ -147,7 +168,7 @@ const walkScriptEntry = (
         onNone: () => context.recurse(entry.value, true),
         onSome: (words) => argvMatchesAt(words, entry.keyAt, context.matcher),
       }),
-    onOther: () => context.recurse(entry.value, true),
+    onOther: () => context.recurse(entry.value, !hasCommandField(entry.value)),
   });
 
 const walkJsonEntry = (
@@ -193,32 +214,12 @@ const walkJsonProperty = (prop: unknown, context: JsonWalkContext): readonly Com
   return walkJsonEntry({ key: jsonKeyOf(keyNode), keyAt: jsonKeyStart(prop), value }, context);
 };
 
-const isJsonCommandProperty = (prop: unknown): boolean => {
-  if (!isPlainRecord(prop) || prop["type"] !== "Property") {
-    return false;
-  }
-  const key = jsonKeyOf(prop["key"]);
-  return (
-    Option.contains(key, "command") ||
-    Option.contains(key, "entrypoint") ||
-    Option.contains(key, "run")
-  );
-};
-
-const nextInScripts = (inScripts: boolean, properties: readonly unknown[]): boolean => {
-  if (!inScripts) {
-    return false;
-  }
-  return !pipe(properties, Arr.some(isJsonCommandProperty));
-};
-
 const walkJsonObject = (
   properties: readonly unknown[],
   context: Omit<JsonWalkContext, "siblingArgs">,
 ): readonly CommandMatch[] => {
   const withArgs: JsonWalkContext = {
     ...context,
-    inScripts: nextInScripts(context.inScripts, properties),
     siblingArgs: jsonArgsInObject(properties),
   };
   return pipe(

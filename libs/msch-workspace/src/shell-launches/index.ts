@@ -459,11 +459,15 @@ const writtenBy = (redirects: readonly Redirection[]): readonly string[] =>
     }),
   );
 
+const dropLeadingDoubleDash = (args: readonly string[]): readonly string[] => {
+  if (Option.contains(Arr.head(args), "--")) {
+    return Arr.drop(args, NEXT);
+  }
+  return args;
+};
+
 const evalScriptOf = (args: readonly string[]): Option.Option<string> => {
-  const parts = pipe(
-    args,
-    Arr.dropWhile((arg) => arg === "--"),
-  );
+  const parts = dropLeadingDoubleDash(args);
   return Option.liftPredicate(Arr.join(parts, " "), Str.isNonEmpty);
 };
 

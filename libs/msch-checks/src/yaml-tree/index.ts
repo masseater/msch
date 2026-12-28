@@ -33,7 +33,7 @@ export const isMergePair = (pair: { readonly key: unknown }): boolean => {
   if (typeof pair.key.value === "symbol") {
     return String(pair.key.value) === "Symbol(<<)";
   }
-  return pair.key.value === "<<";
+  return pair.key.type === "PLAIN" && pair.key.value === "<<";
 };
 
 const scalarStringValue = (node: unknown): Option.Option<string> => {

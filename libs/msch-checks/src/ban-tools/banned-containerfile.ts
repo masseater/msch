@@ -31,8 +31,14 @@ const lineOffsetOf = (source: string, lineStart: number): number => {
   return offset;
 };
 
-const continuationWidthAt = (text: string, cursor: number): number => {
-  if (text[cursor] !== "\\") {
+/** @hime5 msch.banned-containerfile.escape-input */
+interface EscapeText {
+  readonly text: string;
+  readonly escapeChar: string;
+}
+
+const continuationWidthAt = ({ text, escapeChar }: EscapeText, cursor: number): number => {
+  if (text[cursor] !== escapeChar) {
     return START;
   }
   if (text[cursor + NEXT] === "\n") {
@@ -44,13 +50,13 @@ const continuationWidthAt = (text: string, cursor: number): number => {
   return START;
 };
 
-const skipWhitespace = (text: string, from: number): number => {
+const skipWhitespace = (input: EscapeText, from: number): number => {
   let cursor = from;
-  while (cursor < text.length) {
-    const continuation = continuationWidthAt(text, cursor);
+  while (cursor < input.text.length) {
+    const continuation = continuationWidthAt(input, cursor);
     if (continuation > START) {
       cursor += continuation;
-    } else if (WHITESPACE.has(text[cursor] ?? "")) {
+    } else if (WHITESPACE.has(input.text[cursor] ?? "")) {
       cursor += NEXT;
     } else {
       break;
@@ -66,18 +72,18 @@ interface FlagScanState {
   readonly done: boolean;
 }
 
-const escapeAdvanceWidth = (text: string, cursor: number): number => {
-  const continuation = continuationWidthAt(text, cursor);
+const escapeAdvanceWidth = (input: EscapeText, cursor: number): number => {
+  const continuation = continuationWidthAt(input, cursor);
   if (continuation > START) {
     return continuation;
   }
   return DOUBLE_QUOTE_WIDTH;
 };
 
-const quotedFlagState = (text: string, state: FlagScanState): FlagScanState => {
-  const ch = text[state.cursor] ?? "";
-  if (state.quote === '"' && ch === "\\") {
-    return { ...state, cursor: state.cursor + escapeAdvanceWidth(text, state.cursor) };
+const quotedFlagState = (input: EscapeText, state: FlagScanState): FlagScanState => {
+  const ch = input.text[state.cursor] ?? "";
+  if (state.quote === '"' && ch === input.escapeChar) {
+    return { ...state, cursor: state.cursor + escapeAdvanceWidth(input, state.cursor) };
   }
   if (ch === state.quote) {
     return { ...state, cursor: state.cursor + NEXT, quote: "" };
@@ -85,10 +91,10 @@ const quotedFlagState = (text: string, state: FlagScanState): FlagScanState => {
   return { ...state, cursor: state.cursor + NEXT };
 };
 
-const unquotedFlagState = (text: string, state: FlagScanState): FlagScanState => {
-  const ch = text[state.cursor] ?? "";
-  if (ch === "\\") {
-    return { ...state, cursor: state.cursor + escapeAdvanceWidth(text, state.cursor) };
+const unquotedFlagState = (input: EscapeText, state: FlagScanState): FlagScanState => {
+  const ch = input.text[state.cursor] ?? "";
+  if (ch === input.escapeChar) {
+    return { ...state, cursor: state.cursor + escapeAdvanceWidth(input, state.cursor) };
   }
   if (ch === "'" || ch === '"') {
     return { ...state, cursor: state.cursor + NEXT, quote: ch };
@@ -99,27 +105,29 @@ const unquotedFlagState = (text: string, state: FlagScanState): FlagScanState =>
   return { ...state, cursor: state.cursor + NEXT };
 };
 
-const nextFlagScanState = (text: string, state: FlagScanState): FlagScanState => {
+const nextFlagScanState = (input: EscapeText, state: FlagScanState): FlagScanState => {
   if (state.quote !== "") {
-    return quotedFlagState(text, state);
+    return quotedFlagState(input, state);
   }
-  return unquotedFlagState(text, state);
+  return unquotedFlagState(input, state);
 };
 
-const advanceFlagToken = (text: string, from: number): number => {
+const advanceFlagToken = (input: EscapeText, from: number): number => {
   let state: FlagScanState = { cursor: from, quote: "", done: false };
-  while (state.cursor < text.length && !state.done) {
-    state = nextFlagScanState(text, state);
+  while (state.cursor < input.text.length && !state.done) {
+    state = nextFlagScanState(input, state);
   }
   return state.cursor;
 };
 
-const stripBuildkitFlags = (text: string): { readonly text: string; readonly offset: number } => {
-  let cursor = skipWhitespace(text, START);
-  while (Str.startsWith("--")(Str.slice(cursor)(text))) {
-    cursor = skipWhitespace(text, advanceFlagToken(text, cursor));
+const stripBuildkitFlags = (
+  input: EscapeText,
+): { readonly text: string; readonly offset: number } => {
+  let cursor = skipWhitespace(input, START);
+  while (Str.startsWith("--")(Str.slice(cursor)(input.text))) {
+    cursor = skipWhitespace(input, advanceFlagToken(input, cursor));
   }
-  return { text: Str.slice(cursor)(text), offset: cursor };
+  return { text: Str.slice(cursor)(input.text), offset: cursor };
 };
 
 type DockerInstruction = ReturnType<
@@ -127,32 +135,44 @@ type DockerInstruction = ReturnType<
 >[number];
 
 const runArgumentsOf = (
-  source: string,
+  { text: source, escapeChar }: EscapeText,
   instruction: DockerInstruction,
 ): { readonly text: string; readonly offset: number } => {
   const { start, end } = instruction.getRange();
   const rawStart = lineOffsetOf(source, start.line) + start.character;
   const rawEnd = lineOffsetOf(source, end.line) + end.character;
   const full = Str.slice(rawStart, rawEnd)(source);
-  const afterKeyword = skipWhitespace(full, instruction.getKeyword().length);
+  const afterKeyword = skipWhitespace({ text: full, escapeChar }, instruction.getKeyword().length);
   return { text: Str.slice(afterKeyword)(full), offset: rawStart + afterKeyword };
 };
 
-const joinLineContinuations = (text: string): string =>
-  pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
+const joinLineContinuations = ({ text, escapeChar }: EscapeText): string =>
+  pipe(text, Str.replaceAll(`${escapeChar}\r\n`, ""), Str.replaceAll(`${escapeChar}\n`, ""));
+
+const normalizeShellContinuations = ({ text, escapeChar }: EscapeText): string => {
+  if (escapeChar === "\\") {
+    return text;
+  }
+  return pipe(
+    text,
+    Str.replaceAll(`${escapeChar}\r\n`, "\\\r\n"),
+    Str.replaceAll(`${escapeChar}\n`, "\\\n"),
+  );
+};
 
 const runMatchesIn = (
-  text: string,
+  input: EscapeText,
   baseOffset: number,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const stripped = stripBuildkitFlags(text);
+  const stripped = stripBuildkitFlags(input);
   const startOffset = baseOffset + stripped.offset;
-  const execForm = decodeExecForm(Str.trim(joinLineContinuations(stripped.text)));
+  const strippedInput: EscapeText = { text: stripped.text, escapeChar: input.escapeChar };
+  const execForm = decodeExecForm(Str.trim(joinLineContinuations(strippedInput)));
   if (Option.isSome(execForm)) {
     return argvMatchesAt(execForm.value, startOffset, matcher);
   }
-  return rawShellMatches(stripped.text, startOffset, matcher);
+  return rawShellMatches(normalizeShellContinuations(strippedInput), startOffset, matcher);
 };
 
 const hasTriggerInstruction = (
@@ -177,13 +197,17 @@ const unwrapOnbuild = (instruction: DockerInstruction): DockerInstruction => {
 export const containerfileMatches = (
   source: string,
   matcher: BannedMatcher,
-): readonly CommandMatch[] =>
-  pipe(
-    DockerfileParser.parse(source).getInstructions(),
+): readonly CommandMatch[] => {
+  const dockerfile = DockerfileParser.parse(source);
+  const escapeChar = dockerfile.getEscapeCharacter();
+  const sourceInput: EscapeText = { text: source, escapeChar };
+  return pipe(
+    dockerfile.getInstructions(),
     Arr.map(unwrapOnbuild),
     Arr.filter((instruction) => Str.toUpperCase(instruction.getKeyword()) === "RUN"),
     Arr.flatMap((instruction) => {
-      const { text, offset } = runArgumentsOf(source, instruction);
-      return runMatchesIn(text, offset, matcher);
+      const { text, offset } = runArgumentsOf(sourceInput, instruction);
+      return runMatchesIn({ text, escapeChar }, offset, matcher);
     }),
   );
+};

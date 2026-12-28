@@ -194,6 +194,20 @@ const CASES = [
     text: "banned \\\r\n  ps\r\n",
     expected: [{ program: "banned", args: ["ps"], redirects: [] }],
   },
+  {
+    text: "eval -- banned ps",
+    expected: [
+      { program: "eval", args: ["--", "banned", "ps"], redirects: [] },
+      { program: "banned", args: ["ps"], redirects: [] },
+    ],
+  },
+  {
+    text: "eval -- -- foo",
+    expected: [
+      { program: "eval", args: ["--", "--", "foo"], redirects: [] },
+      { program: "--", args: ["foo"], redirects: [] },
+    ],
+  },
 ];
 
 oracleProperty({

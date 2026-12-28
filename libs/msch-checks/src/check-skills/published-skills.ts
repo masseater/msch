@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { PACKAGE_JSON_FILE, SKILL_FILE } from "@r_masseater/glossary";
+import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE, SKILL_FILE } from "@r_masseater/glossary";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { publishedProjects, workspaceManifest } from "@r_masseater/msch-workspace/workspace";
 import { run } from "@r_masseater/node-repo/process";
@@ -142,7 +142,11 @@ const evalMessagesOf =
         (directory) =>
           !pipe(
             tracked,
-            Arr.some((file) => files.dirname(file) === `${directory}/${GRADERS}`),
+            Arr.some(
+              (file) =>
+                files.dirname(file) === `${directory}/${GRADERS}` &&
+                Str.endsWith(MARKDOWN_EXTENSION)(file),
+            ),
           ),
       ),
       Arr.map(

@@ -1,5 +1,9 @@
 import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS, MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
+import {
+  DECLARATION_EXTENSION_BY_BUILT,
+  JSX_MODULE_EXTENSIONS,
+  MSCH_ORACLES,
+} from "@r_masseater/msch-vocabulary";
 import {
   literalSettings,
   workspaceConfigOf,
@@ -35,9 +39,6 @@ const BOUNDARY_SUFFIXES: readonly string[] = [".boundary.test.ts", ".boundary.te
 /** @hime5 msch.oracle-workspaces.test-suffixes */
 const TEST_SUFFIXES: readonly string[] = [".test.ts", ".test.tsx"];
 
-/** @hime5 msch.oracle-workspaces.declaration-suffix */
-const DECLARATION_SUFFIX = ".d.ts";
-
 /** @hime5 msch.oracle-workspaces.ast-node */
 export type AstNode = Readonly<Record<string, unknown>>;
 
@@ -71,7 +72,7 @@ export const isScriptFile = (filePath: string): boolean =>
   hasExtension(SCRIPT_EXTENSIONS)(filePath);
 
 export const isDeclarationFile = (filePath: string): boolean =>
-  Str.endsWith(DECLARATION_SUFFIX)(baseName(filePath));
+  Str.endsWith(DECLARATION_EXTENSION_BY_BUILT[".js"])(baseName(filePath));
 
 export const isBoundaryTestFile = (filePath: string): boolean =>
   endsWithAny(BOUNDARY_SUFFIXES)(baseName(filePath));
