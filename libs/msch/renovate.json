@@ -125,7 +125,7 @@
       "enabled": false
     },
     {
-      "description": "vite-plus は oxlint と tsrs の版を固定し（tsrs はルートの devDependencies にも入れてあり、oxlint と同時に上げる）、@effect/tsgo は対応している版の oxlint と oxlint-tsgolint にしかパッチを当てられない。合わないと prepare が落ちて vp install が失敗する。catalog の vite は @voidzero-dev/vite-plus-core の別名で、vite-plus は同じ版の core しか受け付けない（vite-plus 1.10.0 が core 8.4.2000 を求め、別の PR に分かれて両方の verify が落ちた）。vite-plus は vitest の版も固定し、@vitest/* だけが上がると vitest が 2 つ入って @effect/vitest のテストが suite を見つけられずに落ちる (#1479)。組で上げ、up-to-date の install が通ったときだけマージする。@effect/tsgo は tsrs や oxlint より後に対応版を出すので、日次の全体の PR に入れると、合う版がそろうまで全体が止まる。全体の PR から分ける。組の全部に公開後の待機期間を掛けない。一部だけ待たせると、Renovate が各パッケージの待機の明けた最新の版を選び、vite-plus が固定する版とずれる。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
+      "description": "vite-plus は oxlint と tsrs の版を固定し（tsrs はルートの devDependencies にも入れてあり、oxlint と同時に上げる）、@effect/tsgo は対応している版の oxlint と oxlint-tsgolint にしかパッチを当てられない。合わないと prepare が落ちて vp install が失敗する。catalog の vite は @voidzero-dev/vite-plus-core の別名で、vite-plus は同じ版の core しか受け付けない（vite-plus 1.10.0 が core 8.4.2000 を求め、別の PR に分かれて両方の verify が落ちた）。vite-plus は vitest の版も固定し、@vitest/* だけが上がると vitest が 2 つ入って @effect/vitest のテストが suite を見つけられずに落ちる (#1479)。組で上げ、verify-renovate が通ったときだけマージする。@effect/tsgo は tsrs や oxlint より後に対応版を出すので、日次の全体の PR に入れると、合う版がそろうまで全体が止まる。全体の PR から分ける。組の全部に公開後の待機期間を掛けない。一部だけ待たせると、Renovate が各パッケージの待機の明けた最新の版を選び、vite-plus が固定する版とずれる。pnpm 側は各リポジトリの minimumReleaseAgeExclude に同じ名前を置く。",
       "matchPackageNames": [
         "vite-plus",
         "@voidzero-dev/vite-plus-core",
