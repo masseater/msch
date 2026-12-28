@@ -18,6 +18,7 @@ import { declarationHooks } from "./declaration-hooks.ts";
 import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";
 import { packExportsOf } from "./published-exports.ts";
+import { withPureInitializers } from "./pure-initializers.ts";
 
 export type LibraryPack = Omit<PackUserConfig, "entry" | "exports">;
 
@@ -149,10 +150,13 @@ const libraryPacks = Effect.fn(function* libraryPacks(options: LibraryOptions) {
       message: `The groups of library() name ${Arr.join(unknown, ", ")}, which is no export or bin that ${files.join(options.directory, PACKAGE_JSON_FILE)} builds from source. It builds ${Arr.join(known, ", ")}.`,
     });
   }
-  return packsOf(
-    entries,
-    options,
-    packExportsOf({ root: options.directory, manifest: manifest.value, files }),
+  return pipe(
+    packsOf(
+      entries,
+      options,
+      packExportsOf({ root: options.directory, manifest: manifest.value, files }),
+    ),
+    Arr.map(withPureInitializers(options.directory, manifest.value)),
   );
 });
 

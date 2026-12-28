@@ -87,7 +87,7 @@ A workspace that defines its own `test` task tests itself: the root drops its Vi
 
 ### Pack a library from its exports
 
-`library({ directory: import.meta.dirname })` makes a pack entry of every TypeScript source that `exports` or `bin` of the workspace's `package.json` points to, and returns the `pack` settings with msch's defaults: Node platform, `.mjs` output, source maps, declarations from tsrs and strict publint. Pass any other pack option next to `directory`; `groups: [{ subpaths: ["./browser"], platform: "browser" }]` packs some subpaths with their own settings, and `entry` adds entries that are not exports.
+`library({ directory: import.meta.dirname })` makes a pack entry of every TypeScript source that `exports` or `bin` of the workspace's `package.json` points to, and returns the `pack` settings with msch's defaults: Node platform, `.mjs` output, source maps, declarations from tsrs and strict publint. When `sideEffects` in that `package.json` is `false` or a list of files, `library()` also marks every top-level initializer of the other files as pure, so that a bundler drops the exports an app does not use; list the files whose import must run something in `sideEffects`. Pass any other pack option next to `directory`; `groups: [{ subpaths: ["./browser"], platform: "browser" }]` packs some subpaths with their own settings, and `entry` adds entries that are not exports.
 
 The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type error, such as a name of a type that a dependency does not export. Callers would get `any` there without a warning. Annotate the export with a type that callers can name, such as `ReturnType<typeof f>` of an exported function.
 
