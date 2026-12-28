@@ -60,17 +60,8 @@ const packedOver = Effect.fn(function* packedOver() {
   const fixture = yield* catalogWorkspace();
   const root = yield* directoryWith(fixture);
   const directory = repositoryFiles.join(root, PACKAGE);
-  const tarball = repositoryFiles.join(root, "a.tgz");
-  yield* run("vp", ["pm", "pack", "--out", tarball], { cwd: directory, show: true });
   const source = yield* readVersionedPackageJson(directory);
-  const local: readonly LocalPackage[] = [
-    {
-      name: source.name,
-      version: source.version,
-      tarballs: { [source.name]: tarball },
-      required: true,
-    },
-  ];
+  const local = yield* workspaceTarballs(directory, source, "built");
   const packed = yield* packedManifestOf(local, source);
   return { source, packed };
 });
