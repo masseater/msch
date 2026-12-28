@@ -1,13 +1,18 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, pipe } from "effect";
-import { forEachChild } from "unbash";
 import type { Command, Pipeline, Redirection, SyntaxNode } from "unbash";
 
 import { commandWordsOf } from "./shell-syntax.ts";
 
+/** @hime5 msch.shell-heredocs.stdin-fd */
+const STDIN_FD = 0;
+
 /** @hime5 msch.shell-heredocs.next */
 const NEXT = 1;
+
+/** @hime5 msch.shell-heredocs.stdin-redirect-operators */
+const STDIN_REDIRECT_OPERATORS = new Set(["<", "<>", "<&"]);
 
 /** @hime5 msch.shell-heredocs.body */
 export interface HeredocBody {
@@ -37,6 +42,21 @@ const hereDocBodiesInRedirects = (redirects: readonly Redirection[]): readonly H
       return Option.toArray(Option.fromNullishOr(redirect.body));
     }),
   );
+
+const redirectOverridesStdin = (redirect: Redirection): boolean => {
+  const descriptor = Option.fromNullishOr(redirect.descriptor);
+  if (Option.isSome(descriptor)) {
+    return descriptor.value.type === "FileDescriptor" && descriptor.value.value === STDIN_FD;
+  }
+  return (
+    redirect.type === "HereDoc" ||
+    redirect.type === "HereString" ||
+    STDIN_REDIRECT_OPERATORS.has(redirect.operator)
+  );
+};
+
+const redirectsOverrideStdin = (redirects: readonly Redirection[]): boolean =>
+  pipe(redirects, Arr.some(redirectOverridesStdin));
 
 const isLaunchReadingStdin = (
   helpers: HeredocLaunchHelpers,
@@ -76,14 +96,55 @@ const STDIN_FORWARDING_FILTERS = new Set([
   "base64",
 ]);
 
-/** @hime5 msch.shell-heredocs.stage-containers */
-const STAGE_CONTAINER_TYPES = new Set([
-  "BraceGroup",
-  "Subshell",
-  "CompoundList",
-  "Statement",
-  "AndOr",
-]);
+const branchExecutionChildren = (node: SyntaxNode): readonly SyntaxNode[] => {
+  if (node.type === "If") {
+    return [
+      node.clause,
+      node.then,
+      ...node.elif,
+      ...Option.toArray(Option.fromNullishOr(node.else)),
+    ];
+  }
+  if (node.type === "Elif") {
+    return [node.clause, node.then];
+  }
+  if (node.type === "While") {
+    return [node.clause, node.body];
+  }
+  if (node.type === "Case") {
+    return node.items;
+  }
+  return [];
+};
+
+const controlBodyChildren = (node: SyntaxNode): readonly SyntaxNode[] => {
+  if (node.type === "Select" || node.type === "ArithmeticFor" || node.type === "Coproc") {
+    return [node.body];
+  }
+  return branchExecutionChildren(node);
+};
+
+const listExecutionChildren = (node: SyntaxNode): readonly SyntaxNode[] => {
+  if (node.type === "CompoundList" || node.type === "AndOr") {
+    return node.commands;
+  }
+  if (node.type === "Statement") {
+    return [node.command];
+  }
+  return controlBodyChildren(node);
+};
+
+const executionChildrenOf = (node: SyntaxNode): readonly SyntaxNode[] => {
+  if (
+    node.type === "BraceGroup" ||
+    node.type === "Subshell" ||
+    node.type === "For" ||
+    node.type === "CaseItem"
+  ) {
+    return [node.body];
+  }
+  return listExecutionChildren(node);
+};
 
 const isBareHeredocCommand = (command: Command): boolean =>
   Option.isNone(Option.fromNullishOr(command.name)) &&
@@ -157,60 +218,20 @@ const commandForwardsStdin = (
   seen: ReadonlySet<string>,
 ): boolean => commandMatchesLaunch(isLaunchForwardingStdin, helpers, { command, seen });
 
-const nodeReadsStdinAsShell = (
-  helpers: HeredocLaunchHelpers,
-  node: SyntaxNode,
-  seen: ReadonlySet<string>,
-): boolean => {
-  if (node.type === "Command") {
-    return commandReadsStdinAsShell(helpers, node, seen);
-  }
-  if (node.type === "Redirected") {
-    return nodeReadsStdinAsShell(helpers, node.command, seen);
-  }
-  let accepts = false;
-  const visit = (child: SyntaxNode): void => {
-    if (accepts) {
-      return;
-    }
-    if (child.type === "Command" && commandReadsStdinAsShell(helpers, child, seen)) {
-      accepts = true;
-      return;
-    }
-    forEachChild(child, visit);
-  };
-  forEachChild(node, visit);
-  return accepts;
-};
-
 /** @hime5 msch.shell-heredocs.scan-context */
 interface HeredocScan {
   readonly helpers: HeredocLaunchHelpers;
   readonly seen: ReadonlySet<string>;
 }
 
-const containerForwardsStdin = (
-  node: SyntaxNode,
-  check: (child: SyntaxNode) => boolean,
-): boolean => {
-  if (!STAGE_CONTAINER_TYPES.has(node.type)) {
-    return false;
-  }
-  let forwards = false;
-  forEachChild(node, (child) => {
-    if (!forwards && check(child)) {
-      forwards = true;
-    }
-  });
-  return forwards;
-};
-
 const stageForwardsStdin = (scan: HeredocScan, node: SyntaxNode): boolean => {
   if (node.type === "Command") {
-    return commandForwardsStdin(scan.helpers, node, scan.seen);
+    return (
+      !redirectsOverrideStdin(node.redirects) && commandForwardsStdin(scan.helpers, node, scan.seen)
+    );
   }
   if (node.type === "Redirected") {
-    return stageForwardsStdin(scan, node.command);
+    return !redirectsOverrideStdin(node.redirects) && stageForwardsStdin(scan, node.command);
   }
   if (node.type === "Pipeline") {
     return pipe(
@@ -218,24 +239,53 @@ const stageForwardsStdin = (scan: HeredocScan, node: SyntaxNode): boolean => {
       Arr.every((child) => stageForwardsStdin(scan, child)),
     );
   }
-  return containerForwardsStdin(node, (child) => stageForwardsStdin(scan, child));
+  return pipe(
+    executionChildrenOf(node),
+    Arr.some((child) => stageForwardsStdin(scan, child)),
+  );
+};
+
+const pipelineReadsPipeStdinAsShell = (
+  scan: HeredocScan,
+  commands: readonly SyntaxNode[],
+  readsShell: (stage: SyntaxNode) => boolean,
+): boolean => {
+  for (const stage of commands) {
+    if (readsShell(stage)) {
+      return true;
+    }
+    if (!stageForwardsStdin(scan, stage)) {
+      return false;
+    }
+  }
+  return false;
+};
+
+const nodeReadsPipeStdinAsShell = (scan: HeredocScan, node: SyntaxNode): boolean => {
+  const readsShell = (child: SyntaxNode): boolean => nodeReadsPipeStdinAsShell(scan, child);
+  if (node.type === "Command") {
+    return (
+      !redirectsOverrideStdin(node.redirects) &&
+      commandReadsStdinAsShell(scan.helpers, node, scan.seen)
+    );
+  }
+  if (node.type === "Redirected") {
+    return !redirectsOverrideStdin(node.redirects) && readsShell(node.command);
+  }
+  if (node.type === "Pipeline") {
+    return pipelineReadsPipeStdinAsShell(scan, node.commands, readsShell);
+  }
+  return pipe(executionChildrenOf(node), Arr.some(readsShell));
 };
 
 const stageHasDownstreamShell = (
   scan: HeredocScan,
   commands: readonly SyntaxNode[],
   index: number,
-): boolean => {
-  for (const candidate of Arr.drop(commands, index + NEXT)) {
-    if (nodeReadsStdinAsShell(scan.helpers, candidate, scan.seen)) {
-      return true;
-    }
-    if (!stageForwardsStdin(scan, candidate)) {
-      return false;
-    }
-  }
-  return false;
-};
+): boolean =>
+  pipelineReadsPipeStdinAsShell(scan, Arr.drop(commands, index + NEXT), (candidate) =>
+    nodeReadsPipeStdinAsShell(scan, candidate),
+  );
 
 const tailForwardsAll = (
   scan: HeredocScan,
@@ -274,23 +324,14 @@ const nestedPipelineOutputHeredocs = (
 const containerOutputHeredocs = (
   node: SyntaxNode,
   collect: (child: SyntaxNode) => readonly HeredocBody[],
-): readonly HeredocBody[] => {
-  if (!STAGE_CONTAINER_TYPES.has(node.type)) {
-    return [];
-  }
-  const found: HeredocBody[] = [];
-  forEachChild(node, (child) => {
-    found.push(...collect(child));
-  });
-  return found;
-};
+): readonly HeredocBody[] => pipe(executionChildrenOf(node), Arr.flatMap(collect));
 
 const redirectedOutputHeredocs = (
   scan: HeredocScan,
   node: Extract<SyntaxNode, { readonly type: "Redirected" }>,
   collect: (child: SyntaxNode) => readonly HeredocBody[],
 ): readonly HeredocBody[] => {
-  if (nodeReadsStdinAsShell(scan.helpers, node.command, scan.seen)) {
+  if (nodeReadsPipeStdinAsShell(scan, node.command)) {
     return [];
   }
   return [...hereDocBodiesInRedirects(node.redirects), ...collect(node.command)];
@@ -328,14 +369,14 @@ const pipelineHeredocBodies = (
 export const createHeredocBodiesOfNode =
   (helpers: HeredocLaunchHelpers) =>
   (node: SyntaxNode): readonly HeredocBody[] => {
-    const seen = new Set<string>();
+    const scan: HeredocScan = { helpers, seen: new Set() };
     if (
       node.type === "Command" &&
-      (isBareHeredocCommand(node) || commandReadsStdinAsShell(helpers, node, seen))
+      (isBareHeredocCommand(node) || commandReadsStdinAsShell(helpers, node, scan.seen))
     ) {
       return hereDocBodiesInRedirects(node.redirects);
     }
-    if (node.type === "Redirected" && nodeReadsStdinAsShell(helpers, node.command, seen)) {
+    if (node.type === "Redirected" && nodeReadsPipeStdinAsShell(scan, node.command)) {
       return hereDocBodiesInRedirects(node.redirects);
     }
     if (node.type === "Pipeline") {

@@ -6,12 +6,8 @@ import { extname } from "pathe";
 
 import { argvMatchesAt, launchMatchesAt } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
-import {
-  PLACEHOLDER,
-  collectionStringArgs,
-  directStringArg,
-  nonNullChildren,
-} from "./banned-native-strings.ts";
+import { collectionStringArgs } from "./banned-native-collections.ts";
+import { PLACEHOLDER, directStringArg, nonNullChildren } from "./banned-native-strings.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 

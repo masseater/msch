@@ -62,22 +62,6 @@ const SIMPLE_ESCAPES = new Map<string, string>([
   [String.raw`\e`, "\u001B"],
 ]);
 
-/** @hime5 msch.banned-native-strings.sequence-arg-types */
-const SEQUENCE_ARG_NODE_TYPES = new Set([
-  "array_expression",
-  "token_tree",
-  "initializer_expression",
-  "collection_expression",
-  "element_binding_expression",
-  "literal_value",
-]);
-
-/** @hime5 msch.banned-native-strings.array-creation-types */
-const ARRAY_CREATION_NODE_TYPES = new Set([
-  "array_creation_expression",
-  "implicit_array_creation_expression",
-]);
-
 /** @hime5 msch.banned-native-strings.wrapper-element-types */
 const WRAPPER_ELEMENT_TYPES = new Set(["argument", "collection_element", "literal_element"]);
 
@@ -218,6 +202,14 @@ export const nonNullChildren = (node: SyntaxNode): readonly SyntaxNode[] =>
     ),
   );
 
+export const nonCommentTokens = (node: SyntaxNode): readonly SyntaxNode[] =>
+  pipe(
+    node.children,
+    Arr.filter(
+      (child): child is SyntaxNode => child !== null && !COMMENT_NODE_TYPES.has(child.type),
+    ),
+  );
+
 const isStringPartNode = (node: SyntaxNode): boolean =>
   CONTENT_NODE_TYPES.has(node.type) ||
   DELIMITER_NODE_TYPES.has(node.type) ||
@@ -274,6 +266,64 @@ const VALUE_WRAPPER_TYPES = new Set([
   "variadic_argument",
 ]);
 
+/** @hime5 msch.banned-native-strings.zero-arg-string-methods */
+const ZERO_ARG_STRING_METHODS = new Set([
+  "to_string",
+  "to_owned",
+  "as_str",
+  "as_mut_str",
+  "as_ref",
+  "into",
+  "clone",
+  "deref",
+  "ToString",
+  "Clone",
+]);
+
+const memberReceiverOf = (
+  callee: SyntaxNode,
+  methods: ReadonlySet<string>,
+): Option.Option<SyntaxNode> => {
+  if (callee.type === "field_expression") {
+    const matches = Option.exists(
+      Option.fromNullishOr(callee.childForFieldName("field")),
+      (field) => methods.has(field.text),
+    );
+    if (matches) {
+      return Option.fromNullishOr(callee.childForFieldName("value"));
+    }
+    return Option.none();
+  }
+  if (callee.type === "member_access_expression") {
+    const matches = Option.exists(Option.fromNullishOr(callee.childForFieldName("name")), (name) =>
+      methods.has(name.text),
+    );
+    if (matches) {
+      return Option.fromNullishOr(callee.childForFieldName("expression"));
+    }
+  }
+  return Option.none();
+};
+
+export const zeroArgMethodReceiver = (
+  node: SyntaxNode,
+  methods: ReadonlySet<string>,
+): Option.Option<SyntaxNode> => {
+  if (node.type !== "call_expression" && node.type !== "invocation_expression") {
+    return Option.none();
+  }
+  const hasArgs = Option.exists(
+    Option.fromNullishOr(node.childForFieldName("arguments")),
+    (args) => nonNullChildren(args).length > START,
+  );
+  if (hasArgs) {
+    return Option.none();
+  }
+  return Option.fromNullishOr(node.childForFieldName("function")).pipe(
+    Option.flatMap((callee) => memberReceiverOf(callee, methods)),
+  );
+};
+
 const unwrapGoStringConversion = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type !== "call_expression") {
     return Option.none();
@@ -303,7 +353,7 @@ const VALUE_CHILD_FIELDS = new Map<string, string>([
   ["keyed_element", "value"],
 ]);
 
-const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+export const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type === "reference_expression") {
     return Option.fromNullishOr(node.childForFieldName("value")).pipe(
       Option.orElse(() => Arr.head(nonNullChildren(node))),
@@ -321,7 +371,9 @@ const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (WRAPPER_ELEMENT_TYPES.has(node.type)) {
     return Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon");
   }
-  return unwrapGoStringConversion(node);
+  return Option.orElse(zeroArgMethodReceiver(node, ZERO_ARG_STRING_METHODS), () =>
+    unwrapGoStringConversion(node),
+  );
 };
 
 export const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {
@@ -332,93 +384,4 @@ export const directStringArg = (node: SyntaxNode | null): Option.Option<string> 
     return Option.some(decodeStringNode(node));
   }
   return unwrapExpressionNode(node).pipe(Option.flatMap(directStringArg));
-};
-
-const macroCollectionArgs = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.orElse(Option.fromNullishOr(node.childForFieldName("arguments")), () =>
-    pipe(
-      nonNullChildren(node),
-      Arr.findFirst(({ type }) => type === "token_tree"),
-    ),
-  );
-
-const sequenceStringArgs = (node: SyntaxNode): Option.Option<readonly string[]> =>
-  Option.some(
-    pipe(
-      nonNullChildren(node),
-      Arr.map((child) => Option.getOrElse(directStringArg(child), () => PLACEHOLDER)),
-    ),
-  );
-
-/** @hime5 msch.banned-native-strings.collection-child-fields */
-const COLLECTION_CHILD_FIELDS = new Map<string, string>([
-  ["index_expression", "value"],
-  ["slice_expression", "operand"],
-  ["composite_literal", "body"],
-]);
-
-/** @hime5 msch.banned-native-strings.rust-collection-adapters */
-const RUST_COLLECTION_ADAPTERS = new Set(["as_slice", "as_ref", "into_iter", "iter", "to_vec"]);
-
-const collectionFieldChild = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.fromUndefinedOr(COLLECTION_CHILD_FIELDS.get(node.type)).pipe(
-    Option.flatMap((field) =>
-      Option.fromNullishOr(node.childForFieldName(field)).pipe(
-        Option.orElse(() => Arr.head(nonNullChildren(node))),
-      ),
-    ),
-  );
-
-const rustCollectionAdapterTarget = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  if (node.type !== "call_expression") {
-    return Option.none();
-  }
-  const hasArgs = Option.exists(
-    Option.fromNullishOr(node.childForFieldName("arguments")),
-    (args) => nonNullChildren(args).length > START,
-  );
-  if (hasArgs) {
-    return Option.none();
-  }
-  return Option.fromNullishOr(node.childForFieldName("function")).pipe(
-    Option.filter((callee) => callee.type === "field_expression"),
-    Option.filter((callee) =>
-      Option.exists(Option.fromNullishOr(callee.childForFieldName("field")), (field) =>
-        RUST_COLLECTION_ADAPTERS.has(field.text),
-      ),
-    ),
-    Option.flatMap((callee) => Option.fromNullishOr(callee.childForFieldName("value"))),
-  );
-};
-
-const arrayCreationInitializer = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  if (!ARRAY_CREATION_NODE_TYPES.has(node.type)) {
-    return Option.none();
-  }
-  return pipe(
-    nonNullChildren(node),
-    Arr.findFirst(({ type }) => type === "initializer_expression"),
-  );
-};
-
-const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  collectionFieldChild(node).pipe(
-    Option.orElse(() => rustCollectionAdapterTarget(node)),
-    Option.orElse(() => {
-      if (node.type === "macro_invocation") {
-        return macroCollectionArgs(node);
-      }
-      return arrayCreationInitializer(node);
-    }),
-    Option.orElse(() => unwrapExpressionNode(node)),
-  );
-
-export const collectionStringArgs = (node: SyntaxNode | null): Option.Option<readonly string[]> => {
-  if (node === null) {
-    return Option.none();
-  }
-  if (SEQUENCE_ARG_NODE_TYPES.has(node.type)) {
-    return sequenceStringArgs(node);
-  }
-  return unwrappedCollectionTarget(node).pipe(Option.flatMap(collectionStringArgs));
 };
