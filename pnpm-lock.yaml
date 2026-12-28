@@ -1089,7 +1089,7 @@ importers:
         version: 1100.3.4
       '@r_masseater/agent-md-rules':
         specifier: 'catalog:'
-        version: 0.3.0(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+        version: 0.3.0(e663be2499ee8a9d702c4db8cf589f7e)
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.1
@@ -1117,6 +1117,9 @@ importers:
       '@r_masseater/vpa':
         specifier: 'catalog:'
         version: 0.8.0(60375b1e04bd1f84172622b6ecc152d3)
+      '@r_masseater/y8':
+        specifier: 'catalog:'
+        version: 0.34.0(f2215ead5f1c28fefec79bdd3989bf79)
       effect:
         specifier: catalog:stack
         version: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
@@ -7514,25 +7517,6 @@ snapshots:
     transitivePeerDependencies:
       - '@r_masseater/quinvaro'
       - string-width
-
-  '@r_masseater/agent-md-rules@0.3.0(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))':
-    dependencies:
-      '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/glossary': 0.2.1
-      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
-      mdast-util-from-markdown: 2.1.0
-      mdast-util-frontmatter: 2.0.1
-      mdast-util-gfm-footnote: 2.1.0
-      mdast-util-to-string: 4.0.0
-      micromark-extension-frontmatter: 2.0.0
-      micromark-extension-gfm-footnote: 2.1.0
-      unbash: 6.0.6
-      unist-util-visit: 5.2.0
-      validate-npm-package-name: 8.0.0
-      yaml: 2.9.1
-    transitivePeerDependencies:
-      - supports-color
 
   '@r_masseater/agent-md-rules@0.3.0(e663be2499ee8a9d702c4db8cf589f7e)':
     dependencies:

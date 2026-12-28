@@ -25,6 +25,7 @@
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/repo-kit": "catalog:",
     "@r_masseater/vpa": "catalog:",
+    "@r_masseater/y8": "catalog:",
     "effect": "catalog:stack",
     "pathe": "catalog:",
     "semver": "catalog:",

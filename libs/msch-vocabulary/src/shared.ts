@@ -114,7 +114,7 @@ export const CARGO_DEPENDENCY_TABLES = [
 ] as const;
 
 /** @hime5 msch.shell.interpreters */
-export const SHELL_INTERPRETERS = ["sh", "bash", "zsh"] as const;
+export const SHELL_INTERPRETERS = ["sh", "bash", "zsh", "dash"] as const;
 
 /** @hime5 msch.markdown.shell-labels */
 const SHELL_MARKDOWN_LABELS = ["shell", "console"] as const;

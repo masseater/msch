@@ -109,6 +109,7 @@ const guardRaise = (directory: string): Raise => ({
   directory,
   from: "0.3.0",
   to: "0.3.1",
+  reasons: [],
   manifest: {
     path: manifestPath(directory),
     text: BUMPED_MANIFEST,
@@ -135,6 +136,7 @@ const regeneratesChangedManifests = Effect.gen(function* regeneratesChangedManif
         directory: "libs/plain",
         from: "1.0.0",
         to: "1.1.0",
+        reasons: [],
         manifest: {
           path: "libs/plain/package.json",
           text: '{ "name": "@scope/plain", "version": "1.1.0" }\n',
