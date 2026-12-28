@@ -56,12 +56,14 @@ A published package names the other packages of its own scope by their exact ver
 ### Follow a change to npm
 
 1. Merge the pull request with the code change and its Conventional Commit title.
-2. The `release` workflow on the default branch runs `msch publish propose main`, which opens or updates the pull request `chore(release): 公開する版を上げる` from the branch `msch/release`, raising every changed workspace.
+2. The `release` workflow on the default branch runs `msch publish propose main`, which opens or updates the pull request `chore(release): 公開する版を上げる` from the branch `msch/release`, raising every changed workspace. Below each raise it lists the subjects of the commits behind it, or the dependency whose new version it follows.
 3. Merge that pull request; its commits start with `chore(release):`, so msch accepts the raised versions.
 4. When the job `verify` passed on the merged commit, the `release` workflow runs `msch publish dispatch main`, which starts in parallel the `publish` workflow for each version that has no tag yet and whose dependencies are out. It skips a workspace whose publish run is still going or ended without success on that commit; the next commit starts it again. When such a run failed only because GitHub gave one of its jobs no runner, it re-runs the failed jobs instead, up to the 20th attempt. A workspace whose dependency changed since its last release waits until the release pull request raises that dependency, because its published version would name a version on npm that lacks the change. The end of each `publish` run starts the `release` workflow again, which starts the next dependency wave, so nothing runs by hand.
 5. Each `publish` run plans with `msch publish plan <directory>`, publishes with `msch publish npm <directory>` and `msch publish release <directory>`, and sets the tag `<unscoped name>-v<version>` on the commit that the provenance on npm names, which is not the commit of the run when an earlier run already published the version. It also adds the tags that older versions lack. A GitHub Release is made for the root package and for a workspace whose release build leaves assets. When an upload failed, the next run builds the assets again from the commit that the tag names, not from the head of main.
 
-To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`. The run ends without publishing while the job `verify` has not passed on that commit, a dependency is not out, or a dependency changed since its release; the log of its `plan` job names the reason.
+To publish one workspace by hand, dispatch the `publish` workflow on the default branch with its directory as the `workspace` input, such as `libs/kit`. The run ends without publishing while the job `verify` has not passed on that commit, a dependency is not out, or a dependency changed since its release; the log of its `plan` job names the reason. The `plan` job also fails when npm has no package of that name yet, and prints the steps that make it.
+
+The tarball holds the files of the package that its Markdown files link to, and those that the added ones link to in turn, so a link in a skill or a README leads somewhere inside `node_modules` without listing its target in `files`.
 
 ### Ship a native add-on
 

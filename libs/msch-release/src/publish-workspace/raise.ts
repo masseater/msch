@@ -9,15 +9,17 @@ import type { Package } from "./release-package.ts";
 export interface Raise extends Moved {
   readonly name: string;
   readonly manifest: Edit;
+  readonly reasons: readonly string[];
 }
 
 /** @internal */
 export const raiseFor =
-  (pack: Package) =>
+  (pack: Package, reasons: readonly string[]) =>
   (to: string): Raise => ({
     name: pack.name,
     directory: pack.directory,
     from: pack.version,
     to,
+    reasons,
     manifest: { path: pack.file, text: withVersion(pack.text, to) },
   });

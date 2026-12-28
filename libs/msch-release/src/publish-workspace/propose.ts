@@ -3,6 +3,7 @@ import { Array as Arr, Config, Effect, Option, String as Str, pipe } from "effec
 
 import type { Edit } from "./crate-versions.ts";
 import { crateEdits } from "./crate-versions.ts";
+import { describeRaises, explainRaises } from "./explain-raises.ts";
 import { raisesAt } from "./following-raises.ts";
 import { pluginEdits } from "./plugin-versions.ts";
 import type { Raise } from "./raise.ts";
@@ -29,14 +30,6 @@ interface Target {
   readonly base: string;
   readonly head: string;
 }
-
-/** @internal */
-export const describeRaises = (raises: readonly Raise[]): string =>
-  pipe(
-    raises,
-    Arr.map(({ name, from, to }) => `- ${name}: ${from} → ${to}`),
-    Arr.join("\n"),
-  );
 
 const git = (args: readonly string[]): ReturnType<typeof run> => run("git", args);
 
@@ -98,9 +91,9 @@ const moveBranch = Effect.fn(function* moveBranch(repository: string, commit: st
   }
 });
 
-const offerPull = Effect.fn(function* offerPull(target: Target, listed: string) {
+const offerPull = Effect.fn(function* offerPull(target: Target, raises: readonly Raise[]) {
   const { repository, base } = target;
-  const body = `${INTRODUCTION}\n\n${listed}`;
+  const body = `${INTRODUCTION}\n\n${explainRaises(raises)}`;
   const open = yield* openPull(repository);
   if (Option.isSome(open)) {
     yield* gh([
@@ -191,11 +184,11 @@ const propose = Effect.fn(function* propose(target: Target, raises: readonly Rai
   const current = yield* branchState(target.repository);
   if (Option.exists(current, (state) => state === `${tree} ${target.head}`)) {
     yield* Effect.logInfo(`the release branch already raises:\n${listed}`);
-    return yield* offerPull(target, listed);
+    return yield* offerPull(target, raises);
   }
   const commit = yield* commitOf(target, tree, listed);
   yield* moveBranch(target.repository, commit);
-  return yield* offerPull(target, listed);
+  return yield* offerPull(target, raises);
 });
 
 /** @internal */
