@@ -12,6 +12,7 @@ import type { SliceBounds } from "./banned-native-slices.ts";
 import {
   PLACEHOLDER,
   directStringArg,
+  nonCommentTokens,
   nonNullChildren,
   unwrapExpressionNode,
   zeroArgMethodReceiver,
@@ -115,7 +116,45 @@ const keyedSequenceStringArgs = (
   return Option.some(Arr.makeBy(state.length, (index) => state.slots.get(index) ?? ""));
 };
 
-const sequenceStringArgs = (node: SyntaxNode): Option.Option<readonly string[]> => {
+const unwrapSequenceElement = (node: SyntaxNode): SyntaxNode => {
+  if (node.type === "argument" || node.type === "collection_element") {
+    return Option.getOrElse(
+      Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon"),
+      () => node,
+    );
+  }
+  return node;
+};
+
+const spreadTargetOf = (child: SyntaxNode): Option.Option<SyntaxNode> => {
+  const inner = unwrapSequenceElement(child);
+  if (inner.type !== "range_expression" && inner.type !== "spread_element") {
+    return Option.none();
+  }
+  const tokens = nonCommentTokens(inner);
+  if (tokens.length !== DOUBLE_WIDTH) {
+    return Option.none();
+  }
+  const [operator, target] = tokens;
+  if (Option.exists(Option.fromUndefinedOr(operator), (token) => token.type === "..")) {
+    return Option.fromUndefinedOr(target);
+  }
+  return Option.none();
+};
+
+const sequenceElementStrings = (
+  child: SyntaxNode,
+  resolve: (target: SyntaxNode | null) => Option.Option<readonly string[]>,
+): readonly string[] =>
+  Option.match(spreadTargetOf(child), {
+    onNone: () => [Option.getOrElse(directStringArg(child), () => PLACEHOLDER)],
+    onSome: (target) => Option.getOrElse(resolve(target), () => [PLACEHOLDER]),
+  });
+
+const sequenceStringArgs = (
+  node: SyntaxNode,
+  resolve: (target: SyntaxNode | null) => Option.Option<readonly string[]>,
+): Option.Option<readonly string[]> => {
   const children = nonNullChildren(node);
   if (
     pipe(
@@ -128,7 +167,7 @@ const sequenceStringArgs = (node: SyntaxNode): Option.Option<readonly string[]> 
   return Option.some(
     pipe(
       children,
-      Arr.map((child) => Option.getOrElse(directStringArg(child), () => PLACEHOLDER)),
+      Arr.flatMap((child) => sequenceElementStrings(child, resolve)),
     ),
   );
 };
@@ -252,7 +291,7 @@ export const collectionStringArgs = (node: SyntaxNode | null): Option.Option<rea
     return slicedCollectionArgs(node, collectionStringArgs);
   }
   if (SEQUENCE_ARG_NODE_TYPES.has(node.type)) {
-    return sequenceStringArgs(node);
+    return sequenceStringArgs(node, collectionStringArgs);
   }
   return unwrappedCollectionTarget(node).pipe(Option.flatMap(collectionStringArgs));
 };
