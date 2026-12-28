@@ -9,9 +9,11 @@ import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 import { collectionStringArgs } from "./banned-native-collections.ts";
 import {
   PLACEHOLDER,
+  RUST_BLOCK_NODE_TYPES,
   directStringArg,
   nonNullChildren,
   normalizedCalleeText,
+  unterminatedBlockInStatement,
 } from "./banned-native-strings.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
@@ -136,17 +138,14 @@ const rustBuilderStepArgs = (call: SyntaxNode, method: string): readonly string[
 /** @hime5 msch.banned-native.rust-builder-wrappers */
 const RUST_BUILDER_WRAPPERS = new Set(["parenthesized_expression", "reference_expression"]);
 
-/** @hime5 msch.banned-native.rust-builder-blocks */
-const RUST_BUILDER_BLOCKS = new Set(["block", "unsafe_block", "const_block"]);
-
 const isBuilderWrapperParent = (node: SyntaxNode, parent: SyntaxNode): boolean => {
   if (RUST_BUILDER_WRAPPERS.has(parent.type)) {
     return true;
   }
-  if (RUST_BUILDER_BLOCKS.has(parent.type)) {
+  if (RUST_BLOCK_NODE_TYPES.has(parent.type)) {
     return Option.exists(Arr.last(nonNullChildren(parent)), (tail) => tail.id === node.id);
   }
-  return false;
+  return Option.exists(unterminatedBlockInStatement(parent), (inner) => inner.id === node.id);
 };
 
 const climbBuilderWrappers = (node: SyntaxNode): SyntaxNode =>

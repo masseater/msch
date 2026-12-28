@@ -253,3 +253,30 @@ layer(fixtureLayer)(
     );
   },
 );
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-three */
+const flagsIterationTwentyThreeForms = Effect.gen(function* flagsIterationTwentyThreeForms() {
+  const findings = yield* findingsFor({
+    "src/nested_blocks.rs": `fn f() { Command::new("sh").arg({ { "-c" } }).arg("${CLI} ps"); Command::new("sh").arg({ unsafe { "-c" } /* c */ }).arg("${CLI} images"); Command::new("sh").args(&["x", "-c", "${CLI} build ."][unsafe { { 1 } }..]); { { Command::new("sh") } }.arg("-c").arg("${CLI} pull alpine"); ({ unsafe { Command::new("sh") } }).arg("-c").arg("${CLI} push alpine"); }\n`,
+    "src/negative_blocks.rs": `fn f() { Command::new("sh").arg({ { "-c"; } }).arg("${CLI} ps"); { { Command::new("sh") }; }.arg("-c").arg("${CLI} images"); Command::new("sh").args(&["x", "-c", "${CLI} build ."][1.to_string()..]); }\n`,
+    "src/negative_intconv.go": `package p\nfunc f() { exec.Command("sh", []string{string(1): "${CLI} ps", 0: "-c"}...); exec.Command("sh", []string{"x", "-c", "${CLI} images"}[string(1):]...); }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "src/nested_blocks.rs:1 docker-command",
+    "src/nested_blocks.rs:1 docker-command",
+    "src/nested_blocks.rs:1 docker-command",
+    "src/nested_blocks.rs:1 docker-command",
+    "src/nested_blocks.rs:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)(
+  "Docker iteration twenty-three nested Rust blocks and strict integer conversions",
+  (it) => {
+    it.effect(
+      "tracks nested Rust block tails and builder chains while rejecting terminated blocks and string conversions in int bounds",
+      () => flagsIterationTwentyThreeForms,
+    );
+  },
+);
