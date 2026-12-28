@@ -83,6 +83,16 @@ const NEW_ANTIGRAVITY_PLUGIN_JSON = `{
 }
 `;
 
+/** @hime5 msch.test.plugin-versions.new-portable-plugin-json */
+const NEW_PORTABLE_PLUGIN_JSON = `{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "guard",
+  "description": "Guards the session.",
+  "version": "0.3.1",
+  "license": "MIT"
+}
+`;
+
 /** @hime5 msch.test.plugin-versions.bumped-manifest */
 const BUMPED_MANIFEST =
   '{ "name": "@scope/guard", "version": "0.3.1", "description": "Guards the session." }\n';
@@ -139,6 +149,7 @@ const regeneratesChangedManifests = Effect.gen(function* regeneratesChangedManif
   expect(edits).toStrictEqual([
     { path: "libs/guard/.claude-plugin/plugin.json", text: NEW_CLAUDE_PLUGIN_JSON },
     { path: "libs/guard/.antigravity-plugin/plugin.json", text: NEW_ANTIGRAVITY_PLUGIN_JSON },
+    { path: "libs/guard/plugin.json", text: NEW_PORTABLE_PLUGIN_JSON },
   ]);
 });
 
@@ -158,6 +169,7 @@ const usesRootRelativePaths = Effect.gen(function* usesRootRelativePaths() {
   expect(edits).toStrictEqual([
     { path: ".claude-plugin/plugin.json", text: NEW_CLAUDE_PLUGIN_JSON },
     { path: ".antigravity-plugin/plugin.json", text: NEW_ANTIGRAVITY_PLUGIN_JSON },
+    { path: "plugin.json", text: NEW_PORTABLE_PLUGIN_JSON },
   ]);
 });
 
