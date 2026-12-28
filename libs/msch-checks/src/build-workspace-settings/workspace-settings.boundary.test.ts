@@ -17,9 +17,6 @@ const VITE_CACHES = [
   { pattern: "!**/node_modules/.vite*/**", base: "workspace" },
 ];
 
-/** @hime5 msch.workspace-settings.test.shadcn */
-const SHADCN = `{ "aliases": { "ui": "#/shared/ui" } }`;
-
 const settingsOf = Effect.fn(function* settingsOf(files: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...files });
   return yield* Effect.promise(() => workspaceSettings({ root }));
@@ -62,7 +59,6 @@ const LITERAL_SETTINGS = {
       },
     ],
     oracles: [],
-    shadcnUi: ["apps/web/src/shared/ui/**"],
     publicEntries: [],
     deployEntries: [],
     siteEntries: [],
@@ -98,7 +94,6 @@ const LITERAL_SETTINGS = {
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
   const settings = yield* settingsOf({
     "apps/web/vite.config.ts": WEB_CONFIG,
-    "apps/web/components.json": SHADCN,
     "apps/web/package.json": MANIFEST,
     "libs/own/package.json": `{ "name": "own" }`,
     "libs/own/vite.config.ts": `export default { run: { tasks: { test: "vp test run" } } };\n`,

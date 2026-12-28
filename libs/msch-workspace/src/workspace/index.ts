@@ -30,7 +30,6 @@ export {
   workspaceProjects,
 } from "./workspace-projects.ts";
 export { prefixed } from "./workspace-patterns.ts";
-export { shadcnUiIn, shadcnUiOf } from "./shadcn-ui.ts";
 export {
   definesTask,
   hasCargoTask,

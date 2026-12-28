@@ -119,9 +119,8 @@ const present = <Value>(value: Value | undefined): Value =>
 /** @hime5 msch.test.config-weakenings.workspace */
 const WORKSPACE: WorkspaceSettings = {
   lint: {
-    overrides: [{ files: ["apps/web/src/**"], rules: { "msch-lint/traced-elysia": "error" } }],
+    overrides: [{ files: ["apps/web/src/**"], rules: { "msch-lint/worker-logpush": "error" } }],
     oracles: [],
-    shadcnUi: ["apps/web/src/shared/ui/**"],
     publicEntries: ["libs/kit/src/index.ts"],
     deployEntries: [],
     siteEntries: [],

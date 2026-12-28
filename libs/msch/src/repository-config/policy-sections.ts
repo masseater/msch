@@ -17,7 +17,6 @@ const STAGED = { "*": "vp fmt --no-error-on-unmatched-pattern" };
 const FORMAT = {
   ignorePatterns: exempt,
   sortImports: true,
-  sortTailwindcss: true,
   sortPackageJson: true,
 };
 

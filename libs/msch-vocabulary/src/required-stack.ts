@@ -24,7 +24,10 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "nanostores",
     "@nanostores/*",
     "@preact/signals*",
+    "@effect/atom-react",
   ],
+  "TanStack は使わず、状態は Effect UI、ルーティングは Effect UI の Router、サーバーは plover で扱う":
+    ["@tanstack/!(intent|oracles)"],
   "サーバーとのやり取りは Effect UI の Query・Command と effect/http の HttpClient だけで扱う": [
     "swr",
     "react-query",
@@ -40,6 +43,10 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "@trpc/*",
   ],
   "画面は Effect UI だけで描く": [
+    "react",
+    "react-dom",
+    "@vitejs/plugin-react",
+    "@vitejs/plugin-rsc",
     "vue",
     "svelte",
     "solid-js",
@@ -69,6 +76,8 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "@solidjs/start",
     "h3",
     "itty-router",
+    "elysia",
+    "@elysiajs/*",
     "@hapi/hapi",
     "restify",
   ],
@@ -103,6 +112,12 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "@emotion/*",
     "bootstrap",
     "react-bootstrap",
+    "radix-ui",
+    "@radix-ui/*",
+    "tailwindcss",
+    "@tailwindcss/*",
+    "tailwind-merge",
+    "@masseater.dev/effect-ui",
   ],
   "検証、日時、ログ、関数型ユーティリティは Effect だけで扱う": [
     "zod",

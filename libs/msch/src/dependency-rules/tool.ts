@@ -2,6 +2,7 @@ import {
   dependencySettingsSchema,
   checkDependencies,
   listDependencies,
+  withRemotionVideos,
   withRetiredPackages,
 } from "@r_masseater/msch-checks/check-dependencies";
 import { defineTool } from "@r_masseater/vpa";
@@ -19,7 +20,10 @@ const DEPENDENCY_RULES = defineTool({
     listDependencies(root).pipe(
       Effect.map((dependencies) => ({
         dependencies: dependencies.length,
-        findings: checkDependencies(withRetiredPackages(settings), dependencies),
+        findings: checkDependencies(
+          withRemotionVideos(withRetiredPackages(settings), dependencies),
+          dependencies,
+        ),
       })),
     ),
 });

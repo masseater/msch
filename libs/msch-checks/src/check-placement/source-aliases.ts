@@ -14,7 +14,6 @@ import {
 } from "effect";
 
 import { memberWorkspaces } from "./member-sources.ts";
-import { shadcnAliasProblems } from "./shadcn-ui-alias.ts";
 
 type RuleName = Parameters<typeof problemAtPosition>[0];
 
@@ -76,13 +75,8 @@ const aliasProblems = Effect.fn(function* aliasProblems(root: string, workspace:
 /** @internal */
 export const checkSourceAliases = Effect.fn(function* checkSourceAliases(root: string) {
   const workspaces = yield* memberWorkspaces(root);
-  const found = yield* Effect.forEach(
-    workspaces,
-    (workspace) =>
-      Effect.all([aliasProblems(root, workspace), shadcnAliasProblems(root, workspace)], {
-        concurrency: 1,
-      }),
-    { concurrency: 1 },
-  );
-  return pipe(found, Arr.flatten, Arr.flatten);
+  const found = yield* Effect.forEach(workspaces, (workspace) => aliasProblems(root, workspace), {
+    concurrency: 1,
+  });
+  return Arr.flatten(found);
 });
