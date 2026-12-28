@@ -24,6 +24,9 @@ const AUTHORITY = "libs/msch/AGENTS.md and repository#2373";
 /** @hime5 msch.test.resolve-reference.not-found */
 const NOT_FOUND = 404;
 
+/** @hime5 msch.test.resolve-reference.forbidden */
+const FORBIDDEN = 403;
+
 /** @hime5 msch.test.resolve-reference.unavailable */
 const UNAVAILABLE = 503;
 
@@ -58,6 +61,10 @@ const ROUTES: Readonly<Record<string, () => Response>> = {
   "api.github.com/repos/o/renamed": () => repository("o/new-name"),
   "api.github.com/repos/o/old": () => repository("o/old", true),
   "api.github.com/repos/o/down": () => new Response("", { status: UNAVAILABLE }),
+  "api.github.com/repos/o/refused": () => new Response("", { status: FORBIDDEN }),
+  "github.com/o/refused.git/info/refs": () => new Response(""),
+  "raw.githubusercontent.com/o/refused/HEAD/src/a.ts": () => new Response(SOURCE),
+  "raw.githubusercontent.com/o/refused/dev/src/a.ts": () => new Response(SOURCE),
   "api.github.com/repos/o/r/contents/libs/msch?ref=main": () => json([]),
   "api.github.com/repos/o/r/contents/src/a.ts?ref=main": () => new Response(SOURCE),
   "api.github.com/repos/o/r/contents/src/a.rs?ref=main": () => new Response(RUST),
@@ -159,6 +166,23 @@ const CASES: readonly ReferenceCase[] = [
     expectedKind: "unchecked",
     expectedSubstring: "the lookup answered HTTP 503",
   },
+  { destination: "github:o/refused", expectedKind: "found", expectedSubstring: "" },
+  { destination: "github:o/refused/src/a.ts#Config", expectedKind: "found", expectedSubstring: "" },
+  {
+    destination: "https://github.com/o/refused/blob/dev/src/a.ts",
+    expectedKind: "found",
+    expectedSubstring: "",
+  },
+  {
+    destination: "github:o/refused/src/a.ts#Missing",
+    expectedKind: "broken",
+    expectedSubstring: "declares no Missing",
+  },
+  {
+    destination: "github:o/refused/libs/gone",
+    expectedKind: "unchecked",
+    expectedSubstring: "the lookup answered HTTP 403",
+  },
   {
     destination: "https://github.com/o/r/blob/dev/src/b.ts",
     expectedKind: "found",
@@ -232,7 +256,7 @@ oracleProperty({
   owns: ["src/check-references/resolve-reference.ts#resolveReference"],
   law: {
     statement:
-      "resolveReference classifies GitHub repo/path/branch/symbol pointers and npm package/tag/version pointers as found when present, broken on 404/rename/archive/missing-symbol/unsupported-extension/deprecation, and unchecked on upstream >=300 failures.",
+      "resolveReference classifies GitHub repo/path/branch/symbol pointers and npm package/tag/version pointers as found when present, broken on 404/rename/archive/missing-symbol/unsupported-extension/deprecation, and unchecked on upstream >=300 failures unless GitHub serves the same file without its API.",
     authority: AUTHORITY,
     limits: "Evaluated with an in-memory HttpClient across all GitHub and npm reference classes.",
   },

@@ -1,10 +1,9 @@
 import { USAGE_SPOOL } from "@r_masseater/msch-vocabulary";
+import { repositoryOrigin, slugOf } from "@r_masseater/msch-workspace/repository-origin";
 import { drainUsage } from "@r_masseater/node-repo/usage";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Console, Effect, Option, Path } from "effect";
+import { Config, Console, Effect, Option, Path } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-
-import { ownRepository } from "#/callers/index.ts";
 
 /** @hime5 msch.send-usage.metrics-path */
 const METRICS_PATH = "/v1/metrics";
@@ -69,15 +68,21 @@ const sentTo = ({
     return false;
   });
 
+const repositoryName = Effect.fn(function* repositoryName(root: string) {
+  const origin = yield* repositoryOrigin(root);
+  const named = Option.match(origin, { onNone: () => "", onSome: slugOf });
+  return yield* Config.String("GITHUB_REPOSITORY").pipe(Effect.orElseSucceed(() => named));
+});
+
 /** @internal */
 export const sendUsage = Effect.fn(function* sendUsage(root: string, target: Target) {
   const path = yield* Path.Path;
-  const name = yield* ownRepository().pipe(Effect.orElseSucceed(() => Option.none<string>()));
+  const name = yield* repositoryName(root);
   return yield* drainUsage({
     spool: path.join(root, USAGE_SPOOL),
     resource: {
       "service.name": SERVICE_NAME,
-      "vcs.repository.name": Option.getOrElse(name, () => ""),
+      "vcs.repository.name": name,
     },
     send: sentTo(target),
   }).pipe(Effect.orDie);

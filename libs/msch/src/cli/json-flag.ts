@@ -16,7 +16,7 @@ export const jsonFlag = Flag.Boolean("json").pipe(
 export const rootFlags = {
   json: jsonFlag,
   history: Flag.Boolean("history").pipe(
-    Flag.withDescription("Compares the repository with its history too, as msch history does"),
+    Flag.withDescription("Compares the versions and the migrations with main too"),
     Flag.withDefault(true),
   ),
   prepare: Flag.Boolean("prepare").pipe(

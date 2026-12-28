@@ -1,4 +1,10 @@
-import { githubToken, jsonLookup, sent } from "@r_masseater/msch-workspace/lookup";
+import {
+  fetched,
+  githubToken,
+  jsonLookup,
+  publicLookup,
+  sent,
+} from "@r_masseater/msch-workspace/lookup";
 import { abbreviatedLookup } from "@r_masseater/msch-workspace/package-routes";
 import type { describeReference } from "@r_masseater/y8-rules";
 import { Array as Arr, Effect, HashSet, Match, Option, Schema, String as Str, pipe } from "effect";
@@ -20,6 +26,18 @@ type Reference = Parameters<typeof describeReference>[0];
 
 /** @hime5 msch.resolve-reference.github-api */
 const GITHUB = "https://api.github.com/repos/";
+
+/** @hime5 msch.resolve-reference.github-files */
+const FILES = "https://raw.githubusercontent.com/";
+
+/** @hime5 msch.resolve-reference.github-web */
+const WEB = "https://github.com/";
+
+/** @hime5 msch.resolve-reference.refs-listing */
+const REFS = ".git/info/refs?service=git-upload-pack";
+
+/** @hime5 msch.resolve-reference.default-branch */
+const DEFAULT_BRANCH = "HEAD";
 
 /** @hime5 msch.resolve-reference.raw-media-type */
 const RAW = "application/vnd.github.raw+json";
@@ -151,7 +169,24 @@ const repositoryContentsOutcome = (
   });
 };
 
-const githubOutcome = Effect.fn(function* githubOutcome(reference: GithubReference) {
+const withoutApi = ({ owner, repo, path, ref }: GithubReference): Lookup => {
+  if (Str.isEmpty(path)) {
+    return publicLookup(`${WEB}${owner}/${repo}${REFS}`);
+  }
+  const branch = Option.getOrElse(ref, () => DEFAULT_BRANCH);
+  return publicLookup(`${FILES}${owner}/${repo}/${encodedPath(branch)}/${encodedPath(path)}`);
+};
+
+const publicOutcome = (reference: GithubReference): Lookups =>
+  Effect.flatMap(fetched(withoutApi(reference)), (response) =>
+    Option.match(reference.symbol, {
+      onNone: () => Effect.succeed(found),
+      onSome: (symbol) =>
+        response.text.pipe(Effect.flatMap((source) => symbolOutcome(reference, symbol, source))),
+    }),
+  );
+
+const apiOutcome = Effect.fn(function* apiOutcome(reference: GithubReference) {
   const token = yield* githubToken;
   const lookup = jsonLookup({ url: `${GITHUB}${reference.owner}/${reference.repo}`, token });
   const missing = `${reference.owner}/${reference.repo} does not exist, or the token in GH_TOKEN cannot read it.`;
@@ -162,6 +197,14 @@ const githubOutcome = Effect.fn(function* githubOutcome(reference: GithubReferen
     ),
   );
 });
+
+const githubOutcome = (reference: GithubReference): Lookups =>
+  apiOutcome(reference).pipe(
+    Effect.filterOrElse(
+      ({ kind }) => kind !== "unchecked",
+      (outcome) => publicOutcome(reference).pipe(Effect.orElseSucceed(() => outcome)),
+    ),
+  );
 
 const versionOf = (
   { "dist-tags": tags }: typeof Packument.Type,

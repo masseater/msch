@@ -4,7 +4,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { checkSurfaceCallers, surfaceProblems } from "./surface-callers.ts";
+import { checkSurfaceCallers } from "./surface-callers.ts";
 
 /** @hime5 msch.test.surface-callers.workspace */
 const WORKSPACE = "packages:\n  - libs/*\n  - tools/*\n";
@@ -145,50 +145,6 @@ const readsCommandFilesAsCommands = Effect.gen(function* readsCommandFilesAsComm
   expect(found).toStrictEqual(["uncalled-flag tools/tool/src/app/cli.ts:1 The flag --warm"]);
 });
 
-/** @hime5 msch.test.surface-callers.published-tool */
-const PUBLISHED_TOOL = `{ "name": "@fixture/tool", "bin": { "tool": "./bin/tool.ts" }, "exports": { "./colors": "./src/colors.ts" } }`;
-
-const publishedFoundWith = Effect.fn(function* publishedFoundWith(
-  callers: readonly { readonly file: string; readonly text: string }[],
-) {
-  const root = yield* gitRepositoryWith({
-    "pnpm-workspace.yaml": WORKSPACE,
-    "tools/tool/package.json": PUBLISHED_TOOL,
-    "tools/tool/src/app/cli.ts": COMMANDS,
-  });
-  const files = yield* RepositoryFiles;
-  const problems = yield* surfaceProblems(root, { reach: "published", callers });
-  const found = pipe(
-    problems,
-    Arr.map(({ file, rule }) => `${rule} ${files.relative(root, file)}`),
-  );
-  return Arr.sort(found, Str.Order);
-});
-
-/** @hime5 msch.test.surface-callers.looks-up-published-callers-elsewhere */
-const looksUpPublishedCallersElsewhere = Effect.gen(function* looksUpPublishedCallersElsewhere() {
-  const found = yield* publishedFoundWith([
-    { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist --watch"\n' },
-    { file: "owner/site/src/theme.css", text: '@import "@fixture/tool/colors";\n' },
-    { file: "owner/notes/skills/clean/SKILL.md", text: "Run `tool clean`.\n" },
-  ]);
-
-  expect(found).toStrictEqual([]);
-});
-
-/** @hime5 msch.test.surface-callers.reports-published-surface-nobody-uses */
-const reportsPublishedSurfaceNobodyUses = Effect.gen(function* reportsPublishedSurfaceNobodyUses() {
-  const found = yield* publishedFoundWith([
-    { file: "owner/site/vite.config.ts", text: 'build: "tool build --out dist"\n' },
-  ]);
-
-  expect(found).toStrictEqual([
-    "uncalled-command tools/tool/src/app/cli.ts",
-    "uncalled-export tools/tool/package.json",
-    "uncalled-flag tools/tool/src/app/cli.ts",
-  ]);
-});
-
 /** @hime5 msch.test.surface-callers.root-command */
 const ROOT_COMMAND = Arr.join(
   [
@@ -293,16 +249,6 @@ layer(fixtureLayer)("checkSurfaceCallers on commands", (it) => {
   it.effect(
     "takes a file in bin as a command, so its own name needs no caller but its flags do",
     () => readsCommandFilesAsCommands,
-  );
-
-  it.effect(
-    "counts the callers in the owner's other repositories for a published package",
-    () => looksUpPublishedCallersElsewhere,
-  );
-
-  it.effect(
-    "reports what a published package offers and no repository uses",
-    () => reportsPublishedSurfaceNobodyUses,
   );
 });
 

@@ -1,23 +1,19 @@
-import { exitsCommand } from "@r_masseater/msch-checks/check-upstream-exits";
-import { sameValuesCommand } from "@r_masseater/msch-checks/check-workflows";
 import { publishCommand } from "@r_masseater/msch-release/publish-workspace";
 
+import { auditCommand } from "#/audit-repositories/index.ts";
 import { ciCommand } from "#/ci-command/index.ts";
-import { judgeCommand } from "#/judge-documents/index.ts";
+import { verifyCommand } from "#/verify-workspace/index.ts";
 
-import { NETWORK_COMMANDS } from "./network-commands.ts";
-import { TASK_COMMANDS } from "./task-commands.ts";
+import { taskCommand } from "./task-command.ts";
 
 /**
  * @hime5 msch.subcommands.all
  * @internal
  */
 export const SUBCOMMANDS = [
+  verifyCommand,
   ciCommand,
-  exitsCommand,
-  judgeCommand,
+  auditCommand,
   publishCommand,
-  sameValuesCommand,
-  ...NETWORK_COMMANDS,
-  ...TASK_COMMANDS,
+  taskCommand,
 ] as const;

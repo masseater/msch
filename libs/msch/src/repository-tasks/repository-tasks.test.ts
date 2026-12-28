@@ -9,7 +9,7 @@ import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 import { SKILL_LINKS, UNTRACKED_ENV } from "#/unit-tasks/index.ts";
 import type { Tasks } from "#/unit-tasks/index.ts";
 
-import { MSCH_VERIFY_COMMANDS, tasksOf } from "./index.ts";
+import { tasksOf } from "./index.ts";
 import type { TaskOptions } from "./index.ts";
 import type { CargoInputs } from "./optional-tasks.ts";
 
@@ -325,7 +325,7 @@ oracleProperty({
   owns: ["src/repository-tasks/index.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units, the entries task, attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, the entries task before fallow, msch and every check unit, which judge by the entries that it records, daily omitting msch callers, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units, the entries task, attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, the entries task before fallow, msch and every check unit, which judge by the entries that it records, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -350,7 +350,6 @@ oracleProperty({
     cargoDefined: plan.hasCargo,
     usageDefined: plan.hasUsage,
     mschMetered: plan.hasUsage,
-    dailyHasCallers: false,
     testWaitsForChecks: false,
     emptyUnitDefined: false,
     testRunsVitest: plan.rootTests,
@@ -365,7 +364,6 @@ oracleProperty({
       cargoDefined: Rec.has(tasks, "cargo"),
       usageDefined: Rec.has(tasks, "usage"),
       mschMetered: Str.includes("USAGE_METER_SPOOL=")(commandOfTask(tasks, "msch")),
-      dailyHasCallers: Str.includes("msch callers")(commandOfTask(tasks, "daily")),
       testWaitsForChecks: pipe(
         analyzeDag(tasks, "test").reachable,
         Arr.some((task) => task === "check" || task === "msch"),
@@ -389,8 +387,8 @@ const REQUIRED_LINT_EXCLUSIONS: readonly string[] = [
   ...SKILL_LINKS,
 ];
 
-/** @hime5 msch.test.repository-tasks.daily-fu4 */
-const DAILY_FU4 = `; GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" MSCH_ZIZMOR_ONLINE=true ${MSCH_VERIFY_COMMANDS.fu4} || failed=1; exit "$failed"`;
+/** @hime5 msch.test.repository-tasks.daily */
+const DAILY = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch audit`;
 
 const taskCacheOf = (
   tasks: Tasks,
@@ -451,11 +449,11 @@ const markedIn = (tasks: Tasks): readonly string[] =>
   );
 
 oracleProperty({
-  id: "msch.repository-tasks.lint-caches-and-daily-online",
+  id: "msch.repository-tasks.lint-caches-and-daily-audit",
   owns: ["src/repository-tasks/index.ts#tasksOf"],
   law: {
     statement:
-      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, leaves the comparison with the Git history, which is no input, to an uncached history task, and gives the root test task alone the mark that msch changed rewrites at every run as an input, which the checks leave out because a fresh checkout that gets their stored passes has none, while daily ends with a broker-authenticated fu4 whose zizmor audits ask GitHub. In a repository without workflow or action files, fu4 is an empty task and daily leaves it out, because fu4 fails when it finds no file.",
+      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, leaves the comparison with the Git history, which is no input, to an uncached history task, and gives the root test task alone the mark that msch changed rewrites at every run as an input, which the checks leave out because a fresh checkout that gets their stored passes has none, while daily audits the repository with the token of the broker when there is one. In a repository without workflow or action files, fu4 is an empty task, because fu4 fails when it finds no file.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -482,7 +480,7 @@ oracleProperty({
     y8Cached: true,
     wismCached: true,
     fu4Cached: plan.workflows,
-    dailyEndsWithOnlineFu4: plan.workflows,
+    dailyAudits: true,
   }),
   driver: (plan, observe) => {
     const tasks = buildTasksForPlan({ ...plan, rootTests: true });
@@ -495,13 +493,13 @@ oracleProperty({
       y8Cached: linterCacheValid(tasks, "y8"),
       wismCached: linterCacheValid(tasks, "wism"),
       fu4Cached: linterCacheValid(tasks, "fu4"),
-      dailyEndsWithOnlineFu4: Str.endsWith(DAILY_FU4)(commandOfTask(tasks, "daily")),
+      dailyAudits: commandOfTask(tasks, "daily") === DAILY,
     });
   },
   check: (_plan, observations, expected) =>
     checkResult(
       observations,
-      "linter task caches, msch not waiting for check, and daily fu4 with online zizmor audits",
+      "linter task caches, msch not waiting for check, and daily audits",
       expected,
     ),
 });

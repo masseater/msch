@@ -147,7 +147,6 @@
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "catalog:",
     "@bufbuild/protobuf": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/platform-node-shared": "catalog:",
@@ -181,7 +180,6 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@anthropic-ai/claude-agent-sdk": ">=0.3.332",
     "@effect/platform-node-shared": "^4.2.0",
     "@effect/sql-sqlite-node": ">=4.1.5",
     "@effect/tsgo": ">=0.74.3",
@@ -197,9 +195,6 @@
     "vitest": "*"
   },
   "peerDependenciesMeta": {
-    "@anthropic-ai/claude-agent-sdk": {
-      "optional": true
-    },
     "@eslint-community/regexpp": {
       "optional": true
     },

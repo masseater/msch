@@ -16,7 +16,6 @@ import {
 import type { CompatUnits, PackageUnit, Task, TaskInputs, Tasks } from "#/unit-tasks/index.ts";
 
 import { checkInputsOf, testInputsOf } from "./check-inputs.ts";
-import { dailyCommandOf } from "./daily-command.ts";
 import { cargoTasks, commandOf, usageTasks } from "./optional-tasks.ts";
 import type { CargoInputs, UsageOptions } from "./optional-tasks.ts";
 import { TOOL_COMMANDS } from "./tool-commands.ts";
@@ -60,17 +59,20 @@ const AUDIT = Arr.join(
   "; ",
 );
 
+/** @hime5 msch.repository-tasks.audit-repository */
+const AUDIT_REPOSITORY = `GH_TOKEN="\${GITHUB_APP_TOKEN:-$GH_TOKEN}" msch audit`;
+
 /** @hime5 msch.repository-tasks.test-command */
-const TEST = "msch changed -- vp test run --passWithNoTests";
+const TEST = "msch task changed -- vp test run --passWithNoTests";
 
 /** @hime5 msch.repository-tasks.verify-commands */
 export const MSCH_VERIFY_COMMANDS = {
   check: CHECK,
   msch: MSCH,
-  history: "msch history",
+  history: "msch task history",
   audit: AUDIT,
   deprecations: "vp pm audit -- deprecations",
-  published: "msch published",
+  published: "msch task published",
   ...TOOL_COMMANDS,
 } as const;
 
@@ -162,7 +164,7 @@ export const testTaskOf = (
 };
 
 const entriesTaskOf = (inputs: Readonly<TaskInputs>): Task => ({
-  command: "msch entries",
+  command: "msch task entries",
   cache: { input: [...inputs], output: [`${ENTRIES_DIRECTORY}/**`], untrackedEnv: UNTRACKED_ENV },
 });
 
@@ -198,7 +200,7 @@ export const tasksOf = ({
     ...checks,
     test: testTaskOf(rootTests, native, testInputsOf(workspace.ignoredDirectories)),
     daily: {
-      command: dailyCommandOf(workflows),
+      command: AUDIT_REPOSITORY,
       dependsOn: [...native],
       cache: false,
     },

@@ -57,7 +57,7 @@ const decodeEntry = Schema.decodeUnknownOption(Entry);
 
 /** @hime5 msch.upstream-record.reason */
 const REASON =
-  "A workspace that reimplements something records its upstream so that msch upstream can tell when the upstream moves on without a decision.";
+  "A workspace that reimplements something records its upstream so that msch audit can tell when the upstream moves on without a decision.";
 
 /** @hime5 msch.upstream-record.verdict-choices */
 const VERDICT_CHOICES = pipe(
@@ -155,7 +155,7 @@ const foundFrom = (place: Place, value: unknown): Found => {
   if (Option.isNone(upstream)) {
     return problemOf(
       place,
-      `The upstream \`${place.key}\` is not a source msch upstream can look up. ${REASON} Write ${SOURCE_GRAMMAR}.`,
+      `The upstream \`${place.key}\` is not a source msch audit can look up. ${REASON} Write ${SOURCE_GRAMMAR}.`,
     );
   }
   const entry = decodeEntry(value);

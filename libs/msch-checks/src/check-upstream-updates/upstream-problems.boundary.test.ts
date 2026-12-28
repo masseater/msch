@@ -75,8 +75,5 @@ const flagsRecordsThatCannotBeLookedUp = Effect.gen(function* flagsRecordsThatCa
 });
 
 layer(fixtureLayer)("every upstream record can be looked up", (it) => {
-  it.effect(
-    "flags a record that msch upstream cannot read",
-    () => flagsRecordsThatCannotBeLookedUp,
-  );
+  it.effect("flags a record that msch audit cannot read", () => flagsRecordsThatCannotBeLookedUp);
 });

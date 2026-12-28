@@ -10,6 +10,16 @@ import { undecidedUpdates } from "./undecided-updates.ts";
 
 const json = (body: unknown): Response => Response.json(body);
 
+/** @hime5 msch.test.undecided-updates.commit */
+const COMMIT = "003f8b2d5e6a7c9014b3d2f1e0a9c8b7d6e5f4a30b1c";
+
+const refs = (names: readonly string[]): string =>
+  pipe(
+    names,
+    Arr.map((name) => `${COMMIT} ${name}`),
+    Arr.join("\n"),
+  );
+
 /** @hime5 msch.test.undecided-updates.routes */
 const routes: Readonly<Record<string, () => Response>> = {
   "registry.npmjs.org/markdownlint": () =>
@@ -19,16 +29,12 @@ const routes: Readonly<Record<string, () => Response>> = {
     }),
   "registry.npmjs.org/steiger": () =>
     json({ "dist-tags": { latest: "0.10.0" }, versions: { "0.10.0": {} } }),
-  "api.github.com/repos/rhysd/actionlint/releases": () =>
-    json([
-      { tag_name: "v1.7.13", draft: false },
-      { tag_name: "v1.7.12", draft: false },
-      { tag_name: "v1.8.0", draft: true },
-    ]),
-  "api.github.com/repos/koalaman/shellcheck/releases": () => json([]),
-  "api.github.com/repos/koalaman/shellcheck/tags": () =>
-    json([{ name: "v0.11.0" }, { name: "v0.9.0" }]),
-  "api.github.com/repos/gone/gone/releases": () => new Response("", { status: 404 }),
+  "github.com/rhysd/actionlint.git/info/refs": () =>
+    new Response(
+      refs(["refs/heads/v1.8.0", "refs/tags/v1.7.12", "refs/tags/v1.7.13", "refs/tags/v1.7.13^{}"]),
+    ),
+  "github.com/koalaman/shellcheck.git/info/refs": () =>
+    new Response(refs(["refs/tags/latest", "refs/tags/v0.11.0", "refs/tags/v0.9.0"])),
 };
 
 const respond = (
