@@ -13,6 +13,7 @@
   "exports": {
     "./ban-comments": "./src/ban-comments/index.ts",
     "./build-workspace-settings": "./src/build-workspace-settings/index.ts",
+    "./bundled-imports": "./src/bundled-imports/index.ts",
     "./check-catalog-entries": "./src/check-catalog-entries/index.ts",
     "./check-crate-tags": "./src/check-crate-tags/index.ts",
     "./check-dependencies": "./src/check-dependencies/index.ts",

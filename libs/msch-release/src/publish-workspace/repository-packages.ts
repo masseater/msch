@@ -1,13 +1,13 @@
+import { importedNames } from "@r_masseater/msch-checks/bundled-imports";
 import { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
+import { isShipped } from "@r_masseater/msch-workspace/shipped-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { importedNames } from "./bundled-imports.ts";
 import type { Bundled, BundledPackages } from "./bundled-packages.ts";
 import { publishedBase } from "./history.ts";
 import { ROOT, hiddenAt, packageAt } from "./release-package.ts";
 import type { Hidden, Package } from "./release-package.ts";
-import { isShipped } from "./shipped-files.ts";
 
 /** @hime5 msch.repository-packages.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 8;
@@ -25,7 +25,7 @@ const takenIn = Effect.fn(function* takenIn(
   names: readonly string[],
   { file, directory, depends, links }: Hidden,
 ) {
-  const imported = yield* importedNames(listed, directory, depends);
+  const imported = yield* importedNames({ root: ROOT, listed, directory }, depends);
   const linked = pipe(imported, Arr.intersection(links), Arr.intersection(names));
   return { file, imported, takesIn: [...Arr.difference(depends, names), ...linked] };
 });

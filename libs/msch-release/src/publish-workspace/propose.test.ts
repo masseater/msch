@@ -8,7 +8,7 @@ import { withCrateVersion, withLockedVersion } from "./crate-versions.ts";
 import { describeRaises } from "./explain-raises.ts";
 import { followingRaises } from "./following-raises.ts";
 import { withVersion } from "./json-field.ts";
-import { isShipped, shippedMessages } from "./shipped-files.ts";
+import { shippedMessages } from "./shipped-files.ts";
 
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
@@ -100,7 +100,6 @@ const commitArb = record({
 
 /** @hime5 msch.test.propose.shipped-plan-arb */
 const shippedPlanArb = record({
-  sampleFile: fileCaseArb,
   commits: array(commitArb, { minLength: ZERO, maxLength: MAX_COMMITS }),
 });
 
@@ -115,15 +114,14 @@ const formatGitRecord = (message: string, files: readonly string[]): string =>
   `\u001E${message}\n\u001F\u0000\n${Arr.join(files, "\u0000")}\u0000`;
 
 oracleProperty({
-  id: "msch.publish-workspace.shipped-files-and-messages",
+  id: "msch.publish-workspace.shipped-messages",
   owns: [
-    "src/publish-workspace/shipped-files.ts#isShipped",
     "src/publish-workspace/shipped-files.ts#shippedMessages",
     "src/publish-workspace/change-log.ts#entriesIn",
   ],
   law: {
     statement:
-      "isShipped excludes tests, docs, and fixture directories; shippedMessages keeps only commit messages that touch at least one shipped file inside the target paths.",
+      "shippedMessages keeps only commit messages that touch at least one shipped file inside the target paths.",
     authority: AUTHORITY,
     limits:
       "Evaluated on generated git log records over representative shipped, test, doc, fixture, and sibling-prefix paths.",
@@ -134,7 +132,6 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
-    shipped: plan.sampleFile.shipped,
     messages: pipe(
       plan.commits,
       Arr.filter((commit) =>
@@ -160,17 +157,10 @@ oracleProperty({
       ),
       Arr.join(""),
     );
-    observe("shipped", isShipped(plan.sampleFile.path));
     observe("messages", [...shippedMessages(entriesIn(log), TARGET_PATHS)]);
   },
   check: (_plan, observations, expected) =>
     combineVerdicts([
-      checkField({
-        observations,
-        checkpoint: "shipped",
-        law: "isShipped file classification",
-        expected: expected.shipped,
-      }),
       checkField({
         observations,
         checkpoint: "messages",
@@ -369,6 +359,12 @@ const outsidePinsOf = (plan: GraphPlan, index: number): Readonly<Record<string, 
   return { [OUTSIDE_NAME]: OUTSIDE_INSTALLED };
 };
 
+const writtenPinsOf = (plan: GraphPlan, index: number): Readonly<Record<string, string>> =>
+  pipe(
+    { ...pinsOf(plan, index), ...outsidePinsOf(plan, index) },
+    Rec.map((pin) => `${signOf(plan, index)}${pin}`),
+  );
+
 /** @hime5 msch.test.propose.graph-raises */
 interface GraphRaises {
   readonly direct: ReadonlySet<string>;
@@ -455,10 +451,7 @@ oracleProperty({
       packages,
       Arr.map((pack, index) => ({
         pack,
-        pins: pipe(
-          { ...pinsOf(plan, index), ...outsidePinsOf(plan, index) },
-          Rec.map((pin) => `${signOf(plan, index)}${pin}`),
-        ),
+        pins: writtenPinsOf(plan, index),
         out: plan.released[index],
       })),
       Arr.filter(({ out }) => out === true),
