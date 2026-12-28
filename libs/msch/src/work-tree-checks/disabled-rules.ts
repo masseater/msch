@@ -1,4 +1,7 @@
-import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import {
+  SCRIPT_EXTENSIONS as ALL_SCRIPT_EXTENSIONS,
+  VITE_CONFIG_FILE,
+} from "@r_masseater/glossary";
 import { exempt } from "@r_masseater/msch-vocabulary";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { baseName, hasExtension } from "@r_masseater/quinvaro";
@@ -41,8 +44,12 @@ const SIDE_CONFIG_NAMES = new Set([
   "knip.jsonc",
 ]);
 
-/** @hime5 msch.disabled-rules.script-extensions */
-const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
+const SCRIPT_EXTENSIONS = new Set(
+  pipe(
+    ALL_SCRIPT_EXTENSIONS,
+    Arr.filter((extension) => !Str.endsWith("x")(extension)),
+  ),
+);
 
 /** @hime5 msch.disabled-rules.side-config-prefixes */
 const RC_PREFIXES = [".eslintrc.", ".textlintrc.", ".markdownlint.", ".markdownlint-cli2."];

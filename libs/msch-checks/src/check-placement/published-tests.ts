@@ -1,4 +1,8 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import {
+  PACKAGE_JSON_FILE,
+  SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+} from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { publishedProjects } from "@r_masseater/msch-workspace/workspace";
 import { hasExtension, withoutExtension } from "@r_masseater/quinvaro";
@@ -17,21 +21,7 @@ const RULE: RuleName = "published-tests";
 /** @hime5 msch.published-tests.file-start */
 const FILE_START = 1;
 
-/** @hime5 msch.published-tests.script-extensions */
-const SCRIPT_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
-]);
+const SCRIPT_EXTENSIONS = new Set([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.published-tests.message */
 const MESSAGE =

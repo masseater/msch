@@ -1,19 +1,8 @@
-import { Array as Arr, Effect, Hash, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { relative } from "pathe";
 import type { TestSequencer, TestSpecification, Vitest } from "vite-plus/test/node";
 
-/** @hime5 msch.stable-shards.first-index */
-const FIRST_INDEX = 1;
-
-/** @hime5 msch.stable-shards.shard */
-interface Shard {
-  readonly index: number;
-  readonly count: number;
-}
-
-/** @internal */
-export const isInShard = ({ index, count }: Shard, file: string): boolean =>
-  (Math.abs(Hash.string(file)) % count) + FIRST_INDEX === index;
+import { isInShard } from "./shard.ts";
 
 const sorted = Effect.fn(function* sorted(context: Vitest, files: readonly TestSpecification[]) {
   const { BaseSequencer } = yield* Effect.promise(() => import("vite-plus/test/node"));

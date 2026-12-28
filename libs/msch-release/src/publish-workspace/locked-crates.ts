@@ -1,4 +1,5 @@
 import { reachable } from "@r_masseater/msch-workspace/reachable";
+import { readStaticToml } from "@r_masseater/msch-workspace/toml-entries";
 import {
   Array as Arr,
   Effect,
@@ -9,7 +10,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 
 import { commitsOn } from "./change-log.ts";
 import { CRATE_LOCK } from "./crate-versions.ts";
@@ -120,7 +120,7 @@ const reachedAmong = (crates: readonly LockedCrate[], roots: readonly string[]):
 /** @internal */
 export const reachedIn = (text: string, roots: readonly string[]): Reached =>
   pipe(
-    Option.liftThrowable(() => getStaticTOMLValue(parseTOML(text)))(),
+    readStaticToml(text),
     Option.flatMap(decodeLock),
     Option.match({
       onNone: () => ({ entries: [text], local: [] }),

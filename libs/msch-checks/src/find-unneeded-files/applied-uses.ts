@@ -1,13 +1,15 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
-import { collectNodes, isRecord } from "@r_masseater/msch-workspace/config-comments";
+import { SHELL_INTERPRETERS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
+import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
+import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse as parseScript } from "rolldown/utils";
-import type { ESTree } from "rolldown/utils";
-import { isMap, isPair, isScalar, isSeq, parseAllDocuments, parseDocument } from "yaml";
+import { isMap, isPair, isSeq, parseAllDocuments, parseDocument } from "yaml";
 import type { Document } from "yaml";
 
-import { shellWordsIn } from "#/literal-strings/index.ts";
+import { scalarText, shellWordsIn } from "#/literal-strings/index.ts";
 
 /** @hime5 msch.applied-uses.applied-package */
 export interface AppliedPackage {
@@ -40,10 +42,21 @@ interface LocatedText {
 const SCRIPT_FILES = ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"];
 
 /** @hime5 msch.applied-uses.shell-files */
-const SHELL_FILES = ["**/*.{sh,bash,zsh}", "**/.vite-hooks/*", "**/.husky/*", "**/.githooks/*"];
+const SHELL_FILES = [
+  `**/*.{${Arr.join(SHELL_INTERPRETERS, ",")}}`,
+  "**/.vite-hooks/*",
+  "**/.husky/*",
+  "**/.githooks/*",
+];
 
 /** @hime5 msch.applied-uses.yaml-files */
-const YAML_FILES = ["**/*.{yml,yaml}"];
+const YAML_FILES = [
+  `**/*.{${pipe(
+    YAML_EXTENSIONS,
+    Arr.map((ext) => Str.slice(".".length)(ext)),
+    Arr.join(","),
+  )}}`,
+];
 
 export const DEPENDENCY_FIELDS = [
   DEPENDENCY_SECTION.dependencies,
@@ -62,9 +75,6 @@ const SUBPATH_SEPARATOR = "/";
 
 /** @hime5 msch.applied-uses.quote-width */
 const QUOTE_WIDTH = 1;
-
-/** @hime5 msch.applied-uses.single-element */
-const SINGLE_ELEMENT = 1;
 
 /** @hime5 msch.applied-uses.start */
 const START = 0;
@@ -108,14 +118,6 @@ const commandUses =
   ({ index, text }: LocatedText): readonly Use[] =>
     pipe(shellWordsIn(text, index), Arr.flatMap(usesBy(applied, runsBin)));
 
-type StringLiteral = Pick<ESTree.StringLiteral, "type" | "value" | "start">;
-
-const isStringLiteral = (value: unknown): value is StringLiteral =>
-  isRecord(value) &&
-  value["type"] === "Literal" &&
-  Predicate.isString(value["value"]) &&
-  Predicate.isNumber(value["start"]);
-
 /** @hime5 msch.applied-uses.template-quasi */
 interface TemplateQuasi {
   readonly start: number;
@@ -130,39 +132,21 @@ interface TemplateLiteralNode {
 }
 
 const isTemplateLiteral = (value: unknown): value is TemplateLiteralNode =>
-  isRecord(value) &&
+  isPlainRecord(value) &&
   value["type"] === "TemplateLiteral" &&
   Arr.isArray(value["expressions"]) &&
   Arr.isArray(value["quasis"]) &&
   Predicate.isNumber(value["start"]);
 
-const isStaticTemplate = (value: TemplateLiteralNode): boolean =>
-  value.expressions.length === START && value.quasis.length === SINGLE_ELEMENT;
-
-const quasiTextsOf = (node: TemplateLiteralNode): readonly LocatedText[] =>
-  pipe(
-    node.quasis,
-    Arr.flatMap((quasi) =>
-      pipe(
-        Option.fromNullishOr(quasi.value.cooked),
-        Option.filter(Str.isNonEmpty),
-        Option.map((text): LocatedText => ({ index: quasi.start, text })),
-        Option.toArray,
-      ),
+const interpolatedQuasiStarts = (program: unknown): ReadonlySet<number> =>
+  new Set(
+    pipe(
+      collectNodes(isTemplateLiteral)(program),
+      Arr.filter((node) => node.expressions.length > START),
+      Arr.flatMap((node) => node.quasis),
+      Arr.map((quasi) => quasi.start),
     ),
   );
-
-const staticTemplateTexts = (node: TemplateLiteralNode): readonly LocatedText[] => {
-  if (!isStaticTemplate(node)) {
-    return [];
-  }
-  return pipe(
-    Arr.head(node.quasis),
-    Option.flatMap((quasi) => Option.fromNullishOr(quasi.value.cooked)),
-    Option.map((text): LocatedText => ({ index: node.start + QUOTE_WIDTH, text })),
-    Option.toArray,
-  );
-};
 
 /** @hime5 msch.applied-uses.script-extract */
 interface ScriptExtract {
@@ -178,30 +162,20 @@ const scriptExtracts = (name: string, source: string): Effect.Effect<ScriptExtra
     Effect.match({
       onFailure: (empty) => empty,
       onSuccess: ({ program }): ScriptExtract => {
-        const literals = pipe(
-          collectNodes(isStringLiteral)(program),
-          Arr.map(({ start, value }): LocatedText => ({ index: start + QUOTE_WIDTH, text: value })),
+        const interpolated = interpolatedQuasiStarts(program);
+        const all = stringsIn(program);
+        const commands = pipe(
+          all,
+          Arr.map(({ text, start }): LocatedText => ({ index: start + QUOTE_WIDTH, text })),
         );
-        const templates = collectNodes(isTemplateLiteral)(program);
-        const staticTemplates = pipe(templates, Arr.flatMap(staticTemplateTexts));
-        const allQuasis = pipe(templates, Arr.flatMap(quasiTextsOf));
-        return {
-          exact: [...literals, ...staticTemplates],
-          commands: [...literals, ...allQuasis],
-        };
+        const exact = pipe(
+          all,
+          Arr.filter(({ start }) => !interpolated.has(start)),
+          Arr.map(({ text, start }): LocatedText => ({ index: start + QUOTE_WIDTH, text })),
+        );
+        return { exact, commands };
       },
     }),
-  );
-
-const scalarText = (node: unknown): Option.Option<LocatedText> =>
-  pipe(
-    Option.liftPredicate(node, isScalar),
-    Option.flatMap(({ value, range }) =>
-      Option.all({
-        text: Option.liftPredicate(value, Predicate.isString),
-        index: pipe(Option.fromNullishOr(range), Option.flatMap(Arr.head)),
-      }),
-    ),
   );
 
 const pairsOf = (node: unknown): readonly unknown[] => {

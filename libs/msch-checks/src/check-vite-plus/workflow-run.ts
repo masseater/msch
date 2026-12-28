@@ -1,6 +1,13 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { Range } from "yaml";
 import { isPair, isScalar, parseAllDocuments, visit } from "yaml";
+
+/** @hime5 msch.workflow-run.step-file-globs */
+export const STEP_FILE_GLOBS: readonly string[] = pipe(
+  YAML_EXTENSIONS,
+  Arr.flatMap((ext) => [`:(glob).github/workflows/*${ext}`, `:(glob)**/action${ext}`]),
+);
 
 /** @hime5 msch.workflow-run.run-key */
 const RUN_KEY = "run";

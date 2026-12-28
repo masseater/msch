@@ -1,9 +1,9 @@
 import {
   collectNodes,
-  isRecord,
   tomlSourceComments,
   yamlSourceComments,
 } from "@r_masseater/msch-workspace/config-comments";
+import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Predicate, pipe } from "effect";
 import { parse as parseSql } from "sql-parser-cst";
@@ -38,7 +38,7 @@ interface SqlComment {
 }
 
 const isSqlComment = (value: unknown): value is SqlComment =>
-  isRecord(value) &&
+  isPlainRecord(value) &&
   (value["type"] === "line_comment" || value["type"] === "block_comment") &&
   Predicate.isString(value["text"]) &&
   Arr.isArray(value["range"]);

@@ -215,8 +215,6 @@ const PRESET: FallowConfig = {
   },
 };
 
-const isRecord = isPlainRecord;
-
 /** @hime5 msch.fallow-config.tests-zone */
 const TESTS = { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] };
 
@@ -287,14 +285,14 @@ const FRAMEWORK_LISTS: readonly string[] = [
 
 const fieldOf = (config: unknown, key: string): unknown =>
   pipe(
-    Option.liftPredicate(config, isRecord),
+    Option.liftPredicate(config, isPlainRecord),
     Option.flatMap((found) => Option.fromNullishOr(found[key])),
     Option.getOrUndefined,
   );
 
 const sectionOf = (value: unknown): FallowConfig =>
   pipe(
-    Option.liftPredicate(value, isRecord),
+    Option.liftPredicate(value, isPlainRecord),
     Option.getOrElse((): FallowConfig => ({})),
   );
 
@@ -322,7 +320,7 @@ const repeatsIn =
         Arr.map((value) => ({ path: Arr.join(path, "."), value })),
       );
     }
-    if (isRecord(own)) {
+    if (isPlainRecord(own)) {
       return pipe(
         Rec.toEntries(own),
         Arr.flatMap(([key, value]) => repeatsIn([...path, key])(fieldOf(base, key), value)),

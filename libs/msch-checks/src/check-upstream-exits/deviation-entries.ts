@@ -4,10 +4,9 @@ import {
   yamlSourceComments,
 } from "@r_masseater/msch-workspace/config-comments";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
+import { readTomlProgram, tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, HashMap, Option, Schema, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
-import { parseTOML } from "toml-eslint-parser";
 import { parseDocument } from "yaml";
 
 type SourceComment = ReturnType<typeof tomlSourceComments>[number];
@@ -192,7 +191,7 @@ const patchEntriesOfProgram = (program: AST.TOMLProgram): readonly DeviationEntr
 
 export const cargoDeviations = (source: string): Deviations =>
   pipe(
-    Option.liftThrowable(() => parseTOML(source))(),
+    readTomlProgram(source),
     Option.match({
       onNone: () => NONE,
       onSome: (program) => ({
@@ -232,7 +231,7 @@ const lockedCratePairOf = (table: AST.TOMLTable): Option.Option<readonly [string
 
 export const lockedCratePairs = (source: string): readonly (readonly [string, string])[] =>
   pipe(
-    Option.liftThrowable(() => parseTOML(source))(),
+    readTomlProgram(source),
     Option.match({
       onNone: (): readonly (readonly [string, string])[] => [],
       onSome: (program) => pipe(tomlTables(program), Arr.map(lockedCratePairOf), Arr.getSomes),

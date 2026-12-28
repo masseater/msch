@@ -1,9 +1,10 @@
-import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Order, Predicate, String as Str, pipe } from "effect";
 import { parseTOML } from "toml-eslint-parser";
 import { Parser as YamlParser, isMap, isNode, isScalar, isSeq, parseAllDocuments } from "yaml";
 
 import { isPlainRecord } from "#/merge-value/index.ts";
 import { tomlEntries, tomlTables } from "#/toml-entries/index.ts";
+import { childrenOf } from "#/workspace/index.ts";
 
 /** @hime5 msch.config-comments.source-comment */
 interface SourceComment {
@@ -33,18 +34,6 @@ const KEY_END = 1;
 
 /** @hime5 msch.config-comments.no-path */
 const NO_PATH: readonly string[] = [];
-
-export { isPlainRecord as isRecord } from "#/merge-value/index.ts";
-
-const childrenOf = (value: unknown): readonly unknown[] => {
-  if (Arr.isArray(value)) {
-    return value;
-  }
-  if (isPlainRecord(value)) {
-    return Rec.values(value);
-  }
-  return [];
-};
 
 export const collectNodes =
   <Item>(isItem: (value: unknown) => value is Item) =>

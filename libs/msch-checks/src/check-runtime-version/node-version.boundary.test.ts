@@ -69,11 +69,13 @@ const flagsTheOtherSpellingsOfAPin = Effect.gen(function* flagsTheOtherSpellings
     "action.yml":
       "runs:\n  steps:\n    - uses: actions/setup-node@v7\n      with:\n        node-version: '22.x'\n",
     "apps/web/mise.toml": '[tools]\nnode = { version = "22" }\n',
+    ".nvmrc": "# runtime pin\n\n20\n",
     "apps/api/mise.toml": "[tools]\nnode = 20\n",
     ".github/workflows/matrix.yml": `jobs:\n  test:\n    steps:\n      - uses: actions/setup-node@v7\n        with:\n          node-version: \${{ matrix.node }}\n          node-version-file: .nvmrc\n`,
   });
 
   expect(findings).toStrictEqual([
+    ".nvmrc:3 node-version",
     ".tool-versions:2 node-version",
     "action.yml:5 node-version",
     "apps/api/mise.toml:2 node-version",
