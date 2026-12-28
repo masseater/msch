@@ -25,12 +25,12 @@ catalog:
   "@pnpm/workspace.workspace-manifest-reader": 1100.3.4
   "@pnpm/workspace.workspace-manifest-writer": 1100.2.13
   "@r_masseater/agent-effect-plugins": 0.23.1
-  "@r_masseater/fu4": 0.28.2
-  "@r_masseater/fu4-rules": 0.4.2
-  "@r_masseater/h56m": 0.24.6
-  "@r_masseater/hime5": 0.23.4
+  "@r_masseater/fu4": 0.31.1
+  "@r_masseater/fu4-rules": 0.7.1
+  "@r_masseater/h56m": 0.26.0
+  "@r_masseater/hime5": 0.24.2
   "@r_masseater/kestrion": 0.2.1
-  "@r_masseater/agent-md-rules": 0.1.0
+  "@r_masseater/agent-md-rules": 0.3.0
   "@r_masseater/glossary": 0.2.1
   "@r_masseater/node-repo": 0.20.1
   "@r_masseater/oxlint-plugin-decision": 0.28.1
@@ -39,22 +39,22 @@ catalog:
   "@r_masseater/oxlint-typed-rules-drizzle": 0.2.4
   "@r_masseater/quinvaro": 0.5.1
   "@r_masseater/textlint-rule-preset-ja": 0.20.2
-  "@r_masseater/vpa": 0.6.2
-  "@r_masseater/vpa-lintframe": 0.6.2
-  "@r_masseater/wism": 0.25.2
-  "@r_masseater/wism-rules": 0.4.2
+  "@r_masseater/vpa": 0.8.0
+  "@r_masseater/vpa-lintframe": 0.8.0
+  "@r_masseater/wism": 0.27.2
+  "@r_masseater/wism-rules": 0.6.2
   "@r_masseater/workers-otel": 0.20.5
-  "@r_masseater/y8": 0.31.2
-  "@r_masseater/y8-rules": 0.3.2
-  "@r_masseater/vpa-attw": 0.4.5
-  "@r_masseater/vpa-commitlint": 0.4.3
-  "@r_masseater/vpa-dependencies": 0.5.3
-  "@r_masseater/vpa-fallow": 0.4.5
-  "@r_masseater/vpa-git-hooks": 0.4.3
-  "@r_masseater/vpa-skills": 0.5.3
-  "@r_masseater/vpa-textlint": 0.5.2
-  "@r_masseater/h56m-rules": 0.4.6
-  "@r_masseater/hime5-rules": 0.6.4
+  "@r_masseater/y8": 0.34.0
+  "@r_masseater/y8-rules": 0.5.0
+  "@r_masseater/vpa-attw": 0.4.8
+  "@r_masseater/vpa-commitlint": 0.4.6
+  "@r_masseater/vpa-dependencies": 0.5.6
+  "@r_masseater/vpa-fallow": 0.4.8
+  "@r_masseater/vpa-git-hooks": 0.4.6
+  "@r_masseater/vpa-skills": 0.5.6
+  "@r_masseater/vpa-textlint": 0.5.5
+  "@r_masseater/h56m-rules": 0.5.0
+  "@r_masseater/hime5-rules": 0.7.2
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.11
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.2
