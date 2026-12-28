@@ -137,3 +137,6 @@ export const GIT_ATTR_EXCLUDED = [
   ":(exclude,attr:linguist-vendored)",
   ":(exclude,attr:linguist-generated)",
 ] as const;
+
+/** @hime5 msch.upstream.registry-package-pattern */
+export const REGISTRY_PACKAGE_PATTERN = String.raw`(?:@[^\s/@]+\/)?[^\s/@]+`;

@@ -1,11 +1,12 @@
 import { JSON_EXTENSION, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { JSONC_EXTENSION } from "@r_masseater/msch-vocabulary";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { String as Str } from "effect";
 
 /** @hime5 msch.config-names.fallow-rc */
 const FALLOW_RC_NAMES: ReadonlySet<string> = new Set([
   `.fallowrc${JSON_EXTENSION}`,
-  ".fallowrc.jsonc",
+  `.fallowrc${JSONC_EXTENSION}`,
 ]);
 
 /** @hime5 msch.config-names.vite-config */
@@ -16,7 +17,7 @@ const VITE_CONFIG_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 const isJsonFile = (name: string): boolean =>
-  Str.endsWith(JSON_EXTENSION)(name) || Str.endsWith(".jsonc")(name);
+  Str.endsWith(JSON_EXTENSION)(name) || Str.endsWith(JSONC_EXTENSION)(name);
 
 export const isFallowConfig = (file: string): boolean => {
   const base = baseName(file);

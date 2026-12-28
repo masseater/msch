@@ -1,3 +1,4 @@
+import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { workspaceDirectories, writeLockedClosures } from "@r_masseater/msch-workspace/workspace";
 import { withinAny } from "@r_masseater/quinvaro";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
@@ -34,8 +35,8 @@ const CONFIG_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]
 const SHARED_FILES: ReadonlySet<string> = new Set([
   ".cargo/config.toml",
   ".gitignore",
-  "Cargo.lock",
-  "Cargo.toml",
+  CARGO_LOCK_FILE,
+  CARGO_TOML_FILE,
   "rust-toolchain.toml",
   "tsconfig.json",
 ]);

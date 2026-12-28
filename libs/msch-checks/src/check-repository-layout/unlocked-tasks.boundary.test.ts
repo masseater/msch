@@ -34,6 +34,7 @@ const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<st
 const reportsHandWrittenInputs = Effect.gen(function* reportsHandWrittenInputs() {
   const found = yield* locationsIn({
     ...workspace("plain", `test: "vp test run"`),
+    ...workspace("flag", `test: "vp -C foo test"`),
     ...workspace("object", `build: { command: "vp pack", dependsOn: ["native"] }`),
     ...workspace("chain", `build: "vp build && node bin/headers.ts"`),
     ...workspace(
@@ -44,6 +45,7 @@ const reportsHandWrittenInputs = Effect.gen(function* reportsHandWrittenInputs()
 
   expect(found).toStrictEqual([
     "unlocked-task libs/chain/vite.config.ts:2:34",
+    "unlocked-task libs/flag/vite.config.ts:2:34",
     "unlocked-task libs/literal/vite.config.ts:2:34",
     "unlocked-task libs/object/vite.config.ts:2:34",
     "unlocked-task libs/plain/vite.config.ts:2:34",

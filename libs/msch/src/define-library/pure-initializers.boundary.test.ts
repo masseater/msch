@@ -71,10 +71,12 @@ const keepsEffects = Effect.gen(function* keepsEffects() {
 const leavesEffectful = Effect.gen(function* leavesEffectful() {
   const source = yield* consumerOf('["./src/index.ts"]');
   const built = yield* consumerOf('["./dist/index.mjs"]');
+  const glob = yield* consumerOf('["*.mjs"]');
   const unclaimed = yield* consumerOf("true");
 
   expect(source).toContain("unused part");
   expect(built).toContain("unused part");
+  expect(glob).toContain("unused part");
   expect(unclaimed).toContain("unused part");
 });
 

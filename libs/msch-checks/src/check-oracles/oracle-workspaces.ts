@@ -27,7 +27,7 @@ export const TS_EXTENSIONS: readonly string[] = [".ts", ".tsx"];
 export const TS_EXTENSION_SET = new Set(TS_EXTENSIONS);
 
 /** @hime5 msch.oracle-workspaces.jsx-extensions */
-const JSX_EXTENSIONS = new Set([".tsx", ".jsx", ".mtsx", ".mjsx", ".ctsx", ".cjsx"]);
+const JSX_EXTENSIONS = new Set<string>([".tsx", ".jsx", ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.oracle-workspaces.boundary-suffixes */
 const BOUNDARY_SUFFIXES: readonly string[] = [".boundary.test.ts", ".boundary.test.tsx"];

@@ -1,8 +1,9 @@
+import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str } from "effect";
 import { extname } from "pathe";
 
-import { checkBannedTool, firstPositionalArg, shownLaunch } from "./banned-tool.ts";
+import { checkBannedTool, shownLaunch } from "./banned-tool.ts";
 import type { BannedTool, Launch } from "./banned-tool.ts";
 
 /** @hime5 msch.ban-tools.python.value-flags */

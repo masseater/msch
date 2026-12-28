@@ -95,66 +95,175 @@ const scriptTokensIn = (text: string): readonly string[] =>
     Arr.dedupe,
   );
 
-/** @hime5 msch.workflow-references.scan-state */
-interface ScanState {
-  readonly cursor: number;
-  readonly depth: number;
-  readonly inQuote: boolean;
-  readonly current: string;
-  readonly quoted: readonly Located[];
-}
+/** @hime5 msch.workflow-references.expr-token */
+type ExprToken =
+  | { readonly kind: "ident"; readonly lower: string }
+  | { readonly kind: "string"; readonly text: string }
+  | { readonly kind: "lparen" }
+  | { readonly kind: "rparen" }
+  | { readonly kind: "comma" }
+  | { readonly kind: "dot" }
+  | { readonly kind: "other" };
 
-const advanceQuoted = (text: string, state: ScanState, location: Located): ScanState => {
-  const ch = text[state.cursor];
-  if (ch === "'" && text[state.cursor + STEP] === "'") {
-    return { ...state, cursor: state.cursor + STEP + STEP, current: `${state.current}'` };
+/** @hime5 msch.workflow-references.string-step */
+type StringStep =
+  | { readonly kind: "continue"; readonly emitted: string; readonly next: number }
+  | { readonly kind: "done"; readonly next: number };
+
+const nextStringStep = (text: string, cursor: number): StringStep => {
+  const ch = text[cursor] ?? "";
+  if (ch === "'" && text[cursor + STEP] === "'") {
+    return { kind: "continue", emitted: "'", next: cursor + STEP + STEP };
   }
   if (ch === "'") {
-    return {
-      ...state,
-      cursor: state.cursor + STEP,
-      inQuote: false,
-      current: "",
-      quoted: [
-        ...state.quoted,
-        { text: state.current, line: location.line, column: location.column },
-      ],
-    };
+    return { kind: "done", next: cursor + STEP };
   }
-  return { ...state, cursor: state.cursor + STEP, current: `${state.current}${ch}` };
+  return { kind: "continue", emitted: ch, next: cursor + STEP };
 };
 
-const advanceUnquoted = (text: string, state: ScanState): ScanState => {
-  const ch = text[state.cursor];
-  if (ch === "'") {
-    return { ...state, cursor: state.cursor + STEP, inQuote: true, current: "" };
-  }
-  if (ch === "(") {
-    return { ...state, cursor: state.cursor + STEP, depth: state.depth + STEP };
-  }
-  if (ch === ")") {
-    return { ...state, cursor: state.cursor + STEP, depth: state.depth - STEP };
-  }
-  return { ...state, cursor: state.cursor + STEP };
-};
-
-const nextScanState = (text: string, state: ScanState, location: Located): ScanState => {
-  if (state.inQuote) {
-    return advanceQuoted(text, state, location);
-  }
-  return advanceUnquoted(text, state);
-};
-
-const scanBalancedSingleQuoted = (
+const scanStringToken = (
   text: string,
   from: number,
-  location: Located,
-): readonly [readonly Located[], number] => {
-  let state: ScanState = { cursor: from, depth: STEP, inQuote: false, current: "", quoted: [] };
-  while (state.cursor < text.length && state.depth > START) {
-    state = nextScanState(text, state, location);
+): Option.Option<{ readonly token: ExprToken; readonly next: number }> => {
+  let cursor = from + STEP;
+  let value = "";
+  while (cursor < text.length) {
+    const step = nextStringStep(text, cursor);
+    if (step.kind === "done") {
+      return Option.some({ token: { kind: "string", text: value }, next: step.next });
+    }
+    value = `${value}${step.emitted}`;
+    cursor = step.next;
   }
-  return [state.quoted, state.cursor] as const;
+  return Option.none();
+};
+
+const scanIdentToken = (
+  text: string,
+  from: number,
+): { readonly token: ExprToken; readonly next: number } => {
+  let cursor = from;
+  while (cursor < text.length && WORD_CHARS.has(text[cursor] ?? "")) {
+    cursor += STEP;
+  }
+  return {
+    token: { kind: "ident", lower: Str.toLowerCase(Str.slice(from, cursor)(text)) },
+    next: cursor,
+  };
+};
+
+/** @hime5 msch.workflow-references.punctuation-tokens */
+const PUNCTUATION_TOKENS = new Map<string, ExprToken>([
+  ["(", { kind: "lparen" }],
+  [")", { kind: "rparen" }],
+  [",", { kind: "comma" }],
+  [".", { kind: "dot" }],
+]);
+
+const nextExprToken = (
+  text: string,
+  cursor: number,
+): Option.Option<{ readonly token: ExprToken; readonly next: number }> => {
+  const ch = text[cursor] ?? "";
+  if (ch === "'") {
+    return scanStringToken(text, cursor);
+  }
+  const punct = Option.fromUndefinedOr(PUNCTUATION_TOKENS.get(ch));
+  if (Option.isSome(punct)) {
+    return Option.some({ token: punct.value, next: cursor + STEP });
+  }
+  if (WORD_CHARS.has(ch)) {
+    return Option.some(scanIdentToken(text, cursor));
+  }
+  return Option.some({ token: { kind: "other" }, next: cursor + STEP });
+};
+
+const skipExprWhitespace = (text: string, from: number): number => {
+  let cursor = from;
+  while (cursor < text.length && WHITESPACE.has(text[cursor] ?? "")) {
+    cursor += STEP;
+  }
+  return cursor;
+};
+
+const tokenizeExpression = (text: string): readonly ExprToken[] => {
+  const tokens: ExprToken[] = [];
+  let cursor = skipExprWhitespace(text, START);
+  while (cursor < text.length) {
+    const next = nextExprToken(text, cursor);
+    if (Option.isNone(next)) {
+      return tokens;
+    }
+    tokens.push(next.value.token);
+    cursor = skipExprWhitespace(text, next.value.next);
+  }
+  return tokens;
+};
+
+const literalArgFrom = (argTokens: readonly ExprToken[]): Option.Option<string> => {
+  const only = Arr.head(argTokens);
+  if (argTokens.length === STEP && Option.isSome(only) && only.value.kind === "string") {
+    return Option.some(only.value.text);
+  }
+  return Option.none();
+};
+
+/** @hime5 msch.workflow-references.arg-scan-state */
+interface ArgScanState {
+  readonly found: readonly string[];
+  readonly current: readonly ExprToken[];
+  readonly depth: number;
+}
+
+const nextArgScanState = (state: ArgScanState, token: ExprToken): ArgScanState => {
+  if (token.kind === "lparen") {
+    return { ...state, depth: state.depth + STEP, current: [...state.current, token] };
+  }
+  if (token.kind === "rparen") {
+    const depth = state.depth - STEP;
+    if (depth === START) {
+      return {
+        depth,
+        found: [...state.found, ...Option.toArray(literalArgFrom(state.current))],
+        current: [],
+      };
+    }
+    return { ...state, depth, current: [...state.current, token] };
+  }
+  if (token.kind === "comma" && state.depth === STEP) {
+    return {
+      ...state,
+      found: [...state.found, ...Option.toArray(literalArgFrom(state.current))],
+      current: [],
+    };
+  }
+  return { ...state, current: [...state.current, token] };
+};
+
+const directStringArgsOf = (
+  tokens: readonly ExprToken[],
+  openArgIndex: number,
+): readonly string[] => {
+  let state: ArgScanState = { found: [], current: [], depth: STEP };
+  for (let index = openArgIndex; index < tokens.length && state.depth > START; index += STEP) {
+    const token = Arr.get(tokens, index);
+    if (Option.isNone(token)) {
+      return state.found;
+    }
+    state = nextArgScanState(state, token.value);
+  }
+  return state.found;
+};
+
+const isHashFilesCall = (tokens: readonly ExprToken[], index: number): boolean => {
+  const current = Arr.get(tokens, index);
+  const next = Arr.get(tokens, index + STEP);
+  const prev = Arr.get(tokens, index - STEP);
+  return (
+    Option.exists(current, (token) => token.kind === "ident" && token.lower === HASH_FILES_NAME) &&
+    Option.exists(next, (token) => token.kind === "lparen") &&
+    !Option.exists(prev, (token) => token.kind === "dot")
+  );
 };
 
 const nextExpressionCursor = (
@@ -215,54 +324,20 @@ const expressionSpansIn = (text: string): readonly string[] => {
   return spans;
 };
 
-const openParenAfterHashFiles = (expression: string, at: number): Option.Option<number> => {
-  const before = Option.fromUndefinedOr(expression[at - STEP]);
-  if (Option.exists(before, (ch) => WORD_CHARS.has(ch))) {
-    return Option.none();
-  }
-  let cursor = at + HASH_FILES_NAME.length;
-  while (cursor < expression.length && WHITESPACE.has(expression[cursor] ?? "")) {
-    cursor += STEP;
-  }
-  if (expression[cursor] === "(") {
-    return Option.some(cursor + STEP);
-  }
-  return Option.none();
-};
-
-const hashFilesStep = (
-  target: { readonly lower: string; readonly expression: string; readonly located: Located },
-  cursor: number,
-): Option.Option<{ readonly quoted: readonly Located[]; readonly next: number }> => {
-  const matchAt = indexFrom(target.lower, HASH_FILES_NAME, cursor);
-  if (Option.isNone(matchAt)) {
-    return Option.none();
-  }
-  const argsStart = openParenAfterHashFiles(target.expression, matchAt.value);
-  if (Option.isNone(argsStart)) {
-    return Option.some({ quoted: [], next: matchAt.value + HASH_FILES_NAME.length });
-  }
-  const [quoted, next] = scanBalancedSingleQuoted(
-    target.expression,
-    argsStart.value,
-    target.located,
-  );
-  return Option.some({ quoted, next });
-};
-
 const hashFilesInExpression = (expression: string, located: Located): readonly Located[] => {
-  const target = { lower: Str.toLowerCase(expression), expression, located };
-  const found: Located[] = [];
-  let cursor = START;
-  while (cursor < expression.length) {
-    const step = hashFilesStep(target, cursor);
-    if (Option.isNone(step)) {
-      return found;
-    }
-    found.push(...step.value.quoted);
-    cursor = step.value.next;
-  }
-  return found;
+  const tokens = tokenizeExpression(expression);
+  return pipe(
+    tokens,
+    Arr.flatMap((token, index) => {
+      if (token.kind !== "ident" || !isHashFilesCall(tokens, index)) {
+        return [];
+      }
+      return pipe(
+        directStringArgsOf(tokens, index + STEP + STEP),
+        Arr.map((text): Located => ({ text, line: located.line, column: located.column })),
+      );
+    }),
+  );
 };
 
 const hashFileQuotedIn = (located: Located): readonly Located[] =>

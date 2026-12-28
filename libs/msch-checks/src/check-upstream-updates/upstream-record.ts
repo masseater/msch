@@ -1,4 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -21,8 +22,7 @@ const RULE: RuleName = "upstream-record";
 /** @hime5 msch.upstream-record.upstream-field */
 const UPSTREAM_FIELD = "upstream";
 
-/** @hime5 msch.upstream-record.excluded */
-const EXCLUDED = [":(exclude,attr:linguist-vendored)", ":(exclude,attr:linguist-generated)"];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.upstream-record.first-index */
 const FIRST_INDEX = 0;

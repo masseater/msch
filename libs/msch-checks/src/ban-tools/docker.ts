@@ -1,8 +1,9 @@
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { checkBannedTool, firstPositionalArg, shownLaunch } from "./banned-tool.ts";
+import { checkBannedTool, shownLaunch } from "./banned-tool.ts";
 import type { BannedTool, Launch } from "./banned-tool.ts";
 
 /** @hime5 msch.ban-tools.docker.programs */

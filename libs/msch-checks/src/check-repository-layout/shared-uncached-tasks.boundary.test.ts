@@ -52,8 +52,14 @@ const ignoresSpreadAndOwnPrograms = Effect.gen(function* ignoresSpreadAndOwnProg
     "apps/helper/tasks.ts": `export const tasks = { ${DEPLOY} };\n`,
     ...workspace("gateway", `...tasks`),
     ...workspace("web", `...tasks`),
-    ...workspace("measure", `start: { command: "node src/main.ts", cache: false }`),
-    ...workspace("render", `start: { command: "node src/main.ts", cache: false }`),
+    ...workspace(
+      "measure",
+      `start: { command: "node src/main.ts", cache: false }, chained: { command: "echo hi && node src/main.ts", cache: false }`,
+    ),
+    ...workspace(
+      "render",
+      `start: { command: "node src/main.ts", cache: false }, chained: { command: "echo hi && node src/main.ts", cache: false }`,
+    ),
     ...workspace(
       "cached",
       `build: "alchemy deploy", ship: { command: "alchemy deploy", cache: false }`,

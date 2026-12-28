@@ -1,3 +1,4 @@
+import { REGISTRY_PACKAGE_PATTERN } from "@r_masseater/msch-vocabulary";
 import type { registryRelease } from "@r_masseater/msch-workspace/registry-releases";
 import { groupOf } from "@r_masseater/quinvaro";
 import { Array as Arr, Match, Option, String as Str, pipe } from "effect";
@@ -54,12 +55,9 @@ const ANY_RANGE = "*";
 /** @hime5 msch.exit-condition.exit-comment */
 const EXIT_COMMENT = /^#?\s*exit:\s*(?<condition>.*?)\s*$/u;
 
-/** @hime5 msch.exit-condition.package */
-const PACKAGE = String.raw`(?:@[^\s/@]+\/)?[^\s@]+`;
-
 /** @hime5 msch.exit-condition.registry-condition */
 const REGISTRY_CONDITION = new RegExp(
-  String.raw`^(?<registry>npm|crate):(?<name>${PACKAGE})(?:@(?<range>.+)| (?<relation>drops|allows|requires) (?<dependency>${PACKAGE})(?:@(?<dependencyRange>.+))?)$`,
+  String.raw`^(?<registry>npm|crate):(?<name>${REGISTRY_PACKAGE_PATTERN})(?:@(?<range>.+)| (?<relation>drops|allows|requires) (?<dependency>${REGISTRY_PACKAGE_PATTERN})(?:@(?<dependencyRange>.+))?)$`,
   "u",
 );
 

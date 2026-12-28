@@ -1,3 +1,4 @@
+import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { parent, segments, toPosix } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -26,7 +27,7 @@ const LICENSE_FILES: readonly string[] = [
 ];
 
 /** @hime5 msch.corpus-provenance.conformance-manifests */
-const CONFORMANCE_MANIFESTS: readonly string[] = ["Cargo.toml", "go.mod", "pyproject.toml"];
+const CONFORMANCE_MANIFESTS: readonly string[] = [CARGO_TOML_FILE, "go.mod", "pyproject.toml"];
 
 const parseGitattributesLine = (line: string, prefix: string): Option.Option<string> => {
   const tokens = pipe(Str.split(" ")(line), Arr.filter(Str.isNonEmpty));

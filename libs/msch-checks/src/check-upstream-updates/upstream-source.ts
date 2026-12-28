@@ -1,3 +1,4 @@
+import { REGISTRY_PACKAGE_PATTERN } from "@r_masseater/msch-vocabulary";
 import type { registryRelease } from "@r_masseater/msch-workspace/registry-releases";
 import { groupOf } from "@r_masseater/quinvaro";
 import type { describeReference } from "@r_masseater/y8-rules";
@@ -10,12 +11,9 @@ type GithubReference = Extract<
   { readonly kind: "github" }
 >;
 
-/** @hime5 msch.upstream-source.package-pattern */
-const PACKAGE = String.raw`(?:@[^\s/@]+\/)?[^\s/@]+`;
-
 /** @hime5 msch.upstream-source.source-pattern */
 const SOURCE = new RegExp(
-  String.raw`^(?:(?<registry>npm|crate):(?<name>${PACKAGE})|github:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+))$`,
+  String.raw`^(?:(?<registry>npm|crate):(?<name>${REGISTRY_PACKAGE_PATTERN})|github:(?<owner>[\w.-]+)\/(?<repo>[\w.-]+))$`,
   "u",
 );
 

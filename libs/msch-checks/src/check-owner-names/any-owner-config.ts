@@ -4,7 +4,11 @@ import {
   SCRIPT_EXTENSIONS,
   VITE_CONFIG_FILE,
 } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import {
+  JSX_MODULE_EXTENSIONS,
+  JSONC_EXTENSION,
+  YAML_EXTENSIONS,
+} from "@r_masseater/msch-vocabulary";
 import { workspaceConfigs } from "@r_masseater/msch-workspace/package";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
@@ -22,7 +26,7 @@ const TEXT_EXTENSIONS = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,
   ".json",
-  ".jsonc",
+  JSONC_EXTENSION,
   MARKDOWN_EXTENSION,
   ...YAML_EXTENSIONS,
   ".toml",

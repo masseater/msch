@@ -3,7 +3,7 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { isMap, isPair, isScalar, isSeq, parseDocument } from "yaml";
 import type { Range } from "yaml";
 
-import { scalarText } from "#/literal-strings/index.ts";
+import { scalarText, shellStatements } from "#/literal-strings/index.ts";
 
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
@@ -146,6 +146,20 @@ export const scriptSources =
       Option.getOrElse((): readonly CommandSource[] => []),
     );
   };
+
+export const hookSources =
+  (file: string, name: string) =>
+  (source: string): readonly CommandSource[] =>
+    pipe(
+      shellStatements(source),
+      Arr.map(({ pos, text }): CommandSource => ({
+        kind: COMMAND_KIND.hook,
+        file,
+        position: positionOf(source)(pos),
+        name,
+        text,
+      })),
+    );
 
 export const agentSources =
   (file: string) =>

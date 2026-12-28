@@ -1,17 +1,18 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import { isToolVersions, listedFiles, scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { manifestProblems, problemAt } from "./engines-problems.ts";
 import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
 import {
   ACTION_FILES,
-  GIT_ATTR_EXCLUDED,
+  dockerfilePins,
+  isDockerfile,
   isYamlPath,
   misePins,
   setupPins,
@@ -23,17 +24,11 @@ type Listed = Parameters<typeof scanText>[0][number];
 
 type Problem = Parameters<typeof describeFinding>[0];
 
-/** @hime5 msch.node-version.first-column */
-const FIRST_COLUMN = 1;
-
 /** @hime5 msch.node-version.version-files */
 const VERSION_FILES = new Set([".node-version", ".nvmrc"]);
 
 /** @hime5 msch.node-version.tool-versions-file */
 const TOOL_VERSIONS_FILE = ".tool-versions";
-
-/** @hime5 msch.node-version.tag-separator */
-const TAG_SEPARATOR = "-";
 
 /** @hime5 msch.node-version.line-break */
 const LINE_BREAK = "\n";
@@ -47,45 +42,8 @@ const isManifest = (name: string): boolean => baseName(name) === PACKAGE_JSON_FI
 
 const isVersionFile = (name: string): boolean => VERSION_FILES.has(baseName(name));
 
-const isDockerfile = (name: string): boolean => {
-  const base = baseName(name);
-  return Str.startsWith("Dockerfile")(base) || Str.startsWith("Containerfile")(base);
-};
-
 const isStepFile = (name: string): boolean =>
   (Str.startsWith(".github/")(name) && isYamlPath(name)) || ACTION_FILES.has(baseName(name));
-
-const oldNodeFrom = (
-  instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getFROMs"]>[number],
-): boolean => {
-  const imageName = instruction.getImageName();
-  const imageTag = instruction.getImageTag();
-  if (imageName === null || imageTag === null || baseName(imageName) !== "node") {
-    return false;
-  }
-  return pipe(
-    Str.split(TAG_SEPARATOR)(imageTag),
-    Arr.head,
-    Option.flatMap(pinnedMajor),
-    Option.exists(isOld),
-  );
-};
-
-const dockerfileProblems = (entry: Listed, source: string): readonly Problem[] => {
-  const dockerfile = DockerfileParser.parse(source);
-  return pipe(
-    dockerfile.getFROMs(),
-    Arr.filter(oldNodeFrom),
-    Arr.map((instruction) => {
-      const { start } = instruction.getRange();
-      return problemAtPosition(RULE)(
-        entry.file,
-        { line: start.line + FIRST_COLUMN, column: FIRST_COLUMN },
-        `${SUPPORTED} \`${Str.trim(instruction.getTextContent())}\` pins an older one. Raise it to ${String(MINIMUM)} or later.`,
-      );
-    }),
-  );
-};
 
 const pinnedProblems =
   (pins: readonly Pin[]) =>
@@ -153,7 +111,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
     return versionFileProblems(entry, source);
   }
   if (isDockerfile(entry.name)) {
-    return dockerfileProblems(entry, source);
+    return pinnedProblems(dockerfilePins(source))(entry);
   }
   if (isToolVersions(entry)) {
     return toolProblems(entry, source);

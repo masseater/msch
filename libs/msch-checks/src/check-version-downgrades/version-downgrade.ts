@@ -1,3 +1,4 @@
+import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { baseRevision } from "@r_masseater/msch-workspace/base-revision";
 import { npmPublishTimes } from "@r_masseater/msch-workspace/registry-releases";
 import { baseName } from "@r_masseater/quinvaro";
@@ -31,7 +32,7 @@ const READERS: readonly (readonly [
 ])[] = [
   [(name): boolean => baseName(name) === "package.json", manifestEntries],
   [(name): boolean => name === "pnpm-workspace.yaml", workspaceEntries],
-  [(name): boolean => baseName(name) === "Cargo.toml", cargoEntries],
+  [(name): boolean => baseName(name) === CARGO_TOML_FILE, cargoEntries],
   [(name): boolean => baseName(name) === "rust-toolchain.toml", toolchainEntries],
 ];
 

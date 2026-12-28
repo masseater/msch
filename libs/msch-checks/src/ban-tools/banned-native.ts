@@ -1,11 +1,12 @@
 import { launchesIn } from "@r_masseater/dravonel";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
-import { baseName } from "@r_masseater/quinvaro";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
 import { shellStatements } from "#/literal-strings/index.ts";
+
+export { scalarText } from "#/literal-strings/index.ts";
 
 type Launch = ReturnType<typeof launchesIn>[number];
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
@@ -36,6 +37,9 @@ const QUOTE_WIDTH = 1;
 /** @hime5 msch.banned-native.double-quote-width */
 const DOUBLE_QUOTE_WIDTH = 2;
 
+/** @hime5 msch.banned-native.triple-quote-width */
+const TRIPLE_QUOTE_WIDTH = 3;
+
 /** @hime5 msch.banned-native.grammar-by-extension */
 const GRAMMAR_BY_EXTENSION = new Map<string, string>([
   [".rs", "rust"],
@@ -58,7 +62,10 @@ const WHITESPACE = new Set([" ", "\t", "\r", "\n"]);
 const RUST_CALLEE = "Command::new";
 
 /** @hime5 msch.banned-native.go-callees */
-const GO_CALLEES = new Set(["exec.Command", "exec.CommandContext"]);
+const GO_CALLEE_ARG_INDEX = new Map<string, number>([
+  ["exec.Command", START],
+  ["exec.CommandContext", NEXT],
+]);
 
 /** @hime5 msch.banned-native.cs-callees */
 const CS_CALLEES = new Set(["Process.Start", "ProcessStartInfo"]);
@@ -105,19 +112,35 @@ export const argvMatchesAt = (
   return [];
 };
 
-const rustRawHashCount = (raw: string): number => {
-  let hashes = START;
-  while (raw[NEXT + hashes] === "#") {
-    hashes += NEXT;
+const leadingCount = (raw: string, start: number, char: string): number => {
+  let count = START;
+  while (raw[start + count] === char) {
+    count += NEXT;
   }
-  return hashes;
+  return count;
+};
+
+const unquoteCsharpRaw = (raw: string): Option.Option<string> => {
+  const quotes = leadingCount(raw, START, '"');
+  if (quotes < TRIPLE_QUOTE_WIDTH || raw.length < quotes + quotes) {
+    return Option.none();
+  }
+  const tail = Str.repeat(quotes)('"');
+  if (!Str.endsWith(tail)(raw)) {
+    return Option.none();
+  }
+  const inner = Str.slice(quotes, raw.length - quotes)(raw);
+  if (Str.includes("\n")(inner)) {
+    return Option.some(Str.trim(inner));
+  }
+  return Option.some(inner);
 };
 
 const unquoteRustRaw = (raw: string): Option.Option<string> => {
   if (!Str.startsWith("r")(raw)) {
     return Option.none();
   }
-  const hashes = rustRawHashCount(raw);
+  const hashes = leadingCount(raw, NEXT, "#");
   const tail = `"${Str.repeat(hashes)("#")}`;
   if (raw[NEXT + hashes] !== '"' || !Str.endsWith(tail)(raw)) {
     return Option.none();
@@ -125,19 +148,40 @@ const unquoteRustRaw = (raw: string): Option.Option<string> => {
   return Option.some(Str.slice(DOUBLE_QUOTE_WIDTH + hashes, raw.length - NEXT - hashes)(raw));
 };
 
+const verbatimPrefixWidth = (raw: string): number => {
+  if (
+    (Str.startsWith('$@"')(raw) || Str.startsWith('@$"')(raw)) &&
+    raw.length > TRIPLE_QUOTE_WIDTH
+  ) {
+    return TRIPLE_QUOTE_WIDTH;
+  }
+  if (Str.startsWith('@"')(raw) && raw.length > DOUBLE_QUOTE_WIDTH) {
+    return DOUBLE_QUOTE_WIDTH;
+  }
+  return START;
+};
+
+const unquoteVerbatim = (raw: string): Option.Option<string> => {
+  const prefixWidth = verbatimPrefixWidth(raw);
+  if (prefixWidth === START || !Str.endsWith('"')(raw)) {
+    return Option.none();
+  }
+  return Option.some(
+    pipe(Str.slice(prefixWidth, raw.length - QUOTE_WIDTH)(raw), Str.replaceAll('""', '"')),
+  );
+};
+
 const isQuotedBy = (raw: string, mark: string): boolean =>
   raw.length >= DOUBLE_QUOTE_WIDTH && Str.startsWith(mark)(raw) && Str.endsWith(mark)(raw);
 
 const unquote = (raw: string): string => {
-  if (Str.startsWith('@"')(raw) && Str.endsWith('"')(raw) && raw.length > DOUBLE_QUOTE_WIDTH) {
-    return pipe(
-      Str.slice(DOUBLE_QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw),
-      Str.replaceAll('""', '"'),
-    );
-  }
-  const rustRaw = unquoteRustRaw(raw);
-  if (Option.isSome(rustRaw)) {
-    return rustRaw.value;
+  const special = pipe(
+    unquoteVerbatim(raw),
+    Option.orElse(() => unquoteCsharpRaw(raw)),
+    Option.orElse(() => unquoteRustRaw(raw)),
+  );
+  if (Option.isSome(special)) {
+    return special.value;
   }
   if (isQuotedBy(raw, '"') || isQuotedBy(raw, "`")) {
     return Str.slice(QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw);
@@ -145,15 +189,21 @@ const unquote = (raw: string): string => {
   return raw;
 };
 
-const firstStringIn = (node: SyntaxNode): Option.Option<string> => {
+const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {
+  if (node === null) {
+    return Option.none();
+  }
   if (STRING_NODE_TYPES.has(node.type)) {
     return Option.some(unquote(node.text));
   }
-  for (const child of node.namedChildren) {
-    const found = pipe(Option.fromNullishOr(child), Option.flatMap(firstStringIn));
-    if (Option.isSome(found)) {
-      return found;
-    }
+  if (node.type === "argument") {
+    return pipe(
+      node.namedChildren,
+      Arr.findFirst(
+        (child): child is SyntaxNode => child !== null && STRING_NODE_TYPES.has(child.type),
+      ),
+      Option.map((child) => unquote(child.text)),
+    );
   }
   return Option.none();
 };
@@ -188,41 +238,48 @@ const csharpInitializerTarget = (extension: string, node: SyntaxNode): Option.Op
   }
   for (const child of initializer.value.namedChildren) {
     if (isFileNameAssignment(child)) {
-      return pipe(
-        Option.fromNullishOr(child.childForFieldName("right")),
-        Option.flatMap(firstStringIn),
-      );
+      return directStringArg(child.childForFieldName("right"));
     }
   }
   return Option.none();
 };
 
-const isNativeSpawn = (extension: string, node: SyntaxNode): boolean => {
+const nativeSpawnArgIndex = (extension: string, node: SyntaxNode): Option.Option<number> => {
   if (extension === ".rs" && node.type === "call_expression") {
-    const fn = node.childForFieldName("function");
-    return Option.exists(Option.fromNullishOr(fn), (target) =>
-      Str.endsWith(RUST_CALLEE)(target.text),
+    return pipe(
+      Option.fromNullishOr(node.childForFieldName("function")),
+      Option.filter((target) => Str.endsWith(RUST_CALLEE)(target.text)),
+      Option.as(START),
     );
   }
   if (extension === ".go" && node.type === "call_expression") {
-    const fn = node.childForFieldName("function");
-    return Option.exists(Option.fromNullishOr(fn), (target) => GO_CALLEES.has(target.text));
+    return pipe(
+      Option.fromNullishOr(node.childForFieldName("function")),
+      Option.flatMap((target) => Option.fromUndefinedOr(GO_CALLEE_ARG_INDEX.get(target.text))),
+    );
   }
   if (
     extension === ".cs" &&
     (node.type === "invocation_expression" || node.type === "object_creation_expression")
   ) {
-    return Option.exists(Option.fromNullishOr(csharpCalleeOf(node)), (found) =>
-      CS_CALLEES.has(found.text),
+    return pipe(
+      Option.fromNullishOr(csharpCalleeOf(node)),
+      Option.filter((target) => CS_CALLEES.has(target.text)),
+      Option.as(START),
     );
   }
-  return false;
+  return Option.none();
 };
 
-const spawnTargetIn = (extension: string, node: SyntaxNode): Option.Option<string> =>
+const spawnTargetIn = (
+  extension: string,
+  node: SyntaxNode,
+  argIndex: number,
+): Option.Option<string> =>
   pipe(
     Option.fromNullishOr(node.childForFieldName("arguments")),
-    Option.flatMap(firstStringIn),
+    Option.flatMap((argsNode) => Arr.get(argsNode.namedChildren, argIndex)),
+    Option.flatMap(directStringArg),
     Option.orElse(() => csharpInitializerTarget(extension, node)),
   );
 
@@ -230,8 +287,8 @@ const walkNative =
   (extension: string, matcher: BannedMatcher) =>
   (node: SyntaxNode): readonly CommandMatch[] => {
     const own: readonly CommandMatch[] = pipe(
-      Option.liftPredicate(node, (current) => isNativeSpawn(extension, current)),
-      Option.flatMap((current) => spawnTargetIn(extension, current)),
+      nativeSpawnArgIndex(extension, node),
+      Option.flatMap((argIndex) => spawnTargetIn(extension, node, argIndex)),
       Option.filter(matcher.isBannedProgram),
       Option.map((command): CommandMatch => ({ index: node.startIndex, command })),
       Option.toArray,
@@ -292,10 +349,7 @@ export const shellLaunchMatches = (
     ),
   );
 
-export const isContainerfile = (name: string): boolean => {
-  const base = baseName(name);
-  return Str.startsWith("Containerfile")(base) || Str.startsWith("Dockerfile")(base);
-};
+export { isContainerfileName as isContainerfile } from "@r_masseater/msch-workspace/scanned-files";
 
 const lineOffsetOf = (source: string, lineStart: number): number => {
   let offset = START;
@@ -313,37 +367,81 @@ const skipWhitespace = (text: string, from: number): number => {
   return cursor;
 };
 
+/** @hime5 msch.banned-native.flag-scan-state */
+interface FlagScanState {
+  readonly cursor: number;
+  readonly quote: "" | "'" | '"';
+  readonly done: boolean;
+}
+
+const quotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
+  if (state.quote === '"' && ch === "\\") {
+    return { ...state, cursor: state.cursor + DOUBLE_QUOTE_WIDTH };
+  }
+  if (ch === state.quote) {
+    return { ...state, cursor: state.cursor + NEXT, quote: "" };
+  }
+  return { ...state, cursor: state.cursor + NEXT };
+};
+
+const unquotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
+  if (ch === "'" || ch === '"') {
+    return { ...state, cursor: state.cursor + NEXT, quote: ch };
+  }
+  if (WHITESPACE.has(ch)) {
+    return { ...state, done: true };
+  }
+  return { ...state, cursor: state.cursor + NEXT };
+};
+
+const nextFlagScanState = (text: string, state: FlagScanState): FlagScanState => {
+  const ch = text[state.cursor] ?? "";
+  if (state.quote !== "") {
+    return quotedFlagState(ch, state);
+  }
+  return unquotedFlagState(ch, state);
+};
+
+const advanceFlagToken = (text: string, from: number): number => {
+  let state: FlagScanState = { cursor: from, quote: "", done: false };
+  while (state.cursor < text.length && !state.done) {
+    state = nextFlagScanState(text, state);
+  }
+  return state.cursor;
+};
+
 const stripBuildkitFlags = (text: string): { readonly text: string; readonly offset: number } => {
   let cursor = skipWhitespace(text, START);
   while (Str.startsWith("--")(Str.slice(cursor)(text))) {
-    while (cursor < text.length && !WHITESPACE.has(text[cursor] ?? "")) {
-      cursor += NEXT;
-    }
-    cursor = skipWhitespace(text, cursor);
+    cursor = skipWhitespace(text, advanceFlagToken(text, cursor));
   }
   return { text: Str.slice(cursor)(text), offset: cursor };
 };
 
-const runBaseOffset = (
+const runArgumentsOf = (
   source: string,
   instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getInstructions"]>[number],
-): number =>
-  Option.match(Option.fromNullishOr(instruction.getArgumentsRange()), {
-    onNone: () => lineOffsetOf(source, instruction.getRange().start.line),
-    onSome: ({ start }) => lineOffsetOf(source, start.line) + start.character,
-  });
+): { readonly text: string; readonly offset: number } => {
+  const { start, end } = instruction.getRange();
+  const rawStart = lineOffsetOf(source, start.line) + start.character;
+  const rawEnd = lineOffsetOf(source, end.line) + end.character;
+  const full = Str.slice(rawStart, rawEnd)(source);
+  const afterKeyword = skipWhitespace(full, instruction.getKeyword().length);
+  return { text: Str.slice(afterKeyword)(full), offset: rawStart + afterKeyword };
+};
 
 const runMatchesIn = (
   text: string,
   baseOffset: number,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const execForm = decodeExecForm(Str.trim(text));
-  if (Option.isSome(execForm)) {
-    return argvMatchesAt(execForm.value, baseOffset, matcher);
-  }
   const stripped = stripBuildkitFlags(text);
-  return shellLaunchMatches(stripped.text, baseOffset + stripped.offset, matcher);
+  const startOffset = baseOffset + stripped.offset;
+  const execForm = decodeExecForm(Str.trim(stripped.text));
+  if (Option.isSome(execForm)) {
+    return argvMatchesAt(execForm.value, startOffset, matcher);
+  }
+  return shellLaunchMatches(stripped.text, startOffset, matcher);
 };
 
 export const containerfileMatches = (
@@ -353,13 +451,8 @@ export const containerfileMatches = (
   pipe(
     DockerfileParser.parse(source).getInstructions(),
     Arr.filter((instruction) => Str.toUpperCase(instruction.getKeyword()) === "RUN"),
-    Arr.flatMap((instruction) =>
-      pipe(
-        Option.fromNullishOr(instruction.getArgumentsContent()),
-        Option.match({
-          onNone: (): readonly CommandMatch[] => [],
-          onSome: (text) => runMatchesIn(text, runBaseOffset(source, instruction), matcher),
-        }),
-      ),
-    ),
+    Arr.flatMap((instruction) => {
+      const { text, offset } = runArgumentsOf(source, instruction);
+      return runMatchesIn(text, offset, matcher);
+    }),
   );

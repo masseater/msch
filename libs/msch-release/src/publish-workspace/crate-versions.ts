@@ -1,3 +1,4 @@
+import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
@@ -15,18 +16,6 @@ const SEPARATOR = "/";
 
 /** @hime5 msch.crate-versions.crate-directories */
 const CRATE_DIRECTORIES: readonly string[] = ["", "src-tauri", "crate"];
-
-/**
- * @hime5 msch.crate-versions.crate-manifest
- * @internal
- */
-export const CRATE_MANIFEST = "Cargo.toml";
-
-/**
- * @hime5 msch.crate-versions.crate-lock
- * @internal
- */
-export const CRATE_LOCK = "Cargo.lock";
 
 /** @hime5 msch.crate-versions.read-concurrency */
 const READ_CONCURRENCY = 4;
@@ -74,7 +63,7 @@ export const withLockedVersion = (text: string, crate: string, { from, to }: Mov
 
 const pathIn = (directory: string, inner: string): string =>
   pipe(
-    [directory, inner, CRATE_MANIFEST],
+    [directory, inner, CARGO_TOML_FILE],
     Arr.filter((segment) => Str.isNonEmpty(segment) && segment !== ROOT),
     Arr.join(SEPARATOR),
   );
@@ -118,11 +107,11 @@ export const crateEdits = Effect.fn(function* crateEdits(moves: readonly Moved[]
   const files = yield* RepositoryFiles;
   const nested = yield* Effect.forEach(moves, cratesOf, { concurrency: READ_CONCURRENCY });
   const crates = Arr.flatten(nested);
-  const lock = yield* files.readFile(CRATE_LOCK);
+  const lock = yield* files.readFile(CARGO_LOCK_FILE);
   const locked = pipe(
     lock,
     Option.filter(() => Arr.isReadonlyArrayNonEmpty(crates)),
-    Option.map((text): Edit => ({ path: CRATE_LOCK, text: lockedText(text, crates) })),
+    Option.map((text): Edit => ({ path: CARGO_LOCK_FILE, text: lockedText(text, crates) })),
   );
   return [
     ...pipe(

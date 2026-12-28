@@ -4,7 +4,7 @@ import { isJsonExtension, isToolVersions } from "@r_masseater/msch-workspace/sca
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { isMap, isPair, isScalar, isSeq, parseAllDocuments, parseDocument } from "yaml";
+import { isMap, isPair, isSeq, parseAllDocuments } from "yaml";
 
 import { isConfigSource } from "#/check-placement/index.ts";
 
@@ -15,10 +15,11 @@ import {
   isNativeFile,
   launchMatchesAt,
   nativeMatchesIn,
+  scalarText,
   shellLaunchMatches,
 } from "./banned-native.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-native.ts";
-import { isJsFile, jsMatchesIn } from "./banned-scripts.ts";
+import { isJsFile, jsMatchesIn, jsonMatchesIn } from "./banned-scripts.ts";
 
 export type { BannedMatcher } from "./banned-native.ts";
 
@@ -31,40 +32,18 @@ const NEXT = 1;
 /** @hime5 msch.banned-sources.comment */
 const HASH = "#";
 
-const rangeStart = (node: unknown): number => {
-  if (isScalar(node)) {
-    return Option.getOrElse(
-      pipe(Option.fromNullishOr(node.range), Option.flatMap(Arr.head)),
-      () => START,
-    );
-  }
-  return START;
-};
-
-const valueStartOrKey = (valueNode: unknown, keyAt: number): number => {
-  if (isScalar(valueNode)) {
-    return Option.getOrElse(
-      pipe(Option.fromNullishOr(valueNode.range), Option.flatMap(Arr.head)),
-      () => keyAt,
-    );
-  }
-  return keyAt;
-};
-
-const scalarString = (node: unknown): Option.Option<string> => {
-  if (isScalar(node) && Str.isString(node.value)) {
-    return Option.some(node.value);
-  }
-  return Option.none();
-};
-
 const seqStrings = (node: unknown): Option.Option<readonly string[]> => {
   if (!isSeq(node)) {
     return Option.none();
   }
   return pipe(
     node.items,
-    Arr.map(scalarString),
+    Arr.map((item) =>
+      pipe(
+        scalarText(item),
+        Option.map(({ text }) => text),
+      ),
+    ),
     Arr.getSomes,
     Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
   );
@@ -86,15 +65,16 @@ interface PairInfo {
   readonly key: string;
   readonly value: Option.Option<string>;
   readonly keyAt: number;
+  readonly valueAt: number;
   readonly rawValue: unknown;
 }
 
 const commandNodeMatches = (
-  { value, keyAt, rawValue }: PairInfo,
+  { value, keyAt, valueAt, rawValue }: PairInfo,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
   if (Option.isSome(value)) {
-    return commandValueMatches(value.value, valueStartOrKey(rawValue, keyAt), matcher);
+    return commandValueMatches(value.value, valueAt, matcher);
   }
   return pipe(
     seqStrings(rawValue),
@@ -105,71 +85,53 @@ const commandNodeMatches = (
   );
 };
 
+const pairInfoOf = (node: { readonly key: unknown; readonly value: unknown }): PairInfo => {
+  const keyText = scalarText(node.key);
+  const valText = scalarText(node.value);
+  const keyAt = Option.match(keyText, { onNone: () => START, onSome: ({ index }) => index });
+  const valueAt = Option.match(valText, { onNone: () => keyAt, onSome: ({ index }) => index });
+  return {
+    key: Option.match(keyText, { onNone: () => "", onSome: ({ text }) => text }),
+    value: valText.pipe(Option.map(({ text }) => text)),
+    keyAt,
+    valueAt,
+    rawValue: node.value,
+  };
+};
+
 const walkPairs =
-  (onPair: (info: PairInfo, inScripts: boolean) => readonly CommandMatch[]) =>
-  (node: unknown, inScripts: boolean): readonly CommandMatch[] => {
+  (onPair: (info: PairInfo) => readonly CommandMatch[]) =>
+  (node: unknown): readonly CommandMatch[] => {
     if (isPair(node)) {
-      return onPair(
-        {
-          key: Option.getOrElse(scalarString(node.key), () => ""),
-          value: scalarString(node.value),
-          keyAt: rangeStart(node.key),
-          rawValue: node.value,
-        },
-        inScripts,
-      );
+      return onPair(pairInfoOf(node));
     }
     if (isMap(node) || isSeq(node)) {
-      return pipe(
-        node.items,
-        Arr.flatMap((item) => walkPairs(onPair)(item, inScripts)),
-      );
+      return pipe(node.items, Arr.flatMap(walkPairs(onPair)));
     }
     return [];
   };
 
 const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
-  const visit: (node: unknown, inScripts: boolean) => readonly CommandMatch[] = walkPairs(
-    (info) => {
-      if (
-        info.key === "uses" &&
-        Option.isSome(info.value) &&
-        matcher.isBannedAction(info.value.value)
-      ) {
-        return [{ index: info.keyAt, command: info.value.value }];
-      }
-      if (info.key === "run" && Option.isSome(info.value)) {
-        return shellLaunchMatches(
-          info.value.value,
-          valueStartOrKey(info.rawValue, info.keyAt),
-          matcher,
-        );
-      }
-      if (info.key === "command" || info.key === "entrypoint") {
-        return commandNodeMatches(info, matcher);
-      }
-      return visit(info.rawValue, false);
-    },
-  );
+  const visit: (node: unknown) => readonly CommandMatch[] = walkPairs((info) => {
+    if (
+      info.key === "uses" &&
+      Option.isSome(info.value) &&
+      matcher.isBannedAction(info.value.value)
+    ) {
+      return [{ index: info.keyAt, command: info.value.value }];
+    }
+    if (info.key === "run" && Option.isSome(info.value)) {
+      return shellLaunchMatches(info.value.value, info.valueAt, matcher);
+    }
+    if (info.key === "command" || info.key === "entrypoint") {
+      return [...commandNodeMatches(info, matcher), ...visit(info.rawValue)];
+    }
+    return visit(info.rawValue);
+  });
   return pipe(
     Arr.fromIterable(parseAllDocuments(source)),
-    Arr.flatMap((document) => visit(document.contents, false)),
+    Arr.flatMap((document) => visit(document.contents)),
   );
-};
-
-const jsonMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
-  const visit: (node: unknown, inScripts: boolean) => readonly CommandMatch[] = walkPairs(
-    (info, inScripts) => {
-      if (inScripts && Option.isSome(info.value)) {
-        return launchMatchesAt(info.value.value, info.keyAt, matcher);
-      }
-      if (info.key === "command") {
-        return commandNodeMatches(info, matcher);
-      }
-      return visit(info.rawValue, info.key === "scripts");
-    },
-  );
-  return visit(parseDocument(source).contents, false);
 };
 
 type TomlValueNode = ReturnType<typeof tomlEntries>[number]["pair"]["value"];
@@ -188,35 +150,71 @@ const tomlArrayStrings = (node: TomlValueNode): readonly string[] => {
   return pipe(node.elements, Arr.map(tomlStringValue), Arr.getSomes);
 };
 
+const tomlRunMatches = (
+  value: TomlValueNode,
+  index: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const direct = tomlStringValue(value);
+  if (Option.isSome(direct)) {
+    return shellLaunchMatches(direct.value, index, matcher);
+  }
+  const items = tomlArrayStrings(value);
+  const launched = pipe(
+    items,
+    Arr.flatMap((item) => shellLaunchMatches(item, index, matcher)),
+  );
+  if (Arr.isReadonlyArrayNonEmpty(launched)) {
+    return launched;
+  }
+  return argvMatchesAt(items, index, matcher);
+};
+
+const tomlCommandMatches = (
+  value: TomlValueNode,
+  index: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const direct = tomlStringValue(value);
+  if (Option.isSome(direct)) {
+    return commandValueMatches(direct.value, index, matcher);
+  }
+  return argvMatchesAt(tomlArrayStrings(value), index, matcher);
+};
+
+const tomlEntryMatches =
+  (toolFile: boolean, matcher: BannedMatcher) =>
+  ({ path, pair }: ReturnType<typeof tomlEntries>[number]): readonly CommandMatch[] => {
+    const index = pair.range[START];
+    if (toolFile && Option.contains(Arr.head(path), "tools") && path.length >= NEXT + NEXT) {
+      return pipe(
+        Arr.get(path, NEXT),
+        Option.filter(matcher.isBannedToolName),
+        Option.map((command): CommandMatch => ({ index, command })),
+        Option.toArray,
+      );
+    }
+    const last = Arr.last(path);
+    if (Option.contains(last, "command") || Option.contains(last, "entrypoint")) {
+      return tomlCommandMatches(pair.value, index, matcher);
+    }
+    if (Option.contains(last, "run")) {
+      return tomlRunMatches(pair.value, index, matcher);
+    }
+    return [];
+  };
+
 const tomlMatches = (
   entry: { readonly name: string; readonly file: string },
   source: string,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const toolFile = isToolVersions(entry);
+  const entryMatcher = tomlEntryMatches(isToolVersions(entry), matcher);
   return pipe(
     readTomlProgram(source),
     Option.map(tomlEntries),
     Option.getOrElse((): readonly ReturnType<typeof tomlEntries>[number][] => []),
-    Arr.flatMap(({ path, pair }): readonly CommandMatch[] => {
-      const index = pair.range[START];
-      if (toolFile && Option.contains(Arr.head(path), "tools") && path.length >= NEXT + NEXT) {
-        return pipe(
-          Arr.get(path, NEXT),
-          Option.filter(matcher.isBannedToolName),
-          Option.map((command): CommandMatch => ({ index, command })),
-          Option.toArray,
-        );
-      }
-      if (Option.contains(Arr.last(path), "command")) {
-        const direct = tomlStringValue(pair.value);
-        if (Option.isSome(direct)) {
-          return commandValueMatches(direct.value, index, matcher);
-        }
-        return argvMatchesAt(tomlArrayStrings(pair.value), index, matcher);
-      }
-      return [];
-    }),
+    Arr.flatMap(entryMatcher),
   );
 };
 
@@ -241,38 +239,26 @@ const toolVersionsMatches = (source: string, matcher: BannedMatcher): readonly C
   return found;
 };
 
-const configFileMatches = (
-  entry: { readonly name: string; readonly file: string },
-  source: string,
-  matcher: BannedMatcher,
-): Option.Option<readonly CommandMatch[]> => {
-  const extension = extname(entry.name);
-  if (Arr.contains(YAML_EXTENSIONS, extension)) {
-    return Option.some(yamlMatches(source, matcher));
-  }
-  if (isJsonExtension(extension)) {
-    return Option.some(jsonMatches(source, matcher));
-  }
-  if (extension === ".toml") {
-    return Option.some(tomlMatches(entry, source, matcher));
-  }
-  return Option.none();
-};
-
 const syncMatchesIn = (
   entry: { readonly name: string; readonly file: string },
   source: string,
   matcher: BannedMatcher,
-): readonly CommandMatch[] =>
-  Option.getOrElse(configFileMatches(entry, source, matcher), () => {
-    if (isToolVersions(entry)) {
-      return toolVersionsMatches(source, matcher);
-    }
-    if (isContainerfile(entry.name)) {
-      return containerfileMatches(source, matcher);
-    }
-    return shellLaunchMatches(source, START, matcher);
-  });
+): readonly CommandMatch[] => {
+  const extension = extname(entry.name);
+  if (Arr.contains(YAML_EXTENSIONS, extension)) {
+    return yamlMatches(source, matcher);
+  }
+  if (extension === ".toml") {
+    return tomlMatches(entry, source, matcher);
+  }
+  if (isToolVersions(entry)) {
+    return toolVersionsMatches(source, matcher);
+  }
+  if (isContainerfile(entry.name)) {
+    return containerfileMatches(source, matcher);
+  }
+  return shellLaunchMatches(source, START, matcher);
+};
 
 export const bannedCommandsIn = (
   entry: { readonly name: string; readonly file: string },
@@ -281,6 +267,9 @@ export const bannedCommandsIn = (
 ): Effect.Effect<readonly CommandMatch[]> => {
   if (isJsFile(entry.name)) {
     return jsMatchesIn({ name: entry.name, isConfig: isConfigSource(entry.name) }, source, matcher);
+  }
+  if (isJsonExtension(extname(entry.name))) {
+    return jsonMatchesIn(entry.name, source, matcher);
   }
   if (isNativeFile(entry.name)) {
     return nativeMatchesIn(entry.name, source, matcher);

@@ -3,8 +3,6 @@ import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { Range } from "yaml";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
-export { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
-
 /** @hime5 msch.workflow-run.step-file-globs */
 export const STEP_FILE_GLOBS: readonly string[] = pipe(
   YAML_EXTENSIONS,

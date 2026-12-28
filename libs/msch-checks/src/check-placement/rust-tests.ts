@@ -1,3 +1,4 @@
+import { CARGO_TOML_FILE, GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import { rustFileIn } from "@r_masseater/msch-workspace/rust-file";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -9,7 +10,7 @@ import { fileProblem } from "./member-sources.ts";
 const TEST_RULE = "colocated-test";
 
 /** @hime5 msch.rust-tests.manifest */
-const MANIFEST = "Cargo.toml";
+const MANIFEST = CARGO_TOML_FILE;
 
 /** @hime5 msch.rust-tests.tests-prefix */
 const TESTS_PREFIX = "tests/";
@@ -23,11 +24,7 @@ const SEPARATOR = "/";
 /** @hime5 msch.rust-tests.read-concurrency */
 const READ_CONCURRENCY = 64;
 
-/** @hime5 msch.rust-tests.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.rust-tests.test-message */
 const TEST_MESSAGE =

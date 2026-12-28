@@ -1,5 +1,5 @@
 import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { GIT_ATTR_EXCLUDED, JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName, segments } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -35,11 +35,7 @@ const STEP = 1;
 /** @hime5 msch.test-fixtures.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.test-fixtures.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.test-fixtures.script-extensions */
 const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
