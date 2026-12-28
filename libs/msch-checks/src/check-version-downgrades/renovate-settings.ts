@@ -57,7 +57,12 @@ const PACKAGE_RULES = "packageRules";
 const OPEN_KEYS: readonly string[] = ["$schema", "description", "extends", PACKAGE_RULES];
 
 /** @hime5 msch.renovate-settings.repository-choices */
-const REPOSITORY_CHOICES: readonly string[] = ["automerge", "enabled", "allowedVersions"];
+const REPOSITORY_CHOICES: readonly string[] = [
+  "automerge",
+  "enabled",
+  "allowedVersions",
+  "registryUrls",
+];
 
 /** @hime5 msch.renovate-settings.default-file */
 const DEFAULT_FILE = "renovate.json";
