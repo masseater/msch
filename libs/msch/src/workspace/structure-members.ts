@@ -1,11 +1,21 @@
+import { baseName, parent } from "@r_masseater/quinvaro";
+import { matcher } from "@r_masseater/quinvaro/glob";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
+
+import { exempt } from "#/config/index.ts";
 
 import { PLUGIN_FILE } from "./plugins.ts";
 import { workspaceProjects } from "./workspace-projects.ts";
 
 /** @hime5 msch.structure-members.root-workspace */
 const ROOT_WORKSPACE = ".";
+
+/** @hime5 msch.structure-members.cargo-manifest */
+const CARGO_MANIFEST = "Cargo.toml";
+
+/** @hime5 msch.structure-members.separator */
+const SEPARATOR = "/";
 
 /** @hime5 msch.structure-members.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -49,5 +59,32 @@ export const structureMembers = Effect.fn(function* structureMembers(
   return pipe(
     directories,
     Arr.filter((directory) => directory !== ROOT_WORKSPACE && !Arr.contains(plugins, directory)),
+  );
+});
+
+const isWithinMembers =
+  (members: readonly string[]) =>
+  (directory: string): boolean =>
+    pipe(
+      members,
+      Arr.some(
+        (member) => directory === member || Str.startsWith(`${member}${SEPARATOR}`)(directory),
+      ),
+    );
+
+export const crateMembers = Effect.fn(function* crateMembers(
+  root: string,
+  members: readonly string[],
+) {
+  const files = yield* RepositoryFiles;
+  const listed = yield* files.listedFiles(root);
+  const isIgnored = matcher(exempt);
+  return pipe(
+    listed,
+    Arr.filter((file) => baseName(file) === CARGO_MANIFEST && !isIgnored(file)),
+    Arr.map(parent),
+    Arr.filter(isWithinMembers(members)),
+    Arr.dedupe,
+    Arr.sortBy(Str.Order),
   );
 });

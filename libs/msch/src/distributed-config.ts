@@ -36,6 +36,7 @@ export const distributedConfig = (
   wism: structureOf({
     members: workspace.members,
     plugins: workspace.plugins,
+    crates: workspace.crates,
     ignorePatterns: exempt,
   }),
   h56m: SECRETS,

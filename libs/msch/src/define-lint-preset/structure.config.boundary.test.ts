@@ -9,15 +9,9 @@ import { structureOf } from "./structure.config.ts";
 
 type Run = ReturnType<typeof checkRepository>;
 
-/** @hime5 msch.test.structure-config.config */
-const CONFIG = structureOf({
-  members: ["apps/plugin", "tools/cli"],
-  plugins: [],
-  ignorePatterns: [],
-});
-
 const lintTree = (
   tree: Readonly<Record<string, string>>,
+  config: ReturnType<typeof structureOf>,
 ): Effect.Effect<
   readonly string[],
   Effect.Error<Run>,
@@ -43,7 +37,7 @@ const lintTree = (
       key: "wism",
       root,
       configFiles: [],
-      settings: CONFIG,
+      settings: config,
       arguments: [],
     });
     return pipe(
@@ -71,23 +65,61 @@ const TOOL_CRATE = {
   "apps/plugin/src/features/run/index.ts": "export const run = 1;\n",
 };
 
+/** @hime5 msch.test.structure-config.checks-app-crate */
+const checksAppCrate = Effect.gen(function* appCrate() {
+  const found = yield* lintTree(
+    APP_CRATE,
+    structureOf({
+      members: ["apps/plugin"],
+      plugins: [],
+      crates: ["apps/plugin"],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([]);
+});
+
+/** @hime5 msch.test.structure-config.checks-tool-crate */
+const checksToolCrate = Effect.gen(function* toolCrate() {
+  const found = yield* lintTree(
+    TOOL_CRATE,
+    structureOf({
+      members: ["apps/plugin", "tools/cli"],
+      plugins: [],
+      crates: ["tools/cli"],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([
+    "structure/layered-tree apps/plugin/src/features",
+    "structure/layered-tree tools/cli/src/app",
+  ]);
+});
+
+/** @hime5 msch.test.structure-config.checks-ts-only */
+const checksTsOnly = Effect.gen(function* tsOnly() {
+  const found = yield* lintTree(
+    {
+      "libs/kit/package.json": `{ "name": "kit" }`,
+      "libs/kit/src/parse/index.ts": "export const parse = 1;\n",
+    },
+    structureOf({
+      members: ["libs/kit"],
+      plugins: [],
+      crates: [],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([]);
+});
+
 layer(nodeServices)("structureOf", (it) => {
-  it.effect("lays out an app and the crate inside it as module trees", () =>
-    Effect.gen(function* appCrate() {
-      const found = yield* lintTree(APP_CRATE);
+  it.effect("lays out an app and the crate inside it as module trees", () => checksAppCrate);
 
-      expect(found).toStrictEqual([]);
-    }),
-  );
+  it.effect("reports a layer in an app and in a crate", () => checksToolCrate);
 
-  it.effect("reports a layer in an app and in a crate", () =>
-    Effect.gen(function* toolCrate() {
-      const found = yield* lintTree(TOOL_CRATE);
-
-      expect(found).toStrictEqual([
-        "structure/layered-tree apps/plugin/src/features",
-        "structure/layered-tree tools/cli/src/app",
-      ]);
-    }),
-  );
+  it.effect("omits Rust and plugin module trees when a repository has none", () => checksTsOnly);
 });

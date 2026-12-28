@@ -5,8 +5,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import type { KeyValueStore } from "effect/persistence";
 
 import { cacheKeyOf, readCached, verdictsIn, writeCached } from "./judge-cache.ts";
-import { isAgentInput, isDecisionInput } from "./judge-input.ts";
-import type { AgentInput, DecisionInput, JudgeInput } from "./judge-input.ts";
+import type { AgentInput, JudgeInput } from "./judge-input.ts";
 import { judgeInputs } from "./judge-pairs.ts";
 import type { JudgeRule } from "./judge-rule.ts";
 import type { Judge } from "./judge.ts";
@@ -16,9 +15,6 @@ type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.judge-repository.agent-concurrency */
 const AGENT_CONCURRENCY = 4;
-
-/** @hime5 msch.judge-repository.sequential */
-const SEQUENTIAL = 1;
 
 /** @hime5 msch.judge-repository.first-column */
 const FIRST_COLUMN = 1;
@@ -36,7 +32,6 @@ const WHITESPACE = /\s+/gu;
 export interface JudgeSetup<Requirements> {
   readonly cacheDirectory: string;
   readonly rules: readonly JudgeRule[];
-  readonly decision: Judge<DecisionInput, Requirements>;
   readonly agent: Judge<AgentInput, Requirements>;
 }
 
@@ -88,18 +83,11 @@ export const judgeRepository = Effect.fn(function* judgeRepository<Requirements>
 ) {
   const files = yield* RepositoryFiles;
   const inputs = yield* judgeInputs(root, setup.rules);
-  const decisions = pipe(inputs, Arr.filter(isDecisionInput));
-  const agents = pipe(inputs, Arr.filter(isAgentInput));
-  const [decided, reasoned] = yield* Effect.all(
-    [
-      Effect.forEach(decisions, cachedBy(setup.decision), { concurrency: SEQUENTIAL }),
-      Effect.forEach(agents, cachedBy(setup.agent), { concurrency: AGENT_CONCURRENCY }),
-    ],
-    { concurrency: SEQUENTIAL },
-  ).pipe(Effect.provide([verdictsIn(setup.cacheDirectory)]), Effect.orDie);
-  const answered: readonly JudgeInput[] = [...decisions, ...agents];
+  const reasoned = yield* Effect.forEach(inputs, cachedBy(setup.agent), {
+    concurrency: AGENT_CONCURRENCY,
+  }).pipe(Effect.provide([verdictsIn(setup.cacheDirectory)]), Effect.orDie);
   return pipe(
-    Arr.zip(answered, [...decided, ...reasoned]),
+    Arr.zip(inputs, reasoned),
     Arr.map(([input, verdict]) =>
       problemOf(files.join(root, input.target.name), { input, verdict }),
     ),

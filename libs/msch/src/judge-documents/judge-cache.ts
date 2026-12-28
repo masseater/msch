@@ -14,12 +14,12 @@ const decodeCached = Schema.decodeUnknownOption(Schema.fromJsonString(DecidedVer
 
 const encodeCached = Schema.encodeEffect(Schema.fromJsonString(DecidedVerdictSchema));
 
-const ruleKey = ({ rule }: JudgeInput): unknown => {
-  if (rule.kind === "decision") {
-    return { kind: rule.kind, id: rule.id, question: rule.question };
-  }
-  return { kind: rule.kind, id: rule.id, question: rule.question, context: rule.context };
-};
+const ruleKey = ({ rule }: JudgeInput): unknown => ({
+  kind: rule.kind,
+  id: rule.id,
+  question: rule.question,
+  context: rule.context,
+});
 
 /** @internal */
 export const cacheKeyOf = Effect.fn(function* cacheKeyOf(

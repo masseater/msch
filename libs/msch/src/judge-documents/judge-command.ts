@@ -8,11 +8,10 @@ import { failWhenAny, reportProblems } from "#/output.ts";
 const judge = Effect.fn(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  const [agentQuery, agent, decision, repository, rules] = yield* Effect.promise(() =>
+  const [agentQuery, agent, repository, rules] = yield* Effect.promise(() =>
     Promise.all([
       import("#/agent-query.ts"),
       import("./agent-judge.ts"),
-      import("./decision-judge.ts"),
       import("./judge-repository.ts"),
       import("./judge-rules.ts"),
     ]),
@@ -20,7 +19,6 @@ const judge = Effect.fn(function* judge(input: { readonly cacheDirectory: string
   const found = yield* repository.judgeRepository(root, {
     cacheDirectory: files.resolve(input.cacheDirectory),
     rules: rules.JUDGE_RULES,
-    decision: decision.DECISION_JUDGE,
     agent: agent.agentJudge(agentQuery.sdkAgentQuery),
   });
   const problems = sortProblems(found);
