@@ -18,22 +18,26 @@ const NEXT = 1;
 /** @hime5 msch.banned-native-slices.double-width */
 const DOUBLE_WIDTH = 2;
 
-/** @hime5 msch.banned-native-slices.radices */
-const RADIX = {
-  binary: 2,
-  octal: 8,
-  decimal: 10,
-  hex: 16,
-} as const;
+/** @hime5 msch.banned-native-slices.binary-radix */
+const BINARY_RADIX = 2;
+
+/** @hime5 msch.banned-native-slices.octal-radix */
+const OCTAL_RADIX = 8;
+
+/** @hime5 msch.banned-native-slices.decimal-radix */
+const DECIMAL_RADIX = 10;
+
+/** @hime5 msch.banned-native-slices.hex-radix */
+const HEX_RADIX = 16;
 
 /** @hime5 msch.banned-native-slices.digits */
 const HEX_DIGITS = "0123456789abcdef";
 
 /** @hime5 msch.banned-native-slices.base-prefixes */
 const BASE_PREFIXES: readonly (readonly [string, number])[] = [
-  ["0x", RADIX.hex],
-  ["0o", RADIX.octal],
-  ["0b", RADIX.binary],
+  ["0x", HEX_RADIX],
+  ["0o", OCTAL_RADIX],
+  ["0b", BINARY_RADIX],
 ];
 
 /** @hime5 msch.banned-native-slices.int-node-types */
@@ -86,7 +90,10 @@ const stripIntSuffix = (raw: string): string =>
     },
   );
 
-const radixPartsOf = (cleaned: string): { readonly body: string; readonly radix: number } => {
+const radixPartsOf = (
+  cleaned: string,
+  goOctal: boolean,
+): { readonly body: string; readonly radix: number } => {
   const lowered = Str.toLowerCase(cleaned);
   return Option.match(
     pipe(
@@ -94,7 +101,12 @@ const radixPartsOf = (cleaned: string): { readonly body: string; readonly radix:
       Arr.findFirst(([prefix]) => Str.startsWith(prefix)(lowered)),
     ),
     {
-      onNone: () => ({ body: lowered, radix: RADIX.decimal }),
+      onNone: () => {
+        if (goOctal && lowered.length > NEXT && Str.startsWith("0")(lowered)) {
+          return { body: Str.slice(NEXT)(lowered), radix: OCTAL_RADIX };
+        }
+        return { body: lowered, radix: DECIMAL_RADIX };
+      },
       onSome: ([prefix, radix]) => ({ body: Str.slice(prefix.length)(lowered), radix }),
     },
   );
@@ -113,9 +125,9 @@ const isValidDigits = (body: string, radix: number): boolean => {
   return true;
 };
 
-const parseIntLiteral = (text: string): Option.Option<number> => {
+const parseIntLiteral = (text: string, goOctal: boolean): Option.Option<number> => {
   const cleaned = stripIntSuffix(Str.replaceAll("_", "")(Str.trim(text)));
-  const { body, radix } = radixPartsOf(cleaned);
+  const { body, radix } = radixPartsOf(cleaned, goOctal);
   if (!isValidDigits(body, radix)) {
     return Option.none();
   }
@@ -131,7 +143,7 @@ export const nonNegativeIntOf = (node: SyntaxNode | null): Option.Option<number>
     return Option.none();
   }
   if (INT_LITERAL_NODE_TYPES.has(node.type)) {
-    return parseIntLiteral(node.text);
+    return parseIntLiteral(node.text, node.type === "int_literal");
   }
   return unwrapExpressionNode(node).pipe(Option.flatMap(nonNegativeIntOf));
 };
@@ -294,7 +306,22 @@ const rustRangeToInclusiveBounds = (node: SyntaxNode): Option.Option<SliceBounds
   );
 };
 
-export const rustSubscriptBounds = (subscript: SyntaxNode): Option.Option<SliceBounds> => {
+const unwrapRangeSubscript = (node: SyntaxNode): SyntaxNode => {
+  if (node.type !== "parenthesized_expression" && node.type !== "argument") {
+    return node;
+  }
+  const inner = nonNullChildren(node);
+  if (inner.length !== NEXT) {
+    return node;
+  }
+  return Option.match(Option.fromUndefinedOr(inner[START]), {
+    onNone: () => node,
+    onSome: unwrapRangeSubscript,
+  });
+};
+
+export const rustSubscriptBounds = (rawSubscript: SyntaxNode): Option.Option<SliceBounds> => {
+  const subscript = unwrapRangeSubscript(rawSubscript);
   if (subscript.type === "range_expression") {
     return rangeBoundsOf(subscript);
   }
@@ -311,9 +338,7 @@ export const csharpRangeSubscriptBounds = (subscript: SyntaxNode): Option.Option
   }
   return Option.fromUndefinedOr(args[START]).pipe(
     Option.filter((arg) => arg.type === "argument"),
-    Option.map(nonNullChildren),
-    Option.filter((inner) => inner.length === NEXT),
-    Option.flatMap(Arr.head),
+    Option.map(unwrapRangeSubscript),
     Option.filter((range) => range.type === "range_expression"),
     Option.flatMap(rangeBoundsOf),
   );
