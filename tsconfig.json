@@ -30,7 +30,6 @@
         "diagnostics": false,
         "allowedDuplicatedPackages": [
           "@r_masseater/agent-effect-plugins",
-          "@r_masseater/dravonel",
           "@r_masseater/fu4",
           "@r_masseater/fu4-rules",
           "@r_masseater/glossary",

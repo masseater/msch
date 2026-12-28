@@ -1,0 +1,72 @@
+import { differs, oracleProperty, pass } from "@tanstack/oracles";
+import { Array as Arr, Option, pipe } from "effect";
+
+import { launchesIn } from "./index.ts";
+
+/** @hime5 msch.test.shell-launches.cases */
+const CASES = [
+  {
+    text: "vp check && echo $(git rev-parse HEAD) | tee a; if test -f b; then rm b; fi",
+    expected: [
+      { program: "vp", args: ["check"], redirects: [] },
+      { program: "echo", args: ["$(git rev-parse HEAD)"], redirects: [] },
+      { program: "git", args: ["rev-parse", "HEAD"], redirects: [] },
+      { program: "tee", args: ["a"], redirects: [] },
+      { program: "test", args: ["-f", "b"], redirects: [] },
+      { program: "rm", args: ["b"], redirects: [] },
+    ],
+  },
+  {
+    text: "CI=1 vp check; sudo -u root env A=1 /usr/bin/git push; timeout -k 5 10 vp test",
+    expected: [
+      { program: "vp", args: ["check"], redirects: [] },
+      { program: "git", args: ["push"], redirects: [] },
+      { program: "vp", args: ["test"], redirects: [] },
+    ],
+  },
+  {
+    text: "bash -euc 'npm ci && npm test'",
+    expected: [
+      { program: "bash", args: ["-euc", "npm ci && npm test"], redirects: [] },
+      { program: "npm", args: ["ci"], redirects: [] },
+      { program: "npm", args: ["test"], redirects: [] },
+    ],
+  },
+  {
+    text: 'echo "a b" > out.txt 2>&1',
+    expected: [{ program: "echo", args: ["a b"], redirects: ["out.txt"] }],
+  },
+  {
+    text: "cat <<'EOF'\nnpm ci\nEOF",
+    expected: [{ program: "cat", args: [], redirects: [] }],
+  },
+];
+
+oracleProperty({
+  id: "msch.shell-launches.launches-in",
+  owns: ["src/shell-launches/index.ts#launchesIn"],
+  law: {
+    statement:
+      "launchesIn lists the program, arguments and written files of every command of a shell text in order, behind assignments and wrappers and inside substitutions and scripts given to a shell, and takes no here-document text for a command.",
+    authority: "masseater/masseater.dev#2587",
+    limits: "Evaluated on enumerated shell texts.",
+  },
+  histories: { enumerated: CASES },
+  model: ({ expected }) => expected,
+  driver: ({ text }, observe) => {
+    observe(
+      "launches",
+      pipe(
+        launchesIn(text),
+        Arr.map(({ program, args, redirects }) => ({ program, args, redirects })),
+      ),
+    );
+  },
+  check: (_plan, observations, expected) =>
+    pipe(
+      observations,
+      Arr.map(({ value }) => differs("launches", "lists every command", value, expected) ?? pass),
+      Arr.findFirst((verdict) => verdict !== pass),
+      Option.getOrElse(() => pass),
+    ),
+});

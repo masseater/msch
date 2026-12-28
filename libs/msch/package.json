@@ -90,7 +90,6 @@
     "@pnpm/workspace.workspace-manifest-reader": "catalog:",
     "@pnpm/workspace.workspace-manifest-writer": "catalog:",
     "@r_masseater/agent-effect-plugins": "catalog:",
-    "@r_masseater/dravonel": "catalog:",
     "@r_masseater/fu4": "catalog:",
     "@r_masseater/fu4-rules": "catalog:",
     "@r_masseater/glossary": "catalog:",

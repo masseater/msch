@@ -1,6 +1,6 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import type { defineRule } from "@r_masseater/fu4";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { includesAny, startsWithAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";

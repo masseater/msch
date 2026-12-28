@@ -1,7 +1,7 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import { SKILLS_END, SKILLS_START } from "@r_masseater/msch-vocabulary";
 import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { childrenOf, namesSkill, stringsIn } from "@r_masseater/msch-workspace/workspace";
 import {

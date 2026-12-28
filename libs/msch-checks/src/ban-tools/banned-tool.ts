@@ -1,10 +1,10 @@
-import type { launchesIn } from "@r_masseater/dravonel";
 import {
   isScannedText,
   listedFiles,
   presentFiles,
   scanTextWith,
 } from "@r_masseater/msch-workspace/scanned-files";
+import type { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, pipe } from "effect";

@@ -1,4 +1,3 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { JSON_EXTENSION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import {
   JSONC_EXTENSION,
@@ -7,6 +6,7 @@ import {
   SHELL_INTERPRETERS,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";

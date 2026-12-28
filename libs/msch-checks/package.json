@@ -52,7 +52,6 @@
     "@pnpm/deps.path": "catalog:",
     "@pnpm/workspace.projects-reader": "catalog:",
     "@pnpm/workspace.workspace-manifest-reader": "catalog:",
-    "@r_masseater/dravonel": "catalog:",
     "@r_masseater/fu4": "catalog:",
     "@r_masseater/fu4-rules": "catalog:",
     "@r_masseater/glossary": "catalog:",

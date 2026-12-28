@@ -1,5 +1,5 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { baseName } from "@r_masseater/quinvaro";

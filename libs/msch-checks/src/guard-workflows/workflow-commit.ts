@@ -1,5 +1,5 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { noop, actionOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;

@@ -1,4 +1,3 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
 import { firstLines } from "@r_masseater/msch-workspace/first-lines";
 import {
@@ -6,6 +5,7 @@ import {
   isShellCodeLanguage,
   readGfm,
 } from "@r_masseater/msch-workspace/gfm-markdown";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf, startOffsetOf } from "@r_masseater/msch-workspace/text-position";
 import { ancestors } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";

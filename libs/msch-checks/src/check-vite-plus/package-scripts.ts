@@ -1,6 +1,6 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { TOOL_NAME } from "@r_masseater/msch-vocabulary";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

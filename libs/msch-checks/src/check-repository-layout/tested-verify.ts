@@ -1,7 +1,7 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { TASK_NAMES, TEST_TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
 import type { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
 import {

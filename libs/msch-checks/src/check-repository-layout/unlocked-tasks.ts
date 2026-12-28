@@ -1,5 +1,5 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
 import {

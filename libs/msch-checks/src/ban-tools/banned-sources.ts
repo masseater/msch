@@ -1,6 +1,6 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { isJsonExtension, isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
+import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
