@@ -181,7 +181,7 @@
   },
   "peerDependencies": {
     "@effect/platform-node-shared": "^4.2.0",
-    "@effect/sql-sqlite-node": ">=4.1.5",
+    "@effect/sql-sqlite-node": "^4.2.0",
     "@effect/tsgo": ">=0.74.3",
     "@eslint-community/regexpp": ">=4.12.2",
     "@r_masseater/oxlint-typed-rules": "catalog:",
