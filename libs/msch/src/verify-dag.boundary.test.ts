@@ -69,6 +69,7 @@ const workspaceFixture = (): WorkspaceSettings => ({
   },
   members: ["libs/kit"],
   plugins: [],
+  crates: [],
   ignoredDirectories: [],
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: [], test: [], native: [] },

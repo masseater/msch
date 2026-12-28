@@ -7,6 +7,7 @@ import { collectIgnoredDirectories } from "#/ignored-directories.ts";
 import type { IgnoredDirectory } from "#/ignored-directories.ts";
 import { readManifest } from "#/package/index.ts";
 import {
+  crateMembers,
   fallowOf,
   indexSkillIn,
   literalSettings,
@@ -95,6 +96,7 @@ export interface WorkspaceSettings {
   readonly lint: WorkspaceLint;
   readonly members: readonly string[];
   readonly plugins: readonly string[];
+  readonly crates: readonly string[];
   readonly ignoredDirectories: readonly IgnoredDirectory[];
   readonly testProjects: readonly VitestProject[];
   readonly tasks: WorkspaceTasks;
@@ -320,9 +322,11 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     (directory) => shadcnUiIn(options.root, directory),
     { concurrency: READ_CONCURRENCY },
   );
+  const members = yield* structureMembers(options.root, directories);
   return {
-    members: yield* structureMembers(options.root, directories),
+    members,
     plugins: yield* sourcePlugins(options.root, directories),
+    crates: yield* crateMembers(options.root, members),
     ignoredDirectories: yield* collectIgnoredDirectories(options.root),
     lint: {
       ...lintListsOf(found),

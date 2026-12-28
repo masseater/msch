@@ -1,7 +1,7 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { AgentJudgeRule, DecisionJudgeRule, JudgeRule } from "./judge-rule.ts";
+import type { JudgeRule } from "./judge-rule.ts";
 
 /**
  * @hime5 msch.judge-input.judged-file
@@ -20,23 +20,10 @@ export interface JudgeInput<Rule extends JudgeRule = JudgeRule> {
 }
 
 /**
- * @hime5 msch.judge-input.decision-input
- * @internal
- */
-export type DecisionInput = JudgeInput<DecisionJudgeRule>;
-
-/**
  * @hime5 msch.judge-input.agent-input
  * @internal
  */
-export type AgentInput = JudgeInput<AgentJudgeRule>;
-
-/** @internal */
-export const isDecisionInput = (input: JudgeInput): input is DecisionInput =>
-  input.rule.kind === "decision";
-
-/** @internal */
-export const isAgentInput = (input: JudgeInput): input is AgentInput => input.rule.kind === "agent";
+export type AgentInput = JudgeInput;
 
 /** @internal */
 export const readJudgedFile = Effect.fn(function* readJudgedFile(root: string, name: string) {

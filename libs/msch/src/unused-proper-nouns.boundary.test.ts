@@ -28,6 +28,7 @@ const WORKSPACE = {
   },
   members: [],
   plugins: [],
+  crates: [],
   ignoredDirectories: [],
   testProjects: [],
   tasks: { verify: [], test: [], native: [] },

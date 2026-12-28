@@ -15,9 +15,6 @@ const globsOf = (patterns: readonly string[]): readonly string[] =>
   );
 
 const contextNames = Effect.fn(function* contextNames(root: string, rule: JudgeRule, name: string) {
-  if (rule.kind === "decision") {
-    return [];
-  }
   const files = yield* RepositoryFiles;
   const directory = files.dirname(name);
   const listed = yield* Effect.forEach(

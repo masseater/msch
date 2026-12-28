@@ -131,6 +131,7 @@ const workspaceFixture = (
   },
   members: ["libs/kit"],
   plugins: [],
+  crates: [],
   ignoredDirectories: pipe(
     ignored,
     Arr.flatMap((glob) => [excluded(glob), excluded(`${glob}${CONTENTS}`)]),

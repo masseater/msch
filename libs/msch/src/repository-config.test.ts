@@ -46,6 +46,7 @@ const WORKSPACE: WorkspaceSettings = {
   },
   members: ["apps/web", "libs/kit"],
   plugins: [],
+  crates: [],
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
@@ -293,6 +294,7 @@ oracleProperty({
     const placement = reportedByPlacement(config, [
       "apps/web/package.json",
       "apps/web/stray.ts",
+      "libs/kit/package.json",
       "tools/x/package.json",
       "tools/x/stray.ts",
     ]);
