@@ -109,6 +109,27 @@ const expectedSectionsOf = (plan: Plan): readonly string[] => [
   ...maybeSection(plan.inOptionalDependencies, "optionalDependencies"),
 ];
 
+/** @hime5 msch.test.platform-node-dependency.dependencies-line */
+const DEPENDENCIES_LINE = 4;
+
+/** @hime5 msch.test.platform-node-dependency.optional-line */
+const OPTIONAL_LINE = 5;
+
+/** @hime5 msch.test.platform-node-dependency.peers-line */
+const PEERS_LINE = 7;
+
+const expectedLinesOf = (plan: Plan): readonly number[] => [
+  ...Bool.match(plan.inDependencies, { onTrue: () => [DEPENDENCIES_LINE], onFalse: () => [] }),
+  ...Bool.match(plan.inPeerDependencies, { onTrue: () => [PEERS_LINE], onFalse: () => [] }),
+  ...Bool.match(plan.inOptionalDependencies, { onTrue: () => [OPTIONAL_LINE], onFalse: () => [] }),
+];
+
+const expectedRulesOf = (plan: Plan): readonly string[] =>
+  pipe(
+    expectedSectionsOf(plan),
+    Arr.map(() => "platform-node-dependency"),
+  );
+
 const sectionFromMessage = (message: string): string => {
   if (Str.includes("in dependencies.")(message)) {
     return "dependencies";
@@ -127,7 +148,7 @@ oracleProperty({
   owns: ["src/check-published-manifest/platform-node-dependency.ts#platformNodeDependencyProblems"],
   law: {
     statement:
-      "platformNodeDependencyProblems reports @effect/platform-node in dependencies, optionalDependencies, and peerDependencies (whether optional or required), while ignoring devDependencies and @effect/platform-node-shared.",
+      "platformNodeDependencyProblems reports platform-node-dependency at the exact line of @effect/platform-node in dependencies, optionalDependencies, and peerDependencies (whether optional or required), while ignoring devDependencies and @effect/platform-node-shared.",
     authority: AUTHORITY,
     limits:
       "Evaluated on generated published manifests combining runtime sections, devDependencies, peerDependenciesMeta.optional, and @effect/platform-node-shared.",
@@ -138,7 +159,9 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
+    rules: [...expectedRulesOf(plan)],
     sections: [...expectedSectionsOf(plan)],
+    lines: [...expectedLinesOf(plan)],
   }),
   driver: (plan, observe) => {
     const manifest = manifestOf(plan);
@@ -149,18 +172,45 @@ oracleProperty({
       manifest,
     });
     observe(
+      "rules",
+      pipe(
+        problems,
+        Arr.map(({ rule }) => rule),
+      ),
+    );
+    observe(
       "sections",
       pipe(
         problems,
         Arr.map(({ message }) => sectionFromMessage(message)),
       ),
     );
+    observe(
+      "lines",
+      pipe(
+        problems,
+        Arr.map(({ line }) => line),
+      ),
+    );
   },
   check: (_plan, observations, expected): Verdict =>
+    differs(
+      "rules",
+      "each finding carries the platform-node-dependency rule id",
+      observedAt(observations, "rules"),
+      expected.rules,
+    ) ??
     differs(
       "sections",
       "flagged sections match runtime sections containing @effect/platform-node",
       observedAt(observations, "sections"),
       expected.sections,
-    ) ?? pass,
+    ) ??
+    differs(
+      "lines",
+      "flagged lines match the exact line of @effect/platform-node in each section",
+      observedAt(observations, "lines"),
+      expected.lines,
+    ) ??
+    pass,
 });

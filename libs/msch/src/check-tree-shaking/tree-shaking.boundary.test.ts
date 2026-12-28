@@ -131,6 +131,30 @@ const keepsEntriesListedAsSideEffects = Effect.gen(function* keepsEntriesListedA
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.tree-shaking.flags-unlisted-effect-alongside-listed-entry */
+const flagsUnlistedEffectAlongsideListedEntry = Effect.gen(
+  function* flagsUnlistedEffectAlongsideListedEntry() {
+    const findings = yield* findingsFor({
+      "libs/pkg/vite.config.ts": config(
+        '{ index: "src/index.ts", extra: "src/extra.ts", setup: "src/setup.ts" }',
+      ),
+      "libs/pkg/src/setup.ts": 'import { register } from "dep-setup";\nregister();\n',
+      "libs/pkg/src/first.ts":
+        'import { one } from "dep-one";\none();\nexport const first = (): number => one();\n',
+      "libs/pkg/package.json": manifest([
+        '"sideEffects": ["./dist/setup.mjs"]',
+        '"exports": { ".": "./src/index.ts", "./extra": "./src/extra.ts", "./setup": "./src/setup.ts" }',
+        DEPENDENCIES,
+        '"peerDependencies": { "dep-extra": "1.0.0", "dep-setup": "1.0.0" },\n  "peerDependenciesMeta": { "dep-extra": { "optional": true }, "dep-setup": { "optional": true } }',
+      ]),
+    });
+
+    expect(findings).toStrictEqual([
+      "libs/pkg/src/first.ts:2 top-level-effect runs a statement at the top level for its effect, but sideEffects in package.json does not list this file, so a bundler drops the module when nothing it exports is used. Move the statement into a function that the caller runs, or list the entry that exists for its effect in sideEffects.",
+    ]);
+  },
+);
+
 /** @hime5 msch.test.tree-shaking.flags-effects-that-side-effects-drops */
 const flagsEffectsThatSideEffectsDrops = Effect.gen(function* flagsEffectsThatSideEffectsDrops() {
   const findings = yield* findingsFor({
@@ -260,5 +284,12 @@ layer(fixtureLayer)("tree shaking of published packages", (it) => {
   it.effect(
     "does not load a package that the pack never bundles",
     () => leavesOutNeverBundledPackages,
+  );
+});
+
+layer(fixtureLayer)("tree shaking with mixed sideEffects lists", (it) => {
+  it.effect(
+    "allows a listed sideEffects entry while flagging an unlisted top-level effect",
+    () => flagsUnlistedEffectAlongsideListedEntry,
   );
 });

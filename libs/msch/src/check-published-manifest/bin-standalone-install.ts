@@ -12,7 +12,7 @@ import {
 } from "effect";
 import semver from "semver";
 
-import { DEPENDENCY_SECTION } from "#/package/index.ts";
+import { DEPENDENCY_SECTION, entryOffsetIn } from "#/package/index.ts";
 import type { PublishedFile } from "#/package/index.ts";
 import { problemAtIndex } from "#/text-position.ts";
 
@@ -25,7 +25,6 @@ import {
   siblingsMapOf,
 } from "./installed-manifests.ts";
 import type { InstalledManifest, PublishedEntry } from "./installed-manifests.ts";
-import { indexInSection } from "./platform-node-dependency.ts";
 import { quotedNameIndex } from "./private-dependency.ts";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
@@ -320,14 +319,14 @@ const conflictOffset = (
       Rec.has(deps, focus),
     )
   ) {
-    return indexInSection(found.source, DEPENDENCY_SECTION.dependencies, focus);
+    return entryOffsetIn(found.source, Option.some(DEPENDENCY_SECTION.dependencies))(focus);
   }
   if (
     Option.exists(Option.fromUndefinedOr(found.manifest.peerDependencies), (peers) =>
       Rec.has(peers, focus),
     )
   ) {
-    return indexInSection(found.source, DEPENDENCY_SECTION.peerDependencies, focus);
+    return entryOffsetIn(found.source, Option.some(DEPENDENCY_SECTION.peerDependencies))(focus);
   }
   return quotedNameIndex(found.source)(focus);
 };
