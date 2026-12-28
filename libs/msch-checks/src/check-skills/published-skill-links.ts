@@ -100,6 +100,32 @@ interface DestinationCheck {
 const isOutsidePackage = (relativeToPackage: string): boolean =>
   relativeToPackage === PARENT || Str.startsWith(`${PARENT}/`)(relativeToPackage);
 
+const lackMessage = Effect.fn(function* lackMessage(
+  { directory, isShipped }: CheckContext,
+  target: string,
+  url: string,
+) {
+  const files = yield* RepositoryFiles;
+  const relativeToPackage = files.relative(directory, target);
+  if (isOutsidePackage(relativeToPackage)) {
+    return Option.some(
+      `links ${url}, which lies outside the package, so npm does not get it. Link its page on the web or remove the link.`,
+    );
+  }
+  const folder = yield* files.isDirectory(target);
+  return Option.match(folder, {
+    onNone: () => Option.some(`links ${url}, which does not exist. Fix the link or add the file.`),
+    onSome: (isFolder) =>
+      pipe(
+        Option.liftPredicate(relativeToPackage, (path) => isFolder && !isShipped(path)),
+        Option.map(
+          () =>
+            `links the folder ${url}, which package.json files leaves out. msch publish ships only the files that a document links to, so link a file in it or list the folder in files.`,
+        ),
+      ),
+  });
+});
+
 const destinationProblem = Effect.fn(function* destinationProblem({
   context,
   file,
@@ -107,23 +133,11 @@ const destinationProblem = Effect.fn(function* destinationProblem({
   destination,
 }: DestinationCheck) {
   const files = yield* RepositoryFiles;
-  const resolved = files.resolve(file, PARENT, destination);
-  const relativeToPackage = files.relative(context.directory, resolved);
-  if (isOutsidePackage(relativeToPackage) || !context.isShipped(relativeToPackage)) {
-    return problemAtLink(
-      file,
-      link,
-      `links ${link.url}, which is not shipped in package.json files. Ship the target or remove the link.`,
-    );
-  }
-  if (!(yield* files.exists(resolved))) {
-    return problemAtLink(
-      file,
-      link,
-      `links ${link.url}, which does not exist. Fix the link or add the file.`,
-    );
-  }
-  return Option.none<Problem>();
+  const lack = yield* lackMessage(context, files.resolve(file, PARENT, destination), link.url);
+  return pipe(
+    lack,
+    Option.flatMap((message) => problemAtLink(file, link, message)),
+  );
 });
 
 const targetProblem = Effect.fn(function* targetProblem(
