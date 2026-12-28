@@ -14,7 +14,7 @@ import {
 import { DomUtils, parseDocument } from "htmlparser2";
 
 import { dockerfileComments, sqlComments, tomlComments, yamlComments } from "./config-comments.ts";
-import { commentsFrom, unplaced, unreadable } from "./found-comment.ts";
+import { CONFIG_READER, commentsFrom, unplaced, unreadable } from "./found-comment.ts";
 import type { CommentsUnreadable, Found, FoundComment, ReadComment } from "./found-comment.ts";
 import { isScript, scriptComments } from "./script-comments.ts";
 import type { Script } from "./script-comments.ts";
@@ -56,14 +56,6 @@ type Syntax = (typeof SYNTAXES)[number];
 export const MARKUP = { html: "html", xml: "xml" } as const;
 
 export type Markup = (typeof MARKUP)[keyof typeof MARKUP];
-
-/** @hime5 msch.comment-readers.config-reader-by-name */
-export const CONFIG_READER = {
-  dockerfile: "dockerfile",
-  sql: "sql",
-  toml: "toml",
-  yaml: "yaml",
-} as const;
 
 const READERS = [
   ...SYNTAXES,

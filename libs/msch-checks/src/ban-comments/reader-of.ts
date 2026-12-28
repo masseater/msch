@@ -1,15 +1,20 @@
-import { JSX_MODULE_EXTENSIONS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import {
+  JSX_MODULE_EXTENSIONS,
+  SCRIPT_LANGUAGE,
+  YAML_EXTENSIONS,
+} from "@r_masseater/msch-vocabulary";
 import { isContainerfileName } from "@r_masseater/msch-workspace/scanned-files";
 import { shebangTokens } from "@r_masseater/msch-workspace/text-position";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { CONFIG_READER, GRAMMAR, MARKUP } from "./comment-readers.ts";
+import { GRAMMAR, MARKUP } from "./comment-readers.ts";
 import type { Reader } from "./comment-readers.ts";
+import { CONFIG_READER } from "./found-comment.ts";
 
 const jsxModuleReader = (ext: string): Reader => {
-  if (Str.endsWith("tsx")(ext)) {
+  if (Str.endsWith(SCRIPT_LANGUAGE.tsx)(ext)) {
     return GRAMMAR.tsx;
   }
   return GRAMMAR.javascript;

@@ -2,6 +2,14 @@ import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effec
 
 import type { Place } from "./declaration-places.ts";
 
+/** @hime5 msch.comment-readers.config-reader-by-name */
+export const CONFIG_READER = {
+  dockerfile: "dockerfile",
+  sql: "sql",
+  toml: "toml",
+  yaml: "yaml",
+} as const;
+
 /** @hime5 msch.found-comment.read-comment */
 export interface ReadComment {
   readonly index: number;

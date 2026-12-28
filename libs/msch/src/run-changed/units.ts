@@ -1,4 +1,9 @@
-import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { SCRIPT_EXTENSIONS, TSCONFIG_FILE } from "@r_masseater/glossary";
+import {
+  CARGO_LOCK_FILE,
+  CARGO_TOML_FILE,
+  RUST_TOOLCHAIN_FILE,
+} from "@r_masseater/msch-vocabulary";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
@@ -9,6 +14,24 @@ const SEPARATOR = "/";
 
 /** @hime5 msch.units.source-file */
 const SOURCE_EXTENSIONS = new Set<string>(SCRIPT_EXTENSIONS);
+
+/** @hime5 msch.snapshot.config-extensions */
+export const CONFIG_EXTENSIONS: ReadonlySet<string> = new Set(
+  pipe(
+    SCRIPT_EXTENSIONS,
+    Arr.filter((ext) => !Str.endsWith("x")(ext)),
+  ),
+);
+
+/** @hime5 msch.snapshot.shared-files */
+export const SHARED_FILES: ReadonlySet<string> = new Set([
+  ".cargo/config.toml",
+  ".gitignore",
+  CARGO_LOCK_FILE,
+  CARGO_TOML_FILE,
+  RUST_TOOLCHAIN_FILE,
+  TSCONFIG_FILE,
+]);
 
 /** @hime5 msch.units.root-unit */
 export const ROOT_UNIT = ".";

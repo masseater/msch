@@ -4,6 +4,9 @@ export const CARGO_LOCK_FILE = "Cargo.lock";
 /** @hime5 msch.derive-cargo-inputs.manifest-file */
 export const CARGO_TOML_FILE = "Cargo.toml";
 
+/** @hime5 msch.rust.toolchain-file */
+export const RUST_TOOLCHAIN_FILE = "rust-toolchain.toml";
+
 /** @hime5 msch.concrete-boundaries.file-read-exact-modules */
 export const FILE_READ_EXACT_MODULES: readonly string[] = [
   "node:fs",
@@ -110,21 +113,17 @@ export const CARGO_DEPENDENCY_TABLES = [
   "build-dependencies",
 ] as const;
 
-/** @hime5 msch.markdown.shell-languages */
-export const SHELL_CODE_LANGUAGES = ["sh", "bash", "shell", "console", "zsh"] as const;
-
-const interpretersOf = (languages: readonly string[]): readonly string[] => {
-  const kept: string[] = [];
-  for (const name of languages) {
-    if (name !== "shell" && name !== "console") {
-      kept.push(name);
-    }
-  }
-  return kept;
-};
-
 /** @hime5 msch.shell.interpreters */
-export const SHELL_INTERPRETERS: readonly string[] = interpretersOf(SHELL_CODE_LANGUAGES);
+export const SHELL_INTERPRETERS = ["sh", "bash", "zsh"] as const;
+
+/** @hime5 msch.markdown.shell-labels */
+const SHELL_MARKDOWN_LABELS = ["shell", "console"] as const;
+
+/** @hime5 msch.markdown.shell-languages */
+export const SHELL_CODE_LANGUAGES: readonly string[] = [
+  ...SHELL_INTERPRETERS,
+  ...SHELL_MARKDOWN_LABELS,
+];
 
 /** @hime5 msch.scripts.jsx-module-extensions */
 export const JSX_MODULE_EXTENSIONS = [".mjsx", ".cjsx", ".mtsx", ".ctsx"] as const;

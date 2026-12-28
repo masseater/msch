@@ -1,4 +1,4 @@
-import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { DEPENDENCY_SECTION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { SHELL_INTERPRETERS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
 import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
@@ -38,8 +38,13 @@ interface LocatedText {
   readonly text: string;
 }
 
+/** @hime5 msch.applied-uses.dot-width */
+const DOT_WIDTH = 1;
+
 /** @hime5 msch.applied-uses.script-files */
-const SCRIPT_FILES = ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"];
+const SCRIPT_FILES = [
+  `**/*.{${pipe(SCRIPT_EXTENSIONS, Arr.map(Str.slice(DOT_WIDTH)), Arr.join(","))}}`,
+];
 
 /** @hime5 msch.applied-uses.shell-files */
 const SHELL_FILES = [

@@ -251,11 +251,8 @@ jobs:
   expect(found).toStrictEqual([]);
 });
 
-/** @hime5 msch.test.policy.scopes-hash-files-to-expressions */
-const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpressions() {
-  const found = yield* findingsFor(
-    {
-      ".github/workflows/cache.yml": `jobs:
+/** @hime5 msch.test.policy.hash-files-workflow */
+const HASH_FILES_WORKFLOW = `jobs:
   cache:
     runs-on: ubuntu-latest
     steps:
@@ -280,7 +277,29 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
       - uses: actions/cache@v5
         with:
           key: \${{ hashFiles(format('apps/gone/{0}', '*.lock')) }}
-`,
+      - uses: actions/cache@v5
+        with:
+          key: \${{ hashFiles(format('{0}/{1}', format('{0}', ('apps/gone')), '*.lock')) }}
+      - uses: actions/cache@v5
+        with:
+          key: \${{ hashFiles(format('{0}/{1}', '{1}', 'apps/gone')) }}
+      - if: hashFiles('apps/gone/*.lock') != '' && \${{ vars.FLAG }} == '1'
+        run: echo ok
+`;
+
+/** @hime5 msch.test.policy.composite-action-fixture */
+const COMPOSITE_ACTION_FIXTURE = `runs:
+  using: composite
+  steps:
+    - run: node scripts/missing-action.ts
+`;
+
+/** @hime5 msch.test.policy.scopes-hash-files-to-expressions */
+const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpressions() {
+  const found = yield* findingsFor(
+    {
+      ".github/workflows/cache.yml": HASH_FILES_WORKFLOW,
+      ".github/actions/build/action.yml": COMPOSITE_ACTION_FIXTURE,
     },
     ["workflow-path"],
   );
@@ -290,6 +309,9 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
     ".github/workflows/cache.yml:20 workflow-path",
     ".github/workflows/cache.yml:21 workflow-path",
     ".github/workflows/cache.yml:25 workflow-path",
+    ".github/workflows/cache.yml:28 workflow-path",
+    ".github/workflows/cache.yml:32 workflow-path",
+    ".github/actions/build/action.yml:4 workflow-path",
   ]);
 });
 

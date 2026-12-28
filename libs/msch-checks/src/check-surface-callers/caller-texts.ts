@@ -1,4 +1,4 @@
-import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
+import { JSON_EXTENSION, MARKDOWN_EXTENSION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { JSONC_EXTENSION, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import {
   baseName,
@@ -25,29 +25,25 @@ const UNTRACKED_DIRS = new Set(["node_modules", ".git"]);
 const NOT_A_CALLER_FILES = new Set(["README.md", "CHANGELOG.md", "pnpm-lock.yaml"]);
 
 /** @hime5 msch.caller-texts.test */
-const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const CODE_EXTENSIONS: ReadonlySet<string> = new Set(SCRIPT_EXTENSIONS);
 
-/** @hime5 msch.caller-texts.text-file */
-const TEXT_EXTENSIONS = new Set([
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".cts",
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".cjs",
-  ".json",
-  JSONC_EXTENSION,
-  ...YAML_EXTENSIONS,
+/** @hime5 msch.caller-texts.extra-text-extensions */
+const EXTRA_TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   ".toml",
   ".sh",
-  MARKDOWN_EXTENSION,
   ".mdx",
   ".css",
   ".html",
   ".rs",
 ]);
+
+const isTextExtension = (extension: string): boolean =>
+  CODE_EXTENSIONS.has(extension) ||
+  extension === JSON_EXTENSION ||
+  extension === JSONC_EXTENSION ||
+  extension === MARKDOWN_EXTENSION ||
+  Arr.contains(YAML_EXTENSIONS, extension) ||
+  EXTRA_TEXT_EXTENSIONS.has(extension);
 
 /**
  * @hime5 msch.caller-texts.text-file-type
@@ -83,8 +79,7 @@ const isUntracked = (file: string): boolean =>
   );
 
 const isCallerText = (file: string): boolean =>
-  (TEXT_EXTENSIONS.has(extname(file)) || isViteHook(file)) &&
-  !NOT_A_CALLER_FILES.has(baseName(file));
+  (isTextExtension(extname(file)) || isViteHook(file)) && !NOT_A_CALLER_FILES.has(baseName(file));
 
 const readTexts = Effect.fn(function* readTexts(
   root: string,

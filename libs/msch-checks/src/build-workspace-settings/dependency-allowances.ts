@@ -1,4 +1,4 @@
-import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { DEPENDENCY_SECTION, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { INSTRUMENTATION, requiredStack } from "@r_masseater/msch-vocabulary";
 import { literalSettings, programOf, usedFrom } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -21,10 +21,16 @@ export interface DependencyAllowance {
 export type DependencyAllowances = Readonly<Record<string, DependencyAllowance>>;
 
 /** @hime5 msch.dependency-allowances.dev-path */
-export const MSCH_DEV_DEPENDENCIES: readonly [string, string] = ["msch", "devDependencies"];
+export const MSCH_DEV_DEPENDENCIES: readonly [string, string] = [
+  "msch",
+  DEPENDENCY_SECTION.devDependencies,
+];
 
 /** @hime5 msch.dependency-allowances.runtime-path */
-export const MSCH_DEPENDENCIES: readonly [string, string] = ["msch", "dependencies"];
+export const MSCH_DEPENDENCIES: readonly [string, string] = [
+  "msch",
+  DEPENDENCY_SECTION.dependencies,
+];
 
 /** @hime5 msch.dependency-allowances.names */
 const Names = Schema.String.pipe(Schema.Array, Schema.optional);

@@ -264,7 +264,7 @@ export const hasStrings = (name: string): boolean => {
 export const stringsOf = (name: string, source: string): Effect.Effect<readonly LocatedText[]> => {
   const extension = extname(name);
   if (Arr.contains(YAML_EXTENSIONS, extension)) {
-    const documents = Arr.fromIterable(parseAllDocuments(source));
+    const documents = Arr.fromIterable(parseAllDocuments(source, { merge: true }));
     return Effect.succeed(
       pipe(
         documents,

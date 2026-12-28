@@ -1,19 +1,12 @@
-import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { baseRevision } from "@r_masseater/msch-workspace/base-revision";
 import { npmPublishTimes } from "@r_masseater/msch-workspace/registry-releases";
-import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, DateTime, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 import semver from "semver";
 
-import {
-  cargoEntries,
-  manifestEntries,
-  toolchainEntries,
-  workspaceEntries,
-} from "./version-entries.ts";
+import { versionReaderOf } from "./version-entries.ts";
 import type { VersionEntry } from "./version-entries.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -24,17 +17,6 @@ const RULE: RuleName = "version-downgrade";
 
 /** @hime5 msch.version-downgrade.read-concurrency */
 const READ_CONCURRENCY = 16;
-
-/** @hime5 msch.version-downgrade.readers */
-const READERS: readonly (readonly [
-  (name: string) => boolean,
-  (text: string) => readonly VersionEntry[],
-])[] = [
-  [(name): boolean => baseName(name) === "package.json", manifestEntries],
-  [(name): boolean => name === "pnpm-workspace.yaml", workspaceEntries],
-  [(name): boolean => baseName(name) === CARGO_TOML_FILE, cargoEntries],
-  [(name): boolean => baseName(name) === "rust-toolchain.toml", toolchainEntries],
-];
 
 const lowestOf = (spec: string): Option.Option<semver.SemVer> =>
   pipe(
@@ -162,9 +144,8 @@ export const checkDowngrades = Effect.fn(function* checkDowngrades(root: string)
       changed,
       Arr.flatMap((name) =>
         pipe(
-          READERS,
-          Arr.findFirst(([matches]) => matches(name)),
-          Option.map(([, read]) => [name, read] as const),
+          versionReaderOf(name),
+          Option.map((read) => [name, read] as const),
           Option.toArray,
         ),
       ),

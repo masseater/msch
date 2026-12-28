@@ -146,7 +146,7 @@ const githubCondition = (text: string): Option.Option<ExitCondition> => {
 
 const alternativeOf = (text: string): Option.Option<ExitCondition> => {
   if (text === UNUSED) {
-    return Option.some({ kind: "unused" });
+    return Option.some({ kind: UNUSED });
   }
   return Option.orElse(registryCondition(text), () => githubCondition(text));
 };
@@ -179,4 +179,4 @@ export const describeCondition = (condition: ExitCondition): string =>
     }),
   );
 
-export const isUnused = (condition: ExitCondition): boolean => condition.kind === "unused";
+export const isUnused = (condition: ExitCondition): boolean => condition.kind === UNUSED;

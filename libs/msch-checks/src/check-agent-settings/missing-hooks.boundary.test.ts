@@ -80,6 +80,7 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
         String.raw`          { "type": "command", "command": "\"$${PROJECT}/.claude/hooks/quoted-missing.sh\"" }`,
         nodeHook(`--config=\${${PROJECT}}/.claude/hooks/missing-config.json`),
         String.raw`          { "type": "command", "command": "sh -c \"$${PROJECT}/.claude/hooks/stop-gate.ts && $${PROJECT}/.claude/hooks/nested-missing.ts\"" }`,
+        String.raw`          { "type": "command", "command": "env -u FOO -C /tmp sh -ce \"$${PROJECT}/.claude/hooks/env-nested-missing.ts\"" }`,
       ]),
       ".claude/hooks/stop-gate.ts": "export {};\n",
     });
@@ -88,6 +89,7 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
       ".claude/settings.json:6 missing-hook",
       ".claude/settings.json:7 missing-hook",
       ".claude/settings.json:8 missing-hook",
+      ".claude/settings.json:9 missing-hook",
     ]);
   },
 );

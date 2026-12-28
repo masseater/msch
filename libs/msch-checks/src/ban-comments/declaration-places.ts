@@ -2,7 +2,17 @@ import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "rolldown/utils";
 
 /** @hime5 msch.declaration-places.places */
-export const PLACES = ["value-const", "underived-type", "export"] as const;
+export const DECLARATION_PLACE = {
+  valueConst: "value-const",
+  underivedType: "underived-type",
+  export: "export",
+} as const;
+
+export const PLACES = [
+  DECLARATION_PLACE.valueConst,
+  DECLARATION_PLACE.underivedType,
+  DECLARATION_PLACE.export,
+] as const;
 
 export type Place = (typeof PLACES)[number];
 

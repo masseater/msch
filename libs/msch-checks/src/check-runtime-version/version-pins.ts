@@ -147,7 +147,7 @@ const setupPinsIn =
 
 export const setupPins = (source: string): readonly Pin[] =>
   pipe(
-    Arr.fromIterable(parseAllDocuments(source)),
+    Arr.fromIterable(parseAllDocuments(source, { merge: true })),
     Arr.flatMap((document) => setupPinsIn(source)(document.contents)),
   );
 

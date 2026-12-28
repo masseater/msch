@@ -1,7 +1,13 @@
-import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
-import { CARGO_DEPENDENCY_TABLES, DEVIATION_SECTION } from "@r_masseater/msch-vocabulary";
+import { DEPENDENCY_SECTION, PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
+import {
+  CARGO_DEPENDENCY_TABLES,
+  CARGO_TOML_FILE,
+  DEVIATION_SECTION,
+  RUST_TOOLCHAIN_FILE,
+} from "@r_masseater/msch-vocabulary";
 import { fieldsOf, namedCatalogsOf } from "@r_masseater/msch-workspace/package";
 import { readStaticToml } from "@r_masseater/msch-workspace/toml-entries";
+import { baseName } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
   Option,
@@ -150,10 +156,10 @@ const parseToml = (text: string): Fields =>
     Option.getOrElse(() => ({})),
   );
 
-const singleEntry = (key: string, value: unknown): readonly VersionEntry[] =>
+const singleEntry = (key: string, value: unknown, name = key): readonly VersionEntry[] =>
   pipe(
     decodeSpec(value),
-    Option.map((spec) => ({ key, name: key, spec, npm: false })),
+    Option.map((spec) => ({ key, name, spec, npm: false })),
     Option.toArray,
   );
 
@@ -172,13 +178,37 @@ const targetSectionsIn = (target: unknown): readonly VersionEntry[] =>
 
 export const cargoEntries = (text: string): readonly VersionEntry[] => {
   const cargo = parseToml(text);
+  const { workspace } = cargo;
   return [
     ...sectionsIn(CARGO_DEPENDENCY_TABLES, false)(cargo),
     ...targetSectionsIn(cargo["target"]),
-    ...entriesIn("workspace.dependencies", false)(fieldOf("dependencies")(cargo["workspace"])),
+    ...entriesIn("workspace.dependencies", false)(fieldOf("dependencies")(workspace)),
     ...singleEntry("rust-version", fieldOf("rust-version")(cargo["package"])),
+    ...singleEntry(
+      "workspace.package.rust-version",
+      fieldOf("rust-version")(fieldOf("package")(workspace)),
+      "rust-version",
+    ),
   ];
 };
 
 export const toolchainEntries = (text: string): readonly VersionEntry[] =>
   singleEntry("channel", fieldOf("channel")(parseToml(text)["toolchain"]));
+
+/** @hime5 msch.version-downgrade.reader */
+type VersionReader = (text: string) => readonly VersionEntry[];
+
+/** @hime5 msch.version-downgrade.readers */
+const READERS: readonly (readonly [(name: string) => boolean, VersionReader])[] = [
+  [(name): boolean => baseName(name) === PACKAGE_JSON_FILE, manifestEntries],
+  [(name): boolean => name === PNPM_WORKSPACE_FILE, workspaceEntries],
+  [(name): boolean => baseName(name) === CARGO_TOML_FILE, cargoEntries],
+  [(name): boolean => baseName(name) === RUST_TOOLCHAIN_FILE, toolchainEntries],
+];
+
+export const versionReaderOf = (name: string): Option.Option<VersionReader> =>
+  pipe(
+    READERS,
+    Arr.findFirst(([matches]) => matches(name)),
+    Option.map(([, read]) => read),
+  );

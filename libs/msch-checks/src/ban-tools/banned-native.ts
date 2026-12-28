@@ -51,6 +51,7 @@ const GRAMMAR_BY_EXTENSION = new Map<string, string>([
 const STRING_NODE_TYPES = new Set([
   "string_literal",
   "interpreted_string_literal",
+  "interpolated_string_expression",
   "raw_string_literal",
   "verbatim_string_literal",
 ]);
@@ -120,32 +121,47 @@ const leadingCount = (raw: string, start: number, char: string): number => {
   return count;
 };
 
-const unquoteCsharpRaw = (raw: string): Option.Option<string> => {
-  const quotes = leadingCount(raw, START, '"');
-  if (quotes < TRIPLE_QUOTE_WIDTH || raw.length < quotes + quotes) {
-    return Option.none();
-  }
-  const tail = Str.repeat(quotes)('"');
-  if (!Str.endsWith(tail)(raw)) {
-    return Option.none();
-  }
-  const inner = Str.slice(quotes, raw.length - quotes)(raw);
+const trimRawMultiline = (inner: string): string => {
   if (Str.includes("\n")(inner)) {
-    return Option.some(Str.trim(inner));
+    return Str.trim(inner);
   }
-  return Option.some(inner);
+  return inner;
+};
+
+const unquoteCsharpRaw = (raw: string): Option.Option<string> => {
+  const dollars = leadingCount(raw, START, "$");
+  const quotes = leadingCount(raw, dollars, '"');
+  if (quotes < TRIPLE_QUOTE_WIDTH || raw.length < dollars + quotes + quotes) {
+    return Option.none();
+  }
+  if (!Str.endsWith(Str.repeat(quotes)('"'))(raw)) {
+    return Option.none();
+  }
+  return Option.some(trimRawMultiline(Str.slice(dollars + quotes, raw.length - quotes)(raw)));
+};
+
+const rustRawPrefixStart = (raw: string): Option.Option<number> => {
+  if (Str.startsWith("r")(raw)) {
+    return Option.some(NEXT);
+  }
+  if (Str.startsWith("br")(raw) || Str.startsWith("cr")(raw)) {
+    return Option.some(DOUBLE_QUOTE_WIDTH);
+  }
+  return Option.none();
 };
 
 const unquoteRustRaw = (raw: string): Option.Option<string> => {
-  if (!Str.startsWith("r")(raw)) {
+  const hashStart = rustRawPrefixStart(raw);
+  if (Option.isNone(hashStart)) {
     return Option.none();
   }
-  const hashes = leadingCount(raw, NEXT, "#");
+  const hashes = leadingCount(raw, hashStart.value, "#");
+  const quoteAt = hashStart.value + hashes;
   const tail = `"${Str.repeat(hashes)("#")}`;
-  if (raw[NEXT + hashes] !== '"' || !Str.endsWith(tail)(raw)) {
+  if (raw[quoteAt] !== '"' || !Str.endsWith(tail)(raw)) {
     return Option.none();
   }
-  return Option.some(Str.slice(DOUBLE_QUOTE_WIDTH + hashes, raw.length - NEXT - hashes)(raw));
+  return Option.some(Str.slice(quoteAt + NEXT, raw.length - NEXT - hashes)(raw));
 };
 
 const verbatimPrefixWidth = (raw: string): number => {
@@ -174,10 +190,18 @@ const unquoteVerbatim = (raw: string): Option.Option<string> => {
 const isQuotedBy = (raw: string, mark: string): boolean =>
   raw.length >= DOUBLE_QUOTE_WIDTH && Str.startsWith(mark)(raw) && Str.endsWith(mark)(raw);
 
+const unquoteInterpolated = (raw: string): Option.Option<string> => {
+  if (Str.startsWith('$"')(raw) && Str.endsWith('"')(raw) && raw.length >= TRIPLE_QUOTE_WIDTH) {
+    return Option.some(Str.slice(DOUBLE_QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw));
+  }
+  return Option.none();
+};
+
 const unquote = (raw: string): string => {
   const special = pipe(
     unquoteVerbatim(raw),
     Option.orElse(() => unquoteCsharpRaw(raw)),
+    Option.orElse(() => unquoteInterpolated(raw)),
     Option.orElse(() => unquoteRustRaw(raw)),
   );
   if (Option.isSome(special)) {
@@ -189,19 +213,26 @@ const unquote = (raw: string): string => {
   return raw;
 };
 
+const isStaticStringNode = (node: SyntaxNode): boolean =>
+  STRING_NODE_TYPES.has(node.type) &&
+  !pipe(
+    node.namedChildren,
+    Arr.some((child) =>
+      Option.exists(Option.fromNullishOr(child), ({ type }) => type === "interpolation"),
+    ),
+  );
+
 const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {
   if (node === null) {
     return Option.none();
   }
-  if (STRING_NODE_TYPES.has(node.type)) {
+  if (isStaticStringNode(node)) {
     return Option.some(unquote(node.text));
   }
   if (node.type === "argument") {
     return pipe(
       node.namedChildren,
-      Arr.findFirst(
-        (child): child is SyntaxNode => child !== null && STRING_NODE_TYPES.has(child.type),
-      ),
+      Arr.findFirst((child): child is SyntaxNode => child !== null && isStaticStringNode(child)),
       Option.map((child) => unquote(child.text)),
     );
   }
@@ -456,12 +487,36 @@ const runMatchesIn = (
   return shellLaunchMatches(stripped.text, startOffset, matcher);
 };
 
+type DockerInstruction = ReturnType<
+  ReturnType<typeof DockerfileParser.parse>["getInstructions"]
+>[number];
+
+const hasTriggerInstruction = (
+  value: DockerInstruction,
+): value is DockerInstruction & {
+  readonly getTriggerInstruction: () => DockerInstruction | null;
+} => "getTriggerInstruction" in value && typeof value.getTriggerInstruction === "function";
+
+const unwrapOnbuild = (instruction: DockerInstruction): DockerInstruction => {
+  if (
+    Str.toUpperCase(instruction.getKeyword()) === "ONBUILD" &&
+    hasTriggerInstruction(instruction)
+  ) {
+    const trigger = instruction.getTriggerInstruction();
+    if (trigger !== null) {
+      return unwrapOnbuild(trigger);
+    }
+  }
+  return instruction;
+};
+
 export const containerfileMatches = (
   source: string,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] =>
   pipe(
     DockerfileParser.parse(source).getInstructions(),
+    Arr.map(unwrapOnbuild),
     Arr.filter((instruction) => Str.toUpperCase(instruction.getKeyword()) === "RUN"),
     Arr.flatMap((instruction) => {
       const { text, offset } = runArgumentsOf(source, instruction);

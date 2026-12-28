@@ -266,7 +266,7 @@ const yamlProblemsIn =
 
 const yamlProblems = (context: FindingContext): readonly Problem[] =>
   pipe(
-    [...parseAllDocuments(context.source)],
+    [...parseAllDocuments(context.source, { merge: true })],
     Arr.flatMap((document) => yamlProblemsIn(context)(document.contents)),
   );
 

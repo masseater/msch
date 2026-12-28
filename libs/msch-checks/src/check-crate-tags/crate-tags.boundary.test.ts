@@ -35,6 +35,8 @@ const reportsBothDirections = Effect.gen(function* reportsBothDirections() {
     "pnpm-workspace.yaml": catalogOf("0.11.1"),
     "libs/a/Cargo.toml": crateAt("dependencies", "vpa-lintframe-v0.11.0"),
     "libs/b/Cargo.toml": crateAt("target.'cfg(unix)'.dev-dependencies", "vpa-lintframe-v0.11.0"),
+    "libs/c/Cargo.toml":
+      '[dependencies]\nlint_alias = { package = "vpa-lintframe", git = "https://github.com/masseater/vpa", tag = "vpa-lintframe-v0.11.0" }\n',
     "Cargo.toml":
       '[workspace.dependencies.vpa-lintframe]\ngit = "https://github.com/masseater/vpa"\ntag = "vpa-lintframe-v0.11.0"\n\n[patch.crates-io.vpa-lintframe]\ngit = "https://github.com/masseater/vpa"\ntag = "vpa-lintframe-v0.11.0"\n',
   });
@@ -49,6 +51,7 @@ const reportsBothDirections = Effect.gen(function* reportsBothDirections() {
       "crate-tag-version Cargo.toml:7 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
       "crate-tag-version libs/a/Cargo.toml:6 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
       "crate-tag-version libs/b/Cargo.toml:6 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
+      "crate-tag-version libs/c/Cargo.toml:2 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
     ],
     [
       "crate-tag-version libs/a/Cargo.toml:6 `vpa-lintframe-v0.11.1` and `@r_masseater/vpa-lintframe` 0.11.0",
@@ -65,7 +68,7 @@ const acceptsThePair = Effect.gen(function* acceptsThePair() {
   const otherCrates = yield* findingsFor({
     "pnpm-workspace.yaml": `${catalogOf("0.11.1")}  kit: 2.0.0\n`,
     "libs/a/Cargo.toml":
-      '[dependencies]\nkit = { git = "https://github.com/acme/kit", tag = "kit-v1.0.0" }\nplain = { git = "https://github.com/acme/plain", tag = "v1.0.0" }\n\n[package.metadata]\ntag = "vpa-lintframe-v0.1.0"\n',
+      '[dependencies]\nkit = { git = "https://github.com/acme/kit", tag = "kit-v1.0.0" }\nplain = { git = "https://github.com/acme/plain", tag = "v1.0.0" }\n\n[package.metadata]\ntag = "vpa-lintframe-v0.1.0"\n\n[package.metadata.dependencies.vpa-lintframe]\ntag = "vpa-lintframe-v0.1.0"\n',
   });
   const withoutNpm = yield* findingsFor({
     "libs/a/Cargo.toml": crateAt("dependencies", "vpa-lintframe-v0.11.1"),

@@ -1,3 +1,5 @@
+import { AGENTS_FILE, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { RUST_TOOLCHAIN_FILE } from "@r_masseater/msch-vocabulary";
 import { ancestors, isWithin, join, relativeTo } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
@@ -40,16 +42,19 @@ const SLUG_SEPARATOR = "__";
 /** @hime5 msch.cargo-inputs.line */
 const LINE = "\n";
 
+/** @hime5 msch.cargo-inputs.dot-width */
+const DOT_WIDTH = 1;
+
 /** @hime5 msch.cargo-inputs.settings-files */
-const SETTINGS_FILES = [
-  "rust-toolchain.toml",
+const SETTINGS_FILES: readonly string[] = [
+  RUST_TOOLCHAIN_FILE,
   "rust-toolchain",
   ".cargo/**",
   "clippy.toml",
   ".clippy.toml",
   "rustfmt.toml",
   ".rustfmt.toml",
-] as const;
+];
 
 /** @hime5 msch.cargo-inputs.runner-settings */
 const RUNNER_SETTINGS = ".config/nextest.toml";
@@ -58,10 +63,13 @@ const RUNNER_SETTINGS = ".config/nextest.toml";
 const GENERATED: readonly string[] = ["node_modules", "dist"];
 
 /** @hime5 msch.cargo-inputs.script-sources */
-const SCRIPT_SOURCES: readonly string[] = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
+const SCRIPT_SOURCES: readonly string[] = pipe(
+  SCRIPT_EXTENSIONS,
+  Arr.map((ext) => Str.slice(DOT_WIDTH)(ext)),
+);
 
 /** @hime5 msch.cargo-inputs.workspace-documents */
-const WORKSPACE_DOCUMENTS: readonly string[] = ["AGENTS.md", "tsconfig*.json"];
+const WORKSPACE_DOCUMENTS: readonly string[] = [AGENTS_FILE, "tsconfig*.json"];
 
 /** @hime5 msch.cargo-inputs.pattern */
 export type CargoInput =

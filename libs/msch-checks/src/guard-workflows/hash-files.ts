@@ -201,6 +201,54 @@ const topLevelArgGroups = (
   return state.groups;
 };
 
+const isAsciiDigit = (ch: string): boolean => ch >= "0" && ch <= "9";
+
+const readPlaceholder = (
+  template: string,
+  openIndex: number,
+  values: readonly string[],
+): Option.Option<{ readonly value: string; readonly next: number }> => {
+  let cursor = openIndex + STEP;
+  while (cursor < template.length && isAsciiDigit(template[cursor] ?? "")) {
+    cursor += STEP;
+  }
+  if (cursor === openIndex + STEP || template[cursor] !== "}") {
+    return Option.none();
+  }
+  const index = Number(Str.slice(openIndex + STEP, cursor)(template));
+  return Option.some({ value: values[index] ?? "", next: cursor + STEP });
+};
+
+const formatStep = (
+  template: string,
+  cursor: number,
+  values: readonly string[],
+): { readonly emitted: string; readonly next: number } => {
+  const ch = template[cursor] ?? "";
+  const next = template[cursor + STEP];
+  if ((ch === "{" && next === "{") || (ch === "}" && next === "}")) {
+    return { emitted: ch, next: cursor + STEP + STEP };
+  }
+  if (ch === "{") {
+    return Option.match(readPlaceholder(template, cursor, values), {
+      onNone: () => ({ emitted: ch, next: cursor + STEP }),
+      onSome: ({ value, next: end }) => ({ emitted: value, next: end }),
+    });
+  }
+  return { emitted: ch, next: cursor + STEP };
+};
+
+const substituteFormatArgs = (template: string, values: readonly string[]): string => {
+  let out = "";
+  let cursor = START;
+  while (cursor < template.length) {
+    const step = formatStep(template, cursor, values);
+    out = `${out}${step.emitted}`;
+    cursor = step.next;
+  }
+  return out;
+};
+
 const plainStringArg = (argTokens: readonly ExprToken[]): Option.Option<string> => {
   const only = Arr.head(argTokens);
   if (argTokens.length === STEP && Option.isSome(only) && only.value.kind === "string") {
@@ -209,13 +257,9 @@ const plainStringArg = (argTokens: readonly ExprToken[]): Option.Option<string> 
   return Option.none();
 };
 
-const substituteFormatArgs = (template: string, values: readonly string[]): string => {
-  let result = template;
-  for (let index = START; index < values.length; index += STEP) {
-    result = Str.replaceAll(`{${String(index)}}`, values[index] ?? "")(result);
-  }
-  return result;
-};
+const isParenthesizedGroup = (argTokens: readonly ExprToken[]): boolean =>
+  Option.exists(Arr.head(argTokens), (token) => token.kind === "lparen") &&
+  Option.contains(matchingCloseIndex(argTokens, STEP), argTokens.length - STEP);
 
 const isFormatCallTokens = (argTokens: readonly ExprToken[]): boolean => {
   const callee = Arr.head(argTokens);
@@ -227,12 +271,18 @@ const isFormatCallTokens = (argTokens: readonly ExprToken[]): boolean => {
   );
 };
 
-const staticFormatFrom = (argTokens: readonly ExprToken[]): Option.Option<string> => {
+const unwrapParenthesized = (argTokens: readonly ExprToken[]): readonly ExprToken[] =>
+  pipe(argTokens, Arr.drop(STEP), Arr.dropRight(STEP));
+
+const formatArgFrom = (
+  argTokens: readonly ExprToken[],
+  recurse: (tokens: readonly ExprToken[]) => Option.Option<string>,
+): Option.Option<string> => {
   if (!isFormatCallTokens(argTokens)) {
     return Option.none();
   }
   const groups = topLevelArgGroups(argTokens, STEP + STEP);
-  const literals = pipe(groups, Arr.map(plainStringArg), Arr.getSomes);
+  const literals = pipe(groups, Arr.map(recurse), Arr.getSomes);
   if (literals.length !== groups.length) {
     return Option.none();
   }
@@ -241,8 +291,14 @@ const staticFormatFrom = (argTokens: readonly ExprToken[]): Option.Option<string
   );
 };
 
-const literalArgFrom = (argTokens: readonly ExprToken[]): Option.Option<string> =>
-  plainStringArg(argTokens).pipe(Option.orElse(() => staticFormatFrom(argTokens)));
+const literalArgFrom = (argTokens: readonly ExprToken[]): Option.Option<string> => {
+  if (isParenthesizedGroup(argTokens)) {
+    return literalArgFrom(unwrapParenthesized(argTokens));
+  }
+  return plainStringArg(argTokens).pipe(
+    Option.orElse(() => formatArgFrom(argTokens, literalArgFrom)),
+  );
+};
 
 const directStringArgsOf = (
   tokens: readonly ExprToken[],
@@ -333,6 +389,35 @@ export const hashFilesInExpression = (expression: string, located: Located): rea
       );
     }),
   );
+};
+
+const stripStep = (
+  text: string,
+  cursor: number,
+): { readonly emitted: string; readonly next: number } => {
+  const openAt = indexFrom(text, EXPRESSION_OPEN, cursor);
+  if (Option.isNone(openAt)) {
+    return { emitted: Str.slice(cursor)(text), next: text.length };
+  }
+  const closeAt = expressionEndOf(text, openAt.value + EXPRESSION_OPEN.length);
+  if (Option.isNone(closeAt)) {
+    return { emitted: Str.slice(cursor, openAt.value)(text), next: text.length };
+  }
+  return {
+    emitted: `${Str.slice(cursor, openAt.value)(text)}0`,
+    next: closeAt.value + EXPRESSION_CLOSE.length,
+  };
+};
+
+export const stripExpressionSpans = (text: string): string => {
+  let out = "";
+  let cursor = START;
+  while (cursor < text.length) {
+    const step = stripStep(text, cursor);
+    out = `${out}${step.emitted}`;
+    cursor = step.next;
+  }
+  return out;
 };
 
 export const hashFileQuotedIn = (located: Located): readonly Located[] =>
