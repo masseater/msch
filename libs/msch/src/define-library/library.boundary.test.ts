@@ -1,6 +1,9 @@
 import { layer } from "@effect/vitest";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, pipe } from "effect";
+import { build as bundled } from "rolldown";
+import { build } from "vite-plus/pack";
 import { expect } from "vite-plus/test";
 
 import { library } from "./library.ts";
@@ -42,8 +45,68 @@ const rejectsUnknownSubpaths = Effect.gen(function* rejectsUnknownSubpaths() {
   expect(failure).toContain("It builds ., ./util.");
 });
 
+/** @hime5 msch.test.library.shared-module-files */
+const SHARED_MODULE_FILES = {
+  "package.json": `{
+  "name": "tool",
+  "type": "module",
+  "exports": {
+    "./a": "./src/a.ts",
+    "./b": "./src/b.ts",
+    "./c": "./src/c.ts",
+    "./d": "./src/d.ts"
+  }
+}\n`,
+  "src/shared.ts": `export const first = (): string => "first text";
+export const second = (): string => "second text";\n`,
+  "src/a.ts": 'import { first } from "./shared.ts";\nexport const a = first();\n',
+  "src/b.ts": 'import { first } from "./shared.ts";\nexport const b = first();\n',
+  "src/c.ts": 'import { second } from "./shared.ts";\nexport const c = second();\n',
+  "src/d.ts": 'import { second } from "./shared.ts";\nexport const d = second();\n',
+  "consumer.js": `import { a } from "./dist/a.mjs";
+import { b } from "./dist/b.mjs";
+import { c } from "./dist/c.mjs";
+import { d } from "./dist/d.mjs";
+console.log(a, b, c, d);\n`,
+};
+
+/** @hime5 msch.test.library.keeps-shared-chunks-apart */
+const keepsSharedChunksApart = Effect.gen(function* keepsSharedChunksApart() {
+  const files = yield* RepositoryFiles;
+  const directory = yield* directoryWith(SHARED_MODULE_FILES);
+  const packs = yield* Effect.promise(() =>
+    library({
+      directory,
+      dts: false,
+      publint: false,
+      hooks: {},
+      groups: [{ subpaths: ["./c", "./d"], platform: "neutral" }],
+    }),
+  );
+  yield* Effect.forEach(
+    packs,
+    (pack) =>
+      Effect.promise(() =>
+        build({ ...pack, exports: false, cwd: directory, config: false, clean: false }),
+      ),
+    { concurrency: 1, discard: true },
+  );
+  const { output } = yield* Effect.promise(() =>
+    bundled({ input: files.join(directory, "consumer.js"), write: false }),
+  );
+  const [{ code }] = output;
+
+  expect(code).toContain("first text");
+  expect(code).toContain("second text");
+});
+
 layer(fixtureLayer)("library", (it) => {
   it.effect("builds the exports a group names on their own", () => splitsGroups);
+
+  it.effect(
+    "keeps apart the chunks of two groups that use different parts of one module",
+    () => keepsSharedChunksApart,
+  );
 
   it.effect("rejects a group that names no export and no bin", () => rejectsUnknownSubpaths);
 });
