@@ -1,6 +1,6 @@
 import {
   commandWordsOf,
-  heredocBodiesOfCommand,
+  heredocBodiesOfNode,
   launchesIn,
   nestedShellScriptsOfWords,
   parseNormalizedShellSafely,
@@ -61,12 +61,12 @@ const bodyLaunchMatches = (
 };
 
 const scanHeredocBodies = (
-  command: Command,
+  node: ShellNode,
   context: HeredocContext,
   scan: (text: string, next: HeredocContext) => readonly HeredocMatch[],
 ): readonly HeredocMatch[] =>
   pipe(
-    heredocBodiesOfCommand(command),
+    heredocBodiesOfNode(node),
     Arr.filter(({ text }) => !context.seen.has(text)),
     Arr.flatMap(({ pos, text }) => {
       const bodyMapOffset = (lfOffset: number): number => context.mapOffset(pos + lfOffset);
@@ -110,11 +110,9 @@ const scanHeredocsIn = (text: string, context: HeredocContext): readonly Heredoc
   };
   const found: HeredocMatch[] = [];
   const visit = (node: ShellNode): void => {
+    found.push(...scanHeredocBodies(node, nextContext, scanHeredocsIn));
     if (node.type === "Command") {
-      found.push(
-        ...scanHeredocBodies(node, nextContext, scanHeredocsIn),
-        ...scanNestedScripts(node, nextContext, scanHeredocsIn),
-      );
+      found.push(...scanNestedScripts(node, nextContext, scanHeredocsIn));
     }
     forEachChild(node, visit);
   };

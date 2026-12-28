@@ -207,10 +207,15 @@ const unquote = (raw: string): string => {
   return raw;
 };
 
+/** @hime5 msch.banned-native-strings.comment-node-types */
+const COMMENT_NODE_TYPES = new Set(["comment", "line_comment", "block_comment"]);
+
 export const nonNullChildren = (node: SyntaxNode): readonly SyntaxNode[] =>
   pipe(
     node.namedChildren,
-    Arr.filter((child): child is SyntaxNode => child !== null),
+    Arr.filter(
+      (child): child is SyntaxNode => child !== null && !COMMENT_NODE_TYPES.has(child.type),
+    ),
   );
 
 const isStringPartNode = (node: SyntaxNode): boolean =>
@@ -269,13 +274,34 @@ const VALUE_WRAPPER_TYPES = new Set([
   "variadic_argument",
 ]);
 
+const unwrapGoStringConversion = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (node.type !== "call_expression") {
+    return Option.none();
+  }
+  const callee = Option.fromNullishOr(node.childForFieldName("function"));
+  const isStringType = Option.exists(
+    callee,
+    (target) => target.type === "identifier" && target.text === "string",
+  );
+  if (!isStringType) {
+    return Option.none();
+  }
+  const args = Option.fromNullishOr(node.childForFieldName("arguments"));
+  return pipe(
+    args,
+    Option.map(nonNullChildren),
+    Option.filter((items) => items.length === NEXT),
+    Option.flatMap(Arr.head),
+  );
+};
+
 const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type === "reference_expression") {
     return Option.fromNullishOr(node.childForFieldName("value")).pipe(
       Option.orElse(() => Arr.head(nonNullChildren(node))),
     );
   }
-  if (node.type === "cast_expression") {
+  if (node.type === "cast_expression" || node.type === "type_cast_expression") {
     return Option.fromNullishOr(node.childForFieldName("value"));
   }
   if (VALUE_WRAPPER_TYPES.has(node.type)) {
@@ -284,7 +310,7 @@ const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (WRAPPER_ELEMENT_TYPES.has(node.type)) {
     return Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon");
   }
-  return Option.none();
+  return unwrapGoStringConversion(node);
 };
 
 export const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {

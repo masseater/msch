@@ -4,6 +4,7 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { forEachChild } from "unbash";
 import type { Command, Redirection, SyntaxNode } from "unbash";
 
+import { createHeredocBodiesOfNode } from "./shell-heredocs.ts";
 import {
   commandWordsOf,
   parseNormalizedShell,
@@ -118,8 +119,21 @@ type Launch = Readonly<{
 
 const isOption = (word: string): boolean => Str.startsWith("-")(word) && word !== "-";
 
+const shortShellFlagHasCommand = (chars: string): boolean => {
+  const first = chars[START] ?? "";
+  if (Str.isEmpty(first) || first === "o" || first === "O") {
+    return false;
+  }
+  if (first === "c") {
+    return true;
+  }
+  return shortShellFlagHasCommand(Str.slice(NEXT)(chars));
+};
+
 const isShellCommandFlag = (arg: string): boolean =>
-  Str.startsWith("-")(arg) && !Str.startsWith("--")(arg) && Str.includes("c")(Str.slice(NEXT)(arg));
+  Str.startsWith("-")(arg) &&
+  !Str.startsWith("--")(arg) &&
+  shortShellFlagHasCommand(Str.slice(NEXT)(arg));
 
 const isAlpha = (ch: string): boolean => (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
 
@@ -520,42 +534,11 @@ const launchesFrom = (node: SyntaxNode, seen: ReadonlySet<string>): readonly Lau
 export const launchesIn = (text: string): readonly Launch[] =>
   launchesFrom(parseNormalizedShell(text).script, new Set());
 
-const isInteractiveShellLaunch = ({ program, args }: Launch): boolean =>
-  Arr.contains(SHELL_INTERPRETERS, program) && Option.isNone(shellCommandArgIndex(args));
-
-export const commandAcceptsShellHeredoc = (command: Command): boolean => {
-  if (Option.isNone(Option.fromNullishOr(command.name))) {
-    return true;
-  }
-  const words = commandWordsOf(command);
-  const { split, offset } = unwrapWrapperWords(words);
-  if (Option.isSome(split)) {
-    return pipe(launchesIn(split.value.text), Arr.some(isInteractiveShellLaunch));
-  }
-  const after = Arr.drop(words, offset);
-  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
-  return (
-    Arr.contains(SHELL_INTERPRETERS, program) &&
-    Option.isNone(shellCommandArgIndex(Arr.drop(after, NEXT)))
-  );
-};
-
-export const heredocBodiesOfCommand = (
-  command: Command,
-): readonly { readonly pos: number; readonly text: string }[] => {
-  if (!commandAcceptsShellHeredoc(command)) {
-    return [];
-  }
-  return pipe(
-    command.redirects,
-    Arr.flatMap((redirect) => {
-      if (redirect.type !== "HereDoc") {
-        return [];
-      }
-      return Option.toArray(Option.fromNullishOr(redirect.body));
-    }),
-  );
-};
+export const heredocBodiesOfNode = createHeredocBodiesOfNode({
+  launchesIn,
+  shellCommandArgIndex,
+  unwrapWrapperWords,
+});
 
 export const nestedShellScriptsOfWords = (words: readonly string[]): readonly string[] => {
   const { split, offset } = unwrapWrapperWords(words);

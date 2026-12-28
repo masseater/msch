@@ -162,7 +162,7 @@ const isShellTag = (raw: unknown): boolean => {
     return tag["name"] === "$";
   }
   if (tag["type"] === "MemberExpression") {
-    return Option.contains(propertyNameOf(tag), "$");
+    return Option.contains(propertyNameOf(tag), "$") || isChildProcessMake(tag);
   }
   return false;
 };

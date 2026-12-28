@@ -85,6 +85,17 @@ const argsNodeChildren = (node: SyntaxNode): readonly SyntaxNode[] =>
     onSome: nonNullChildren,
   });
 
+const goArgStrings = (arg: SyntaxNode): readonly string[] => {
+  const direct = directStringArg(arg);
+  if (Option.isSome(direct)) {
+    return [direct.value];
+  }
+  if (arg.type === "variadic_argument") {
+    return Option.getOrElse(collectionStringArgs(arg), (): readonly string[] => [PLACEHOLDER]);
+  }
+  return [PLACEHOLDER];
+};
+
 const goCommandMatches = (
   node: SyntaxNode,
   argIndex: number,
@@ -95,10 +106,7 @@ const goCommandMatches = (
   if (Option.isNone(prog)) {
     return [];
   }
-  const rest = pipe(
-    Arr.drop(args, argIndex + NEXT),
-    Arr.map((arg) => Option.getOrElse(directStringArg(arg), () => PLACEHOLDER)),
-  );
+  const rest = pipe(Arr.drop(args, argIndex + NEXT), Arr.flatMap(goArgStrings));
   return argvMatchesAt([prog.value, ...rest], node.startIndex, matcher);
 };
 
@@ -121,15 +129,22 @@ const rustBuilderStepArgs = (call: SyntaxNode, method: string): readonly string[
   return [];
 };
 
+const climbParens = (node: SyntaxNode): SyntaxNode =>
+  Option.fromNullishOr(node.parent).pipe(
+    Option.filter((parent) => parent.type === "parenthesized_expression"),
+    Option.match({ onNone: () => node, onSome: climbParens }),
+  );
+
 const nextRustBuilderCall = (
   current: SyntaxNode,
-): Option.Option<{ readonly call: SyntaxNode; readonly method: string }> =>
-  Option.fromNullishOr(current.parent).pipe(
+): Option.Option<{ readonly call: SyntaxNode; readonly method: string }> => {
+  const climbed = climbParens(current);
+  return Option.fromNullishOr(climbed.parent).pipe(
     Option.filter((fieldExpr) => fieldExpr.type === "field_expression"),
     Option.filter((fieldExpr) =>
       Option.exists(
         Option.fromNullishOr(fieldExpr.childForFieldName("value")),
-        (value) => value.id === current.id,
+        (value) => value.id === climbed.id,
       ),
     ),
     Option.flatMap((fieldExpr) =>
@@ -145,6 +160,7 @@ const nextRustBuilderCall = (
       ),
     ),
   );
+};
 
 const rustChainedArgs = (start: SyntaxNode): readonly string[] => {
   const collected: string[] = [];

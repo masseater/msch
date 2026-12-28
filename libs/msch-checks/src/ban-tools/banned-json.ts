@@ -137,16 +137,24 @@ const jsonRunValueMatches = (
     onOther: () => context.recurse(entry.value, false),
   });
 
+const isCommandPropertyValue = (raw: unknown): boolean => {
+  const value = unwrapExpression(raw);
+  if (!isPlainRecord(value)) {
+    return false;
+  }
+  return value["type"] !== "ObjectExpression";
+};
+
 const isJsonCommandProperty = (prop: unknown): boolean => {
   if (!isPlainRecord(prop) || prop["type"] !== "Property") {
     return false;
   }
   const key = jsonKeyOf(prop["key"]);
-  return (
+  const isCommandKey =
     Option.contains(key, "command") ||
     Option.contains(key, "entrypoint") ||
-    Option.contains(key, "run")
-  );
+    Option.contains(key, "run");
+  return isCommandKey && isCommandPropertyValue(prop["value"]);
 };
 
 const hasCommandField = (value: unknown): boolean => {

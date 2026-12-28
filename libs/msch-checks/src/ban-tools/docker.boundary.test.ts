@@ -411,3 +411,46 @@ layer(fixtureLayer)("Docker deep AST forms", (it) => {
     () => flagsIterationFourteenDockerForms,
   );
 });
+
+/** @hime5 msch.test.docker.iteration-fifteen */
+const flagsIterationFifteenDockerForms = Effect.gen(function* flagsIterationFifteenDockerForms() {
+  const findings = yield* findingsFor({
+    "src/tag.ts": `ChildProcess.make\`${CLI} ps\`;\n`,
+    "tag-merge.yaml": `b: &b\n  args: ["-c", "${CLI} ps"]\nchild:\n  !!str <<: *b\n  command: sh\n`,
+    "scripts-nested-run.json": `{"scripts":{"task":{"run":{"sub":"${CLI} ps"}}}}\n`,
+    "apps/comment-cont/Containerfile": `FROM alpine\nRUN echo ok \\\n# comment\n  && ${CLI} ps\n`,
+    "apps/esc-heredoc/Containerfile": `# escape=\`\nFROM alpine\nRUN sh <<EOF\necho \`\n${CLI} ps\nEOF\n`,
+    "apps/esc-sq/Containerfile": `# escape=\`\nFROM alpine\nRUN sh -c 'echo ;\`\n${CLI} ps'\n`,
+    "src/Comments.cs": `class C { void M() { Process.Start(/* c */ "${CLI}", "ps"); } }\n`,
+    "src/comments.rs": `fn f() { Command::new(/* c */ "${CLI}").arg("ps"); Command::new((/* c */ "${CLI}")).arg("ps"); (Command::new("${CLI}")).arg("ps"); Command::new("${CLI}" as &str).arg("ps"); }\n`,
+    "src/comments.go": `package p\nfunc f() { exec.Command(/* c */ "${CLI}", "ps"); exec.Command(string("${CLI}"), "ps"); exec.Command("${CLI}", []string{"ps"}...) }\n`,
+    "heredocs.yaml": `svc:\n  run: |\n    { sh; } <<EOF\n    ${CLI} ps\n    EOF\n    sh -c 'sh' <<EOF\n    ${CLI} images\n    EOF\n    cat <<EOF | sh\n    ${CLI} build .\n    EOF\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/comment-cont/Containerfile:2 docker-command",
+    "apps/esc-heredoc/Containerfile:3 docker-command",
+    "apps/esc-heredoc/Containerfile:4 docker-command",
+    "apps/esc-sq/Containerfile:3 docker-command",
+    "heredocs.yaml:2 docker-command",
+    "heredocs.yaml:2 docker-command",
+    "heredocs.yaml:2 docker-command",
+    "scripts-nested-run.json:1 docker-command",
+    "src/Comments.cs:1 docker-command",
+    "src/comments.go:2 docker-command",
+    "src/comments.go:2 docker-command",
+    "src/comments.go:2 docker-command",
+    "src/comments.rs:1 docker-command",
+    "src/comments.rs:1 docker-command",
+    "src/comments.rs:1 docker-command",
+    "src/comments.rs:1 docker-command",
+    "src/tag.ts:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration fifteen AST forms", (it) => {
+  it.effect(
+    "flags tagged templates, !!str merge safety, nested scripts.run objects, Containerfile comments/escapes, native comments/casts/variadics, and compound/pipeline heredocs",
+    () => flagsIterationFifteenDockerForms,
+  );
+});

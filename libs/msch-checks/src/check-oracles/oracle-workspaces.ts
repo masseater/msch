@@ -1,6 +1,6 @@
 import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import {
-  DECLARATION_EXTENSION_BY_BUILT,
+  DECLARATION_EXTENSIONS,
   JSX_MODULE_EXTENSIONS,
   MSCH_ORACLES,
 } from "@r_masseater/msch-vocabulary";
@@ -72,7 +72,7 @@ export const isScriptFile = (filePath: string): boolean =>
   hasExtension(SCRIPT_EXTENSIONS)(filePath);
 
 export const isDeclarationFile = (filePath: string): boolean =>
-  Str.endsWith(DECLARATION_EXTENSION_BY_BUILT[".js"])(baseName(filePath));
+  endsWithAny(DECLARATION_EXTENSIONS)(baseName(filePath));
 
 export const isBoundaryTestFile = (filePath: string): boolean =>
   endsWithAny(BOUNDARY_SUFFIXES)(baseName(filePath));
