@@ -9,7 +9,7 @@ type Built = Parameters<NonNullable<Hooks["build:done"]>>[0];
 /** @hime5 msch.declaration-hooks.extensions */
 const EXTENSIONS = [".d.ts", ".d.mts", ".d.cts"];
 
-const isDeclaration = (file: string): boolean =>
+export const isDeclaration = (file: string): boolean =>
   pipe(
     EXTENSIONS,
     Arr.some((extension) => Str.endsWith(extension)(file)),
