@@ -26,11 +26,17 @@ const KEYWORD = "tanstack-intent";
 /** @hime5 msch.published-skills.skills-directory */
 const SKILLS = "skills";
 
-/** @hime5 msch.published-skills.task-file */
-const TASK_FILE = "task.md";
+/** @hime5 msch.published-skills.evals-directory */
+const EVALS = "evals";
 
-/** @hime5 msch.published-skills.tasks-directory */
-const TASKS = "tests/skills";
+/** @hime5 msch.published-skills.prompt-file */
+const PROMPT_FILE = "prompt.md";
+
+/** @hime5 msch.published-skills.graders-directory */
+const GRADERS = "graders";
+
+/** @hime5 msch.published-skills.separate-tasks */
+const SEPARATE_TASKS = "tests/skills";
 
 /** @hime5 msch.published-skills.intent-cli */
 const INTENT_CLI = fileURLToPath(new URL("./cli.mjs", import.meta.resolve("@tanstack/intent")));
@@ -105,70 +111,63 @@ const packagingMessages = (
   return Arr.getSomes([keyword, unshipped, unapproved]);
 };
 
-const taskFilesIn = Effect.fn(function* taskFilesIn(root: string, project: WorkspaceProject) {
+const trackedIn = Effect.fn(function* trackedIn(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
   const tracked = yield* files.trackedFiles(root, [project.directory]);
   return pipe(
     tracked,
-    Arr.filter((file) => files.basename(file) === TASK_FILE),
     Arr.map((file) => files.relative(directory, files.join(root, file))),
   );
 });
 
-const belongsTo =
-  (task: string) =>
-  (skill: string): boolean =>
-    task === skill || Str.startsWith(`${skill}-`)(task);
+const evalMessagesOf =
+  (files: typeof RepositoryFiles.Service, tracked: readonly string[]) =>
+  (skill: string): readonly string[] => {
+    const evals = `${skill}/${EVALS}`;
+    const cases = pipe(
+      tracked,
+      Arr.filter((file) => files.basename(file) === PROMPT_FILE),
+      Arr.map((file) => files.dirname(file)),
+      Arr.filter((directory) => files.dirname(directory) === evals),
+    );
+    if (!Arr.isReadonlyArrayNonEmpty(cases)) {
+      return [
+        `has no eval for the skill ${files.basename(skill)}. Write the request of a developer as ${evals}/<case>/${PROMPT_FILE} and what a right answer does as ${evals}/<case>/${GRADERS}/<name>.md, and run the expected solution and the mistake the skill warns about in a test under src.`,
+      ];
+    }
+    return pipe(
+      cases,
+      Arr.filter(
+        (directory) =>
+          !pipe(
+            tracked,
+            Arr.some((file) => files.dirname(file) === `${directory}/${GRADERS}`),
+          ),
+      ),
+      Arr.map(
+        (directory) =>
+          `has the eval ${directory} without a grader. Write what a right answer does as ${directory}/${GRADERS}/<name>.md.`,
+      ),
+    );
+  };
 
 const taskMessages = (
   files: typeof RepositoryFiles.Service,
   skills: readonly string[],
-  taskFiles: readonly string[],
+  tracked: readonly string[],
 ): readonly string[] => {
-  const placed = pipe(
-    taskFiles,
-    Arr.filter((file) => files.dirname(files.dirname(file)) === TASKS),
-  );
-  const misplaced = pipe(
-    taskFiles,
-    Arr.filter((file) => !pipe(placed, Arr.contains(file))),
-    Arr.map(
-      (file) =>
-        `keeps the skill task ${file} outside ${TASKS}/<task>/${TASK_FILE}. Move it there with the files it hands to the agent.`,
+  const separate = pipe(
+    Option.liftPredicate(SEPARATE_TASKS, (directory) =>
+      pipe(tracked, Arr.some(Str.startsWith(`${directory}/`))),
     ),
-  );
-  const tasks = pipe(
-    placed,
-    Arr.map((file) => files.basename(files.dirname(file))),
-  );
-  const names = pipe(
-    skills,
-    Arr.map((skill) => files.basename(skill)),
-  );
-  const untested = pipe(
-    names,
-    Arr.filter(
-      (skill) =>
-        !pipe(
-          tasks,
-          Arr.some((task) => belongsTo(task)(skill)),
-        ),
+    Option.map(
+      (directory) =>
+        `keeps the tasks of its skills in ${directory}, away from the skills. Move each to ${SKILLS}/<skill>/${EVALS}/<case>/ with the files it hands to the agent.`,
     ),
-    Arr.map(
-      (skill) =>
-        `has no task for the skill ${skill}. Write ${TASKS}/${skill}/${TASK_FILE} with a grader that runs the expected solution and rejects the mistake the skill warns about.`,
-    ),
+    Option.toArray,
   );
-  const orphaned = pipe(
-    tasks,
-    Arr.filter((task) => !pipe(names, Arr.some(belongsTo(task)))),
-    Arr.map(
-      (task) =>
-        `has the task ${TASKS}/${task} that names no skill. Name it after the skill it exercises, as <skill> or <skill>-<case>.`,
-    ),
-  );
-  return [...misplaced, ...untested, ...orphaned];
+  return [...separate, ...pipe(skills, Arr.flatMap(evalMessagesOf(files, tracked)))];
 };
 
 const validationOf = (
@@ -214,12 +213,12 @@ const collectSkillProblems = Effect.fn(function* collectSkillProblems({
   const files = yield* RepositoryFiles;
   const directory = files.join(root, project.directory);
   const manifest = files.join(directory, PACKAGE_JSON_FILE);
-  const taskFiles = yield* taskFilesIn(root, project);
+  const tracked = yield* trackedIn(root, project);
   const linkProblems = yield* skillFileLinkProblems(project, directory, listedSkillFiles);
   const validationProblems = yield* skillValidationProblem(directory);
   return [
     ...pipe(
-      [...packagingMessages(project, skills, approved), ...taskMessages(files, skills, taskFiles)],
+      [...packagingMessages(project, skills, approved), ...taskMessages(files, skills, tracked)],
       Arr.map((message) => problemAt(manifest, message)),
     ),
     ...linkProblems,

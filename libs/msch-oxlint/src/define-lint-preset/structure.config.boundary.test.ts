@@ -144,6 +144,31 @@ const checksPackagedPlugin = Effect.gen(function* packagedPlugin() {
   ]);
 });
 
+/** @hime5 msch.test.structure-config.checks-skill-evals */
+const checksSkillEvals = Effect.gen(function* skillEvals() {
+  const found = yield* lintTree(
+    {
+      "libs/kit/package.json": `{ "name": "kit" }`,
+      "libs/kit/src/parse/index.ts": "export const parse = 1;\n",
+      "libs/kit/skills/run-checks/SKILL.md": "# run-checks\n",
+      "libs/kit/skills/run-checks/evals/new-check/prompt.md": "Add a check to the kit.\n",
+      "libs/kit/skills/run-checks/evals/new-check/start/rules.ts": "export const rules = 1;\n",
+      "libs/kit/skills/run-checks/tasks/new-check.md": "Add a check to the kit.\n",
+    },
+    structureOf({
+      members: ["libs/kit"],
+      plugins: [],
+      packagedPlugins: [],
+      crates: [],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([
+    "structure/placement libs/kit/skills/run-checks/tasks/new-check.md",
+  ]);
+});
+
 layer(nodeServices)("structureOf", (it) => {
   it.effect("lays out an app and the crate inside it as module trees", () => checksAppCrate);
 
@@ -155,4 +180,6 @@ layer(nodeServices)("structureOf", (it) => {
     "lays out a plugin published to npm like a package that keeps plugin.ts at its root",
     () => checksPackagedPlugin,
   );
+
+  it.effect("lets a skill keep its evals and the files they hand out", () => checksSkillEvals);
 });
