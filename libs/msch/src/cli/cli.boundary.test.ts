@@ -21,7 +21,7 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { TOOL_COMMANDS } from "#/repository-tasks/index.ts";
+import { MSCH_VERIFY_COMMANDS } from "#/repository-tasks/index.ts";
 
 /** @hime5 msch.test.cli.json-flag */
 const JSON_FLAG = "--json";
@@ -220,7 +220,7 @@ const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
   linter: (typeof LINTERS)[number],
 ) {
   const root = yield* repositoryWith(LINTED_SOURCE);
-  const run = yield* runIn(root, ["sh", "-c", TOOL_COMMANDS[linter]]);
+  const run = yield* runIn(root, ["sh", "-c", MSCH_VERIFY_COMMANDS[linter]]);
 
   expect(run.stderr).toBe("");
   expect(run.stdout).toContain(INSPECTED);
