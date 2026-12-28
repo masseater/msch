@@ -1,6 +1,7 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { baseName } from "@r_masseater/quinvaro";
-import { Option, String as Str } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { checkBannedTool, patternsBy, spawnPattern } from "./banned-tool.ts";
 import type { BannedTool } from "./banned-tool.ts";
@@ -24,10 +25,14 @@ const isDockerfile = (lower: string): boolean =>
   Str.endsWith(".dockerfile")(lower);
 
 const isComposeFile = (base: string): boolean =>
-  base === "docker-compose.yml" ||
-  base === "docker-compose.yaml" ||
-  (Str.startsWith("docker-compose.")(base) &&
-    (Str.endsWith(".yml")(base) || Str.endsWith(".yaml")(base)));
+  pipe(
+    YAML_EXTENSIONS,
+    Arr.some(
+      (extension) =>
+        base === `docker-compose${extension}` ||
+        (Str.startsWith("docker-compose.")(base) && Str.endsWith(extension)(base)),
+    ),
+  );
 
 const renameOf = ({ name }: Listed): Option.Option<string> => {
   const base = baseName(name);

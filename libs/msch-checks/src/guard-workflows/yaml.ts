@@ -2,7 +2,11 @@ import { yamlKind } from "@r_masseater/fu4";
 import type { defineRule } from "@r_masseater/fu4";
 import { pairsOf, valueAt } from "@r_masseater/fu4-rules/rules";
 import type { scriptMentions } from "@r_masseater/mdlct/skill-scripts";
-import { Array as Arr, Option, pipe } from "effect";
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
+
+export const yamlExtensionOf = (file: string): Option.Option<string> =>
+  Arr.findFirst(YAML_EXTENSIONS, (extension) => Str.endsWith(extension)(file));
 
 type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
 

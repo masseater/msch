@@ -1,5 +1,5 @@
 import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -105,20 +105,11 @@ const isMaintainerHeadingText = (headingText: string): boolean => {
   );
 };
 
-const hasMaintainerHeadingNode = (node: unknown): boolean => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return false;
-  }
-  if (node["type"] === "heading" && isMaintainerHeadingText(nodeTextOf(node))) {
-    return true;
-  }
-  if (Arr.isArray(node["children"])) {
-    return pipe(node["children"], Arr.some(hasMaintainerHeadingNode));
-  }
-  return false;
-};
-
-const hasMaintainerHeading = (text: string): boolean => hasMaintainerHeadingNode(readGfm(text));
+const hasMaintainerHeading = (text: string): boolean =>
+  pipe(
+    gfmDescendants(readGfm(text)),
+    Arr.some((node) => node["type"] === "heading" && isMaintainerHeadingText(nodeTextOf(node))),
+  );
 
 const isProjectFile = (file: string): boolean => {
   const base = baseName(file);

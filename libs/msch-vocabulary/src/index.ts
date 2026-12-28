@@ -25,6 +25,7 @@ export {
 export { TOOL_NAME } from "./tool-name.ts";
 export { RUN_NAME_PREFIX } from "./workflow.ts";
 export {
+  CARGO_DEPENDENCY_TABLES,
   CARGO_LOCK_FILE,
   CARGO_TOML_FILE,
   CONCRETE_BOUNDARY_GLOBALS,
@@ -38,6 +39,7 @@ export {
   PUBLIC_REGISTRY,
   RUN_TASKS,
   SCRIPT_LANGUAGE,
+  SHELL_CODE_LANGUAGES,
   SKILLS_END,
   SKILLS_START,
   STACK_CATALOG,

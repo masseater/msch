@@ -1,7 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { publicEntriesOf } from "@r_masseater/msch-workspace/package";
-import type { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { parent, segments } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -56,11 +55,12 @@ const SIBLING_MESSAGE =
   "refers to nothing in its own directory. Move the test next to the module it tests and import that module, or a pure value fixture beside it, with ./<name>.";
 
 /** @hime5 msch.colocated-tests.test-file */
-type TestFile = Pick<Parameters<Parameters<typeof problemsInFiles>[2]>[0], "file"> & {
+interface TestFile {
+  readonly file: string;
   readonly name: string;
   readonly base: string;
   readonly directory: string;
-};
+}
 
 /** @hime5 msch.colocated-tests.context */
 interface Context {

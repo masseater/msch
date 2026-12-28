@@ -1,6 +1,6 @@
 import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import { shippedBy } from "@r_masseater/msch-workspace/files-field";
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -74,17 +74,8 @@ const linkTargetOf = (node: Readonly<Record<string, unknown>>): Option.Option<Li
   return Option.some({ url, ...positionOfNode(node) });
 };
 
-const linkTargetsIn = (node: unknown): readonly LinkTarget[] => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return [];
-  }
-  const own = Option.toArray(linkTargetOf(node));
-  const { children } = node;
-  if (!Arr.isArray(children)) {
-    return own;
-  }
-  return [...own, ...pipe(children, Arr.flatMap(linkTargetsIn))];
-};
+const linkTargetsIn = (node: unknown): readonly LinkTarget[] =>
+  pipe(gfmDescendants(node), Arr.map(linkTargetOf), Arr.getSomes);
 
 const relativeDestinationOf = (url: string): Option.Option<string> => {
   const withoutFragment = Arr.headNonEmpty(Str.split(FRAGMENT)(url));

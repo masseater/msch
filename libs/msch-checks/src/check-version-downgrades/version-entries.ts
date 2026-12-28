@@ -1,3 +1,4 @@
+import { CARGO_DEPENDENCY_TABLES } from "@r_masseater/msch-vocabulary";
 import { fieldsOf, namedCatalogsOf } from "@r_masseater/msch-workspace/package";
 import {
   Array as Arr,
@@ -24,9 +25,6 @@ export interface VersionEntry {
 
 /** @hime5 msch.version-entries.manifest-sections */
 const MANIFEST_SECTIONS = ["dependencies", "devDependencies", "optionalDependencies"];
-
-/** @hime5 msch.version-entries.cargo-sections */
-const CARGO_SECTIONS = ["dependencies", "dev-dependencies", "build-dependencies"];
 
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
@@ -140,7 +138,7 @@ const targetSectionsIn = (target: unknown): readonly VersionEntry[] =>
     Rec.toEntries(fieldsOf(target)),
     Arr.flatMap(([name, body]) =>
       pipe(
-        CARGO_SECTIONS,
+        CARGO_DEPENDENCY_TABLES,
         Arr.flatMap((section) =>
           entriesIn(`target.${name}.${section}`, false)(fieldOf(section)(body)),
         ),
@@ -151,7 +149,7 @@ const targetSectionsIn = (target: unknown): readonly VersionEntry[] =>
 export const cargoEntries = (text: string): readonly VersionEntry[] => {
   const cargo = parseToml(text);
   return [
-    ...sectionsIn(CARGO_SECTIONS, false)(cargo),
+    ...sectionsIn(CARGO_DEPENDENCY_TABLES, false)(cargo),
     ...targetSectionsIn(cargo["target"]),
     ...entriesIn("workspace.dependencies", false)(fieldOf("dependencies")(cargo["workspace"])),
     ...singleEntry("rust-version", fieldOf("rust-version")(cargo["package"])),

@@ -6,7 +6,7 @@ import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
-import { ElementType, parseDocument } from "htmlparser2";
+import { DomUtils, ElementType, parseDocument } from "htmlparser2";
 
 type Plugin = Effect.Success<ReturnType<typeof pluginsIn>>[number];
 
@@ -208,9 +208,15 @@ const skillTextOf = Effect.fn(function* skillTextOf(plugin: Plugin, file: string
 });
 
 const hasXmlTag = (text: string): boolean =>
-  pipe(
-    parseDocument(text).children,
-    Arr.some((node) => node.type === ElementType.Tag),
+  Arr.isReadonlyArrayNonEmpty(
+    DomUtils.filter(
+      (node) =>
+        node.type === ElementType.Tag ||
+        node.type === ElementType.Script ||
+        node.type === ElementType.Style,
+      parseDocument(text).children,
+      true,
+    ),
   );
 
 const skillViolations = (skills: readonly SkillText[]): readonly Violation[] => {

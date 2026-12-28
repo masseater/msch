@@ -1,12 +1,10 @@
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { SHELL_CODE_LANGUAGES } from "@r_masseater/msch-vocabulary";
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { positionOf, startOffsetOf } from "@r_masseater/msch-workspace/text-position";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
-
-/** @hime5 msch.doc-sources.shell-langs */
-const SHELL_LANGS = new Set(["sh", "bash", "shell", "console", "zsh"]);
 
 /** @hime5 msch.doc-sources.code-span */
 interface CodeSpan {
@@ -48,7 +46,7 @@ const stringProp = (
 const isShellLang = (node: Readonly<Record<string, unknown>>): boolean =>
   Option.match(stringProp(node, "lang"), {
     onNone: () => true,
-    onSome: (lang) => SHELL_LANGS.has(lang),
+    onSome: (lang) => Arr.contains(SHELL_CODE_LANGUAGES, lang),
   });
 
 const recordSpan = (
@@ -66,7 +64,7 @@ const recordSpan = (
       span: { text: value.value, start: bodyStartOf(source, offset) },
     });
   }
-  if (node["type"] === "inlineCode" && !Str.includes("\n")(value.value)) {
+  if (node["type"] === "inlineCode") {
     return Option.some({
       kind: "inline",
       span: { text: value.value, start: offset + "`".length },
@@ -76,26 +74,11 @@ const recordSpan = (
 };
 
 const collectCodeSpans = (source: string): readonly CodeSpan[] => {
-  const tree = readGfm(source);
-  const found: RecordedSpan[] = [];
-
-  const walk = (node: unknown): void => {
-    if (!Predicate.isReadonlyObject(node)) {
-      return;
-    }
-    const recorded = recordSpan(source, node);
-    if (Option.isSome(recorded)) {
-      found.push(recorded.value);
-    }
-    const { children } = node;
-    if (Arr.isArray(children)) {
-      for (const child of children) {
-        walk(child);
-      }
-    }
-  };
-
-  walk(tree);
+  const found = pipe(
+    gfmDescendants(readGfm(source)),
+    Arr.map((node) => recordSpan(source, node)),
+    Arr.getSomes,
+  );
   return [
     ...pipe(
       found,

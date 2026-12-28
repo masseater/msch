@@ -1,10 +1,11 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { SCRIPT_LANGUAGE, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { parse } from "rolldown/utils";
-import { isMap, isPair, isScalar, isSeq, parseDocument } from "yaml";
+import { forEachChild, parse as parseShell } from "unbash";
+import type { Command, SyntaxNode, Word } from "unbash";
+import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
 const taggedError = Schema.TaggedError;
 
@@ -124,32 +125,109 @@ const scalarStrings = (node: unknown): readonly LocatedText[] => {
   return [];
 };
 
-const offsetOfWord = (source: string, word: string, cursor: number): number => {
-  if (Str.isEmpty(word)) {
-    return cursor;
+/** @hime5 msch.literal-strings.wrapper-commands */
+const WRAPPER_COMMANDS = new Set(["env", "sudo", "command", "nohup", "exec"]);
+
+/** @hime5 msch.literal-strings.shell-commands */
+const SHELL_COMMANDS = new Set(["sh", "bash", "zsh"]);
+
+/** @hime5 msch.literal-strings.eval-command */
+const EVAL_COMMAND = "eval";
+
+/** @hime5 msch.literal-strings.next */
+const NEXT = 1;
+
+/** @hime5 msch.literal-strings.separator */
+const SEPARATOR = "/";
+
+const isWordNode = (node: { readonly type: string }): node is Word => node.type === "Word";
+
+const isShortOptionWithC = (word: Word): boolean =>
+  Str.startsWith("-")(word.value) &&
+  !Str.startsWith("--")(word.value) &&
+  Str.includes("c")(Str.slice(NEXT)(word.value));
+
+const isEnvAssignment = (value: string): boolean => {
+  const equals = Str.indexOf("=")(value);
+  return Option.exists(equals, (at) => at > START);
+};
+
+const isWrapperPrefix = (program: string, token: string): boolean =>
+  Str.startsWith("-")(token) || (program === "env" && isEnvAssignment(token));
+
+const stripWrappers = (words: readonly Word[]): readonly Word[] => {
+  let remaining = words;
+  while (remaining.length > START) {
+    const head = Arr.head(remaining);
+    if (Option.isNone(head)) {
+      return [];
+    }
+    const base = Option.getOrElse(Arr.last(Str.split(SEPARATOR)(head.value.value)), () => "");
+    if (!WRAPPER_COMMANDS.has(base)) {
+      return remaining;
+    }
+    remaining = pipe(
+      Arr.drop(remaining, NEXT),
+      Arr.dropWhile((word) => isWrapperPrefix(base, word.value)),
+    );
   }
-  const rest = Str.slice(cursor)(source);
-  const relative = Str.indexOf(word)(rest);
-  if (Option.isSome(relative)) {
-    return cursor + relative.value;
+  return remaining;
+};
+
+const commandWordsOf = (command: Command): readonly Word[] => [
+  ...Option.toArray(Option.fromUndefinedOr(command.name)),
+  ...pipe(command.args, Arr.filter(isWordNode)),
+];
+
+const nestedShellTargets = (command: Command): readonly Word[] => {
+  const words = stripWrappers(commandWordsOf(command));
+  const head = Arr.head(words);
+  if (Option.isNone(head)) {
+    return [];
+  }
+  const program = Option.getOrElse(Arr.last(Str.split(SEPARATOR)(head.value.value)), () => "");
+  if (program === EVAL_COMMAND) {
+    return Arr.drop(words, NEXT);
+  }
+  if (!SHELL_COMMANDS.has(program)) {
+    return [];
   }
   return pipe(
-    Str.indexOf(word)(source),
-    Option.getOrElse(() => cursor),
+    Arr.drop(words, NEXT),
+    Arr.findFirstIndex(isShortOptionWithC),
+    Option.flatMap((index) => Arr.get(words, index + NEXT + NEXT)),
+    Option.toArray,
   );
 };
 
-const shellWords = (source: string): readonly LocatedText[] => {
-  const words = pipe(
-    launchesIn(source),
-    Arr.flatMap(({ words: commandWords }) => commandWords),
-  );
-  const [, found] = Arr.mapAccum(words, START, (cursor, text) => {
-    const index = offsetOfWord(source, text, cursor);
-    return [index + text.length, { index, text } satisfies LocatedText];
-  });
+const collectShellWords = (
+  source: string,
+  base: number,
+  seen: ReadonlySet<string>,
+): readonly LocatedText[] => {
+  if (Str.isEmpty(source) || seen.has(source)) {
+    return [];
+  }
+  const nextSeen = new Set([...seen, source]);
+  const found: LocatedText[] = [];
+  const walk = (node: SyntaxNode): void => {
+    if (node.type === "Word") {
+      found.push({ index: base + node.pos, text: node.value });
+    }
+    if (node.type === "Command") {
+      for (const target of nestedShellTargets(node)) {
+        found.push(...collectShellWords(target.value, base + target.pos, nextSeen));
+      }
+    }
+    forEachChild(node, walk);
+  };
+  walk(parseShell(source));
   return found;
 };
+
+/** @internal */
+export const shellWordsIn = (source: string, base = START): readonly LocatedText[] =>
+  collectShellWords(source, base, new Set());
 
 /** @internal */
 export const hasStrings = (name: string): boolean => {
@@ -166,10 +244,16 @@ export const hasStrings = (name: string): boolean => {
 export const stringsOf = (name: string, source: string): Effect.Effect<readonly LocatedText[]> => {
   const extension = extname(name);
   if (Arr.contains(YAML_EXTENSIONS, extension)) {
-    return Effect.succeed(scalarStrings(parseDocument(source).contents));
+    const documents = Arr.fromIterable(parseAllDocuments(source));
+    return Effect.succeed(
+      pipe(
+        documents,
+        Arr.flatMap((document) => scalarStrings(document.contents)),
+      ),
+    );
   }
   if (SHELL_EXTENSIONS.has(extension)) {
-    return Effect.succeed(shellWords(source));
+    return Effect.succeed(shellWordsIn(source));
   }
   return scriptOf(name, source).pipe(
     Effect.map(Option.match({ onNone: () => [], onSome: stringsOfScript })),

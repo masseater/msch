@@ -174,6 +174,11 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
         "          # the next line is a command \\",
         "          vp install",
         "          vp run verify",
+        "      - run: |",
+        "          cat <<EOF",
+        "          a && b",
+        "          EOF",
+        '      - run: sh -c "a && b"',
       ]),
       ".github/actions/setup/action.yml": pipe(
         ["runs:", "  using: composite", "  steps:", "    - run: |", "        a", "        b", ""],
@@ -188,6 +193,7 @@ const flagsStepsWithMoreThanOneCommand = Effect.gen(function* flagsStepsWithMore
     ".github/workflows/verify.yml:7 workflow-script",
     ".github/workflows/verify.yml:8 workflow-script",
     ".github/workflows/verify.yml:18 workflow-script",
+    ".github/workflows/verify.yml:26 workflow-script",
   ]);
 });
 

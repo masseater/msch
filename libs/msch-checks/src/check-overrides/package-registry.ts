@@ -4,10 +4,10 @@ import { withTrailingSlash } from "@r_masseater/msch-workspace/registries";
 import { listedFiles, scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { workspaceManifest } from "@r_masseater/msch-workspace/workspace";
-import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { isMap, isScalar, parseDocument } from "yaml";
 
 type Listed = Parameters<typeof scanText>[0][number];
 
@@ -19,9 +19,6 @@ const RULE: RuleName = "package-registry";
 
 /** @hime5 msch.package-registry.npmrc */
 const NPMRC = ".npmrc";
-
-/** @hime5 msch.package-registry.registry-prefix */
-const REGISTRY_PREFIX = "registry:";
 
 /** @hime5 msch.package-registry.registry-key */
 const REGISTRY_KEY = "registry";
@@ -48,14 +45,21 @@ const registryOf = (manifest: unknown): Option.Option<string> =>
 const isRequired = (found: string): boolean => withTrailingSlash(found) === INSTALL_REGISTRY;
 
 const workspaceRegistryOffset = (source: string): number => {
-  let offset = START;
-  for (const line of Str.split("\n")(source)) {
-    if (Str.startsWith(REGISTRY_PREFIX)(line)) {
-      return offset;
-    }
-    offset += line.length + ONE;
+  const { contents } = parseDocument(source);
+  if (!isMap(contents)) {
+    return START;
   }
-  return START;
+  return pipe(
+    contents.items,
+    Arr.findFirst(({ key }) => isScalar(key) && key.value === REGISTRY_KEY),
+    Option.flatMap(({ key }) =>
+      Option.liftPredicate(key, isScalar).pipe(
+        Option.flatMap(({ range }) => Option.fromNullishOr(range)),
+        Option.flatMap(Arr.head),
+      ),
+    ),
+    Option.getOrElse(() => START),
+  );
 };
 
 const workspaceProblem = (
@@ -84,24 +88,38 @@ const npmrcRegistryValue = (trimmed: string): Option.Option<string> => {
   return Option.some(Arr.headNonEmpty(Str.split(" ")(value)));
 };
 
+const lineEndOf = (source: string, offset: number): number =>
+  Option.match(Str.indexOf("\n")(Str.slice(offset)(source)), {
+    onNone: () => source.length,
+    onSome: (relative) => offset + relative,
+  });
+
+const npmrcProblemAt = (entry: Listed, source: string, offset: number): Option.Option<Problem> => {
+  const end = lineEndOf(source, offset);
+  const trimmed = Str.trim(Str.slice(offset, end)(source));
+  const token = npmrcRegistryValue(trimmed);
+  return pipe(
+    Option.liftPredicate(token, (found) => Option.isSome(found) && !isRequired(found.value)),
+    Option.map((): Problem => ({
+      file: entry.file,
+      ...positionOf(source)(offset),
+      rule: RULE,
+      message: `${REASON} This .npmrc overrides it with \`${trimmed}\`. Remove the line.`,
+    })),
+  );
+};
+
 const npmrcProblems = (entry: Listed, source: string): readonly Problem[] => {
   const problems: Problem[] = [];
   let offset = START;
-  for (const line of Str.split("\n")(source)) {
-    const trimmed = Str.trim(line);
-    const token = npmrcRegistryValue(trimmed);
-    if (Option.isSome(token) && !isRequired(token.value)) {
-      problems.push({
-        file: entry.file,
-        ...positionOf(source)(offset),
-        rule: RULE,
-        message: `${REASON} This .npmrc overrides it with \`${trimmed}\`. Remove the line.`,
-      });
-    }
-    offset += line.length + ONE;
+  while (offset < source.length) {
+    problems.push(...Option.toArray(npmrcProblemAt(entry, source, offset)));
+    offset = lineEndOf(source, offset) + ONE;
   }
   return problems;
 };
+
+const isNpmrc = (name: string): boolean => name === NPMRC || Str.endsWith(`/${NPMRC}`)(name);
 
 const checkWorkspace = Effect.fn(function* checkWorkspace(root: string) {
   const files = yield* RepositoryFiles;
@@ -126,7 +144,7 @@ export const checkPackageRegistry = Effect.fn(function* checkPackageRegistry(roo
   const overrides = yield* scanText(
     pipe(
       listed,
-      Arr.filter(({ name }) => baseName(name) === NPMRC),
+      Arr.filter(({ name }) => isNpmrc(name)),
     ),
     npmrcProblems,
   );

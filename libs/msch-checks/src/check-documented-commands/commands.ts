@@ -1,7 +1,11 @@
 import { launchesIn } from "@r_masseater/dravonel";
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
 import { firstLines } from "@r_masseater/msch-workspace/first-lines";
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import {
+  gfmDescendants,
+  isShellCodeLanguage,
+  readGfm,
+} from "@r_masseater/msch-workspace/gfm-markdown";
 import { positionOf, startOffsetOf } from "@r_masseater/msch-workspace/text-position";
 import { ancestors } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -38,8 +42,8 @@ const VP_PROGRAM = "vp";
 /** @hime5 msch.commands.run-arg */
 const RUN_ARG = "run";
 
-/** @hime5 msch.commands.shell-langs */
-const SHELL_LANGS: ReadonlySet<string> = new Set(["sh", "bash", "shell", "console", "zsh"]);
+/** @hime5 msch.commands.start */
+const START = 0;
 
 /** @hime5 msch.commands.placeholder-characters */
 const PLACEHOLDER_CHARACTERS: readonly string[] = ["<", ">", "*", "{", "}", "$"];
@@ -234,41 +238,75 @@ const isShellCode = (node: Readonly<Record<string, unknown>>): boolean => {
   if (!Predicate.isString(lang) || Str.isEmpty(lang)) {
     return true;
   }
-  return SHELL_LANGS.has(lang);
+  return isShellCodeLanguage(lang);
 };
 
-const commandsInSnippet = (snippet: string, offset: number): readonly FoundCommand[] =>
-  pipe(
+const fenceBodyStart = (source: string, fenceStart: number): number => {
+  const rest = Str.slice(fenceStart)(source);
+  return pipe(
+    Str.indexOf("\n")(rest),
+    Option.match({
+      onNone: () => fenceStart,
+      onSome: (offset) => fenceStart + offset + "\n".length,
+    }),
+  );
+};
+
+const commandOffsetIn = (snippet: string, cursor: number): readonly [number, number] => {
+  const rest = Str.slice(cursor)(snippet);
+  return pipe(
+    Str.indexOf(VP_PROGRAM)(rest),
+    Option.match({
+      onNone: () => [cursor, cursor] as const,
+      onSome: (relative) => {
+        const at = cursor + relative;
+        return [at + VP_PROGRAM.length, at] as const;
+      },
+    }),
+  );
+};
+
+const commandsInSnippet = (snippet: string, offset: number): readonly FoundCommand[] => {
+  const launches = pipe(
     launchesIn(snippet),
     Arr.filter(
       (launch) => launch.program === VP_PROGRAM && Option.contains(Arr.head(launch.args), RUN_ARG),
     ),
-    Arr.map((launch): FoundCommand => {
-      const args = Arr.drop(launch.args, ONE);
-      return {
+  );
+  const [, found] = Arr.mapAccum(launches, START, (cursor, launch) => {
+    const [nextCursor, relative] = commandOffsetIn(snippet, cursor);
+    const args = Arr.drop(launch.args, ONE);
+    return [
+      nextCursor,
+      {
         raw: `\`${Arr.join([VP_PROGRAM, RUN_ARG, ...args], " ")}\``,
         args,
-        offset,
-      };
-    }),
-  );
+        offset: offset + relative,
+      } satisfies FoundCommand,
+    ];
+  });
+  return found;
+};
 
-const commandsIn = (node: unknown): readonly FoundCommand[] => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return [];
-  }
+const commandsIn = (
+  source: string,
+  node: Readonly<Record<string, unknown>>,
+): readonly FoundCommand[] => {
   const { value } = node;
-  if (node["type"] === "inlineCode" && Predicate.isString(value) && !Str.includes("\n")(value)) {
+  if (node["type"] === "inlineCode" && Predicate.isString(value)) {
     return commandsInSnippet(value, startOffsetOf(node));
   }
   if (isShellCode(node) && Predicate.isString(value)) {
-    return commandsInSnippet(value, startOffsetOf(node));
-  }
-  if (Arr.isArray(node["children"])) {
-    return pipe(node["children"], Arr.flatMap(commandsIn));
+    return commandsInSnippet(value, fenceBodyStart(source, startOffsetOf(node)));
   }
   return [];
 };
+
+const commandsInText = (text: string): readonly FoundCommand[] =>
+  pipe(
+    gfmDescendants(readGfm(text)),
+    Arr.flatMap((node) => commandsIn(text, node)),
+  );
 
 const problemsIn = (
   graph: TaskGraph,
@@ -276,7 +314,7 @@ const problemsIn = (
   { file, text }: Document,
 ): readonly Problem[] =>
   pipe(
-    commandsIn(readGfm(text)),
+    commandsInText(text),
     Arr.flatMap(({ raw, args, offset }) =>
       pipe(
         parsed(args),
@@ -313,7 +351,7 @@ export const checkDocumentedCommands = Effect.fn(function* checkDocumentedComman
   );
   const commanded = pipe(
     Arr.getSomes(documents),
-    Arr.filter(({ text }) => Arr.isReadonlyArrayNonEmpty(commandsIn(readGfm(text)))),
+    Arr.filter(({ text }) => Arr.isReadonlyArrayNonEmpty(commandsInText(text))),
   );
   if (!Arr.isReadonlyArrayNonEmpty(commanded)) {
     return [];

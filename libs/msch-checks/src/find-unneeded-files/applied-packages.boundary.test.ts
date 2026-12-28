@@ -45,12 +45,12 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
     "package.json": `{\n  "name": "fixture",\n  "scripts": { "adopt": "vpa --all" },\n  "devDependencies": {\n    "${MSCH}": "catalog:",\n    "${ADOPT}": "catalog:"\n  }\n}\n`,
     "tsconfig.json": `{ "compilerOptions": { "plugins": [{ "allowedDuplicatedPackages": ["${ADOPT}"] }] } }\n`,
     ".github/workflows/ci.yml":
-      "jobs:\n  a:\n    steps:\n      - run: vp exec vpa --all\n      - run: echo vpa-free\n",
-    "scripts/tasks.ts": 'export const TASK = "vp exec vpa --fix";\n',
+      "jobs:\n  a:\n    steps:\n      - run: vp exec vpa --all\n      - run: echo vpa-free\n---\njobs:\n  b:\n    steps:\n      - run: sh -ec 'vpa --all'\n",
+    "scripts/tasks.ts": `export const TASK = "vp exec vpa --fix";\nexport const INTERPOLATED = (flag: string) => \`vp exec vpa \${flag}\`;\n`,
     "docs/use.md": `Run vpa from ${ADOPT}.\n`,
     "pnpm-workspace.yaml": `packages:\n  - libs/*\ncatalog:\n  "${ADOPT}": 0.6.0\n`,
     "vite.config.ts": `import fsd from "${ADOPT}/fsd";\nconst rules = "${RULES}";\nexport default { fsd, rules };\n`,
-    ".vite-hooks/pre-commit": "vp exec vpa --staged\n",
+    ".vite-hooks/pre-commit": "vp exec vpa --staged\nsh -c $'vpa --check'\n",
     "README.md": `Install ${ADOPT}.\n`,
     "libs/tool/package.json": `{ "name": "tool", "dependencies": { "${ADOPT}": "catalog:" } }`,
     "libs/tool/src/main.ts": `import { runVpa } from "${ADOPT}";\nexport const run = runVpa;\n`,
@@ -59,10 +59,13 @@ const flagsDirectUseBesideMsch = Effect.gen(function* flagsDirectUseBesideMsch()
 
   expect(findings).toStrictEqual([
     ".github/workflows/ci.yml:4 applied-package",
+    ".github/workflows/ci.yml:10 applied-package",
     ".vite-hooks/pre-commit:1 applied-package",
+    ".vite-hooks/pre-commit:2 applied-package",
     "package.json:3 applied-package",
     "package.json:6 applied-package",
     "scripts/tasks.ts:1 applied-package",
+    "scripts/tasks.ts:2 applied-package",
     "vite.config.ts:1 applied-package",
     "vite.config.ts:2 applied-package",
   ]);

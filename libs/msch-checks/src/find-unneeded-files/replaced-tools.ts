@@ -46,7 +46,7 @@ const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]
 const JSON_OR_SCRIPT = new Set([".json", ".jsonc", ...SCRIPT_EXTENSIONS]);
 
 /** @hime5 msch.replaced-tools.lefthook-extensions */
-const LEFTHOOK_EXTENSIONS = new Set([".yml", ".yaml", ".toml", ".json"]);
+const LEFTHOOK_EXTENSIONS = new Set([...YAML_EXTENSIONS, ".toml", ".json"]);
 
 /** @hime5 msch.replaced-tools.wrangler-files */
 const WRANGLER_FILES = new Set(["wrangler.toml", "wrangler.json", "wrangler.jsonc"]);

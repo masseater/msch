@@ -1,15 +1,13 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
 import { collectNodes, isRecord } from "@r_masseater/msch-workspace/config-comments";
-import type { loadLanguage } from "@r_masseater/msch-workspace/tree-sitter";
-import { readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 import { parse as parseScript } from "rolldown/utils";
 import type { ESTree } from "rolldown/utils";
-import { isMap, isPair, isScalar, isSeq, parseDocument } from "yaml";
+import { isMap, isPair, isScalar, isSeq, parseAllDocuments, parseDocument } from "yaml";
 import type { Document } from "yaml";
 
-type Language = Effect.Success<ReturnType<typeof loadLanguage>>;
+import { shellWordsIn } from "#/literal-strings/index.ts";
 
 /** @hime5 msch.applied-uses.applied-package */
 export interface AppliedPackage {
@@ -59,14 +57,14 @@ const SCRIPTS_FIELD = "scripts";
 /** @hime5 msch.applied-uses.run-key */
 const RUN_KEY = "run";
 
-/** @hime5 msch.applied-uses.shell-words */
-const SHELL_WORDS = ["word"];
-
 /** @hime5 msch.applied-uses.subpath-separator */
 const SUBPATH_SEPARATOR = "/";
 
 /** @hime5 msch.applied-uses.quote-width */
 const QUOTE_WIDTH = 1;
+
+/** @hime5 msch.applied-uses.single-element */
+const SINGLE_ELEMENT = 1;
 
 /** @hime5 msch.applied-uses.start */
 const START = 0;
@@ -105,118 +103,10 @@ const usesBy =
       Arr.map(({ name }) => ({ index, name })),
     );
 
-/** @hime5 msch.applied-uses.shell-programs */
-const SHELL_PROGRAMS = new Set(["sh", "bash", "zsh"]);
-
-/** @hime5 msch.applied-uses.eval-program */
-const EVAL_PROGRAM = "eval";
-
-/** @hime5 msch.applied-uses.command-flag */
-const COMMAND_FLAG = "-c";
-
-/** @hime5 msch.applied-uses.max-shell-depth */
-const MAX_SHELL_DEPTH = 4;
-
-/** @hime5 msch.applied-uses.inner-string-types */
-const INNER_STRING_TYPES = new Set(["string", "raw_string", "ansi_c_string"]);
-
-const unquotedText = (
-  node: { readonly text: string; readonly startIndex: number },
-  base: number,
-): LocatedText => {
-  const raw = node.text;
-  if (
-    raw.length >= QUOTE_WIDTH + QUOTE_WIDTH &&
-    ((Str.startsWith('"')(raw) && Str.endsWith('"')(raw)) ||
-      (Str.startsWith("'")(raw) && Str.endsWith("'")(raw)))
-  ) {
-    return {
-      index: base + node.startIndex + QUOTE_WIDTH,
-      text: Str.slice(QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw),
-    };
-  }
-  return { index: base + node.startIndex, text: raw };
-};
-
-type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
-
-const isShellWord = (child: SyntaxNode): boolean =>
-  child.type === "command_name" || child.type === "word" || INNER_STRING_TYPES.has(child.type);
-
-const snippetsOfCommand =
-  (base: number) =>
-  (command: SyntaxNode): readonly LocatedText[] => {
-    const words = pipe(
-      command.children,
-      Arr.filter(Predicate.isNotNullish),
-      Arr.filter(isShellWord),
-    );
-    const head = Arr.head(words);
-    if (Option.isNone(head)) {
-      return [];
-    }
-    if (head.value.text === EVAL_PROGRAM) {
-      return pipe(
-        Arr.drop(words, QUOTE_WIDTH),
-        Arr.filter((arg) => INNER_STRING_TYPES.has(arg.type)),
-        Arr.map((arg) => unquotedText(arg, base)),
-      );
-    }
-    if (!SHELL_PROGRAMS.has(head.value.text)) {
-      return [];
-    }
-    return pipe(
-      Arr.findFirstIndex(words, (arg) => arg.text === COMMAND_FLAG),
-      Option.flatMap((flagIndex) => Arr.get(words, flagIndex + QUOTE_WIDTH)),
-      Option.filter((arg) => INNER_STRING_TYPES.has(arg.type)),
-      Option.map((arg) => unquotedText(arg, base)),
-      Option.toArray,
-    );
-  };
-
-const subshellSnippetsIn = (root: SyntaxNode, base: number): readonly LocatedText[] =>
-  pipe(
-    root.descendantsOfType(["command"]),
-    Arr.filter(Predicate.isNotNullish),
-    Arr.flatMap(snippetsOfCommand(base)),
-  );
-
-const shellWordsAt =
-  (bash: Language, depth: number) =>
-  ({ index, text }: LocatedText): readonly LocatedText[] => {
-    if (depth > MAX_SHELL_DEPTH) {
-      return [];
-    }
-    return pipe(
-      readTree({
-        language: bash,
-        source: text,
-        read: (root) => {
-          const direct = pipe(
-            root.descendantsOfType(SHELL_WORDS),
-            Arr.filter(Predicate.isNotNullish),
-            Arr.map((node) => ({ index: index + node.startIndex, text: node.text })),
-          );
-          const nested = pipe(
-            subshellSnippetsIn(root, index),
-            Arr.flatMap(shellWordsAt(bash, depth + QUOTE_WIDTH)),
-          );
-          return [...direct, ...nested];
-        },
-      }),
-      Option.getOrElse((): readonly LocatedText[] => []),
-    );
-  };
-
-const shellWordsIn =
-  (bash: Language) =>
-  (located: LocatedText): readonly LocatedText[] =>
-    shellWordsAt(bash, START)(located);
-
 const commandUses =
-  (bash: Language, applied: readonly AppliedPackage[]) =>
-  (command: LocatedText): readonly Use[] =>
-    pipe(shellWordsIn(bash)(command), Arr.flatMap(usesBy(applied, runsBin)));
+  (applied: readonly AppliedPackage[]) =>
+  ({ index, text }: LocatedText): readonly Use[] =>
+    pipe(shellWordsIn(text, index), Arr.flatMap(usesBy(applied, runsBin)));
 
 type StringLiteral = Pick<ESTree.StringLiteral, "type" | "value" | "start">;
 
@@ -226,44 +116,81 @@ const isStringLiteral = (value: unknown): value is StringLiteral =>
   Predicate.isString(value["value"]) &&
   Predicate.isNumber(value["start"]);
 
-const isStaticTemplate = (
-  value: unknown,
-): value is {
+/** @hime5 msch.applied-uses.template-quasi */
+interface TemplateQuasi {
   readonly start: number;
-  readonly quasis: readonly { readonly value: { readonly cooked: string | null } }[];
-} =>
+  readonly value: { readonly cooked: string | null };
+}
+
+/** @hime5 msch.applied-uses.template-literal */
+interface TemplateLiteralNode {
+  readonly start: number;
+  readonly expressions: readonly unknown[];
+  readonly quasis: readonly TemplateQuasi[];
+}
+
+const isTemplateLiteral = (value: unknown): value is TemplateLiteralNode =>
   isRecord(value) &&
   value["type"] === "TemplateLiteral" &&
   Arr.isArray(value["expressions"]) &&
-  value["expressions"].length === START &&
   Arr.isArray(value["quasis"]) &&
-  value["quasis"].length === QUOTE_WIDTH &&
   Predicate.isNumber(value["start"]);
 
-const templateTextOf = (value: unknown): Option.Option<LocatedText> => {
-  if (!isStaticTemplate(value)) {
-    return Option.none();
+const isStaticTemplate = (value: TemplateLiteralNode): boolean =>
+  value.expressions.length === START && value.quasis.length === SINGLE_ELEMENT;
+
+const quasiTextsOf = (node: TemplateLiteralNode): readonly LocatedText[] =>
+  pipe(
+    node.quasis,
+    Arr.flatMap((quasi) =>
+      pipe(
+        Option.fromNullishOr(quasi.value.cooked),
+        Option.filter(Str.isNonEmpty),
+        Option.map((text): LocatedText => ({ index: quasi.start, text })),
+        Option.toArray,
+      ),
+    ),
+  );
+
+const staticTemplateTexts = (node: TemplateLiteralNode): readonly LocatedText[] => {
+  if (!isStaticTemplate(node)) {
+    return [];
   }
   return pipe(
-    Arr.head(value.quasis),
+    Arr.head(node.quasis),
     Option.flatMap((quasi) => Option.fromNullishOr(quasi.value.cooked)),
-    Option.map((text): LocatedText => ({ index: value.start, text })),
+    Option.map((text): LocatedText => ({ index: node.start + QUOTE_WIDTH, text })),
+    Option.toArray,
   );
 };
 
-const scriptLiterals = (name: string, source: string): Effect.Effect<readonly LocatedText[]> =>
+/** @hime5 msch.applied-uses.script-extract */
+interface ScriptExtract {
+  readonly exact: readonly LocatedText[];
+  readonly commands: readonly LocatedText[];
+}
+
+const scriptExtracts = (name: string, source: string): Effect.Effect<ScriptExtract> =>
   Effect.tryPromise({
     try: () => parseScript(name, source),
-    catch: () => [],
+    catch: (): ScriptExtract => ({ exact: [], commands: [] }),
   }).pipe(
-    Effect.map(({ program }) => [
-      ...pipe(
-        collectNodes(isStringLiteral)(program),
-        Arr.map(({ start, value }) => ({ index: start, text: value })),
-      ),
-      ...pipe(collectNodes(isStaticTemplate)(program), Arr.map(templateTextOf), Arr.getSomes),
-    ]),
-    Effect.orElseSucceed((): readonly LocatedText[] => []),
+    Effect.match({
+      onFailure: (empty) => empty,
+      onSuccess: ({ program }): ScriptExtract => {
+        const literals = pipe(
+          collectNodes(isStringLiteral)(program),
+          Arr.map(({ start, value }): LocatedText => ({ index: start + QUOTE_WIDTH, text: value })),
+        );
+        const templates = collectNodes(isTemplateLiteral)(program);
+        const staticTemplates = pipe(templates, Arr.flatMap(staticTemplateTexts));
+        const allQuasis = pipe(templates, Arr.flatMap(quasiTextsOf));
+        return {
+          exact: [...literals, ...staticTemplates],
+          commands: [...literals, ...allQuasis],
+        };
+      },
+    }),
   );
 
 const scalarText = (node: unknown): Option.Option<LocatedText> =>
@@ -320,7 +247,7 @@ const mapEntries = (node: unknown): readonly (readonly [LocatedText, unknown])[]
 
 /** @internal */
 export const manifestUses =
-  (applied: readonly AppliedPackage[], bash: Language) =>
+  (applied: readonly AppliedPackage[]) =>
   (source: string): readonly Use[] => {
     const document = parseDocument(source);
     const declared = pipe(
@@ -333,32 +260,35 @@ export const manifestUses =
       mapEntries(fieldOf(document, SCRIPTS_FIELD)),
       Arr.flatMap(([, value]) => Option.toArray(scalarText(value))),
       Arr.map(({ index, text }) => ({ index: index + QUOTE_WIDTH, text })),
-      Arr.flatMap(commandUses(bash, applied)),
+      Arr.flatMap(commandUses(applied)),
     );
     return [...declared, ...scripts];
   };
 
 /** @internal */
 export const usesInFile =
-  (applied: readonly AppliedPackage[], bash: Language) =>
+  (applied: readonly AppliedPackage[]) =>
   (name: string, source: string): Effect.Effect<readonly Use[]> => {
-    const commands = commandUses(bash, applied);
+    const commands = commandUses(applied);
     if (isScriptFile(name)) {
-      return scriptLiterals(name, source).pipe(
-        Effect.map(
-          Arr.flatMap((literal) => [
-            ...usesBy(applied, namesPackage)(literal),
-            ...commands({ index: literal.index + QUOTE_WIDTH, text: literal.text }),
-          ]),
-        ),
+      return scriptExtracts(name, source).pipe(
+        Effect.map(({ exact, commands: commandLiterals }) => [
+          ...pipe(exact, Arr.flatMap(usesBy(applied, namesPackage))),
+          ...pipe(commandLiterals, Arr.flatMap(commands)),
+        ]),
       );
     }
     if (isShellFile(name)) {
       return Effect.succeed(commands({ index: START, text: source }));
     }
     if (isYamlFile(name)) {
+      const documents = Arr.fromIterable(parseAllDocuments(source));
       return Effect.succeed(
-        pipe(parseDocument(source).contents, valuesUnder(RUN_KEY), Arr.flatMap(commands)),
+        pipe(
+          documents,
+          Arr.flatMap((document) => valuesUnder(RUN_KEY)(document.contents)),
+          Arr.flatMap(commands),
+        ),
       );
     }
     return Effect.succeed([]);

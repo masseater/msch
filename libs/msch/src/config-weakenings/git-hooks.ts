@@ -1,5 +1,6 @@
 import { launchesIn } from "@r_masseater/dravonel";
-import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
+import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { listOf, sectionOf } from "./config-sections.ts";
@@ -40,12 +41,6 @@ const VP_RUN_ARG = "run";
 /** @hime5 msch.git-hooks.vp-task-index */
 const VP_TASK_INDEX = 1;
 
-/** @hime5 msch.git-hooks.vp-run-length */
-const VP_RUN_LENGTH = 2;
-
-/** @hime5 msch.git-hooks.vp-verify-length */
-const VP_VERIFY_LENGTH = 4;
-
 /** @hime5 msch.git-hooks.task-kind */
 type EntryKind = "verify" | "run";
 
@@ -66,18 +61,16 @@ const entryOfLaunch = ({ program, args }: Launch): Option.Option<TaskEntry> => {
   if (program !== VP_PROGRAM) {
     return Option.none();
   }
-  if (args.length === VP_RUN_LENGTH && Option.contains(Arr.head(args), VP_RUN_ARG)) {
+  if (Option.contains(Arr.head(args), VP_RUN_ARG)) {
     return pipe(
-      Arr.get(args, VP_TASK_INDEX),
+      splitAtTask(Arr.drop(args, VP_TASK_INDEX)).operand,
       Option.map((task): TaskEntry => ({ kind: "run", task })),
     );
   }
-  if (
-    args.length === VP_VERIFY_LENGTH &&
-    sameStrings(Arr.take(args, VP_VERIFY_PREFIX.length), VP_VERIFY_PREFIX)
-  ) {
+  if (sameStrings(Arr.take(args, VP_VERIFY_PREFIX.length), VP_VERIFY_PREFIX)) {
     return pipe(
-      Arr.get(args, VP_VERIFY_PREFIX.length),
+      Arr.drop(args, VP_VERIFY_PREFIX.length),
+      Arr.findFirst((arg) => !Str.startsWith("-")(arg)),
       Option.map((task): TaskEntry => ({ kind: "verify", task })),
     );
   }

@@ -1,5 +1,5 @@
 import { conceptDistinctTag, conceptTag } from "@r_masseater/hime5/tool-name";
-import { WORKSPACE_SECTIONS } from "@r_masseater/msch-vocabulary";
+import { DEVIATION_SECTION, WORKSPACE_SECTIONS } from "@r_masseater/msch-vocabulary";
 
 import { TagValueKind } from "./comment-allowances.ts";
 import type { Allowance } from "./comment-allowances.ts";
@@ -34,5 +34,5 @@ export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
   { files: ["**/*"], hashbang: true },
   { files: [".github/**/*.{yml,yaml}"], after: "uses", version: true },
   { files: ["pnpm-workspace.yaml"], within: WORKSPACE_SECTIONS, field: EXIT_FIELD },
-  { files: ["Cargo.toml"], within: ["patch"], field: EXIT_FIELD },
+  { files: ["Cargo.toml"], within: [DEVIATION_SECTION.patch], field: EXIT_FIELD },
 ];

@@ -9,7 +9,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { manifestProblems, problemAt } from "./engines-problems.ts";
 import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
-import { misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
+import { isYamlPath, misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
 import type { Pin } from "./version-pins.ts";
 
 type Listed = Parameters<typeof scanText>[0][number];
@@ -53,9 +53,7 @@ const isDockerfile = (name: string): boolean => {
 };
 
 const isStepFile = (name: string): boolean =>
-  (Str.startsWith(".github/")(name) &&
-    (Str.endsWith(".yml")(name) || Str.endsWith(".yaml")(name))) ||
-  ACTION_FILES.has(baseName(name));
+  (Str.startsWith(".github/")(name) && isYamlPath(name)) || ACTION_FILES.has(baseName(name));
 
 const oldNodeFrom = (
   instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getFROMs"]>[number],

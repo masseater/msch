@@ -173,30 +173,62 @@ const allNodesIn = (nodes: readonly Node[]): readonly Node[] =>
     Arr.flatMap((node) => [node, ...allNodesIn(childNodesOf(node))]),
   );
 
-const isInsideRange =
+const nodesWithin =
   (from: number, to: number) =>
-  (node: Node): boolean =>
-    Option.exists(
-      Option.all({ start: startOf(node), end: endOf(node) }),
-      ({ start, end }) => start > from && end <= to,
+  (nodes: readonly Node[]): readonly Node[] =>
+    pipe(
+      nodes,
+      Arr.flatMap((node) => {
+        const bounds = Option.all({ start: startOf(node), end: endOf(node) });
+        if (Option.isNone(bounds)) {
+          return [];
+        }
+        const { start, end } = bounds.value;
+        if (start > from && end <= to) {
+          return [node];
+        }
+        if (end <= from || start >= to) {
+          return [];
+        }
+        return nodesWithin(from, to)(childNodesOf(node));
+      }),
     );
 
-const nodesBetween = (
-  children: readonly Node[],
-  all: readonly Node[],
-  bounds: {
-    readonly opening: number;
-    readonly closing: number;
-    readonly from: number;
-    readonly to: number;
-  },
-): readonly Node[] => {
-  const topInside = pipe(children, Arr.filter(isInsideRange(bounds.from, bounds.to)));
-  if (topInside.length > START) {
-    return topInside;
+const sameNodeClosing = (node: Node, startOffset: number): Option.Option<number> => {
+  if (node.type !== "html") {
+    return Option.none();
   }
-  return Arr.take(Arr.drop(all, bounds.opening + NEXT), bounds.closing - bounds.opening - NEXT);
+  return pipe(
+    startOf(node),
+    Option.flatMap((nodeStart) => {
+      const afterStart = startOffset - nodeStart + SKILLS_START.length;
+      return pipe(
+        Str.slice(afterStart)(node.value),
+        Str.indexOf(SKILLS_END),
+        Option.map((relative) => startOffset + SKILLS_START.length + relative),
+      );
+    }),
+  );
 };
+
+const closingOffsetOf = (
+  all: readonly Node[],
+  opening: number,
+  from: number,
+): Option.Option<number> =>
+  pipe(
+    Arr.get(all, opening),
+    Option.flatMap((node) => sameNodeClosing(node, from)),
+    Option.orElse(() =>
+      pipe(
+        all,
+        Arr.drop(opening + NEXT),
+        Arr.map(offsetOfMarker(SKILLS_END)),
+        Arr.getSomes,
+        Arr.head,
+      ),
+    ),
+  );
 
 const blockOf = (readme: string): Option.Option<Block> => {
   const { children } = readGfm(readme);
@@ -205,18 +237,12 @@ const blockOf = (readme: string): Option.Option<Block> => {
     const opening = yield* Arr.findFirstIndex(all, (node) =>
       Option.isSome(offsetOfMarker(SKILLS_START)(node)),
     );
-    const closing = yield* pipe(
-      all,
-      Arr.drop(opening + NEXT),
-      Arr.findFirstIndex((node) => Option.isSome(offsetOfMarker(SKILLS_END)(node))),
-      Option.map((index) => index + opening + NEXT),
-    );
     const from = yield* pipe(Arr.get(all, opening), Option.flatMap(offsetOfMarker(SKILLS_START)));
-    const to = yield* pipe(Arr.get(all, closing), Option.flatMap(offsetOfMarker(SKILLS_END)));
+    const to = yield* closingOffsetOf(all, opening, from);
     return {
       from,
       to: to + SKILLS_END.length,
-      inside: nodesBetween(children, all, { opening, closing, from, to }),
+      inside: nodesWithin(from + SKILLS_START.length, to)(children),
     };
   });
 };

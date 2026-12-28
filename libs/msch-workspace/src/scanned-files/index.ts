@@ -1,3 +1,4 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -23,8 +24,7 @@ const SCANNED_EXTENSIONS = new Set([
   ".json",
   ".jsonc",
   ".toml",
-  ".yaml",
-  ".yml",
+  ...YAML_EXTENSIONS,
   ".sh",
   ".bash",
   ".zsh",
