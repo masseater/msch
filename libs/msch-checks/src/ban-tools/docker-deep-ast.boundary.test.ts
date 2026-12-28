@@ -134,3 +134,27 @@ layer(fixtureLayer)("Docker iteration eighteen deep AST forms", (it) => {
     () => flagsIterationEighteenDataForms,
   );
 });
+
+/** @hime5 msch.test.docker-deep-ast.iteration-nineteen */
+const flagsIterationNineteenSliceForms = Effect.gen(function* flagsIterationNineteenSliceForms() {
+  const findings = yield* findingsFor({
+    "src/paren_ranges.rs": `fn f() { Command::new("sh").args(&["ignored", "-c", "${CLI} ps"][(1..)]); Command::new("sh").args(&["-c", "${CLI} images", "ignored"][(..=1)]); }\n`,
+    "src/ParenRanges.cs": `class C { void M() { Process.Start("sh", new[] { "ignored", "-c", "${CLI} ps" }[(1..3)]); } }\n`,
+    "src/octal.go": `package p\nfunc f() { exec.Command("sh", []string{"a","b","c","d","e","f","g","h","-c","${CLI} ps"}[010:]...); exec.Command("sh", []string{"a","b","c","d","e","f","g","h","echo","ok","-c","${CLI} images"}[010:]...); exec.Command("sh", []string{010: "-c", 011: "${CLI} build ."}[0_10:]...); }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "src/ParenRanges.cs:1 docker-command",
+    "src/octal.go:2 docker-command",
+    "src/octal.go:2 docker-command",
+    "src/paren_ranges.rs:1 docker-command",
+    "src/paren_ranges.rs:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration nineteen slice forms", (it) => {
+  it.effect(
+    "handles Rust and C# parenthesized ranges and Go legacy leading-0 octal bounds and keyed indices",
+    () => flagsIterationNineteenSliceForms,
+  );
+});
