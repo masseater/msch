@@ -56,6 +56,9 @@ export const specifiedIn = (held: unknown): readonly Specified[] =>
 /** @hime5 msch.specifiers.parent-pair-depth */
 const PARENT_PAIR_DEPTH = 2;
 
+/** @hime5 msch.specifiers.top-level-section-depth */
+const TOP_LEVEL_SECTION_DEPTH = 4;
+
 const isInSection = (
   path: readonly unknown[],
   section: Option.Option<DependencySection>,
@@ -63,6 +66,9 @@ const isInSection = (
   Option.match(section, {
     onNone: () => true,
     onSome: (name) => {
+      if (path.length !== TOP_LEVEL_SECTION_DEPTH) {
+        return false;
+      }
       const parent = path.at(-PARENT_PAIR_DEPTH);
       return isPair(parent) && isScalar(parent.key) && parent.key.value === name;
     },
@@ -104,9 +110,9 @@ export const manifestOffsetIn =
 
 /** @internal */
 export const entryOffsetIn =
-  (source: string) =>
+  (source: string, section: Option.Option<DependencySection> = Option.none()) =>
   (name: string): number =>
-    firstPairOffset(source, (key) => key === name);
+    firstPairOffset(source, (key) => key === name, section);
 
 const SECTIONS = [
   DEPENDENCY_SECTION.dependencies,
