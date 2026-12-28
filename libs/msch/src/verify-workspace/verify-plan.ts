@@ -1,3 +1,4 @@
+import { USAGE_TASK } from "@r_masseater/msch-vocabulary";
 import {
   Array as Arr,
   Number as Num,
@@ -7,8 +8,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-
-import { USAGE_TASK } from "#/config/index.ts";
 
 import { median, rankedBy, reachable } from "./load-scheduler.ts";
 import type { Board, TaskState } from "./load-scheduler.ts";

@@ -34,7 +34,7 @@ interface Outcome {
   readonly moved: readonly string[];
 }
 
-/** @hime5 msch.attempt.attempt */
+/** @hime5 msch.run-changed.execution-attempt */
 export interface Attempt extends Outcome {
   readonly plan: Option.Option<Plan>;
 }

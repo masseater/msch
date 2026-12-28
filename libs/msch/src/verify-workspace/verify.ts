@@ -1,8 +1,8 @@
+import { failWhenAny } from "@r_masseater/msch-workspace/output";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Console, Effect, FileSystem, Option, pipe } from "effect";
 
-import { failWhenAny } from "#/output.ts";
-import { snapshotEnv } from "#/run-snapshot.ts";
+import { snapshotEnv } from "#/define-config/index.ts";
 
 import { idsIn } from "./load-scheduler.ts";
 import { numbersText } from "./verify-json.ts";

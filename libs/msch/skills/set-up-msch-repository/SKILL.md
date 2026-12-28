@@ -5,7 +5,7 @@ description: Use when adding @r_masseater/msch to a repository, or when changing
 
 # set-up-msch-repository
 
-The root `vite.config.ts` of a repository that uses msch exports what `defineConfig` from `@r_masseater/msch` returns. The object passed to it holds only what the repository adds; msch builds the rest from the repository and merges the two ([given-config.ts](../../src/given-config.ts)). msch then compares the exported config with what it built ([built-weakenings.ts](../../src/built-weakenings.ts), [config-weakenings.ts](../../src/config-weakenings.ts)), so every change goes inside the call.
+The root `vite.config.ts` of a repository that uses msch exports what `defineConfig` from `@r_masseater/msch` returns. The object passed to it holds only what the repository adds; msch builds the rest from the repository and merges the two. msch then compares the exported config with what it built, so every change goes inside the call.
 
 ## Setup
 
@@ -99,7 +99,7 @@ export default defineConfig({
 });
 ```
 
-A hook command counts as running a command of msch when it ends with it, or when it runs a task that depends on its task ([git-hooks.ts](../../src/git-hooks.ts)). Here `GOMEMLIMIT=4GiB vp staged` replaces `vp staged`, and `vp exec msch --staged` stays.
+A hook command counts as running a command of msch when it ends with it, or when it runs a task that depends on its task. Here `GOMEMLIMIT=4GiB vp staged` replaces `vp staged`, and `vp exec msch --staged` stays.
 
 msch puts each test project in a Vitest group of its own (`sequence.groupOrder`), so the projects run one after another instead of competing for the CPU.
 
@@ -107,7 +107,7 @@ msch puts each test project in a Vitest group of its own (`sequence.groupOrder`)
 
 ## Common Mistakes
 
-Unless a rule is named, each of these is reported as `disabled-rule` on the root `vite.config.ts` ([disabled-rules.ts](../../src/disabled-rules.ts)).
+Unless a rule is named, each of these is reported as `disabled-rule` on the root `vite.config.ts`.
 
 - **Exporting a config without `defineConfig` of msch.** The `defineConfig` of `vite-plus` builds nothing of msch, which reports that `vite.config.ts does not call defineConfig from @r_masseater/msch`.
 - **Changing the returned config.** Spreading the result and writing a section again, such as `{ ...built, lint: { rules: {} } }`, is reported as `<section> differs from what defineConfig builds`. Write the change inside the call.

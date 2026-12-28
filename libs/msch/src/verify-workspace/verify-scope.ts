@@ -1,8 +1,7 @@
+import { mschCache } from "@r_masseater/msch-workspace/cache-directory";
 import { run } from "@r_masseater/node-repo/process";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
-
-import { MSCH_CACHE } from "#/cache-directory.ts";
 
 import { planOf } from "./run-plan.ts";
 import { jsonText, numbersFromText } from "./verify-json.ts";
@@ -45,12 +44,9 @@ export interface Scope extends Assigned {
   readonly slice: Option.Option<Slice>;
 }
 
-/** @hime5 msch.verify-scope.scope-input */
-interface ScopeInput {
+/** @hime5 msch.verify-scope.input */
+interface ScopeInput extends Omit<Scope, keyof Assigned> {
   readonly verifyTask: string;
-  readonly plan: Plan;
-  readonly durations: Durations;
-  readonly slice: Option.Option<Slice>;
 }
 
 /** @hime5 msch.verify-scope.report */
@@ -88,7 +84,7 @@ const durationsIn = Effect.fn(function* durationsIn(file: string) {
 
 export const peaksFile = Effect.fn(function* peaksFile() {
   const files = yield* RepositoryFiles;
-  return files.join(files.resolve("."), ...MSCH_CACHE, PEAKS_FILE);
+  return files.join(files.resolve("."), ...mschCache(), PEAKS_FILE);
 });
 
 export const savedPeaks = Effect.fn(function* savedPeaks(file: string) {

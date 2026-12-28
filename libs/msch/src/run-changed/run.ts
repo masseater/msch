@@ -1,7 +1,7 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Random, pipe } from "effect";
 
-import { CHANGED_RUN_MARK } from "#/changed-run-mark.ts";
+import { CHANGED_RUN_MARK } from "#/changed-run-mark/index.ts";
 
 import { LIST_SEPARATOR, SUCCESS, attempted, recordPassed, report } from "./attempt.ts";
 import type { Attempt, Plan } from "./attempt.ts";

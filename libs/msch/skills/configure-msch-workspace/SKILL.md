@@ -5,16 +5,12 @@ description: Use when one workspace of a repository that uses @r_masseater/msch 
 
 # configure-msch-workspace
 
-A workspace's `vite.config.ts` holds an `msch` block that `defineConfig` in the root config reads and merges into the repository's lint, dependency and fallow settings. The root config reads that block by parsing the file, without running it ([workspace-config-source.ts](../../src/workspace/workspace-config-source.ts)), so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
+A workspace's `vite.config.ts` holds an `msch` block that `defineConfig` in the root config reads and merges into the repository's lint, dependency and fallow settings. The root config reads that block by parsing the file, without running it, so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
 
 ## 前提
 
 - <skill:@r_masseater/msch#set-up-msch-repository>
 - [vite.d.ts](../../src/vite.d.ts)
-- [workspace-settings.ts](../../src/build-workspace-settings/workspace-settings.ts)
-- [dependency-allowances.ts](../../src/build-workspace-settings/dependency-allowances.ts)
-- [unlocked-tasks.ts](../../src/check-repository-layout/unlocked-tasks.ts)
-- [library.ts](../../src/define-library/library.ts)
 
 ## Setup
 

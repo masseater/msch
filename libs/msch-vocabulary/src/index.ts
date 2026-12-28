@@ -1,0 +1,52 @@
+/** @hime5 msch.config.japanese-letter */
+export const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
+
+/** @hime5 msch.config.decision-model */
+export const DECISION_MODEL = "cloudflare/@cf/cloudflare/clef-flash";
+
+/** @hime5 msch.config.decision-timeout */
+export const DECISION_TIMEOUT_MS = 50_000;
+
+/** @hime5 msch.config.usage-spool */
+export const USAGE_SPOOL = "node_modules/.cache/usage-meter.sqlite";
+
+/** @hime5 msch.config.usage-task */
+export const USAGE_TASK = "usage";
+
+export { RENOVATE_PRESET, SELF_HOMEPAGE, SELF_NAME, SELF_REPOSITORY } from "./self.ts";
+export { checkerInputs, exempt, generated, vendored } from "./exempt.ts";
+export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
+export {
+  CLOSURE_FILE,
+  FINGERPRINT_FILE,
+  INSTALLED_LOCK_FILE,
+  INSTALL_STATE_FILE,
+} from "./locked-closure-paths.ts";
+export { TOOL_NAME } from "./tool-name.ts";
+export { RUN_NAME_PREFIX } from "./workflow.ts";
+export {
+  CARGO_LOCK_FILE,
+  CARGO_TOML_FILE,
+  CONCRETE_BOUNDARY_GLOBALS,
+  ENTRIES_DIRECTORY,
+  FILE_READ_EXACT_MODULES,
+  INSTALL_REGISTRY,
+  MSCH_ORACLES,
+  NO_TASKS,
+  PLUGIN_DEFINITION_FILE,
+  PLUGIN_FILE,
+  PUBLIC_REGISTRY,
+  RUN_TASKS,
+  SCRIPT_LANGUAGE,
+  SKILLS_END,
+  SKILLS_START,
+  STACK_CATALOG,
+  TASK_NAMES,
+  TEST_TASK_NAMES,
+  VERIFY_TASK,
+  WILDCARD_CHARACTERS,
+  DEVIATION_SECTION,
+  WORKSPACE_SECTION,
+  WORKSPACE_SECTIONS,
+  ZIZMOR_ONLINE,
+} from "./shared.ts";

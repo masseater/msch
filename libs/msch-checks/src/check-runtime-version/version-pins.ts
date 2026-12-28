@@ -1,0 +1,160 @@
+import { launchesIn } from "@r_masseater/dravonel";
+import { positionOf } from "@r_masseater/msch-workspace/text-position";
+import { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { parseTOML } from "toml-eslint-parser";
+import type { AST } from "toml-eslint-parser";
+import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
+
+type TomlEntry = ReturnType<typeof tomlEntries>[number];
+
+/** @hime5 msch.version-pins.pin */
+export interface Pin {
+  readonly line: number;
+  readonly column: number;
+  readonly text: string;
+  readonly version: string;
+}
+
+/** @hime5 msch.version-pins.setup-input */
+const SETUP_INPUT = "node-version";
+
+/** @hime5 msch.version-pins.node-tools */
+const NODE_TOOLS: readonly string[] = ["node", "nodejs"];
+
+/** @hime5 msch.version-pins.tools-table */
+const TOOLS_TABLE = "tools";
+
+/** @hime5 msch.version-pins.version-key */
+const VERSION_KEY = "version";
+
+/** @hime5 msch.version-pins.line-break */
+const LINE_BREAK = "\n";
+
+/** @hime5 msch.version-pins.tool-path-length */
+const TOOL_PATH_LENGTH = 2;
+
+/** @hime5 msch.version-pins.tool-version-path-length */
+const TOOL_VERSION_PATH_LENGTH = 3;
+
+/** @hime5 msch.version-pins.first */
+const FIRST = 0;
+
+/** @hime5 msch.version-pins.second */
+const SECOND = 1;
+
+/** @hime5 msch.version-pins.third */
+const THIRD = 2;
+
+/** @hime5 msch.version-pins.first-column */
+const FIRST_COLUMN = 1;
+
+const scalarVersion = (value: unknown): Option.Option<string> => {
+  if (isScalar(value) && (Predicate.isString(value.value) || Predicate.isNumber(value.value))) {
+    return Option.some(String(value.value));
+  }
+  return Option.none();
+};
+
+const scalarRange = (node: unknown): Option.Option<readonly [number, number, number]> =>
+  pipe(
+    Option.liftPredicate(node, isScalar),
+    Option.flatMap(({ range }) => Option.fromNullishOr(range)),
+  );
+
+const setupPin =
+  (source: string) =>
+  (pair: unknown): Option.Option<Pin> =>
+    Option.gen(function* setupInputPin() {
+      const { key, value } = yield* Option.liftPredicate(pair, isPair);
+      const name = yield* Option.liftPredicate(key, isScalar);
+      yield* Option.liftPredicate(name.value, (text) => text === SETUP_INPUT);
+      const version = yield* scalarVersion(value);
+      const [from] = yield* scalarRange(key);
+      const [, to] = yield* scalarRange(value);
+      return { ...positionOf(source)(from), text: Str.slice(from, to)(source), version };
+    });
+
+const setupPinsIn =
+  (source: string) =>
+  (node: unknown): readonly Pin[] => {
+    if (isPair(node)) {
+      return [...Option.toArray(setupPin(source)(node)), ...setupPinsIn(source)(node.value)];
+    }
+    if (isMap(node) || isSeq(node)) {
+      return pipe(node.items, Arr.flatMap(setupPinsIn(source)));
+    }
+    return [];
+  };
+
+export const setupPins = (source: string): readonly Pin[] =>
+  pipe(
+    Arr.fromIterable(parseAllDocuments(source)),
+    Arr.flatMap((document) => setupPinsIn(source)(document.contents)),
+  );
+
+const toolVersionsPin = (line: string, index: number): readonly Pin[] =>
+  pipe(
+    launchesIn(line),
+    Arr.head,
+    Option.flatMap(({ words }) =>
+      Option.all({ tool: Arr.get(words, FIRST), version: Arr.get(words, SECOND) }),
+    ),
+    Option.filter(({ tool }) => Arr.contains(NODE_TOOLS, tool)),
+    Option.map(({ tool, version }): Pin => ({
+      line: index + SECOND,
+      column: FIRST_COLUMN,
+      text: `${tool} ${version}`,
+      version,
+    })),
+    Option.toArray,
+  );
+
+export const toolVersionsPins = (source: string): readonly Pin[] =>
+  pipe(Str.split(LINE_BREAK)(source), Arr.flatMap(toolVersionsPin));
+
+const pinAtPair = (source: string, pair: AST.TOMLKeyValue, version: string): Pin => ({
+  line: pair.loc.start.line,
+  column: pair.loc.start.column + SECOND,
+  text: Str.slice(...pair.range)(source),
+  version,
+});
+
+const pinsInContent =
+  (source: string, fallbackPair: AST.TOMLKeyValue) =>
+  (node: AST.TOMLContentNode): readonly Pin[] => {
+    if (node.type === "TOMLValue" && node.kind === "string") {
+      return [pinAtPair(source, fallbackPair, node.value)];
+    }
+    if (node.type === "TOMLArray") {
+      return pipe(node.elements, Arr.flatMap(pinsInContent(source, fallbackPair)));
+    }
+    return [];
+  };
+
+const isToolsTableNode = (path: readonly string[]): boolean =>
+  Option.exists(Arr.get(path, FIRST), (table) => table === TOOLS_TABLE) &&
+  Option.exists(Arr.get(path, SECOND), (tool) => Arr.contains(NODE_TOOLS, tool));
+
+const isDirectNodeTool = ({ path }: TomlEntry): boolean =>
+  path.length === TOOL_PATH_LENGTH && isToolsTableNode(path);
+
+const isNodeToolVersion = ({ path }: TomlEntry): boolean =>
+  path.length === TOOL_VERSION_PATH_LENGTH &&
+  isToolsTableNode(path) &&
+  Option.exists(Arr.get(path, THIRD), (key) => key === VERSION_KEY);
+
+const misePinsIn = (source: string, entries: readonly TomlEntry[]): readonly Pin[] =>
+  pipe(
+    entries,
+    Arr.filter((entry) => isDirectNodeTool(entry) || isNodeToolVersion(entry)),
+    Arr.flatMap(({ pair }) => pinsInContent(source, pair)(pair.value)),
+  );
+
+export const misePins = (source: string): readonly Pin[] =>
+  pipe(
+    Option.liftThrowable(() => parseTOML(source))(),
+    Option.map(tomlEntries),
+    Option.map((entries) => misePinsIn(source, entries)),
+    Option.getOrElse((): readonly Pin[] => []),
+  );

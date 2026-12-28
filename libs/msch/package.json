@@ -23,36 +23,29 @@
   },
   "files": [
     "dist",
-    "skills/configure-msch-workspace",
-    "skills/fix-msch-findings",
-    "skills/release-msch-workspace",
-    "skills/set-up-msch-repository",
+    "skills",
     "src/linters.d.ts",
     "src/vite.d.ts"
   ],
   "type": "module",
   "sideEffects": [
-    "./dist/cli.mjs",
-    "./dist/oxlint.mjs"
+    "./dist/msch.mjs"
   ],
   "imports": {
     "#/*": "./src/*",
     "#package.json": "./package.json",
-    "#renovate.json": "./renovate.json",
-    "#shared-actions.json": "./shared-actions.json"
+    "#renovate.json": "./renovate.json"
   },
   "exports": {
     ".": "./src/index.ts",
-    "./cli": "./bin/msch.ts",
-    "./addon-tasks": "./src/addon-tasks.ts",
-    "./cargo-inputs": "./src/derive-cargo-inputs/index.ts",
+    "./addon-tasks": "./src/addon-tasks/index.ts",
+    "./cargo-inputs": "./src/cargo-inputs/index.ts",
     "./library": "./src/define-library/index.ts",
-    "./locked-inputs": "./src/locked-inputs.ts",
+    "./locked-inputs": "./src/locked-inputs/index.ts",
     "./decision-rules": "./src/decision-rules.ts",
     "./baseline-rules": "./src/baseline-rules.ts",
     "./lint-rules": "./src/define-lint-rules/index.ts",
     "./oracle-rules": "./src/oracle-rules/index.ts",
-    "./oxlint": "./src/oxlint.ts",
     "./vite": {
       "types": "./src/vite.d.ts"
     },
@@ -60,11 +53,10 @@
   },
   "publishConfig": {
     "bin": {
-      "msch": "./dist/cli.mjs"
+      "msch": "./dist/msch.mjs"
     },
     "exports": {
       ".": "./dist/index.mjs",
-      "./cli": "./dist/cli.mjs",
       "./addon-tasks": "./dist/addon-tasks.mjs",
       "./cargo-inputs": "./dist/cargo-inputs.mjs",
       "./library": "./dist/library.mjs",
@@ -73,7 +65,6 @@
       "./baseline-rules": "./dist/baseline-rules.mjs",
       "./lint-rules": "./dist/lint-rules.mjs",
       "./oracle-rules": "./dist/oracle-rules.mjs",
-      "./oxlint": "./dist/oxlint.mjs",
       "./vite": {
         "types": "./src/vite.d.ts"
       },
@@ -142,7 +133,6 @@
     "micromark-extension-gfm": "catalog:",
     "minimatch": "catalog:",
     "modern-web-guidance": "catalog:",
-    "oxlint-plugin-eslint": "catalog:",
     "pathe": "catalog:",
     "rolldown": "catalog:",
     "semver": "catalog:",
@@ -166,7 +156,11 @@
     "@effect/tsgo": "catalog:stack",
     "@effect/vitest": "catalog:",
     "@eslint-community/regexpp": "catalog:",
-    "@r_masseater/glossary": "catalog:",
+    "@r_masseater/msch-checks": "workspace:*",
+    "@r_masseater/msch-oxlint": "workspace:*",
+    "@r_masseater/msch-release": "workspace:*",
+    "@r_masseater/msch-vocabulary": "workspace:*",
+    "@r_masseater/msch-workspace": "workspace:*",
     "@r_masseater/oxlint-typed-rules": "catalog:",
     "@r_masseater/repo-kit": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
@@ -177,7 +171,6 @@
     "@types/semver": "catalog:",
     "effect": "catalog:stack",
     "fast-check": "catalog:",
-    "oxlint": "catalog:",
     "publint": "catalog:",
     "textlint": "catalog:",
     "tsrs": "catalog:stack",

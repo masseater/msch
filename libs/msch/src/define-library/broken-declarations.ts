@@ -1,3 +1,4 @@
+import { TSCONFIG_FILE } from "@r_masseater/glossary";
 import { typeScriptCompiler } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Schema, pipe } from "effect";
@@ -10,9 +11,6 @@ export class BrokenDeclarations extends taggedError<
   { readonly brand: unique symbol }
 >()("BrokenDeclarations", { message: Schema.String }) {}
 
-/** @hime5 msch.broken-declarations.tsconfig */
-const TSCONFIG = "tsconfig.json";
-
 /** @hime5 msch.broken-declarations.advice */
 const ADVICE =
   "The built declarations have type errors, which turn into any for the callers of this package. Annotate the export with a type its callers can name, such as ReturnType of a function that is exported.";
@@ -23,7 +21,7 @@ export const brokenDeclarations = Effect.fn(function* brokenDeclarations(
 ) {
   const files = yield* RepositoryFiles;
   const { api } = yield* typeScriptCompiler;
-  const { options } = api.parseConfigFile(files.join(directory, TSCONFIG));
+  const { options } = api.parseConfigFile(files.join(directory, TSCONFIG_FILE));
   const program = api.createProgram(declarations, {
     ...options,
     noEmit: true,

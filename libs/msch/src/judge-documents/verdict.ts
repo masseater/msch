@@ -30,7 +30,7 @@ export const DecidedVerdictSchema = Schema.Union([Violation, Pass]);
 export type DecidedVerdict = typeof DecidedVerdictSchema.Type;
 
 /**
- * @hime5 msch.verdict.verdict
+ * @hime5 msch.judge-documents.document-verdict
  * @internal
  */
 export type Verdict = DecidedVerdict | typeof Unknown.Type;

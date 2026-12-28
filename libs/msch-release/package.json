@@ -1,0 +1,44 @@
+{
+  "name": "@r_masseater/msch-release",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Release proposal, dispatch, compatibility, and provenance checks for msch.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./publish-workspace": "./src/publish-workspace/index.ts"
+  },
+  "dependencies": {
+    "@pnpm/deps.path": "catalog:",
+    "@pnpm/workspace.workspace-manifest-reader": "catalog:",
+    "@r_masseater/glossary": "catalog:",
+    "@r_masseater/kestrion": "catalog:",
+    "@r_masseater/mdlct": "catalog:",
+    "@r_masseater/msch-checks": "workspace:*",
+    "@r_masseater/msch-vocabulary": "workspace:*",
+    "@r_masseater/msch-workspace": "workspace:*",
+    "@r_masseater/node-repo": "catalog:",
+    "@r_masseater/quinvaro": "catalog:",
+    "@r_masseater/repo-kit": "catalog:",
+    "@r_masseater/vpa": "catalog:",
+    "effect": "catalog:stack",
+    "pathe": "catalog:",
+    "semver": "catalog:",
+    "toml-eslint-parser": "catalog:",
+    "yaml": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@r_masseater/workers-otel": "catalog:",
+    "@tanstack/oracles": "catalog:",
+    "@types/node": "catalog:",
+    "@types/semver": "catalog:",
+    "fast-check": "catalog:",
+    "vite-plus": "catalog:stack"
+  }
+}

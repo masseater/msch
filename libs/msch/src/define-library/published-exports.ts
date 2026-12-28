@@ -1,10 +1,9 @@
 import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { shippedBy } from "@r_masseater/msch-workspace/files-field";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
 import type { ExportsOptions, RolldownChunk } from "vite/pack";
-
-import { shippedBy } from "#/files-field.ts";
 
 import { isSource, relativeOf, sourceBinsOf } from "./entries.ts";
 

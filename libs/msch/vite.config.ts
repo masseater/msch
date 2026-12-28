@@ -1,9 +1,8 @@
+import { ignoredDirectories } from "@r_masseater/msch-workspace/ignored-directories";
 import { library } from "@r_masseater/msch/library";
 import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { otlp } from "@r_masseater/workers-otel/vitest-otlp";
 import { defineConfig } from "vite-plus";
-
-import { ignoredDirectories } from "./src/ignored-directories.ts";
 
 /** @hime5 msch.vite-config.inputs */
 const inputs = [
@@ -12,14 +11,11 @@ const inputs = [
 ];
 
 /** @hime5 msch.vite-config.cached-run-tests */
-const CACHED_RUN_TESTS = "src/cached-tasks.boundary.test.ts";
+const CACHED_RUN_TESTS = "src/repository-tasks/cached-tasks.boundary.test.ts";
 
 export default defineConfig({
   msch: {
     oracles: true,
-    fallow: {
-      ignoreDependencies: ["@r_masseater/oxlint-typed-rules-drizzle", "oxlint-plugin-eslint"],
-    },
     publish: { installSize: "350 MB", anyOwner: true },
   },
   plugins: [otlp()],
@@ -28,7 +24,6 @@ export default defineConfig({
   },
   pack: await library({
     directory: import.meta.dirname,
-    tsconfig: "tsconfig.build.json",
   }),
   test: {
     isolate: false,

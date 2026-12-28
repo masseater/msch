@@ -5,14 +5,11 @@ description: Use when a workspace of a repository that uses @r_masseater/msch is
 
 # release-msch-workspace
 
-msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release. Both the dispatcher and the publish workflow publish only a commit on which the job `verify` of the workflow `verify.yml` passed ([package-versions.ts](../../src/check-version-downgrades/package-versions.ts), [release-changes.ts](../../src/publish-workspace/release-changes.ts), [following-raises.ts](../../src/publish-workspace/following-raises.ts), [verified.ts](../../src/publish-workspace/verified.ts)).
+msch releases each workspace from its commits. A pull request changes code and never the `version` of a released package; on the default branch, `msch publish propose` raises the versions in its own release pull request, and `msch publish dispatch` starts the publish workflow for every version that is not out yet and whose dependencies are out with no change since their release. Both the dispatcher and the publish workflow publish only a commit on which the job `verify` of the workflow `verify.yml` passed.
 
 ## 前提
 
 - <skill:@r_masseater/msch#configure-msch-workspace>
-- [bump.ts](../../src/publish-workspace/bump.ts)
-- [manifest.ts](../../src/publish-workspace/manifest.ts)
-- [install-size.ts](../../src/measure-install-size/install-size.ts)
 
 ## Setup
 
@@ -68,7 +65,7 @@ To publish one workspace by hand, dispatch the `publish` workflow on the default
 
 ### Ship a native add-on
 
-`native` in `package.json` names the binary and its targets. The `publish` workflow builds each target on a runner of its system into `native/release/<binary>.<target>.node`, and `files` decides how it reaches npm ([native-package.ts](../../src/publish-workspace/native-package.ts)):
+`native` in `package.json` names the binary and its targets. The `publish` workflow builds each target on a runner of its system into `native/release/<binary>.<target>.node`, and `files` decides how it reaches npm:
 
 - `files` lists `native/release`: the package carries the add-ons of every target, so there is one name on npm, and each install downloads all of them. `exports` maps `./native/*` to them, which is where `loadAddon` of `@r_masseater/vpa-lintframe` looks first.
 - `files` does not list it: each target goes to npm as a package of its own, `<name>-<target>`, and `optionalDependencies` of the published package names them. Each of these names has to exist on npm with its trusted publisher before the first release.

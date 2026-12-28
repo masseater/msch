@@ -69,14 +69,21 @@ const reportsOver = Effect.fn(function* reportsOver() {
   return { first, second, third, uncached };
 });
 
+const reasonOf = (report: Effect.Success<ReturnType<typeof cacheReportOf>>): string => {
+  if (report.kind === "not-hit") {
+    return report.reason;
+  }
+  return "";
+};
+
 const reportsFollowTheCache = Effect.fn(function* reportsFollowTheCache() {
   const { first, second, third, uncached } = yield* reportsOver();
 
-  expect(first.status).toBe("noBaseline");
-  expect(second.status).toBe("hit");
-  expect(third.status).toBe("changed");
-  expect(third.reason).toContain(INPUT);
-  expect(uncached.status).toBe("disabled");
+  expect(first).toMatchObject({ kind: "not-hit", status: "noBaseline" });
+  expect(second).toStrictEqual({ kind: "hit" });
+  expect(third).toMatchObject({ kind: "not-hit", status: "changed" });
+  expect(reasonOf(third)).toContain(INPUT);
+  expect(uncached).toMatchObject({ kind: "not-hit", status: "disabled" });
 });
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("verify cache report boundary", (it) => {

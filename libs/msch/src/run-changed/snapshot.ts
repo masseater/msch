@@ -1,10 +1,9 @@
+import { workspaceDirectories, writeLockedClosures } from "@r_masseater/msch-workspace/workspace";
 import { withinAny } from "@r_masseater/quinvaro";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-
-import { workspaceDirectories, writeLockedClosures } from "#/workspace/index.ts";
 
 import { listingOf } from "./listing.ts";
 import type { Listed } from "./listing.ts";
@@ -47,7 +46,7 @@ const NO_LISTING = "git does not list the files here";
 /** @hime5 msch.snapshot.no-installation */
 const NO_INSTALLATION = "no finished installation of the dependencies is here";
 
-/** @hime5 msch.snapshot.snapshot */
+/** @hime5 msch.run-changed.work-tree-snapshot */
 export interface Snapshot {
   readonly units: readonly Unit[];
   readonly stamps: Keys;

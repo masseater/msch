@@ -1,0 +1,15 @@
+{
+  "name": "@r_masseater/msch-vocabulary",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared constants and identifiers used across msch packages.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

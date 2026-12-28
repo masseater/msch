@@ -1,4 +1,6 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
+import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -11,8 +13,6 @@ import {
   pipe,
 } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
-
-import { PACKAGE_JSON_FILE, readManifest } from "#/package/index.ts";
 
 import { declarationHooks } from "./declaration-hooks.ts";
 import { entriesOf } from "./entries.ts";

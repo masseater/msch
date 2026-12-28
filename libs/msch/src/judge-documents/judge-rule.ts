@@ -16,5 +16,5 @@ export interface AgentJudgeRule extends RuleBase {
   readonly context: readonly string[];
 }
 
-/** @hime5 msch.judge-rule.judge-rule */
+/** @hime5 msch.judge-documents.rule-definition */
 export type JudgeRule = AgentJudgeRule;

@@ -1,11 +1,10 @@
+import { mschCache } from "@r_masseater/msch-workspace/cache-directory";
 import { recordsIn } from "@r_masseater/repo-kit/pass-records";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect } from "effect";
 
-import { MSCH_CACHE } from "#/cache-directory.ts";
-
 /** @hime5 msch.records.changed-records-path */
-const RECORDS = [...MSCH_CACHE, "changed"] as const;
+const RECORDS = [...mschCache(), "changed"] as const;
 
 /** @hime5 msch.records.argument-separator */
 const ARGUMENT_SEPARATOR = "\0";

@@ -1,29 +1,34 @@
+import { scriptOf } from "@r_masseater/msch-checks/literal-strings";
+import { childrenOf, stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { isRelativeSpecifier, trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Match, Option, Predicate, pipe } from "effect";
 import { dirname, join, normalize } from "pathe";
 import type { ESTree } from "rolldown/utils";
 
-import { scriptOf } from "#/literal-strings.ts";
-import { childrenOf, stringsIn } from "#/workspace/index.ts";
-
-import { partOf, withConstant } from "./located-parts.ts";
+import { isLocatedPart, partOf, withConstant } from "./located-parts.ts";
 import type { Scope } from "./located-parts.ts";
 
-/** @hime5 msch.located-paths.importing */
-const IMPORTING = [
-  "ImportDeclaration",
-  "ExportNamedDeclaration",
-  "ExportAllDeclaration",
-  "ImportExpression",
-] as const;
-
-type Importing = Extract<ESTree.Node, { readonly type: (typeof IMPORTING)[number] }>;
+type Importing = Extract<
+  ESTree.Node,
+  {
+    readonly type:
+      | "ImportDeclaration"
+      | "ExportNamedDeclaration"
+      | "ExportAllDeclaration"
+      | "ImportExpression";
+  }
+>;
 
 const isNode = (value: unknown): value is ESTree.Node =>
   Predicate.isReadonlyObject(value) && Predicate.isString(value["type"]);
 
-/** @hime5 msch.located-paths.importing-types */
-const IMPORTING_TYPES: ReadonlySet<string> = new Set(IMPORTING);
+/** @hime5 msch.located-paths.importing-set */
+const IMPORTING_TYPES: ReadonlySet<string> = new Set<Importing["type"]>([
+  "ImportDeclaration",
+  "ExportNamedDeclaration",
+  "ExportAllDeclaration",
+  "ImportExpression",
+]);
 
 const isImporting = (node: ESTree.Node): node is Importing => IMPORTING_TYPES.has(node.type);
 
@@ -75,8 +80,8 @@ const readWithin =
   (scope: Scope) =>
   (node: ESTree.Node): readonly unknown[] => {
     if (node.type === "VariableDeclarator" && node.init !== null) {
-      const { isLocated } = partOf(scope)(node.init);
-      return Arr.filter([node.init], () => !isLocated || node.id.type !== "Identifier");
+      const located = isLocatedPart(partOf(scope)(node.init));
+      return Arr.filter([node.init], () => !located || node.id.type !== "Identifier");
     }
     if (node.type === "MemberExpression" && !node.computed) {
       return [node.object];
@@ -98,7 +103,7 @@ const unknownIn =
     }
     return pipe(
       node.arguments,
-      Arr.filter((argument) => !partOf(scope)(argument).isLocated),
+      Arr.filter((argument) => !isLocatedPart(partOf(scope)(argument))),
     );
   };
 
@@ -109,9 +114,9 @@ const pathsWithin =
       return pipe(childrenOf(value), Arr.flatMap(pathsWithin(outer)));
     }
     const scope = scopeWithin(outer, value);
-    const { isLocated, text } = partOf(scope)(value);
-    if (isLocated) {
-      return [text, ...pipe(unknownIn(scope)(value), Arr.flatMap(pathsWithin(scope)))];
+    const part = partOf(scope)(value);
+    if (isLocatedPart(part)) {
+      return [part.text, ...pipe(unknownIn(scope)(value), Arr.flatMap(pathsWithin(scope)))];
     }
     const imported = pipe(
       specifiersOf(value),

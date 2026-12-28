@@ -1,0 +1,53 @@
+import { Array as Arr, pipe } from "effect";
+import type { AST } from "toml-eslint-parser";
+
+/** @hime5 msch.toml-entries.entry */
+interface TomlEntry {
+  readonly path: readonly string[];
+  readonly pair: AST.TOMLKeyValue;
+}
+
+const keyName = (part: AST.TOMLBare | AST.TOMLQuoted): string => {
+  if (part.type === "TOMLBare") {
+    return part.name;
+  }
+  return part.value;
+};
+
+const entriesOfNode =
+  (prefix: readonly string[]) =>
+  (node: AST.TOMLKeyValue | AST.TOMLContentNode): readonly TomlEntry[] => {
+    if (node.type === "TOMLKeyValue") {
+      const path = [...prefix, ...pipe(node.key.keys, Arr.map(keyName))];
+      return [{ path, pair: node }, ...entriesOfNode(path)(node.value)];
+    }
+    if (node.type === "TOMLInlineTable") {
+      return pipe(node.body, Arr.flatMap(entriesOfNode(prefix)));
+    }
+    if (node.type === "TOMLArray") {
+      return pipe(node.elements, Arr.flatMap(entriesOfNode(prefix)));
+    }
+    return [];
+  };
+
+const entriesOfItem = (item: AST.TOMLKeyValue | AST.TOMLTable): readonly TomlEntry[] => {
+  if (item.type === "TOMLTable") {
+    const prefix = pipe(item.resolvedKey, Arr.map(String));
+    return pipe(item.body, Arr.flatMap(entriesOfNode(prefix)));
+  }
+  return entriesOfNode([])(item);
+};
+
+export const tomlTables = (program: AST.TOMLProgram): readonly AST.TOMLTable[] =>
+  pipe(
+    program.body,
+    Arr.flatMap(({ body }) => body),
+    Arr.filter((node): node is AST.TOMLTable => node.type === "TOMLTable"),
+  );
+
+export const tomlEntries = (program: AST.TOMLProgram): readonly TomlEntry[] =>
+  pipe(
+    program.body,
+    Arr.flatMap(({ body }) => body),
+    Arr.flatMap(entriesOfItem),
+  );

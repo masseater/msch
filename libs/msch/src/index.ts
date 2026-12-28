@@ -1,2 +1,1 @@
-export { defineConfig } from "./define-config.ts";
-export { msch } from "./tool.ts";
+export { defineConfig } from "./define-config/index.ts";
