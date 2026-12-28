@@ -1,12 +1,8 @@
-import { SHELL_INTERPRETERS, TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
+import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import { launchesIn, shellQuoteWord } from "@r_masseater/msch-workspace/shell-launches";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
-import { baseName } from "@r_masseater/quinvaro";
-import { DockerfileParser } from "dockerfile-ast";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { forEachChild, parse as parseShell } from "unbash";
-import type { SyntaxNode as ShellNode } from "unbash";
 
 import { shellStatements } from "#/literal-strings/index.ts";
 
@@ -60,9 +56,6 @@ const STRING_NODE_TYPES = new Set([
   "verbatim_string_literal",
 ]);
 
-/** @hime5 msch.banned-native.whitespace */
-const WHITESPACE = new Set([" ", "\t", "\r", "\n"]);
-
 /** @hime5 msch.banned-native.rust-callee */
 const RUST_CALLEE = "Command::new";
 
@@ -74,10 +67,6 @@ const GO_CALLEE_ARG_INDEX = new Map<string, number>([
 
 /** @hime5 msch.banned-native.cs-callees */
 const CS_CALLEES = new Set(["Process.Start", "ProcessStartInfo"]);
-
-const decodeExecForm = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.NonEmptyArray(Schema.String)),
-);
 
 export const launchMatchesAt = (
   text: string,
@@ -113,6 +102,17 @@ export const argvMatchesAt = (
     return [{ index, command: first.value }];
   }
   return [];
+};
+
+export const commandValueMatches = (
+  value: string,
+  index: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  if (matcher.isBannedProgram(value)) {
+    return [{ index, command: value }];
+  }
+  return launchMatchesAt(value, index, matcher);
 };
 
 const leadingCount = (raw: string, start: number, char: string): number => {
@@ -388,178 +388,29 @@ export const shellLaunchMatches = (
     ),
   );
 
-export { isContainerfileName as isContainerfile } from "@r_masseater/msch-workspace/scanned-files";
+/** @hime5 msch.banned-native.tool-versions-comment */
+const HASH = "#";
 
-const lineOffsetOf = (source: string, lineStart: number): number => {
-  let offset = START;
-  for (const line of Arr.take(Str.split("\n")(source), lineStart)) {
-    offset += line.length + NEXT;
-  }
-  return offset;
-};
-
-const skipWhitespace = (text: string, from: number): number => {
-  let cursor = from;
-  while (cursor < text.length && WHITESPACE.has(text[cursor] ?? "")) {
-    cursor += NEXT;
-  }
-  return cursor;
-};
-
-/** @hime5 msch.banned-native.flag-scan-state */
-interface FlagScanState {
-  readonly cursor: number;
-  readonly quote: "" | "'" | '"';
-  readonly done: boolean;
-}
-
-const quotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
-  if (state.quote === '"' && ch === "\\") {
-    return { ...state, cursor: state.cursor + DOUBLE_QUOTE_WIDTH };
-  }
-  if (ch === state.quote) {
-    return { ...state, cursor: state.cursor + NEXT, quote: "" };
-  }
-  return { ...state, cursor: state.cursor + NEXT };
-};
-
-const unquotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
-  if (ch === "\\") {
-    return { ...state, cursor: state.cursor + DOUBLE_QUOTE_WIDTH };
-  }
-  if (ch === "'" || ch === '"') {
-    return { ...state, cursor: state.cursor + NEXT, quote: ch };
-  }
-  if (WHITESPACE.has(ch)) {
-    return { ...state, done: true };
-  }
-  return { ...state, cursor: state.cursor + NEXT };
-};
-
-const nextFlagScanState = (text: string, state: FlagScanState): FlagScanState => {
-  const ch = text[state.cursor] ?? "";
-  if (state.quote !== "") {
-    return quotedFlagState(ch, state);
-  }
-  return unquotedFlagState(ch, state);
-};
-
-const advanceFlagToken = (text: string, from: number): number => {
-  let state: FlagScanState = { cursor: from, quote: "", done: false };
-  while (state.cursor < text.length && !state.done) {
-    state = nextFlagScanState(text, state);
-  }
-  return state.cursor;
-};
-
-const stripBuildkitFlags = (text: string): { readonly text: string; readonly offset: number } => {
-  let cursor = skipWhitespace(text, START);
-  while (Str.startsWith("--")(Str.slice(cursor)(text))) {
-    cursor = skipWhitespace(text, advanceFlagToken(text, cursor));
-  }
-  return { text: Str.slice(cursor)(text), offset: cursor };
-};
-
-const runArgumentsOf = (
+export const toolVersionsMatches = (
   source: string,
-  instruction: ReturnType<ReturnType<typeof DockerfileParser.parse>["getInstructions"]>[number],
-): { readonly text: string; readonly offset: number } => {
-  const { start, end } = instruction.getRange();
-  const rawStart = lineOffsetOf(source, start.line) + start.character;
-  const rawEnd = lineOffsetOf(source, end.line) + end.character;
-  const full = Str.slice(rawStart, rawEnd)(source);
-  const afterKeyword = skipWhitespace(full, instruction.getKeyword().length);
-  return { text: Str.slice(afterKeyword)(full), offset: rawStart + afterKeyword };
-};
-
-const joinLineContinuations = (text: string): string =>
-  pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
-
-const isScriptHeredocCommand = (name: ShellNode | undefined): boolean =>
-  Option.match(Option.fromUndefinedOr(name), {
-    onNone: () => true,
-    onSome: (node) =>
-      node.type === "Word" && Arr.contains(SHELL_INTERPRETERS, baseName(node.value)),
-  });
-
-const bareHeredocBodiesIn = (
-  text: string,
-): readonly { readonly text: string; readonly pos: number }[] => {
-  const bodies: { readonly text: string; readonly pos: number }[] = [];
-  const visit = (node: ShellNode): void => {
-    if (node.type === "Command" && isScriptHeredocCommand(node.name)) {
-      for (const part of node.redirects) {
-        if (part.type === "HereDoc") {
-          bodies.push(...Option.toArray(Option.fromNullishOr(part.body)));
-        }
-      }
-    }
-    forEachChild(node, visit);
-  };
-  visit(parseShell(text));
-  return bodies;
-};
-
-const heredocMatchesIn = (
-  text: string,
-  startOffset: number,
-  matcher: BannedMatcher,
-): readonly CommandMatch[] =>
-  pipe(
-    bareHeredocBodiesIn(text),
-    Arr.flatMap(({ text: body, pos }) => shellLaunchMatches(body, startOffset + pos, matcher)),
-  );
-
-const runMatchesIn = (
-  text: string,
-  baseOffset: number,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const stripped = stripBuildkitFlags(text);
-  const startOffset = baseOffset + stripped.offset;
-  const execForm = decodeExecForm(Str.trim(joinLineContinuations(stripped.text)));
-  if (Option.isSome(execForm)) {
-    return argvMatchesAt(execForm.value, startOffset, matcher);
-  }
-  return [
-    ...shellLaunchMatches(stripped.text, startOffset, matcher),
-    ...heredocMatchesIn(stripped.text, startOffset, matcher),
-  ];
-};
-
-type DockerInstruction = ReturnType<
-  ReturnType<typeof DockerfileParser.parse>["getInstructions"]
->[number];
-
-const hasTriggerInstruction = (
-  value: DockerInstruction,
-): value is DockerInstruction & {
-  readonly getTriggerInstruction: () => DockerInstruction | null;
-} => "getTriggerInstruction" in value && typeof value.getTriggerInstruction === "function";
-
-const unwrapOnbuild = (instruction: DockerInstruction): DockerInstruction => {
-  if (
-    Str.toUpperCase(instruction.getKeyword()) === "ONBUILD" &&
-    hasTriggerInstruction(instruction)
-  ) {
-    const trigger = instruction.getTriggerInstruction();
-    if (trigger !== null) {
-      return unwrapOnbuild(trigger);
+  const found: CommandMatch[] = [];
+  let offset = START;
+  for (const line of Str.split("\n")(source)) {
+    const trimmed = Str.trim(line);
+    if (Str.isNonEmpty(trimmed) && !Str.startsWith(HASH)(trimmed)) {
+      const tool = pipe(
+        launchesIn(trimmed),
+        Arr.head,
+        Option.flatMap(({ words }) => Arr.head(words)),
+        Option.filter(matcher.isBannedToolName),
+      );
+      if (Option.isSome(tool)) {
+        found.push({ index: offset, command: tool.value });
+      }
     }
+    offset += line.length + NEXT;
   }
-  return instruction;
+  return found;
 };
-
-export const containerfileMatches = (
-  source: string,
-  matcher: BannedMatcher,
-): readonly CommandMatch[] =>
-  pipe(
-    DockerfileParser.parse(source).getInstructions(),
-    Arr.map(unwrapOnbuild),
-    Arr.filter((instruction) => Str.toUpperCase(instruction.getKeyword()) === "RUN"),
-    Arr.flatMap((instruction) => {
-      const { text, offset } = runArgumentsOf(source, instruction);
-      return runMatchesIn(text, offset, matcher);
-    }),
-  );

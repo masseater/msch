@@ -134,6 +134,34 @@ const CASES = [
       { program: "banned", args: [], redirects: [] },
     ],
   },
+  {
+    text: 'bash -euo pipefail -c "banned"',
+    expected: [
+      { program: "bash", args: ["-euo", "pipefail", "-c", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
+  {
+    text: 'bash -co pipefail "banned"',
+    expected: [
+      { program: "bash", args: ["-co", "pipefail", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
+  {
+    text: 'bash --rcfile /dev/null -c "banned"',
+    expected: [
+      { program: "bash", args: ["--rcfile", "/dev/null", "-c", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
+  {
+    text: 'ksh -c "banned"',
+    expected: [
+      { program: "ksh", args: ["-c", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
 ];
 
 oracleProperty({

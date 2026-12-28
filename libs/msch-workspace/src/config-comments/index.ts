@@ -101,22 +101,57 @@ const keyName = (key: unknown): Option.Option<string> =>
     Option.map(({ value }) => String(value)),
   );
 
+const isSeqItemIndicator = (value: unknown): value is YamlSourceToken =>
+  isPlainRecord(value) &&
+  value["type"] === "seq-item-ind" &&
+  Predicate.isNumber(value["offset"]) &&
+  Predicate.isString(value["source"]);
+
+const seqItemIndicatorEntries = (path: readonly string[], node: unknown): readonly KeyedEntry[] => {
+  if (!isPlainRecord(node) || !isPlainRecord(node["srcToken"])) {
+    return [];
+  }
+  const { items } = node["srcToken"];
+  if (!Arr.isArray(items)) {
+    return [];
+  }
+  return pipe(
+    items,
+    Arr.flatMap((item) => {
+      if (!isPlainRecord(item) || !Arr.isArray(item["start"])) {
+        return [];
+      }
+      return pipe(
+        item["start"],
+        Arr.filter(isSeqItemIndicator),
+        Arr.map((token): KeyedEntry => ({ path, end: token.offset + token.source.length })),
+      );
+    }),
+  );
+};
+
+const isDirectSeqEntry = (entry: unknown): boolean =>
+  isScalar(entry) || isAlias(entry) || ((isMap(entry) || isSeq(entry)) && Boolean(entry.flow));
+
 const yamlEntries =
   (path: readonly string[]) =>
   (node: unknown): readonly KeyedEntry[] => {
     if (isSeq(node)) {
-      return pipe(
-        node.items,
-        Arr.flatMap((item) => [
-          ...pipe(
-            Option.liftPredicate(item, (entry) => isScalar(entry) || isAlias(entry)),
-            Option.flatMap((entry) => rangeAt(entry, VALUE_END)),
-            Option.map((at): KeyedEntry => ({ path, end: at })),
-            Option.toArray,
-          ),
-          ...yamlEntries(path)(item),
-        ]),
-      );
+      return [
+        ...seqItemIndicatorEntries(path, node),
+        ...pipe(
+          node.items,
+          Arr.flatMap((item) => [
+            ...pipe(
+              Option.liftPredicate(item, isDirectSeqEntry),
+              Option.flatMap((entry) => rangeAt(entry, VALUE_END)),
+              Option.map((at): KeyedEntry => ({ path, end: at })),
+              Option.toArray,
+            ),
+            ...yamlEntries(path)(item),
+          ]),
+        ),
+      ];
     }
     if (!isMap(node)) {
       return [];
@@ -144,7 +179,7 @@ const yamlEntries =
 
 const yamlKeyedEntries = (source: string): readonly KeyedEntry[] =>
   pipe(
-    Arr.fromIterable(parseAllDocuments(source)),
+    Arr.fromIterable(parseAllDocuments(source, { keepSourceTokens: true })),
     Arr.flatMap((document) => yamlEntries(NO_PATH)(document.contents)),
   );
 

@@ -37,6 +37,7 @@ const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
   ".sh": TREE_SITTER_GRAMMAR.bash,
   ".bash": TREE_SITTER_GRAMMAR.bash,
   ".zsh": TREE_SITTER_GRAMMAR.bash,
+  ".dash": TREE_SITTER_GRAMMAR.bash,
   ".ksh": TREE_SITTER_GRAMMAR.bash,
   ".ps1": TREE_SITTER_GRAMMAR.powershell,
   ".psm1": TREE_SITTER_GRAMMAR.powershell,

@@ -19,6 +19,9 @@ const WRITE_REDIRECTS: ReadonlySet<string> = new Set([">", ">>", ">|", "&>", "&>
 /** @hime5 msch.shell-launches.shell-valued-options */
 const SHELL_VALUED_OPTIONS: ReadonlySet<string> = new Set(["-o", "-O", "+o", "+O"]);
 
+/** @hime5 msch.shell-launches.shell-long-valued-options */
+const SHELL_LONG_VALUED_OPTIONS: ReadonlySet<string> = new Set(["--rcfile", "--init-file"]);
+
 /** @hime5 msch.shell-launches.wrapper */
 interface Wrapper {
   readonly valued: readonly string[];
@@ -328,16 +331,38 @@ export const unwrapWrapperWords = (
 
 const isShellOption = (word: string): boolean => isOption(word) || Str.startsWith("+")(word);
 
+const isShortShellFlagGroup = (word: string): boolean =>
+  (Str.startsWith("-")(word) || Str.startsWith("+")(word)) &&
+  !Str.startsWith("--")(word) &&
+  word.length > NEXT;
+
+const shortShellFlagConsumesNext = (chars: string): boolean => {
+  const first = chars[START] ?? "";
+  if (Str.isEmpty(first)) {
+    return false;
+  }
+  const rest = Str.slice(NEXT)(chars);
+  if (first === "o" || first === "O") {
+    return Str.isEmpty(rest);
+  }
+  return shortShellFlagConsumesNext(rest);
+};
+
+const shellOptionConsumesNext = (word: string): boolean =>
+  SHELL_VALUED_OPTIONS.has(word) ||
+  SHELL_LONG_VALUED_OPTIONS.has(word) ||
+  (isShortShellFlagGroup(word) && shortShellFlagConsumesNext(Str.slice(NEXT)(word)));
+
 const shellCommandFlagAt = (args: readonly string[], at: number): Option.Option<number> => {
   const arg = args[at] ?? "";
   if (at >= args.length || arg === "--" || !isShellOption(arg)) {
     return Option.none();
   }
-  if (SHELL_VALUED_OPTIONS.has(arg)) {
-    return shellCommandFlagAt(args, at + AFTER_VALUE);
-  }
   if (isShellCommandFlag(arg)) {
     return Option.some(at);
+  }
+  if (shellOptionConsumesNext(arg)) {
+    return shellCommandFlagAt(args, at + AFTER_VALUE);
   }
   return shellCommandFlagAt(args, at + NEXT);
 };
@@ -350,14 +375,20 @@ const afterShellOpts = (words: readonly string[], at: number): number => {
   if (!isShellOption(word)) {
     return at;
   }
-  if (SHELL_VALUED_OPTIONS.has(word)) {
+  if (shellOptionConsumesNext(word)) {
     return afterShellOpts(words, at + AFTER_VALUE);
   }
   return afterShellOpts(words, at + NEXT);
 };
 
 export const shellCommandArgIndex = (args: readonly string[]): Option.Option<number> =>
-  Option.map(shellCommandFlagAt(args, START), (flagAt) => afterShellOpts(args, flagAt + NEXT));
+  Option.map(shellCommandFlagAt(args, START), (flagAt) => {
+    const flag = args[flagAt] ?? "";
+    if (shellOptionConsumesNext(flag)) {
+      return afterShellOpts(args, flagAt + AFTER_VALUE);
+    }
+    return afterShellOpts(args, flagAt + NEXT);
+  });
 
 const writtenBy = (redirects: readonly Redirection[]): readonly string[] =>
   pipe(
@@ -402,7 +433,7 @@ const evalScriptOf = (args: readonly string[]): Option.Option<string> => {
   return Option.liftPredicate(Arr.join(parts, " "), Str.isNonEmpty);
 };
 
-const scriptOf = ({ program, args }: Launch): Option.Option<string> => {
+export const shellScriptOf = (program: string, args: readonly string[]): Option.Option<string> => {
   if (program === "eval") {
     return evalScriptOf(args);
   }
@@ -411,6 +442,8 @@ const scriptOf = ({ program, args }: Launch): Option.Option<string> => {
   }
   return Option.flatMap(shellCommandArgIndex(args), (at) => Arr.get(args, at));
 };
+
+const scriptOf = ({ program, args }: Launch): Option.Option<string> => shellScriptOf(program, args);
 
 const launchOf = (command: Command): Launch => {
   const words = wordsOf(command);
