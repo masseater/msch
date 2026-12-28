@@ -280,6 +280,26 @@ const ZERO_ARG_STRING_METHODS = new Set([
   "Clone",
 ]);
 
+const memberNameText = (nameNode: SyntaxNode): string => {
+  if (nameNode.type === "generic_name") {
+    return Option.match(Arr.head(nonNullChildren(nameNode)), {
+      onNone: () => nameNode.text,
+      onSome: ({ text }) => text,
+    });
+  }
+  return nameNode.text;
+};
+
+const unwrapCallee = (callee: SyntaxNode): SyntaxNode => {
+  if (callee.type === "generic_function") {
+    return Option.match(Option.fromNullishOr(callee.childForFieldName("function")), {
+      onNone: () => callee,
+      onSome: unwrapCallee,
+    });
+  }
+  return callee;
+};
+
 const memberReceiverOf = (
   callee: SyntaxNode,
   methods: ReadonlySet<string>,
@@ -296,7 +316,7 @@ const memberReceiverOf = (
   }
   if (callee.type === "member_access_expression") {
     const matches = Option.exists(Option.fromNullishOr(callee.childForFieldName("name")), (name) =>
-      methods.has(name.text),
+      methods.has(memberNameText(name)),
     );
     if (matches) {
       return Option.fromNullishOr(callee.childForFieldName("expression"));
@@ -320,6 +340,7 @@ export const zeroArgMethodReceiver = (
     return Option.none();
   }
   return Option.fromNullishOr(node.childForFieldName("function")).pipe(
+    Option.map(unwrapCallee),
     Option.flatMap((callee) => memberReceiverOf(callee, methods)),
   );
 };

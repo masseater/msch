@@ -535,7 +535,7 @@ export const launchesIn = (text: string): readonly Launch[] =>
   launchesFrom(parseNormalizedShell(text).script, new Set());
 
 export const heredocBodiesOfNode = createHeredocBodiesOfNode({
-  launchesIn,
+  shellScriptOf,
   shellCommandArgIndex,
   unwrapWrapperWords,
 });

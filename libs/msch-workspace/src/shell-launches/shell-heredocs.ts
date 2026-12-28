@@ -3,7 +3,7 @@ import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, pipe } from "effect";
 import type { Command, Pipeline, Redirection, SyntaxNode } from "unbash";
 
-import { commandWordsOf } from "./shell-syntax.ts";
+import { parseNormalizedShellSafely, commandWordsOf } from "./shell-syntax.ts";
 
 /** @hime5 msch.shell-heredocs.stdin-fd */
 const STDIN_FD = 0;
@@ -22,26 +22,13 @@ export interface HeredocBody {
 
 /** @hime5 msch.shell-heredocs.helpers */
 export interface HeredocLaunchHelpers {
-  readonly launchesIn: (
-    text: string,
-  ) => readonly { readonly program: string; readonly args: readonly string[] }[];
+  readonly shellScriptOf: (program: string, args: readonly string[]) => Option.Option<string>;
   readonly shellCommandArgIndex: (args: readonly string[]) => Option.Option<number>;
   readonly unwrapWrapperWords: (words: readonly string[]) => {
     readonly split: Option.Option<{ readonly text: string }>;
     readonly offset: number;
   };
 }
-
-const hereDocBodiesInRedirects = (redirects: readonly Redirection[]): readonly HeredocBody[] =>
-  pipe(
-    redirects,
-    Arr.flatMap((redirect) => {
-      if (redirect.type !== "HereDoc") {
-        return [];
-      }
-      return Option.toArray(Option.fromNullishOr(redirect.body));
-    }),
-  );
 
 const redirectOverridesStdin = (redirect: Redirection): boolean => {
   const descriptor = Option.fromNullishOr(redirect.descriptor);
@@ -58,20 +45,14 @@ const redirectOverridesStdin = (redirect: Redirection): boolean => {
 const redirectsOverrideStdin = (redirects: readonly Redirection[]): boolean =>
   pipe(redirects, Arr.some(redirectOverridesStdin));
 
-const isLaunchReadingStdin = (
-  helpers: HeredocLaunchHelpers,
-  launch: { readonly program: string; readonly args: readonly string[] },
-  scriptCheck: (script: string) => boolean,
-): boolean => {
-  if (!Arr.contains(SHELL_INTERPRETERS, launch.program)) {
-    return false;
-  }
-  const commandArg = helpers.shellCommandArgIndex(launch.args);
-  if (Option.isNone(commandArg)) {
-    return true;
-  }
-  return Option.exists(Arr.get(launch.args, commandArg.value), scriptCheck);
-};
+const hereDocBodiesInRedirects = (redirects: readonly Redirection[]): readonly HeredocBody[] =>
+  pipe(
+    redirects,
+    Arr.findLast(redirectOverridesStdin),
+    Option.filter((redirect) => redirect.type === "HereDoc"),
+    Option.flatMap((redirect) => Option.fromNullishOr(redirect.body)),
+    Option.toArray,
+  );
 
 /** @hime5 msch.shell-heredocs.stdin-forwarding-filters */
 const STDIN_FORWARDING_FILTERS = new Set([
@@ -118,14 +99,14 @@ const branchExecutionChildren = (node: SyntaxNode): readonly SyntaxNode[] => {
 };
 
 const controlBodyChildren = (node: SyntaxNode): readonly SyntaxNode[] => {
-  if (node.type === "Select" || node.type === "ArithmeticFor" || node.type === "Coproc") {
+  if (node.type === "Select" || node.type === "ArithmeticFor") {
     return [node.body];
   }
   return branchExecutionChildren(node);
 };
 
 const listExecutionChildren = (node: SyntaxNode): readonly SyntaxNode[] => {
-  if (node.type === "CompoundList" || node.type === "AndOr") {
+  if (node.type === "Script" || node.type === "CompoundList" || node.type === "AndOr") {
     return node.commands;
   }
   if (node.type === "Statement") {
@@ -153,81 +134,90 @@ const isBareHeredocCommand = (command: Command): boolean =>
     Arr.some((item) => item.type === "Assignment"),
   );
 
-/** @hime5 msch.shell-heredocs.launch-matcher */
-type LaunchMatcher = (
-  helpers: HeredocLaunchHelpers,
-  launch: { readonly program: string; readonly args: readonly string[] },
-  scriptCheck: (script: string) => boolean,
-) => boolean;
-
-const isLaunchForwardingStdin: LaunchMatcher = (helpers, launch, scriptCheck) => {
-  if (STDIN_FORWARDING_FILTERS.has(launch.program)) {
-    return true;
-  }
-  return isLaunchReadingStdin(helpers, launch, scriptCheck);
-};
-
-const scriptMatchesLaunch = (
-  matcher: LaunchMatcher,
-  helpers: HeredocLaunchHelpers,
-  input: { readonly script: string; readonly seen: ReadonlySet<string> },
-): boolean => {
-  if (input.seen.has(input.script)) {
-    return false;
-  }
-  const nextSeen = new Set([...input.seen, input.script]);
-  return pipe(
-    helpers.launchesIn(input.script),
-    Arr.some((launch) =>
-      matcher(helpers, launch, (nested) =>
-        scriptMatchesLaunch(matcher, helpers, { script: nested, seen: nextSeen }),
-      ),
-    ),
-  );
-};
-
-const commandMatchesLaunch = (
-  matcher: LaunchMatcher,
-  helpers: HeredocLaunchHelpers,
-  input: { readonly command: Command; readonly seen: ReadonlySet<string> },
-): boolean => {
-  if (Option.isNone(Option.fromNullishOr(input.command.name))) {
-    return false;
-  }
-  const words = commandWordsOf(input.command);
-  const { split, offset } = helpers.unwrapWrapperWords(words);
-  if (Option.isSome(split)) {
-    return scriptMatchesLaunch(matcher, helpers, { script: split.value.text, seen: input.seen });
-  }
-  const after = Arr.drop(words, offset);
-  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
-  return matcher(helpers, { program, args: Arr.drop(after, NEXT) }, (script) =>
-    scriptMatchesLaunch(matcher, helpers, { script, seen: input.seen }),
-  );
-};
-
-const commandReadsStdinAsShell = (
-  helpers: HeredocLaunchHelpers,
-  command: Command,
-  seen: ReadonlySet<string>,
-): boolean => commandMatchesLaunch(isLaunchReadingStdin, helpers, { command, seen });
-
-const commandForwardsStdin = (
-  helpers: HeredocLaunchHelpers,
-  command: Command,
-  seen: ReadonlySet<string>,
-): boolean => commandMatchesLaunch(isLaunchForwardingStdin, helpers, { command, seen });
-
 /** @hime5 msch.shell-heredocs.scan-context */
 interface HeredocScan {
   readonly helpers: HeredocLaunchHelpers;
   readonly seen: ReadonlySet<string>;
 }
 
+/** @hime5 msch.shell-heredocs.command-mode */
+interface CommandStdinMode {
+  readonly onBareShell: boolean;
+  readonly isFilter: (program: string) => boolean;
+  readonly checkAst: (nextScan: HeredocScan, root: SyntaxNode) => boolean;
+}
+
+const nestedScriptSatisfies = (
+  scan: HeredocScan,
+  script: string,
+  checkAst: (nextScan: HeredocScan, root: SyntaxNode) => boolean,
+): boolean => {
+  if (scan.seen.has(script)) {
+    return false;
+  }
+  const parsed = parseNormalizedShellSafely(script);
+  if (Option.isNone(parsed)) {
+    return false;
+  }
+  const nextScan: HeredocScan = {
+    helpers: scan.helpers,
+    seen: new Set([...scan.seen, script]),
+  };
+  return checkAst(nextScan, parsed.value.script);
+};
+
+const programScriptSatisfies = (
+  scan: HeredocScan,
+  launch: { readonly program: string; readonly args: readonly string[] },
+  mode: CommandStdinMode,
+): boolean => {
+  if (launch.program === "eval") {
+    return Option.exists(scan.helpers.shellScriptOf(launch.program, launch.args), (nested) =>
+      nestedScriptSatisfies(scan, nested, mode.checkAst),
+    );
+  }
+  if (Arr.contains(SHELL_INTERPRETERS, launch.program)) {
+    const commandArg = scan.helpers.shellCommandArgIndex(launch.args);
+    if (Option.isNone(commandArg)) {
+      return mode.onBareShell;
+    }
+    return Option.exists(Arr.get(launch.args, commandArg.value), (nested) =>
+      nestedScriptSatisfies(scan, nested, mode.checkAst),
+    );
+  }
+  return mode.isFilter(launch.program);
+};
+
+const commandSatisfies = (scan: HeredocScan, command: Command, mode: CommandStdinMode): boolean => {
+  if (Option.isNone(Option.fromNullishOr(command.name))) {
+    return false;
+  }
+  const words = commandWordsOf(command);
+  const { split, offset } = scan.helpers.unwrapWrapperWords(words);
+  if (Option.isSome(split)) {
+    return nestedScriptSatisfies(scan, split.value.text, mode.checkAst);
+  }
+  const after = Arr.drop(words, offset);
+  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
+  return programScriptSatisfies(scan, { program, args: Arr.drop(after, NEXT) }, mode);
+};
+
+const commandReadsOwnStdinAsShell = (
+  scan: HeredocScan,
+  command: Command,
+  checkAst: (nextScan: HeredocScan, root: SyntaxNode) => boolean,
+): boolean =>
+  commandSatisfies(scan, command, { onBareShell: true, isFilter: () => false, checkAst });
+
 const stageForwardsStdin = (scan: HeredocScan, node: SyntaxNode): boolean => {
   if (node.type === "Command") {
     return (
-      !redirectsOverrideStdin(node.redirects) && commandForwardsStdin(scan.helpers, node, scan.seen)
+      !redirectsOverrideStdin(node.redirects) &&
+      commandSatisfies(scan, node, {
+        onBareShell: false,
+        isFilter: (program) => STDIN_FORWARDING_FILTERS.has(program),
+        checkAst: stageForwardsStdin,
+      })
     );
   }
   if (node.type === "Redirected") {
@@ -266,7 +256,7 @@ const nodeReadsPipeStdinAsShell = (scan: HeredocScan, node: SyntaxNode): boolean
   if (node.type === "Command") {
     return (
       !redirectsOverrideStdin(node.redirects) &&
-      commandReadsStdinAsShell(scan.helpers, node, scan.seen)
+      commandReadsOwnStdinAsShell(scan, node, nodeReadsPipeStdinAsShell)
     );
   }
   if (node.type === "Redirected") {
@@ -298,7 +288,10 @@ const tailForwardsAll = (
   );
 
 const commandOutputHeredocs = (scan: HeredocScan, command: Command): readonly HeredocBody[] => {
-  if (isBareHeredocCommand(command) || commandReadsStdinAsShell(scan.helpers, command, scan.seen)) {
+  if (
+    isBareHeredocCommand(command) ||
+    commandReadsOwnStdinAsShell(scan, command, nodeReadsPipeStdinAsShell)
+  ) {
     return [];
   }
   return hereDocBodiesInRedirects(command.redirects);
@@ -372,7 +365,8 @@ export const createHeredocBodiesOfNode =
     const scan: HeredocScan = { helpers, seen: new Set() };
     if (
       node.type === "Command" &&
-      (isBareHeredocCommand(node) || commandReadsStdinAsShell(helpers, node, scan.seen))
+      (isBareHeredocCommand(node) ||
+        commandReadsOwnStdinAsShell(scan, node, nodeReadsPipeStdinAsShell))
     ) {
       return hereDocBodiesInRedirects(node.redirects);
     }

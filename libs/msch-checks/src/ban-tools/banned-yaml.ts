@@ -121,6 +121,37 @@ const usesOwnMatches = (info: PairInfo, matcher: BannedMatcher): readonly Comman
   return [];
 };
 
+const yamlSeqStart = (
+  seqNode: { readonly range?: readonly [number, number, number] | null },
+  fallback: number,
+): number =>
+  Option.match(Option.fromNullishOr(seqNode.range), {
+    onNone: () => fallback,
+    onSome: ([start]) => start,
+  });
+
+const yamlNonScalarRunItem = (
+  item: unknown,
+  context: YamlContext,
+  options: {
+    readonly keyAt: number;
+    readonly ancestors: ReadonlySet<object>;
+    readonly collect: (
+      seq: { readonly items: readonly unknown[] },
+      keyAt: number,
+    ) => readonly CommandMatch[];
+  },
+): RunArrayItem => {
+  const resolved = context.resolve(item);
+  if (isSeq(resolved)) {
+    return {
+      kind: "other",
+      matches: options.collect(resolved, yamlSeqStart(resolved, options.keyAt)),
+    };
+  }
+  return { kind: "other", matches: context.visit(item, options.ancestors) };
+};
+
 const yamlRunSeqMatches = (
   value: { readonly items: readonly unknown[] },
   target: { readonly keyAt: number; readonly ancestors: ReadonlySet<object> },
@@ -130,11 +161,19 @@ const yamlRunSeqMatches = (
     return [];
   }
   const next = nextAncestors(target.ancestors, value);
+  const options = {
+    keyAt: target.keyAt,
+    ancestors: next,
+    collect: (
+      seq: { readonly items: readonly unknown[] },
+      keyAt: number,
+    ): readonly CommandMatch[] => yamlRunSeqMatches(seq, { keyAt, ancestors: next }, context),
+  };
   const entries = pipe(
     value.items,
     Arr.map((item): RunArrayItem =>
       Option.match(scalarText(context.resolve(item)), {
-        onNone: (): RunArrayItem => ({ kind: "other", matches: context.visit(item, next) }),
+        onNone: (): RunArrayItem => yamlNonScalarRunItem(item, context, options),
         onSome: ({ text, index }): RunArrayItem => ({ kind: "scalar", text, index }),
       }),
     ),

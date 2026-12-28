@@ -1,10 +1,17 @@
 import type { readTree } from "@r_masseater/msch-workspace/tree-sitter";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
+import {
+  applySliceBounds,
+  csharpRangeSubscriptBounds,
+  goSliceBounds,
+  nonNegativeIntOf,
+  rustSubscriptBounds,
+} from "./banned-native-slices.ts";
+import type { SliceBounds } from "./banned-native-slices.ts";
 import {
   PLACEHOLDER,
   directStringArg,
-  nonCommentTokens,
   nonNullChildren,
   unwrapExpressionNode,
   zeroArgMethodReceiver,
@@ -20,9 +27,6 @@ const NEXT = 1;
 
 /** @hime5 msch.banned-native-collections.double-width */
 const DOUBLE_WIDTH = 2;
-
-/** @hime5 msch.banned-native-collections.decimal-radix */
-const DECIMAL_RADIX = 10;
 
 /** @hime5 msch.banned-native-collections.max-keyed-length */
 const MAX_KEYED_SEQUENCE_LENGTH = 256;
@@ -59,6 +63,7 @@ const ZERO_ARG_COLLECTION_METHODS = new Set([
   "copied",
   "cloned",
   "clone",
+  "collect",
   "deref",
   "ToArray",
   "ToList",
@@ -68,84 +73,12 @@ const ZERO_ARG_COLLECTION_METHODS = new Set([
   "Clone",
 ]);
 
-/** @hime5 msch.banned-native-collections.int-node-types */
-const INT_LITERAL_NODE_TYPES = new Set(["int_literal", "integer_literal"]);
-
-/** @hime5 msch.banned-native-collections.int-suffixes */
-const INT_TYPE_SUFFIXES = [
-  "usize",
-  "isize",
-  "u128",
-  "i128",
-  "u64",
-  "i64",
-  "u32",
-  "i32",
-  "u16",
-  "i16",
-  "u8",
-  "i8",
-  "UL",
-  "ul",
-  "LU",
-  "lu",
-  "U",
-  "u",
-  "L",
-  "l",
-];
-
-/** @hime5 msch.banned-native-collections.slice-bounds */
-interface SliceBounds {
-  readonly start: number;
-  readonly end: Option.Option<number>;
+/** @hime5 msch.banned-native-collections.keyed-state */
+interface KeyedSequenceState {
+  readonly slots: ReadonlyMap<number, string>;
+  readonly nextIndex: number;
+  readonly length: number;
 }
-
-const stripIntSuffix = (raw: string): string =>
-  Option.match(
-    pipe(
-      INT_TYPE_SUFFIXES,
-      Arr.findFirst((suffix) => Str.endsWith(suffix)(raw)),
-    ),
-    {
-      onNone: () => raw,
-      onSome: (suffix) => Str.slice(START, raw.length - suffix.length)(raw),
-    },
-  );
-
-const isDecimalDigits = (text: string): boolean => {
-  if (text.length === START) {
-    return false;
-  }
-  for (const char of text) {
-    if (char < "0" || char > "9") {
-      return false;
-    }
-  }
-  return true;
-};
-
-const parseIntLiteral = (text: string): Option.Option<number> => {
-  const digits = stripIntSuffix(Str.replaceAll("_", "")(Str.trim(text)));
-  if (!isDecimalDigits(digits)) {
-    return Option.none();
-  }
-  const parsed = Number.parseInt(digits, DECIMAL_RADIX);
-  if (Number.isSafeInteger(parsed) && parsed >= START) {
-    return Option.some(parsed);
-  }
-  return Option.none();
-};
-
-const nonNegativeIntOf = (node: SyntaxNode | null): Option.Option<number> => {
-  if (node === null) {
-    return Option.none();
-  }
-  if (INT_LITERAL_NODE_TYPES.has(node.type)) {
-    return parseIntLiteral(node.text);
-  }
-  return unwrapExpressionNode(node).pipe(Option.flatMap(nonNegativeIntOf));
-};
 
 const keyedElementIndex = (child: SyntaxNode, nextIndex: number): Option.Option<number> => {
   if (child.type === "keyed_element") {
@@ -153,13 +86,6 @@ const keyedElementIndex = (child: SyntaxNode, nextIndex: number): Option.Option<
   }
   return Option.some(nextIndex);
 };
-
-/** @hime5 msch.banned-native-collections.keyed-state */
-interface KeyedSequenceState {
-  readonly slots: ReadonlyMap<number, string>;
-  readonly nextIndex: number;
-  readonly length: number;
-}
 
 const insertKeyedSlot = (
   state: KeyedSequenceState,
@@ -207,74 +133,6 @@ const sequenceStringArgs = (node: SyntaxNode): Option.Option<readonly string[]> 
   );
 };
 
-const rangeEndBound = (
-  after: readonly SyntaxNode[],
-  inclusive: boolean,
-): Option.Option<Option.Option<number>> => {
-  if (after.length === START) {
-    return Option.some(Option.none());
-  }
-  if (after.length > NEXT) {
-    return Option.none();
-  }
-  return pipe(
-    Option.fromUndefinedOr(after[START]),
-    Option.flatMap(nonNegativeIntOf),
-    Option.map((value) => {
-      if (inclusive) {
-        return Option.some(value + NEXT);
-      }
-      return Option.some(value);
-    }),
-  );
-};
-
-const rangeStartBound = (before: readonly SyntaxNode[]): Option.Option<number> => {
-  if (before.length === START) {
-    return Option.some(START);
-  }
-  if (before.length > NEXT) {
-    return Option.none();
-  }
-  return pipe(Option.fromUndefinedOr(before[START]), Option.flatMap(nonNegativeIntOf));
-};
-
-const rangeBoundsOf = (rangeNode: SyntaxNode): Option.Option<SliceBounds> => {
-  const tokens = nonCommentTokens(rangeNode);
-  const opIndex = pipe(
-    tokens,
-    Arr.findFirstIndex(({ type }) => type === ".." || type === "..="),
-  );
-  if (Option.isNone(opIndex)) {
-    return Option.none();
-  }
-  const inclusive = Option.exists(
-    Option.fromUndefinedOr(tokens[opIndex.value]),
-    (op) => op.type === "..=",
-  );
-  const start = rangeStartBound(Arr.take(tokens, opIndex.value));
-  const end = rangeEndBound(Arr.drop(tokens, opIndex.value + NEXT), inclusive);
-  return Option.zipWith(start, end, (from, to): SliceBounds => ({ start: from, end: to }));
-};
-
-const applySliceBounds = (items: readonly string[], bounds: SliceBounds): readonly string[] =>
-  Option.match(bounds.end, {
-    onNone: () => Arr.drop(items, bounds.start),
-    onSome: (end) => items.slice(bounds.start, end),
-  });
-
-const goSliceBounds = (node: SyntaxNode): Option.Option<SliceBounds> => {
-  const start = Option.match(Option.fromNullishOr(node.childForFieldName("start")), {
-    onNone: () => Option.some(START),
-    onSome: nonNegativeIntOf,
-  });
-  const end = Option.match(Option.fromNullishOr(node.childForFieldName("end")), {
-    onNone: () => Option.some(Option.none<number>()),
-    onSome: (endNode) => Option.map(nonNegativeIntOf(endNode), Option.some),
-  });
-  return Option.zipWith(start, end, (from, to): SliceBounds => ({ start: from, end: to }));
-};
-
 const sliceResolved = (
   target: Option.Option<SyntaxNode>,
   bounds: Option.Option<SliceBounds>,
@@ -304,25 +162,10 @@ const rustIndexArgs = (
     return Option.none();
   }
   const [target, subscript] = children;
-  return Option.fromUndefinedOr(subscript).pipe(
-    Option.filter((sub) => sub.type === "range_expression"),
-    Option.flatMap((sub) =>
-      sliceResolved(Option.fromUndefinedOr(target), rangeBoundsOf(sub), resolve),
-    ),
-  );
-};
-
-const csharpRangeSubscript = (subscript: SyntaxNode): Option.Option<SyntaxNode> => {
-  const args = nonNullChildren(subscript);
-  if (args.length !== NEXT) {
-    return Option.none();
-  }
-  return Option.fromUndefinedOr(args[START]).pipe(
-    Option.filter((arg) => arg.type === "argument"),
-    Option.map(nonNullChildren),
-    Option.filter((inner) => inner.length === NEXT),
-    Option.flatMap(Arr.head),
-    Option.filter((range) => range.type === "range_expression"),
+  return sliceResolved(
+    Option.fromUndefinedOr(target),
+    pipe(Option.fromUndefinedOr(subscript), Option.flatMap(rustSubscriptBounds)),
+    resolve,
   );
 };
 
@@ -331,9 +174,9 @@ const csharpElementAccessArgs = (
   resolve: (node: SyntaxNode | null) => Option.Option<readonly string[]>,
 ): Option.Option<readonly string[]> => {
   const target = Option.fromNullishOr(node.childForFieldName("expression"));
-  const bounds = Option.fromNullishOr(node.childForFieldName("subscript")).pipe(
-    Option.flatMap(csharpRangeSubscript),
-    Option.flatMap(rangeBoundsOf),
+  const bounds = pipe(
+    Option.fromNullishOr(node.childForFieldName("subscript")),
+    Option.flatMap(csharpRangeSubscriptBounds),
   );
   return sliceResolved(target, bounds, resolve);
 };

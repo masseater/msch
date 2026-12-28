@@ -46,6 +46,16 @@ const tomlArrayStrings = (node: TomlValueNode): readonly string[] => {
   );
 };
 
+const tomlNonScalarRunItem = (
+  element: TomlValueNode,
+  collect: (nested: TomlValueNode, index: number) => readonly CommandMatch[],
+): RunArrayItem => {
+  if (element.type === "TOMLArray") {
+    return { kind: "other", matches: collect(element, element.range[START]) };
+  }
+  return { kind: "other", matches: [] };
+};
+
 const tomlRunMatches = (
   value: TomlValueNode,
   index: number,
@@ -58,11 +68,13 @@ const tomlRunMatches = (
   if (value.type !== "TOMLArray") {
     return [];
   }
+  const collect = (nested: TomlValueNode, nestedAt: number): readonly CommandMatch[] =>
+    tomlRunMatches(nested, nestedAt, matcher);
   const items = pipe(
     value.elements,
     Arr.map((element): RunArrayItem =>
       Option.match(tomlStringValue(element), {
-        onNone: (): RunArrayItem => ({ kind: "other", matches: [] }),
+        onNone: (): RunArrayItem => tomlNonScalarRunItem(element, collect),
         onSome: (text): RunArrayItem => ({ kind: "scalar", text, index: element.range[START] }),
       }),
     ),
