@@ -20,6 +20,7 @@ export const checkerInputs = ["**/fixtures/**"];
 export const vendored = [
   "**/upstream/**",
   "**/hooks/vendor/**",
+  "patches/crates/**",
   ".agents/skills/**",
   ".claude/skills/**",
 ];

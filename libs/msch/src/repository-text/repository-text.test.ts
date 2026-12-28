@@ -21,7 +21,7 @@ const AUTHORITY = "libs/msch/AGENTS.md and repository#2373";
 const PRESET = "preset-ja-technical-writing";
 
 /** @hime5 msch.test.repository-text.exempt-paths */
-const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`;
+const EXEMPT_PATHS = String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor|patches/crates)/`;
 
 /** @hime5 msch.test.repository-text.source-globs */
 const SOURCE_GLOBS: readonly string[] = ["apps/zenn/articles/**/*.md", "docs/**/*.md", "**/*.ts"];
@@ -90,7 +90,7 @@ oracleProperty({
   owns: ["src/repository-text/index.ts#textlintGiven", "src/repository-text/index.ts#SECRETS"],
   law: {
     statement:
-      "textlintGiven isolates each configured source into ignores and lays its rules over those of msch, so that a source without a style keeps である and the other settings of the preset stay, and SECRETS exempts only fixtures, upstream, and hooks/vendor.",
+      "textlintGiven isolates each configured source into ignores and lays its rules over those of msch, so that a source without a style keeps である and the other settings of the preset stay, and SECRETS exempts only fixtures, upstream, hooks/vendor, and patches/crates.",
     authority: AUTHORITY,
     limits: "Evaluated over generated source globs and style choices.",
   },
