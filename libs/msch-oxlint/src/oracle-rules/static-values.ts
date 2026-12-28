@@ -1,18 +1,19 @@
+import { TS_WRAPPER_TYPES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 /** @hime5 msch.oracle-rules.static-values.zero */
 const ZERO = 0;
 
+/** @hime5 msch.oracle-rules.static-values.wrapper-set */
+const WRAPPER_SET: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
+
+type WrapperNode = Extract<ESTree.Node, { readonly type: (typeof TS_WRAPPER_TYPES)[number] }>;
+
+const isWrapperNode = (node: ESTree.Node): node is WrapperNode => WRAPPER_SET.has(node.type);
+
 const unwrapOnce = (node: ESTree.Node): Option.Option<ESTree.Node> => {
-  if (
-    node.type === "TSAsExpression" ||
-    node.type === "TSSatisfiesExpression" ||
-    node.type === "TSNonNullExpression" ||
-    node.type === "TSInstantiationExpression" ||
-    node.type === "ChainExpression" ||
-    node.type === "ParenthesizedExpression"
-  ) {
+  if (isWrapperNode(node)) {
     return Option.some(node.expression);
   }
   return Option.none();

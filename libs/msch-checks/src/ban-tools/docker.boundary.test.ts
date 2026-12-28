@@ -198,6 +198,29 @@ const flagsIterationNineDockerForms = Effect.gen(function* flagsIterationNineDoc
   ]);
 });
 
+/** @hime5 msch.test.docker.flags-iteration-ten-forms */
+const flagsIterationTenDockerForms = Effect.gen(function* flagsIterationTenDockerForms() {
+  const findings = yield* findingsFor({
+    "package.json": `{ "scripts": { "build": { "command": "sh", "args": ["-c", "${CLI} ps"] } } }\n`,
+    "src/chain.ts": `(cp?.exec)("${CLI} ps");\nEffect.ChildProcess.make("${CLI}", ["ps"]);\n`,
+    "apps/env-heredoc/Containerfile": `FROM node:26\nRUN env bash <<'EOF'\n${CLI} ps\nEOF\n`,
+    "apps/nested-heredoc/Containerfile": `FROM node:26\nRUN sh -c 'sh <<EOF\n${CLI} ps\nEOF'\n`,
+    "cmd-args.yaml": `command: sh\nargs: ["-c", "${CLI} ps"]\nrun: ["${CLI}", "ps"]\n`,
+    "cmd-args.toml": `[mcp_servers.demo]\ncommand = "sh"\nargs = ["-c", "${CLI} ps"]\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/env-heredoc/Containerfile:3 docker-command",
+    "apps/nested-heredoc/Containerfile:2 docker-command",
+    "cmd-args.toml:2 docker-command",
+    "cmd-args.yaml:1 docker-command",
+    "cmd-args.yaml:3 docker-command",
+    "package.json:1 docker-command",
+    "src/chain.ts:1 docker-command",
+    "src/chain.ts:2 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -224,5 +247,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags nested calls, unwrapped TS/sequence expressions, JSON command+args, and compound/shell heredocs",
     () => flagsIterationNineDockerForms,
+  );
+
+  it.effect(
+    "flags nested JSON script objects, optional-chained/namespaced calls, wrapped/nested heredocs, and YAML/TOML sibling args",
+    () => flagsIterationTenDockerForms,
   );
 });

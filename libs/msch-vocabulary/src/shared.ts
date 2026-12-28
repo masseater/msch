@@ -114,7 +114,7 @@ export const CARGO_DEPENDENCY_TABLES = [
 ] as const;
 
 /** @hime5 msch.shell.interpreters */
-export const SHELL_INTERPRETERS = ["sh", "bash", "zsh", "dash"] as const;
+export const SHELL_INTERPRETERS = ["sh", "bash", "zsh", "dash", "ksh"] as const;
 
 /** @hime5 msch.markdown.shell-labels */
 const SHELL_MARKDOWN_LABELS = ["shell", "console"] as const;
@@ -160,3 +160,14 @@ export const TREE_SITTER_GRAMMAR = {
   tsx: "tsx",
   typescript: "typescript",
 } as const;
+
+/** @hime5 msch.ast.wrapper-expression-types */
+export const TS_WRAPPER_TYPES = [
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+  "TSInstantiationExpression",
+  "ChainExpression",
+  "ParenthesizedExpression",
+] as const;
