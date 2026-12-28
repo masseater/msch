@@ -104,12 +104,23 @@ const groupPackOf =
     return { ...DEFAULTS, ...shared, ...settings, entry: entryOf(picked), exports };
   };
 
+const chunkNamesOf = (groups: readonly LibraryGroup[]): LibraryPack => {
+  if (Arr.isReadonlyArrayNonEmpty(groups)) {
+    return { hash: "content" };
+  }
+  return {};
+};
+
 const packsOf = (
   entries: readonly LibraryEntry[],
   { directory, groups = [], entry = {}, ...given }: LibraryOptions,
   exports: PackUserConfig["exports"],
 ): PackUserConfig[] => {
-  const shared: LibraryPack = { hooks: declarationHooks(directory), ...given };
+  const shared: LibraryPack = {
+    hooks: declarationHooks(directory),
+    ...chunkNamesOf(groups),
+    ...given,
+  };
   const grouped = inGroup(
     pipe(
       groups,
