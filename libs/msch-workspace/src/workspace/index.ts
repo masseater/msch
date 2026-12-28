@@ -21,7 +21,7 @@ export {
   workspaceConfigOf,
 } from "./workspace-config-source.ts";
 export { runTasksIn, runTasksOf } from "./run-tasks.ts";
-export { crateMembers, isPlugin, sourcePlugins, structureMembers } from "./structure-members.ts";
+export { crateMembers, isPlugin, splitPlugins, structureMembers } from "./structure-members.ts";
 export { workspaceManifest } from "./workspace-manifest.ts";
 export {
   publishedProjects,

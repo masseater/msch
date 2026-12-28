@@ -44,6 +44,7 @@ export default defineConfig(({ mode }) => ({
 const LITERAL_SETTINGS = {
   members: ["apps/web", "libs/own"],
   plugins: [],
+  packagedPlugins: [],
   crates: [],
   ignoredDirectories: VITE_CACHES,
   lint: {

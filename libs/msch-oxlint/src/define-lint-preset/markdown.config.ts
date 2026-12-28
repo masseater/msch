@@ -34,11 +34,7 @@ const agentDocsOf = (indexSkill: Option.Option<string>): AgentMdRulesOptions => 
 /** @hime5 msch.markdown-config.ignores */
 export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE.md", ...exempt];
 
-/** @hime5 msch.markdown-config.rules */
-export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
-
 export const markdownOf = (indexSkill: Option.Option<string>): Y8Settings => ({
   extends: [recommended(), coreConcepts(), pipe(indexSkill, agentDocsOf, agentMdRules)],
-  rules: MARKDOWN_RULES,
   ignores: MARKDOWN_IGNORES,
 });

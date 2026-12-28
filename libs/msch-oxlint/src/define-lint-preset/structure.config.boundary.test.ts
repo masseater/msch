@@ -72,6 +72,7 @@ const checksAppCrate = Effect.gen(function* appCrate() {
     structureOf({
       members: ["apps/plugin"],
       plugins: [],
+      packagedPlugins: [],
       crates: ["apps/plugin"],
       ignorePatterns: [],
     }),
@@ -87,6 +88,7 @@ const checksToolCrate = Effect.gen(function* toolCrate() {
     structureOf({
       members: ["apps/plugin", "tools/cli"],
       plugins: [],
+      packagedPlugins: [],
       crates: ["tools/cli"],
       ignorePatterns: [],
     }),
@@ -108,6 +110,7 @@ const checksTsOnly = Effect.gen(function* tsOnly() {
     structureOf({
       members: ["libs/kit"],
       plugins: [],
+      packagedPlugins: [],
       crates: [],
       ignorePatterns: [],
     }),
@@ -116,10 +119,40 @@ const checksTsOnly = Effect.gen(function* tsOnly() {
   expect(found).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.structure-config.checks-packaged-plugin */
+const checksPackagedPlugin = Effect.gen(function* packagedPlugin() {
+  const found = yield* lintTree(
+    {
+      "libs/recorder/package.json": `{ "name": "recorder" }`,
+      "libs/recorder/plugin.ts": `import { hook } from "./src/record/hook.ts";\nexport const plugin = hook;\n`,
+      "libs/recorder/setup.ts": "export const setup = 1;\n",
+      "libs/recorder/src/record/index.ts": `export { hook } from "./hook.ts";\n`,
+      "libs/recorder/src/record/hook.ts": "export const hook = 1;\n",
+    },
+    structureOf({
+      members: [],
+      plugins: [],
+      packagedPlugins: ["libs/recorder"],
+      crates: [],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([
+    "structure/placement libs/recorder/setup.ts",
+    "structure/public-api libs/recorder/plugin.ts",
+  ]);
+});
+
 layer(nodeServices)("structureOf", (it) => {
   it.effect("lays out an app and the crate inside it as module trees", () => checksAppCrate);
 
   it.effect("reports a layer in an app and in a crate", () => checksToolCrate);
 
   it.effect("omits Rust and plugin module trees when a repository has none", () => checksTsOnly);
+
+  it.effect(
+    "lays out a plugin published to npm like a package that keeps plugin.ts at its root",
+    () => checksPackagedPlugin,
+  );
 });

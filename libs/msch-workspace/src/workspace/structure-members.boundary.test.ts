@@ -3,7 +3,7 @@ import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fi
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { pluginWorkspaces, sourcePlugins, structureMembers } from "./structure-members.ts";
+import { pluginWorkspaces, splitPlugins, structureMembers } from "./structure-members.ts";
 
 /** @hime5 msch.test.structure-members.keeps-workspaces */
 const keepsWorkspaces = Effect.gen(function* keepsWorkspaces() {
@@ -29,8 +29,8 @@ const findsPlugins = Effect.gen(function* findsPlugins() {
   expect(plugins).toStrictEqual(["plugins/sample"]);
 });
 
-/** @hime5 msch.test.structure-members.finds-source-plugins */
-const findsSourcePlugins = Effect.gen(function* findsSourcePlugins() {
+/** @hime5 msch.test.structure-members.splits-plugins */
+const dividesPlugins = Effect.gen(function* dividesPlugins() {
   const root = yield* directoryWith({
     "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
     "plugins/source/package.json": `{ "name": "source", "private": true }`,
@@ -38,17 +38,17 @@ const findsSourcePlugins = Effect.gen(function* findsSourcePlugins() {
     "plugins/npm/package.json": `{ "name": "npm" }`,
     "plugins/npm/.claude-plugin/plugin.json": `{ "name": "npm" }`,
   });
-  const plugins = yield* sourcePlugins(root, ["plugins/npm", "plugins/source"]);
+  const plugins = yield* splitPlugins(root, ["plugins/npm", "plugins/source"]);
 
-  expect(plugins).toStrictEqual(["plugins/source"]);
+  expect(plugins).toStrictEqual({ source: ["plugins/source"], packaged: ["plugins/npm"] });
 });
 
 layer(fixtureLayer)("plugin workspaces", (it) => {
   it.effect("lists only the workspaces that are Claude Code plugins", () => findsPlugins);
 
   it.effect(
-    "lists only the plugins that Claude Code installs from the repository, because a published plugin installs from npm",
-    () => findsSourcePlugins,
+    "separates the plugins that Claude Code installs from the repository from the ones it installs from npm",
+    () => dividesPlugins,
   );
 });
 
