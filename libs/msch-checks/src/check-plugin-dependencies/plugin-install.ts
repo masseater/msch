@@ -4,7 +4,11 @@ import {
   SCRIPT_EXTENSIONS,
   TEST_FILE_MARKER,
 } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS, PLUGIN_DEFINITION_FILE } from "@r_masseater/msch-vocabulary";
+import {
+  JSX_MODULE_EXTENSIONS,
+  PLUGIN_DEFINITION_FILE,
+  SHELL_INTERPRETER,
+} from "@r_masseater/msch-vocabulary";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { modDirectories } from "@r_masseater/msch-workspace/workspace";
 import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
@@ -127,7 +131,7 @@ export interface Installed {
 
 /** @internal */
 export const installed = Effect.fn(function* installed({ plugin, data }: Sandbox) {
-  const handle = yield* ChildProcess.make("sh", [INSTALL_DEPS_FILE], {
+  const handle = yield* ChildProcess.make(SHELL_INTERPRETER.sh, [INSTALL_DEPS_FILE], {
     cwd: plugin,
     env: { CLAUDE_PLUGIN_ROOT: plugin, CLAUDE_PLUGIN_DATA: data },
     extendEnv: true,

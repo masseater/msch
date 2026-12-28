@@ -1,16 +1,7 @@
-import {
-  commandAcceptsShellHeredoc,
-  commandWordsOf,
-  shellScriptOf,
-  unwrapWrapperWords,
-} from "@r_masseater/msch-workspace/shell-launches";
-import { baseName } from "@r_masseater/quinvaro";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
-import { forEachChild, parse as parseShell } from "unbash";
-import type { Command, SyntaxNode as ShellNode } from "unbash";
 
-import { argvMatchesAt, shellLaunchMatches } from "./banned-matchers.ts";
+import { argvMatchesAt, rawShellMatches } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 
 /** @hime5 msch.banned-containerfile.start */
@@ -150,144 +141,6 @@ const runArgumentsOf = (
 const joinLineContinuations = (text: string): string =>
   pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
 
-const nestedScriptsOf = (
-  program: string,
-  args: readonly string[],
-  splitText: Option.Option<string>,
-): readonly string[] => [
-  ...Option.toArray(shellScriptOf(program, args)),
-  ...Option.toArray(splitText),
-];
-
-/** @hime5 msch.banned-containerfile.heredoc-context */
-interface HeredocContext {
-  readonly startOffset: number;
-  readonly anchor: Option.Option<number>;
-  readonly seen: ReadonlySet<string>;
-  readonly matcher: BannedMatcher;
-}
-
-const matchesInHeredocBody = (
-  text: string,
-  bodyPos: number,
-  context: HeredocContext,
-): readonly CommandMatch[] => {
-  const base = Option.getOrElse(context.anchor, () => context.startOffset + bodyPos);
-  const found = shellLaunchMatches(text, base, context.matcher);
-  return Option.match(context.anchor, {
-    onNone: () => found,
-    onSome: (index) =>
-      pipe(
-        found,
-        Arr.map((match) => ({ ...match, index })),
-      ),
-  });
-};
-
-const commandHeredocMatches = (
-  command: Command,
-  context: HeredocContext,
-  scan: (text: string, next: HeredocContext) => readonly CommandMatch[],
-): readonly CommandMatch[] =>
-  pipe(
-    command.redirects,
-    Arr.flatMap((part) => {
-      if (part.type !== "HereDoc") {
-        return [];
-      }
-      return Option.match(Option.fromNullishOr(part.body), {
-        onNone: (): readonly CommandMatch[] => [],
-        onSome: (body) => {
-          const bodyBase = Option.getOrElse(context.anchor, () => context.startOffset + body.pos);
-          return [
-            ...matchesInHeredocBody(body.text, body.pos, context),
-            ...scan(body.text, { ...context, startOffset: bodyBase }),
-          ];
-        },
-      });
-    }),
-  );
-
-const nestedScriptMatches = (
-  scripts: readonly string[],
-  context: HeredocContext,
-  scan: (text: string, next: HeredocContext) => readonly CommandMatch[],
-): readonly CommandMatch[] =>
-  pipe(
-    scripts,
-    Arr.filter((script) => !context.seen.has(script)),
-    Arr.flatMap((script) =>
-      scan(script, {
-        ...context,
-        seen: new Set([...context.seen, script]),
-      }),
-    ),
-  );
-
-const heredocMatchesForCommand = (
-  command: Command,
-  context: HeredocContext,
-  scan: (text: string, next: HeredocContext) => readonly CommandMatch[],
-): readonly CommandMatch[] => {
-  const words = commandWordsOf(command);
-  const { split, offset } = unwrapWrapperWords(words);
-  const after = Arr.drop(words, offset);
-  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
-  const args = Arr.drop(after, NEXT);
-  const splitText = pipe(
-    split,
-    Option.map(({ text }) => text),
-  );
-  const scriptAnchor = Option.getOrElse(context.anchor, () => context.startOffset + command.pos);
-  const heredocs = Option.match(
-    Option.liftPredicate(commandAcceptsShellHeredoc(command), Boolean),
-    {
-      onNone: (): readonly CommandMatch[] => [],
-      onSome: () => commandHeredocMatches(command, context, scan),
-    },
-  );
-  return [
-    ...heredocs,
-    ...nestedScriptMatches(
-      nestedScriptsOf(program, args, splitText),
-      { ...context, anchor: Option.some(scriptAnchor) },
-      scan,
-    ),
-  ];
-};
-
-const heredocMatchesIn = (text: string, context: HeredocContext): readonly CommandMatch[] => {
-  const found: CommandMatch[] = [];
-  const visit = (node: ShellNode): void => {
-    if (node.type === "Command") {
-      found.push(...heredocMatchesForCommand(node, context, heredocMatchesIn));
-    }
-    forEachChild(node, visit);
-  };
-  visit(parseShell(text));
-  return found;
-};
-
-const execFormHeredocMatches = (
-  words: readonly string[],
-  startOffset: number,
-  matcher: BannedMatcher,
-): readonly CommandMatch[] => {
-  const { split, offset } = unwrapWrapperWords(words);
-  const after = Arr.drop(words, offset);
-  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
-  const splitText = pipe(
-    split,
-    Option.map(({ text }) => text),
-  );
-  const scripts = nestedScriptsOf(program, Arr.drop(after, NEXT), splitText);
-  return nestedScriptMatches(
-    scripts,
-    { startOffset, anchor: Option.some(startOffset), seen: new Set(), matcher },
-    heredocMatchesIn,
-  );
-};
-
 const runMatchesIn = (
   text: string,
   baseOffset: number,
@@ -297,21 +150,9 @@ const runMatchesIn = (
   const startOffset = baseOffset + stripped.offset;
   const execForm = decodeExecForm(Str.trim(joinLineContinuations(stripped.text)));
   if (Option.isSome(execForm)) {
-    return [
-      ...argvMatchesAt(execForm.value, startOffset, matcher),
-      ...execFormHeredocMatches(execForm.value, startOffset, matcher),
-    ];
+    return argvMatchesAt(execForm.value, startOffset, matcher);
   }
-  const context: HeredocContext = {
-    startOffset,
-    anchor: Option.none(),
-    seen: new Set([stripped.text]),
-    matcher,
-  };
-  return [
-    ...shellLaunchMatches(stripped.text, startOffset, matcher),
-    ...heredocMatchesIn(stripped.text, context),
-  ];
+  return rawShellMatches(stripped.text, startOffset, matcher);
 };
 
 const hasTriggerInstruction = (

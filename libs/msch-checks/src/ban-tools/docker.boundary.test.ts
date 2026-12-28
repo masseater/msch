@@ -280,6 +280,52 @@ const flagsIterationTwelveDockerForms = Effect.gen(function* flagsIterationTwelv
   ]);
 });
 
+/** @hime5 msch.test.docker.flags-iteration-thirteen-forms */
+const flagsIterationThirteenDockerForms = Effect.gen(function* flagsIterationThirteenDockerForms() {
+  const findings = yield* findingsFor({
+    "apps/crlf-sh/Containerfile": `FROM node:26\r\nRUN sh <<EOF\r\n${CLI} ps\r\nEOF\r\n`,
+    "apps/crlf-heredoc/Containerfile": `FROM node:26\r\nRUN <<EOF\r\necho ok\r\n${CLI} ps\r\nEOF\r\n`,
+    "apps/crlf-cont/Containerfile": `FROM node:26\r\nRUN ${CLI} \\\r\n  ps\r\n`,
+    "src/crlf.ts": `exec("${CLI} ps\\r\\n");\nexec("${CLI} \\\\\\r\\n ps");\n`,
+    "src/script.csx": `Process.Start("${CLI}", "ps");\n`,
+    "src/Escaped.cs": `class S { void F(string f) { Process.Start("sh", $"-c \\"${CLI} ps\\" \\x20"); Process.Start("sh", $"-c \\"${CLI} ps {f}\\""); Process.Start("sh", $"""\n-c "${CLI} ps {f}"\n"""); Process.Start("sh", ["-c", "${CLI} ps"]); } }\n`,
+    "merge-cmd.yaml": `b: &b\n  args: ["-c", "${CLI} ps"]\ns:\n  <<: *b\n  command: sh\n`,
+    "merge-seq.yaml": `b: &b\n  args: ["-c", "${CLI} ps"]\ns:\n  <<: [*b]\n  command: sh\n`,
+    "merge-args.yaml": `b: &b\n  command: sh\ns:\n  <<: *b\n  args: ["-c", "${CLI} ps"]\n`,
+    "merge-run.yaml": `b: &b\n  args: ["-c", "${CLI} ps"]\nrun:\n  - <<: *b\n    command: sh\n`,
+    "heredoc.yaml": `svc:\n  run: |\n    sh <<EOF\n    ${CLI} ps\n    EOF\n`,
+    "heredoc-str.toml": `[tasks.dev]\nrun = """\nsh <<EOF\n${CLI} ps\nEOF\n"""\n`,
+    "heredoc-arr.toml": `[tasks.dev]\nrun = ["sh", "-c", "sh <<EOF\\n${CLI} ps\\nEOF"]\n`,
+    "src/heredoc.ts": `spawn("sh", ["-c", "sh <<EOF\\n${CLI} ps\\nEOF"]);\nspawn("env", ["-S", "sh <<EOF\\n${CLI} ps\\nEOF"]);\n`,
+    "heredoc.json": `{"command": "sh", "args": ["-c", "sh <<EOF\\n${CLI} ps\\nEOF"]}\n`,
+    "run.json": `{"run": "${CLI} ps"}\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/crlf-cont/Containerfile:2 docker-command",
+    "apps/crlf-heredoc/Containerfile:4 docker-command",
+    "apps/crlf-sh/Containerfile:3 docker-command",
+    "heredoc-arr.toml:2 docker-command",
+    "heredoc-str.toml:2 docker-command",
+    "heredoc.json:1 docker-command",
+    "heredoc.yaml:2 docker-command",
+    "merge-args.yaml:2 docker-command",
+    "merge-cmd.yaml:5 docker-command",
+    "merge-run.yaml:5 docker-command",
+    "merge-seq.yaml:5 docker-command",
+    "run.json:1 docker-command",
+    "src/Escaped.cs:1 docker-command",
+    "src/Escaped.cs:1 docker-command",
+    "src/Escaped.cs:1 docker-command",
+    "src/Escaped.cs:3 docker-command",
+    "src/crlf.ts:1 docker-command",
+    "src/crlf.ts:2 docker-command",
+    "src/heredoc.ts:1 docker-command",
+    "src/heredoc.ts:2 docker-command",
+    "src/script.csx:1 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -321,5 +367,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags CRLF BuildKit continuations, exec-form heredocs, mixed/comment/bare run arrays, C# interpolated strings, and deduplicates YAML aliases",
     () => flagsIterationTwelveDockerForms,
+  );
+
+  it.effect(
+    "flags CRLF shell inputs, .csx, C# escapes/interpolations/collections, YAML merge keys, shared heredocs, and JSON run keys",
+    () => flagsIterationThirteenDockerForms,
   );
 });

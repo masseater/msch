@@ -203,6 +203,38 @@ const flagsPatchesThatPrepareMakes = Effect.gen(function* flagsPatchesThatPrepar
   expect(findings).toStrictEqual(["package.json:3 effect-patch-command"]);
 });
 
+/** @hime5 msch.test.vite-plus-checks.flags-workflow-aliases-and-merges */
+const flagsWorkflowAliasesAndMerges = Effect.gen(function* flagsWorkflowAliasesAndMerges() {
+  const findings = yield* findingsFor({
+    ".github/workflows/alias.yml": Arr.join(
+      [
+        "x-step: &step",
+        "  run: npm run build",
+        "x-steps: &steps",
+        "  - run: pnpm test",
+        "x-job: &job",
+        "  steps:",
+        "    - run: yarn lint",
+        "jobs:",
+        "  merge-step:",
+        "    steps:",
+        "      - <<: *step",
+        "  alias-steps:",
+        "    steps: *steps",
+        "  alias-job: *job",
+        "",
+      ],
+      "\n",
+    ),
+  });
+
+  expect(findings).toStrictEqual([
+    ".github/workflows/alias.yml:2 package-manager-command",
+    ".github/workflows/alias.yml:4 package-manager-command",
+    ".github/workflows/alias.yml:7 package-manager-command",
+  ]);
+});
+
 layer(fixtureLayer)("commands run through Vite+", (it) => {
   it.effect(
     "flags a root package.json whose prepare script does not run msch --prepare",
@@ -250,4 +282,11 @@ layer(fixtureLayer)("commands run through Vite+", (it) => {
   );
 
   it.effect("flags the Vite+ block in agent docs", () => flagsTheVitePlusBlockInAgentDocs);
+});
+
+layer(fixtureLayer)("workflow aliases and merge keys", (it) => {
+  it.effect(
+    "flags aliased and merged workflow jobs, steps, and run commands",
+    () => flagsWorkflowAliasesAndMerges,
+  );
 });

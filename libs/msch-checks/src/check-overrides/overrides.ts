@@ -1,5 +1,6 @@
 import { NODE_MODULES_DIRECTORY, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
+import { SHELL_INTERPRETER } from "@r_masseater/msch-vocabulary";
 import { run } from "@r_masseater/node-repo/process";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import {
@@ -87,7 +88,7 @@ const resolveIn = (
   directory: string,
   override: string,
 ): Effect.Effect<string, OverrideResolutionFailed, ChildProcessSpawner.ChildProcessSpawner> =>
-  run("sh", ["-c", RESOLVE_COMMAND], { cwd: directory, env: { CI: "true" } }).pipe(
+  run(SHELL_INTERPRETER.sh, ["-c", RESOLVE_COMMAND], { cwd: directory, env: { CI: "true" } }).pipe(
     Effect.mapError(({ output }) =>
       OverrideResolutionFailed.make({
         override,

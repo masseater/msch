@@ -1,3 +1,4 @@
+import { TS_WRAPPER_TYPE } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 /** @hime5 msch.test-fixture-ast.node */
@@ -144,10 +145,13 @@ const checkWrappedExpression = (
   if (kind === "UnaryExpression") {
     return Option.some(checkUnaryExpression(node, localConsts, checkExpr));
   }
-  if (kind === "TSSatisfiesExpression" || kind === "ParenthesizedExpression") {
+  if (
+    kind === TS_WRAPPER_TYPE.satisfiesExpression ||
+    kind === TS_WRAPPER_TYPE.parenthesizedExpression
+  ) {
     return Option.some(checkExpr(node["expression"], localConsts));
   }
-  if (kind === "TSAsExpression") {
+  if (kind === TS_WRAPPER_TYPE.asExpression) {
     if (!isAsConstAnnotation(node["typeAnnotation"])) {
       return Option.some(["TSAsExpression is only allowed as 'as const'"]);
     }

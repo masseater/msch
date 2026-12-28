@@ -118,6 +118,35 @@ const passesTheSupportedRuntime = Effect.gen(function* passesTheSupportedRuntime
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.node-version.flags-aliased-and-merged-pins */
+const flagsAliasedAndMergedPins = Effect.gen(function* flagsAliasedAndMergedPins() {
+  const findings = yield* findingsFor({
+    ".github/workflows/ci.yml": Arr.join(
+      [
+        'x-node: &node-ver "24"',
+        "x-with: &node-with",
+        '  node-version: "22"',
+        "jobs:",
+        "  a:",
+        "    steps:",
+        "      - uses: actions/setup-node@v7",
+        "        with:",
+        "          node-version: *node-ver",
+        "      - uses: actions/setup-node@v7",
+        "        with:",
+        "          <<: *node-with",
+        "",
+      ],
+      "\n",
+    ),
+  });
+
+  expect(findings).toStrictEqual([
+    ".github/workflows/ci.yml:3 node-version",
+    ".github/workflows/ci.yml:9 node-version",
+  ]);
+});
+
 layer(fixtureLayer)("Node.js is 26 or later", (it) => {
   it.effect(
     "flags published packages without engines.node and ranges that admit an older Node.js",
@@ -140,4 +169,6 @@ layer(fixtureLayer)("Node.js is 26 or later", (it) => {
     "passes Node.js 26 and packages that are not published",
     () => passesTheSupportedRuntime,
   );
+
+  it.effect("flags aliased and merged setup-node pins", () => flagsAliasedAndMergedPins);
 });

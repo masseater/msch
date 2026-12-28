@@ -3,6 +3,8 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { shellStatements } from "#/literal-strings/index.ts";
 
+import { anchoredHeredocMatches, rawHeredocMatches } from "./banned-heredocs.ts";
+
 type Launch = ReturnType<typeof launchesIn>[number];
 
 /** @hime5 msch.banned-sources.command-match */
@@ -51,8 +53,8 @@ export const launchMatchesAt = (
   text: string,
   index: number,
   matcher: BannedMatcher,
-): readonly CommandMatch[] =>
-  pipe(
+): readonly CommandMatch[] => [
+  ...pipe(
     launchesIn(text),
     Arr.flatMap((launch) =>
       pipe(
@@ -61,7 +63,9 @@ export const launchMatchesAt = (
         Option.toArray,
       ),
     ),
-  );
+  ),
+  ...anchoredHeredocMatches(text, index, matcher),
+];
 
 export const argvMatchesAt = (
   words: readonly string[],
@@ -94,7 +98,7 @@ export const commandValueMatches = (
   return launchMatchesAt(value, index, matcher);
 };
 
-export const shellLaunchMatches = (
+const statementLaunchMatches = (
   source: string,
   base: number,
   matcher: BannedMatcher,
@@ -114,6 +118,24 @@ export const shellLaunchMatches = (
       ),
     ),
   );
+
+export const shellLaunchMatches = (
+  source: string,
+  base: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => [
+  ...statementLaunchMatches(source, base, matcher),
+  ...anchoredHeredocMatches(source, base, matcher),
+];
+
+export const rawShellMatches = (
+  source: string,
+  base: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => [
+  ...statementLaunchMatches(source, base, matcher),
+  ...rawHeredocMatches(source, base, matcher),
+];
 
 /** @hime5 msch.banned-matchers.run-array-item */
 export type RunArrayItem =

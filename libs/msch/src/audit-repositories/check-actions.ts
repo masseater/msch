@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import { SELF_NAME, ZIZMOR_ONLINE } from "@r_masseater/msch-vocabulary";
+import { SELF_NAME, SHELL_INTERPRETER, ZIZMOR_ONLINE } from "@r_masseater/msch-vocabulary";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Console, Effect, Option, Record as Rec, Stream, String as Str, pipe } from "effect";
@@ -36,7 +36,7 @@ const textOf = <Failure>(
   bytes.pipe(Stream.decodeText(), Stream.mkString, Effect.map(Str.trim));
 
 const runOnline = Effect.fn(function* runOnline(root: string) {
-  const handle = yield* ChildProcess.make("sh", ["-c", MSCH_VERIFY_COMMANDS.fu4], {
+  const handle = yield* ChildProcess.make(SHELL_INTERPRETER.sh, ["-c", MSCH_VERIFY_COMMANDS.fu4], {
     cwd: root,
     env: { [ZIZMOR_ONLINE]: "true" },
     extendEnv: true,

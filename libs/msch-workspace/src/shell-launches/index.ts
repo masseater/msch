@@ -1,8 +1,17 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import { forEachChild, parse } from "unbash";
+import { forEachChild } from "unbash";
 import type { Command, Redirection, SyntaxNode } from "unbash";
+
+import {
+  commandWordsOf,
+  parseNormalizedShell,
+  shellQuoteWord,
+  stripTrailingShellComment,
+} from "./shell-syntax.ts";
+
+export { commandWordsOf, parseNormalizedShellSafely, shellQuoteWord } from "./shell-syntax.ts";
 
 /** @hime5 msch.shell-launches.next */
 const NEXT = 1;
@@ -276,28 +285,6 @@ const envSplitSpecAt = (words: readonly string[], at: number): Option.Option<Env
   );
 };
 
-export const shellQuoteWord = (word: string): string =>
-  `'${Str.replaceAll("'", String.raw`'\''`)(word)}'`;
-
-const stripTrailingShellComment = (split: string): string => {
-  const trimmed = Str.trimEnd(split);
-  const { commands } = parse(trimmed);
-  return Option.match(Arr.last(commands), {
-    onNone: () => {
-      if (Str.startsWith("#")(Str.trimStart(trimmed))) {
-        return "";
-      }
-      return split;
-    },
-    onSome: (last) => {
-      if (last.end < trimmed.length) {
-        return Str.slice(START, last.end)(trimmed);
-      }
-      return split;
-    },
-  });
-};
-
 const joinedSplitText = (spec: EnvSplitSpec, started: readonly string[]): string => {
   const rest = Arr.drop(started, spec.restIndex);
   if (Arr.isReadonlyArrayEmpty(rest)) {
@@ -472,26 +459,6 @@ const writtenBy = (redirects: readonly Redirection[]): readonly string[] =>
     }),
   );
 
-const wordOf = (part: Command["args"][number]): string => {
-  if (part.type === "Word") {
-    return part.value;
-  }
-  return part.text;
-};
-
-export const commandWordsOf = ({ prefix, name, args }: Command): readonly string[] => [
-  ...pipe(
-    prefix,
-    Arr.filter((part) => part.type === "Assignment"),
-    Arr.map(({ text }) => text),
-  ),
-  ...pipe(
-    Option.toArray(Option.fromNullishOr(name)),
-    Arr.map(({ value }) => value),
-  ),
-  ...pipe(args, Arr.map(wordOf)),
-];
-
 const evalScriptOf = (args: readonly string[]): Option.Option<string> => {
   const parts = pipe(
     args,
@@ -526,7 +493,7 @@ const nestedLaunches = (
   pipe(
     scripts,
     Arr.filter((text) => !seen.has(text)),
-    Arr.flatMap((text) => recurse(parse(text), new Set([...seen, text]))),
+    Arr.flatMap((text) => recurse(parseNormalizedShell(text).script, new Set([...seen, text]))),
   );
 
 const launchesFrom = (node: SyntaxNode, seen: ReadonlySet<string>): readonly Launch[] => {
@@ -546,7 +513,8 @@ const launchesFrom = (node: SyntaxNode, seen: ReadonlySet<string>): readonly Lau
   return found;
 };
 
-export const launchesIn = (text: string): readonly Launch[] => launchesFrom(parse(text), new Set());
+export const launchesIn = (text: string): readonly Launch[] =>
+  launchesFrom(parseNormalizedShell(text).script, new Set());
 
 const isInteractiveShellLaunch = ({ program, args }: Launch): boolean =>
   Arr.contains(SHELL_INTERPRETERS, program) && Option.isNone(shellCommandArgIndex(args));
@@ -562,6 +530,40 @@ export const commandAcceptsShellHeredoc = (command: Command): boolean => {
   }
   const after = Arr.drop(words, offset);
   const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
-  const args = Arr.drop(after, NEXT);
-  return Arr.contains(SHELL_INTERPRETERS, program) && Option.isNone(shellCommandArgIndex(args));
+  return (
+    Arr.contains(SHELL_INTERPRETERS, program) &&
+    Option.isNone(shellCommandArgIndex(Arr.drop(after, NEXT)))
+  );
+};
+
+export const heredocBodiesOfCommand = (
+  command: Command,
+): readonly { readonly pos: number; readonly text: string }[] => {
+  if (!commandAcceptsShellHeredoc(command)) {
+    return [];
+  }
+  return pipe(
+    command.redirects,
+    Arr.flatMap((redirect) => {
+      if (redirect.type !== "HereDoc") {
+        return [];
+      }
+      return Option.toArray(Option.fromNullishOr(redirect.body));
+    }),
+  );
+};
+
+export const nestedShellScriptsOfWords = (words: readonly string[]): readonly string[] => {
+  const { split, offset } = unwrapWrapperWords(words);
+  const after = Arr.drop(words, offset);
+  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
+  return [
+    ...Option.toArray(
+      pipe(
+        split,
+        Option.map(({ text }) => text),
+      ),
+    ),
+    ...Option.toArray(shellScriptOf(program, Arr.drop(after, NEXT))),
+  ];
 };

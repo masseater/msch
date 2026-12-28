@@ -1,11 +1,17 @@
 import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import { shellQuoteWord } from "@r_masseater/msch-workspace/shell-launches";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
 import { argvMatchesAt, launchMatchesAt } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
+import {
+  PLACEHOLDER,
+  collectionStringArgs,
+  directStringArg,
+  nonNullChildren,
+} from "./banned-native-strings.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
@@ -15,33 +21,12 @@ const START = 0;
 /** @hime5 msch.banned-native.next */
 const NEXT = 1;
 
-/** @hime5 msch.banned-native.quote-width */
-const QUOTE_WIDTH = 1;
-
-/** @hime5 msch.banned-native.double-quote-width */
-const DOUBLE_QUOTE_WIDTH = 2;
-
-/** @hime5 msch.banned-native.triple-quote-width */
-const TRIPLE_QUOTE_WIDTH = 3;
-
-/** @hime5 msch.banned-native.placeholder */
-const PLACEHOLDER = "_";
-
 /** @hime5 msch.banned-native.grammar-by-extension */
 const GRAMMAR_BY_EXTENSION = new Map<string, string>([
   [".rs", TREE_SITTER_GRAMMAR.rust],
   [".go", TREE_SITTER_GRAMMAR.go],
   [".cs", TREE_SITTER_GRAMMAR["c-sharp"]],
   [".csx", TREE_SITTER_GRAMMAR["c-sharp"]],
-]);
-
-/** @hime5 msch.banned-native.string-node-types */
-const STRING_NODE_TYPES = new Set([
-  "string_literal",
-  "interpreted_string_literal",
-  "interpolated_string_expression",
-  "raw_string_literal",
-  "verbatim_string_literal",
 ]);
 
 /** @hime5 msch.banned-native.rust-callee */
@@ -55,203 +40,6 @@ const GO_CALLEE_ARG_INDEX = new Map<string, number>([
 
 /** @hime5 msch.banned-native.cs-callees */
 const CS_CALLEES = new Set(["Process.Start", "ProcessStartInfo"]);
-
-const decodeJsonString = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.String));
-
-const leadingCount = (raw: string, start: number, char: string): number => {
-  let count = START;
-  while (raw[start + count] === char) {
-    count += NEXT;
-  }
-  return count;
-};
-
-const trimRawMultiline = (inner: string): string => {
-  if (Str.includes("\n")(inner)) {
-    return Str.trim(inner);
-  }
-  return inner;
-};
-
-const unquoteCsharpRaw = (raw: string): Option.Option<string> => {
-  const dollars = leadingCount(raw, START, "$");
-  const quotes = leadingCount(raw, dollars, '"');
-  if (quotes < TRIPLE_QUOTE_WIDTH) {
-    return Option.none();
-  }
-  const tail = Str.repeat(quotes)('"');
-  if (!Str.endsWith(tail)(raw) || raw.length < dollars + quotes + quotes) {
-    return Option.none();
-  }
-  return Option.some(trimRawMultiline(Str.slice(dollars + quotes, raw.length - quotes)(raw)));
-};
-
-const rustRawPrefixStart = (raw: string): Option.Option<number> => {
-  if (Str.startsWith("r")(raw)) {
-    return Option.some(NEXT);
-  }
-  if (Str.startsWith("br")(raw)) {
-    return Option.some(DOUBLE_QUOTE_WIDTH);
-  }
-  return Option.none();
-};
-
-const unquoteRustRaw = (raw: string): Option.Option<string> => {
-  const hashStart = rustRawPrefixStart(raw);
-  if (Option.isNone(hashStart)) {
-    return Option.none();
-  }
-  const hashes = leadingCount(raw, hashStart.value, "#");
-  const quoteAt = hashStart.value + hashes;
-  const tail = `"${Str.repeat(hashes)("#")}`;
-  if (raw[quoteAt] !== '"' || !Str.endsWith(tail)(raw)) {
-    return Option.none();
-  }
-  return Option.some(Str.slice(quoteAt + NEXT, raw.length - NEXT - hashes)(raw));
-};
-
-const verbatimPrefixWidth = (raw: string): number => {
-  if (
-    (Str.startsWith('$@"')(raw) || Str.startsWith('@$"')(raw)) &&
-    raw.length > TRIPLE_QUOTE_WIDTH
-  ) {
-    return TRIPLE_QUOTE_WIDTH;
-  }
-  if (Str.startsWith('@"')(raw) && raw.length > DOUBLE_QUOTE_WIDTH) {
-    return DOUBLE_QUOTE_WIDTH;
-  }
-  return START;
-};
-
-const unquoteVerbatim = (raw: string): Option.Option<string> => {
-  const prefixWidth = verbatimPrefixWidth(raw);
-  if (prefixWidth === START || !Str.endsWith('"')(raw)) {
-    return Option.none();
-  }
-  return Option.some(
-    pipe(Str.slice(prefixWidth, raw.length - QUOTE_WIDTH)(raw), Str.replaceAll('""', '"')),
-  );
-};
-
-const isQuotedBy = (raw: string, mark: string): boolean =>
-  raw.length >= DOUBLE_QUOTE_WIDTH && Str.startsWith(mark)(raw) && Str.endsWith(mark)(raw);
-
-const unquoteInterpolated = (raw: string): Option.Option<string> => {
-  if (Str.startsWith('$"')(raw) && Str.endsWith('"')(raw) && raw.length >= TRIPLE_QUOTE_WIDTH) {
-    const quoted = Str.slice(NEXT)(raw);
-    return decodeJsonString(quoted).pipe(
-      Option.getOrElse(() => Str.slice(DOUBLE_QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw)),
-      Option.some,
-    );
-  }
-  return Option.none();
-};
-
-const unquote = (raw: string): string => {
-  const special = pipe(
-    unquoteVerbatim(raw),
-    Option.orElse(() => unquoteCsharpRaw(raw)),
-    Option.orElse(() => unquoteInterpolated(raw)),
-    Option.orElse(() => unquoteRustRaw(raw)),
-  );
-  if (Option.isSome(special)) {
-    return special.value;
-  }
-  if (isQuotedBy(raw, '"')) {
-    return Option.getOrElse(decodeJsonString(raw), () =>
-      Str.slice(QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw),
-    );
-  }
-  if (isQuotedBy(raw, "`")) {
-    return Str.slice(QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw);
-  }
-  return raw;
-};
-
-const nonNullChildren = (node: SyntaxNode): readonly SyntaxNode[] =>
-  pipe(
-    node.namedChildren,
-    Arr.filter((child): child is SyntaxNode => child !== null),
-  );
-
-const isStaticStringNode = (node: SyntaxNode): boolean =>
-  STRING_NODE_TYPES.has(node.type) &&
-  !pipe(
-    nonNullChildren(node),
-    Arr.some(({ type }) => type === "interpolation"),
-  );
-
-const directStringArg = (node: SyntaxNode | null): Option.Option<string> => {
-  if (node === null) {
-    return Option.none();
-  }
-  if (isStaticStringNode(node)) {
-    return Option.some(unquote(node.text));
-  }
-  if (node.type === "argument") {
-    return pipe(
-      nonNullChildren(node),
-      Arr.findFirst(isStaticStringNode),
-      Option.map((child) => unquote(child.text)),
-    );
-  }
-  return Option.none();
-};
-
-/** @hime5 msch.banned-native.sequence-arg-types */
-const SEQUENCE_ARG_NODE_TYPES = new Set([
-  "array_expression",
-  "token_tree",
-  "initializer_expression",
-]);
-
-/** @hime5 msch.banned-native.array-creation-types */
-const ARRAY_CREATION_NODE_TYPES = new Set([
-  "array_creation_expression",
-  "implicit_array_creation_expression",
-]);
-
-const macroCollectionArgs = (node: SyntaxNode): Option.Option<SyntaxNode> =>
-  Option.orElse(Option.fromNullishOr(node.childForFieldName("arguments")), () =>
-    pipe(
-      nonNullChildren(node),
-      Arr.findFirst(({ type }) => type === "token_tree"),
-    ),
-  );
-
-const sequenceStringArgs = (node: SyntaxNode): Option.Option<readonly string[]> =>
-  Option.some(
-    pipe(
-      nonNullChildren(node),
-      Arr.map((child) => Option.getOrElse(directStringArg(child), () => PLACEHOLDER)),
-    ),
-  );
-
-const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  if (node.type === "reference_expression" || node.type === "argument") {
-    return Arr.head(nonNullChildren(node));
-  }
-  if (node.type === "macro_invocation") {
-    return macroCollectionArgs(node);
-  }
-  if (ARRAY_CREATION_NODE_TYPES.has(node.type)) {
-    return pipe(
-      nonNullChildren(node),
-      Arr.findFirst(({ type }) => type === "initializer_expression"),
-    );
-  }
-  return Option.none();
-};
-
-const collectionStringArgs = (node: SyntaxNode | null): Option.Option<readonly string[]> => {
-  if (node === null) {
-    return Option.none();
-  }
-  if (SEQUENCE_ARG_NODE_TYPES.has(node.type)) {
-    return sequenceStringArgs(node);
-  }
-  return unwrappedCollectionTarget(node).pipe(Option.flatMap(collectionStringArgs));
-};
 
 const csharpCalleeOf = (node: SyntaxNode): SyntaxNode | null => {
   if (node.type === "invocation_expression") {
@@ -491,27 +279,27 @@ const csharpNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly C
 };
 
 const nativeNodeMatches = (
-  extension: string,
+  grammar: string,
   node: SyntaxNode,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  if (extension === ".rs") {
+  if (grammar === TREE_SITTER_GRAMMAR.rust) {
     return rustNodeMatches(node, matcher);
   }
-  if (extension === ".go") {
+  if (grammar === TREE_SITTER_GRAMMAR.go) {
     return goNodeMatches(node, matcher);
   }
-  if (extension === ".cs") {
+  if (grammar === TREE_SITTER_GRAMMAR["c-sharp"]) {
     return csharpNodeMatches(node, matcher);
   }
   return [];
 };
 
 const walkNative =
-  (extension: string, matcher: BannedMatcher) =>
+  (grammar: string, matcher: BannedMatcher) =>
   (node: SyntaxNode): readonly CommandMatch[] => [
-    ...nativeNodeMatches(extension, node, matcher),
-    ...pipe(nonNullChildren(node), Arr.flatMap(walkNative(extension, matcher))),
+    ...nativeNodeMatches(grammar, node, matcher),
+    ...pipe(nonNullChildren(node), Arr.flatMap(walkNative(grammar, matcher))),
   ];
 
 export const isNativeFile = (name: string): boolean => GRAMMAR_BY_EXTENSION.has(extname(name));
@@ -521,15 +309,14 @@ export const nativeMatchesIn = (
   source: string,
   matcher: BannedMatcher,
 ): Effect.Effect<readonly CommandMatch[]> => {
-  const extension = extname(name);
-  const grammar = Option.fromUndefinedOr(GRAMMAR_BY_EXTENSION.get(extension));
+  const grammar = Option.fromUndefinedOr(GRAMMAR_BY_EXTENSION.get(extname(name)));
   if (Option.isNone(grammar)) {
     return Effect.succeed([]);
   }
   return loadLanguage(grammar.value).pipe(
     Effect.map((language) =>
       Option.getOrElse(
-        readTree({ language, source, read: walkNative(extension, matcher) }),
+        readTree({ language, source, read: walkNative(grammar.value, matcher) }),
         (): readonly CommandMatch[] => [],
       ),
     ),
