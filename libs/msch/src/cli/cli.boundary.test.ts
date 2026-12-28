@@ -21,7 +21,7 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { TOOL_COMMANDS } from "#/repository-tasks/tool-commands.ts";
+import { TOOL_COMMANDS } from "#/repository-tasks/index.ts";
 
 /** @hime5 msch.test.cli.json-flag */
 const JSON_FLAG = "--json";

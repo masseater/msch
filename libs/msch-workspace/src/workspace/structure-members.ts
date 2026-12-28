@@ -32,7 +32,7 @@ export const pluginWorkspaces = Effect.fn(function* pluginWorkspaces(
   });
 });
 
-export const sourcePlugins = Effect.fn(function* sourcePlugins(
+export const splitPlugins = Effect.fn(function* splitPlugins(
   root: string,
   directories: readonly string[],
 ) {
@@ -43,10 +43,10 @@ export const sourcePlugins = Effect.fn(function* sourcePlugins(
     Arr.filter((project) => project.published),
     Arr.map(({ directory }) => directory),
   );
-  return pipe(
-    plugins,
-    Arr.filter((directory) => !Arr.contains(published, directory)),
-  );
+  return {
+    source: Arr.difference(plugins, published),
+    packaged: Arr.intersection(plugins, published),
+  };
 });
 
 export const structureMembers = Effect.fn(function* structureMembers(

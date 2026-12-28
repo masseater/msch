@@ -206,4 +206,5 @@ export const tasksOf = ({
     ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
   };
 };
+export { TOOL_COMMANDS } from "./tool-commands.ts";
 export type { CargoInputs } from "./optional-tasks.ts";

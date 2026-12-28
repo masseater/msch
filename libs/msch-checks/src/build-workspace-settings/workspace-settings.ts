@@ -6,8 +6,8 @@ import {
   indexSkillIn,
   modDirectories,
   merged,
-  sourcePlugins,
   programOf,
+  splitPlugins,
   structureMembers,
   workspaceDirectories,
   writeLockedClosures,
@@ -66,6 +66,7 @@ export interface WorkspaceSettings {
   readonly lint: WorkspaceLint;
   readonly members: readonly string[];
   readonly plugins: readonly string[];
+  readonly packagedPlugins: readonly string[];
   readonly crates: readonly string[];
   readonly ignoredDirectories: readonly IgnoredDirectory[];
   readonly testProjects: readonly VitestProject[];
@@ -246,10 +247,12 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     { concurrency: READ_CONCURRENCY },
   );
   const members = yield* structureMembers(options.root, directories);
+  const { source, packaged } = yield* splitPlugins(options.root, directories);
   return {
     members,
-    plugins: yield* sourcePlugins(options.root, directories),
-    crates: yield* crateMembers(options.root, members),
+    plugins: source,
+    packagedPlugins: packaged,
+    crates: yield* crateMembers(options.root, [...members, ...packaged]),
     ignoredDirectories: yield* collectIgnoredDirectories(options.root),
     lint: {
       ...lintListsOf(found),
