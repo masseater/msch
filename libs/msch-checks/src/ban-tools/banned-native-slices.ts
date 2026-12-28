@@ -61,6 +61,10 @@ const INT_TYPE_SUFFIXES = [
   "ul",
   "LU",
   "lu",
+  "Ul",
+  "uL",
+  "Lu",
+  "lU",
   "U",
   "u",
   "L",
@@ -171,20 +175,13 @@ const wrappedSliceEndpoint = (
   extraOffset: number,
   recurse: (child: SyntaxNode, offset: number) => Option.Option<SliceEndpoint>,
 ): Option.Option<SliceEndpoint> => {
-  if (node.type === "parenthesized_expression" || node.type === "argument") {
-    const inner = nonNullChildren(node);
-    if (inner.length === NEXT) {
-      return pipe(
-        Option.fromUndefinedOr(inner[START]),
-        Option.flatMap((child) => recurse(child, extraOffset)),
-      );
-    }
-    return Option.none();
-  }
   if (node.type === "prefix_unary_expression" && extraOffset === START) {
     return fromEndEndpointOf(node);
   }
-  return Option.none();
+  return pipe(
+    unwrapExpressionNode(node),
+    Option.flatMap((child) => recurse(child, extraOffset)),
+  );
 };
 
 const sliceEndpointOf = (node: SyntaxNode, extraOffset: number): Option.Option<SliceEndpoint> => {
@@ -306,19 +303,11 @@ const rustRangeToInclusiveBounds = (node: SyntaxNode): Option.Option<SliceBounds
   );
 };
 
-const unwrapRangeSubscript = (node: SyntaxNode): SyntaxNode => {
-  if (node.type !== "parenthesized_expression" && node.type !== "argument") {
-    return node;
-  }
-  const inner = nonNullChildren(node);
-  if (inner.length !== NEXT) {
-    return node;
-  }
-  return Option.match(Option.fromUndefinedOr(inner[START]), {
+const unwrapRangeSubscript = (node: SyntaxNode): SyntaxNode =>
+  Option.match(unwrapExpressionNode(node), {
     onNone: () => node,
     onSome: unwrapRangeSubscript,
   });
-};
 
 export const rustSubscriptBounds = (rawSubscript: SyntaxNode): Option.Option<SliceBounds> => {
   const subscript = unwrapRangeSubscript(rawSubscript);
