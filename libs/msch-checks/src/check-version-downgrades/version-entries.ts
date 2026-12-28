@@ -1,5 +1,7 @@
-import { CARGO_DEPENDENCY_TABLES } from "@r_masseater/msch-vocabulary";
+import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { CARGO_DEPENDENCY_TABLES, DEVIATION_SECTION } from "@r_masseater/msch-vocabulary";
 import { fieldsOf, namedCatalogsOf } from "@r_masseater/msch-workspace/package";
+import { readStaticToml } from "@r_masseater/msch-workspace/toml-entries";
 import {
   Array as Arr,
   Option,
@@ -10,7 +12,6 @@ import {
   pipe,
 } from "effect";
 import { parse as parseSemver } from "semver";
-import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 import { parse } from "yaml";
 
 type Fields = ReturnType<typeof fieldsOf>;
@@ -23,8 +24,11 @@ export interface VersionEntry {
   readonly npm: boolean;
 }
 
-/** @hime5 msch.version-entries.manifest-sections */
-const MANIFEST_SECTIONS = ["dependencies", "devDependencies", "optionalDependencies"];
+const MANIFEST_SECTIONS = [
+  DEPENDENCY_SECTION.dependencies,
+  DEPENDENCY_SECTION.devDependencies,
+  DEPENDENCY_SECTION.optionalDependencies,
+];
 
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
@@ -116,12 +120,15 @@ export const workspaceEntries = (text: string): readonly VersionEntry[] => {
     Option.getOrUndefined,
     fieldsOf,
   );
-  return [...sectionsIn(["catalog", "overrides"], true)(settings), ...catalogsIn(settings)];
+  return [
+    ...sectionsIn(["catalog", DEVIATION_SECTION.overrides], true)(settings),
+    ...catalogsIn(settings),
+  ];
 };
 
 const parseToml = (text: string): Fields =>
   pipe(
-    Option.liftThrowable(() => getStaticTOMLValue(parseTOML(text)))(),
+    readStaticToml(text),
     Option.map(fieldsOf),
     Option.getOrElse(() => ({})),
   );

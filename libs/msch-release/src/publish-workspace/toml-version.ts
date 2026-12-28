@@ -1,7 +1,6 @@
-import { tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
+import { readTomlProgram, tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
-import { parseTOML } from "toml-eslint-parser";
 
 /** @hime5 msch.toml-version.package-section */
 const PACKAGE_SECTION = "package";
@@ -56,7 +55,7 @@ const fieldIn = (
 
 const tablesIn = (text: string): readonly AST.TOMLTable[] =>
   pipe(
-    Option.liftThrowable(() => parseTOML(text))(),
+    readTomlProgram(text),
     Option.map(tomlTables),
     Option.getOrElse((): readonly AST.TOMLTable[] => []),
   );
@@ -85,7 +84,7 @@ const entryByPath = (
   targetPath: readonly string[],
 ): Option.Option<{ readonly value: string; readonly range: readonly [number, number] }> =>
   pipe(
-    Option.liftThrowable(() => parseTOML(text))(),
+    readTomlProgram(text),
     Option.map(tomlEntries),
     Option.flatMap(
       Arr.findFirst(

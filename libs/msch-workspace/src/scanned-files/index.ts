@@ -1,4 +1,5 @@
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -9,18 +10,8 @@ type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.scanned-files.scanned-extensions */
 const SCANNED_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
+  ...SCRIPT_EXTENSIONS,
+  ...JSX_MODULE_EXTENSIONS,
   ".json",
   ".jsonc",
   ".toml",

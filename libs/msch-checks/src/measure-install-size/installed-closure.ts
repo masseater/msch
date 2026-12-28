@@ -1,4 +1,8 @@
-import { PACKAGE_JSON_FILE, NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
+import {
+  DEPENDENCY_SECTION,
+  NODE_MODULES_DIRECTORY,
+  PACKAGE_JSON_FILE,
+} from "@r_masseater/glossary";
 import { namesIn, optionalPeerNames } from "@r_masseater/kestrion";
 import { installedPackageJson } from "@r_masseater/kestrion/node";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
@@ -20,8 +24,11 @@ interface Collect {
 }
 
 const installedNames = (manifest: PackageJson): readonly string[] => [
-  ...namesIn(manifest, ["dependencies", "optionalDependencies"]),
-  ...pipe(namesIn(manifest, ["peerDependencies"]), Arr.difference(optionalPeerNames(manifest))),
+  ...namesIn(manifest, [DEPENDENCY_SECTION.dependencies, DEPENDENCY_SECTION.optionalDependencies]),
+  ...pipe(
+    namesIn(manifest, [DEPENDENCY_SECTION.peerDependencies]),
+    Arr.difference(optionalPeerNames(manifest)),
+  ),
 ];
 
 const childrenOf = Effect.fn(function* childrenOf(directory: string) {

@@ -112,3 +112,19 @@ export const CARGO_DEPENDENCY_TABLES = [
 
 /** @hime5 msch.markdown.shell-languages */
 export const SHELL_CODE_LANGUAGES = ["sh", "bash", "shell", "console", "zsh"] as const;
+
+const interpretersOf = (languages: readonly string[]): readonly string[] => {
+  const kept: string[] = [];
+  for (const name of languages) {
+    if (name !== "shell" && name !== "console") {
+      kept.push(name);
+    }
+  }
+  return kept;
+};
+
+/** @hime5 msch.shell.interpreters */
+export const SHELL_INTERPRETERS: readonly string[] = interpretersOf(SHELL_CODE_LANGUAGES);
+
+/** @hime5 msch.scripts.jsx-module-extensions */
+export const JSX_MODULE_EXTENSIONS = [".mjsx", ".cjsx", ".mtsx", ".ctsx"] as const;

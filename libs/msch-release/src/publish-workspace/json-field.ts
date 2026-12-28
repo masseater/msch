@@ -1,4 +1,4 @@
-import { Option, String as Str, pipe } from "effect";
+import { Option, Schema, String as Str, pipe } from "effect";
 import { isScalar, parseDocument } from "yaml";
 
 /** @hime5 msch.json-field.start */
@@ -7,8 +7,8 @@ const START = 0;
 /** @hime5 msch.json-field.version-key */
 const VERSION_KEY = "version";
 
-const encodeJsonString = (value: string): string =>
-  `"${pipe(value, Str.replaceAll("\\", String.raw`\\`), Str.replaceAll('"', String.raw`\"`))}"`;
+/** @hime5 msch.json-field.encode-string */
+const encodeJsonString = Schema.encodeOption(Schema.fromJsonString(Schema.String));
 
 /** @internal */
 export const withPath = (text: string, path: readonly string[], value: string): string => {
@@ -17,11 +17,14 @@ export const withPath = (text: string, path: readonly string[], value: string): 
     return text;
   }
   return pipe(
-    Option.fromNullishOr(field.range),
+    Option.all({
+      range: Option.fromNullishOr(field.range),
+      encoded: encodeJsonString(value),
+    }),
     Option.match({
       onNone: () => text,
-      onSome: ([start, end]) =>
-        `${Str.slice(START, start)(text)}${encodeJsonString(value)}${Str.slice(end)(text)}`,
+      onSome: ({ range: [start, end], encoded }) =>
+        `${Str.slice(START, start)(text)}${encoded}${Str.slice(end)(text)}`,
     }),
   );
 };

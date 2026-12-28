@@ -73,7 +73,7 @@ const hasPosition = (value: object, position: Position): boolean => {
   );
 };
 
-export const isEstreeNode = (
+const isEstreeNode = (
   value: unknown,
   { position }: Readonly<{ position?: Position }> = {},
 ): value is ESTree.Node =>

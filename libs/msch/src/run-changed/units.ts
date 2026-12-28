@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Record as Rec, String as Str, pipe } from "effect";
@@ -7,7 +8,7 @@ import { extname } from "pathe";
 const SEPARATOR = "/";
 
 /** @hime5 msch.units.source-file */
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
+const SOURCE_EXTENSIONS = new Set<string>(SCRIPT_EXTENSIONS);
 
 /** @hime5 msch.units.root-unit */
 export const ROOT_UNIT = ".";

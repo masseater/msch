@@ -1,4 +1,5 @@
-import { Array as Arr, pipe } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
+import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
 import type { AST } from "toml-eslint-parser";
 
 /** @hime5 msch.toml-entries.entry */
@@ -37,6 +38,12 @@ const entriesOfItem = (item: AST.TOMLKeyValue | AST.TOMLTable): readonly TomlEnt
   }
   return entriesOfNode([])(item);
 };
+
+export const readTomlProgram = (source: string): Option.Option<AST.TOMLProgram> =>
+  Option.liftThrowable(() => parseTOML(source))();
+
+export const readStaticToml = (source: string): Option.Option<unknown> =>
+  Option.map(readTomlProgram(source), (program) => getStaticTOMLValue(program));
 
 export const tomlTables = (program: AST.TOMLProgram): readonly AST.TOMLTable[] =>
   pipe(

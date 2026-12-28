@@ -1,6 +1,7 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
-import { getStaticTOMLValue, parseTOML } from "toml-eslint-parser";
+
+import { readStaticToml } from "#/toml-entries/index.ts";
 
 /** @hime5 msch.cargo-config.file */
 export const CONFIG_FILE = ".cargo/config.toml";
@@ -27,7 +28,7 @@ const pathOf = (entry: Include): string => {
 
 const includesOf = (text: string): readonly string[] =>
   pipe(
-    Option.liftThrowable(() => getStaticTOMLValue(parseTOML(text)))(),
+    readStaticToml(text),
     Option.flatMap(decodeConfig),
     Option.flatMap((config) => Option.fromUndefinedOr(config.include)),
     Option.map((include) => pipe(Arr.ensure(include), Arr.map(pathOf))),

@@ -1,5 +1,5 @@
 import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
-import { collectNodes, isRecord } from "@r_masseater/msch-workspace/config-comments";
+import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { viteConfigOf } from "@r_masseater/msch-workspace/vite-config";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -70,12 +70,14 @@ const UNUSED_RULE: RuleName = "unused-comment-allowance";
 const unusedMessage = (entry: string): string =>
   `allows ${entry}, but no comment in the repository matches it in the files and place the entry names. Delete the entry and add it back when a comment needs it.`;
 
+const isAstRecord = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+
 const isPropertyNamed =
   (name: string) =>
   (value: unknown): value is ESTree.ObjectProperty =>
-    isRecord(value) &&
+    isAstRecord(value) &&
     value["type"] === "Property" &&
-    isRecord(value["key"]) &&
+    isAstRecord(value["key"]) &&
     (value["key"]["name"] === name || value["key"]["value"] === name);
 
 const propertyValues =
@@ -92,7 +94,7 @@ const allowElementStarts = (program: ESTree.Program): readonly number[] =>
     Arr.flatMap(propertyValues(ALLOW_KEY)),
     Arr.filter(
       (value): value is ESTree.ArrayExpression =>
-        isRecord(value) && value["type"] === "ArrayExpression",
+        isAstRecord(value) && value["type"] === "ArrayExpression",
     ),
     Arr.flatMap(({ elements }) =>
       pipe(

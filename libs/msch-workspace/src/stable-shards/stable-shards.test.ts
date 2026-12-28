@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, pipe } from "effect";
 import { array, constantFrom, integer, record, uniqueArray } from "fast-check";
 
-import { isInShard } from "./index.ts";
+import { isInShard } from "./shard.ts";
 
 /** @hime5 msch.test.stable-shards.runs */
 const RUNS = 200;
@@ -46,7 +46,7 @@ const holdersOf = (file: string, count: number): number =>
 
 oracleProperty({
   id: "msch.stable-shards.one-shard-each",
-  owns: ["src/stable-shards/index.ts#isInShard"],
+  owns: ["src/stable-shards/shard.ts#isInShard"],
   law: {
     statement:
       "For any test file and any number of shards, exactly one shard holds the file, whatever other files are selected.",

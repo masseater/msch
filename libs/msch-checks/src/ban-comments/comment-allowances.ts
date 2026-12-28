@@ -1,4 +1,4 @@
-import { isRecord } from "@r_masseater/msch-workspace/config-comments";
+import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { parse as parseJsdoc } from "comment-parser";
 import type { Block, Line, Spec } from "comment-parser";
@@ -122,7 +122,7 @@ const isInFiles =
 const fieldOf = (body: string): Option.Option<readonly [string, unknown]> =>
   pipe(
     Option.liftThrowable(() => parseYaml(body) as unknown)(),
-    Option.filter(isRecord),
+    Option.filter(isPlainRecord),
     Option.map(Rec.toEntries),
     Option.filter((entries) => entries.length === ONE_FIELD),
     Option.flatMap(Arr.head),
