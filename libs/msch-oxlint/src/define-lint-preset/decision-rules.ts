@@ -2,6 +2,7 @@ import { createDecisionPlugin, defineDecisionRule } from "@r_masseater/oxlint-pl
 import { exclusiveStatus } from "@r_masseater/oxlint-plugin-decision-preset";
 import { Array as Arr } from "effect";
 
+import { mayHoldUiStateIn, showsBrowserIn } from "./browser-ui.ts";
 import { appliesRegExpIn } from "./regexp-use.ts";
 
 /** @hime5 msch-oxlint.decision-rules.plugin */
@@ -11,9 +12,9 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
     exclusiveStatus,
     defineDecisionRule({
       id: "server-state-effect-ui",
-      target: "file",
+      select: showsBrowserIn,
       question:
-        "Does this code, running in the browser, fetch, cache or synchronize server data with something other than the Query and Command of Effect UI, such as fetch in an event handler, TanStack Query, SWR or a hand-written cache? Answer no when server data in the browser goes only through Effect UI, when the file runs only on a server, in a Worker or in a command-line tool, when the file is part of plover, the framework that carries Effect UI queries between the Worker and the browser, or when the file handles no server data. A file that a static site built with it, such as a search index that a plain script of that site loads, is part of the site and not server data. Creating an API client such as a better-auth client, which fetches nothing until a query calls it, is not a violation.",
+        "Does this code, running in the browser, fetch, cache or synchronize server data with something other than the Query and Command of Effect UI, such as fetch in an event handler, TanStack Query, SWR or a hand-written cache? Answer no when server data in the browser goes only through Effect UI, when the code runs only on a server, in a Worker or in a command-line tool, when the code is part of plover, the framework that carries Effect UI queries between the Worker and the browser, or when the code handles no server data. A file that a static site built with it, such as a search index that a plain script of that site loads, is part of the site and not server data. Creating an API client such as a better-auth client, which fetches nothing until a query calls it, is not a violation.",
       message: "ブラウザのサーバー状態はEffect UIのQuery・Commandだけで扱う。",
       location: {
         question:
@@ -22,9 +23,9 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
     }),
     defineDecisionRule({
       id: "ui-state-effect-atom",
-      target: "file",
+      select: mayHoldUiStateIn,
       question:
-        "Does this code hold client-side UI state somewhere other than the Model of an Effect UI component, a provider that Effect UI renders or hosts, or an Atom from effect/reactivity, such as in useState, useReducer, React context used as a store, zustand, jotai or redux? Answer no when every piece of client-side UI state lives in one of those three homes, or when the file holds none. An Atom stays an Atom however a view reads it. Creating a query client or configuring a router, which hold no UI state, is not a violation.",
+        "Does this code hold client-side UI state somewhere other than the Model of an Effect UI component, a provider that Effect UI renders or hosts, or an Atom from effect/reactivity, such as in useState, useReducer, React context used as a store, zustand, jotai or redux? Answer no when every piece of client-side UI state lives in one of those three homes, or when the code holds none. An Atom stays an Atom however a view reads it. Creating a query client or configuring a router, which hold no UI state, is not a violation.",
       message: "UI状態はEffect UIのモデルかeffect/reactivityのAtomだけで扱う。",
       location: {
         question:
@@ -33,15 +34,14 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
     }),
     defineDecisionRule({
       id: "read-structure-not-pattern",
-      target: "file",
-      select: (_file, { context }) => appliesRegExpIn(context.sourceCode.ast),
+      select: appliesRegExpIn,
       question: Arr.join(" ")([
         "Does this production code apply a regular expression to any of these three kinds of input:",
         "(1) structured, grammatical, quoted, or escaped input such as HTML, XML, Markdown, YAML frontmatter, JSON, TOML, TypeScript or JavaScript source, or shell command strings for extraction, stripping, splitting, or replacement instead of using a parser or AST;",
         "(2) file path segments or extensions, URLs or schemes, or ISO date or duration strings where standard APIs or installed libraries such as pathe, @r_masseater/quinvaro, effect/Path, URL, URLPattern, or effect/DateTime apply;",
         "or (3) display strings emitted by our own code, hooks, or scripts being parsed back with a regular expression instead of passing JSON or typed structured data?",
         "Only these three kinds of input count.",
-        "Answer no when no regular expression in the file is applied to them, for example when its regular expressions only convert the case of identifiers or match words, characters, or whitespace in plain text.",
+        "Answer no when no regular expression in the code is applied to them, for example when its regular expressions only convert the case of identifiers or match words, characters, or whitespace in plain text.",
         "Also answer no when every regular expression applied to them falls within one of the four allowed boundaries:",
         "(a) an external specification or API that explicitly requires a regular expression, such as hook matcher patterns, search tool inputs, or test expectation patterns;",
         String.raw`(b) Unicode character property checks such as \p{Script=Han} or single whitespace-run normalization such as \s+ with the u flag that are not mixed with structural extraction;`,

@@ -1,6 +1,8 @@
-import { childNodesOf, memberSegmentOf } from "@r_masseater/msch-workspace/read-estree";
+import { memberSegmentOf } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
+
+import { someNodeIn } from "./node-search.ts";
 
 /** @hime5 msch.regexp-use.regexp-constructor */
 const REGEXP_CONSTRUCTOR = "RegExp";
@@ -34,13 +36,4 @@ const compilesStringPattern = (node: ESTree.Node): boolean =>
 const appliesRegExp = (node: ESTree.Node): boolean =>
   isRegexLiteral(node) || constructsRegExp(node) || compilesStringPattern(node);
 
-export const appliesRegExpIn = (root: ESTree.Node): boolean => {
-  const stack: ESTree.Node[] = [root];
-  for (let node = stack.pop(); Predicate.isNotUndefined(node); node = stack.pop()) {
-    if (appliesRegExp(node)) {
-      return true;
-    }
-    stack.push(...childNodesOf(node));
-  }
-  return false;
-};
+export const appliesRegExpIn = (root: object): boolean => someNodeIn(root, appliesRegExp);

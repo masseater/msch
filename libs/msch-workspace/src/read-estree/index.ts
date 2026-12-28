@@ -100,7 +100,7 @@ const UnknownRecordSchema = Schema.Record(Schema.String, Schema.Unknown);
 
 const decodeUnknownRecord = Schema.decodeUnknownOption(UnknownRecordSchema);
 
-const extractNodesFromValue = (value: unknown): readonly ESTree.Node[] => {
+export const nodesHeldBy = (value: unknown): readonly ESTree.Node[] => {
   if (isEstreeNode(value)) {
     return [value];
   }
@@ -123,7 +123,7 @@ export const childNodesOf = (node: ESTree.Node): readonly ESTree.Node[] =>
           if (Arr.contains(SKIPPED_KEYS, key)) {
             return [];
           }
-          return extractNodesFromValue(value);
+          return nodesHeldBy(value);
         }),
       ),
   });
