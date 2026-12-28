@@ -115,7 +115,24 @@ const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind =
   );
 };
 
-const calleeKindOf = (node: unknown): CalleeKind => {
+/** @hime5 msch.banned-scripts.wrapper-expressions */
+const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set([
+  "ParenthesizedExpression",
+  "TSAsExpression",
+  "TSSatisfiesExpression",
+  "TSNonNullExpression",
+  "TSTypeAssertion",
+]);
+
+const unwrapExpression = (node: unknown): unknown => {
+  if (isPlainRecord(node) && Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
+    return unwrapExpression(node["expression"]);
+  }
+  return node;
+};
+
+const calleeKindOf = (raw: unknown): CalleeKind => {
+  const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
     return "none";
   }
@@ -128,15 +145,16 @@ const calleeKindOf = (node: unknown): CalleeKind => {
   return "none";
 };
 
-const isShellTag = (tag: unknown): boolean => {
+const isShellTag = (raw: unknown): boolean => {
+  const tag = unwrapExpression(raw);
   if (!isPlainRecord(tag)) {
     return false;
   }
   if (tag["type"] === "Identifier") {
     return tag["name"] === "$";
   }
-  if (tag["type"] === "MemberExpression" && isPlainRecord(tag["property"])) {
-    return tag["property"]["name"] === "$";
+  if (tag["type"] === "MemberExpression") {
+    return Option.contains(propertyNameOf(tag), "$");
   }
   return false;
 };

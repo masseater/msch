@@ -96,7 +96,18 @@ const yamlEntries =
   (path: readonly string[]) =>
   (node: unknown): readonly KeyedEntry[] => {
     if (isSeq(node)) {
-      return pipe(node.items, Arr.flatMap(yamlEntries(path)));
+      return pipe(
+        node.items,
+        Arr.flatMap((item) => [
+          ...pipe(
+            Option.liftPredicate(item, isScalar),
+            Option.flatMap((scalar) => rangeAt(scalar, VALUE_END)),
+            Option.map((at): KeyedEntry => ({ path, end: at })),
+            Option.toArray,
+          ),
+          ...yamlEntries(path)(item),
+        ]),
+      );
     }
     if (!isMap(node)) {
       return [];

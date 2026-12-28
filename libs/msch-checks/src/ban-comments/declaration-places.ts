@@ -58,13 +58,13 @@ const declarationPlaces = (node: Declaration): readonly Place[] => {
     node.kind === "const" &&
     pipe(node.declarations, Arr.every(holdsValue))
   ) {
-    return ["value-const"];
+    return [DECLARATION_PLACE.valueConst];
   }
   if (
     node.type === "TSInterfaceDeclaration" ||
     (node.type === "TSTypeAliasDeclaration" && !isDirectTypeQuery(node.typeAnnotation))
   ) {
-    return ["underived-type"];
+    return [DECLARATION_PLACE.underivedType];
   }
   return NONE;
 };
@@ -72,7 +72,7 @@ const declarationPlaces = (node: Declaration): readonly Place[] => {
 const statementPlaces = (node: Statement): readonly Place[] => {
   if (node.type === "ExportNamedDeclaration") {
     return [
-      "export",
+      DECLARATION_PLACE.export,
       ...Option.match(Option.fromNullishOr(node.declaration), {
         onNone: () => NONE,
         onSome: declarationPlaces,
@@ -80,7 +80,7 @@ const statementPlaces = (node: Statement): readonly Place[] => {
     ];
   }
   if (node.type === "ExportDefaultDeclaration" || node.type === "ExportAllDeclaration") {
-    return ["export"];
+    return [DECLARATION_PLACE.export];
   }
   if (
     node.type === "VariableDeclaration" ||
