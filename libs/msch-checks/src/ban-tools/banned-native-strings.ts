@@ -295,14 +295,25 @@ const unwrapGoStringConversion = (node: SyntaxNode): Option.Option<SyntaxNode> =
   );
 };
 
+/** @hime5 msch.banned-native-strings.value-child-fields */
+const VALUE_CHILD_FIELDS = new Map<string, string>([
+  ["cast_expression", "value"],
+  ["type_cast_expression", "value"],
+  ["type_conversion_expression", "operand"],
+  ["keyed_element", "value"],
+]);
+
 const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type === "reference_expression") {
     return Option.fromNullishOr(node.childForFieldName("value")).pipe(
       Option.orElse(() => Arr.head(nonNullChildren(node))),
     );
   }
-  if (node.type === "cast_expression" || node.type === "type_cast_expression") {
-    return Option.fromNullishOr(node.childForFieldName("value"));
+  const byField = Option.fromUndefinedOr(VALUE_CHILD_FIELDS.get(node.type)).pipe(
+    Option.flatMap((field) => Option.fromNullishOr(node.childForFieldName(field))),
+  );
+  if (Option.isSome(byField)) {
+    return byField;
   }
   if (VALUE_WRAPPER_TYPES.has(node.type)) {
     return Arr.head(nonNullChildren(node));
@@ -346,6 +357,9 @@ const COLLECTION_CHILD_FIELDS = new Map<string, string>([
   ["composite_literal", "body"],
 ]);
 
+/** @hime5 msch.banned-native-strings.rust-collection-adapters */
+const RUST_COLLECTION_ADAPTERS = new Set(["as_slice", "as_ref", "into_iter", "iter", "to_vec"]);
+
 const collectionFieldChild = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   Option.fromUndefinedOr(COLLECTION_CHILD_FIELDS.get(node.type)).pipe(
     Option.flatMap((field) =>
@@ -355,22 +369,49 @@ const collectionFieldChild = (node: SyntaxNode): Option.Option<SyntaxNode> =>
     ),
   );
 
-const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> => {
-  const byField = collectionFieldChild(node);
-  if (Option.isSome(byField)) {
-    return byField;
+const rustCollectionAdapterTarget = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (node.type !== "call_expression") {
+    return Option.none();
   }
-  if (node.type === "macro_invocation") {
-    return macroCollectionArgs(node);
+  const hasArgs = Option.exists(
+    Option.fromNullishOr(node.childForFieldName("arguments")),
+    (args) => nonNullChildren(args).length > START,
+  );
+  if (hasArgs) {
+    return Option.none();
   }
-  if (ARRAY_CREATION_NODE_TYPES.has(node.type)) {
-    return pipe(
-      nonNullChildren(node),
-      Arr.findFirst(({ type }) => type === "initializer_expression"),
-    );
-  }
-  return unwrapExpressionNode(node);
+  return Option.fromNullishOr(node.childForFieldName("function")).pipe(
+    Option.filter((callee) => callee.type === "field_expression"),
+    Option.filter((callee) =>
+      Option.exists(Option.fromNullishOr(callee.childForFieldName("field")), (field) =>
+        RUST_COLLECTION_ADAPTERS.has(field.text),
+      ),
+    ),
+    Option.flatMap((callee) => Option.fromNullishOr(callee.childForFieldName("value"))),
+  );
 };
+
+const arrayCreationInitializer = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (!ARRAY_CREATION_NODE_TYPES.has(node.type)) {
+    return Option.none();
+  }
+  return pipe(
+    nonNullChildren(node),
+    Arr.findFirst(({ type }) => type === "initializer_expression"),
+  );
+};
+
+const unwrappedCollectionTarget = (node: SyntaxNode): Option.Option<SyntaxNode> =>
+  collectionFieldChild(node).pipe(
+    Option.orElse(() => rustCollectionAdapterTarget(node)),
+    Option.orElse(() => {
+      if (node.type === "macro_invocation") {
+        return macroCollectionArgs(node);
+      }
+      return arrayCreationInitializer(node);
+    }),
+    Option.orElse(() => unwrapExpressionNode(node)),
+  );
 
 export const collectionStringArgs = (node: SyntaxNode | null): Option.Option<readonly string[]> => {
   if (node === null) {

@@ -454,3 +454,42 @@ layer(fixtureLayer)("Docker iteration fifteen AST forms", (it) => {
     () => flagsIterationFifteenDockerForms,
   );
 });
+
+/** @hime5 msch.test.docker.iteration-sixteen */
+const flagsIterationSixteenDockerForms = Effect.gen(function* flagsIterationSixteenDockerForms() {
+  const findings = yield* findingsFor({
+    "negative-heredocs.yaml": `svc:\n  run: |\n    FOO=bar <<EOF\n    ${CLI} ps\n    EOF\n    cat <<EOF | A=1\n    ${CLI} images\n    EOF\n    cat <<EOF | { A=1; cat; }\n    ${CLI} build .\n    EOF\n    cat <<EOF | echo hi | sh\n    ${CLI} pull alpine\n    EOF\n`,
+    "custom-tag-merge.yaml": `b: &b\n  args: ["-c", "${CLI} ps"]\nchild:\n  !custom <<: *b\n  command: sh\n`,
+    "compound-heredocs.yaml": `svc:\n  run: |\n    { cat <<EOF; } | sh\n    ${CLI} ps\n    EOF\n    (cat <<EOF) | sh\n    ${CLI} images\n    EOF\n`,
+    "pipeline-filters.yaml": `svc:\n  run: |\n    cat <<EOF | cat | sh\n    ${CLI} ps\n    EOF\n    cat <<EOF | tee /tmp/x | sh\n    ${CLI} images\n    EOF\n    cat <<EOF | sed s/a/b/ | sh\n    ${CLI} build .\n    EOF\n    cat <<EOF | (cat) | sh\n    ${CLI} pull alpine\n    EOF\n    cat <<EOF | sh -c "cat" | sh\n    ${CLI} push alpine\n    EOF\n`,
+    "apps/flag-comment/Containerfile": `FROM alpine\nRUN --mount=type=cache,target=/c \\\n# comment\n  --network=none \\\n  ${CLI} ps\n`,
+    "apps/exec-comment/Containerfile": `FROM alpine\nRUN ["${CLI}", \\\n# comment\n  "ps"]\n`,
+    "scripts-null-run.json": `{"scripts":{"build":{"run":null,"deploy":"${CLI} ps"}}}\n`,
+    "src/ref_builder.rs": `fn f() { (&mut Command::new("sh")).arg("-c").arg("${CLI} ps"); Command::new("sh").args(["-c", "${CLI} ps"].as_slice()); }\n`,
+    "src/conversions.go": `package p\nfunc f() { exec.Command("sh", string([]byte("-c")), "${CLI} ps"); exec.Command("sh", []string{0: "-c", 1: "${CLI} ps"}...); }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/exec-comment/Containerfile:2 docker-command",
+    "apps/flag-comment/Containerfile:5 docker-command",
+    "compound-heredocs.yaml:2 docker-command",
+    "compound-heredocs.yaml:2 docker-command",
+    "pipeline-filters.yaml:2 docker-command",
+    "pipeline-filters.yaml:2 docker-command",
+    "pipeline-filters.yaml:2 docker-command",
+    "pipeline-filters.yaml:2 docker-command",
+    "pipeline-filters.yaml:2 docker-command",
+    "scripts-null-run.json:1 docker-command",
+    "src/conversions.go:2 docker-command",
+    "src/conversions.go:2 docker-command",
+    "src/ref_builder.rs:1 docker-command",
+    "src/ref_builder.rs:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration sixteen AST forms", (it) => {
+  it.effect(
+    "handles multi-stage forwarding heredocs, BuildKit/exec comments, null scripts.run, custom merge tags, Rust refs/adapters, and Go conversions/keyed elements",
+    () => flagsIterationSixteenDockerForms,
+  );
+});

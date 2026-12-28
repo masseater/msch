@@ -129,16 +129,19 @@ const rustBuilderStepArgs = (call: SyntaxNode, method: string): readonly string[
   return [];
 };
 
-const climbParens = (node: SyntaxNode): SyntaxNode =>
+/** @hime5 msch.banned-native.rust-builder-wrappers */
+const RUST_BUILDER_WRAPPERS = new Set(["parenthesized_expression", "reference_expression"]);
+
+const climbBuilderWrappers = (node: SyntaxNode): SyntaxNode =>
   Option.fromNullishOr(node.parent).pipe(
-    Option.filter((parent) => parent.type === "parenthesized_expression"),
-    Option.match({ onNone: () => node, onSome: climbParens }),
+    Option.filter((parent) => RUST_BUILDER_WRAPPERS.has(parent.type)),
+    Option.match({ onNone: () => node, onSome: climbBuilderWrappers }),
   );
 
 const nextRustBuilderCall = (
   current: SyntaxNode,
 ): Option.Option<{ readonly call: SyntaxNode; readonly method: string }> => {
-  const climbed = climbParens(current);
+  const climbed = climbBuilderWrappers(current);
   return Option.fromNullishOr(climbed.parent).pipe(
     Option.filter((fieldExpr) => fieldExpr.type === "field_expression"),
     Option.filter((fieldExpr) =>
