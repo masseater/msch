@@ -142,7 +142,7 @@ const catalogPeersReachTheCases = Effect.fn(function* catalogPeersReachTheCases(
   });
   expect(peersByLabel(compatCasesOf(packed))).toStrictEqual({
     floor: { effect: "~4.1.0", "@fixture/b": "~0.5.0" },
-    latest: { effect: "^4.1.0", "@fixture/b": "0.5.0" },
+    latest: { effect: "^4.1.0", "@fixture/b": "~0.5.0" },
   });
 });
 

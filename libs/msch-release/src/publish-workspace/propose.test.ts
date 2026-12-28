@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Boolean as Bool, Option, Record as Rec, String as Str, pipe } from "effect";
 import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { entriesIn } from "./change-log.ts";
@@ -289,7 +289,17 @@ interface GraphPlan {
   readonly stale: readonly (readonly string[])[];
   readonly outside: readonly boolean[];
   readonly outsideStale: readonly boolean[];
+  readonly exact: readonly boolean[];
 }
+
+/** @hime5 msch.test.propose.moved */
+interface Moved {
+  readonly pin: string;
+  readonly target: string;
+}
+
+/** @hime5 msch.test.propose.minor-parts */
+const MINOR_PARTS = 2;
 
 /** @hime5 msch.test.propose.graph-names-arb */
 const graphNamesArb = array(subarray([...GRAPH_NAMES]), {
@@ -312,6 +322,7 @@ const graphPlanArb = record({
   stale: graphNamesArb,
   outside: graphFlagsArb,
   outsideStale: graphFlagsArb,
+  exact: graphFlagsArb,
 });
 
 const requiresOf = (plan: GraphPlan, index: number): readonly string[] =>
@@ -319,6 +330,19 @@ const requiresOf = (plan: GraphPlan, index: number): readonly string[] =>
     plan.requires[index] ?? [],
     Arr.filter((name) => name !== GRAPH_NAMES[index]),
   );
+
+const signOf = (plan: GraphPlan, index: number): string =>
+  Bool.match(plan.exact[index] === true, { onTrue: () => "", onFalse: () => "~" });
+
+const minorOf = (version: string): string =>
+  pipe(Str.split(version, "."), Arr.take(MINOR_PARTS), Arr.join("."));
+
+const isLeftBehind = (plan: GraphPlan, index: number, moved: Moved): boolean => {
+  if (plan.exact[index] === true) {
+    return moved.pin !== moved.target;
+  }
+  return minorOf(moved.pin) !== minorOf(moved.target);
+};
 
 const pinOf = (plan: GraphPlan, index: number, name: string): string => {
   if ((plan.stale[index] ?? []).includes(name)) {
@@ -364,7 +388,7 @@ const targetOf = ({ direct, following }: GraphRaises, name: string): string => {
 const isStaleIn = (plan: GraphPlan, raises: GraphRaises, index: number): boolean =>
   pipe(
     Rec.toEntries(pinsOf(plan, index)),
-    Arr.some(([name, pin]) => pin !== targetOf(raises, name)),
+    Arr.some(([name, pin]) => isLeftBehind(plan, index, { pin, target: targetOf(raises, name) })),
   ) ||
   (plan.outside[index] === true && plan.outsideStale[index] === true);
 
@@ -402,10 +426,10 @@ oracleProperty({
   owns: ["src/publish-workspace/following-raises.ts#followingRaises"],
   law: {
     statement:
-      "followingRaises keeps every direct raise and adds a patch raise for each package on npm whose published manifest pins one of its workspace: requirements to a version other than the one the release leaves that requirement at, or pins a package of its own scope from outside the repository to a version other than the one installed for it, repeated until no such package is left, so no published package keeps naming a stale exact version of its own scope, whether the requirement is raised now, was raised earlier without it, or was raised in another repository.",
+      "followingRaises keeps every direct raise and adds a patch raise for each package on npm whose published manifest names one of its workspace: requirements by a range that the version the release leaves that requirement at falls outside of, or names a package of its own scope from outside the repository by a range that the installed version falls outside of, repeated until no such package is left, so a later patch of a requirement raises nothing and no published package keeps shutting out the current version of its own scope, whether the requirement is raised now, was raised earlier without it, or was raised in another repository.",
     authority: AUTHORITY,
     limits:
-      "Evaluated on every requirement graph over four packages, cycles included, with each requirement pinned fresh, pinned stale or not pinned by the published manifest, and each package pinning one package of its scope from outside the repository fresh, stale or not at all; pins are exact versions, as the pack hook writes them.",
+      "Evaluated on every requirement graph over four packages, cycles included, with each requirement pinned fresh, pinned stale or not pinned by the published manifest, and each package pinning one package of its scope from outside the repository fresh, stale or not at all; the pins of a package are all ~ ranges, as the pack hook writes them for a library, or all exact versions, as it writes them for a plugin.",
   },
   histories: { arbitrary: graphPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => ({ raises: expectedRaises(plan) }),
@@ -431,7 +455,10 @@ oracleProperty({
       packages,
       Arr.map((pack, index) => ({
         pack,
-        pins: { ...pinsOf(plan, index), ...outsidePinsOf(plan, index) },
+        pins: pipe(
+          { ...pinsOf(plan, index), ...outsidePinsOf(plan, index) },
+          Rec.map((pin) => `${signOf(plan, index)}${pin}`),
+        ),
         out: plan.released[index],
       })),
       Arr.filter(({ out }) => out === true),

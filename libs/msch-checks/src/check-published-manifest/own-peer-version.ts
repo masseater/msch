@@ -59,7 +59,7 @@ const messageFor = ({ peer, shipped, mismatch }: Unmet): string => {
     Arr.map(({ name, version }) => `${name}@${version}`),
     Arr.join(" > "),
   );
-  return `ships "${shipped}", and ${path} needs ${peer}@${mismatch.wantedRange} while pnpm-lock.yaml holds ${peer}@${mismatch.foundVersion}. npm warns or fails on that peer when a consumer installs this package. Raise the packages of this scope together, to versions that name each other; while their release is still under way, wait for the rest of it.`;
+  return `ships "${shipped}", and ${path} needs ${peer}@${mismatch.wantedRange} while pnpm-lock.yaml holds ${peer}@${mismatch.foundVersion}. npm warns or fails on that peer when a consumer installs this package. Raise the packages of this scope together, to versions that accept each other; while their release is still under way, wait for the rest of it.`;
 };
 
 /** @internal */

@@ -61,7 +61,7 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる。自スコープのパッケージは公開物でも exact 版で固定して順に出し直すため、一部だけが 3 日待機の全体 PR に分かれると互いの peer 検査が通らなくなる。@r_masseater/** 全体を待機期間と時間枠なしで同じ組にまとめ、日次の全体 PR から切り離す。",
+      "description": "msch は版が上がるたびに検査が増え、利用側は同じ変更で移行しないと main の verify が落ちる。自スコープのパッケージは公開物でも末尾の番号違いしか許さず、それより大きく上がると順に出し直すため、一部だけが 3 日待機の全体 PR に分かれると互いの peer 検査が通らなくなる。@r_masseater/** 全体を待機期間と時間枠なしで同じ組にまとめ、日次の全体 PR から切り離す。",
       "matchPackageNames": ["@r_masseater/**"],
       "groupName": "msch",
       "automerge": false,

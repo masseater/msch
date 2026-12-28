@@ -33,15 +33,15 @@ const CURRENT_WORKSPACE = "*";
 
 /** @hime5 msch.exact-versions.message */
 const MESSAGE =
-  "is a range. The lockfile decides the version anyway, so a range only lets the next install move it without a diff. Write the exact version the lockfile resolves; `msch publish` widens `dependencies` and `peerDependencies` to `^` in the published package, except packages of its own scope.";
+  "is a range. The lockfile decides the version anyway, so a range only lets the next install move it without a diff. Write the exact version the lockfile resolves; `msch publish` widens `dependencies` and `peerDependencies` to `^` in the published package, and to `~` for packages of its own scope.";
 
 /** @hime5 msch.exact-versions.workspace-message */
 const WORKSPACE_MESSAGE =
-  "is a range, and the published package keeps it as one. Write `workspace:*`, which publishes as the exact version of that workspace, so the package names the version it was built and tested with.";
+  "is a range, and the published package keeps it as one. Write `workspace:*`, which publishes as `~` and the version of that workspace, so the package starts from the version it was built and tested with and takes its later patches.";
 
 /** @hime5 msch.exact-versions.own-peer-message */
 const OWN_PEER_MESSAGE =
-  "is a range on a package of this repository's own scope. Its packages are published with exact versions of each other, so write the exact version, or `workspace:*` for a workspace of this repository.";
+  "is a range on a package of this repository's own scope. Write the exact version, or `workspace:*` for a workspace of this repository; `msch publish` turns either into a `~` range from that version in the published package.";
 
 /** @hime5 msch.exact-versions.scheme-characters */
 const SCHEME_CHARACTERS = new Set(Str.split("")("abcdefghijklmnopqrstuvwxyz+"));
