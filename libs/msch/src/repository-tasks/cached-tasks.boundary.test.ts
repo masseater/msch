@@ -48,7 +48,6 @@ const checksWith = (
         lint: {
           overrides: [],
           oracles: [],
-          shadcnUi: [],
           publicEntries: [],
           deployEntries: [],
           siteEntries: [],

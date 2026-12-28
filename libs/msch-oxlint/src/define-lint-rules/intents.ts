@@ -1,6 +1,6 @@
 import { Option } from "effect";
 
-import { importingByModule, importingFrom } from "./import-repair.ts";
+import { importingByModule } from "./import-repair.ts";
 import type { Intent } from "./intent-rule.ts";
 
 /** @hime5 msch.intents.run-message */
@@ -29,19 +29,6 @@ const HAND_WRITTEN_SQL =
 
 /** @hime5 msch.lint-rules.intent-definitions */
 export const INTENTS: Readonly<Record<string, Intent>> = {
-  "ui-state-in-atoms": {
-    message:
-      "Keep UI state in the Model of an Effect UI component or in an Atom from effect/reactivity, so that state has one home outside the view. Do not use React state hooks or context.",
-    home: Option.none(),
-    imports: [
-      {
-        module: "react",
-        names: Option.some(["useState", "useReducer", "createContext", "useContext"]),
-        typesAllowed: false,
-      },
-    ],
-    members: [],
-  },
   "no-hand-written-sql": {
     message: HAND_WRITTEN_SQL,
     home: Option.none(),
@@ -49,14 +36,6 @@ export const INTENTS: Readonly<Record<string, Intent>> = {
       { module: "drizzle-orm", names: Option.some(["sql"]), typesAllowed: false },
       { module: "drizzle-orm/sql", names: Option.none(), typesAllowed: false },
     ],
-    members: [],
-  },
-  "traced-elysia": {
-    repair: importingFrom("Elysia", "@r_masseater/workers-otel/workers-tracing/elysia"),
-    message:
-      "Import Elysia from @r_masseater/workers-otel/workers-tracing/elysia, so every handle call is a span.",
-    home: Option.none(),
-    imports: [{ module: "elysia", names: Option.some(["Elysia", "default"]), typesAllowed: true }],
     members: [],
   },
   "traced-effect-run": {

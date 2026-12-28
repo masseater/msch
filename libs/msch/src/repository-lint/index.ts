@@ -59,10 +59,6 @@ export const lintOf = (workspace: WorkspaceSettings): NonNullable<UserConfig["li
   overrides: [
     ...preset().overrides,
     {
-      files: [...workspace.lint.shadcnUi],
-      rules: { "react/jsx-props-no-spreading": "off" },
-    },
-    {
       files: [
         ...workspace.lint.publicEntries,
         ...workspace.lint.deployEntries,

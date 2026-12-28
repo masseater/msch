@@ -20,9 +20,6 @@ const messageOf = (name: string): string =>
 
 /** @hime5 msch.test.intent-rules.fixed */
 const FIXED: Readonly<Record<string, { readonly output: string }>> = {
-  'import { Elysia } from "elysia";\n': {
-    output: 'import { Elysia } from "@r_masseater/workers-otel/workers-tracing/elysia";\n',
-  },
   'import { NodeServices } from "@effect/platform-node";\n': {
     output: 'import * as NodeServices from "@effect/platform-node/NodeServices";\n',
   },
@@ -55,35 +52,11 @@ RuleTester.it = (text, run): void => {
 /** @hime5 msch.test.intent-rules.tester */
 const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "ts" } } });
 
-tester.run("ui-state-in-atoms", ruleNamed("ui-state-in-atoms"), {
-  valid: [
-    'import { useEffect, useRef } from "react";\n',
-    'import { useAtom } from "@effect/atom-react";\n',
-  ],
-  invalid: [
-    failing("ui-state-in-atoms", 'import { useState } from "react";\n'),
-    failing("ui-state-in-atoms", 'import { useEffect, createContext } from "react";\n'),
-    failing("ui-state-in-atoms", 'import * as React from "react";\n'),
-  ],
-});
-
 tester.run("no-hand-written-sql", ruleNamed("no-hand-written-sql"), {
   valid: ['import { eq } from "drizzle-orm";\n'],
   invalid: [
     failing("no-hand-written-sql", 'import { eq, sql } from "drizzle-orm";\n'),
     failing("no-hand-written-sql", 'import { raw } from "drizzle-orm/sql";\n'),
-  ],
-});
-
-tester.run("traced-elysia", ruleNamed("traced-elysia"), {
-  valid: [
-    'import type { Elysia } from "elysia";\n',
-    'import { type Elysia, t } from "elysia";\n',
-    'import { Elysia } from "@r_masseater/workers-otel/workers-tracing/elysia";\n',
-  ],
-  invalid: [
-    failing("traced-elysia", 'import { Elysia } from "elysia";\n'),
-    failing("traced-elysia", 'import Elysia from "elysia";\n'),
   ],
 });
 

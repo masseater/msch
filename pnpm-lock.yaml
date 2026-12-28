@@ -207,9 +207,6 @@ catalogs:
     '@eslint-community/regexpp':
       specifier: 4.12.4
       version: 4.12.4
-    '@html-eslint/eslint-plugin-react':
-      specifier: 0.70.0
-      version: 0.70.0
     '@npmcli/package-json':
       specifier: 8.0.1
       version: 8.0.1
@@ -282,12 +279,6 @@ catalogs:
     '@r_masseater/oxlint-typed-rules-drizzle':
       specifier: 0.2.4
       version: 0.2.4
-    '@r_masseater/oxlint-typed-rules-react':
-      specifier: 0.2.4
-      version: 0.2.4
-    '@r_masseater/oxlint-typed-rules-tanstack':
-      specifier: 0.2.4
-      version: 0.2.4
     '@r_masseater/quinvaro':
       specifier: 0.5.1
       version: 0.5.1
@@ -339,9 +330,6 @@ catalogs:
     '@r_masseater/y8-rules':
       specifier: 0.3.2
       version: 0.3.2
-    '@shadcn/lint':
-      specifier: 0.2.5
-      version: 0.2.5
     '@tanstack/intent':
       specifier: 0.5.7
       version: 0.5.7
@@ -384,9 +372,6 @@ catalogs:
     eslint-plugin-baseline-js:
       specifier: 0.7.8
       version: 0.7.8
-    eslint-plugin-react-hooks:
-      specifier: 7.1.1
-      version: 7.1.1
     fast-check:
       specifier: 4.11.1
       version: 4.11.1
@@ -547,9 +532,6 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.3.0
-      '@html-eslint/eslint-plugin-react':
-        specifier: 'catalog:'
-        version: 0.70.0(eslint@10.17.0(jiti@2.7.0))
       '@npmcli/package-json':
         specifier: 'catalog:'
         version: 8.0.1
@@ -616,12 +598,6 @@ importers:
       '@r_masseater/oxlint-typed-rules-drizzle':
         specifier: 'catalog:'
         version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
-      '@r_masseater/oxlint-typed-rules-react':
-        specifier: 'catalog:'
-        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
-      '@r_masseater/oxlint-typed-rules-tanstack':
-        specifier: 'catalog:'
-        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
       '@r_masseater/quinvaro':
         specifier: 'catalog:'
         version: 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23)
@@ -667,9 +643,6 @@ importers:
       '@r_masseater/y8-rules':
         specifier: 'catalog:'
         version: 0.3.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(4d077812ed79e75d5af6fc567e8077d6))(@r_masseater/y8@0.31.2(020b72d180400667f99235106f4f8cd8))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
-      '@shadcn/lint':
-        specifier: 'catalog:'
-        version: 0.2.5(eslint@10.17.0(jiti@2.7.0))
       '@tanstack/intent':
         specifier: 'catalog:'
         version: 0.5.7(patch_hash=e09eeb3df3fb1c5b10b27f0ef53445abc6f7156232f6ae9b0075bc6be689a681)
@@ -691,9 +664,6 @@ importers:
       eslint-plugin-baseline-js:
         specifier: 'catalog:'
         version: 0.7.8(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-react-hooks:
-        specifier: 'catalog:'
-        version: 7.1.1(eslint@10.17.0(jiti@2.7.0))
       htmlparser2:
         specifier: 'catalog:'
         version: 12.0.0
@@ -1008,9 +978,6 @@ importers:
       '@eslint-community/regexpp':
         specifier: 'catalog:'
         version: 4.12.4
-      '@html-eslint/eslint-plugin-react':
-        specifier: 'catalog:'
-        version: 0.70.0(eslint@10.17.0(jiti@2.7.0))
       '@r_masseater/agent-md-rules':
         specifier: 'catalog:'
         version: 0.1.0(82314d63af34d34430f77aebdf192d0b)
@@ -1038,12 +1005,6 @@ importers:
       '@r_masseater/oxlint-typed-rules-drizzle':
         specifier: 'catalog:'
         version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
-      '@r_masseater/oxlint-typed-rules-react':
-        specifier: 'catalog:'
-        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
-      '@r_masseater/oxlint-typed-rules-tanstack':
-        specifier: 'catalog:'
-        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
       '@r_masseater/quinvaro':
         specifier: 'catalog:'
         version: 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23)
@@ -1059,9 +1020,6 @@ importers:
       '@r_masseater/y8-rules':
         specifier: 'catalog:'
         version: 0.3.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(4d077812ed79e75d5af6fc567e8077d6))(@r_masseater/y8@0.31.2(020b72d180400667f99235106f4f8cd8))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
-      '@shadcn/lint':
-        specifier: 'catalog:'
-        version: 0.2.5(eslint@10.17.0(jiti@2.7.0))
       '@textlint-ja/textlint-rule-preset-ai-writing':
         specifier: 'catalog:'
         version: 1.7.2
@@ -1071,9 +1029,6 @@ importers:
       eslint-plugin-baseline-js:
         specifier: 'catalog:'
         version: 0.7.8(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-react-hooks:
-        specifier: 'catalog:'
-        version: 7.1.1(eslint@10.17.0(jiti@2.7.0))
       pathe:
         specifier: 'catalog:'
         version: 2.0.3
@@ -2724,27 +2679,11 @@ packages:
       effect: ^4.1.0
       tsrs: '>=7.1.0-beta.tsrs5'
 
-  '@r_masseater/oxlint-typed-rules-react@0.2.4':
-    resolution: {integrity: sha512-XDeBIWBh3YjJSS4q9Yqgoto7qIoByziel/xvr/7j2qP0vxzK0c+X6XVMSAmfQyxwq2X1fb3DP7J3FkrcCvcO+A==}
-    engines: {node: '>=26.13.1'}
-    peerDependencies:
-      '@r_masseater/oxlint-typed-rules': 0.19.4
-      effect: ^4.1.0
-      tsrs: '>=7.1.0-beta.tsrs5'
-
   '@r_masseater/oxlint-typed-rules-tanstack@0.2.3':
     resolution: {integrity: sha512-oYxkL1yh2SBzq1XGzhwZ2ObTbhWJht3UqfSQVYf5xd2AVut0pGYoC6FHSd4MBj8CgBwKF9g5xgKnAqEejh9IMQ==}
     engines: {node: '>=26.13.1'}
     peerDependencies:
       '@r_masseater/oxlint-typed-rules': 0.19.3
-      effect: ^4.1.0
-      tsrs: '>=7.1.0-beta.tsrs5'
-
-  '@r_masseater/oxlint-typed-rules-tanstack@0.2.4':
-    resolution: {integrity: sha512-4Kyou7haO4Mkj/h9D/+ehMunD6FLvHop3lLBvW2mg47MKVW/OX8Oq6r3bsjfgjPKMurdNFZKoUIeMtdNU24tmw==}
-    engines: {node: '>=26.13.1'}
-    peerDependencies:
-      '@r_masseater/oxlint-typed-rules': 0.19.4
       effect: ^4.1.0
       tsrs: '>=7.1.0-beta.tsrs5'
 
@@ -7889,21 +7828,9 @@ snapshots:
       effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
       tsrs: 7.1.0
 
-  '@r_masseater/oxlint-typed-rules-react@0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)':
-    dependencies:
-      '@r_masseater/oxlint-typed-rules': 0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
-      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
-      tsrs: 7.1.0
-
   '@r_masseater/oxlint-typed-rules-tanstack@0.2.3(@r_masseater/oxlint-typed-rules@0.19.3(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)':
     dependencies:
       '@r_masseater/oxlint-typed-rules': 0.19.3(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
-      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
-      tsrs: 7.1.0
-
-  '@r_masseater/oxlint-typed-rules-tanstack@0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)':
-    dependencies:
-      '@r_masseater/oxlint-typed-rules': 0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
       effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
       tsrs: 7.1.0
 

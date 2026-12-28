@@ -12,7 +12,6 @@ import {
   workspaceDirectories,
   writeLockedClosures,
   prefixed,
-  shadcnUiIn,
   recordedEntries,
   tasksOf,
   testsItself,
@@ -55,7 +54,6 @@ export interface WorkspaceLint {
   readonly overrides: Effect.Success<ReturnType<typeof lintOf>>["overrides"];
   readonly mods: readonly string[];
   readonly oracles: readonly string[];
-  readonly shadcnUi: readonly string[];
   readonly publicEntries: readonly string[];
   readonly deployEntries: readonly string[];
   readonly siteEntries: readonly string[];
@@ -247,11 +245,6 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     (directory) => workspaceIn(options, directory),
     { concurrency: READ_CONCURRENCY },
   );
-  const shadcnUi = yield* Effect.forEach(
-    directories,
-    (directory) => shadcnUiIn(options.root, directory),
-    { concurrency: READ_CONCURRENCY },
-  );
   const members = yield* structureMembers(options.root, directories);
   return {
     members,
@@ -265,7 +258,6 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
         Arr.filter(({ oracles }) => oracles),
         Arr.map(({ directory }) => directory),
       ),
-      shadcnUi: Arr.getSomes(shadcnUi),
       ...(yield* entryLists(options.root)),
     },
     testProjects: pipe(

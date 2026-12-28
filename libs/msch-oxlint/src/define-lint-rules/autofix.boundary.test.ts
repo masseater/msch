@@ -95,18 +95,6 @@ fixing("no-boilerplate-regex", {
   left: ["/ab/.test(text);\n"],
 });
 
-fixing("traced-elysia", {
-  fixed: {
-    'import { Elysia } from "elysia";\n': {
-      output: 'import { Elysia } from "@r_masseater/workers-otel/workers-tracing/elysia";\n',
-    },
-    'import { Elysia, t } from "elysia";\n': {
-      output:
-        'import { Elysia } from "@r_masseater/workers-otel/workers-tracing/elysia";\nimport { t } from "elysia";\n',
-    },
-  },
-});
-
 fixing("platform-node-by-module", {
   fixed: {
     'import { NodeRuntime, NodeServices } from "@effect/platform-node";\n': {

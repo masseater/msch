@@ -1,9 +1,6 @@
 import { fileURLToPath } from "node:url";
 
 import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "@r_masseater/msch-vocabulary";
-import tanstackQuery from "@r_masseater/oxlint-typed-rules-tanstack/query";
-import tanstackRouter from "@r_masseater/oxlint-typed-rules-tanstack/router";
-import { plugin as shadcn } from "@shadcn/lint";
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
 
@@ -15,33 +12,19 @@ import {
   drizzleRules,
   jsdocRules,
   pluginRules,
-  shadcnRestyleContracts,
   webGuidanceRules,
 } from "./lint.config.ts";
 import { testHonestyRules, testRules } from "./test-rules.config.ts";
 
 type LintConfig = NonNullable<UserConfig["lint"]>;
 
-/** @hime5 msch.preset.package-stylesheets-but-tailwind */
-const PACKAGE_STYLESHEETS_BUT_TAILWIND = "^(?!tailwindcss(?:/|$))";
-
 const resolved = (specifier: string): string => fileURLToPath(import.meta.resolve(specifier));
-
-/** @hime5 msch.preset.tanstack-rules-package */
-const tanstackRules = "@r_masseater/oxlint-typed-rules-tanstack";
 
 /** @hime5 msch.preset.js-plugins */
 const jsPlugins = [
   { name: "vite-plus", specifier: resolved("vite-plus/oxlint-plugin") },
-  { name: "tanstack-query", specifier: resolved(`${tanstackRules}/query`) },
-  { name: "tanstack-router", specifier: resolved(`${tanstackRules}/router`) },
-  { name: "tanstack-start", specifier: resolved(`${tanstackRules}/start`) },
   { name: "drizzle", specifier: resolved("@r_masseater/oxlint-typed-rules-drizzle") },
-  { name: "react-hooks-js", specifier: resolved("eslint-plugin-react-hooks") },
-  { name: "@eslint-react", specifier: resolved("@r_masseater/oxlint-typed-rules-react") },
-  { name: "shadcn", specifier: resolved("@shadcn/lint") },
   { name: "baseline-js", specifier: resolved("@r_masseater/msch/baseline-rules") },
-  { name: "@html-eslint/react", specifier: resolved("@html-eslint/eslint-plugin-react") },
   { name: decisionPluginName, specifier: resolved("@r_masseater/msch/decision-rules") },
   { name: "msch-lint", specifier: resolved("@r_masseater/msch/lint-rules") },
   { name: "msch-oracle", specifier: resolved("@r_masseater/msch/oracle-rules") },
@@ -50,15 +33,9 @@ const jsPlugins = [
 /** @hime5 msch.preset.rules */
 const rules = {
   "vite-plus/prefer-vite-plus-imports": "error",
-  "tanstack-start/no-async-client-component": "error",
-  "tanstack-start/no-client-code-in-server-component": "error",
-  ...allRulesOf({ prefix: "tanstack-query", rules: tanstackQuery.rules }),
-  ...allRulesOf({ prefix: "tanstack-router", rules: tanstackRouter.rules }),
   ...drizzleRules,
   "drizzle/enforce-delete-with-where": ["error", { drizzleObjectName: ["db"] }],
   "drizzle/enforce-update-with-where": ["error", { drizzleObjectName: ["db"] }],
-  ...allRulesOf({ prefix: "shadcn", rules: shadcn.rules }),
-  "shadcn/no-restyle": ["error", { contracts: shadcnRestyleContracts }],
   ...allRulesOf({ prefix: "baseline-js", rules: baselineJs.rules }),
   ...baselineJs.configs.recommended().rules,
   "baseline-js/use-baseline": [
@@ -91,7 +68,6 @@ const rules = {
   "msch-lint/namespace-as-value": "error",
   "msch-lint/main-through-start": "error",
   "msch-lint/inline-exports": "error",
-  "msch-lint/ui-state-in-atoms": "error",
   "msch-lint/no-boilerplate-regex": "error",
   "msch-lint/no-hand-written-sql": "error",
   "msch-lint/platform-node-by-module": "error",
@@ -225,7 +201,6 @@ export const lint = {
   rules,
   overrides,
   settings: {
-    shadcn: { themeImports: [PACKAGE_STYLESHEETS_BUT_TAILWIND] },
     [decisionPluginName]: {
       model: DECISION_MODEL,
       timeoutMs: DECISION_TIMEOUT_MS,
