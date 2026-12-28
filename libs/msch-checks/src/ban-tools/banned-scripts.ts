@@ -88,15 +88,28 @@ const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean =>
   );
 };
 
+const propertyNameOf = (node: Readonly<Record<string, unknown>>): Option.Option<string> => {
+  const { computed, property } = node;
+  if (!isPlainRecord(property)) {
+    return Option.none();
+  }
+  if (computed !== true && Str.isString(property["name"])) {
+    return Option.some(property["name"]);
+  }
+  if (computed === true) {
+    return argumentTextOf(property);
+  }
+  return Option.none();
+};
+
 const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind => {
   if (isChildProcessMake(node)) {
     return "spawn";
   }
-  const prop = node["property"];
-  if (node["computed"] !== true && isPlainRecord(prop) && Str.isString(prop["name"])) {
-    return identifierCalleeKind(prop["name"]);
-  }
-  return "none";
+  return pipe(
+    propertyNameOf(node),
+    Option.match({ onNone: () => "none", onSome: identifierCalleeKind }),
+  );
 };
 
 const calleeKindOf = (node: unknown): CalleeKind => {
@@ -280,15 +293,27 @@ interface JsonWalkContext {
   readonly recurse: (node: unknown, scripts: boolean) => readonly CommandMatch[];
 }
 
+const walkScriptEntry = (
+  entry: { readonly key: Option.Option<string>; readonly keyAt: number; readonly value: unknown },
+  context: JsonWalkContext,
+): readonly CommandMatch[] => {
+  const scalar = argumentTextOf(entry.value);
+  if (Option.isSome(scalar)) {
+    return launchMatchesAt(scalar.value, entry.keyAt, context.matcher);
+  }
+  const words = stringArrayWords(entry.value);
+  if (Option.isSome(words)) {
+    return argvMatchesAt(words.value, entry.keyAt, context.matcher);
+  }
+  return context.recurse(entry.value, true);
+};
+
 const walkJsonEntry = (
   entry: { readonly key: Option.Option<string>; readonly keyAt: number; readonly value: unknown },
   context: JsonWalkContext,
 ): readonly CommandMatch[] => {
   if (context.inScripts) {
-    return Option.match(argumentTextOf(entry.value), {
-      onNone: () => context.recurse(entry.value, false),
-      onSome: (script) => launchMatchesAt(script, entry.keyAt, context.matcher),
-    });
+    return walkScriptEntry(entry, context);
   }
   if (Option.contains(entry.key, "scripts")) {
     return context.recurse(entry.value, true);
@@ -370,7 +395,7 @@ export const jsonMatchesIn = (
   matcher: BannedMatcher,
 ): Effect.Effect<readonly CommandMatch[]> =>
   Effect.tryPromise({
-    try: () => parseScript(`${name}.ts`, `(${source})`),
+    try: () => parseScript(`${name}.ts`, `(\n${source}\n)`),
     catch: (): readonly CommandMatch[] => [],
   }).pipe(
     Effect.match({

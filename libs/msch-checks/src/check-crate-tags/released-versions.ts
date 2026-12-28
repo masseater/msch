@@ -1,4 +1,8 @@
-import { CARGO_DEPENDENCY_TABLES, SELF_NAME } from "@r_masseater/msch-vocabulary";
+import {
+  CARGO_DEPENDENCY_TABLES,
+  DEVIATION_SECTION,
+  SELF_NAME,
+} from "@r_masseater/msch-vocabulary";
 import { fieldsOf, namedCatalogsOf, specifiedIn } from "@r_masseater/msch-workspace/package";
 import { scopeOfName } from "@r_masseater/msch-workspace/registries";
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
@@ -18,6 +22,7 @@ const START = 0;
 
 /** @hime5 msch.crate-tags.crate-tag */
 interface CrateTag {
+  readonly crate: Option.Option<string>;
   readonly tag: string;
   readonly index: number;
 }
@@ -37,16 +42,21 @@ export const ownCatalogEntries = (manifest: unknown): readonly Specified[] => {
 
 const isDependencyTag = (path: readonly string[]): boolean =>
   Option.contains(Arr.last(path), TAG_KEY) &&
-  pipe(
-    Arr.last(Arr.dropRight(path, CRATE_AND_TAG)),
-    Option.exists((table) => Arr.contains(CARGO_DEPENDENCY_TABLES, table)),
-  );
+  (Option.contains(Arr.head(path), DEVIATION_SECTION.patch) ||
+    pipe(
+      Arr.last(Arr.dropRight(path, CRATE_AND_TAG)),
+      Option.exists((table) => Arr.contains(CARGO_DEPENDENCY_TABLES, table)),
+    ));
+
+/** @hime5 msch.crate-tags.tag-segment */
+const TAG_SEGMENT = 1;
 
 const crateTagOf = ({ path, pair: { value } }: TomlEntry): Option.Option<CrateTag> => {
   if (!isDependencyTag(path) || value.type !== "TOMLValue" || value.kind !== "string") {
     return Option.none();
   }
-  return Option.some({ tag: value.value, index: value.range[START] });
+  const crate = Arr.last(Arr.dropRight(path, TAG_SEGMENT));
+  return Option.some({ crate, tag: value.value, index: value.range[START] });
 };
 
 /** @internal */

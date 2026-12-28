@@ -114,24 +114,35 @@ const flagsNestedDockerForms = Effect.gen(function* flagsNestedDockerForms() {
     "src/wrap.ts": `cp.spawn("sh", ["-c", "${CLI} ps"]);\n`,
     "compose.yaml": `services:\n  app:\n    command: ["${CLI}", "ps"]\n`,
     "settings.jsonc": `{\n  // comment before scripts\n  "scripts": {\n    "up": "${CLI} ps"\n  }\n}\n`,
+    "trailing.jsonc": `{\n  "scripts": {\n    "up": ["${CLI}", "ps"]\n  }\n}\n// trailing comment without newline`,
+    "src/computed.ts": `cp["spawn"]("${CLI}", ["ps"]);\n`,
+    "apps/escape/Containerfile": `FROM node:26\nRUN --label=a\\ b ${CLI} ps\nRUN ["${CLI}", \\\n"ps"]\n`,
+    "src/Qualified.cs": `class Q { object F() => System.Diagnostics.Process.Start("${CLI}"); }\n`,
+    "steps.yaml": `steps:\n  - run:\n      - ${CLI} ps\n`,
     "mise.toml": `[tasks.run]\nrun = "${CLI} ps"\n`,
   });
 
   expect(findings).toStrictEqual([
     "apps/api/Containerfile:2 docker-command",
     "apps/api/Containerfile:3 docker-command",
+    "apps/escape/Containerfile:2 docker-command",
+    "apps/escape/Containerfile:3 docker-command",
     "apps/worker/app.Containerfile:2 docker-command",
     "compose.yaml:3 docker-command",
     "mise.toml:2 docker-command",
     "scripts/check.sh:1 docker-command",
     "scripts/check.sh:2 docker-command",
     "settings.jsonc:4 docker-command",
+    "src/Qualified.cs:1 docker-command",
     "src/Run.cs:1 docker-command",
     "src/Run.cs:1 docker-command",
+    "src/computed.ts:1 docker-command",
     "src/raw.rs:1 docker-command",
     "src/run.go:3 docker-command",
     "src/run.go:4 docker-command",
     "src/wrap.ts:1 docker-command",
+    "steps.yaml:3 docker-command",
+    "trailing.jsonc:3 docker-command",
   ]);
 });
 

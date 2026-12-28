@@ -20,7 +20,7 @@ const projectAt = Effect.fn(function* projectAt(root: string, file: string) {
     return Option.none<TsProject>();
   }
   const parsed = yield* Effect.promise(() =>
-    parse(`${file}.ts`, `(${source.value})`, { lang: "ts" }),
+    parse(`${file}.ts`, `(\n${source.value}\n)`, { lang: "ts" }),
   );
   const mappers = keyValues("contentMappers")(parsed.program);
   return Option.some<TsProject>({ file, mapped: Arr.isReadonlyArrayNonEmpty(mappers) });

@@ -1,11 +1,11 @@
 import type { defineRule } from "@r_masseater/fu4";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
-import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { includesAny, startsWithAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
+import { hashFileQuotedIn, hashFilesInExpression } from "./hash-files.ts";
 import { childOf, descend, entriesOf, itemsOf, scalarsIn, stringOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
 
@@ -57,26 +57,6 @@ const SCRIPT_CHARS = new Set(
 /** @hime5 msch.workflow-references.start */
 const START = 0;
 
-/** @hime5 msch.workflow-references.step-one */
-const STEP = 1;
-
-/** @hime5 msch.workflow-references.hash-files-name */
-const HASH_FILES_NAME = "hashfiles";
-
-/** @hime5 msch.workflow-references.expression-open */
-const EXPRESSION_OPEN = "${{";
-
-/** @hime5 msch.workflow-references.expression-close */
-const EXPRESSION_CLOSE = "}}";
-
-/** @hime5 msch.workflow-references.whitespace */
-const WHITESPACE = new Set([" ", "\t", "\r", "\n"]);
-
-/** @hime5 msch.workflow-references.word-chars */
-const WORD_CHARS = new Set(
-  Str.split("")("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"),
-);
-
 const isScriptToken = (token: string): boolean => {
   const ext = extname(token);
   if (!SCRIPT_EXTENSIONS.has(ext)) {
@@ -93,257 +73,6 @@ const scriptTokensIn = (text: string): readonly string[] =>
     Arr.flatMap((token) => [token, ...Str.split("=")(token)]),
     Arr.filter(isScriptToken),
     Arr.dedupe,
-  );
-
-/** @hime5 msch.workflow-references.expr-token */
-type ExprToken =
-  | { readonly kind: "ident"; readonly lower: string }
-  | { readonly kind: "string"; readonly text: string }
-  | { readonly kind: "lparen" }
-  | { readonly kind: "rparen" }
-  | { readonly kind: "comma" }
-  | { readonly kind: "dot" }
-  | { readonly kind: "other" };
-
-/** @hime5 msch.workflow-references.string-step */
-type StringStep =
-  | { readonly kind: "continue"; readonly emitted: string; readonly next: number }
-  | { readonly kind: "done"; readonly next: number };
-
-const nextStringStep = (text: string, cursor: number): StringStep => {
-  const ch = text[cursor] ?? "";
-  if (ch === "'" && text[cursor + STEP] === "'") {
-    return { kind: "continue", emitted: "'", next: cursor + STEP + STEP };
-  }
-  if (ch === "'") {
-    return { kind: "done", next: cursor + STEP };
-  }
-  return { kind: "continue", emitted: ch, next: cursor + STEP };
-};
-
-const scanStringToken = (
-  text: string,
-  from: number,
-): Option.Option<{ readonly token: ExprToken; readonly next: number }> => {
-  let cursor = from + STEP;
-  let value = "";
-  while (cursor < text.length) {
-    const step = nextStringStep(text, cursor);
-    if (step.kind === "done") {
-      return Option.some({ token: { kind: "string", text: value }, next: step.next });
-    }
-    value = `${value}${step.emitted}`;
-    cursor = step.next;
-  }
-  return Option.none();
-};
-
-const scanIdentToken = (
-  text: string,
-  from: number,
-): { readonly token: ExprToken; readonly next: number } => {
-  let cursor = from;
-  while (cursor < text.length && WORD_CHARS.has(text[cursor] ?? "")) {
-    cursor += STEP;
-  }
-  return {
-    token: { kind: "ident", lower: Str.toLowerCase(Str.slice(from, cursor)(text)) },
-    next: cursor,
-  };
-};
-
-/** @hime5 msch.workflow-references.punctuation-tokens */
-const PUNCTUATION_TOKENS = new Map<string, ExprToken>([
-  ["(", { kind: "lparen" }],
-  [")", { kind: "rparen" }],
-  [",", { kind: "comma" }],
-  [".", { kind: "dot" }],
-]);
-
-const nextExprToken = (
-  text: string,
-  cursor: number,
-): Option.Option<{ readonly token: ExprToken; readonly next: number }> => {
-  const ch = text[cursor] ?? "";
-  if (ch === "'") {
-    return scanStringToken(text, cursor);
-  }
-  const punct = Option.fromUndefinedOr(PUNCTUATION_TOKENS.get(ch));
-  if (Option.isSome(punct)) {
-    return Option.some({ token: punct.value, next: cursor + STEP });
-  }
-  if (WORD_CHARS.has(ch)) {
-    return Option.some(scanIdentToken(text, cursor));
-  }
-  return Option.some({ token: { kind: "other" }, next: cursor + STEP });
-};
-
-const skipExprWhitespace = (text: string, from: number): number => {
-  let cursor = from;
-  while (cursor < text.length && WHITESPACE.has(text[cursor] ?? "")) {
-    cursor += STEP;
-  }
-  return cursor;
-};
-
-const tokenizeExpression = (text: string): readonly ExprToken[] => {
-  const tokens: ExprToken[] = [];
-  let cursor = skipExprWhitespace(text, START);
-  while (cursor < text.length) {
-    const next = nextExprToken(text, cursor);
-    if (Option.isNone(next)) {
-      return tokens;
-    }
-    tokens.push(next.value.token);
-    cursor = skipExprWhitespace(text, next.value.next);
-  }
-  return tokens;
-};
-
-const literalArgFrom = (argTokens: readonly ExprToken[]): Option.Option<string> => {
-  const only = Arr.head(argTokens);
-  if (argTokens.length === STEP && Option.isSome(only) && only.value.kind === "string") {
-    return Option.some(only.value.text);
-  }
-  return Option.none();
-};
-
-/** @hime5 msch.workflow-references.arg-scan-state */
-interface ArgScanState {
-  readonly found: readonly string[];
-  readonly current: readonly ExprToken[];
-  readonly depth: number;
-}
-
-const nextArgScanState = (state: ArgScanState, token: ExprToken): ArgScanState => {
-  if (token.kind === "lparen") {
-    return { ...state, depth: state.depth + STEP, current: [...state.current, token] };
-  }
-  if (token.kind === "rparen") {
-    const depth = state.depth - STEP;
-    if (depth === START) {
-      return {
-        depth,
-        found: [...state.found, ...Option.toArray(literalArgFrom(state.current))],
-        current: [],
-      };
-    }
-    return { ...state, depth, current: [...state.current, token] };
-  }
-  if (token.kind === "comma" && state.depth === STEP) {
-    return {
-      ...state,
-      found: [...state.found, ...Option.toArray(literalArgFrom(state.current))],
-      current: [],
-    };
-  }
-  return { ...state, current: [...state.current, token] };
-};
-
-const directStringArgsOf = (
-  tokens: readonly ExprToken[],
-  openArgIndex: number,
-): readonly string[] => {
-  let state: ArgScanState = { found: [], current: [], depth: STEP };
-  for (let index = openArgIndex; index < tokens.length && state.depth > START; index += STEP) {
-    const token = Arr.get(tokens, index);
-    if (Option.isNone(token)) {
-      return state.found;
-    }
-    state = nextArgScanState(state, token.value);
-  }
-  return state.found;
-};
-
-const isHashFilesCall = (tokens: readonly ExprToken[], index: number): boolean => {
-  const current = Arr.get(tokens, index);
-  const next = Arr.get(tokens, index + STEP);
-  const prev = Arr.get(tokens, index - STEP);
-  return (
-    Option.exists(current, (token) => token.kind === "ident" && token.lower === HASH_FILES_NAME) &&
-    Option.exists(next, (token) => token.kind === "lparen") &&
-    !Option.exists(prev, (token) => token.kind === "dot")
-  );
-};
-
-const nextExpressionCursor = (
-  text: string,
-  cursor: number,
-  inQuote: boolean,
-): { readonly cursor: number; readonly inQuote: boolean; readonly closed: boolean } => {
-  const ch = text[cursor];
-  if (inQuote && ch === "'" && text[cursor + STEP] === "'") {
-    return { cursor: cursor + STEP + STEP, inQuote, closed: false };
-  }
-  if (ch === "'") {
-    return { cursor: cursor + STEP, inQuote: !inQuote, closed: false };
-  }
-  if (!inQuote && Str.startsWith(EXPRESSION_CLOSE)(Str.slice(cursor)(text))) {
-    return { cursor, inQuote, closed: true };
-  }
-  return { cursor: cursor + STEP, inQuote, closed: false };
-};
-
-const expressionEndOf = (text: string, from: number): Option.Option<number> => {
-  let state = { cursor: from, inQuote: false, closed: false };
-  while (state.cursor < text.length) {
-    state = nextExpressionCursor(text, state.cursor, state.inQuote);
-    if (state.closed) {
-      return Option.some(state.cursor);
-    }
-  }
-  return Option.none();
-};
-
-const nextExpressionSpan = (
-  text: string,
-  cursor: number,
-): Option.Option<{ readonly span: string; readonly next: number }> => {
-  const openAt = indexFrom(text, EXPRESSION_OPEN, cursor);
-  if (Option.isNone(openAt)) {
-    return Option.none();
-  }
-  const bodyStart = openAt.value + EXPRESSION_OPEN.length;
-  return Option.map(expressionEndOf(text, bodyStart), (closeAt) => ({
-    span: Str.slice(bodyStart, closeAt)(text),
-    next: closeAt + EXPRESSION_CLOSE.length,
-  }));
-};
-
-const expressionSpansIn = (text: string): readonly string[] => {
-  const spans: string[] = [];
-  let cursor = START;
-  while (cursor < text.length) {
-    const found = nextExpressionSpan(text, cursor);
-    if (Option.isNone(found)) {
-      return spans;
-    }
-    spans.push(found.value.span);
-    cursor = found.value.next;
-  }
-  return spans;
-};
-
-const hashFilesInExpression = (expression: string, located: Located): readonly Located[] => {
-  const tokens = tokenizeExpression(expression);
-  return pipe(
-    tokens,
-    Arr.flatMap((token, index) => {
-      if (token.kind !== "ident" || !isHashFilesCall(tokens, index)) {
-        return [];
-      }
-      return pipe(
-        directStringArgsOf(tokens, index + STEP + STEP),
-        Arr.map((text): Located => ({ text, line: located.line, column: located.column })),
-      );
-    }),
-  );
-};
-
-const hashFileQuotedIn = (located: Located): readonly Located[] =>
-  pipe(
-    expressionSpansIn(located.text),
-    Arr.flatMap((expression) => hashFilesInExpression(expression, located)),
   );
 
 /** @hime5 msch.workflow-references.action-definitions */
@@ -523,16 +252,40 @@ const jobReferences =
     ];
   };
 
-const hashFilesIn = (root: YamlNode): readonly WorkflowReference[] =>
+const ifConditionOf = (node: YamlNode): readonly Located[] =>
   pipe(
-    scalarsIn(root),
-    Arr.flatMap(hashFileQuotedIn),
-    Arr.filter(isPositive),
-    Arr.flatMap(reference("glob", "hashFiles")),
+    node,
+    Option.some,
+    childOf("if"),
+    stringOf,
+    Option.filter(({ text }) => !Str.includes("${{")(text)),
+    Option.toArray,
   );
 
 const jobsOf = (root: YamlNode): readonly Entry[] =>
   pipe(root, Option.some, childOf("jobs"), entriesOf);
+
+const bareIfConditionsIn = (root: YamlNode): readonly Located[] =>
+  pipe(
+    jobsOf(root),
+    Arr.flatMap(([, job]) => [
+      ...ifConditionOf(job),
+      ...pipe(job, Option.some, childOf("steps"), itemsOf, Arr.flatMap(ifConditionOf)),
+    ]),
+  );
+
+const hashFilesIn = (root: YamlNode): readonly WorkflowReference[] =>
+  pipe(
+    [
+      ...pipe(scalarsIn(root), Arr.flatMap(hashFileQuotedIn)),
+      ...pipe(
+        bareIfConditionsIn(root),
+        Arr.flatMap((item) => hashFilesInExpression(item.text, item)),
+      ),
+    ],
+    Arr.filter(isPositive),
+    Arr.flatMap(reference("glob", "hashFiles")),
+  );
 
 /** @internal */
 export const workflowReferences = (root: YamlNode): readonly WorkflowReference[] => {

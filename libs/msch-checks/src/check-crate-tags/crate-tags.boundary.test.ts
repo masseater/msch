@@ -36,7 +36,7 @@ const reportsBothDirections = Effect.gen(function* reportsBothDirections() {
     "libs/a/Cargo.toml": crateAt("dependencies", "vpa-lintframe-v0.11.0"),
     "libs/b/Cargo.toml": crateAt("target.'cfg(unix)'.dev-dependencies", "vpa-lintframe-v0.11.0"),
     "Cargo.toml":
-      '[workspace.dependencies.vpa-lintframe]\ngit = "https://github.com/masseater/vpa"\ntag = "vpa-lintframe-v0.11.0"\n',
+      '[workspace.dependencies.vpa-lintframe]\ngit = "https://github.com/masseater/vpa"\ntag = "vpa-lintframe-v0.11.0"\n\n[patch.crates-io.vpa-lintframe]\ngit = "https://github.com/masseater/vpa"\ntag = "vpa-lintframe-v0.11.0"\n',
   });
   const olderPackage = yield* findingsFor({
     "pnpm-workspace.yaml": catalogOf("0.11.0"),
@@ -46,6 +46,7 @@ const reportsBothDirections = Effect.gen(function* reportsBothDirections() {
   expect([olderCrate, olderPackage]).toStrictEqual([
     [
       "crate-tag-version Cargo.toml:3 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
+      "crate-tag-version Cargo.toml:7 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
       "crate-tag-version libs/a/Cargo.toml:6 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
       "crate-tag-version libs/b/Cargo.toml:6 `vpa-lintframe-v0.11.0` and `@r_masseater/vpa-lintframe` 0.11.1",
     ],

@@ -75,15 +75,27 @@ interface LocatedCommand {
   readonly index: number;
 }
 
+const commandWordsOf = (node: unknown): Option.Option<readonly string[]> => {
+  const scalar = scalarString(node);
+  if (Option.isSome(scalar)) {
+    return Option.some([scalar.value]);
+  }
+  if (isSeq(node)) {
+    const words = pipe(node.items, Arr.map(scalarString), Arr.getSomes);
+    return Option.liftPredicate(words, Arr.isReadonlyArrayNonEmpty);
+  }
+  return Option.none();
+};
+
 const commandInMap = (items: readonly unknown[]): Option.Option<LocatedCommand> =>
   pipe(
     pairNamed(items, COMMAND_KEY),
     Option.flatMap((pair) =>
       pipe(
-        scalarString(pair.value),
-        Option.map((command) => {
-          const args = pipe(argsOf(items), Arr.map(shellQuoteIfNeeded));
-          const text = Arr.join([command, ...args], " ");
+        commandWordsOf(pair.value),
+        Option.map((commandWords) => {
+          const allWords = [...commandWords, ...argsOf(items)];
+          const text = pipe(allWords, Arr.map(shellQuoteIfNeeded), Arr.join(" "));
           const index = keyOffsetOf(pair.value, keyOffsetOf(pair.key));
           return { text, index };
         }),

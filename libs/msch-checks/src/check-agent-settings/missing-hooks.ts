@@ -146,7 +146,7 @@ const pathsFromWord = (variable: string, word: Word): readonly string[] => {
 };
 
 const isShellCommandFlag = (arg: string): boolean =>
-  Str.startsWith("-")(arg) && arg !== "--" && Str.endsWith("c")(arg);
+  Str.startsWith("-")(arg) && !Str.startsWith("--")(arg) && Str.includes("c")(Str.slice(NEXT)(arg));
 
 /** @hime5 msch.missing-hooks.escaped-double-quote-chars */
 const ESCAPED_DOUBLE_QUOTE_CHARS = new Set(['"', "\\", "$", "`"]);
@@ -208,18 +208,62 @@ const isFlagWord = (arg: Command["args"][number] | undefined): boolean =>
 const asWord = (arg: Command["args"][number] | undefined): Option.Option<Word> =>
   Option.filter(Option.fromUndefinedOr(arg), (node): node is Word => node.type === "Word");
 
+const isEnvAssignment = (value: string): boolean => Str.includes("=")(value);
+
+const firstEnvCommand = (
+  args: Command["args"],
+): Option.Option<{ readonly name: Word; readonly args: Command["args"] }> => {
+  for (let index = START; index < args.length; index += NEXT) {
+    const word = asWord(args[index]);
+    if (
+      Option.isSome(word) &&
+      !Str.startsWith("-")(word.value.value) &&
+      !isEnvAssignment(word.value.value)
+    ) {
+      return Option.some({ name: word.value, args: Arr.drop(args, index + NEXT) });
+    }
+  }
+  return Option.none();
+};
+
+const unwrapEnvTarget = (
+  command: Command,
+): Option.Option<{ readonly name: Word; readonly args: Command["args"] }> => {
+  const name = Option.fromUndefinedOr(command.name);
+  if (Option.isNone(name)) {
+    return Option.none();
+  }
+  if (baseName(name.value.value) !== "env") {
+    return Option.some({ name: name.value, args: command.args });
+  }
+  return firstEnvCommand(command.args);
+};
+
+const scriptArgAfterFlag = (args: Command["args"], flagIndex: number): Option.Option<Word> => {
+  const candidate = asWord(args[flagIndex + NEXT]);
+  if (Option.exists(candidate, ({ value }) => value === "--")) {
+    return asWord(args[flagIndex + NEXT + NEXT]);
+  }
+  return candidate;
+};
+
 const delegatedScriptOf = (
   command: Command,
 ): Option.Option<{ readonly word: Word; readonly script: string }> => {
-  const name = Option.fromUndefinedOr(command.name);
-  if (Option.isNone(name) || !Arr.contains(SHELL_INTERPRETERS, baseName(name.value.value))) {
+  const target = unwrapEnvTarget(command);
+  if (
+    Option.isNone(target) ||
+    !Arr.contains(SHELL_INTERPRETERS, baseName(target.value.name.value))
+  ) {
     return Option.none();
   }
-  const { args } = command;
+  const { args } = target.value;
   for (let index = START; index + NEXT < args.length; index += NEXT) {
-    const next = asWord(args[index + NEXT]);
-    if (isFlagWord(args[index]) && Option.isSome(next)) {
-      return Option.some({ word: next.value, script: unwrapScriptWord(next.value) });
+    if (isFlagWord(args[index])) {
+      const next = scriptArgAfterFlag(args, index);
+      if (Option.isSome(next)) {
+        return Option.some({ word: next.value, script: unwrapScriptWord(next.value) });
+      }
     }
   }
   return Option.none();

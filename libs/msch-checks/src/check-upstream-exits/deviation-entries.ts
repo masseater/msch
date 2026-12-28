@@ -4,7 +4,12 @@ import {
   yamlSourceComments,
 } from "@r_masseater/msch-workspace/config-comments";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { readTomlProgram, tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
+import {
+  keyName,
+  readTomlProgram,
+  tomlEntries,
+  tomlTables,
+} from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, HashMap, Option, Schema, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
 import { parseDocument } from "yaml";
@@ -67,14 +72,6 @@ const YamlKey = Schema.Struct({ value: KeyValue, range: Positions });
 /** @hime5 msch.deviation-entries.yaml-map */
 const YamlMap = Schema.Struct({ items: Schema.Array(Schema.Struct({ key: YamlKey })) });
 
-/** @hime5 msch.deviation-entries.key-part */
-const KeyPart = Schema.Union([
-  Schema.Struct({ type: Schema.Literal("TOMLBare"), name: Schema.String }),
-  Schema.Struct({ type: Schema.Literal("TOMLQuoted"), value: Schema.String }),
-]);
-
-type KeyPartType = typeof KeyPart.Type;
-
 const decodeYamlMap = Schema.decodeUnknownOption(YamlMap);
 
 /** @hime5 msch.deviation-entries.first */
@@ -122,13 +119,6 @@ export const workspaceDeviations = (source: string): Deviations => {
     entries: pipe(WORKSPACE_SECTIONS, Arr.flatMap(sectionEntries(source, sectionNode))),
     comments: lineComments(source, yamlSourceComments(source)),
   };
-};
-
-const partName = (part: KeyPartType): string => {
-  if (part.type === "TOMLBare") {
-    return part.name;
-  }
-  return part.value;
 };
 
 const entryPatchKey = (path: readonly string[]): Option.Option<readonly string[]> => {
@@ -205,7 +195,7 @@ const singleKeyName = (node: AST.TOMLKeyValue): Option.Option<string> => {
   if (node.key.keys.length !== SINGLE_KEY) {
     return Option.none();
   }
-  return pipe(Arr.get(node.key.keys, FIRST), Option.map(partName));
+  return pipe(Arr.get(node.key.keys, FIRST), Option.map(keyName));
 };
 
 const stringValueOf = (node: AST.TOMLKeyValue): Option.Option<string> => {

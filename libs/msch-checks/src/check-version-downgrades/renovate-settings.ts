@@ -220,7 +220,9 @@ const isAllowedVersionsCap = (name: Option.Option<string>, value: unknown): bool
   Str.includes("<")(value["value"]);
 
 const propertyOffsetsIn = Effect.fn(function* propertyOffsetsIn(file: string, source: string) {
-  const parsed = yield* Effect.promise(() => parse(`${file}.ts`, `(${source})`, { lang: "ts" }));
+  const parsed = yield* Effect.promise(() =>
+    parse(`${file}.ts`, `(\n${source}\n)`, { lang: "ts" }),
+  );
   const automergeOffsets: number[] = [];
   const capOffsets: number[] = [];
   const visit = (node: unknown): void => {

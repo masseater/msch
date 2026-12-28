@@ -100,12 +100,29 @@ const packageManagerOf = (value: unknown): readonly VersionEntry[] =>
     Option.toArray,
   );
 
+const devEngineEntry = (prefix: string, raw: unknown): readonly VersionEntry[] => {
+  const { name, version } = fieldsOf(raw);
+  if (!Predicate.isString(name) || !Predicate.isString(version)) {
+    return [];
+  }
+  return [{ key: `${prefix}:${name}`, name, spec: version, npm: true }];
+};
+
+const devEnginesOf = (raw: unknown): readonly VersionEntry[] => {
+  const fields = fieldsOf(raw);
+  return [
+    ...devEngineEntry("devEngines.packageManager", fields["packageManager"]),
+    ...devEngineEntry("devEngines.runtime", fields["runtime"]),
+  ];
+};
+
 export const manifestEntries = (text: string): readonly VersionEntry[] => {
   const manifest = decodeJson(text).pipe(Option.getOrUndefined, fieldsOf);
   return [
     ...sectionsIn(MANIFEST_SECTIONS, true)(manifest),
     ...sectionsIn(["engines"], false)(manifest),
     ...packageManagerOf(manifest["packageManager"]),
+    ...devEnginesOf(manifest["devEngines"]),
   ];
 };
 

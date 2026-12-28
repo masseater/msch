@@ -1,4 +1,10 @@
-import { checkerInputs, generated, modTypes, vendored } from "@r_masseater/msch-vocabulary";
+import {
+  checkerInputs,
+  generated,
+  modTypes,
+  SELF_NAME,
+  vendored,
+} from "@r_masseater/msch-vocabulary";
 import { isPlainRecord, mergeValue } from "@r_masseater/msch-workspace/merge-value";
 import {
   Array as Arr,
@@ -110,7 +116,7 @@ const PRESET: FallowConfig = {
     },
     {
       name: "msch",
-      enablers: ["@r_masseater/msch"],
+      enablers: [SELF_NAME],
       toolingDependencies: [
         "@commitlint/config-conventional",
         "@textlint-ja/textlint-rule-preset-ai-writing",
@@ -138,7 +144,7 @@ const PRESET: FallowConfig = {
     },
     {
       name: "oxlint-plugin-decision",
-      enablers: ["@r_masseater/msch"],
+      enablers: [SELF_NAME],
       entryPoints: ["decision-rules.ts"],
     },
     {
