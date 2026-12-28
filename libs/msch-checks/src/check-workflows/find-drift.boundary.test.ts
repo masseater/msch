@@ -124,6 +124,7 @@ const reportsWhatVpaCiWouldChange = Effect.gen(function* reportsDrift() {
   const before = yield* findCiDrift(root);
   deepStrictEqual(relativeFiles(root, before, "setup"), [
     "/.github/workflows/cache.yml",
+    "/.github/workflows/pr-title.yml",
     "/.github/workflows/verify-renovate.yml",
     "/.github/workflows/verify.yml",
   ]);

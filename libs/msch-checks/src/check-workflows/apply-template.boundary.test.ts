@@ -160,30 +160,23 @@ const KONOMI_UPDATE_BRANCHES = lines(
   `    uses: ${workflowUse("finished.yml")}`,
 );
 
-const upToDateCaller = (fullCheck: boolean): string =>
+const callerWithInputs = (...inputs: readonly string[]): string =>
   lines(
     "name: up-to-date",
     "",
     "on:",
     "  pull_request:",
-    "    types: [opened, synchronize, reopened, ready_for_review, edited]",
     "",
     "permissions: {}",
     "",
     "jobs:",
     "  up-to-date:",
-    "    permissions:",
-    "      contents: read",
-    "      pull-requests: read",
     `    uses: ${workflowUse("up-to-date.yml")}`,
-    "    with:",
-    `      full-check: ${fullCheck}`,
-    "    secrets:",
-    `      TAKUMI_GUARD_TOKEN: \${{ secrets.TAKUMI_GUARD_TOKEN }}`,
+    ...inputs,
   );
 
 /** @hime5 msch.test.apply-template.expected-up-to-date */
-const EXPECTED_UP_TO_DATE = upToDateCaller(false);
+const EXPECTED_UP_TO_DATE = callerWithInputs();
 
 /** @hime5 msch.test.apply-template.expected-update-branches */
 const EXPECTED_UPDATE_BRANCHES = lines(
@@ -229,6 +222,7 @@ const reportsTheDriftOfKonomi = Effect.gen(function* reportsKonomi() {
   const root = yield* directoryWith(KONOMI);
   const drift = yield* findCiDrift(root);
   deepStrictEqual(driftOf(root, drift), [
+    "/.github/workflows/pr-title.yml setup",
     "/.github/workflows/up-to-date.yml setup",
     "/.github/workflows/up-to-date.yml workflow",
     "/.github/workflows/update-branches.yml setup",
@@ -256,17 +250,17 @@ const bringsKonomiBackToTheTemplate = Effect.gen(function* bringsKonomiBack() {
   deepStrictEqual(after, []);
 });
 
-/** @hime5 msch.test.apply-template.keeps-repository-inputs */
-const keepsTheInputsTheRepositoryGives = Effect.gen(function* keepsTheInputs() {
+/** @hime5 msch.test.apply-template.drops-unserved-inputs */
+const dropsTheInputsTheSharedWorkflowLost = Effect.gen(function* dropsTheInputs() {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const own = upToDateCaller(true);
+  const own = callerWithInputs("    with:", "      full-check: true");
   const root = yield* directoryWith({ ...KONOMI, ".github/workflows/up-to-date.yml": own });
   yield* syncCi(root).pipe(Effect.orDie);
   const upToDate = yield* fs
     .readFileString(path.join(root, ".github/workflows/up-to-date.yml"))
     .pipe(Effect.orDie);
-  deepStrictEqual(upToDate, own);
+  deepStrictEqual(upToDate, EXPECTED_UP_TO_DATE);
 });
 
 /** @hime5 msch.test.apply-template.leaves-queue-without-shared-setup */
@@ -290,8 +284,8 @@ layer(fixtureLayer)("msch ci template workflows", (it) => {
   );
 
   it.effect(
-    "keeps the inputs that the repository gives the shared up-to-date workflow",
-    () => keepsTheInputsTheRepositoryGives,
+    "drops the inputs that the shared up-to-date workflow no longer takes",
+    () => dropsTheInputsTheSharedWorkflowLost,
   );
 
   it.effect(

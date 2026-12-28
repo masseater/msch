@@ -6,7 +6,7 @@ import type { Stages } from "./drift.ts";
 import { withFinishJob } from "./finish-jobs.ts";
 import type { Rewritten } from "./rewrite-document.ts";
 import { CACHE_WORKFLOW, CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
-import { VERIFY_RENOVATE_SOURCE, VERIFY_RENOVATE_WORKFLOW } from "./template-workflows.ts";
+import { PULL_REQUEST_TEMPLATES } from "./template-workflows.ts";
 
 /** @hime5 msch.added-files.packages-file */
 const PACKAGES_FILE = "linux-packages.txt";
@@ -110,28 +110,26 @@ const cacheWorkflow = ({
     return [added];
   });
 
-const verifyRenovateWorkflow = ({
+const missingTemplates = ({
   root,
   workflows,
 }: Outline): Effect.Effect<readonly Stages[], never, Path.Path> =>
-  Effect.gen(function* planVerifyRenovateWorkflow() {
+  Effect.gen(function* planMissingTemplates() {
     const path = yield* Path.Path;
-    if (
-      pipe(
-        workflows,
-        Arr.some(({ name }) => name === VERIFY_RENOVATE_WORKFLOW),
-      )
-    ) {
-      return [];
-    }
-    return [
-      {
-        file: path.join(root, WORKFLOWS, VERIFY_RENOVATE_WORKFLOW),
+    const present = pipe(
+      workflows,
+      Arr.map(({ name }) => name),
+    );
+    return pipe(
+      PULL_REQUEST_TEMPLATES,
+      Arr.filter(({ name }) => !Arr.contains(present, name)),
+      Arr.map(({ name, source }) => ({
+        file: path.join(root, WORKFLOWS, name),
         previous: "",
-        setup: VERIFY_RENOVATE_SOURCE,
-        source: VERIFY_RENOVATE_SOURCE,
-      },
-    ];
+        setup: source,
+        source,
+      })),
+    );
   });
 
 /** @internal */
@@ -145,7 +143,7 @@ export const addedFiles = (
       return [];
     }
     const cache = yield* cacheWorkflow(outline);
-    const verifyRenovate = yield* verifyRenovateWorkflow(outline);
+    const templates = yield* missingTemplates(outline);
     const packages = yield* packagesChange(path.join(outline.root, ACTIONS), localSetups);
-    return [...cache, ...verifyRenovate, ...packages];
+    return [...cache, ...templates, ...packages];
   });
