@@ -82,6 +82,10 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
         String.raw`          { "type": "command", "command": "sh -c \"$${PROJECT}/.claude/hooks/stop-gate.ts && $${PROJECT}/.claude/hooks/nested-missing.ts\"" }`,
         String.raw`          { "type": "command", "command": "env -u FOO -C /tmp sh -ce \"$${PROJECT}/.claude/hooks/env-nested-missing.ts\"" }`,
         String.raw`          { "type": "command", "command": "env -S \"sh -c '$${PROJECT}/.claude/hooks/stop-gate.ts'\"" }`,
+        String.raw`          { "type": "command", "command": "env -S 'echo ok' \"$${PROJECT}\"/.claude/hooks/split-trailing-missing.sh" }`,
+        String.raw`          { "type": "command", "command": "eval '\"$${PROJECT}\"/.claude/hooks/eval-missing.sh'" }`,
+        String.raw`          { "type": "command", "command": "dash -c '\"$${PROJECT}\"/.claude/hooks/dash-missing.sh'" }`,
+        String.raw`          { "type": "command", "command": "sh -o errexit -c '\"$${PROJECT}\"/.claude/hooks/opt-missing.sh'" }`,
       ]),
       ".claude/hooks/stop-gate.ts": "export {};\n",
     });
@@ -91,6 +95,10 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
       ".claude/settings.json:7 missing-hook",
       ".claude/settings.json:8 missing-hook",
       ".claude/settings.json:9 missing-hook",
+      ".claude/settings.json:11 missing-hook",
+      ".claude/settings.json:12 missing-hook",
+      ".claude/settings.json:13 missing-hook",
+      ".claude/settings.json:14 missing-hook",
     ]);
   },
 );

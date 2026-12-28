@@ -1,3 +1,4 @@
+import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { forEachChild, parse } from "unbash";
@@ -15,8 +16,8 @@ const START = 0;
 /** @hime5 msch.shell-launches.write-redirects */
 const WRITE_REDIRECTS: ReadonlySet<string> = new Set([">", ">>", ">|", "&>", "&>>"]);
 
-/** @hime5 msch.shell-launches.shells */
-const SHELLS: ReadonlySet<string> = new Set(["sh", "bash", "zsh", "dash"]);
+/** @hime5 msch.shell-launches.shell-valued-options */
+const SHELL_VALUED_OPTIONS: ReadonlySet<string> = new Set(["-o", "-O", "+o", "+O"]);
 
 /** @hime5 msch.shell-launches.wrapper */
 interface Wrapper {
@@ -58,7 +59,7 @@ type Launch = Readonly<{
 
 const isOption = (word: string): boolean => Str.startsWith("-")(word) && word !== "-";
 
-export const isShellCommandFlag = (arg: string): boolean =>
+const isShellCommandFlag = (arg: string): boolean =>
   Str.startsWith("-")(arg) && !Str.startsWith("--")(arg) && Str.includes("c")(Str.slice(NEXT)(arg));
 
 const isAlpha = (ch: string): boolean => (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
@@ -82,6 +83,71 @@ const isAssignment = (word: string): boolean => {
 const isAttachedLongOption = (word: string): boolean =>
   Str.startsWith("--")(word) && Str.includes("=")(word);
 
+const isShortFlagGroup = (word: string): boolean =>
+  Str.startsWith("-")(word) && !Str.startsWith("--")(word) && word.length > NEXT;
+
+/** @hime5 msch.shell-launches.split-spec */
+interface EnvSplitSpec {
+  readonly split: string;
+  readonly restIndex: number;
+}
+
+/** @hime5 msch.shell-launches.short-flag-scan */
+type ShortFlagScan =
+  | { readonly kind: "none" }
+  | { readonly kind: "consumes-next" }
+  | { readonly kind: "split"; readonly spec: EnvSplitSpec };
+
+const envSplitShortScan = (words: readonly string[], at: number, rest: string): ShortFlagScan => {
+  if (Str.isNonEmpty(rest)) {
+    return { kind: "split", spec: { split: rest, restIndex: at + NEXT } };
+  }
+  return Option.match(Arr.get(words, at + NEXT), {
+    onNone: (): ShortFlagScan => ({ kind: "consumes-next" }),
+    onSome: (split): ShortFlagScan => ({
+      kind: "split",
+      spec: { split, restIndex: at + AFTER_VALUE },
+    }),
+  });
+};
+
+const envValuedShortScan = (rest: string): ShortFlagScan => {
+  if (Str.isNonEmpty(rest)) {
+    return { kind: "none" };
+  }
+  return { kind: "consumes-next" };
+};
+
+const scanEnvShortFlags = (words: readonly string[], at: number, chars: string): ShortFlagScan => {
+  const first = chars[START] ?? "";
+  if (Str.isEmpty(first)) {
+    return { kind: "none" };
+  }
+  const rest = Str.slice(NEXT)(chars);
+  if (first === "u" || first === "C") {
+    return envValuedShortScan(rest);
+  }
+  if (first === "S") {
+    return envSplitShortScan(words, at, rest);
+  }
+  return scanEnvShortFlags(words, at, rest);
+};
+
+const optionConsumesNext = (
+  words: readonly string[],
+  at: number,
+  valued: readonly string[],
+): boolean => {
+  const word = words[at] ?? "";
+  if (Arr.contains(valued, word)) {
+    return true;
+  }
+  if (Arr.contains(valued, "-u") && Arr.contains(valued, "-C") && isShortFlagGroup(word)) {
+    return scanEnvShortFlags(words, at, Str.slice(NEXT)(word)).kind === "consumes-next";
+  }
+  return false;
+};
+
 const afterOptions = (words: readonly string[], at: number, valued: readonly string[]): number => {
   const word = words[at] ?? "";
   if (word === "--") {
@@ -93,29 +159,11 @@ const afterOptions = (words: readonly string[], at: number, valued: readonly str
   if (isAttachedLongOption(word)) {
     return afterOptions(words, at + NEXT, valued);
   }
-  if (Arr.contains(valued, word)) {
+  if (optionConsumesNext(words, at, valued)) {
     return afterOptions(words, at + AFTER_VALUE, valued);
   }
   return afterOptions(words, at + NEXT, valued);
 };
-
-const isShortFlagGroup = (word: string): boolean =>
-  Str.startsWith("-")(word) && !Str.startsWith("--")(word) && word.length > NEXT;
-
-const shortFlagRemainder = (word: string, flag: string): Option.Option<string> => {
-  if (!isShortFlagGroup(word)) {
-    return Option.none();
-  }
-  return Option.map(Str.indexOf(flag)(Str.slice(NEXT)(word)), (at) =>
-    Str.slice(NEXT + at + NEXT)(word),
-  );
-};
-
-/** @hime5 msch.shell-launches.split-spec */
-interface EnvSplitSpec {
-  readonly split: string;
-  readonly restIndex: number;
-}
 
 const splitSpecForWord = (
   words: readonly string[],
@@ -131,23 +179,18 @@ const splitSpecForWord = (
       restIndex: at + AFTER_VALUE,
     }));
   }
-  return Option.flatMap(shortFlagRemainder(word, "S"), (remainder) => {
-    if (Str.isNonEmpty(remainder)) {
-      return Option.some({ split: remainder, restIndex: at + NEXT });
-    }
-    return Option.map(Arr.get(words, at + NEXT), (split) => ({
-      split,
-      restIndex: at + AFTER_VALUE,
-    }));
-  });
+  if (!isShortFlagGroup(word)) {
+    return Option.none();
+  }
+  const scan = scanEnvShortFlags(words, at, Str.slice(NEXT)(word));
+  if (scan.kind === "split") {
+    return Option.some(scan.spec);
+  }
+  return Option.none();
 };
 
-const shortValuedConsumesNext = (word: string): boolean =>
-  Option.exists(shortFlagRemainder(word, "u"), Str.isEmpty) ||
-  Option.exists(shortFlagRemainder(word, "C"), Str.isEmpty);
-
-const nextSplitOffset = (word: string): number => {
-  if (Arr.contains(ENV_VALUED_OPTIONS, word) || shortValuedConsumesNext(word)) {
+const nextSplitOffset = (words: readonly string[], at: number): number => {
+  if (optionConsumesNext(words, at, ENV_VALUED_OPTIONS)) {
     return AFTER_VALUE;
   }
   return NEXT;
@@ -159,45 +202,94 @@ const envSplitSpecAt = (words: readonly string[], at: number): Option.Option<Env
     return Option.none();
   }
   return splitSpecForWord(words, at, word).pipe(
-    Option.orElse(() => envSplitSpecAt(words, at + nextSplitOffset(word))),
+    Option.orElse(() => envSplitSpecAt(words, at + nextSplitOffset(words, at))),
   );
 };
 
 export const shellQuoteWord = (word: string): string =>
   `'${Str.replaceAll("'", String.raw`'\''`)(word)}'`;
 
+const stripTrailingShellComment = (split: string): string => {
+  const trimmed = Str.trimEnd(split);
+  const { commands } = parse(trimmed);
+  return Option.match(Arr.last(commands), {
+    onNone: () => {
+      if (Str.startsWith("#")(Str.trimStart(trimmed))) {
+        return "";
+      }
+      return split;
+    },
+    onSome: (last) => {
+      if (last.end < trimmed.length) {
+        return Str.slice(START, last.end)(trimmed);
+      }
+      return split;
+    },
+  });
+};
+
 const joinedSplitText = (spec: EnvSplitSpec, started: readonly string[]): string => {
   const rest = Arr.drop(started, spec.restIndex);
   if (Arr.isReadonlyArrayEmpty(rest)) {
     return spec.split;
   }
-  return `${spec.split} ${pipe(rest, Arr.map(shellQuoteWord), Arr.join(" "))}`;
+  const head = stripTrailingShellComment(spec.split);
+  const tail = pipe(rest, Arr.map(shellQuoteWord), Arr.join(" "));
+  if (Str.isEmpty(Str.trim(head))) {
+    return tail;
+  }
+  return `${head} ${tail}`;
 };
 
-const envSplitFrom = (started: readonly string[], program: string): Option.Option<string> => {
+/** @hime5 msch.shell-launches.resolved-split */
+interface ResolvedSplit {
+  readonly text: string;
+  readonly argIndex: number;
+}
+
+const withEnvPrefixIfFlagged = (text: string): string => {
+  if (Str.startsWith("-")(Str.trimStart(text))) {
+    return `env ${text}`;
+  }
+  return text;
+};
+
+const envSplitFrom = (
+  started: readonly string[],
+  program: string,
+  baseOffset: number,
+): Option.Option<ResolvedSplit> => {
   if (program === "env") {
-    return Option.map(envSplitSpecAt(started, NEXT), (spec) => joinedSplitText(spec, started));
+    return Option.map(envSplitSpecAt(started, NEXT), (spec) => ({
+      text: withEnvPrefixIfFlagged(joinedSplitText(spec, started)),
+      argIndex: baseOffset + spec.restIndex - NEXT,
+    }));
   }
   return Option.none();
 };
 
-const envSplitStringsIn = (words: readonly string[]): readonly string[] => {
-  const started = pipe(words, Arr.dropWhile(isAssignment));
+const envSplitEntriesIn = (
+  words: readonly string[],
+  baseOffset: number,
+): readonly ResolvedSplit[] => {
+  const skipped = pipe(words, Arr.takeWhile(isAssignment)).length;
+  const started = Arr.drop(words, skipped);
+  const startOffset = baseOffset + skipped;
   return pipe(
     Arr.head(started),
     Option.match({
-      onNone: (): readonly string[] => [],
+      onNone: (): readonly ResolvedSplit[] => [],
       onSome: (head) => {
         const program = baseName(head);
-        return Option.match(envSplitFrom(started, program), {
-          onSome: (split): readonly string[] => [split],
+        return Option.match(envSplitFrom(started, program, startOffset), {
+          onSome: (split): readonly ResolvedSplit[] => [split],
           onNone: () =>
             Option.match(Option.fromNullishOr(WRAPPERS.get(program)), {
-              onNone: (): readonly string[] => [],
-              onSome: ({ valued, operands }) =>
-                envSplitStringsIn(
-                  Arr.drop(started, afterOptions(started, NEXT, valued) + operands),
-                ),
+              onNone: (): readonly ResolvedSplit[] => [],
+              onSome: ({ valued, operands }) => {
+                const advance = afterOptions(started, NEXT, valued) + operands;
+                return envSplitEntriesIn(Arr.drop(started, advance), startOffset + advance);
+              },
             }),
         });
       },
@@ -228,14 +320,44 @@ const withoutWrappers = (words: readonly string[]): readonly string[] => {
 
 export const unwrapWrapperWords = (
   words: readonly string[],
-): { readonly split: Option.Option<string>; readonly offset: number } => {
-  const split = Arr.head(envSplitStringsIn(words));
+): { readonly split: Option.Option<ResolvedSplit>; readonly offset: number } => {
+  const split = Arr.head(envSplitEntriesIn(words, START));
   const unwrapped = withoutWrappers(words);
   return { split, offset: words.length - unwrapped.length };
 };
 
-export const afterShellOptions = (words: readonly string[], at: number): number =>
-  afterOptions(words, at, []);
+const isShellOption = (word: string): boolean => isOption(word) || Str.startsWith("+")(word);
+
+const shellCommandFlagAt = (args: readonly string[], at: number): Option.Option<number> => {
+  const arg = args[at] ?? "";
+  if (at >= args.length || arg === "--" || !isShellOption(arg)) {
+    return Option.none();
+  }
+  if (SHELL_VALUED_OPTIONS.has(arg)) {
+    return shellCommandFlagAt(args, at + AFTER_VALUE);
+  }
+  if (isShellCommandFlag(arg)) {
+    return Option.some(at);
+  }
+  return shellCommandFlagAt(args, at + NEXT);
+};
+
+const afterShellOpts = (words: readonly string[], at: number): number => {
+  const word = words[at] ?? "";
+  if (word === "--") {
+    return at + NEXT;
+  }
+  if (!isShellOption(word)) {
+    return at;
+  }
+  if (SHELL_VALUED_OPTIONS.has(word)) {
+    return afterShellOpts(words, at + AFTER_VALUE);
+  }
+  return afterShellOpts(words, at + NEXT);
+};
+
+export const shellCommandArgIndex = (args: readonly string[]): Option.Option<number> =>
+  Option.map(shellCommandFlagAt(args, START), (flagAt) => afterShellOpts(args, flagAt + NEXT));
 
 const writtenBy = (redirects: readonly Redirection[]): readonly string[] =>
   pipe(
@@ -280,23 +402,14 @@ const evalScriptOf = (args: readonly string[]): Option.Option<string> => {
   return Option.liftPredicate(Arr.join(parts, " "), Str.isNonEmpty);
 };
 
-const leadingOptionsOf = (args: readonly string[]): readonly string[] =>
-  pipe(
-    args,
-    Arr.takeWhile((arg) => arg !== "--" && isOption(arg)),
-  );
-
 const scriptOf = ({ program, args }: Launch): Option.Option<string> => {
   if (program === "eval") {
     return evalScriptOf(args);
   }
-  if (!SHELLS.has(program)) {
+  if (!Arr.contains(SHELL_INTERPRETERS, program)) {
     return Option.none();
   }
-  return pipe(
-    Arr.findFirstIndex(leadingOptionsOf(args), isShellCommandFlag),
-    Option.flatMap((at) => Arr.get(args, afterOptions(args, at + NEXT, []))),
-  );
+  return Option.flatMap(shellCommandArgIndex(args), (at) => Arr.get(args, at));
 };
 
 const launchOf = (command: Command): Launch => {
@@ -305,18 +418,32 @@ const launchOf = (command: Command): Launch => {
   return { program: baseName(program), args, words, redirects: writtenBy(command.redirects) };
 };
 
-const launchesFrom = (node: SyntaxNode): readonly Launch[] => {
+const nestedLaunches = (
+  scripts: readonly string[],
+  seen: ReadonlySet<string>,
+  recurse: (node: SyntaxNode, nextSeen: ReadonlySet<string>) => readonly Launch[],
+): readonly Launch[] =>
+  pipe(
+    scripts,
+    Arr.filter((text) => !seen.has(text)),
+    Arr.flatMap((text) => recurse(parse(text), new Set([...seen, text]))),
+  );
+
+const launchesFrom = (node: SyntaxNode, seen: ReadonlySet<string>): readonly Launch[] => {
   const found: Launch[] = [];
   if (node.type === "Command") {
     const launch = launchOf(node);
-    const splitNested = pipe(envSplitStringsIn(launch.words), Arr.map(parse));
-    const scriptNested = pipe(scriptOf(launch), Option.map(parse), Option.toArray);
-    found.push(launch, ...pipe([...splitNested, ...scriptNested], Arr.flatMap(launchesFrom)));
+    const splitScripts = pipe(
+      envSplitEntriesIn(launch.words, START),
+      Arr.map(({ text }) => text),
+    );
+    const scripts = [...splitScripts, ...Option.toArray(scriptOf(launch))];
+    found.push(launch, ...nestedLaunches(scripts, seen, launchesFrom));
   }
   forEachChild(node, (child) => {
-    found.push(...launchesFrom(child));
+    found.push(...launchesFrom(child, seen));
   });
   return found;
 };
 
-export const launchesIn = (text: string): readonly Launch[] => launchesFrom(parse(text));
+export const launchesIn = (text: string): readonly Launch[] => launchesFrom(parse(text), new Set());
