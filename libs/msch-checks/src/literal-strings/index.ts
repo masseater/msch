@@ -1,11 +1,13 @@
 import { launchesIn } from "@r_masseater/dravonel";
-import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { JSON_EXTENSION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import {
+  JSONC_EXTENSION,
   JSX_MODULE_EXTENSIONS,
   SCRIPT_LANGUAGE,
   SHELL_INTERPRETERS,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
+import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -40,7 +42,7 @@ const ALL_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
 ]);
 
 /** @hime5 msch.literal-strings.json-extensions */
-const JSON_EXTENSIONS: ReadonlySet<string> = new Set([".json", ".jsonc"]);
+const JSON_EXTENSIONS: ReadonlySet<string> = new Set([JSON_EXTENSION, JSONC_EXTENSION]);
 
 /** @hime5 msch.literal-strings.shell-extensions */
 const SHELL_EXTENSIONS: ReadonlySet<string> = new Set(
@@ -58,6 +60,8 @@ const WRAP_OFFSET = 1;
 
 /** @hime5 msch.literal-strings.start */
 const START = 0;
+
+const parseShellSafely = Option.liftThrowable(parseShell);
 
 const languageOf = (
   name: string,
@@ -135,7 +139,11 @@ const NEXT = 1;
 export const shellStatements = (
   source: string,
 ): readonly { readonly pos: number; readonly text: string }[] => {
-  const statements = parseShell(source).commands;
+  const parsedShell = parseShellSafely(source);
+  if (Option.isNone(parsedShell)) {
+    return [];
+  }
+  const statements = parsedShell.value.commands;
   return pipe(
     statements,
     Arr.map((statement, index) => {
@@ -151,21 +159,57 @@ export const shellStatements = (
   );
 };
 
+const locatedTokensInSlice = (
+  basePos: number,
+  slice: string,
+  tokens: readonly string[],
+): readonly LocatedText[] => {
+  const found: LocatedText[] = [];
+  let cursor = START;
+  for (const text of tokens) {
+    const forward = indexFrom(slice, text, cursor);
+    if (Option.isSome(forward)) {
+      found.push({ index: basePos + forward.value, text });
+      cursor = forward.value + text.length;
+    } else {
+      const relative = Option.getOrElse(Str.indexOf(text)(slice), () => START);
+      found.push({ index: basePos + relative, text });
+    }
+  }
+  return found;
+};
+
 const locatedLaunchTokens = (source: string, base: number): readonly LocatedText[] =>
   pipe(
     shellStatements(source),
-    Arr.flatMap(({ pos, text: slice }) =>
-      pipe(
+    Arr.flatMap(({ pos, text: slice }) => {
+      const tokens = pipe(
         launchesIn(slice),
         Arr.flatMap((launch) => [...launch.words, ...launch.redirects]),
         Arr.filter(Str.isNonEmpty),
-        Arr.map((text): LocatedText => {
-          const relative = Option.getOrElse(Str.indexOf(text)(slice), () => START);
-          return { index: base + pos + relative, text };
-        }),
-      ),
-    ),
+      );
+      return locatedTokensInSlice(base + pos, slice, tokens);
+    }),
   );
+
+const walkShellSyntax = (
+  root: SyntaxNode,
+  base: number,
+  onHereDoc: (text: string, pos: number) => readonly LocatedText[],
+): readonly LocatedText[] => {
+  const found: LocatedText[] = [];
+  const walk = (node: SyntaxNode): void => {
+    if (node.type === "Word") {
+      found.push({ index: base + node.pos, text: node.value });
+    }
+    if (node.type === "HereDocBody") {
+      found.push(...onHereDoc(node.text, base + node.pos));
+    }
+    forEachChild(node, walk);
+  };
+  walk(root);
+  return found;
+};
 
 const collectShellWords = (
   source: string,
@@ -175,20 +219,17 @@ const collectShellWords = (
   if (Str.isEmpty(source) || seen.has(source)) {
     return [];
   }
+  const parsedShell = parseShellSafely(source);
+  if (Option.isNone(parsedShell)) {
+    return [];
+  }
   const nextSeen = new Set([...seen, source]);
-  const found: LocatedText[] = [];
-  const walk = (node: SyntaxNode): void => {
-    if (node.type === "Word") {
-      found.push({ index: base + node.pos, text: node.value });
-    }
-    if (node.type === "HereDocBody") {
-      found.push(...collectShellWords(node.text, base + node.pos, nextSeen));
-    }
-    forEachChild(node, walk);
-  };
-  walk(parseShell(source));
-  found.push(...locatedLaunchTokens(source, base));
-  return found;
+  return [
+    ...walkShellSyntax(parsedShell.value, base, (text, pos) =>
+      collectShellWords(text, pos, nextSeen),
+    ),
+    ...locatedLaunchTokens(source, base),
+  ];
 };
 
 const dedupeLocated = (items: readonly LocatedText[]): readonly LocatedText[] => {

@@ -2,11 +2,29 @@ import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { checkBannedTool, shownLaunch } from "./banned-tool.ts";
+import { checkBannedTool, firstPositionalArg, shownLaunch } from "./banned-tool.ts";
 import type { BannedTool, Launch } from "./banned-tool.ts";
 
 /** @hime5 msch.ban-tools.docker.programs */
 const DOCKER_PROGRAMS = new Set(["docker", "docker-compose"]);
+
+/** @hime5 msch.ban-tools.docker.value-flags */
+const DOCKER_VALUE_FLAGS = new Set([
+  "-H",
+  "--host",
+  "-c",
+  "--context",
+  "--config",
+  "-l",
+  "--log-level",
+  "-f",
+  "--file",
+  "-p",
+  "--project-name",
+  "--profile",
+  "--project-directory",
+  "--env-file",
+]);
 
 /** @hime5 msch.ban-tools.docker.subcommands */
 const DOCKER_SUBCOMMANDS = new Set([
@@ -63,7 +81,7 @@ const isBannedProgram = (program: string): boolean => DOCKER_PROGRAMS.has(baseNa
 
 const bannedLaunch = (launch: Launch): Option.Option<string> => {
   const program = baseName(launch.program);
-  const sub = Arr.head(launch.args);
+  const sub = firstPositionalArg(launch.args, DOCKER_VALUE_FLAGS);
   if (program === "docker" && Option.exists(sub, (arg) => DOCKER_SUBCOMMANDS.has(arg))) {
     return Option.some(shownLaunch(launch));
   }

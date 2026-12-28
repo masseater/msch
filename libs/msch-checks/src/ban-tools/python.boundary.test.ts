@@ -136,6 +136,22 @@ const passesCodeThatOnlyNamesPython = Effect.gen(function* passesCodeThatOnlyNam
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.python.flags-global-option-and-tool-subtable */
+const flagsGlobalOptionAndToolSubtable = Effect.gen(function* flagsGlobalOptionAndToolSubtable() {
+  const findings = yield* findingsFor({
+    "scripts/run.sh": `${MANAGER} --directory tools/app run script.ts\n${INSTALLER} --no-cache-dir install pkg\n`,
+    "mise.toml": `[tools.${MANAGER}]\nversion = "latest"\n`,
+    ".tool-versions": `python\t3.12.0\r\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    ".tool-versions:1 python-command",
+    "mise.toml:2 python-command",
+    "scripts/run.sh:1 python-command",
+    "scripts/run.sh:2 python-command",
+  ]);
+});
+
 layer(fixtureLayer)("Python is not used", (it) => {
   it.effect("flags Python sources, manifests and lockfiles", () => flagsPythonFiles);
 
@@ -150,4 +166,9 @@ layer(fixtureLayer)("Python is not used", (it) => {
   );
 
   it.effect("passes code and prose that only name Python", () => passesCodeThatOnlyNamesPython);
+
+  it.effect(
+    "flags Python commands after global flags, nested mise tables and tab-separated tool-versions",
+    () => flagsGlobalOptionAndToolSubtable,
+  );
 });

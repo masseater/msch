@@ -2,8 +2,24 @@ import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str } from "effect";
 import { extname } from "pathe";
 
-import { checkBannedTool, shownLaunch } from "./banned-tool.ts";
+import { checkBannedTool, firstPositionalArg, shownLaunch } from "./banned-tool.ts";
 import type { BannedTool, Launch } from "./banned-tool.ts";
+
+/** @hime5 msch.ban-tools.python.value-flags */
+const PYTHON_VALUE_FLAGS = new Set([
+  "--directory",
+  "--project",
+  "--config-file",
+  "--cache-dir",
+  "--python",
+  "--color",
+  "-C",
+  "--index-url",
+  "-i",
+  "--extra-index-url",
+  "--target",
+  "-t",
+]);
 
 /** @hime5 msch.ban-tools.python.file-extensions */
 const PYTHON_EXTENSIONS = new Set([".py", ".pyi", ".pyw", ".pyx", ".ipynb"]);
@@ -116,7 +132,7 @@ const isBannedToolName = (tool: string): boolean =>
   PYTHON_TOOLS.has(tool) || Str.startsWith(PIPX_PREFIX)(tool);
 
 const hasSubcommand = (allowed: ReadonlySet<string>, args: readonly string[]): boolean =>
-  Option.exists(Arr.head(args), (arg) => allowed.has(arg));
+  Option.exists(firstPositionalArg(args, PYTHON_VALUE_FLAGS), (arg) => allowed.has(arg));
 
 /** @hime5 msch.ban-tools.python.subcommands-by-program */
 const SUBCOMMANDS_BY_PROGRAM = new Map<string, ReadonlySet<string>>([

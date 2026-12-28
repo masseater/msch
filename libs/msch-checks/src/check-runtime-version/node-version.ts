@@ -9,7 +9,14 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { manifestProblems, problemAt } from "./engines-problems.ts";
 import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
-import { ACTION_FILES, isYamlPath, misePins, setupPins, toolVersionsPins } from "./version-pins.ts";
+import {
+  ACTION_FILES,
+  GIT_ATTR_EXCLUDED,
+  isYamlPath,
+  misePins,
+  setupPins,
+  toolVersionsPins,
+} from "./version-pins.ts";
 import type { Pin } from "./version-pins.ts";
 
 type Listed = Parameters<typeof scanText>[0][number];
@@ -34,11 +41,7 @@ const LINE_BREAK = "\n";
 /** @hime5 msch.node-version.start */
 const START = 0;
 
-/** @hime5 msch.node-version.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 const isManifest = (name: string): boolean => baseName(name) === PACKAGE_JSON_FILE;
 

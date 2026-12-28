@@ -72,6 +72,26 @@ const passesOptionalFilesAndOtherSettings = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.missing-hooks.flags-quoted-prefixed-and-nested */
+const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
+  function* flagsQuotedPrefixedAndNestedShellHooks() {
+    const findings = yield* findingsFor({
+      ".claude/settings.json": hooksWith([
+        String.raw`          { "type": "command", "command": "\"$${PROJECT}/.claude/hooks/quoted-missing.sh\"" }`,
+        nodeHook(`--config=\${${PROJECT}}/.claude/hooks/missing-config.json`),
+        String.raw`          { "type": "command", "command": "sh -c \"$${PROJECT}/.claude/hooks/stop-gate.ts && $${PROJECT}/.claude/hooks/nested-missing.ts\"" }`,
+      ]),
+      ".claude/hooks/stop-gate.ts": "export {};\n",
+    });
+
+    expect(findings).toStrictEqual([
+      ".claude/settings.json:6 missing-hook",
+      ".claude/settings.json:7 missing-hook",
+      ".claude/settings.json:8 missing-hook",
+    ]);
+  },
+);
+
 layer(fixtureLayer)("hooks run files that exist", (it) => {
   it.effect(
     "flags project and plugin hooks that run a missing file",
@@ -81,5 +101,10 @@ layer(fixtureLayer)("hooks run files that exist", (it) => {
   it.effect(
     "passes optional env files, ignored build outputs and files that are not hook settings",
     () => passesOptionalFilesAndOtherSettings,
+  );
+
+  it.effect(
+    "flags missing paths inside fully double-quoted words, flag prefixes and nested sh -c scripts",
+    () => flagsQuotedPrefixedAndNestedShellHooks,
   );
 });

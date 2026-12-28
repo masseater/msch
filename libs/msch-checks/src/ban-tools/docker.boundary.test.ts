@@ -101,6 +101,31 @@ const passesPodmanAndNames = Effect.gen(function* passesPodmanAndNames() {
   expect(findings).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.docker.flags-nested-docker-forms */
+const flagsNestedDockerForms = Effect.gen(function* flagsNestedDockerForms() {
+  const findings = yield* findingsFor({
+    "src/run.go": `package main\nimport "os/exec"\nfunc f() { _ = exec.Command("${CLI}", "ps") }\n`,
+    "src/raw.rs": `fn f() { let _ = Command::new(r#"${CLI}"#); }\n`,
+    "src/Run.cs": `class R { object F() => new ProcessStartInfo { FileName = "${CLI}" }; }\n`,
+    "apps/api/Containerfile": `FROM node:26\nRUN --mount=type=cache,target=/root/.cache ${CLI} build .\nRUN ["${CLI}", "ps"]\n`,
+    "scripts/check.sh": `${CLI} -H tcp://127.0.0.1:2375 ps\n${COMPOSE} -f compose.yml up\n`,
+    "src/wrap.ts": `cp.spawn("sh", ["-c", "${CLI} ps"]);\n`,
+    "compose.yaml": `services:\n  app:\n    command: ["${CLI}", "ps"]\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/api/Containerfile:2 docker-command",
+    "apps/api/Containerfile:3 docker-command",
+    "compose.yaml:3 docker-command",
+    "scripts/check.sh:1 docker-command",
+    "scripts/check.sh:2 docker-command",
+    "src/Run.cs:1 docker-command",
+    "src/raw.rs:1 docker-command",
+    "src/run.go:3 docker-command",
+    "src/wrap.ts:1 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -112,5 +137,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "passes podman and source code that only names or quotes Docker",
     () => passesPodmanAndNames,
+  );
+
+  it.effect(
+    "flags nested native strings, initializers, BuildKit RUN forms, flags and sequence commands",
+    () => flagsNestedDockerForms,
   );
 });

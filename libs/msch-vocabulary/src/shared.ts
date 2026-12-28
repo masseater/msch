@@ -128,3 +128,12 @@ export const SHELL_INTERPRETERS: readonly string[] = interpretersOf(SHELL_CODE_L
 
 /** @hime5 msch.scripts.jsx-module-extensions */
 export const JSX_MODULE_EXTENSIONS = [".mjsx", ".cjsx", ".mtsx", ".ctsx"] as const;
+
+/** @hime5 msch.json.jsonc-extension */
+export const JSONC_EXTENSION = ".jsonc";
+
+/** @hime5 msch.git.excluded-attributes */
+export const GIT_ATTR_EXCLUDED = [
+  ":(exclude,attr:linguist-vendored)",
+  ":(exclude,attr:linguist-generated)",
+] as const;

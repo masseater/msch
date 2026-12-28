@@ -1,3 +1,4 @@
+import { launchesIn } from "@r_masseater/dravonel";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
 import {
@@ -25,16 +26,18 @@ const READ_CONCURRENCY = 8;
 /** @hime5 msch.unlocked-tasks.dependency-subcommands */
 const DEPENDENCY_SUBCOMMANDS = new Set(["test", "pack", "build"]);
 
-/** @hime5 msch.unlocked-tasks.whitespace */
-const WHITESPACE = /\s+/u;
-
-const readsDependencies = (line: string): boolean => {
-  if (!Str.startsWith("vp ")(line)) {
-    return false;
-  }
-  const [, subcommand] = Str.split(line, WHITESPACE);
-  return DEPENDENCY_SUBCOMMANDS.has(subcommand ?? "");
-};
+const readsDependencies = (line: string): boolean =>
+  pipe(
+    launchesIn(line),
+    Arr.some(
+      (launch) =>
+        launch.program === "vp" &&
+        Option.exists(
+          Arr.findFirst(launch.args, (arg) => !Str.startsWith("-")(arg)),
+          (subcommand) => DEPENDENCY_SUBCOMMANDS.has(subcommand),
+        ),
+    ),
+  );
 
 const decodeCommand = Schema.decodeUnknownOption(
   Schema.Union([Schema.String, Schema.NonEmptyArray(Schema.String)]),

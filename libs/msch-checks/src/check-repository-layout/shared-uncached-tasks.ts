@@ -1,3 +1,4 @@
+import { launchesIn } from "@r_masseater/dravonel";
 import type { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
@@ -27,9 +28,6 @@ const SHARED = 2;
 /** @hime5 msch.shared-uncached-tasks.own-programs */
 const OWN_PROGRAMS = new Set(["node", "vpx", "bun", "deno", "tsx"]);
 
-/** @hime5 msch.shared-uncached-tasks.whitespace */
-const WHITESPACE = /\s+/u;
-
 /** @hime5 msch.shared-uncached-tasks.uncached-task */
 const UncachedTask = Schema.Struct({
   cache: Schema.Literal(false),
@@ -55,10 +53,13 @@ const commandText = (command: typeof UncachedTask.Type.command): string =>
 
 const runsOwnProgram = (command: string): boolean =>
   pipe(
-    Str.trim(command),
-    Str.split(WHITESPACE),
+    launchesIn(command),
     Arr.head,
-    Option.exists((program) => OWN_PROGRAMS.has(program) || Str.includes("/")(program)),
+    Option.exists(
+      (launch) =>
+        OWN_PROGRAMS.has(launch.program) ||
+        Option.exists(Arr.head(launch.words), Str.includes("/")),
+    ),
   );
 
 /** @hime5 msch.shared-uncached-tasks.config-file */
