@@ -1,12 +1,13 @@
 import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
+import { isShipped } from "@r_masseater/msch-workspace/shipped-files";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 
 import { lockMessages, reachedIn } from "./locked-crates.ts";
 import { ROOT } from "./release-package.ts";
-import { isShipped, under } from "./shipped-files.ts";
+import { under } from "./shipped-files.ts";
 import { packageNameIn } from "./toml-version.ts";
 
 /** @hime5 msch.compiled-crates.read-concurrency */

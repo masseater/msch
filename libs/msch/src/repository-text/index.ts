@@ -53,7 +53,7 @@ const PUBLIC_LINES = [
 ];
 
 /** @hime5 msch.repository-text.exempt-paths */
-const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor)/`];
+const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor|patches/crates)/`];
 
 /** @hime5 msch.repository-text.style */
 const STYLE = "である";

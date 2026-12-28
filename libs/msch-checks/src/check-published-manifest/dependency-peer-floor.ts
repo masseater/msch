@@ -36,19 +36,24 @@ export interface Requirement {
   readonly needs: string;
 }
 
-/** @hime5 msch.dependency-peer-floor.mismatch */
-interface Mismatch extends Requirement {
+/**
+ * @hime5 msch.dependency-peer-floor.mismatch
+ * @internal
+ */
+export interface Mismatch extends Requirement {
   readonly accepts: string;
 }
 
-const namesOf = (section: Readonly<Record<string, string>> | undefined): readonly string[] =>
+/** @internal */
+export const namesOf = (section: Readonly<Record<string, string>> | undefined): readonly string[] =>
   pipe(
     Option.fromUndefinedOr(section),
     Option.map(Rec.keys),
     Option.getOrElse((): readonly string[] => []),
   );
 
-const requirementsFrom = (
+/** @internal */
+export const requirementsFrom = (
   manifest: Option.Option<PackageJson>,
   listed: string,
   via: Option.Option<string>,
@@ -173,7 +178,8 @@ const acceptsFloor = (needs: string, accepts: string): boolean => {
   );
 };
 
-const mismatchOf =
+/** @internal */
+export const mismatchesOf =
   (own: Peers) =>
   (requirement: Requirement): readonly Mismatch[] =>
     pipe(
@@ -191,22 +197,33 @@ const messageFor = ({ listed, via, peer, needs, accepts }: Mismatch): string =>
       `lists "${listed}", which needs the peer "${required}", and "${required}" needs ${peer}@${needs} while this package accepts ${peer}@${accepts}. npm installs the newest "${required}" for a consumer on an older ${peer} and fails to resolve the tree. Add "${required}" to peerDependencies with the range this package gives ${peer} and keep it in devDependencies.`,
   });
 
+/** @internal */
+export const peerFloorProblems = (
+  { entry, source }: PublishedFile,
+  mismatches: readonly Mismatch[],
+  message: (mismatch: Mismatch) => string,
+): readonly Problem[] =>
+  pipe(
+    mismatches,
+    Arr.map((mismatch) =>
+      problemAtIndex(RULE)(entry.file, source)(
+        quotedNameIndex(source)(mismatch.listed),
+        message(mismatch),
+      ),
+    ),
+  );
+
 const ownPeers = ({ manifest }: PublishedFile): Peers => requiredPeersOf(manifest);
 
 /** @internal */
 export const dependencyPeerFloorProblems =
   (installed: ReadonlyMap<string, readonly Requirement[]>) =>
   (found: PublishedFile): readonly Problem[] => {
-    const mismatches = mismatchOf(ownPeers(found));
-    return pipe(
+    const newer = mismatchesOf(ownPeers(found));
+    const mismatches = pipe(
       Option.fromUndefinedOr(installed.get(found.entry.file)),
       Option.getOrElse((): readonly Requirement[] => []),
-      Arr.flatMap(mismatches),
-      Arr.map((mismatch) =>
-        problemAtIndex(RULE)(found.entry.file, found.source)(
-          quotedNameIndex(found.source)(mismatch.listed),
-          messageFor(mismatch),
-        ),
-      ),
+      Arr.flatMap(newer),
     );
+    return peerFloorProblems(found, mismatches, messageFor);
   };

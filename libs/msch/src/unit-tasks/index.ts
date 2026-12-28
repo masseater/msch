@@ -54,7 +54,7 @@ const DECISION_SWITCH = "OXLINT_PLUGIN_DECISION";
 
 /** @hime5 msch.unit-tasks.check-command */
 export const CHECK =
-  "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp check --deny-warnings --continue-on-error --no-error-on-unmatched-pattern";
+  "TSRS_LINT_RUN_EXTERNAL_CODE=1 vp lint --deny-warnings --no-error-on-unmatched-pattern";
 
 /** @hime5 msch.unit-tasks.entries-task */
 export const ENTRIES_TASK = "entries";

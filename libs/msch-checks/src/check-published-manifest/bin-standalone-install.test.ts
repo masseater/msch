@@ -112,7 +112,7 @@ const SPECIFIERS: Readonly<Record<SpecifierKind, string>> = {
 const EXPECTED_WITH_VERSION: Readonly<Record<SpecifierKind, string>> = {
   "workspace-caret": "^0.13.2",
   "workspace-tilde": "~0.13.2",
-  "workspace-star": "0.13.2",
+  "workspace-star": "~0.13.2",
   "workspace-range": ">=0.10.0",
   catalog: "^0.13.2",
   plain: "^4.1.2",
@@ -238,7 +238,7 @@ oracleProperty({
   owns: ["src/check-published-manifest/bin-standalone-install.ts#normalizeSpecifier"],
   law: {
     statement:
-      "normalizeSpecifier resolves workspace:^, workspace:~, workspace:*, and catalog: using the installed version when present, keeps catalog: exact for a target of the requirer's own scope as msch publish does, strips workspace: from explicit ranges, and returns plain specifiers unchanged.",
+      "normalizeSpecifier resolves workspace:^, workspace:~, workspace:*, and catalog: using the installed version when present, writes workspace:* and, for a target of the requirer's own scope, catalog: as ~ as msch publish does, strips workspace: from explicit ranges, and returns plain specifiers unchanged.",
     authority: AUTHORITY,
     limits:
       "Evaluated on all workspace/catalog/plain specifier forms with and without an installed version.",

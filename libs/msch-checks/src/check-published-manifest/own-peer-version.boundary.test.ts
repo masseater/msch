@@ -78,7 +78,7 @@ layer(fixtureLayer)("published packages ship own packages that accept each other
       const found = yield* reported("dependencies", "0.2.1");
 
       expect(found).toStrictEqual([
-        'libs/cli/package.json:5 ships "@r_masseater/reader", and @r_masseater/reader@1.0.0 needs @r_masseater/words@0.2.0 while pnpm-lock.yaml holds @r_masseater/words@0.2.1. npm warns or fails on that peer when a consumer installs this package. Raise the packages of this scope together, to versions that name each other; while their release is still under way, wait for the rest of it.',
+        'libs/cli/package.json:5 ships "@r_masseater/reader", and @r_masseater/reader@1.0.0 needs @r_masseater/words@0.2.0 while pnpm-lock.yaml holds @r_masseater/words@0.2.1. npm warns or fails on that peer when a consumer installs this package. Raise the packages of this scope together, to versions that accept each other; while their release is still under way, wait for the rest of it.',
       ]);
     }),
   );

@@ -44,6 +44,7 @@
     "./rust-file": "./src/rust-file/index.ts",
     "./scanned-files": "./src/scanned-files/index.ts",
     "./shell-launches": "./src/shell-launches/index.ts",
+    "./shipped-files": "./src/shipped-files/index.ts",
     "./stable-shards": "./src/stable-shards/index.ts",
     "./started-once": "./src/started-once/index.ts",
     "./text-position": "./src/text-position/index.ts",

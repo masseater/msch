@@ -7,6 +7,7 @@ import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/p
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
+  Boolean as Bool,
   Effect,
   Option,
   Predicate,
@@ -37,6 +38,12 @@ const RULE: RuleName = "bin-standalone-install";
 
 /** @hime5 msch.bin-standalone-install.workspace-prefix */
 const WORKSPACE_PREFIX = "workspace:";
+
+/** @hime5 msch.bin-standalone-install.own-scope-sign */
+const OWN_SCOPE_SIGN = "~";
+
+/** @hime5 msch.bin-standalone-install.other-scope-sign */
+const OTHER_SCOPE_SIGN = "^";
 
 /** @hime5 msch.bin-standalone-install.catalog-prefix */
 const CATALOG_PREFIX = "catalog:";
@@ -94,7 +101,10 @@ const normalizeWorkspace = (
     );
   }
   if (rest === "*") {
-    return installedVersion;
+    return pipe(
+      installedVersion,
+      Option.map((version) => `${OWN_SCOPE_SIGN}${version}`),
+    );
   }
   return Option.some(rest);
 };
@@ -111,12 +121,13 @@ export const normalizeSpecifier = (
   if (!Str.startsWith(CATALOG_PREFIX)(specifier)) {
     return Option.some(specifier);
   }
-  if (ownScope) {
-    return installedVersion;
-  }
+  const sign = Bool.match(ownScope, {
+    onTrue: () => OWN_SCOPE_SIGN,
+    onFalse: () => OTHER_SCOPE_SIGN,
+  });
   return pipe(
     installedVersion,
-    Option.map((version) => `^${version}`),
+    Option.map((version) => `${sign}${version}`),
   );
 };
 

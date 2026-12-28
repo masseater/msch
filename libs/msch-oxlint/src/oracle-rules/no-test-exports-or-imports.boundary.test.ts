@@ -74,6 +74,11 @@ tester.run("no-test-exports-or-imports", noTestExportsOrImports, {
     },
     {
       filename: PROD_FILE,
+      code: 'import { fixture } from "#/index.test.ts";\n',
+      errors: ONE_ERROR,
+    },
+    {
+      filename: PROD_FILE,
       code: 'import { CASES } from "./index.test.fixture.ts";\n',
       errors: ONE_ERROR,
     },

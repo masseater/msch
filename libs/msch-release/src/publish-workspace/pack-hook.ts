@@ -15,13 +15,14 @@ const PIN_WORKSPACE_VERSIONS = `const pinned = (manifest) =>
 /** @hime5 msch.pack-hook.widen-ranges */
 const WIDEN_RANGES = `const EXACT = /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/u;
 const scopeOf = (name) => (name.startsWith("@") ? name.slice(0, name.indexOf("/") + 1) : undefined);
+const signFor = (own, name) => (own !== undefined && scopeOf(name) === own ? "~" : "^");
 const widen = (own, held) =>
   held === undefined
     ? undefined
     : Object.fromEntries(
         Object.entries(held).map(([name, specifier]) => [
           name,
-          EXACT.test(specifier) && (own === undefined || scopeOf(name) !== own) ? \`^\${specifier}\` : specifier,
+          EXACT.test(specifier) ? \`\${signFor(own, name)}\${specifier}\` : specifier,
         ]),
       );
 export const hooks = {

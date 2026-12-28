@@ -76,14 +76,14 @@ const widensExactVersions = Effect.gen(function* widensExactVersions() {
   ).toStrictEqual({
     name: "@own/x",
     dependencies: {
-      "@own/sibling": "0.4.1",
+      "@own/sibling": "~0.4.1",
       "@other/library": "^2.0.0",
       exact: "^1.2.3",
       pre: "^1.0.0-rc.5-ab785fc",
       range: ">=2.0.0",
       git: "github:a/b",
     },
-    peerDependencies: { peer: "^4.1.4", "@own/host": "0.9.0" },
+    peerDependencies: { peer: "^4.1.4", "@own/host": "~0.9.0" },
     optionalDependencies: { native: "1.2.3" },
   });
 });
@@ -102,8 +102,8 @@ const pinsWorkspaceVersions = Effect.gen(function* pinsWorkspaceVersions() {
     }),
   ).toStrictEqual({
     name: "@own/x",
-    dependencies: { "@own/sibling": "0.4.1" },
-    peerDependencies: { "@own/host": "1.0.0", peer: "^4.1.4" },
+    dependencies: { "@own/sibling": "~0.4.1" },
+    peerDependencies: { "@own/host": "~1.0.0", peer: "^4.1.4" },
   });
 });
 
@@ -129,7 +129,7 @@ layer(fixtureLayer)("widened ranges", (it) => {
   it.effect("pins the workspace versions of a plugin's dependencies", () => pinsPluginVersions);
 
   it.effect(
-    "widens exact dependencies and peers of other scopes to caret ranges and keeps its own scope exact",
+    "widens exact dependencies and peers to caret ranges, and those of its own scope to tilde ranges",
     () => widensExactVersions,
   );
 

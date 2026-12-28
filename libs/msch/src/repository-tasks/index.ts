@@ -38,6 +38,9 @@ export interface TaskOptions {
 /** @hime5 msch.repository-tasks.lint-task-exclusions */
 const LINT_TASK_EXCLUSIONS = ["!.git/**", ...SKILL_LINKS] as const;
 
+/** @hime5 msch.repository-tasks.format-command */
+const FORMAT = "vp fmt --check --no-error-on-unmatched-pattern";
+
 /** @hime5 msch.repository-tasks.msch-command */
 const MSCH = "msch --no-history";
 
@@ -68,6 +71,7 @@ const TEST = "msch task changed -- vp test run --passWithNoTests";
 /** @hime5 msch.repository-tasks.verify-commands */
 export const MSCH_VERIFY_COMMANDS = {
   check: CHECK,
+  fmt: FORMAT,
   msch: MSCH,
   history: "msch task history",
   audit: AUDIT,
@@ -111,6 +115,7 @@ interface CheckOptions {
 }
 
 const ownChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
+  fmt: lintTaskOf(FORMAT, [], inputs),
   msch: lintTaskOf(run(MSCH), [...native, ENTRIES_TASK], inputs),
   history: { command: MSCH_VERIFY_COMMANDS.history, cache: false },
   audit: { command: AUDIT, cache: false },
