@@ -91,6 +91,10 @@ A workspace that defines its own `test` task tests itself: the root drops its Vi
 
 The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type error, such as a name of a type that a dependency does not export. Callers would get `any` there without a warning. Annotate the export with a type that callers can name, such as `ReturnType<typeof f>` of an exported function.
 
+### Compare screenshots in browser tests
+
+`browserTest({ width, height })` from `@r_masseater/msch/browser-test` returns the `test` settings for Vitest browser tests in headless Chromium with the given viewport, and fonts and comparison that make `toMatchScreenshot` give the same pixels on every machine. Spread it into the workspace config: `defineConfig({ ...browserTest({ width: 1280, height: 800 }) })`. Add `playwright`, `@vitest/browser-playwright` and `dejavu-fonts-ttf` to the workspace's devDependencies.
+
 ## Common Mistakes
 
 - **Building settings in code.** `const rules = { ... }; msch: { lint: { overrides: [{ files, rules }] } }` fails to load with `literal values`. Write the object in place.

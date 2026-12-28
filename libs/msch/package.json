@@ -24,6 +24,7 @@
   "files": [
     "dist",
     "skills",
+    "src/browser-test/fonts.conf",
     "src/linters.d.ts",
     "src/vite.d.ts"
   ],
@@ -39,6 +40,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./addon-tasks": "./src/addon-tasks/index.ts",
+    "./browser-test": "./src/browser-test/index.ts",
+    "./browser-test/fonts.conf": "./src/browser-test/fonts.conf",
     "./cargo-inputs": "./src/cargo-inputs/index.ts",
     "./library": "./src/define-library/index.ts",
     "./locked-inputs": "./src/locked-inputs/index.ts",
@@ -58,6 +61,8 @@
     "exports": {
       ".": "./dist/index.mjs",
       "./addon-tasks": "./dist/addon-tasks.mjs",
+      "./browser-test": "./dist/browser-test.mjs",
+      "./browser-test/fonts.conf": "./src/browser-test/fonts.conf",
       "./cargo-inputs": "./dist/cargo-inputs.mjs",
       "./library": "./dist/library.mjs",
       "./locked-inputs": "./dist/locked-inputs.mjs",
@@ -169,13 +174,17 @@
     "@textlint/types": "catalog:",
     "@types/node": "catalog:",
     "@types/semver": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "dejavu-fonts-ttf": "catalog:",
     "effect": "catalog:stack",
     "fast-check": "catalog:",
+    "playwright": "catalog:",
     "publint": "catalog:",
     "textlint": "catalog:",
     "tsrs": "catalog:stack",
     "vite": "catalog:",
-    "vite-plus": "catalog:stack"
+    "vite-plus": "catalog:stack",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "@anthropic-ai/claude-agent-sdk": ">=0.3.332",
@@ -184,10 +193,14 @@
     "@effect/tsgo": ">=0.74.3",
     "@eslint-community/regexpp": ">=4.12.2",
     "@r_masseater/oxlint-typed-rules": "catalog:",
+    "@vitest/browser-playwright": ">=5.1.2",
+    "dejavu-fonts-ttf": ">=2.37.3",
     "effect": "^4.2.0",
+    "playwright": ">=1.66.1",
     "tsrs": "^7.1.0",
     "vite": "*",
-    "vite-plus": ">=1.10.0"
+    "vite-plus": ">=1.10.0",
+    "vitest": "*"
   },
   "peerDependenciesMeta": {
     "@anthropic-ai/claude-agent-sdk": {
@@ -197,6 +210,18 @@
       "optional": true
     },
     "@r_masseater/oxlint-typed-rules": {
+      "optional": true
+    },
+    "@vitest/browser-playwright": {
+      "optional": true
+    },
+    "dejavu-fonts-ttf": {
+      "optional": true
+    },
+    "playwright": {
+      "optional": true
+    },
+    "vitest": {
       "optional": true
     }
   },
