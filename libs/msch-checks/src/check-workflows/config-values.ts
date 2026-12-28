@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
+import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import {
   decodeLocatedProperty as decodeProperty,
   decodeObjectExpression as decodeObject,
@@ -7,7 +8,9 @@ import {
   keyName,
   literalOf,
 } from "@r_masseater/msch-workspace/workspace";
-import { Array as Arr, Option, Schema, pipe } from "effect";
+import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { parse } from "vite-plus";
 
 /** @hime5 msch.config-values.config-function */
 const CONFIG_FUNCTION = "defineConfig";
@@ -27,11 +30,8 @@ const ConfigCall = Schema.Struct({
 
 const decodeCall = Schema.decodeUnknownOption(ConfigCall);
 
-/**
- * @hime5 msch.config-values.config-value
- * @internal
- */
-export interface ConfigValue {
+/** @hime5 msch.config-values.config-value */
+interface ConfigValue {
   readonly path: string;
   readonly value: unknown;
   readonly start: number;
@@ -72,13 +72,33 @@ const valuesIn = (node: unknown, prefix: readonly string[]): readonly ConfigValu
     ),
   );
 
-/** @internal */
-export const configValuesIn = (program: unknown): readonly ConfigValue[] =>
+const configValuesIn = (program: unknown): readonly ConfigValue[] =>
   pipe(
     configArgument(program),
     Option.map((argument) => valuesIn(argument, [])),
     Option.getOrElse((): readonly ConfigValue[] => []),
   );
+
+/** @hime5 msch.same-values.placed-value */
+export interface PlacedValue {
+  readonly file: string;
+  readonly source: string;
+  readonly value: ConfigValue;
+}
+
+export const configValuesOf = Effect.fn(function* configValuesOf(checkout: string) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(checkout, VITE_CONFIG_FILE);
+  const text = yield* files.readFile(file);
+  if (Option.isNone(text)) {
+    return [];
+  }
+  const parsed = yield* Effect.promise(() => parse(file, text.value, { lang: "ts" }));
+  return pipe(
+    configValuesIn(parsed.program),
+    Arr.map((value): PlacedValue => ({ file, source: text.value, value })),
+  );
+});
 
 /** @internal */
 export const sameValue = (values: readonly unknown[]): boolean =>

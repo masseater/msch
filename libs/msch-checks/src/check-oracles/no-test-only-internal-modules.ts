@@ -22,13 +22,7 @@ import {
   matchProductionFile,
   resolveSpecifier,
 } from "./module-graph.ts";
-import {
-  filterUnprovenancedFiles,
-  isDeclarationFile,
-  isScriptFile,
-  isTestFile,
-  parseProgram,
-} from "./oracle-workspaces.ts";
+import { isScriptFile, parseProgram, productionFilesOf } from "./oracle-workspaces.ts";
 import type { OracleWorkspace } from "./oracle-workspaces.ts";
 import { readSubpathImports, stripLeadingDotSlash } from "./subpath-imports.ts";
 
@@ -162,22 +156,6 @@ const declaredEntriesOf = Effect.fn(function* declaredEntriesOf({
     Arr.filter(isScriptFile),
   );
   return { inSrc: Arr.dedupe(inSrc), external: Arr.dedupe(external) };
-});
-
-const productionFilesOf = Effect.fn(function* productionFilesOf(
-  root: string,
-  workspace: OracleWorkspace,
-) {
-  return yield* filterUnprovenancedFiles(
-    root,
-    workspace.directory,
-    pipe(
-      workspace.srcFiles,
-      Arr.filter(
-        (relPath) => isScriptFile(relPath) && !isTestFile(relPath) && !isDeclarationFile(relPath),
-      ),
-    ),
-  );
 });
 
 const reachableFilesOf = Effect.fn(function* reachableFilesOf(

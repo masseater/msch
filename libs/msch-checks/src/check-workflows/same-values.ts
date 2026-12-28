@@ -12,13 +12,12 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { parse } from "vite-plus";
 import { parse as parseYaml } from "yaml";
 
-import { CONFIG_FILE, ownerOffsets } from "#/check-owner-names/index.ts";
+import { ownerOffsets } from "#/check-owner-names/index.ts";
 
-import { configValuesIn, sameValue } from "./config-values.ts";
-import type { ConfigValue } from "./config-values.ts";
+import { configValuesOf, sameValue } from "./config-values.ts";
+import type { PlacedValue } from "./config-values.ts";
 import { callsIn, targetOf } from "./served-inputs.ts";
 import type { Call } from "./served-inputs.ts";
 
@@ -48,13 +47,6 @@ interface PlacedCall {
   readonly file: string;
   readonly source: string;
   readonly call: Call;
-}
-
-/** @hime5 msch.same-values.placed-value */
-interface PlacedValue {
-  readonly file: string;
-  readonly source: string;
-  readonly value: ConfigValue;
 }
 
 const isShared = (call: Call): boolean => call.pinned || Str.startsWith(OWN_PREFIX)(call.uses);
@@ -123,20 +115,6 @@ const inputProblems = (target: string, calls: readonly PlacedCall[]): readonly P
     }),
   );
 };
-
-const configValuesOf = Effect.fn(function* configValuesOf(checkout: string) {
-  const files = yield* RepositoryFiles;
-  const file = files.join(checkout, CONFIG_FILE);
-  const text = yield* files.readFile(file);
-  if (Option.isNone(text)) {
-    return [];
-  }
-  const parsed = yield* Effect.promise(() => parse(file, text.value, { lang: "ts" }));
-  return pipe(
-    configValuesIn(parsed.program),
-    Arr.map((value): PlacedValue => ({ file, source: text.value, value })),
-  );
-});
 
 const encodeJson = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 

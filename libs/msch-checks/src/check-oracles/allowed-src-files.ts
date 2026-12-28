@@ -7,7 +7,8 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { filterUnprovenancedFiles, isScriptFile, TS_EXTENSION_SET } from "./oracle-workspaces.ts";
+import { filterUnprovenancedFiles } from "./corpus-provenance.ts";
+import { isScriptFile, TS_EXTENSION_SET } from "./oracle-workspaces.ts";
 import type { OracleWorkspace } from "./oracle-workspaces.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];

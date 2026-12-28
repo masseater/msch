@@ -1,3 +1,4 @@
+import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { repositoryOrigin } from "@r_masseater/msch-workspace/repository-origin";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { viteConfigOf } from "@r_masseater/msch-workspace/vite-config";
@@ -24,9 +25,6 @@ const ENTRY_RULE: RuleName = "unlocked-skill";
 
 /** @hime5 msch.skill-entry.visible-rule */
 const VISIBLE_RULE: RuleName = "skill-source-visible";
-
-/** @hime5 msch.skill-entry.config-file */
-const CONFIG_FILE = "vite.config.ts";
 
 /** @hime5 msch.skill-entry.source-separator */
 const SOURCE_SEPARATOR = "/";
@@ -78,7 +76,7 @@ const problemAt =
 
 const declaredSkills = Effect.fn(function* declaredSkills(root: string) {
   const files = yield* RepositoryFiles;
-  const file = files.join(root, CONFIG_FILE);
+  const file = files.join(root, VITE_CONFIG_FILE);
   const text = yield* files.readFile(file);
   if (Option.isNone(text)) {
     return Option.none<Declared>();

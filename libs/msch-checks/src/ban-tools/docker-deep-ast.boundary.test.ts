@@ -284,10 +284,13 @@ layer(fixtureLayer)(
 /** @hime5 msch.test.docker-deep-ast.iteration-twenty-four */
 const flagsIterationTwentyFourForms = Effect.gen(function* flagsIterationTwentyFourForms() {
   const findings = yield* findingsFor({
-    "src/vec_macros.rs": `fn f() { Command::new("sh").args(vec![("-c"), "${CLI} ps"]); Command::new("sh").args(vec![{ "-c" }, "${CLI} images"]); Command::new("sh").args(vec![{ { "-c" } }, { { "${CLI} build ." } }]); Command::new("sh").args(vec![unsafe { "-c" }, "${CLI} pull alpine"]); Command::new("sh").args(vec![{ "-c"; }, "${CLI} push alpine"]); Command::new("sh").args(std::vec!(("-c"), "${CLI} run alpine")); Command::new("sh").args(vec!["-c"; 0]); }\n`,
+    "src/vec_macros.rs": `fn f() { Command::new("sh").args(vec![("-c"), "${CLI} ps"]); Command::new("sh").args(vec![{ "-c" }, "${CLI} images"]); Command::new("sh").args(vec![{ { "-c" } }, { { "${CLI} build ." } }]); Command::new("sh").args(vec![unsafe { "-c" }, "${CLI} pull alpine"]); Command::new("sh").args(vec![{ "-c"; }, "${CLI} push alpine"]); Command::new("sh").args(std::vec!(("-c"), "${CLI} run alpine")); Command::new("sh").args(vec!["-c"; 0]); Command::new("sh").args(vec!["-c"; 0]).arg("${CLI} ps"); Command::new("sh").args(["-c"; 0]).arg("${CLI} ps"); Command::new("${CLI}").args(vec!["ps"; 0]); Command::new("${CLI}").args(["ps"; 0]); Command::new("sh").args(vec![..vec!["-c"; 0], "${CLI} ps"]); Command::new("${CLI}").args(vec!["ps"; 0x0]); }\n`,
   });
 
   expect(findings).toStrictEqual([
+    "src/vec_macros.rs:1 docker-command",
+    "src/vec_macros.rs:1 docker-command",
+    "src/vec_macros.rs:1 docker-command",
     "src/vec_macros.rs:1 docker-command",
     "src/vec_macros.rs:1 docker-command",
     "src/vec_macros.rs:1 docker-command",
