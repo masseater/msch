@@ -14,7 +14,7 @@ export const USAGE_SPOOL = "node_modules/.cache/usage-meter.sqlite";
 export const USAGE_TASK = "usage";
 
 export { RENOVATE_PRESET, SELF_HOMEPAGE, SELF_NAME, SELF_REPOSITORY } from "./self.ts";
-export { checkerInputs, exempt, generated, vendored } from "./exempt.ts";
+export { checkerInputs, exempt, generated, modTypes, vendored } from "./exempt.ts";
 export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
 export {
   CLOSURE_FILE,

@@ -9,10 +9,10 @@ The root `vite.config.ts` of a repository that uses msch exports what `defineCon
 
 ## Setup
 
-Install msch at the root. It needs Node.js 26.13.1 or later and Vite+. The packages next to it are the ones that msch runs or reads from the repository itself: the Effect rules of the lint, fallow with its type-aware analysis, and the Node.js types that the `tsconfig.json` below names. Take version 3 of fallow, because version 4 removed arguments that msch passes.
+Install msch at the root. It needs Node.js 26.13.1 or later and Vite+. The packages next to it are the ones that msch runs or reads from the repository itself: the Effect rules of the lint, fallow with its type-aware analysis, and the Node.js types that the `tsconfig.json` below names.
 
 ```sh
-vp add -D @r_masseater/msch @effect/tsgo fallow@3 fallow-type-aware@3 @types/node
+vp add -D @r_masseater/msch @effect/tsgo fallow fallow-type-aware @types/node
 ```
 
 msch installs the linters and vpa tools it runs and turns them on. The repository does not list them in a `package.json`. The one exception is a linter that the repository writes its own rules for, such as `@r_masseater/y8`.

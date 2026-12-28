@@ -1,3 +1,6 @@
+/** @hime5 msch.exempt.mod-types */
+export const modTypes = ["**/.claude-plugin/types/**"];
+
 /** @hime5 msch.exempt.generated */
 export const generated = [
   "**/routeTree.gen.ts",
@@ -7,7 +10,7 @@ export const generated = [
   "**/CHANGELOG.md",
   "**/*.d.*.ts",
   "**/src-tauri/gen/**",
-  "**/.claude-plugin/types/**",
+  ...modTypes,
 ];
 
 /** @hime5 msch.exempt.checker-inputs */
