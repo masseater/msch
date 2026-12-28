@@ -3,7 +3,6 @@ import { namesIn } from "@r_masseater/kestrion";
 import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import type { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
-import type { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import type { Effect } from "effect";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 
@@ -23,7 +22,8 @@ export const FILES_PART = 1;
 const WORKSPACE_PROTOCOL = "workspace:";
 
 /** @hime5 msch.release-package.package */
-export type Package = Pick<Parameters<Parameters<typeof problemsInFiles>[2]>[0], "file"> & {
+export interface Package {
+  readonly file: string;
   readonly directory: string;
   readonly name: string;
   readonly version: string;
@@ -35,14 +35,15 @@ export type Package = Pick<Parameters<Parameters<typeof problemsInFiles>[2]>[0],
   readonly links: readonly string[];
   readonly installs: readonly string[];
   readonly requires: readonly string[];
-};
+}
 
 /** @hime5 msch.release-package.hidden */
-export type Hidden = Pick<Parameters<Parameters<typeof problemsInFiles>[2]>[0], "file"> & {
+export interface Hidden {
+  readonly file: string;
   readonly directory: string;
   readonly depends: readonly string[];
   readonly links: readonly string[];
-};
+}
 
 export const partsOf = (file: string): readonly string[] =>
   pipe(file, Str.split("/"), Arr.filter(Str.isNonEmpty));

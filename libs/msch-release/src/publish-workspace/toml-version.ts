@@ -1,4 +1,4 @@
-import { tomlTables } from "@r_masseater/msch-workspace/toml-entries";
+import { tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, Predicate, Schema, String as Str, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
 import { parseTOML } from "toml-eslint-parser";
@@ -80,30 +80,72 @@ const packageTableIn = (text: string): Option.Option<ReturnType<typeof tablesIn>
     ),
   );
 
-const replaceTableVersion = (
+const entryByPath = (
   text: string,
-  table: Option.Option<ReturnType<typeof tablesIn>[number]>,
+  targetPath: readonly string[],
+): Option.Option<{ readonly value: string; readonly range: readonly [number, number] }> =>
+  pipe(
+    Option.liftThrowable(() => parseTOML(text))(),
+    Option.map(tomlEntries),
+    Option.flatMap(
+      Arr.findFirst(
+        ({ path }) =>
+          path.length === targetPath.length &&
+          pipe(
+            path,
+            Arr.every((part, index) => part === targetPath[index]),
+          ),
+      ),
+    ),
+    Option.flatMap(({ pair }) => stringValueOf(pair)),
+  );
+
+const packageFieldIn = (
+  text: string,
+  field: string,
+): Option.Option<{ readonly value: string; readonly range: readonly [number, number] }> =>
+  pipe(
+    packageTableIn(text),
+    Option.flatMap((table) => fieldIn(table, field)),
+    Option.orElse(() => entryByPath(text, [PACKAGE_SECTION, field])),
+  );
+
+const replaceFieldVersion = (
+  text: string,
+  found: Option.Option<{ readonly value: string; readonly range: readonly [number, number] }>,
   change: { readonly from: string; readonly to: string },
 ): string =>
   pipe(
-    table,
-    Option.flatMap((found) => fieldIn(found, VERSION_KEY)),
+    found,
     Option.filter(({ value }) => value === change.from),
     Option.flatMap(({ range }) => replaceRange(text, range, change.to)),
     Option.getOrElse(() => text),
   );
 
+const replaceTableVersion = (
+  text: string,
+  table: Option.Option<ReturnType<typeof tablesIn>[number]>,
+  change: { readonly from: string; readonly to: string },
+): string =>
+  replaceFieldVersion(
+    text,
+    pipe(
+      table,
+      Option.flatMap((found) => fieldIn(found, VERSION_KEY)),
+    ),
+    change,
+  );
+
 /** @internal */
 export const packageNameIn = (text: string): Option.Option<string> =>
   pipe(
-    packageTableIn(text),
-    Option.flatMap((table) => fieldIn(table, NAME_KEY)),
+    packageFieldIn(text, NAME_KEY),
     Option.map(({ value }) => value),
   );
 
 /** @internal */
 export const replacePackageVersion = (text: string, from: string, to: string): string =>
-  replaceTableVersion(text, packageTableIn(text), { from, to });
+  replaceFieldVersion(text, packageFieldIn(text, VERSION_KEY), { from, to });
 
 /** @internal */
 export const replaceLockedPackageVersion = (

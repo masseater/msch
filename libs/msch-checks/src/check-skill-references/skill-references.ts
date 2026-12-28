@@ -1,6 +1,6 @@
 import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import { stripFrontmatter } from "@r_masseater/msch-workspace/frontmatter";
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { isIndexSkill } from "@r_masseater/msch-workspace/index-skill";
 import { namesSkill, pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -58,19 +58,11 @@ const isKebabSkillName = (value: string): boolean =>
     Arr.every((part) => Str.isNonEmpty(part) && Arr.every(Arr.fromIterable(part), isLowerAlnum)),
   );
 
-const hasListNode = (node: unknown): boolean => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return false;
-  }
-  if (node["type"] === "list") {
-    return true;
-  }
-  const { children } = node;
-  if (!Arr.isArray(children)) {
-    return false;
-  }
-  return pipe(children, Arr.some(hasListNode));
-};
+const hasListNode = (node: unknown): boolean =>
+  pipe(
+    gfmDescendants(node),
+    Arr.some((item) => item["type"] === "list"),
+  );
 
 const inlineCodesOutsideLinks = (node: unknown, insideLink = false): readonly string[] => {
   if (!Predicate.isReadonlyObject(node)) {
@@ -165,21 +157,20 @@ const contentLineCount = (body: string): number => {
   return new Set(lines).size;
 };
 
-const proseTextIn = (node: unknown): readonly string[] => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return [];
-  }
-  if (
-    (node["type"] === "text" || node["type"] === "inlineCode" || node["type"] === "code") &&
-    Predicate.isString(node["value"])
-  ) {
-    return [node["value"]];
-  }
-  if (Arr.isArray(node["children"])) {
-    return pipe(node["children"], Arr.flatMap(proseTextIn));
-  }
-  return [];
-};
+const proseTextIn = (node: unknown): readonly string[] =>
+  pipe(
+    gfmDescendants(node),
+    Arr.flatMap((item) => {
+      const { type, value } = item;
+      if (
+        (type === "text" || type === "inlineCode" || type === "code") &&
+        Predicate.isString(value)
+      ) {
+        return [value];
+      }
+      return [];
+    }),
+  );
 
 const procedureMessage = (skill: PluginSkill): Option.Option<string> => {
   const lineCount = contentLineCount(skill.frontmatter.body);
@@ -269,9 +260,12 @@ const documentProblems = Effect.fn(function* documentProblems(
     Option.getOrElse(() => ""),
     stripFrontmatter,
   );
+  const proseTexts = proseTextIn(readGfm(body));
   return pipe(
     others,
-    Arr.filter((other) => other.name !== skill.name && namesSkill(other.name)(body)),
+    Arr.filter(
+      (other) => other.name !== skill.name && pipe(proseTexts, Arr.some(namesSkill(other.name))),
+    ),
     Arr.map((other) =>
       problem(
         file,

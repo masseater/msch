@@ -2,7 +2,6 @@ import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { isScannedText, listedFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { loadLanguage } from "@r_masseater/msch-workspace/tree-sitter";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
@@ -11,16 +10,12 @@ import { manifestUses, usesInFile } from "./applied-uses.ts";
 import type { AppliedPackage, Use } from "./applied-uses.ts";
 
 type Listed = Parameters<typeof scanText>[0][number];
-type Language = Effect.Success<ReturnType<typeof loadLanguage>>;
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.applied-packages.rule */
 const RULE: RuleName = "applied-package";
-
-/** @hime5 msch.applied-packages.bash */
-const BASH = "bash";
 
 /** @hime5 msch.applied-packages.read-concurrency */
 const READ_CONCURRENCY = 64;
@@ -90,8 +85,7 @@ const sourceUses = Effect.fn(function* sourceUses({
   applied,
   directories,
   consumers,
-  bash,
-}: Scope & { readonly bash: Language }) {
+}: Scope) {
   const files = yield* RepositoryFiles;
   const owner = ownerOf(directories);
   const listed = yield* listedFiles(root);
@@ -99,7 +93,7 @@ const sourceUses = Effect.fn(function* sourceUses({
     listed,
     Arr.filter((entry) => isScannedSource(entry) && Arr.contains(consumers, owner(entry.name))),
   );
-  const usesIn = usesInFile(applied, bash);
+  const usesIn = usesInFile(applied);
   const found = yield* Effect.forEach(
     sources,
     ({ name, file }) =>
@@ -117,12 +111,11 @@ const sourceUses = Effect.fn(function* sourceUses({
 });
 
 export const appliedUses = Effect.fn(function* appliedUses(scope: Scope) {
-  const bash = yield* loadLanguage(BASH);
   const inManifests = yield* Effect.forEach(
     scope.consumers,
-    (directory) => manifestProblems(scope.root, directory, manifestUses(scope.applied, bash)),
+    (directory) => manifestProblems(scope.root, directory, manifestUses(scope.applied)),
     { concurrency: 1 },
   );
-  const inSources = yield* sourceUses({ ...scope, bash });
+  const inSources = yield* sourceUses(scope);
   return [...Arr.flatten(inManifests), ...inSources];
 });

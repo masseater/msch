@@ -1,4 +1,8 @@
-import { WILDCARD_CHARACTERS } from "@r_masseater/msch-vocabulary";
+import {
+  CARGO_DEPENDENCY_TABLES,
+  DEVIATION_SECTION,
+  WILDCARD_CHARACTERS,
+} from "@r_masseater/msch-vocabulary";
 import { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { includesAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
@@ -10,14 +14,8 @@ import type { PathMention } from "./path-mention.ts";
 /** @hime5 msch.cargo-paths.member-lists */
 const MEMBER_LISTS = ["members", "exclude", "default-members"];
 
-/** @hime5 msch.cargo-paths.dependency-tables */
-const DEPENDENCY_TABLES = ["dependencies", "dev-dependencies", "build-dependencies"];
-
 /** @hime5 msch.cargo-paths.workspace-table */
 const WORKSPACE = "workspace";
-
-/** @hime5 msch.cargo-paths.patch-table */
-const PATCH = "patch";
 
 /** @hime5 msch.cargo-paths.path-key */
 const PATH_KEY = "path";
@@ -45,10 +43,10 @@ const hasWildcard = includesAny(WILDCARD_CHARACTERS);
 const declaresPath = (trail: readonly string[]): boolean =>
   pipe(
     Arr.last(trail),
-    Option.exists((name) => Arr.contains(DEPENDENCY_TABLES, name)),
+    Option.exists((name) => Arr.contains(CARGO_DEPENDENCY_TABLES, name)),
   ) ||
   (trail.length === PATCH_DEPTH &&
-    Arr.get(trail, START).pipe(Option.exists((name) => name === PATCH)));
+    Arr.get(trail, START).pipe(Option.exists((name) => name === DEVIATION_SECTION.patch)));
 
 const isMemberList = (path: readonly string[]): boolean =>
   path.length === MEMBER_DEPTH &&

@@ -1,10 +1,17 @@
 import { launchesIn } from "@r_masseater/dravonel";
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import { parseTOML } from "toml-eslint-parser";
 import type { AST } from "toml-eslint-parser";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
+
+export const isYamlPath = (name: string): boolean =>
+  pipe(
+    YAML_EXTENSIONS,
+    Arr.some((extension) => Str.endsWith(extension)(name)),
+  );
 
 type TomlEntry = ReturnType<typeof tomlEntries>[number];
 
@@ -123,8 +130,11 @@ const pinAtPair = (source: string, pair: AST.TOMLKeyValue, version: string): Pin
 const pinsInContent =
   (source: string, fallbackPair: AST.TOMLKeyValue) =>
   (node: AST.TOMLContentNode): readonly Pin[] => {
-    if (node.type === "TOMLValue" && node.kind === "string") {
-      return [pinAtPair(source, fallbackPair, node.value)];
+    if (
+      node.type === "TOMLValue" &&
+      (node.kind === "string" || node.kind === "integer" || node.kind === "float")
+    ) {
+      return [pinAtPair(source, fallbackPair, String(node.value))];
     }
     if (node.type === "TOMLArray") {
       return pipe(node.elements, Arr.flatMap(pinsInContent(source, fallbackPair)));

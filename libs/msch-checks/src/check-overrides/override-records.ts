@@ -1,3 +1,4 @@
+import { DEVIATION_SECTION } from "@r_masseater/msch-vocabulary";
 import { mschCache } from "@r_masseater/msch-workspace/cache-directory";
 import { contentKey, keepOnly, recordsIn } from "@r_masseater/repo-kit/pass-records";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
@@ -8,7 +9,7 @@ import { Array as Arr, Effect, pipe } from "effect";
 type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.override-records.records-path */
-const RECORDS = [...mschCache(), "overrides"] as const;
+const RECORDS = [...mschCache(), DEVIATION_SECTION.overrides] as const;
 
 /** @hime5 msch.override-records.no-problems */
 const NO_PROBLEMS: readonly Problem[] = [];

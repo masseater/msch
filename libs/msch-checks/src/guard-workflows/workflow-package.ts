@@ -4,11 +4,10 @@ import { charAtOrEmpty, indexFrom } from "@r_masseater/msch-workspace/text-posit
 import { namedWorkspaces, patternOf } from "@r_masseater/msch-workspace/workspace";
 import { segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
-import { extname } from "pathe";
 
 import { inRepository } from "./repository-services.ts";
 import { workflowReferences } from "./workflow-references.ts";
-import { childOf, scalarsIn, stringOf } from "./yaml.ts";
+import { childOf, scalarsIn, stringOf, yamlExtensionOf } from "./yaml.ts";
 import type { Located } from "./yaml.ts";
 
 type NamedWorkspace = Effect.Success<ReturnType<typeof namedWorkspaces>>[number];
@@ -18,9 +17,6 @@ type Report = Parameters<Parameters<Parameters<typeof defineRule>[0]["check"]>[0
 type YamlNode = NonNullable<
   Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
 >;
-
-/** @hime5 msch.workflow-package.yaml-extensions */
-const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 
 /** @hime5 msch.workflow-package.action-files */
 const ACTION_FILES = new Set(["action.yml", "action.yaml"]);
@@ -60,15 +56,11 @@ const workflowNameOf = (filename: string): Option.Option<string> => {
   if (root !== ".github" || dir !== "workflows" || Predicate.isUndefined(file)) {
     return Option.none();
   }
-  const ext = extname(file);
-  if (!YAML_EXTENSIONS.has(ext)) {
-    return Option.none();
-  }
-  const stem = Str.slice(START, file.length - ext.length)(file);
-  if (Str.isNonEmpty(stem)) {
-    return Option.some(stem);
-  }
-  return Option.none();
+  return pipe(
+    yamlExtensionOf(file),
+    Option.map((extension) => Str.slice(START, file.length - extension.length)(file)),
+    Option.filter(Str.isNonEmpty),
+  );
 };
 
 const actionNameOf = (filename: string): Option.Option<string> => {

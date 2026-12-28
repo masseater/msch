@@ -1,7 +1,6 @@
 import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { baseRevision } from "@r_masseater/msch-workspace/base-revision";
 import { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
-import type { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
@@ -39,11 +38,12 @@ const COMMIT_FIELD = 0;
 const SUBJECT_FIELD = 1;
 
 /** @hime5 msch.package-versions.package */
-type Package = Pick<Parameters<Parameters<typeof problemsInFiles>[2]>[0], "file"> & {
+interface Package {
+  readonly file: string;
   readonly name: string;
   readonly version: string;
   readonly text: string;
-};
+}
 
 const releaseCommit = (line: string): Option.Option<string> => {
   const fields = Str.split(line, FIELD_SEPARATOR);

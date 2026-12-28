@@ -1,5 +1,5 @@
 import { AGENTS_FILE, CLAUDE_FILE, MARKDOWN_EXTENSION, SKILL_FILE } from "@r_masseater/glossary";
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { baseName } from "@r_masseater/quinvaro";
@@ -98,17 +98,8 @@ const spanOfNode = (node: Readonly<Record<string, unknown>>): Option.Option<Text
   );
 };
 
-const textSpansIn = (node: unknown): readonly TextSpan[] => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return [];
-  }
-  const own = Option.toArray(spanOfNode(node));
-  const { children } = node;
-  if (!Arr.isArray(children)) {
-    return own;
-  }
-  return [...own, ...pipe(children, Arr.flatMap(textSpansIn))];
-};
+const textSpansIn = (node: unknown): readonly TextSpan[] =>
+  pipe(gfmDescendants(node), Arr.map(spanOfNode), Arr.getSomes);
 
 const isBoundedAt = (text: string, index: number, length: number): boolean => {
   const before = pipe(

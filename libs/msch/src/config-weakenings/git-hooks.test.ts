@@ -38,6 +38,9 @@ const CUSTOM = "vp exec custom-hook";
 /** @hime5 msch.test.git-hooks.wrapped-push */
 const WRAPPED_PUSH = "GOMEMLIMIT=4GiB vp exec msch verify ci";
 
+/** @hime5 msch.test.git-hooks.flagged-push */
+const FLAGGED_PUSH = "vp exec msch verify --no-history ci";
+
 /** @hime5 msch.test.git-hooks.pushed */
 const PUSHED = "vp exec msch --pre-push";
 
@@ -97,12 +100,14 @@ oracleProperty({
       Arr.map((name) => EXPECTED[name]),
     ),
     wrapped: [PUSHED, WRAPPED_PUSH],
+    flagged: [PUSHED, FLAGGED_PUSH],
   }),
   driver: (plan, observe) => {
     observe("result", {
       appended: commandsIn(gitHooksOf(TASKS, { [plan.hook]: [CUSTOM] })),
       repeated: commandsIn(gitHooksOf(TASKS, { [plan.hook]: [...EXPECTED[plan.hook]] })),
       wrapped: gitHooksOf(TASKS, { "pre-push": [WRAPPED_PUSH] })["pre-push"],
+      flagged: gitHooksOf(TASKS, { "pre-push": [FLAGGED_PUSH] })["pre-push"],
     });
   },
   check: (_plan, observations, expected) =>

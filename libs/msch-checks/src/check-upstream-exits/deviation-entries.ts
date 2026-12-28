@@ -152,7 +152,7 @@ const tablePatchEntry = (table: AST.TOMLTable): Option.Option<DeviationEntry> =>
   }
   return Option.some({
     section: SECTION.patch,
-    key: Arr.join(tableKey, KEY_SEPARATOR),
+    key: Arr.join(Arr.take(tableKey, PATCH_SOURCE_DEPTH + SINGLE_KEY), KEY_SEPARATOR),
     index: startOf(table.range),
     line: table.loc.start.line,
   });

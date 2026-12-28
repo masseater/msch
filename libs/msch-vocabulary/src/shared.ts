@@ -102,3 +102,13 @@ export const ZIZMOR_ONLINE = "MSCH_ZIZMOR_ONLINE";
 
 /** @hime5 msch.yaml.extensions */
 export const YAML_EXTENSIONS = [".yml", ".yaml"] as const;
+
+/** @hime5 msch.cargo.dependency-tables */
+export const CARGO_DEPENDENCY_TABLES = [
+  "dependencies",
+  "dev-dependencies",
+  "build-dependencies",
+] as const;
+
+/** @hime5 msch.markdown.shell-languages */
+export const SHELL_CODE_LANGUAGES = ["sh", "bash", "shell", "console", "zsh"] as const;

@@ -74,7 +74,9 @@ const lineOf =
   (id: string): number =>
     pipe(
       Str.split(source, "\n"),
-      Arr.findFirstIndex((line) => Str.replaceAll("'", "")(Str.trim(line)) === `${id}:`),
+      Arr.findFirstIndex(
+        (line) => Str.replaceAll('"', "")(Str.replaceAll("'", "")(Str.trim(line))) === `${id}:`,
+      ),
       Option.match({ onNone: () => FIRST, onSome: (index) => index + FIRST }),
     );
 

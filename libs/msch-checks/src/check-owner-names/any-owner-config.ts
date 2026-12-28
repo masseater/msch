@@ -1,4 +1,5 @@
-import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { workspaceConfigs } from "@r_masseater/msch-workspace/package";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
@@ -27,9 +28,8 @@ const TEXT_EXTENSIONS = new Set([
   ".ctsx",
   ".json",
   ".jsonc",
-  ".md",
-  ".yml",
-  ".yaml",
+  MARKDOWN_EXTENSION,
+  ...YAML_EXTENSIONS,
   ".toml",
 ]);
 

@@ -243,25 +243,60 @@ const entityRowLines = (nodes: readonly Node[], entities: readonly string[]): re
     ),
   );
 
+const isAutolinkNode = (node: Node): boolean => {
+  if (node.type !== "link") {
+    return false;
+  }
+  return Option.exists(
+    Arr.head(node.children),
+    (child) => child.type === "text" && child.value === node.url,
+  );
+};
+
+const proseLeaves = (node: Node): readonly { readonly line: number; readonly text: string }[] => {
+  if (
+    node.type === "code" ||
+    node.type === "html" ||
+    node.type === "yaml" ||
+    node.type === "definition" ||
+    isAutolinkNode(node)
+  ) {
+    return [];
+  }
+  if (node.type === "text" || node.type === "inlineCode") {
+    return [{ line: linesOf(node).from, text: node.value }];
+  }
+  return pipe(childNodes(node), Arr.flatMap(proseLeaves));
+};
+
+const proseTextByLine = (roots: readonly Node[]): ReadonlyMap<number, string> => {
+  const byLine = new Map<number, string>();
+  for (const { line, text } of pipe(roots, Arr.flatMap(proseLeaves))) {
+    const previous = byLine.get(line) ?? "";
+    byLine.set(line, `${previous} ${text}`);
+  }
+  return byLine;
+};
+
 const namesPerLine = (
-  lines: readonly string[],
+  roots: readonly Node[],
   entities: readonly string[],
   skipped: ReadonlySet<number>,
 ): readonly Signal[] =>
   pipe(
-    lines,
-    Arr.flatMap((line, index) => {
-      if (skipped.has(lineNumberOf(index))) {
+    Arr.fromIterable(proseTextByLine(roots).entries()),
+    Arr.flatMap(([line, text]) => {
+      if (skipped.has(line)) {
         return [];
       }
       const named = pipe(
         entities,
-        Arr.filter((entity) => namesSkill(entity)(line)),
+        Arr.filter((entity) => namesSkill(entity)(text)),
       );
       return pipe(
         Option.liftPredicate(named, (found) => found.length > MOST_NAMES_IN_A_LINE),
         Option.map((found): Signal => ({
-          line: lineNumberOf(index),
+          line,
           reason: `names ${String(found.length)} skills or plugins in one line (${Arr.join(found, ", ")}); derive the set from the directories or the frontmatter instead`,
         })),
         Option.toArray,
@@ -369,41 +404,28 @@ const repeatedFlags = (line: number, text: string): readonly Signal[] =>
     }),
   );
 
-const inlineFlags = (node: Node): readonly Signal[] => {
-  if (node.type === "inlineCode") {
+const flagsInNode = (node: Node): readonly Signal[] => {
+  if (node.type === "inlineCode" || node.type === "code") {
     return repeatedFlags(linesOf(node).from, node.value);
   }
   return [];
 };
 
-const flagsInMarkdown = (lines: readonly string[], nodes: readonly Node[]): readonly Signal[] => {
-  const written = pipe(
-    codeLines(nodes),
-    Arr.flatMap(rangeLines),
-    Arr.flatMap((line) =>
-      pipe(
-        Arr.get(lines, line - FIRST),
-        Option.map((text) => repeatedFlags(line, text)),
-        Option.toArray,
-      ),
-    ),
-    Arr.flatten,
-  );
-  const inline = pipe(nodes, Arr.flatMap(inlineFlags));
-  return [...written, ...inline];
-};
+const flagsInMarkdown = (nodes: readonly Node[]): readonly Signal[] =>
+  pipe(nodes, Arr.flatMap(flagsInNode));
 
 const markdownSignals = (entities: readonly string[], text: string): readonly Signal[] => {
   const lines = Str.split(LINE_BREAK)(text);
-  const nodes = pipe(readGfm(text).children, Arr.flatMap(descendantsOf));
+  const roots = readGfm(text).children;
+  const nodes = pipe(roots, Arr.flatMap(descendantsOf));
   const skipped = new Set(
     pipe([...codeLines(nodes), ...generatedRanges(nodes, lines.length)], Arr.flatMap(rangeLines)),
   );
   const rows = new Set(entityRowLines(nodes, entities));
   return [
-    ...namesPerLine(lines, entities, skipped),
+    ...namesPerLine(roots, entities, skipped),
     ...rowRuns(lines.length, rows, skipped),
-    ...flagsInMarkdown(lines, nodes),
+    ...flagsInMarkdown(nodes),
   ];
 };
 

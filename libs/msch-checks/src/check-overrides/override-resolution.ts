@@ -1,4 +1,5 @@
 import type { lockedGraph } from "@r_masseater/kestrion/pnpm";
+import { DEVIATION_SECTION } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { workspaceManifest } from "@r_masseater/msch-workspace/workspace";
 import {
@@ -395,7 +396,7 @@ export const overrideKeysOf =
     const at = positionOf(source);
     const written = pipe(
       workspaceDeviations(source).entries,
-      Arr.filter(({ section }) => section === "overrides"),
+      Arr.filter(({ section }) => section === DEVIATION_SECTION.overrides),
     );
     return pipe(
       Rec.keys(overrides),

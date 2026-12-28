@@ -1,3 +1,4 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { shebangTokens } from "@r_masseater/msch-workspace/text-position";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
@@ -59,8 +60,12 @@ const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
   ".targets": MARKUP.xml,
   ".manifest": MARKUP.xml,
   ".nuspec": MARKUP.xml,
-  ".yml": CONFIG_READER.yaml,
-  ".yaml": CONFIG_READER.yaml,
+  ...Rec.fromEntries(
+    pipe(
+      YAML_EXTENSIONS,
+      Arr.map((extension) => [extension, CONFIG_READER.yaml] as const),
+    ),
+  ),
   ".toml": CONFIG_READER.toml,
   ".sql": CONFIG_READER.sql,
   ".dockerfile": CONFIG_READER.dockerfile,

@@ -182,19 +182,27 @@ const gapsIn = ([start, end]: Span, inner: readonly Span[]): readonly Span[] => 
   return Arr.zip(starts, ends);
 };
 
-const ownUrlSpans = (node: MarkdownNode): readonly Span[] => {
-  const whole = pipe(spanOf(node), Option.toArray);
-  if (
-    node.type === "image" ||
-    node.type === "definition" ||
-    node.type === "html" ||
-    node.type === "yaml"
-  ) {
+const imageUrlSpans = (
+  node: Extract<MarkdownNode, { type: "image" }>,
+  whole: readonly Span[],
+): readonly Span[] => {
+  const { alt } = node;
+  if (!Predicate.isString(alt) || Str.isEmpty(alt)) {
     return whole;
   }
-  if (node.type !== "link") {
-    return [];
-  }
+  return pipe(
+    whole,
+    Arr.flatMap((span) => {
+      const altStart = span[START] + "![".length;
+      return gapsIn(span, [[altStart, altStart + alt.length]]);
+    }),
+  );
+};
+
+const linkUrlSpans = (
+  node: Extract<MarkdownNode, { type: "link" }>,
+  whole: readonly Span[],
+): readonly Span[] => {
   if (isAutolink(node)) {
     return whole;
   }
@@ -203,6 +211,20 @@ const ownUrlSpans = (node: MarkdownNode): readonly Span[] => {
     whole,
     Arr.flatMap((span) => gapsIn(span, inner)),
   );
+};
+
+const ownUrlSpans = (node: MarkdownNode): readonly Span[] => {
+  const whole = pipe(spanOf(node), Option.toArray);
+  if (node.type === "image") {
+    return imageUrlSpans(node, whole);
+  }
+  if (node.type === "definition" || node.type === "html" || node.type === "yaml") {
+    return whole;
+  }
+  if (node.type === "link") {
+    return linkUrlSpans(node, whole);
+  }
+  return [];
 };
 
 const urlSpansOf = (node: MarkdownNode): readonly Span[] =>

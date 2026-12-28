@@ -5,13 +5,16 @@ import {
   yamlSourceComments,
 } from "@r_masseater/msch-workspace/config-comments";
 import { DockerfileParser } from "dockerfile-ast";
-import { Array as Arr, Number as Num, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Predicate, pipe } from "effect";
 import { parse as parseSql } from "sql-parser-cst";
 
 import { commentsFrom, unplaced } from "./found-comment.ts";
 import type { FoundComment } from "./found-comment.ts";
 
 type SourceComment = ReturnType<typeof tomlSourceComments>[number];
+
+/** @hime5 msch.config-comments.start */
+const START = 0;
 
 /** @hime5 msch.config-comments.next */
 const NEXT = 1;
@@ -55,24 +58,28 @@ export const sqlComments = commentsFrom("sql")(
   }),
 );
 
+const lineStartsOf = (source: string): readonly number[] => {
+  const starts: number[] = [START];
+  for (let index = START; index < source.length; index += NEXT) {
+    if (source[index] === "\n") {
+      starts.push(index + NEXT);
+    }
+  }
+  return starts;
+};
+
 const offsetAt =
-  (lines: readonly string[]) =>
+  (starts: readonly number[]) =>
   ({ line, character }: Readonly<{ line: number; character: number }>): number =>
-    character +
-    pipe(
-      lines,
-      Arr.take(line),
-      Arr.map((text) => text.length + NEXT),
-      Num.sumAll,
-    );
+    (starts[line] ?? START) + character;
 
 export const dockerfileComments = commentsFrom("dockerfile")(
   unplaced((source) => {
-    const lines = Str.split(source, "\n");
+    const starts = lineStartsOf(source);
     return pipe(
       DockerfileParser.parse(source).getComments(),
       Arr.map((comment) => ({
-        index: offsetAt(lines)(comment.getRange().start),
+        index: offsetAt(starts)(comment.getRange().start),
         text: comment.toString(),
       })),
     );

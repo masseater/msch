@@ -116,7 +116,7 @@ const yamlEntries =
       node.items,
       Arr.flatMap(({ key, value }) =>
         Option.match(keyName(key), {
-          onNone: () => [],
+          onNone: () => [...yamlEntries(path)(key), ...yamlEntries(path)(value)],
           onSome: (name) => {
             const keyPath = [...path, name];
             return [

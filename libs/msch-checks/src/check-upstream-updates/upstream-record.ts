@@ -1,9 +1,11 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { scanText } from "@r_masseater/msch-workspace/scanned-files";
+import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import semver from "semver";
+import { isMap, isScalar, parseDocument } from "yaml";
 
 import { SOURCE_GRAMMAR, describeSource, parseSource } from "./upstream-source.ts";
 import type { UpstreamSource } from "./upstream-source.ts";
@@ -15,6 +17,9 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.upstream-record.rule */
 const RULE: RuleName = "upstream-record";
+
+/** @hime5 msch.upstream-record.upstream-field */
+const UPSTREAM_FIELD = "upstream";
 
 /** @hime5 msch.upstream-record.excluded */
 const EXCLUDED = [":(exclude,attr:linguist-vendored)", ":(exclude,attr:linguist-generated)"];
@@ -98,20 +103,40 @@ interface Place {
   readonly key: string;
 }
 
+const keyStartOf = (pair: { readonly key: unknown }): Option.Option<number> =>
+  pipe(
+    Option.liftPredicate(pair.key, isScalar),
+    Option.flatMap(({ range }) => Option.fromNullishOr(range)),
+    Option.flatMap(Arr.head),
+  );
+
+const findInMap = (value: unknown, key: string): Option.Option<number> => {
+  if (!isMap(value)) {
+    return Option.none();
+  }
+  return pipe(
+    value.items,
+    Arr.findFirst(({ key: entryKey }) => isScalar(entryKey) && entryKey.value === key),
+    Option.flatMap(keyStartOf),
+  );
+};
+
 const lineOf = ({ source, key }: Place): number => {
-  const lines = Str.split("\n")(source);
-  const section = pipe(
-    lines,
-    Arr.findFirstIndex(Str.includes('"upstream"')),
-    Option.getOrElse(() => FIRST_INDEX),
+  const { contents } = parseDocument(source);
+  if (!isMap(contents)) {
+    return LINE_OFFSET;
+  }
+  const upstreamPair = Arr.findFirst(
+    contents.items,
+    ({ key: entryKey }) => isScalar(entryKey) && entryKey.value === UPSTREAM_FIELD,
   );
   const offset = pipe(
-    lines,
-    Arr.drop(section),
-    Arr.findFirstIndex(Str.includes(`"${key}"`)),
+    upstreamPair,
+    Option.flatMap(({ value }) => findInMap(value, key)),
+    Option.orElse(() => pipe(upstreamPair, Option.flatMap(keyStartOf))),
     Option.getOrElse(() => FIRST_INDEX),
   );
-  return section + offset + LINE_OFFSET;
+  return positionOf(source)(offset).line;
 };
 
 const problemOf = (place: Place, message: string): Found => ({
