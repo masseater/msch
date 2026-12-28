@@ -34,7 +34,11 @@ const agentDocsOf = (indexSkill: Option.Option<string>): AgentMdRulesOptions => 
 /** @hime5 msch.markdown-config.ignores */
 export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE.md", ...exempt];
 
+/** @hime5 msch.markdown-config.eval-files */
+export const EVAL_FILES = ["**/evals/*/prompt.md", "**/evals/*/graders/*.md"];
+
 export const markdownOf = (indexSkill: Option.Option<string>): Y8Settings => ({
   extends: [recommended(), coreConcepts(), pipe(indexSkill, agentDocsOf, agentMdRules)],
   ignores: MARKDOWN_IGNORES,
+  overrides: [{ files: EVAL_FILES, rules: { "markdownlint/MD041": "off" } }],
 });
