@@ -136,9 +136,22 @@ const rustBuilderStepArgs = (call: SyntaxNode, method: string): readonly string[
 /** @hime5 msch.banned-native.rust-builder-wrappers */
 const RUST_BUILDER_WRAPPERS = new Set(["parenthesized_expression", "reference_expression"]);
 
+/** @hime5 msch.banned-native.rust-builder-blocks */
+const RUST_BUILDER_BLOCKS = new Set(["block", "unsafe_block", "const_block"]);
+
+const isBuilderWrapperParent = (node: SyntaxNode, parent: SyntaxNode): boolean => {
+  if (RUST_BUILDER_WRAPPERS.has(parent.type)) {
+    return true;
+  }
+  if (RUST_BUILDER_BLOCKS.has(parent.type)) {
+    return Option.exists(Arr.last(nonNullChildren(parent)), (tail) => tail.id === node.id);
+  }
+  return false;
+};
+
 const climbBuilderWrappers = (node: SyntaxNode): SyntaxNode =>
   Option.fromNullishOr(node.parent).pipe(
-    Option.filter((parent) => RUST_BUILDER_WRAPPERS.has(parent.type)),
+    Option.filter((parent) => isBuilderWrapperParent(node, parent)),
     Option.match({ onNone: () => node, onSome: climbBuilderWrappers }),
   );
 

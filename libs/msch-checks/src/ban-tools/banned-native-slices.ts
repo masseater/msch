@@ -5,6 +5,7 @@ import {
   nonCommentTokens,
   nonNullChildren,
   unwrapExpressionNode,
+  unwrapGoTypeConversion,
 } from "./banned-native-strings.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
@@ -142,6 +143,23 @@ const parseIntLiteral = (text: string, goOctal: boolean): Option.Option<number> 
   return Option.none();
 };
 
+/** @hime5 msch.banned-native-slices.go-int-conversion-types */
+const GO_INT_CONVERSION_TYPES = new Set([
+  "int",
+  "int8",
+  "int16",
+  "int32",
+  "int64",
+  "uint",
+  "uint8",
+  "uint16",
+  "uint32",
+  "uint64",
+  "uintptr",
+  "rune",
+  "byte",
+]);
+
 export const nonNegativeIntOf = (node: SyntaxNode | null): Option.Option<number> => {
   if (node === null) {
     return Option.none();
@@ -149,7 +167,10 @@ export const nonNegativeIntOf = (node: SyntaxNode | null): Option.Option<number>
   if (INT_LITERAL_NODE_TYPES.has(node.type)) {
     return parseIntLiteral(node.text, node.type === "int_literal");
   }
-  return unwrapExpressionNode(node).pipe(Option.flatMap(nonNegativeIntOf));
+  return unwrapGoTypeConversion(node, GO_INT_CONVERSION_TYPES).pipe(
+    Option.orElse(() => unwrapExpressionNode(node)),
+    Option.flatMap(nonNegativeIntOf),
+  );
 };
 
 const fromStart = (offset: number): SliceEndpoint => ({ kind: "from-start", offset });

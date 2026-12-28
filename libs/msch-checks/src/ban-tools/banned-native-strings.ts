@@ -424,21 +424,26 @@ export const zeroArgMethodReceiver = (
   );
 };
 
-const unwrapGoStringConversion = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+/** @hime5 msch.banned-native-strings.go-string-conversion-types */
+const GO_STRING_CONVERSION_TYPES = new Set(["string"]);
+
+export const unwrapGoTypeConversion = (
+  node: SyntaxNode,
+  typeNames: ReadonlySet<string>,
+): Option.Option<SyntaxNode> => {
   if (node.type !== "call_expression") {
     return Option.none();
   }
   const callee = Option.map(Option.fromNullishOr(node.childForFieldName("function")), unwrapCallee);
-  const isStringType = Option.exists(
+  const matchesType = Option.exists(
     callee,
-    (target) => target.type === "identifier" && target.text === "string",
+    (target) => target.type === "identifier" && typeNames.has(target.text),
   );
-  if (!isStringType) {
+  if (!matchesType) {
     return Option.none();
   }
-  const args = Option.fromNullishOr(node.childForFieldName("arguments"));
   return pipe(
-    args,
+    Option.fromNullishOr(node.childForFieldName("arguments")),
     Option.map(nonNullChildren),
     Option.filter((items) => items.length === NEXT),
     Option.flatMap(Arr.head),
@@ -450,8 +455,28 @@ const VALUE_CHILD_FIELDS = new Map<string, string>([
   ["cast_expression", "value"],
   ["type_cast_expression", "value"],
   ["type_conversion_expression", "operand"],
+  ["as_expression", "left"],
   ["keyed_element", "value"],
 ]);
+
+/** @hime5 msch.banned-native-strings.rust-block-wrappers */
+const RUST_BLOCK_WRAPPERS = new Set(["unsafe_block", "const_block"]);
+
+/** @hime5 msch.banned-native-strings.rust-non-tail-statements */
+const RUST_NON_TAIL_TYPES = new Set(["expression_statement", "let_declaration", "empty_statement"]);
+
+const unwrapRustBlockTail = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (RUST_BLOCK_WRAPPERS.has(node.type)) {
+    return Arr.findLast(nonNullChildren(node), ({ type }) => type === "block");
+  }
+  if (node.type === "block") {
+    return pipe(
+      Arr.last(nonNullChildren(node)),
+      Option.filter((tail) => !RUST_NON_TAIL_TYPES.has(tail.type)),
+    );
+  }
+  return Option.none();
+};
 
 const unwrapPointerUnary = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type !== "unary_expression" && node.type !== "prefix_unary_expression") {
@@ -492,8 +517,9 @@ export const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode
     return Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon");
   }
   return zeroArgMethodReceiver(node, ZERO_ARG_STRING_METHODS).pipe(
-    Option.orElse(() => unwrapGoStringConversion(node)),
+    Option.orElse(() => unwrapGoTypeConversion(node, GO_STRING_CONVERSION_TYPES)),
     Option.orElse(() => unwrapPointerUnary(node)),
+    Option.orElse(() => unwrapRustBlockTail(node)),
   );
 };
 
