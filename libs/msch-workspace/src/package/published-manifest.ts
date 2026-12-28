@@ -1,6 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
@@ -12,11 +13,7 @@ type Listed = Parameters<typeof scanText>[0][number];
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 type Problem = Parameters<typeof describeFinding>[0];
 
-/** @hime5 msch.published-manifest.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.published-manifest.published-file */
 export interface PublishedFile {

@@ -1,9 +1,7 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { AGENTS_FILE, CLAUDE_FILE, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import type { runTasksIn } from "@r_masseater/msch-workspace/workspace";
 import {
-  childrenOf,
   keyName,
   literalOf,
   propertyValue,
@@ -11,23 +9,15 @@ import {
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import {
-  Array as Arr,
-  Effect,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { shellStatements } from "#/literal-strings/index.ts";
 
 import { COMMAND_KIND } from "./command-kinds.ts";
 import type { CommandSource } from "./command-kinds.ts";
 import { docSources } from "./doc-sources.ts";
-import { STEP_FILE_GLOBS, runScriptsOf } from "./workflow-run.ts";
+import { agentSources, scriptSources } from "./json-command-sources.ts";
+import { GIT_ATTR_EXCLUDED, STEP_FILE_GLOBS, runScriptsOf } from "./workflow-run.ts";
 
 type RunTask = ReturnType<typeof runTasksIn>[number];
 
@@ -37,14 +27,7 @@ const ROOT_DIRECTORY = ".";
 /** @hime5 msch.command-sources.command-key */
 const COMMAND_KEY = "command";
 
-/** @hime5 msch.command-sources.arguments-key */
-const ARGUMENTS_KEY = "args";
-
-/** @hime5 msch.command-sources.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.command-sources.manifests */
 const MANIFESTS: readonly string[] = [`:(glob)**/${PACKAGE_JSON_FILE}`, ...EXCLUDED];
@@ -59,13 +42,14 @@ const HOOK_FILES: readonly string[] = [":(glob).vite-hooks/*"];
 const AGENT_FILES: readonly string[] = [".claude/settings.json", ".mcp.json"];
 
 /** @hime5 msch.command-sources.agent-docs */
-const AGENT_DOCS: readonly string[] = [":(glob)**/AGENTS.md", ":(glob)**/CLAUDE.md", ...EXCLUDED];
+const AGENT_DOCS: readonly string[] = [
+  `:(glob)**/${AGENTS_FILE}`,
+  `:(glob)**/${CLAUDE_FILE}`,
+  ...EXCLUDED,
+];
 
 /** @hime5 msch.command-sources.read-concurrency */
 const READ_CONCURRENCY = 16;
-
-/** @hime5 msch.command-sources.start */
-const START = 0;
 
 /** @hime5 msch.command-sources.line */
 const LINE = "\n";
@@ -75,38 +59,8 @@ const CommandText = Schema.Union([Schema.String, Schema.Array(Schema.String)]);
 
 const decodeCommandText = Schema.decodeUnknownOption(CommandText);
 
-const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
-
-const decodeArguments = Schema.decodeUnknownOption(Schema.Array(Schema.String));
-
 /** @hime5 msch.command-sources.no-sources */
 const NO_SOURCES: readonly CommandSource[] = [];
-
-const offsetOf = (source: string, text: string): number =>
-  pipe(
-    Str.indexOf(text)(source),
-    Option.getOrElse(() => START),
-  );
-
-const scriptSources =
-  (file: string) =>
-  (source: string): readonly CommandSource[] =>
-    pipe(
-      decodePackageJson(source),
-      Option.flatMap(({ scripts }) => Option.fromUndefinedOr(scripts)),
-      Option.map(Rec.toEntries),
-      Option.getOrElse((): readonly (readonly [string, string])[] => []),
-      Arr.map(([name, text]): CommandSource => {
-        const offset = offsetOf(source, `"${name}"`);
-        return {
-          kind: COMMAND_KIND.script,
-          file,
-          position: positionOf(source)(offset),
-          name,
-          text,
-        };
-      }),
-    );
 
 const stepSources =
   (file: string) =>
@@ -134,50 +88,6 @@ const hookSources =
         name,
         text,
       })),
-    );
-
-const commandIn = (node: unknown): Option.Option<string> => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return Option.none();
-  }
-  const record: Readonly<Record<string, unknown>> = node;
-  return pipe(
-    Option.fromUndefinedOr(record[COMMAND_KEY]),
-    Option.filter(Predicate.isString),
-    Option.map((command) =>
-      pipe(
-        decodeArguments(record[ARGUMENTS_KEY]),
-        Option.getOrElse((): readonly string[] => []),
-        Arr.prepend(command),
-        Arr.join(" "),
-      ),
-    ),
-  );
-};
-
-const commandsIn = (node: unknown): readonly string[] => [
-  ...Option.toArray(commandIn(node)),
-  ...pipe(childrenOf(node), Arr.flatMap(commandsIn)),
-];
-
-const agentSources =
-  (file: string) =>
-  (source: string): readonly CommandSource[] =>
-    pipe(
-      decodeJson(source),
-      Option.map(commandsIn),
-      Option.getOrElse((): readonly string[] => []),
-      Arr.map((text): CommandSource => {
-        const program = Arr.headNonEmpty(Str.split(text, " "));
-        const offset = offsetOf(source, `"${program}"`);
-        return {
-          kind: COMMAND_KIND.agent,
-          file,
-          position: positionOf(source)(offset),
-          name: COMMAND_KEY,
-          text,
-        };
-      }),
     );
 
 const taskCommand = (value: unknown): Option.Option<string> =>

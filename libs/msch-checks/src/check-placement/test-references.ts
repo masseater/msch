@@ -1,3 +1,4 @@
+import { SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
 import { afterPrefix, segments } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -154,13 +155,13 @@ export const collectReferences = (node: unknown): References => {
 export const parseScript = (file: string, source: string): ReturnType<typeof parse> => {
   const extension = extname(file);
   if (extension === ".tsx" || extension === ".mtsx" || extension === ".ctsx") {
-    return parse(file, source, { lang: "tsx" });
+    return parse(file, source, { lang: SCRIPT_LANGUAGE.tsx });
   }
   if (extension === ".jsx" || extension === ".mjsx" || extension === ".cjsx") {
-    return parse(file, source, { lang: "jsx" });
+    return parse(file, source, { lang: SCRIPT_LANGUAGE.javascript });
   }
   if (extension === ".js" || extension === ".mjs" || extension === ".cjs") {
     return parse(file, source, { lang: "js" });
   }
-  return parse(file, source, { lang: "ts" });
+  return parse(file, source, { lang: SCRIPT_LANGUAGE.typescript });
 };

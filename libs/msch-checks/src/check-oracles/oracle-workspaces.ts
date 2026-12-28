@@ -1,4 +1,5 @@
-import { MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
+import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS, MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
 import {
   literalSettings,
   workspaceConfigOf,
@@ -17,9 +18,7 @@ const READ_CONCURRENCY = 16;
 const SRC_DIR = "src";
 
 /** @hime5 msch.oracle-workspaces.script-extensions */
-const SCRIPT_EXTENSIONS = new Set(
-  Str.split(" ")(".js .jsx .mjs .mjsx .cjs .cjsx .ts .tsx .mts .mtsx .cts .ctsx"),
-);
+const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.oracle-workspaces.ts-extensions */
 export const TS_EXTENSIONS: readonly string[] = [".ts", ".tsx"];

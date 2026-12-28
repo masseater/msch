@@ -1,3 +1,4 @@
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import {
   decodeKey,
   childrenOf,
@@ -52,18 +53,6 @@ const URL_KEY = "url";
 /** @hime5 msch.deployed-readme.stack-extensions */
 const STACK_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
 
-/** @hime5 msch.deployed-readme.whitespace */
-const WHITESPACE = /\s+/u;
-
-/** @hime5 msch.deployed-readme.start */
-const START = 0;
-
-/** @hime5 msch.deployed-readme.last */
-const LAST = -1;
-
-/** @hime5 msch.deployed-readme.url-delimiters */
-const URL_END_CHARACTERS = new Set([")", ">", "]", '"', "'", "`", ","]);
-
 const isStackFile = (file: string): boolean => {
   const base = baseName(file);
   return (
@@ -96,28 +85,22 @@ const importsAlchemy = (program: unknown): boolean => {
   );
 };
 
-const hasHttpsUrl = (source: string): boolean => {
-  if (!Str.includes("https://")(source)) {
-    return false;
+const isHttpsUrl = (value: string): boolean =>
+  Str.startsWith("https://")(value) && URL.canParse(value);
+
+const nodeHasHttpsUrl = (node: Readonly<Record<string, unknown>>): boolean => {
+  const { type, url, value } = node;
+  if ((type === "link" || type === "definition") && Predicate.isString(url)) {
+    return isHttpsUrl(url);
   }
-  return pipe(
-    Str.split(source, WHITESPACE),
-    Arr.some((token) => {
-      const start = Str.indexOf("https://")(token);
-      if (Option.isNone(start)) {
-        return false;
-      }
-      let candidate = Str.slice(start.value)(token);
-      while (
-        Str.isNonEmpty(candidate) &&
-        Option.exists(Str.at(LAST)(candidate), (ch) => URL_END_CHARACTERS.has(ch))
-      ) {
-        candidate = Str.slice(START, LAST)(candidate);
-      }
-      return URL.canParse(candidate);
-    }),
-  );
+  if (type === "inlineCode" && Predicate.isString(value)) {
+    return isHttpsUrl(value);
+  }
+  return false;
 };
+
+const hasHttpsUrl = (source: string): boolean =>
+  pipe(gfmDescendants(readGfm(source)), Arr.some(nodeHasHttpsUrl));
 
 const propertyNamed =
   (names: readonly string[]) =>

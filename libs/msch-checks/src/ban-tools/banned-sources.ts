@@ -1,5 +1,6 @@
+import { launchesIn } from "@r_masseater/dravonel";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
-import { isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
+import { isJsonExtension, isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
 import { readTomlProgram, tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -8,19 +9,18 @@ import { isMap, isPair, isScalar, isSeq, parseAllDocuments, parseDocument } from
 import { isConfigSource } from "#/check-placement/index.ts";
 
 import {
+  argvMatchesAt,
   containerfileMatches,
   isContainerfile,
   isNativeFile,
+  launchMatchesAt,
   nativeMatchesIn,
   shellLaunchMatches,
 } from "./banned-native.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-native.ts";
-import { isJsFile, jsMatchesIn, launchMatchesAt } from "./banned-scripts.ts";
+import { isJsFile, jsMatchesIn } from "./banned-scripts.ts";
 
 export type { BannedMatcher } from "./banned-native.ts";
-
-/** @hime5 msch.banned-sources.json-extensions */
-const JSON_EXTENSIONS: ReadonlySet<string> = new Set([".json", ".jsonc"]);
 
 /** @hime5 msch.banned-sources.start */
 const START = 0;
@@ -41,11 +41,33 @@ const rangeStart = (node: unknown): number => {
   return START;
 };
 
+const valueStartOrKey = (valueNode: unknown, keyAt: number): number => {
+  if (isScalar(valueNode)) {
+    return Option.getOrElse(
+      pipe(Option.fromNullishOr(valueNode.range), Option.flatMap(Arr.head)),
+      () => keyAt,
+    );
+  }
+  return keyAt;
+};
+
 const scalarString = (node: unknown): Option.Option<string> => {
   if (isScalar(node) && Str.isString(node.value)) {
     return Option.some(node.value);
   }
   return Option.none();
+};
+
+const seqStrings = (node: unknown): Option.Option<readonly string[]> => {
+  if (!isSeq(node)) {
+    return Option.none();
+  }
+  return pipe(
+    node.items,
+    Arr.map(scalarString),
+    Arr.getSomes,
+    Option.liftPredicate(Arr.isReadonlyArrayNonEmpty),
+  );
 };
 
 const commandValueMatches = (
@@ -66,6 +88,22 @@ interface PairInfo {
   readonly keyAt: number;
   readonly rawValue: unknown;
 }
+
+const commandNodeMatches = (
+  { value, keyAt, rawValue }: PairInfo,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  if (Option.isSome(value)) {
+    return commandValueMatches(value.value, valueStartOrKey(rawValue, keyAt), matcher);
+  }
+  return pipe(
+    seqStrings(rawValue),
+    Option.match({
+      onNone: (): readonly CommandMatch[] => [],
+      onSome: (words) => argvMatchesAt(words, keyAt, matcher),
+    }),
+  );
+};
 
 const walkPairs =
   (onPair: (info: PairInfo, inScripts: boolean) => readonly CommandMatch[]) =>
@@ -92,14 +130,25 @@ const walkPairs =
 
 const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
   const visit: (node: unknown, inScripts: boolean) => readonly CommandMatch[] = walkPairs(
-    ({ key, value, keyAt, rawValue }) => {
-      if (key === "uses" && Option.isSome(value) && matcher.isBannedAction(value.value)) {
-        return [{ index: keyAt, command: value.value }];
+    (info) => {
+      if (
+        info.key === "uses" &&
+        Option.isSome(info.value) &&
+        matcher.isBannedAction(info.value.value)
+      ) {
+        return [{ index: info.keyAt, command: info.value.value }];
       }
-      if (key === "run" && Option.isSome(value)) {
-        return shellLaunchMatches(value.value, keyAt, matcher);
+      if (info.key === "run" && Option.isSome(info.value)) {
+        return shellLaunchMatches(
+          info.value.value,
+          valueStartOrKey(info.rawValue, info.keyAt),
+          matcher,
+        );
       }
-      return visit(rawValue, false);
+      if (info.key === "command" || info.key === "entrypoint") {
+        return commandNodeMatches(info, matcher);
+      }
+      return visit(info.rawValue, false);
     },
   );
   return pipe(
@@ -110,17 +159,33 @@ const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMa
 
 const jsonMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] => {
   const visit: (node: unknown, inScripts: boolean) => readonly CommandMatch[] = walkPairs(
-    ({ key, value, keyAt, rawValue }, inScripts) => {
-      if (inScripts && Option.isSome(value)) {
-        return launchMatchesAt(value.value, keyAt, matcher);
+    (info, inScripts) => {
+      if (inScripts && Option.isSome(info.value)) {
+        return launchMatchesAt(info.value.value, info.keyAt, matcher);
       }
-      if (key === "command" && Option.isSome(value)) {
-        return commandValueMatches(value.value, keyAt, matcher);
+      if (info.key === "command") {
+        return commandNodeMatches(info, matcher);
       }
-      return visit(rawValue, key === "scripts");
+      return visit(info.rawValue, info.key === "scripts");
     },
   );
   return visit(parseDocument(source).contents, false);
+};
+
+type TomlValueNode = ReturnType<typeof tomlEntries>[number]["pair"]["value"];
+
+const tomlStringValue = (node: TomlValueNode): Option.Option<string> => {
+  if (node.type === "TOMLValue" && Str.isString(node.value)) {
+    return Option.some(node.value);
+  }
+  return Option.none();
+};
+
+const tomlArrayStrings = (node: TomlValueNode): readonly string[] => {
+  if (node.type !== "TOMLArray") {
+    return [];
+  }
+  return pipe(node.elements, Arr.map(tomlStringValue), Arr.getSomes);
 };
 
 const tomlMatches = (
@@ -135,7 +200,7 @@ const tomlMatches = (
     Option.getOrElse((): readonly ReturnType<typeof tomlEntries>[number][] => []),
     Arr.flatMap(({ path, pair }): readonly CommandMatch[] => {
       const index = pair.range[START];
-      if (toolFile && Option.contains(Arr.head(path), "tools") && path.length === NEXT + NEXT) {
+      if (toolFile && Option.contains(Arr.head(path), "tools") && path.length >= NEXT + NEXT) {
         return pipe(
           Arr.get(path, NEXT),
           Option.filter(matcher.isBannedToolName),
@@ -143,12 +208,12 @@ const tomlMatches = (
           Option.toArray,
         );
       }
-      if (
-        Option.contains(Arr.last(path), "command") &&
-        pair.value.type === "TOMLValue" &&
-        Str.isString(pair.value.value)
-      ) {
-        return commandValueMatches(pair.value.value, index, matcher);
+      if (Option.contains(Arr.last(path), "command")) {
+        const direct = tomlStringValue(pair.value);
+        if (Option.isSome(direct)) {
+          return commandValueMatches(direct.value, index, matcher);
+        }
+        return argvMatchesAt(tomlArrayStrings(pair.value), index, matcher);
       }
       return [];
     }),
@@ -161,9 +226,14 @@ const toolVersionsMatches = (source: string, matcher: BannedMatcher): readonly C
   for (const line of Str.split("\n")(source)) {
     const trimmed = Str.trim(line);
     if (Str.isNonEmpty(trimmed) && !Str.startsWith(HASH)(trimmed)) {
-      const tool = Arr.headNonEmpty(Str.split(" ")(trimmed));
-      if (matcher.isBannedToolName(tool)) {
-        found.push({ index: offset, command: tool });
+      const tool = pipe(
+        launchesIn(trimmed),
+        Arr.head,
+        Option.flatMap(({ words }) => Arr.head(words)),
+        Option.filter(matcher.isBannedToolName),
+      );
+      if (Option.isSome(tool)) {
+        found.push({ index: offset, command: tool.value });
       }
     }
     offset += line.length + NEXT;
@@ -180,7 +250,7 @@ const configFileMatches = (
   if (Arr.contains(YAML_EXTENSIONS, extension)) {
     return Option.some(yamlMatches(source, matcher));
   }
-  if (JSON_EXTENSIONS.has(extension)) {
+  if (isJsonExtension(extension)) {
     return Option.some(jsonMatches(source, matcher));
   }
   if (extension === ".toml") {

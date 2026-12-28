@@ -1,5 +1,6 @@
 import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import type { namesIn } from "@r_masseater/kestrion";
+import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
@@ -26,11 +27,7 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.scan-specifiers.one */
 const ONE = 1;
 
-/** @hime5 msch.scan-specifiers.excluded */
-const EXCLUDED: readonly string[] = [
-  ":(exclude,attr:linguist-vendored)",
-  ":(exclude,attr:linguist-generated)",
-];
+const EXCLUDED = GIT_ATTR_EXCLUDED;
 
 /** @hime5 msch.scan-specifiers.options */
 export interface SpecifierScan {

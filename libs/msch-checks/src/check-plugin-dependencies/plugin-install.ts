@@ -1,5 +1,10 @@
-import { PACKAGE_JSON_FILE, NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
-import { PLUGIN_DEFINITION_FILE } from "@r_masseater/msch-vocabulary";
+import {
+  NODE_MODULES_DIRECTORY,
+  PACKAGE_JSON_FILE,
+  SCRIPT_EXTENSIONS,
+  TEST_FILE_MARKER,
+} from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS, PLUGIN_DEFINITION_FILE } from "@r_masseater/msch-vocabulary";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { modDirectories } from "@r_masseater/msch-workspace/workspace";
 import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
@@ -18,23 +23,10 @@ const INSTALL_DEPS_FILE = "hooks/install-deps.sh";
 const INSTALL_PATCHES_DIRECTORY = "hooks/patches";
 
 /** @hime5 msch.plugin-dependencies.source-extensions */
-const SOURCE_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".mjsx",
-  ".cjs",
-  ".cjsx",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".mtsx",
-  ".cts",
-  ".ctsx",
-]);
+const SOURCE_EXTENSIONS = new Set<string>([...SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.plugin-dependencies.test-suffixes */
-const TEST_SUFFIXES = [".test", ".spec", ".test.fixture"];
+const TEST_SUFFIXES = [TEST_FILE_MARKER, ".spec", `${TEST_FILE_MARKER}.fixture`];
 
 const isSourceFile = hasExtension(SOURCE_EXTENSIONS);
 

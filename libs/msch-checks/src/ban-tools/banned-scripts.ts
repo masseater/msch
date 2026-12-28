@@ -1,4 +1,3 @@
-import { launchesIn } from "@r_masseater/dravonel";
 import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
@@ -8,6 +7,7 @@ import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "ef
 import { extname } from "pathe";
 import { parse as parseScript } from "rolldown/utils";
 
+import { argvMatchesAt, launchMatchesAt } from "./banned-native.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-native.ts";
 
 /** @hime5 msch.banned-scripts.js-extensions */
@@ -32,47 +32,34 @@ const EXEC_CALLEES = new Set(["exec", "execSync", "execaCommand"]);
 /** @hime5 msch.banned-scripts.start */
 const START = 0;
 
+/** @hime5 msch.banned-scripts.second-arg */
+const SECOND_ARG = 1;
+
 /** @hime5 msch.banned-scripts.whitespace */
 const WHITESPACE = new Set([" ", "\t", "\n", "\r"]);
 
 const hasWhitespace = (text: string): boolean =>
   Arr.some(Arr.fromIterable(text), (ch) => WHITESPACE.has(ch));
 
-export const launchMatchesAt = (
-  text: string,
-  index: number,
-  matcher: BannedMatcher,
-): readonly CommandMatch[] =>
-  pipe(
-    launchesIn(text),
-    Arr.flatMap((launch) =>
-      pipe(
-        matcher.bannedLaunch(launch),
-        Option.map((command): CommandMatch => ({ index, command })),
-        Option.toArray,
-      ),
-    ),
-  );
+const templateText = (quasi: unknown): string => {
+  if (isPlainRecord(quasi)) {
+    const { value } = quasi;
+    if (isPlainRecord(value) && Str.isString(value["cooked"])) {
+      return value["cooked"];
+    }
+  }
+  return "";
+};
 
-const literalValueOf = (node: unknown): Option.Option<string> => {
+const argumentTextOf = (node: unknown): Option.Option<string> => {
   if (!isPlainRecord(node)) {
     return Option.none();
   }
   if (node["type"] === "Literal" && Str.isString(node["value"])) {
     return Option.some(node["value"]);
   }
-  if (
-    node["type"] === "TemplateLiteral" &&
-    Arr.isArray(node["expressions"]) &&
-    node["expressions"].length === START &&
-    Arr.isArray(node["quasis"])
-  ) {
-    return pipe(
-      Arr.head(node["quasis"]),
-      Option.filter(isPlainRecord),
-      Option.flatMap((quasi) => Option.liftPredicate(quasi["value"], isPlainRecord)),
-      Option.flatMap((value) => Option.liftPredicate(value["cooked"], Str.isString)),
-    );
+  if (node["type"] === "TemplateLiteral" && Arr.isArray(node["quasis"])) {
+    return Option.some(pipe(node["quasis"], Arr.map(templateText), Arr.join("_")));
   }
   return Option.none();
 };
@@ -101,6 +88,17 @@ const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean =>
   );
 };
 
+const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind => {
+  if (isChildProcessMake(node)) {
+    return "spawn";
+  }
+  const prop = node["property"];
+  if (node["computed"] !== true && isPlainRecord(prop) && Str.isString(prop["name"])) {
+    return identifierCalleeKind(prop["name"]);
+  }
+  return "none";
+};
+
 const calleeKindOf = (node: unknown): CalleeKind => {
   if (!isPlainRecord(node)) {
     return "none";
@@ -108,8 +106,8 @@ const calleeKindOf = (node: unknown): CalleeKind => {
   if (node["type"] === "Identifier" && Str.isString(node["name"])) {
     return identifierCalleeKind(node["name"]);
   }
-  if (node["type"] === "MemberExpression" && isChildProcessMake(node)) {
-    return "spawn";
+  if (node["type"] === "MemberExpression") {
+    return memberCalleeKind(node);
   }
   return "none";
 };
@@ -127,18 +125,24 @@ const isShellTag = (tag: unknown): boolean => {
   return false;
 };
 
-const templateText = (quasi: unknown): string => {
-  if (isPlainRecord(quasi)) {
-    const { value } = quasi;
-    if (isPlainRecord(value) && Str.isString(value["cooked"])) {
-      return value["cooked"];
-    }
-  }
-  return "";
-};
-
 const startOf = (node: Readonly<Record<string, unknown>>): number =>
   Option.getOrElse(Option.liftPredicate(node["start"], Predicate.isNumber), () => START);
+
+const argWordsOf = (node: unknown): Option.Option<readonly string[]> => {
+  if (
+    !isPlainRecord(node) ||
+    node["type"] !== "ArrayExpression" ||
+    !Arr.isArray(node["elements"])
+  ) {
+    return Option.none();
+  }
+  return Option.some(
+    pipe(
+      node["elements"],
+      Arr.map((element) => Option.getOrElse(argumentTextOf(element), () => "_")),
+    ),
+  );
+};
 
 const firstArgMatches = (
   call: { readonly kind: CalleeKind; readonly first: string; readonly index: number },
@@ -153,20 +157,38 @@ const firstArgMatches = (
   return [];
 };
 
+const spawnCallMatches = (
+  call: { readonly first: string; readonly argsNode: unknown; readonly index: number },
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const words = argWordsOf(call.argsNode);
+  if (Option.isSome(words)) {
+    return argvMatchesAt([call.first, ...words.value], call.index, matcher);
+  }
+  return firstArgMatches({ kind: "spawn", first: call.first, index: call.index }, matcher);
+};
+
 const callMatch = (
   node: Readonly<Record<string, unknown>>,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
   const kind = calleeKindOf(node["callee"]);
-  if (kind === "none" || !Arr.isArray(node["arguments"])) {
+  const args = node["arguments"];
+  if (kind === "none" || !Arr.isArray(args)) {
     return [];
   }
+  const index = startOf(node);
   return pipe(
-    Arr.head(node["arguments"]),
-    Option.flatMap(literalValueOf),
+    Arr.head(args),
+    Option.flatMap(argumentTextOf),
     Option.match({
       onNone: (): readonly CommandMatch[] => [],
-      onSome: (first) => firstArgMatches({ kind, first, index: startOf(node) }, matcher),
+      onSome: (first) => {
+        if (kind === "spawn") {
+          return spawnCallMatches({ first, argsNode: args[SECOND_ARG], index }, matcher);
+        }
+        return firstArgMatches({ kind, first, index }, matcher);
+      },
     }),
   );
 };

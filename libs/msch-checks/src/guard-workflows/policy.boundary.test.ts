@@ -251,6 +251,29 @@ jobs:
   expect(found).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.policy.scopes-hash-files-to-expressions */
+const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpressions() {
+  const found = yield* findingsFor(
+    {
+      ".github/workflows/cache.yml": `jobs:
+  cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v5
+        with:
+          key: \${{ HASHFILES ('apps/gone/*.lock') }}
+      - run: echo "hashFiles('not/an/expression')"
+      - uses: actions/cache@v5
+        with:
+          key: \${{ hashFiles('unclosed }}
+`,
+    },
+    ["workflow-path"],
+  );
+
+  expect(found).toStrictEqual([".github/workflows/cache.yml:7 workflow-path"]);
+});
+
 /** @hime5 msch.test.policy.reports-scoped-workflows */
 const reportsScopedWorkflows = Effect.gen(function* reportsScopedWorkflows() {
   const found = yield* findingsFor(
@@ -369,6 +392,11 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("workflow policy", (it) => {
   );
 
   it.effect("accepts workflows whose paths all exist", () => acceptsExistingPaths);
+
+  it.effect(
+    "scopes hashFiles checks to expression spans and drops unclosed quotes",
+    () => scopesHashFilesToExpressions,
+  );
 
   it.effect(
     "reports path filters and workflows, jobs, actions and steps that name one workspace",

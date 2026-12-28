@@ -60,8 +60,22 @@ const START = 0;
 /** @hime5 msch.workflow-references.step-one */
 const STEP = 1;
 
-/** @hime5 msch.workflow-references.hash-files-open */
-const HASH_FILES_OPEN = "hashFiles(";
+/** @hime5 msch.workflow-references.hash-files-name */
+const HASH_FILES_NAME = "hashfiles";
+
+/** @hime5 msch.workflow-references.expression-open */
+const EXPRESSION_OPEN = "${{";
+
+/** @hime5 msch.workflow-references.expression-close */
+const EXPRESSION_CLOSE = "}}";
+
+/** @hime5 msch.workflow-references.whitespace */
+const WHITESPACE = new Set([" ", "\t", "\r", "\n"]);
+
+/** @hime5 msch.workflow-references.word-chars */
+const WORD_CHARS = new Set(
+  Str.split("")("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"),
+);
 
 const isScriptToken = (token: string): boolean => {
   const ext = extname(token);
@@ -140,33 +154,122 @@ const scanBalancedSingleQuoted = (
   while (state.cursor < text.length && state.depth > START) {
     state = nextScanState(text, state, location);
   }
-  if (state.inQuote) {
-    return [
-      [...state.quoted, { text: state.current, line: location.line, column: location.column }],
-      state.cursor,
-    ] as const;
-  }
   return [state.quoted, state.cursor] as const;
 };
 
-const hashFileQuotedIn = (located: Located): readonly Located[] => {
+const nextExpressionCursor = (
+  text: string,
+  cursor: number,
+  inQuote: boolean,
+): { readonly cursor: number; readonly inQuote: boolean; readonly closed: boolean } => {
+  const ch = text[cursor];
+  if (inQuote && ch === "'" && text[cursor + STEP] === "'") {
+    return { cursor: cursor + STEP + STEP, inQuote, closed: false };
+  }
+  if (ch === "'") {
+    return { cursor: cursor + STEP, inQuote: !inQuote, closed: false };
+  }
+  if (!inQuote && Str.startsWith(EXPRESSION_CLOSE)(Str.slice(cursor)(text))) {
+    return { cursor, inQuote, closed: true };
+  }
+  return { cursor: cursor + STEP, inQuote, closed: false };
+};
+
+const expressionEndOf = (text: string, from: number): Option.Option<number> => {
+  let state = { cursor: from, inQuote: false, closed: false };
+  while (state.cursor < text.length) {
+    state = nextExpressionCursor(text, state.cursor, state.inQuote);
+    if (state.closed) {
+      return Option.some(state.cursor);
+    }
+  }
+  return Option.none();
+};
+
+const nextExpressionSpan = (
+  text: string,
+  cursor: number,
+): Option.Option<{ readonly span: string; readonly next: number }> => {
+  const openAt = indexFrom(text, EXPRESSION_OPEN, cursor);
+  if (Option.isNone(openAt)) {
+    return Option.none();
+  }
+  const bodyStart = openAt.value + EXPRESSION_OPEN.length;
+  return Option.map(expressionEndOf(text, bodyStart), (closeAt) => ({
+    span: Str.slice(bodyStart, closeAt)(text),
+    next: closeAt + EXPRESSION_CLOSE.length,
+  }));
+};
+
+const expressionSpansIn = (text: string): readonly string[] => {
+  const spans: string[] = [];
+  let cursor = START;
+  while (cursor < text.length) {
+    const found = nextExpressionSpan(text, cursor);
+    if (Option.isNone(found)) {
+      return spans;
+    }
+    spans.push(found.value.span);
+    cursor = found.value.next;
+  }
+  return spans;
+};
+
+const openParenAfterHashFiles = (expression: string, at: number): Option.Option<number> => {
+  const before = Option.fromUndefinedOr(expression[at - STEP]);
+  if (Option.exists(before, (ch) => WORD_CHARS.has(ch))) {
+    return Option.none();
+  }
+  let cursor = at + HASH_FILES_NAME.length;
+  while (cursor < expression.length && WHITESPACE.has(expression[cursor] ?? "")) {
+    cursor += STEP;
+  }
+  if (expression[cursor] === "(") {
+    return Option.some(cursor + STEP);
+  }
+  return Option.none();
+};
+
+const hashFilesStep = (
+  target: { readonly lower: string; readonly expression: string; readonly located: Located },
+  cursor: number,
+): Option.Option<{ readonly quoted: readonly Located[]; readonly next: number }> => {
+  const matchAt = indexFrom(target.lower, HASH_FILES_NAME, cursor);
+  if (Option.isNone(matchAt)) {
+    return Option.none();
+  }
+  const argsStart = openParenAfterHashFiles(target.expression, matchAt.value);
+  if (Option.isNone(argsStart)) {
+    return Option.some({ quoted: [], next: matchAt.value + HASH_FILES_NAME.length });
+  }
+  const [quoted, next] = scanBalancedSingleQuoted(
+    target.expression,
+    argsStart.value,
+    target.located,
+  );
+  return Option.some({ quoted, next });
+};
+
+const hashFilesInExpression = (expression: string, located: Located): readonly Located[] => {
+  const target = { lower: Str.toLowerCase(expression), expression, located };
   const found: Located[] = [];
   let cursor = START;
-  while (cursor < located.text.length) {
-    const openAt = indexFrom(located.text, HASH_FILES_OPEN, cursor);
-    if (Option.isNone(openAt)) {
+  while (cursor < expression.length) {
+    const step = hashFilesStep(target, cursor);
+    if (Option.isNone(step)) {
       return found;
     }
-    const [quoted, next] = scanBalancedSingleQuoted(
-      located.text,
-      openAt.value + HASH_FILES_OPEN.length,
-      located,
-    );
-    found.push(...quoted);
-    cursor = next;
+    found.push(...step.value.quoted);
+    cursor = step.value.next;
   }
   return found;
 };
+
+const hashFileQuotedIn = (located: Located): readonly Located[] =>
+  pipe(
+    expressionSpansIn(located.text),
+    Arr.flatMap((expression) => hashFilesInExpression(expression, located)),
+  );
 
 /** @hime5 msch.workflow-references.action-definitions */
 export const ACTION_DEFINITIONS: readonly string[] = pipe(

@@ -3,7 +3,8 @@ import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
-import { Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { isMap, isPair, isScalar, parseDocument } from "yaml";
 
 import { MINIMUM, RULE, SUPPORTED, admitsOld } from "./node-minimum.ts";
 
@@ -13,7 +14,7 @@ type PackageJson = Parameters<typeof optionalPeerNames>[0];
 type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.engines-problems.engines-key */
-const ENGINES_KEY = '"engines"';
+const ENGINES_KEY = "engines";
 
 /** @hime5 msch.engines-problems.start */
 const START = 0;
@@ -28,11 +29,20 @@ export interface Found {
 export const problemAt = ({ entry, source, index }: Found, message: string): Problem =>
   problemAtIndex(RULE)(entry.file, source)(index, message);
 
-const offsetOf = (source: string, text: string): number =>
-  pipe(
-    Str.indexOf(text)(source),
+const enginesOffset = (source: string): number => {
+  const { contents } = parseDocument(source);
+  if (!isMap(contents)) {
+    return START;
+  }
+  return pipe(
+    contents.items,
+    Arr.findFirst((item) => isPair(item) && isScalar(item.key) && item.key.value === ENGINES_KEY),
+    Option.flatMap((pair) => Option.liftPredicate(pair.key, isScalar)),
+    Option.flatMap((key) => Option.fromNullishOr(key.range)),
+    Option.flatMap(Arr.head),
     Option.getOrElse(() => START),
   );
+};
 
 const unstatedProblem = (entry: Listed, source: string): Problem =>
   problemAt(
@@ -44,7 +54,7 @@ const rangeProblem =
   (entry: Listed, source: string) =>
   (range: string): Problem =>
     problemAt(
-      { entry, source, index: offsetOf(source, ENGINES_KEY) },
+      { entry, source, index: enginesOffset(source) },
       `${SUPPORTED} engines.node is "${range}", which admits an older one. Set it to ">=${String(MINIMUM)}".`,
     );
 

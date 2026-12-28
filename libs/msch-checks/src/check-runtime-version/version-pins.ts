@@ -6,6 +6,8 @@ import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 
+export { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
+
 export const isYamlPath = (name: string): boolean =>
   pipe(
     YAML_EXTENSIONS,
@@ -109,7 +111,7 @@ export const setupPins = (source: string): readonly Pin[] =>
 
 const toolVersionsPin = (line: string, index: number): readonly Pin[] =>
   pipe(
-    launchesIn(line),
+    launchesIn(Str.trimEnd(line)),
     Arr.head,
     Option.flatMap(({ words }) =>
       Option.all({ tool: Arr.get(words, FIRST), version: Arr.get(words, SECOND) }),

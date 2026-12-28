@@ -1,9 +1,11 @@
+import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
+import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { forEachChild, parse as parseShell } from "unbash";
-import type { SyntaxNode, Word, WordPart } from "unbash";
+import type { Command, SyntaxNode, Word, WordPart } from "unbash";
 import { isMap, isPair, isScalar, isSeq, parseDocument } from "yaml";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -50,6 +52,12 @@ interface Reference {
   readonly index: number;
 }
 
+/** @hime5 msch.missing-hooks.word-segment */
+type Segment =
+  | { readonly kind: "target" }
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "dynamic" };
+
 /** @hime5 msch.missing-hooks.start */
 const START = 0;
 
@@ -59,68 +67,185 @@ const NEXT = 1;
 /** @hime5 msch.missing-hooks.path-separator */
 const PATH_SEPARATOR = "/";
 
+const parseShellSafely = Option.liftThrowable(parseShell);
+
 const isPluginHooksFile = (name: string): boolean =>
   name === PLUGIN_HOOKS_FILE || Str.endsWith(PLUGIN_HOOKS_SUFFIX)(name);
 
-const isVariablePart = (variable: string, part: WordPart): boolean => {
+const isTargetVariable = (variable: string, part: WordPart): boolean => {
   if (part.type === "ParameterExpansion") {
     return part.parameter === variable;
   }
   if (part.type === "SimpleExpansion") {
     return part.text === `$${variable}`;
   }
-  if (part.type === "DoubleQuoted") {
-    return (
-      part.parts.length === NEXT &&
-      Option.exists(Arr.head(part.parts), (inner) => isVariablePart(variable, inner))
-    );
-  }
   return false;
 };
 
-const literalSuffixOf = ({ value }: WordPart & { readonly type: "Literal" }): string =>
-  Str.slice(PATH_SEPARATOR.length)(value);
-
-const pathFromParts = (variable: string, word: Word): Option.Option<string> =>
+const flattenParts = (variable: string, parts: readonly WordPart[]): readonly Segment[] =>
   pipe(
-    Option.fromUndefinedOr(word.parts),
-    Option.filter((parts) => parts.length >= NEXT + NEXT),
-    Option.flatMap((parts) =>
-      Option.all({
-        first: Arr.get(parts, START),
-        second: Arr.get(parts, NEXT),
-      }),
-    ),
-    Option.flatMap(({ first, second }) => {
-      if (
-        isVariablePart(variable, first) &&
-        second.type === "Literal" &&
-        Str.startsWith(PATH_SEPARATOR)(second.value)
-      ) {
-        return Option.some(literalSuffixOf(second));
+    parts,
+    Arr.flatMap((part): readonly Segment[] => {
+      if (part.type === "DoubleQuoted" || part.type === "LocaleString") {
+        return flattenParts(variable, part.parts);
       }
-      return Option.none();
+      if (part.type === "ParameterExpansion" || part.type === "SimpleExpansion") {
+        if (isTargetVariable(variable, part)) {
+          return [{ kind: "target" }];
+        }
+        return [{ kind: "dynamic" }];
+      }
+      if (part.type === "Literal" || part.type === "SingleQuoted" || part.type === "AnsiCQuoted") {
+        return [{ kind: "text", text: part.value }];
+      }
+      return [{ kind: "dynamic" }];
     }),
+  );
+
+const literalSuffixAt = (
+  segments: readonly Segment[],
+  cursor: number,
+  suffix: string,
+): Option.Option<string> => {
+  const segment = Arr.get(segments, cursor);
+  if (Option.isNone(segment) || segment.value.kind === "target") {
+    return Option.some(suffix);
+  }
+  if (segment.value.kind === "dynamic") {
+    return Option.none();
+  }
+  return literalSuffixAt(segments, cursor + NEXT, `${suffix}${segment.value.text}`);
+};
+
+const trailingLiteralPath = (
+  segments: readonly Segment[],
+  afterIndex: number,
+): Option.Option<string> =>
+  pipe(
+    literalSuffixAt(segments, afterIndex, ""),
+    Option.filter(Str.startsWith(PATH_SEPARATOR)),
+    Option.map(Str.slice(PATH_SEPARATOR.length)),
     Option.filter(Str.isNonEmpty),
   );
 
-const referencesInText = (variable: string, text: string, index: number): readonly Reference[] => {
+const pathsFromWord = (variable: string, word: Word): readonly string[] => {
+  const parts = Option.fromUndefinedOr(word.parts);
+  if (Str.startsWith(OPTIONAL_PREFIX)(word.value) || Option.isNone(parts)) {
+    return [];
+  }
+  const segments = flattenParts(variable, parts.value);
+  return pipe(
+    segments,
+    Arr.flatMap((segment, index) => {
+      if (segment.kind === "target") {
+        return Option.toArray(trailingLiteralPath(segments, index + NEXT));
+      }
+      return [];
+    }),
+  );
+};
+
+const isShellCommandFlag = (arg: string): boolean =>
+  Str.startsWith("-")(arg) && arg !== "--" && Str.endsWith("c")(arg);
+
+const unwrapSinglePart = (part: WordPart, fallback: string): string => {
+  if (part.type === "SingleQuoted" || part.type === "Literal") {
+    return part.value;
+  }
+  if (part.type === "DoubleQuoted" && part.text.length >= NEXT + NEXT) {
+    return pipe(
+      Str.slice(NEXT, part.text.length - NEXT)(part.text),
+      Str.replaceAll(String.raw`\"`, '"'),
+    );
+  }
+  return fallback;
+};
+
+const unwrapScriptWord = (word: Word): string => {
+  const parts = word.parts ?? [];
+  const only = Arr.head(parts);
+  if (parts.length === NEXT && Option.isSome(only)) {
+    return unwrapSinglePart(only.value, word.value);
+  }
+  return word.value;
+};
+
+const isFlagWord = (arg: Command["args"][number] | undefined): boolean =>
+  Option.exists(
+    Option.fromUndefinedOr(arg),
+    (node) => node.type === "Word" && isShellCommandFlag(node.value),
+  );
+
+const asWord = (arg: Command["args"][number] | undefined): Option.Option<Word> =>
+  Option.filter(Option.fromUndefinedOr(arg), (node): node is Word => node.type === "Word");
+
+const delegatedScriptOf = (
+  command: Command,
+): Option.Option<{ readonly word: Word; readonly script: string }> => {
+  const name = Option.fromUndefinedOr(command.name);
+  if (Option.isNone(name) || !Arr.contains(SHELL_INTERPRETERS, baseName(name.value.value))) {
+    return Option.none();
+  }
+  const { args } = command;
+  for (let index = START; index + NEXT < args.length; index += NEXT) {
+    const next = asWord(args[index + NEXT]);
+    if (isFlagWord(args[index]) && Option.isSome(next)) {
+      return Option.some({ word: next.value, script: unwrapScriptWord(next.value) });
+    }
+  }
+  return Option.none();
+};
+
+/** @hime5 msch.missing-hooks.scan-context */
+interface ScanContext {
+  readonly variable: string;
+  readonly index: number;
+  readonly seen: ReadonlySet<string>;
+}
+
+const walkHookAst = (
+  root: SyntaxNode,
+  context: ScanContext,
+  onDelegated: (script: string) => readonly Reference[],
+): readonly Reference[] => {
+  const delegated = new WeakSet<Word>();
   const found: Reference[] = [];
   const walk = (node: SyntaxNode): void => {
-    if (node.type === "Word" && !Str.startsWith(OPTIONAL_PREFIX)(node.value)) {
+    if (node.type === "Command") {
+      const inner = delegatedScriptOf(node);
+      if (Option.isSome(inner)) {
+        delegated.add(inner.value.word);
+        found.push(...onDelegated(inner.value.script));
+      }
+    }
+    if (node.type === "Word" && !delegated.has(node)) {
       found.push(
         ...pipe(
-          pathFromParts(variable, node),
-          Option.map((path): Reference => ({ path, index })),
-          Option.toArray,
+          pathsFromWord(context.variable, node),
+          Arr.map((path): Reference => ({ path, index: context.index })),
         ),
       );
     }
     forEachChild(node, walk);
   };
-  walk(parseShell(text));
+  walk(root);
   return found;
 };
+
+const scanReferences = (text: string, context: ScanContext): readonly Reference[] => {
+  if (context.seen.has(text)) {
+    return [];
+  }
+  const parsed = parseShellSafely(text);
+  if (Option.isNone(parsed)) {
+    return [];
+  }
+  const nextContext = { ...context, seen: new Set([...context.seen, text]) };
+  return walkHookAst(parsed.value, nextContext, (script) => scanReferences(script, nextContext));
+};
+
+const referencesInText = (variable: string, text: string, index: number): readonly Reference[] =>
+  scanReferences(text, { variable, index, seen: new Set() });
 
 const scalarReference = (node: unknown): Option.Option<Reference> => {
   if (!isScalar(node) || !Str.isString(node.value)) {
