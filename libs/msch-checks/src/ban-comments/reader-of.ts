@@ -1,6 +1,7 @@
 import {
   JSX_MODULE_EXTENSIONS,
   SCRIPT_LANGUAGE,
+  TREE_SITTER_GRAMMAR,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
 import { isContainerfileName } from "@r_masseater/msch-workspace/scanned-files";
@@ -9,55 +10,55 @@ import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { GRAMMAR, MARKUP } from "./comment-readers.ts";
+import { MARKUP } from "./comment-readers.ts";
 import type { Reader } from "./comment-readers.ts";
 import { CONFIG_READER } from "./found-comment.ts";
 
 const jsxModuleReader = (ext: string): Reader => {
   if (Str.endsWith(SCRIPT_LANGUAGE.tsx)(ext)) {
-    return GRAMMAR.tsx;
+    return TREE_SITTER_GRAMMAR.tsx;
   }
-  return GRAMMAR.javascript;
+  return TREE_SITTER_GRAMMAR.javascript;
 };
 
 /** @hime5 msch.reader-of.readers-by-extension */
 const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
-  ".js": GRAMMAR.javascript,
-  ".jsx": GRAMMAR.javascript,
-  ".mjs": GRAMMAR.javascript,
-  ".cjs": GRAMMAR.javascript,
-  ".ts": GRAMMAR.typescript,
-  ".mts": GRAMMAR.typescript,
-  ".cts": GRAMMAR.typescript,
-  ".tsx": GRAMMAR.tsx,
-  ".rs": GRAMMAR.rust,
-  ".cs": GRAMMAR["c-sharp"],
-  ".csx": GRAMMAR["c-sharp"],
-  ".sh": GRAMMAR.bash,
-  ".bash": GRAMMAR.bash,
-  ".zsh": GRAMMAR.bash,
-  ".ksh": GRAMMAR.bash,
-  ".ps1": GRAMMAR.powershell,
-  ".psm1": GRAMMAR.powershell,
-  ".psd1": GRAMMAR.powershell,
-  ".c": GRAMMAR.cpp,
-  ".h": GRAMMAR.cpp,
-  ".cc": GRAMMAR.cpp,
-  ".cpp": GRAMMAR.cpp,
-  ".cxx": GRAMMAR.cpp,
-  ".hpp": GRAMMAR.cpp,
-  ".hh": GRAMMAR.cpp,
-  ".m": GRAMMAR.cpp,
-  ".mm": GRAMMAR.cpp,
-  ".glsl": GRAMMAR.cpp,
-  ".frag": GRAMMAR.cpp,
-  ".vert": GRAMMAR.cpp,
-  ".comp": GRAMMAR.cpp,
-  ".wgsl": GRAMMAR.cpp,
-  ".hlsl": GRAMMAR.cpp,
-  ".metal": GRAMMAR.cpp,
-  ".css": GRAMMAR.css,
-  ".pcss": GRAMMAR.css,
+  ".js": TREE_SITTER_GRAMMAR.javascript,
+  ".jsx": TREE_SITTER_GRAMMAR.javascript,
+  ".mjs": TREE_SITTER_GRAMMAR.javascript,
+  ".cjs": TREE_SITTER_GRAMMAR.javascript,
+  ".ts": TREE_SITTER_GRAMMAR.typescript,
+  ".mts": TREE_SITTER_GRAMMAR.typescript,
+  ".cts": TREE_SITTER_GRAMMAR.typescript,
+  ".tsx": TREE_SITTER_GRAMMAR.tsx,
+  ".rs": TREE_SITTER_GRAMMAR.rust,
+  ".cs": TREE_SITTER_GRAMMAR["c-sharp"],
+  ".csx": TREE_SITTER_GRAMMAR["c-sharp"],
+  ".sh": TREE_SITTER_GRAMMAR.bash,
+  ".bash": TREE_SITTER_GRAMMAR.bash,
+  ".zsh": TREE_SITTER_GRAMMAR.bash,
+  ".ksh": TREE_SITTER_GRAMMAR.bash,
+  ".ps1": TREE_SITTER_GRAMMAR.powershell,
+  ".psm1": TREE_SITTER_GRAMMAR.powershell,
+  ".psd1": TREE_SITTER_GRAMMAR.powershell,
+  ".c": TREE_SITTER_GRAMMAR.cpp,
+  ".h": TREE_SITTER_GRAMMAR.cpp,
+  ".cc": TREE_SITTER_GRAMMAR.cpp,
+  ".cpp": TREE_SITTER_GRAMMAR.cpp,
+  ".cxx": TREE_SITTER_GRAMMAR.cpp,
+  ".hpp": TREE_SITTER_GRAMMAR.cpp,
+  ".hh": TREE_SITTER_GRAMMAR.cpp,
+  ".m": TREE_SITTER_GRAMMAR.cpp,
+  ".mm": TREE_SITTER_GRAMMAR.cpp,
+  ".glsl": TREE_SITTER_GRAMMAR.cpp,
+  ".frag": TREE_SITTER_GRAMMAR.cpp,
+  ".vert": TREE_SITTER_GRAMMAR.cpp,
+  ".comp": TREE_SITTER_GRAMMAR.cpp,
+  ".wgsl": TREE_SITTER_GRAMMAR.cpp,
+  ".hlsl": TREE_SITTER_GRAMMAR.cpp,
+  ".metal": TREE_SITTER_GRAMMAR.cpp,
+  ".css": TREE_SITTER_GRAMMAR.css,
+  ".pcss": TREE_SITTER_GRAMMAR.css,
   ".htm": MARKUP.html,
   ".html": MARKUP.html,
   ".vue": MARKUP.html,
@@ -87,16 +88,16 @@ const HOOK_DIRECTORIES = new Set([".vite-hooks", ".husky", ".githooks"]);
 
 /** @hime5 msch.reader-of.shebang-interpreters */
 const SHEBANG_INTERPRETERS: Readonly<Record<string, Reader>> = {
-  sh: GRAMMAR.bash,
-  bash: GRAMMAR.bash,
-  zsh: GRAMMAR.bash,
-  ksh: GRAMMAR.bash,
-  dash: GRAMMAR.bash,
-  node: GRAMMAR.javascript,
-  bun: GRAMMAR.javascript,
-  deno: GRAMMAR.javascript,
-  tsx: GRAMMAR.javascript,
-  pwsh: GRAMMAR.powershell,
+  sh: TREE_SITTER_GRAMMAR.bash,
+  bash: TREE_SITTER_GRAMMAR.bash,
+  zsh: TREE_SITTER_GRAMMAR.bash,
+  ksh: TREE_SITTER_GRAMMAR.bash,
+  dash: TREE_SITTER_GRAMMAR.bash,
+  node: TREE_SITTER_GRAMMAR.javascript,
+  bun: TREE_SITTER_GRAMMAR.javascript,
+  deno: TREE_SITTER_GRAMMAR.javascript,
+  tsx: TREE_SITTER_GRAMMAR.javascript,
+  pwsh: TREE_SITTER_GRAMMAR.powershell,
 };
 
 /** @hime5 msch.reader-of.project-xml-suffix */
@@ -123,7 +124,7 @@ const specialReader = (name: string, base: string, extension: string): Option.Op
     return Option.some<Reader>(CONFIG_READER.dockerfile);
   }
   if (isHookScript(name, base)) {
-    return Option.some<Reader>(GRAMMAR.bash);
+    return Option.some<Reader>(TREE_SITTER_GRAMMAR.bash);
   }
   return Option.none();
 };

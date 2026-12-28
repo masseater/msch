@@ -13,7 +13,7 @@ const BIN_DIRECTORY = "node_modules/.bin";
 
 /** @hime5 msch.linked-tools.message */
 const MESSAGE =
-  "This tool from `dependencies` in vite.config.ts is not linked, so a task that runs it gets another copy from PATH or none. A package manager command that skips the prepare script, such as an update, removes these links. Run `vp exec msch --prepare` to link them again.";
+  "This tool from `dependencies` in vite.config.ts is not linked at its version, so a task that runs it gets another copy or none. A package manager command that skips the prepare script, such as an update, removes these links or keeps those of the old version. Run `vp exec msch --prepare` to link them again.";
 
 /** @hime5 msch.linked-tools.tools-config */
 const ToolsConfig = Schema.Struct({ dependencies: dependencies().settings });

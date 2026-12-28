@@ -151,6 +151,27 @@ const flagsNestedDockerForms = Effect.gen(function* flagsNestedDockerForms() {
   ]);
 });
 
+/** @hime5 msch.test.docker.flags-deep-docker-forms */
+const flagsDeepDockerForms = Effect.gen(function* flagsDeepDockerForms() {
+  const findings = yield* findingsFor({
+    "apps/heredoc/Containerfile": `FROM node:26\nRUN <<EOF\n${CLI} ps\nEOF\n`,
+    "src/paren.ts": `(cp.spawn)("${CLI}", ["ps"]);\n`,
+    "src/computed-tag.ts": `obj["$"]\`${CLI} ps\`;\n`,
+    "alias.yaml": `base: &c "${CLI} ps"\nsteps:\n  - run: *c\n`,
+    "seq-alias.yaml": `step: &s\n  run: ${CLI} ps\nbin: &b ${CLI}\nsteps:\n  - *s\n  - command: [*b, ps]\n`,
+    "mise.toml": `[tasks.safe]\nrun = ["echo", "${CLI}"]\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "alias.yaml:1 docker-command",
+    "apps/heredoc/Containerfile:3 docker-command",
+    "seq-alias.yaml:2 docker-command",
+    "seq-alias.yaml:6 docker-command",
+    "src/computed-tag.ts:1 docker-command",
+    "src/paren.ts:1 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -167,5 +188,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags nested native strings, initializers, BuildKit RUN forms, flags and sequence commands",
     () => flagsNestedDockerForms,
+  );
+
+  it.effect(
+    "flags heredocs, parenthesized or computed shell calls, and YAML aliases without false positives on TOML args",
+    () => flagsDeepDockerForms,
   );
 });

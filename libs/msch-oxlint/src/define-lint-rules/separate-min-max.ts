@@ -70,7 +70,12 @@ const selectsBoth = (node: unknown): boolean =>
     Option.flatMap((call) => Arr.head(call.arguments)),
     Option.flatMap(decodeFields),
     Option.map((fields) => aggregatesOf(fields.properties)),
-    Option.exists((found) => Arr.contains(found, "min") && Arr.contains(found, "max")),
+    Option.exists((found) =>
+      pipe(
+        AGGREGATES,
+        Arr.every((name) => Arr.contains(found, name)),
+      ),
+    ),
   );
 
 /** @hime5 msch.separate-min-max.rule */

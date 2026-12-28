@@ -391,31 +391,41 @@ export const hashFilesInExpression = (expression: string, located: Located): rea
   );
 };
 
-const stripStep = (
-  text: string,
-  cursor: number,
-): { readonly emitted: string; readonly next: number } => {
-  const openAt = indexFrom(text, EXPRESSION_OPEN, cursor);
-  if (Option.isNone(openAt)) {
-    return { emitted: Str.slice(cursor)(text), next: text.length };
-  }
-  const closeAt = expressionEndOf(text, openAt.value + EXPRESSION_OPEN.length);
+/** @hime5 msch.hash-files.strip-state */
+interface StripState {
+  readonly cursor: number;
+  readonly inQuote: boolean;
+  readonly emitted: string;
+}
+
+const stripExpressionAt = (text: string, cursor: number): StripState => {
+  const closeAt = expressionEndOf(text, cursor + EXPRESSION_OPEN.length);
   if (Option.isNone(closeAt)) {
-    return { emitted: Str.slice(cursor, openAt.value)(text), next: text.length };
+    return { cursor: text.length, inQuote: false, emitted: "" };
   }
-  return {
-    emitted: `${Str.slice(cursor, openAt.value)(text)}0`,
-    next: closeAt.value + EXPRESSION_CLOSE.length,
-  };
+  return { cursor: closeAt.value + EXPRESSION_CLOSE.length, inQuote: false, emitted: "0" };
+};
+
+const stripStep = (text: string, state: StripState): StripState => {
+  const ch = text[state.cursor] ?? "";
+  if (state.inQuote && ch === "'" && text[state.cursor + STEP] === "'") {
+    return { ...state, cursor: state.cursor + STEP + STEP, emitted: "''" };
+  }
+  if (ch === "'") {
+    return { ...state, cursor: state.cursor + STEP, inQuote: !state.inQuote, emitted: "'" };
+  }
+  if (!state.inQuote && Str.startsWith(EXPRESSION_OPEN)(Str.slice(state.cursor)(text))) {
+    return stripExpressionAt(text, state.cursor);
+  }
+  return { ...state, cursor: state.cursor + STEP, emitted: ch };
 };
 
 export const stripExpressionSpans = (text: string): string => {
   let out = "";
-  let cursor = START;
-  while (cursor < text.length) {
-    const step = stripStep(text, cursor);
-    out = `${out}${step.emitted}`;
-    cursor = step.next;
+  let state: StripState = { cursor: START, inQuote: false, emitted: "" };
+  while (state.cursor < text.length) {
+    state = stripStep(text, state);
+    out = `${out}${state.emitted}`;
   }
   return out;
 };

@@ -139,3 +139,24 @@ export const GIT_ATTR_EXCLUDED = [
 
 /** @hime5 msch.upstream.registry-package-pattern */
 export const REGISTRY_PACKAGE_PATTERN = String.raw`(?:@[^\s/@]+\/)?[^\s/@]+`;
+
+/**
+ * @hime5 msch.tree-sitter.grammar-by-name
+ * @hime5-distinct Tree-sitter grammar names are independent of workflow step shell languages
+ */
+export const TREE_SITTER_GRAMMAR = {
+  bash: "bash",
+  "c-sharp": "c-sharp",
+  cpp: "cpp",
+  css: "css",
+  go: "go",
+  java: "java",
+  javascript: "javascript",
+  php: "php",
+  powershell: "powershell",
+  python: "python",
+  ruby: "ruby",
+  rust: "rust",
+  tsx: "tsx",
+  typescript: "typescript",
+} as const;

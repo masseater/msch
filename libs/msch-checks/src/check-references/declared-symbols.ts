@@ -1,3 +1,4 @@
+import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { Array as Arr, Effect, HashSet, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -6,22 +7,22 @@ type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
 /** @hime5 msch.declared-symbols.grammar-of */
 const GRAMMAR_OF: Readonly<Record<string, string>> = {
-  ts: "typescript",
-  mts: "typescript",
-  cts: "typescript",
-  tsx: "tsx",
-  js: "javascript",
-  mjs: "javascript",
-  cjs: "javascript",
-  jsx: "javascript",
-  rs: "rust",
-  py: "python",
-  go: "go",
-  java: "java",
-  rb: "ruby",
-  php: "php",
-  cs: "c-sharp",
-  cpp: "cpp",
+  ts: TREE_SITTER_GRAMMAR.typescript,
+  mts: TREE_SITTER_GRAMMAR.typescript,
+  cts: TREE_SITTER_GRAMMAR.typescript,
+  tsx: TREE_SITTER_GRAMMAR.tsx,
+  js: TREE_SITTER_GRAMMAR.javascript,
+  mjs: TREE_SITTER_GRAMMAR.javascript,
+  cjs: TREE_SITTER_GRAMMAR.javascript,
+  jsx: TREE_SITTER_GRAMMAR.javascript,
+  rs: TREE_SITTER_GRAMMAR.rust,
+  py: TREE_SITTER_GRAMMAR.python,
+  go: TREE_SITTER_GRAMMAR.go,
+  java: TREE_SITTER_GRAMMAR.java,
+  rb: TREE_SITTER_GRAMMAR.ruby,
+  php: TREE_SITTER_GRAMMAR.php,
+  cs: TREE_SITTER_GRAMMAR["c-sharp"],
+  cpp: TREE_SITTER_GRAMMAR.cpp,
 };
 
 /** @hime5 msch.declared-symbols.implementation */

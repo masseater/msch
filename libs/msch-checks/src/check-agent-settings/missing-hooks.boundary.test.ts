@@ -81,6 +81,7 @@ const flagsQuotedPrefixedAndNestedShellHooks = Effect.gen(
         nodeHook(`--config=\${${PROJECT}}/.claude/hooks/missing-config.json`),
         String.raw`          { "type": "command", "command": "sh -c \"$${PROJECT}/.claude/hooks/stop-gate.ts && $${PROJECT}/.claude/hooks/nested-missing.ts\"" }`,
         String.raw`          { "type": "command", "command": "env -u FOO -C /tmp sh -ce \"$${PROJECT}/.claude/hooks/env-nested-missing.ts\"" }`,
+        String.raw`          { "type": "command", "command": "env -S \"sh -c '$${PROJECT}/.claude/hooks/stop-gate.ts'\"" }`,
       ]),
       ".claude/hooks/stop-gate.ts": "export {};\n",
     });
