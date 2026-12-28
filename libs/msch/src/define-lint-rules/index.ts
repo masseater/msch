@@ -1,1 +1,1 @@
-export { mschLintPlugin as default } from "./plugin.ts";
+export { default } from "@r_masseater/msch-oxlint/define-lint-rules";

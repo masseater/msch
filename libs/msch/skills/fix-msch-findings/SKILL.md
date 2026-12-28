@@ -5,7 +5,7 @@ description: Use when working in a repository that depends on @r_masseater/msch 
 
 # fix-msch-findings
 
-msch holds a repository's conventions as checks, so its findings are the rule list: each message says why the code is wrong and what to change. A finding is fixed where it points. Nothing is turned off: a comment, override or side config that silences a check is itself a finding ([comment-directives.ts](../../src/ban-comments/comment-directives.ts), [config-weakenings.ts](../../src/config-weakenings.ts)).
+msch holds a repository's conventions as checks, so its findings are the rule list: each message says why the code is wrong and what to change. A finding is fixed where it points. Nothing is turned off: a comment, override or side config that silences a check is itself a finding.
 
 ## Setup
 
@@ -53,14 +53,14 @@ Read the rule name and the whole message, change the file it names, and run the 
 
 ### Say it with names instead of comments
 
-msch reads the comments of these files ([reader-of.ts](../../src/ban-comments/reader-of.ts)):
+msch reads the comments of these files:
 
 - code in JavaScript, TypeScript, Rust, C#, C, C++, Objective-C and shader languages
 - shell and PowerShell scripts, Git hooks, and scripts whose hashbang names a shell, Node.js, Bun, Deno or PowerShell
 - HTML, Vue, Svelte, Astro and XML, where a comment is `<!-- -->`, and CSS
 - YAML, TOML, SQL and Dockerfiles
 
-A comment in any other file, such as JSONC or a Makefile, passes because nothing reads it, not because it is allowed. In the files above, every comment is reported as `comment` except these forms ([default-allowances.ts](../../src/ban-comments/default-allowances.ts)):
+A comment in any other file, such as JSONC or a Makefile, passes because nothing reads it, not because it is allowed. In the files above, every comment is reported as `comment` except these forms:
 
 - `/** @hime5 <concept-id> */` above a module-scope constant that holds a value, or above a type that no value derives, in TypeScript
 - `@hime5-distinct <reason>` in the same block as `@hime5`, on a set of values that another concept also holds, when a change to one must not change the other
@@ -91,13 +91,13 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 ### Build Rust as every repository does
 
-A repository with crates holds the lint tables, `[profile.dev]` and `[profile.release]` of [rust-standard.ts](../../src/check-rust-settings/rust-standard.ts) in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free. The `cargo` task fails on every warning of rustc, Clippy and Cargo.
+A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free. The `cargo` task fails on every warning of rustc, Clippy and Cargo.
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
 ### Keep an entry to what runs
 
-msch reads the `exports` of each `package.json` and reports every name of an entry that callers do not need, types and names of other packages as `public-entry-name` and values as `public-entry-value` ([public-entry-names.ts](../../src/check-public-entries/public-entry-names.ts)). Names from a private workspace count as the package's own, because the package bundles that workspace. Functions, Effects, Layers and the default export, which tools read, stay. The values of a package whose entries export nothing that runs, such as a package of shared constants, stay too. A type stays only when no function call can carry it, which msch reads from the declaration: a Worker RPC contract that extends `Rpc.WorkerEntrypointBranded`, or an interface that a `declare module` block in the package, such as one in its tests, adds members to.
+msch reads the `exports` of each `package.json` and reports every name of an entry that callers do not need, types and names of other packages as `public-entry-name` and values as `public-entry-value`. Names from a private workspace count as the package's own, because the package bundles that workspace. Functions, Effects, Layers and the default export, which tools read, stay. The values of a package whose entries export nothing that runs, such as a package of shared constants, stay too. A type stays only when no function call can carry it, which msch reads from the declaration: a Worker RPC contract that extends `Rpc.WorkerEntrypointBranded`, or an interface that a `declare module` block in the package, such as one in its tests, adds members to.
 
 Stop exporting any other type, and derive it where it is used:
 

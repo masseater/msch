@@ -18,10 +18,11 @@ const WITHOUT_CACHE = "none";
 const NO_REASON = "";
 
 /** @hime5 msch.verify-cache.report */
-export interface CacheReport {
-  readonly status: string;
-  readonly reason: string;
-}
+export type CacheReport =
+  | { readonly kind: "none" }
+  | { readonly kind: "hit" }
+  | { readonly kind: "unknown" }
+  | { readonly kind: "not-hit"; readonly status: string; readonly reason: string };
 
 const fieldOf = (value: unknown, key: string): Option.Option<unknown> =>
   fieldsOf(value).pipe(Option.flatMap((fields) => Rec.get(fields, key)));
@@ -61,9 +62,9 @@ const reasonOf = (cache: FieldRecord): string =>
 
 const settledReport = (caches: readonly FieldRecord[]): CacheReport => {
   if (Arr.isReadonlyArrayEmpty(caches)) {
-    return { status: WITHOUT_CACHE, reason: NO_REASON };
+    return { kind: WITHOUT_CACHE };
   }
-  return { status: HIT, reason: NO_REASON };
+  return { kind: HIT };
 };
 
 /** @internal */
@@ -73,13 +74,17 @@ export const reportOf = (text: string): CacheReport => {
     Arr.findFirst(caches, (cache) => statusOf(cache) !== HIT),
     Option.match({
       onNone: () => settledReport(caches),
-      onSome: (cache): CacheReport => ({ status: statusOf(cache), reason: reasonOf(cache) }),
+      onSome: (cache): CacheReport => ({
+        kind: "not-hit",
+        status: statusOf(cache),
+        reason: reasonOf(cache),
+      }),
     }),
   );
 };
 
 /** @hime5 msch.verify-cache.unknown-report */
-const UNKNOWN_REPORT: CacheReport = { status: UNKNOWN, reason: NO_REASON };
+const UNKNOWN_REPORT: CacheReport = { kind: UNKNOWN };
 
 /** @internal */
 export const cacheReportOf = ({

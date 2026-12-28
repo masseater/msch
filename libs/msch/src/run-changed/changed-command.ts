@@ -1,8 +1,7 @@
+import { failWhenAny } from "@r_masseater/msch-workspace/output";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect } from "effect";
 import { Argument, Command } from "effect/cli";
-
-import { ProblemsFound } from "#/output.ts";
 
 /** @hime5 msch.changed-command.success */
 const SUCCESS = 0;
@@ -27,7 +26,7 @@ const changed = Effect.fn(function* changed(input: {
     runtime: runtimeOf(),
   });
   if (code !== SUCCESS) {
-    return yield* ProblemsFound.make({ count: ONE_FAILURE });
+    return yield* failWhenAny(ONE_FAILURE);
   }
   return yield* Effect.void;
 });

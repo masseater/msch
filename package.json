@@ -14,12 +14,10 @@
   "devDependencies": {
     "@effect/tsgo": "catalog:stack",
     "@r_masseater/msch": "catalog:",
-    "@tanstack/oracles": "catalog:",
     "@types/node": "catalog:",
     "effect": "catalog:stack",
     "fallow": "catalog:stack",
     "fallow-type-aware": "catalog:stack",
-    "fast-check": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "tsrs": "catalog:stack",
     "typescript": "catalog:stack",

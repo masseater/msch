@@ -1,1 +1,1 @@
-export { decisionPlugin as default } from "#/define-lint-preset/index.ts";
+export { default } from "@r_masseater/msch-oxlint/decision-rules";

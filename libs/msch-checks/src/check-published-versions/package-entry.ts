@@ -1,0 +1,51 @@
+import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { specifiedIn } from "@r_masseater/msch-workspace/package";
+import { Array as Arr, Option, pipe } from "effect";
+
+type Specified = ReturnType<typeof specifiedIn>[number];
+
+/** @hime5 msch.published-dependencies.unversioned */
+const UNVERSIONED = "0.0.0";
+
+const SECTIONS = [
+  DEPENDENCY_SECTION.dependencies,
+  DEPENDENCY_SECTION.optionalDependencies,
+] as const;
+
+/**
+ * @hime5 msch.published-dependencies.package-entry
+ * @internal
+ */
+export interface PackageEntry {
+  readonly file: string;
+  readonly name: string;
+  readonly version: string;
+  readonly text: string;
+  readonly specified: readonly Specified[];
+}
+
+/** @internal */
+export const packageAt = (file: string, text: string): Option.Option<PackageEntry> =>
+  pipe(
+    decodePackageJson(text),
+    Option.filter((manifest) => manifest.private !== true),
+    Option.flatMap((manifest) =>
+      Option.all({
+        name: Option.fromUndefinedOr(manifest.name),
+        version: Option.fromUndefinedOr(manifest.version),
+      }).pipe(
+        Option.filter(({ version }) => version !== UNVERSIONED),
+        Option.map(({ name, version }): PackageEntry => ({
+          file,
+          name,
+          version,
+          text,
+          specified: pipe(
+            SECTIONS,
+            Arr.flatMap((section) => specifiedIn(manifest[section])),
+          ),
+        })),
+      ),
+    ),
+  );

@@ -1,9 +1,8 @@
+import { isWrapper } from "@r_masseater/msch-workspace/workspace";
 import { trimSlashes } from "@r_masseater/quinvaro";
 import { Array as Arr, Match, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { basename, dirname, normalize } from "pathe";
 import type { ESTree } from "rolldown/utils";
-
-import { isWrapper } from "#/workspace/index.ts";
 
 /** @hime5 msch.located-parts.path-separator */
 const SEPARATOR = "/";
@@ -36,11 +35,30 @@ const PASSING_PROPERTIES: ReadonlySet<string> = new Set(["href", "pathname"]);
 const DOT_SEGMENTS: ReadonlySet<string> = new Set([".", ".."]);
 
 /** @hime5 msch.located-parts.part */
-export interface Part {
-  readonly isLocated: boolean;
-  readonly isOpen: boolean;
-  readonly text: string;
-}
+export type Part =
+  | { readonly kind: "plain"; readonly text: string }
+  | { readonly kind: "located"; readonly text: string }
+  | { readonly kind: "open-plain"; readonly text: string }
+  | { readonly kind: "open-located"; readonly text: string };
+
+export const isLocatedPart = (part: Part): boolean =>
+  part.kind === "located" || part.kind === "open-located";
+
+const isOpenPart = (part: Part): boolean =>
+  part.kind === "open-plain" || part.kind === "open-located";
+
+const makePart = (isLocated: boolean, isOpen: boolean, text: string): Part => {
+  if (isOpen) {
+    if (isLocated) {
+      return { kind: "open-located", text };
+    }
+    return { kind: "open-plain", text };
+  }
+  if (isLocated) {
+    return { kind: "located", text };
+  }
+  return { kind: "plain", text };
+};
 
 /** @hime5 msch.located-parts.scope */
 export interface Scope {
@@ -51,8 +69,24 @@ export interface Scope {
 /** @hime5 msch.located-parts.read */
 type Read = (node: ESTree.Node) => Part;
 
-/** @hime5 msch.located-parts.evaluated */
-const EVALUATED = [
+type Evaluated = Extract<
+  ESTree.Node,
+  {
+    readonly type:
+      | "AwaitExpression"
+      | "BinaryExpression"
+      | "CallExpression"
+      | "Identifier"
+      | "Literal"
+      | "MemberExpression"
+      | "NewExpression"
+      | "TemplateLiteral"
+      | "YieldExpression";
+  }
+>;
+
+/** @hime5 msch.located-parts.evaluated-set */
+const EVALUATED_TYPES: ReadonlySet<string> = new Set<Evaluated["type"]>([
   "AwaitExpression",
   "BinaryExpression",
   "CallExpression",
@@ -62,21 +96,16 @@ const EVALUATED = [
   "NewExpression",
   "TemplateLiteral",
   "YieldExpression",
-] as const;
-
-type Evaluated = Extract<ESTree.Node, { readonly type: (typeof EVALUATED)[number] }>;
-
-/** @hime5 msch.located-parts.evaluated-types */
-const EVALUATED_TYPES: ReadonlySet<string> = new Set(EVALUATED);
+]);
 
 const isEvaluated = (node: ESTree.Node): node is Evaluated => EVALUATED_TYPES.has(node.type);
 
 /** @hime5 msch.located-parts.unknown */
-const UNKNOWN: Part = { isLocated: false, isOpen: true, text: "" };
+const UNKNOWN: Part = { kind: "open-plain", text: "" };
 
-const plain = (text: string): Part => ({ isLocated: false, isOpen: false, text });
+const plain = (text: string): Part => ({ kind: "plain", text });
 
-const located = (text: string): Part => ({ isLocated: true, isOpen: false, text });
+const located = (text: string): Part => ({ kind: "located", text });
 
 const directoryIn = (text: string): string => {
   if (Str.endsWith(SEPARATOR)(text)) {
@@ -90,8 +119,8 @@ const baseOf = (part: Part): Part => ({ ...part, text: directoryIn(normalize(par
 const normalized = (part: Part): Part => ({ ...part, text: normalize(part.text) });
 
 const parentOf = (part: Part): Part => {
-  if (part.isOpen) {
-    return { ...part, isOpen: !part.isLocated };
+  if (isOpenPart(part)) {
+    return makePart(isLocatedPart(part), !isLocatedPart(part), part.text);
   }
   return { ...part, text: dirname(trimSlashes({ trailing: true })(normalize(part.text))) };
 };
@@ -113,23 +142,20 @@ const textOf = (parts: readonly Part[], separator: string): string =>
 const joined = (parts: readonly Part[], separator: string): Part => {
   const from = pipe(
     parts,
-    Arr.findLastIndex(({ isLocated }) => isLocated),
+    Arr.findLastIndex(isLocatedPart),
     Option.getOrElse(() => START),
   );
   const [closed, open] = pipe(
     Arr.drop(parts, from),
-    Arr.span(({ isOpen }) => !isOpen),
+    Arr.span((part) => !isOpenPart(part)),
   );
   const kept = [...closed, ...Arr.take(open, ONE)];
   const text = textOf(kept, separator);
-  const isLocated = pipe(
-    kept,
-    Arr.some((part) => part.isLocated),
-  );
+  const isLocated = pipe(kept, Arr.some(isLocatedPart));
   if (Arr.isReadonlyArrayNonEmpty(open)) {
-    return { isLocated, isOpen: true, text: directoryIn(text) };
+    return makePart(isLocated, true, directoryIn(text));
   }
-  return { isLocated, isOpen: false, text };
+  return makePart(isLocated, false, text);
 };
 
 const literalPart = (value: unknown): Part =>

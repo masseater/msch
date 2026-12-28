@@ -4,4 +4,4 @@
 
 ## Check
 
-The check runs msch's comment check on the file: [comments-skill.boundary.test.ts](../../../src/ban-comments/comments-skill.boundary.test.ts). It reports `comment` and `suppression` for the original file and nothing for the version that moves the explanation into names and a `@hime5` tag.
+The check runs msch's comment check on the file: [comments-skill.boundary.test.ts](../../../../msch-checks/src/ban-comments/comments-skill.boundary.test.ts). It reports `comment` and `suppression` for the original file and nothing for the version that moves the explanation into names and a `@hime5` tag.

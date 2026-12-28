@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "fallow": {
-      "type": "stdio",
-      "command": "vp",
-      "args": ["exec", "fallow-mcp"]
-    }
-  }
-}

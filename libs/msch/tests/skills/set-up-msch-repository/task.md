@@ -4,4 +4,4 @@ The repository already builds its root `vite.config.ts` with msch. Add a Vitest 
 
 ## Check
 
-The check builds the config for a small repository and runs msch's weakening check on the result: [repository-config-skill.boundary.test.ts](../../../src/repository-config-skill.boundary.test.ts). It passes for the options and additions the skill shows, and fails for replaced test projects, a lint override that turns a rule off, and a pre-commit hook that drops `vp exec msch --staged`.
+The check builds the config for a small repository and runs msch's weakening check on the result: [repository-config-skill.boundary.test.ts](../../../src/define-config/repository-config-skill.boundary.test.ts). It passes for the options and additions the skill shows, and fails for replaced test projects, a lint override that turns a rule off, and a pre-commit hook that drops `vp exec msch --staged`.

@@ -176,14 +176,18 @@ const peakNoted = (observed: ReadonlyMap<string, number>, id: string): Effect.Ef
     onSome: (peak) => Effect.annotateCurrentSpan({ "msch.verify.memory.peak": peak }),
   });
 
+const cacheSpanAttributes = (
+  report: Effect.Success<ReturnType<typeof cacheReportOf>>,
+): Readonly<Record<string, string>> => {
+  if (report.kind === "not-hit") {
+    return { "msch.verify.cache.status": report.status, "msch.verify.cache.reason": report.reason };
+  }
+  return { "msch.verify.cache.status": report.kind, "msch.verify.cache.reason": "" };
+};
+
 const cacheNoted = (ctx: RunContext, task: ScheduledTask): Effect.Effect<void, never, Spawner> =>
   cacheReportOf({ args: task.args, env: ctx.env, cwd: Option.none() }).pipe(
-    Effect.flatMap(({ status, reason }) =>
-      Effect.annotateCurrentSpan({
-        "msch.verify.cache.status": status,
-        "msch.verify.cache.reason": reason,
-      }),
-    ),
+    Effect.flatMap((report) => Effect.annotateCurrentSpan(cacheSpanAttributes(report))),
   );
 
 const launched = Effect.fn(function* launched(

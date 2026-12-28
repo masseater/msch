@@ -132,7 +132,6 @@
         "oxlint",
         "@oxlint/plugins",
         "oxlint-tsgolint",
-        "oxlint-plugin-eslint",
         "tsrs",
         "@effect/tsgo",
         "vitest",

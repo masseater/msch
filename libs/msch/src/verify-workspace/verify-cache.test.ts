@@ -70,13 +70,14 @@ const planText = (steps: readonly Step[]): string =>
 
 const expectedOf = (steps: readonly Step[]): CacheReport => {
   if (Arr.isReadonlyArrayEmpty(steps)) {
-    return { status: "none", reason: "" };
+    return { kind: "none" };
   }
   return pipe(
     Arr.findFirst(steps, ({ status }) => status !== "hit"),
     Option.match({
-      onNone: (): CacheReport => ({ status: "hit", reason: "" }),
+      onNone: (): CacheReport => ({ kind: "hit" }),
       onSome: ({ status, changes }): CacheReport => ({
+        kind: "not-hit",
         status,
         reason: pipe(
           Arr.head(changes),
@@ -130,7 +131,7 @@ oracleProperty({
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
-  model: (): CacheReport => ({ status: "none", reason: "" }),
+  model: (): CacheReport => ({ kind: "none" }),
   driver: ({ text }, observe) => {
     observe("result", reportOf(text));
   },

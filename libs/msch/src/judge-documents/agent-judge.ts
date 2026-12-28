@@ -1,8 +1,7 @@
+import type { sdkAgentQuery } from "@r_masseater/msch-checks/agent-query";
+import { lineOfQuote } from "@r_masseater/msch-workspace/quote-line";
 import { reasonOf } from "@r_masseater/quinvaro";
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
-
-import type { sdkAgentQuery } from "#/agent-query.ts";
-import { lineOfQuote } from "#/quote-line.ts";
 
 import { AGENT_PROMPT_VERSION, AGENT_SCHEMA, AgentAnswer, promptOf } from "./agent-prompt.ts";
 import type { AgentInput, JudgedFile } from "./judge-input.ts";

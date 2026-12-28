@@ -1,16 +1,15 @@
+import { failWhenAny, reportProblems } from "@r_masseater/msch-workspace/output";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";
 import { Argument, Command } from "effect/cli";
-
-import { failWhenAny, reportProblems } from "#/output.ts";
 
 const judge = Effect.fn(function* judge(input: { readonly cacheDirectory: string }) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
   const [agentQuery, agent, repository, rules] = yield* Effect.promise(() =>
     Promise.all([
-      import("#/agent-query.ts"),
+      import("@r_masseater/msch-checks/agent-query"),
       import("./agent-judge.ts"),
       import("./judge-repository.ts"),
       import("./judge-rules.ts"),

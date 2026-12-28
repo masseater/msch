@@ -414,9 +414,6 @@ catalogs:
     oxlint:
       specifier: 1.99.0
       version: 1.99.0
-    oxlint-plugin-eslint:
-      specifier: 1.99.0
-      version: 1.99.0
     oxlint-tsgolint:
       specifier: 7.1.2000
       version: 7.1.2000
@@ -508,9 +505,6 @@ importers:
       '@r_masseater/msch':
         specifier: 'catalog:'
         version: 0.205.6(04ab54a004c34834a37059b378d305b2)
-      '@tanstack/oracles':
-        specifier: 'catalog:'
-        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -523,9 +517,6 @@ importers:
       fallow-type-aware:
         specifier: catalog:stack
         version: 3.59.1(tsrs@7.1.0)
-      fast-check:
-        specifier: 'catalog:'
-        version: 4.11.1
       oxlint-tsgolint:
         specifier: 'catalog:'
         version: 7.1.2000
@@ -721,9 +712,6 @@ importers:
       modern-web-guidance:
         specifier: 'catalog:'
         version: 1.0.5
-      oxlint-plugin-eslint:
-        specifier: 'catalog:'
-        version: 1.99.0
       pathe:
         specifier: 'catalog:'
         version: 2.0.3
@@ -788,6 +776,21 @@ importers:
       '@eslint-community/regexpp':
         specifier: 'catalog:'
         version: 4.12.4
+      '@r_masseater/msch-checks':
+        specifier: workspace:*
+        version: link:../msch-checks
+      '@r_masseater/msch-oxlint':
+        specifier: workspace:*
+        version: link:../msch-oxlint
+      '@r_masseater/msch-release':
+        specifier: workspace:*
+        version: link:../msch-release
+      '@r_masseater/msch-vocabulary':
+        specifier: workspace:*
+        version: link:../msch-vocabulary
+      '@r_masseater/msch-workspace':
+        specifier: workspace:*
+        version: link:../msch-workspace
       '@r_masseater/oxlint-typed-rules':
         specifier: 'catalog:'
         version: 0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
@@ -818,9 +821,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 4.11.1
-      oxlint:
-        specifier: 'catalog:'
-        version: 1.99.0(oxlint-tsgolint@7.1.2000)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
       publint:
         specifier: 'catalog:'
         version: 0.3.25
@@ -836,6 +836,468 @@ importers:
       vite-plus:
         specifier: catalog:stack
         version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+
+  libs/msch-checks:
+    dependencies:
+      '@anthropic-ai/claude-agent-sdk':
+        specifier: 'catalog:'
+        version: 0.3.358(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(zod@4.6.7)
+      '@commitlint/config-conventional':
+        specifier: 'catalog:'
+        version: 21.3.0
+      '@pnpm/deps.inspection.peers-checker':
+        specifier: 'catalog:'
+        version: 1100.0.46(@pnpm/logger@1100.0.0)
+      '@pnpm/deps.path':
+        specifier: 'catalog:'
+        version: 1101.0.11
+      '@pnpm/workspace.projects-reader':
+        specifier: 'catalog:'
+        version: 1101.1.9(@pnpm/logger@1100.0.0)
+      '@pnpm/workspace.workspace-manifest-reader':
+        specifier: 'catalog:'
+        version: 1100.3.4
+      '@r_masseater/dravonel':
+        specifier: 'catalog:'
+        version: 0.1.1(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(unbash@6.0.6)
+      '@r_masseater/fu4':
+        specifier: 'catalog:'
+        version: 0.28.2(a62521bea38f13545c5819f550976a40)
+      '@r_masseater/fu4-rules':
+        specifier: 'catalog:'
+        version: 0.4.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/fu4@0.28.2(a62521bea38f13545c5819f550976a40))(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@r_masseater/glossary':
+        specifier: 'catalog:'
+        version: 0.2.1
+      '@r_masseater/hime5':
+        specifier: 'catalog:'
+        version: 0.23.4(52dcf39db5ab0e10c28b932e7885b3e6)
+      '@r_masseater/kestrion':
+        specifier: 'catalog:'
+        version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/mdlct':
+        specifier: 'catalog:'
+        version: 0.29.7(ad9771f44027a184cd8fca028e5e292e)
+      '@r_masseater/msch-vocabulary':
+        specifier: workspace:*
+        version: link:../msch-vocabulary
+      '@r_masseater/msch-workspace':
+        specifier: workspace:*
+        version: link:../msch-workspace
+      '@r_masseater/node-repo':
+        specifier: 'catalog:'
+        version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/quinvaro':
+        specifier: 'catalog:'
+        version: 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23)
+      '@r_masseater/repo-kit':
+        specifier: 'catalog:'
+        version: 0.6.3(283265931172182d3b450428043c86fa)
+      '@r_masseater/vpa':
+        specifier: 'catalog:'
+        version: 0.6.2(ab28e62ea82ef47915c059c88dda3bce)
+      '@r_masseater/vpa-dependencies':
+        specifier: 'catalog:'
+        version: 0.5.3(c771b6f082f0ed18729b962b3b8f8343)
+      '@r_masseater/wism-rules':
+        specifier: 'catalog:'
+        version: 0.4.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(0a9d2f2fee5600b77d2c484dd79a14de))(@r_masseater/wism@0.25.2(a62521bea38f13545c5819f550976a40))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/y8':
+        specifier: 'catalog:'
+        version: 0.31.2(3d656b593a2332947fb3e7fbd1b702d8)
+      '@r_masseater/y8-rules':
+        specifier: 'catalog:'
+        version: 0.3.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(0a9d2f2fee5600b77d2c484dd79a14de))(@r_masseater/y8@0.31.2(3d656b593a2332947fb3e7fbd1b702d8))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@tanstack/intent':
+        specifier: 'catalog:'
+        version: 0.5.7(patch_hash=e09eeb3df3fb1c5b10b27f0ef53445abc6f7156232f6ae9b0075bc6be689a681)
+      comment-parser:
+        specifier: 'catalog:'
+        version: 1.4.11
+      dockerfile-ast:
+        specifier: 'catalog:'
+        version: 0.7.1
+      domhandler:
+        specifier: 'catalog:'
+        version: 6.0.1
+      effect:
+        specifier: catalog:stack
+        version: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      htmlparser2:
+        specifier: 'catalog:'
+        version: 12.0.0
+      minimatch:
+        specifier: 'catalog:'
+        version: 11.0.23
+      modern-web-guidance:
+        specifier: 'catalog:'
+        version: 1.0.5
+      pathe:
+        specifier: 'catalog:'
+        version: 2.0.3
+      rolldown:
+        specifier: 'catalog:'
+        version: 1.6.0
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.6
+      sentence-splitter:
+        specifier: 'catalog:'
+        version: 5.1.2
+      sql-parser-cst:
+        specifier: 'catalog:'
+        version: 0.48.0
+      toml-eslint-parser:
+        specifier: 'catalog:'
+        version: 1.0.3
+      tsrs:
+        specifier: catalog:stack
+        version: 7.1.0
+      unbash:
+        specifier: 'catalog:'
+        version: 6.0.6
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(vitest@5.1.2)
+      '@r_masseater/workers-otel':
+        specifier: 'catalog:'
+        version: 0.20.5(@bufbuild/protobuf@2.17.0)(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@opentelemetry/api@1.10.0)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(parse5@8.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@tanstack/oracles':
+        specifier: 'catalog:'
+        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.8.0
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.1
+
+  libs/msch-oxlint:
+    dependencies:
+      '@effect/tsgo':
+        specifier: catalog:stack
+        version: 0.80.0
+      '@eslint-community/regexpp':
+        specifier: 'catalog:'
+        version: 4.12.4
+      '@html-eslint/eslint-plugin-react':
+        specifier: 'catalog:'
+        version: 0.70.0(eslint@10.17.0(jiti@2.7.0))
+      '@r_masseater/glossary':
+        specifier: 'catalog:'
+        version: 0.2.1
+      '@r_masseater/hime5':
+        specifier: 'catalog:'
+        version: 0.23.4(52dcf39db5ab0e10c28b932e7885b3e6)
+      '@r_masseater/mdlct':
+        specifier: 'catalog:'
+        version: 0.29.7(ad9771f44027a184cd8fca028e5e292e)
+      '@r_masseater/msch-vocabulary':
+        specifier: workspace:*
+        version: link:../msch-vocabulary
+      '@r_masseater/msch-workspace':
+        specifier: workspace:*
+        version: link:../msch-workspace
+      '@r_masseater/oxlint-plugin-decision':
+        specifier: 'catalog:'
+        version: 0.28.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(oxlint@1.99.0(oxlint-tsgolint@7.1.2000)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)))
+      '@r_masseater/oxlint-plugin-decision-preset':
+        specifier: 'catalog:'
+        version: 0.3.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/oxlint-plugin-decision@0.28.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(oxlint@1.99.0(oxlint-tsgolint@7.1.2000)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/oxlint-typed-rules':
+        specifier: 'catalog:'
+        version: 0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
+      '@r_masseater/oxlint-typed-rules-drizzle':
+        specifier: 'catalog:'
+        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
+      '@r_masseater/oxlint-typed-rules-react':
+        specifier: 'catalog:'
+        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
+      '@r_masseater/oxlint-typed-rules-tanstack':
+        specifier: 'catalog:'
+        version: 0.2.4(@r_masseater/oxlint-typed-rules@0.19.4(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(tsrs@7.1.0)
+      '@r_masseater/quinvaro':
+        specifier: 'catalog:'
+        version: 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23)
+      '@r_masseater/textlint-rule-preset-ja':
+        specifier: 'catalog:'
+        version: 0.20.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(sentence-splitter@5.1.2)(string-width@9.0.0)
+      '@r_masseater/wism-rules':
+        specifier: 'catalog:'
+        version: 0.4.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(0a9d2f2fee5600b77d2c484dd79a14de))(@r_masseater/wism@0.25.2(a62521bea38f13545c5819f550976a40))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/y8':
+        specifier: 'catalog:'
+        version: 0.31.2(3d656b593a2332947fb3e7fbd1b702d8)
+      '@r_masseater/y8-rules':
+        specifier: 'catalog:'
+        version: 0.3.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(0a9d2f2fee5600b77d2c484dd79a14de))(@r_masseater/y8@0.31.2(3d656b593a2332947fb3e7fbd1b702d8))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@shadcn/lint':
+        specifier: 'catalog:'
+        version: 0.2.5(eslint@10.17.0(jiti@2.7.0))
+      '@textlint-ja/textlint-rule-preset-ai-writing':
+        specifier: 'catalog:'
+        version: 1.7.2
+      effect:
+        specifier: catalog:stack
+        version: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      eslint-plugin-baseline-js:
+        specifier: 'catalog:'
+        version: 0.7.8(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-react-hooks:
+        specifier: 'catalog:'
+        version: 7.1.1(eslint@10.17.0(jiti@2.7.0))
+      pathe:
+        specifier: 'catalog:'
+        version: 2.0.3
+      textlint-filter-rule-allowlist:
+        specifier: 'catalog:'
+        version: 4.0.0(textlint@16.2.1)
+      textlint-filter-rule-comments:
+        specifier: 'catalog:'
+        version: 1.3.0
+      textlint-filter-rule-node-types:
+        specifier: 'catalog:'
+        version: 1.1.0
+      textlint-rule-preset-ja-technical-writing:
+        specifier: 'catalog:'
+        version: 12.1.0
+      tsrs:
+        specifier: catalog:stack
+        version: 7.1.0
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(vitest@5.1.2)
+      '@r_masseater/kestrion':
+        specifier: 'catalog:'
+        version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/repo-kit':
+        specifier: 'catalog:'
+        version: 0.6.3(283265931172182d3b450428043c86fa)
+      '@r_masseater/wism':
+        specifier: 'catalog:'
+        version: 0.25.2(a62521bea38f13545c5819f550976a40)
+      '@r_masseater/workers-otel':
+        specifier: 'catalog:'
+        version: 0.20.5(@bufbuild/protobuf@2.17.0)(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@opentelemetry/api@1.10.0)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(parse5@8.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@tanstack/oracles':
+        specifier: 'catalog:'
+        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+      '@textlint/kernel':
+        specifier: 'catalog:'
+        version: 16.2.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.1
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.99.0(oxlint-tsgolint@7.1.2000)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      textlint:
+        specifier: 'catalog:'
+        version: 16.2.1
+
+  libs/msch-release:
+    dependencies:
+      '@pnpm/deps.path':
+        specifier: 'catalog:'
+        version: 1101.0.11
+      '@pnpm/workspace.workspace-manifest-reader':
+        specifier: 'catalog:'
+        version: 1100.3.4
+      '@r_masseater/glossary':
+        specifier: 'catalog:'
+        version: 0.2.1
+      '@r_masseater/kestrion':
+        specifier: 'catalog:'
+        version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/mdlct':
+        specifier: 'catalog:'
+        version: 0.29.7(ad9771f44027a184cd8fca028e5e292e)
+      '@r_masseater/msch-checks':
+        specifier: workspace:*
+        version: link:../msch-checks
+      '@r_masseater/msch-vocabulary':
+        specifier: workspace:*
+        version: link:../msch-vocabulary
+      '@r_masseater/msch-workspace':
+        specifier: workspace:*
+        version: link:../msch-workspace
+      '@r_masseater/node-repo':
+        specifier: 'catalog:'
+        version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/quinvaro':
+        specifier: 'catalog:'
+        version: 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23)
+      '@r_masseater/repo-kit':
+        specifier: 'catalog:'
+        version: 0.6.3(283265931172182d3b450428043c86fa)
+      '@r_masseater/vpa':
+        specifier: 'catalog:'
+        version: 0.6.2(ab28e62ea82ef47915c059c88dda3bce)
+      effect:
+        specifier: catalog:stack
+        version: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      pathe:
+        specifier: 'catalog:'
+        version: 2.0.3
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.6
+      toml-eslint-parser:
+        specifier: 'catalog:'
+        version: 1.0.3
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(vitest@5.1.2)
+      '@r_masseater/workers-otel':
+        specifier: 'catalog:'
+        version: 0.20.5(@bufbuild/protobuf@2.17.0)(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@opentelemetry/api@1.10.0)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(parse5@8.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@tanstack/oracles':
+        specifier: 'catalog:'
+        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.8.0
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.1
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+
+  libs/msch-vocabulary: {}
+
+  libs/msch-workspace:
+    dependencies:
+      '@pnpm/deps.path':
+        specifier: 'catalog:'
+        version: 1101.0.11
+      '@pnpm/lockfile.fs':
+        specifier: 'catalog:'
+        version: 1100.2.20(@pnpm/logger@1100.0.0)
+      '@r_masseater/agent-effect-plugins':
+        specifier: 'catalog:'
+        version: 0.23.1(@anthropic-ai/claude-agent-sdk@0.3.358(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(zod@4.6.7))(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/glossary':
+        specifier: 'catalog:'
+        version: 0.2.1
+      '@r_masseater/hime5':
+        specifier: 'catalog:'
+        version: 0.23.4(52dcf39db5ab0e10c28b932e7885b3e6)
+      '@r_masseater/kestrion':
+        specifier: 'catalog:'
+        version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/mdlct':
+        specifier: 'catalog:'
+        version: 0.29.7(ad9771f44027a184cd8fca028e5e292e)
+      '@r_masseater/msch-vocabulary':
+        specifier: workspace:*
+        version: link:../msch-vocabulary
+      '@r_masseater/node-repo':
+        specifier: 'catalog:'
+        version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/quinvaro':
+        specifier: 'catalog:'
+        version: 0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23)
+      '@r_masseater/repo-kit':
+        specifier: 'catalog:'
+        version: 0.6.3(283265931172182d3b450428043c86fa)
+      '@r_masseater/vpa':
+        specifier: 'catalog:'
+        version: 0.6.2(ab28e62ea82ef47915c059c88dda3bce)
+      '@vscode/tree-sitter-wasm':
+        specifier: 'catalog:'
+        version: 0.3.1
+      effect:
+        specifier: catalog:stack
+        version: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      mdast-util-from-markdown:
+        specifier: 'catalog:'
+        version: 2.1.0
+      mdast-util-frontmatter:
+        specifier: 'catalog:'
+        version: 2.0.1
+      mdast-util-gfm:
+        specifier: 'catalog:'
+        version: 3.1.0
+      micromark-extension-frontmatter:
+        specifier: 'catalog:'
+        version: 2.0.0
+      micromark-extension-gfm:
+        specifier: 'catalog:'
+        version: 3.0.0
+      pathe:
+        specifier: 'catalog:'
+        version: 2.0.3
+      semver:
+        specifier: 'catalog:'
+        version: 7.8.6
+      toml-eslint-parser:
+        specifier: 'catalog:'
+        version: 1.0.3
+      vite-plus:
+        specifier: catalog:stack
+        version: 1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(vitest@5.1.2)
+      '@r_masseater/workers-otel':
+        specifier: 'catalog:'
+        version: 0.20.5(@bufbuild/protobuf@2.17.0)(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@opentelemetry/api@1.10.0)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(parse5@8.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@tanstack/oracles':
+        specifier: 'catalog:'
+        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/semver':
+        specifier: 'catalog:'
+        version: 7.8.0
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.11.1
+      rolldown:
+        specifier: 'catalog:'
+        version: 1.6.0
 
 packages:
 
