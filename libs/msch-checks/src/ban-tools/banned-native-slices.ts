@@ -175,13 +175,14 @@ const wrappedSliceEndpoint = (
   extraOffset: number,
   recurse: (child: SyntaxNode, offset: number) => Option.Option<SliceEndpoint>,
 ): Option.Option<SliceEndpoint> => {
-  if (node.type === "prefix_unary_expression" && extraOffset === START) {
-    return fromEndEndpointOf(node);
-  }
-  return pipe(
+  const unwrapped = pipe(
     unwrapExpressionNode(node),
     Option.flatMap((child) => recurse(child, extraOffset)),
   );
+  if (node.type === "prefix_unary_expression" && extraOffset === START) {
+    return Option.orElse(fromEndEndpointOf(node), () => unwrapped);
+  }
+  return unwrapped;
 };
 
 const sliceEndpointOf = (node: SyntaxNode, extraOffset: number): Option.Option<SliceEndpoint> => {

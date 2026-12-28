@@ -58,22 +58,16 @@ const templateText = (quasi: unknown): string => {
 const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 export const unwrapExpression = (node: unknown): unknown => {
-  if (isPlainRecord(node) && Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
+  if (!isPlainRecord(node)) {
+    return node;
+  }
+  if (Str.isString(node["type"]) && WRAPPER_EXPRESSIONS.has(node["type"])) {
     return unwrapExpression(node["expression"]);
   }
-  return node;
-};
-
-const unwrapCalleeNode = (raw: unknown): unknown => {
-  const node = unwrapExpression(raw);
-  if (
-    isPlainRecord(node) &&
-    node["type"] === "SequenceExpression" &&
-    Arr.isArray(node["expressions"])
-  ) {
+  if (node["type"] === "SequenceExpression" && Arr.isArray(node["expressions"])) {
     return Option.match(Arr.last(node["expressions"]), {
       onNone: () => node,
-      onSome: unwrapCalleeNode,
+      onSome: unwrapExpression,
     });
   }
   return node;
@@ -121,7 +115,8 @@ const propertyNameOf = (node: Readonly<Record<string, unknown>>): Option.Option<
   return Option.none();
 };
 
-const endsWithChildProcess = (node: unknown): boolean => {
+const endsWithChildProcess = (raw: unknown): boolean => {
+  const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
     return false;
   }
@@ -135,7 +130,7 @@ const endsWithChildProcess = (node: unknown): boolean => {
 };
 
 const isChildProcessMake = (node: Readonly<Record<string, unknown>>): boolean =>
-  endsWithChildProcess(unwrapCalleeNode(node["object"])) &&
+  endsWithChildProcess(unwrapExpression(node["object"])) &&
   Option.contains(propertyNameOf(node), "make");
 
 const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind => {
@@ -149,7 +144,7 @@ const memberCalleeKind = (node: Readonly<Record<string, unknown>>): CalleeKind =
 };
 
 const calleeKindOf = (raw: unknown): CalleeKind => {
-  const node = unwrapCalleeNode(raw);
+  const node = unwrapExpression(raw);
   if (!isPlainRecord(node)) {
     return "none";
   }
@@ -163,7 +158,7 @@ const calleeKindOf = (raw: unknown): CalleeKind => {
 };
 
 const isShellTag = (raw: unknown): boolean => {
-  const tag = unwrapCalleeNode(raw);
+  const tag = unwrapExpression(raw);
   if (!isPlainRecord(tag)) {
     return false;
   }
@@ -179,15 +174,34 @@ const isShellTag = (raw: unknown): boolean => {
 export const startOf = (node: Readonly<Record<string, unknown>>): number =>
   Option.getOrElse(Option.liftPredicate(node["start"], Predicate.isNumber), () => START);
 
+const expandJsElements = (items: readonly unknown[]): readonly unknown[] =>
+  pipe(
+    items,
+    Arr.flatMap((item): readonly unknown[] => {
+      if (isPlainRecord(item) && item["type"] === "SpreadElement") {
+        const target = unwrapExpression(item["argument"]);
+        if (
+          isPlainRecord(target) &&
+          target["type"] === "ArrayExpression" &&
+          Arr.isArray(target["elements"])
+        ) {
+          return expandJsElements(target["elements"]);
+        }
+      }
+      return [item];
+    }),
+  );
+
 const argWordsOf = (raw: unknown): Option.Option<readonly string[]> => {
   const node = unwrapExpression(raw);
   if (!isPlainRecord(node) || node["type"] !== "ArrayExpression") {
     return Option.none();
   }
-  const { elements } = node;
-  if (!Arr.isArray(elements)) {
+  const rawElements = node["elements"];
+  if (!Arr.isArray(rawElements)) {
     return Option.none();
   }
+  const elements = expandJsElements(rawElements);
   return Option.orElse(placeholderWordsOf(elements, argumentTextOf), () =>
     Option.some(
       pipe(
@@ -227,10 +241,11 @@ const callMatch = (
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
   const kind = calleeKindOf(node["callee"]);
-  const args = node["arguments"];
-  if (kind === "none" || !Arr.isArray(args)) {
+  const rawArgs = node["arguments"];
+  if (kind === "none" || !Arr.isArray(rawArgs)) {
     return [];
   }
+  const args = expandJsElements(rawArgs);
   const index = startOf(node);
   return pipe(
     Arr.head(args),
@@ -271,11 +286,11 @@ export const stringArrayWords = (node: unknown): Option.Option<readonly string[]
   if (!isPlainRecord(unwrapped) || unwrapped["type"] !== "ArrayExpression") {
     return Option.none();
   }
-  const { elements } = unwrapped;
-  if (!Arr.isArray(elements)) {
+  const rawElements = unwrapped["elements"];
+  if (!Arr.isArray(rawElements)) {
     return Option.none();
   }
-  return placeholderWordsOf(elements, argumentTextOf);
+  return placeholderWordsOf(expandJsElements(rawElements), argumentTextOf);
 };
 
 export const isJsFile = (name: string): boolean => JS_EXTENSIONS.has(extname(name));

@@ -189,3 +189,34 @@ layer(fixtureLayer)("Docker iteration twenty callee, cast, and tag forms", (it) 
     () => flagsIterationTwentyForms,
   );
 });
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-one */
+const flagsIterationTwentyOneForms = Effect.gen(function* flagsIterationTwentyOneForms() {
+  const findings = yield* findingsFor({
+    "src/seq-spread.ts": `declare const ChildProcess: any; declare const exec: any; declare const spawn: any; ChildProcess[(0, "make")]\`${CLI} ps\`; exec((0, "${CLI} images")); spawn("sh", (0, [...["-c", (0, "${CLI} build .")]]));\n`,
+    "src/QualifiedSpread.cs": `class C { void M() { new global:: /* c */ ProcessStartInfo("sh", "-c \\"${CLI} ps\\""); new System.Diagnostics. /* c */ ProcessStartInfo("sh", "-c \\"${CLI} images\\""); Process.Start("sh", [.. new[] { "-c", "${CLI} build ." }]); } }\n`,
+    "src/deref.rs": `fn f() { Command::new("sh").arg(*&"-c").arg("${CLI} ps"); }\n`,
+    "src/deref.go": `package p\nfunc f() { exec.Command("sh", *(&"-c"), "${CLI} ps"); }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "src/QualifiedSpread.cs:1 docker-command",
+    "src/QualifiedSpread.cs:1 docker-command",
+    "src/QualifiedSpread.cs:1 docker-command",
+    "src/deref.go:2 docker-command",
+    "src/deref.rs:1 docker-command",
+    "src/seq-spread.ts:1 docker-command",
+    "src/seq-spread.ts:1 docker-command",
+    "src/seq-spread.ts:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)(
+  "Docker iteration twenty-one sequence, qualified, spread, and deref forms",
+  (it) => {
+    it.effect(
+      "handles TS SequenceExpression/SpreadElement, C# qualified/alias names with comments and spread, and Rust/Go pointer deref",
+      () => flagsIterationTwentyOneForms,
+    );
+  },
+);

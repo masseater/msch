@@ -337,39 +337,46 @@ const fieldCalleeText = (
   render: (child: SyntaxNode) => string,
 ): Option.Option<string> => Option.map(Option.fromNullishOr(node.childForFieldName(field)), render);
 
+/** @hime5 msch.banned-native-strings.callee-segment-spec */
+type CalleeSegmentSpec = readonly [
+  left: string,
+  separator: string,
+  right: string,
+  stripGenericLeaf: boolean,
+];
+
+/** @hime5 msch.banned-native-strings.callee-segment-specs */
+const CALLEE_SEGMENT_SPECS = new Map<string, CalleeSegmentSpec>([
+  ["selector_expression", ["operand", ".", "field", false]],
+  ["member_access_expression", ["expression", ".", "name", true]],
+  ["qualified_name", ["qualifier", ".", "name", true]],
+  ["alias_qualified_name", ["alias", "::", "name", true]],
+  ["scoped_identifier", ["path", "::", "name", false]],
+  ["scoped_type_identifier", ["path", "::", "name", false]],
+]);
+
+const leafCalleeText = (node: SyntaxNode, stripGenericLeaf: boolean): string => {
+  if (stripGenericLeaf) {
+    return memberNameText(node);
+  }
+  return node.text;
+};
+
 export const normalizedCalleeText = (raw: SyntaxNode): string => {
   const target = unwrapCallee(raw);
-  if (target.type === "selector_expression") {
-    return Option.getOrElse(
-      combineCalleeSegments(
-        fieldCalleeText(target, "operand", normalizedCalleeText),
-        ".",
-        fieldCalleeText(target, "field", ({ text }) => text),
-      ),
-      () => target.text,
-    );
+  const spec = Option.fromUndefinedOr(CALLEE_SEGMENT_SPECS.get(target.type));
+  if (Option.isNone(spec)) {
+    return target.text;
   }
-  if (target.type === "member_access_expression") {
-    return Option.getOrElse(
-      combineCalleeSegments(
-        fieldCalleeText(target, "expression", normalizedCalleeText),
-        ".",
-        fieldCalleeText(target, "name", memberNameText),
-      ),
-      () => target.text,
-    );
-  }
-  if (target.type === "scoped_identifier" || target.type === "scoped_type_identifier") {
-    return Option.getOrElse(
-      combineCalleeSegments(
-        fieldCalleeText(target, "path", normalizedCalleeText),
-        "::",
-        fieldCalleeText(target, "name", ({ text }) => text),
-      ),
-      () => target.text,
-    );
-  }
-  return target.text;
+  const [left, separator, right, stripGenericLeaf] = spec.value;
+  return Option.getOrElse(
+    combineCalleeSegments(
+      fieldCalleeText(target, left, normalizedCalleeText),
+      separator,
+      fieldCalleeText(target, right, (child) => leafCalleeText(child, stripGenericLeaf)),
+    ),
+    () => target.text,
+  );
 };
 
 const memberReceiverOf = (
@@ -446,6 +453,26 @@ const VALUE_CHILD_FIELDS = new Map<string, string>([
   ["keyed_element", "value"],
 ]);
 
+const unwrapPointerUnary = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (node.type !== "unary_expression" && node.type !== "prefix_unary_expression") {
+    return Option.none();
+  }
+  const tokens = nonCommentTokens(node);
+  if (tokens.length !== DOUBLE_QUOTE_WIDTH) {
+    return Option.none();
+  }
+  const [operator, operand] = tokens;
+  if (
+    Option.exists(
+      Option.fromUndefinedOr(operator),
+      (token) => token.type === "*" || token.type === "&",
+    )
+  ) {
+    return Option.fromUndefinedOr(operand);
+  }
+  return Option.none();
+};
+
 export const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type === "reference_expression") {
     return Option.fromNullishOr(node.childForFieldName("value")).pipe(
@@ -464,8 +491,9 @@ export const unwrapExpressionNode = (node: SyntaxNode): Option.Option<SyntaxNode
   if (WRAPPER_ELEMENT_TYPES.has(node.type)) {
     return Arr.findLast(nonNullChildren(node), (child) => child.type !== "name_colon");
   }
-  return Option.orElse(zeroArgMethodReceiver(node, ZERO_ARG_STRING_METHODS), () =>
-    unwrapGoStringConversion(node),
+  return zeroArgMethodReceiver(node, ZERO_ARG_STRING_METHODS).pipe(
+    Option.orElse(() => unwrapGoStringConversion(node)),
+    Option.orElse(() => unwrapPointerUnary(node)),
   );
 };
 
