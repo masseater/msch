@@ -2,7 +2,6 @@ import { pathToFileURL } from "node:url";
 
 import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
 import type { staleFiles } from "@r_masseater/agent-effect-plugins";
-import { dependencyInstallAt } from "@r_masseater/agent-effect-plugins/dependency-install";
 import { PLUGIN_DEFINITION_FILE } from "@r_masseater/msch-vocabulary";
 import { reasonOf } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -60,22 +59,17 @@ export const loadPluginFiles = (
   Effect.gen(function* generate() {
     const files = yield* RepositoryFiles;
     const loaded = yield* load(files.join(directory, PLUGIN_DEFINITION_FILE));
-    const install = yield* dependencyInstallAt(directory).pipe(Effect.mapError(reasonOf));
-    return yield* moduleFiles(
-      loaded,
-      {
-        name: pluginNameOf(fields.name),
-        ...Option.match(fields.description, {
-          onNone: () => ({}),
-          onSome: (description) => ({ description }),
-        }),
-        ...Option.match(fields.version, {
-          onNone: () => ({}),
-          onSome: (shipped) => ({ version: shipped }),
-        }),
-      },
-      install,
-    ).pipe(Effect.mapError(reasonOf));
+    return yield* moduleFiles(loaded, {
+      name: pluginNameOf(fields.name),
+      ...Option.match(fields.description, {
+        onNone: () => ({}),
+        onSome: (description) => ({ description }),
+      }),
+      ...Option.match(fields.version, {
+        onNone: () => ({}),
+        onSome: (shipped) => ({ version: shipped }),
+      }),
+    }).pipe(Effect.mapError(reasonOf));
   });
 
 const filesOf = (
