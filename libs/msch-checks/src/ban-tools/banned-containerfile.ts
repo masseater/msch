@@ -75,9 +75,18 @@ interface FlagScanState {
   readonly done: boolean;
 }
 
-const quotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
+const escapeAdvanceWidth = (text: string, cursor: number): number => {
+  const continuation = continuationWidthAt(text, cursor);
+  if (continuation > START) {
+    return continuation;
+  }
+  return DOUBLE_QUOTE_WIDTH;
+};
+
+const quotedFlagState = (text: string, state: FlagScanState): FlagScanState => {
+  const ch = text[state.cursor] ?? "";
   if (state.quote === '"' && ch === "\\") {
-    return { ...state, cursor: state.cursor + DOUBLE_QUOTE_WIDTH };
+    return { ...state, cursor: state.cursor + escapeAdvanceWidth(text, state.cursor) };
   }
   if (ch === state.quote) {
     return { ...state, cursor: state.cursor + NEXT, quote: "" };
@@ -85,9 +94,10 @@ const quotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
   return { ...state, cursor: state.cursor + NEXT };
 };
 
-const unquotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
+const unquotedFlagState = (text: string, state: FlagScanState): FlagScanState => {
+  const ch = text[state.cursor] ?? "";
   if (ch === "\\") {
-    return { ...state, cursor: state.cursor + DOUBLE_QUOTE_WIDTH };
+    return { ...state, cursor: state.cursor + escapeAdvanceWidth(text, state.cursor) };
   }
   if (ch === "'" || ch === '"') {
     return { ...state, cursor: state.cursor + NEXT, quote: ch };
@@ -99,11 +109,10 @@ const unquotedFlagState = (ch: string, state: FlagScanState): FlagScanState => {
 };
 
 const nextFlagScanState = (text: string, state: FlagScanState): FlagScanState => {
-  const ch = text[state.cursor] ?? "";
   if (state.quote !== "") {
-    return quotedFlagState(ch, state);
+    return quotedFlagState(text, state);
   }
-  return unquotedFlagState(ch, state);
+  return unquotedFlagState(text, state);
 };
 
 const advanceFlagToken = (text: string, from: number): number => {
@@ -259,6 +268,26 @@ const heredocMatchesIn = (text: string, context: HeredocContext): readonly Comma
   return found;
 };
 
+const execFormHeredocMatches = (
+  words: readonly string[],
+  startOffset: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const { split, offset } = unwrapWrapperWords(words);
+  const after = Arr.drop(words, offset);
+  const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
+  const splitText = pipe(
+    split,
+    Option.map(({ text }) => text),
+  );
+  const scripts = nestedScriptsOf(program, Arr.drop(after, NEXT), splitText);
+  return nestedScriptMatches(
+    scripts,
+    { startOffset, anchor: Option.some(startOffset), seen: new Set(), matcher },
+    heredocMatchesIn,
+  );
+};
+
 const runMatchesIn = (
   text: string,
   baseOffset: number,
@@ -268,7 +297,10 @@ const runMatchesIn = (
   const startOffset = baseOffset + stripped.offset;
   const execForm = decodeExecForm(Str.trim(joinLineContinuations(stripped.text)));
   if (Option.isSome(execForm)) {
-    return argvMatchesAt(execForm.value, startOffset, matcher);
+    return [
+      ...argvMatchesAt(execForm.value, startOffset, matcher),
+      ...execFormHeredocMatches(execForm.value, startOffset, matcher),
+    ];
   }
   const context: HeredocContext = {
     startOffset,

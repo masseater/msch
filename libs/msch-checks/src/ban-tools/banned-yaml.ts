@@ -10,10 +10,10 @@ import {
   argvMatchesAt,
   commandValueMatches,
   placeholderWordsOf,
-  scalarRunArrayMatches,
+  runArrayMatches,
   shellLaunchMatches,
 } from "./banned-matchers.ts";
-import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
+import type { BannedMatcher, CommandMatch, RunArrayItem } from "./banned-matchers.ts";
 
 export const isYamlFile = (name: string): boolean => Arr.contains(YAML_EXTENSIONS, extname(name));
 
@@ -153,23 +153,17 @@ const yamlRunSeqMatches = (
   if (target.ancestors.has(value)) {
     return [];
   }
-  const scalars = pipe(
-    value.items,
-    Arr.map((item) => scalarText(context.resolve(item))),
-  );
-  if (pipe(scalars, Arr.every(Option.isSome))) {
-    return scalarRunArrayMatches(Arr.getSomes(scalars), target.keyAt, context.matcher);
-  }
   const next = nextAncestors(target.ancestors, value);
-  return pipe(
+  const entries = pipe(
     value.items,
-    Arr.flatMap((item) =>
+    Arr.map((item): RunArrayItem =>
       Option.match(scalarText(context.resolve(item)), {
-        onNone: () => context.visit(item, next),
-        onSome: ({ text, index }) => shellLaunchMatches(text, index, context.matcher),
+        onNone: (): RunArrayItem => ({ kind: "other", matches: context.visit(item, next) }),
+        onSome: ({ text, index }): RunArrayItem => ({ kind: "scalar", text, index }),
       }),
     ),
   );
+  return runArrayMatches(entries, target.keyAt, context.matcher);
 };
 
 const yamlRunValueMatches = (
@@ -271,17 +265,34 @@ const visitYamlWithArgs = (raw: unknown, state: YamlVisitState): readonly Comman
   return visitYamlContainer(node, next, state);
 };
 
+const dedupeMatches = (matches: readonly CommandMatch[]): readonly CommandMatch[] => {
+  const seen = new Set<string>();
+  return pipe(
+    matches,
+    Arr.filter((match) => {
+      const key = `${String(match.index)}\0${match.command}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    }),
+  );
+};
+
 const yamlMatchesInDoc = (
   document: Document.Parsed,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] =>
-  visitYamlWithArgs(document.contents, {
-    resolve: (raw) => resolvedNode(document, raw, new Set()),
-    matcher,
-    ancestors: new Set(),
-    siblingArgs: [],
-    recurse: visitYamlWithArgs,
-  });
+  dedupeMatches(
+    visitYamlWithArgs(document.contents, {
+      resolve: (raw) => resolvedNode(document, raw, new Set()),
+      matcher,
+      ancestors: new Set(),
+      siblingArgs: [],
+      recurse: visitYamlWithArgs,
+    }),
+  );
 
 export const yamlMatches = (source: string, matcher: BannedMatcher): readonly CommandMatch[] =>
   pipe(

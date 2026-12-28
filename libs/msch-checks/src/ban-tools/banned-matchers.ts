@@ -115,48 +115,105 @@ export const shellLaunchMatches = (
     ),
   );
 
-const isMultiTokenShellItem = (text: string): boolean => {
-  if (shellStatements(text).length > NEXT) {
-    return true;
+/** @hime5 msch.banned-matchers.run-array-item */
+export type RunArrayItem =
+  | { readonly kind: "scalar"; readonly text: string; readonly index: number }
+  | { readonly kind: "other"; readonly matches: readonly CommandMatch[] };
+
+const isSingleBareCommandWord = (text: string): boolean => {
+  if (shellStatements(text).length !== NEXT) {
+    return false;
   }
   const launches = launchesIn(text);
-  if (launches.length > NEXT) {
-    return true;
+  if (launches.length !== NEXT) {
+    return false;
   }
   return Option.exists(
     Arr.head(launches),
-    ({ words, redirects }) => words.length > NEXT || Arr.isReadonlyArrayNonEmpty(redirects),
+    ({ words, redirects }) => words.length === NEXT && Arr.isReadonlyArrayEmpty(redirects),
   );
 };
 
-export const scalarRunArrayMatches = (
-  entries: readonly { readonly text: string; readonly index: number }[],
+const isMultiTokenShellItem = (text: string): boolean =>
+  !isSingleBareCommandWord(text) && Arr.isReadonlyArrayNonEmpty(launchesIn(text));
+
+const scriptItemMatches = (
+  entry: { readonly text: string; readonly index: number },
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const found = shellLaunchMatches(entry.text, entry.index, matcher);
+  if (Arr.isReadonlyArrayNonEmpty(found)) {
+    return found;
+  }
+  if (!isSingleBareCommandWord(entry.text)) {
+    return [];
+  }
+  const isBanned = Option.exists(Arr.head(launchesIn(entry.text)), ({ program }) =>
+    matcher.isBannedProgram(program),
+  );
+  if (isBanned) {
+    return [{ index: entry.index, command: Str.trim(entry.text) }];
+  }
+  return [];
+};
+
+const runArrayArgvMatches = (
+  items: readonly RunArrayItem[],
   seqAt: number,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const asArgv = argvMatchesAt(
-    pipe(
-      entries,
-      Arr.map(({ text }) => text),
-    ),
-    seqAt,
-    matcher,
-  );
-  if (Arr.isReadonlyArrayNonEmpty(asArgv)) {
-    return asArgv;
-  }
-  const scriptList = Option.exists(Arr.head(entries), ({ text }) => isMultiTokenShellItem(text));
-  const candidates = Option.match(Option.liftPredicate(scriptList, Boolean), {
-    onNone: () =>
-      pipe(
-        entries,
-        Arr.filter(({ text }) => isMultiTokenShellItem(text)),
-      ),
-    onSome: () => entries,
+  const words = placeholderWordsOf(items, (item) => {
+    if (item.kind === "scalar") {
+      return Option.some(item.text);
+    }
+    return Option.none();
   });
+  return Option.match(words, {
+    onNone: (): readonly CommandMatch[] => [],
+    onSome: (list) => argvMatchesAt(list, seqAt, matcher),
+  });
+};
+
+export const runArrayMatches = (
+  items: readonly RunArrayItem[],
+  seqAt: number,
+  matcher: BannedMatcher,
+): readonly CommandMatch[] => {
+  const otherMatches = pipe(
+    items,
+    Arr.flatMap((item): readonly CommandMatch[] => {
+      if (item.kind === "other") {
+        return item.matches;
+      }
+      return [];
+    }),
+  );
+  const asArgv = runArrayArgvMatches(items, seqAt, matcher);
+  if (Arr.isReadonlyArrayNonEmpty(asArgv)) {
+    return [...asArgv, ...otherMatches];
+  }
+  const scalars = pipe(
+    items,
+    Arr.filter(
+      (item): item is Extract<RunArrayItem, { readonly kind: "scalar" }> => item.kind === "scalar",
+    ),
+  );
+  const isScriptList =
+    scalars.length < items.length ||
+    !Option.exists(Arr.head(scalars), ({ text }) => isSingleBareCommandWord(text));
+  if (isScriptList) {
+    return [
+      ...pipe(
+        scalars,
+        Arr.flatMap((entry) => scriptItemMatches(entry, matcher)),
+      ),
+      ...otherMatches,
+    ];
+  }
   return pipe(
-    candidates,
-    Arr.flatMap(({ text, index }) => shellLaunchMatches(text, index, matcher)),
+    scalars,
+    Arr.filter(({ text }) => isMultiTokenShellItem(text)),
+    Arr.flatMap((entry) => shellLaunchMatches(entry.text, entry.index, matcher)),
   );
 };
 
