@@ -221,6 +221,38 @@ const flagsIterationTenDockerForms = Effect.gen(function* flagsIterationTenDocke
   ]);
 });
 
+/** @hime5 msch.test.docker.flags-iteration-eleven-forms */
+const flagsIterationElevenDockerForms = Effect.gen(function* flagsIterationElevenDockerForms() {
+  const findings = yield* findingsFor({
+    "dotted-safe.toml": `foo.args = ["-c", "${CLI} ps"]\ncommand = "sh"\n`,
+    "dotted-hit.toml": `other.args = ["--flag"]\nserver.command = "sh"\nserver.args = ["-c", "${CLI} ps"]\n`,
+    "run-list.toml": `[tasks.dev]\nrun = ["echo ok", "${CLI} ps"]\n`,
+    "run-list.yaml": `run: ["echo ok", "${CLI} ps"]\n`,
+    "run-argv-safe.yaml": `run: ["echo", "${CLI}"]\n`,
+    "mise.toml": `[tools.${CLI}]\nversion = "1.0.0"\nrun = "${CLI} ps"\n`,
+    "apps/env-split-heredoc/Containerfile": `FROM node:26\nRUN env -S "sh" <<EOF\n${CLI} ps\nEOF\n`,
+    "apps/cont-mount/Containerfile": `FROM node:26\nRUN \\\n  --mount=type=cache,target=/root/.cache \\\n  ${CLI} ps\n`,
+    "apps/data-heredoc/Containerfile": `FROM node:26\nRUN sh -c "cat" <<EOF\n${CLI} ps\nEOF\n`,
+    "src/shell.go": `package p\nimport "os/exec"\nfunc f() { _ = exec.Command("sh", "-c", "${CLI} ps") }\n`,
+    "src/shell.rs": `fn f() { let _ = Command::new("sh").arg("-c").arg("${CLI} ps"); let _ = Command::new("sh").args(["-c", "${CLI} ps"]); }\n`,
+    "src/Shell.cs": `class S { void F() { Process.Start("sh", "-c \\"${CLI} ps\\""); } }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/cont-mount/Containerfile:4 docker-command",
+    "apps/env-split-heredoc/Containerfile:3 docker-command",
+    "dotted-hit.toml:2 docker-command",
+    "mise.toml:1 docker-command",
+    "mise.toml:3 docker-command",
+    "run-list.toml:2 docker-command",
+    "run-list.yaml:1 docker-command",
+    "src/Shell.cs:1 docker-command",
+    "src/shell.go:3 docker-command",
+    "src/shell.rs:1 docker-command",
+    "src/shell.rs:1 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -252,5 +284,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags nested JSON script objects, optional-chained/namespaced calls, wrapped/nested heredocs, and YAML/TOML sibling args",
     () => flagsIterationTenDockerForms,
+  );
+
+  it.effect(
+    "flags dotted TOML args, script arrays, env -S/continued heredocs, and nested native shell args without data-heredoc or argv false positives",
+    () => flagsIterationElevenDockerForms,
   );
 });

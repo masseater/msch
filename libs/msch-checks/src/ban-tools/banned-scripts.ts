@@ -7,8 +7,8 @@ import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "ef
 import { extname } from "pathe";
 import { parse as parseScript } from "rolldown/utils";
 
-import { argvMatchesAt, launchMatchesAt } from "./banned-native.ts";
-import type { BannedMatcher, CommandMatch } from "./banned-native.ts";
+import { argvMatchesAt, launchMatchesAt, placeholderWordsOf } from "./banned-matchers.ts";
+import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 
 /** @hime5 msch.banned-scripts.js-extensions */
 const JS_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -172,17 +172,19 @@ const startOf = (node: Readonly<Record<string, unknown>>): number =>
 
 const argWordsOf = (raw: unknown): Option.Option<readonly string[]> => {
   const node = unwrapExpression(raw);
-  if (
-    !isPlainRecord(node) ||
-    node["type"] !== "ArrayExpression" ||
-    !Arr.isArray(node["elements"])
-  ) {
+  if (!isPlainRecord(node) || node["type"] !== "ArrayExpression") {
     return Option.none();
   }
-  return Option.some(
-    pipe(
-      node["elements"],
-      Arr.map((element) => Option.getOrElse(argumentTextOf(element), () => "_")),
+  const { elements } = node;
+  if (!Arr.isArray(elements)) {
+    return Option.none();
+  }
+  return Option.orElse(placeholderWordsOf(elements, argumentTextOf), () =>
+    Option.some(
+      pipe(
+        elements,
+        Arr.map(() => "_"),
+      ),
     ),
   );
 };
@@ -277,19 +279,7 @@ const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
   if (!Arr.isArray(elements)) {
     return Option.none();
   }
-  const hasText = pipe(
-    elements,
-    Arr.some((el) => Option.isSome(argumentTextOf(el))),
-  );
-  if (!hasText) {
-    return Option.none();
-  }
-  return Option.some(
-    pipe(
-      elements,
-      Arr.map((el) => Option.getOrElse(argumentTextOf(el), () => "_")),
-    ),
-  );
+  return placeholderWordsOf(elements, argumentTextOf);
 };
 
 const jsonScalarCommandMatches = (

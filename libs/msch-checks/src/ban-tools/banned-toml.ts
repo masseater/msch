@@ -3,14 +3,23 @@ import { keyName as tomlKeyName, readTomlProgram } from "@r_masseater/msch-works
 import type { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-import { argvMatchesAt, commandValueMatches, shellLaunchMatches } from "./banned-native.ts";
-import type { BannedMatcher, CommandMatch } from "./banned-native.ts";
+import {
+  argvMatchesAt,
+  commandValueMatches,
+  placeholderWordsOf,
+  scalarRunArrayMatches,
+  shellLaunchMatches,
+} from "./banned-matchers.ts";
+import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 
 /** @hime5 msch.banned-toml.start */
 const START = 0;
 
 /** @hime5 msch.banned-toml.next */
 const NEXT = 1;
+
+/** @hime5 msch.banned-toml.key-sep */
+const KEY_SEP = "\0";
 
 type TomlProgramNode = Option.Option.Value<ReturnType<typeof readTomlProgram>>;
 type TomlKeyValueNode = ReturnType<typeof tomlEntries>[number]["pair"];
@@ -28,17 +37,28 @@ const tomlArrayStrings = (node: TomlValueNode): readonly string[] => {
   if (node.type !== "TOMLArray") {
     return [];
   }
-  const hasString = pipe(
-    node.elements,
-    Arr.some((item) => Option.isSome(tomlStringValue(item))),
+  return Option.getOrElse(
+    placeholderWordsOf(node.elements, tomlStringValue),
+    (): readonly string[] => [],
   );
-  if (!hasString) {
-    return [];
+};
+
+const tomlScalarRunEntries = (
+  node: TomlValueNode,
+): Option.Option<readonly { readonly text: string; readonly index: number }[]> => {
+  if (node.type !== "TOMLArray") {
+    return Option.none();
   }
-  return pipe(
+  const decoded = pipe(
     node.elements,
-    Arr.map((item) => Option.getOrElse(tomlStringValue(item), () => "_")),
+    Arr.map((element) =>
+      Option.map(tomlStringValue(element), (text) => ({ text, index: element.range[START] })),
+    ),
   );
+  if (!pipe(decoded, Arr.every(Option.isSome))) {
+    return Option.none();
+  }
+  return Option.some(Arr.getSomes(decoded));
 };
 
 const tomlRunMatches = (
@@ -50,48 +70,71 @@ const tomlRunMatches = (
   if (Option.isSome(direct)) {
     return shellLaunchMatches(direct.value, index, matcher);
   }
-  return argvMatchesAt(tomlArrayStrings(value), index, matcher);
+  return Option.match(tomlScalarRunEntries(value), {
+    onNone: () => argvMatchesAt(tomlArrayStrings(value), index, matcher),
+    onSome: (entries) => scalarRunArrayMatches(entries, index, matcher),
+  });
 };
 
 /** @hime5 msch.banned-toml.walk-context */
 interface TomlWalkContext {
   readonly toolFile: boolean;
   readonly prefix: readonly string[];
-  readonly siblingArgs: readonly string[];
+  readonly argsByPrefix: ReadonlyMap<string, readonly string[]>;
+  readonly recordTool: (name: string) => boolean;
   readonly matcher: BannedMatcher;
 }
 
+const keyPrefix = (parts: readonly string[]): string =>
+  Arr.join(Arr.dropRight(parts, NEXT), KEY_SEP);
+
+const tomlArgsByPrefix = (
+  pairs: readonly TomlKeyValueNode[],
+): ReadonlyMap<string, readonly string[]> => {
+  const map = new Map<string, readonly string[]>();
+  for (const pair of pairs) {
+    const keys = pipe(pair.key.keys, Arr.map(tomlKeyName));
+    if (Option.contains(Arr.last(keys), "args")) {
+      map.getOrInsertComputed(keyPrefix(keys), () => tomlArrayStrings(pair.value));
+    }
+  }
+  return map;
+};
+
 const tomlCommandMatches = (
   value: TomlValueNode,
-  index: number,
-  context: TomlWalkContext,
+  target: { readonly index: number; readonly siblingArgs: readonly string[] },
+  matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
   const direct = tomlStringValue(value);
   if (Option.isSome(direct)) {
-    if (Arr.isReadonlyArrayNonEmpty(context.siblingArgs)) {
-      return argvMatchesAt([direct.value, ...context.siblingArgs], index, context.matcher);
+    if (Arr.isReadonlyArrayNonEmpty(target.siblingArgs)) {
+      return argvMatchesAt([direct.value, ...target.siblingArgs], target.index, matcher);
     }
-    return commandValueMatches(direct.value, index, context.matcher);
+    return commandValueMatches(direct.value, target.index, matcher);
   }
   const words = tomlArrayStrings(value);
   if (!Arr.isReadonlyArrayNonEmpty(words)) {
     return [];
   }
-  return argvMatchesAt([...words, ...context.siblingArgs], index, context.matcher);
+  return argvMatchesAt([...words, ...target.siblingArgs], target.index, matcher);
 };
 
-const isArgsPair = (pair: TomlKeyValueNode): boolean => {
-  const keys = pipe(pair.key.keys, Arr.map(tomlKeyName));
-  return Option.contains(Arr.last(keys), "args");
-};
-
-const tomlSiblingArgs = (pairs: readonly TomlKeyValueNode[]): readonly string[] =>
-  pipe(
-    pairs,
-    Arr.findFirst(isArgsPair),
-    Option.map((pair) => tomlArrayStrings(pair.value)),
-    Option.getOrElse((): readonly string[] => []),
+const recordToolMatch = (
+  path: readonly string[],
+  index: number,
+  context: TomlWalkContext,
+): readonly CommandMatch[] => {
+  if (!context.toolFile || !Option.contains(Arr.head(path), "tools") || path.length < NEXT + NEXT) {
+    return [];
+  }
+  return pipe(
+    Arr.get(path, NEXT),
+    Option.filter((name) => context.matcher.isBannedToolName(name) && context.recordTool(name)),
+    Option.map((command): CommandMatch => ({ index, command })),
+    Option.toArray,
   );
+};
 
 const tomlOwnMatches = (
   pair: TomlKeyValueNode,
@@ -99,22 +142,20 @@ const tomlOwnMatches = (
   context: TomlWalkContext,
 ): readonly CommandMatch[] => {
   const index = pair.range[START];
-  if (context.toolFile && Option.contains(Arr.head(path), "tools") && path.length >= NEXT + NEXT) {
-    return pipe(
-      Arr.get(path, NEXT),
-      Option.filter(context.matcher.isBannedToolName),
-      Option.map((command): CommandMatch => ({ index, command })),
-      Option.toArray,
-    );
-  }
-  const last = Arr.last(path);
+  const toolMatch = recordToolMatch(path, index, context);
+  const keys = pipe(pair.key.keys, Arr.map(tomlKeyName));
+  const last = Arr.last(keys);
+  const siblingArgs = context.argsByPrefix.get(keyPrefix(keys)) ?? [];
   if (Option.contains(last, "command") || Option.contains(last, "entrypoint")) {
-    return tomlCommandMatches(pair.value, index, context);
+    return [
+      ...toolMatch,
+      ...tomlCommandMatches(pair.value, { index, siblingArgs }, context.matcher),
+    ];
   }
   if (Option.contains(last, "run")) {
-    return tomlRunMatches(pair.value, index, context.matcher);
+    return [...toolMatch, ...tomlRunMatches(pair.value, index, context.matcher)];
   }
-  return [];
+  return toolMatch;
 };
 
 const visitTomlValue = (
@@ -123,12 +164,15 @@ const visitTomlValue = (
   context: TomlWalkContext,
 ): readonly CommandMatch[] => {
   if (node.type === "TOMLInlineTable") {
-    const args = tomlSiblingArgs(node.body);
+    const nextContext: TomlWalkContext = {
+      ...context,
+      prefix: path,
+      argsByPrefix: tomlArgsByPrefix(node.body),
+    };
     return pipe(
       node.body,
       Arr.flatMap((pair) => {
         const pairPath = [...path, ...pipe(pair.key.keys, Arr.map(tomlKeyName))];
-        const nextContext = { ...context, prefix: path, siblingArgs: args };
         return [
           ...tomlOwnMatches(pair, pairPath, nextContext),
           ...visitTomlValue(pair.value, pairPath, nextContext),
@@ -139,7 +183,9 @@ const visitTomlValue = (
   if (node.type === "TOMLArray") {
     return pipe(
       node.elements,
-      Arr.flatMap((element) => visitTomlValue(element, path, { ...context, siblingArgs: [] })),
+      Arr.flatMap((element) =>
+        visitTomlValue(element, path, { ...context, argsByPrefix: new Map() }),
+      ),
     );
   }
   return [];
@@ -148,9 +194,13 @@ const visitTomlValue = (
 const visitTomlItem = (item: TomlTableNode, context: TomlWalkContext): readonly CommandMatch[] => {
   if (item.type === "TOMLTable") {
     const prefix = pipe(item.resolvedKey, Arr.map(String));
-    const args = tomlSiblingArgs(item.body);
-    const nextContext = { ...context, prefix, siblingArgs: args };
-    return pipe(
+    const tableTool = recordToolMatch(prefix, item.key.range[START], context);
+    const nextContext: TomlWalkContext = {
+      ...context,
+      prefix,
+      argsByPrefix: tomlArgsByPrefix(item.body),
+    };
+    const bodyMatches = pipe(
       item.body,
       Arr.flatMap((pair) => {
         const pairPath = [...prefix, ...pipe(pair.key.keys, Arr.map(tomlKeyName))];
@@ -160,6 +210,7 @@ const visitTomlItem = (item: TomlTableNode, context: TomlWalkContext): readonly 
         ];
       }),
     );
+    return [...tableTool, ...bodyMatches];
   }
   const pairPath = [...context.prefix, ...pipe(item.key.keys, Arr.map(tomlKeyName))];
   return [
@@ -175,8 +226,16 @@ export const tomlMatches = (
 ): readonly CommandMatch[] =>
   pipe(
     readTomlProgram(source),
-    Option.map((program) =>
-      pipe(
+    Option.map((program) => {
+      const seenTools = new Set<string>();
+      const recordTool = (name: string): boolean => {
+        if (seenTools.has(name)) {
+          return false;
+        }
+        seenTools.add(name);
+        return true;
+      };
+      return pipe(
         program.body,
         Arr.flatMap((top) => {
           const topPairs = pipe(
@@ -186,7 +245,8 @@ export const tomlMatches = (
           const context: TomlWalkContext = {
             toolFile: isToolVersions(entry),
             prefix: [],
-            siblingArgs: tomlSiblingArgs(topPairs),
+            argsByPrefix: tomlArgsByPrefix(topPairs),
+            recordTool,
             matcher,
           };
           return pipe(
@@ -194,7 +254,7 @@ export const tomlMatches = (
             Arr.flatMap((item) => visitTomlItem(item, context)),
           );
         }),
-      ),
-    ),
+      );
+    }),
     Option.getOrElse((): readonly CommandMatch[] => []),
   );

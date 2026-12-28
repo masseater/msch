@@ -39,10 +39,15 @@ export const versionOfTag = (tag: string): Option.Option<string> =>
     Arr.findFirst(isExactVersionCandidate),
   );
 
+const cleanTag = (raw: string): string => {
+  const withoutCaps = Arr.headNonEmpty(Str.split(raw, "\0"));
+  return Arr.headNonEmpty(Str.split(withoutCaps, "\r"));
+};
+
 const tagsOf = (listing: string): readonly string[] =>
   pipe(
     Str.split(listing, "\n"),
-    Arr.flatMap((line) => Arr.tailNonEmpty(Str.split(line, TAG_REF))),
+    Arr.flatMap((line) => pipe(Arr.tailNonEmpty(Str.split(line, TAG_REF)), Arr.map(cleanTag))),
   );
 
 const githubVersions = Effect.fn(function* githubVersions({ owner, repo }: GithubSource) {

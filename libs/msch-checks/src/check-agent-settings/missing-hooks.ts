@@ -1,5 +1,6 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import {
+  commandAcceptsShellHeredoc,
   shellCommandArgIndex,
   unwrapWrapperWords,
 } from "@r_masseater/msch-workspace/shell-launches";
@@ -76,6 +77,44 @@ const parseShellSafely = Option.liftThrowable(parseShell);
 const isPluginHooksFile = (name: string): boolean =>
   name === PLUGIN_HOOKS_FILE || Str.endsWith(PLUGIN_HOOKS_SUFFIX)(name);
 
+/** @hime5 msch.missing-hooks.target-mark */
+const TARGET_MARK = "\uE000";
+
+/** @hime5 msch.missing-hooks.dynamic-mark */
+const DYNAMIC_MARK = "\uE001";
+
+const splitOnMarker = (text: string, marker: string, marked: Segment): readonly Segment[] => {
+  const chunks = Str.split(text, marker);
+  return pipe(
+    chunks,
+    Arr.flatMap((chunk, index): readonly Segment[] => {
+      const piece: readonly Segment[] = Option.match(Option.liftPredicate(chunk, Str.isNonEmpty), {
+        onNone: (): readonly Segment[] => [],
+        onSome: (value): readonly Segment[] => [{ kind: "text", text: value }],
+      });
+      if (index > START) {
+        return [marked, ...piece];
+      }
+      return piece;
+    }),
+  );
+};
+
+const splitMarkedText = (text: string): readonly Segment[] => {
+  if (!Str.includes(TARGET_MARK)(text) && !Str.includes(DYNAMIC_MARK)(text)) {
+    return [{ kind: "text", text }];
+  }
+  return pipe(
+    splitOnMarker(text, TARGET_MARK, { kind: "target" }),
+    Arr.flatMap((segment): readonly Segment[] => {
+      if (segment.kind === "text") {
+        return splitOnMarker(segment.text, DYNAMIC_MARK, { kind: "dynamic" });
+      }
+      return [segment];
+    }),
+  );
+};
+
 const isTargetVariable = (variable: string, part: WordPart): boolean => {
   if (part.type === "ParameterExpansion") {
     return part.parameter === variable;
@@ -100,7 +139,7 @@ const flattenParts = (variable: string, parts: readonly WordPart[]): readonly Se
         return [{ kind: "dynamic" }];
       }
       if (part.type === "Literal" || part.type === "SingleQuoted" || part.type === "AnsiCQuoted") {
-        return [{ kind: "text", text: part.value }];
+        return splitMarkedText(part.value);
       }
       return [{ kind: "dynamic" }];
     }),
@@ -133,11 +172,13 @@ const trailingLiteralPath = (
   );
 
 const pathsFromWord = (variable: string, word: Word): readonly string[] => {
-  const parts = Option.fromUndefinedOr(word.parts);
-  if (Str.startsWith(OPTIONAL_PREFIX)(word.value) || Option.isNone(parts)) {
+  if (Str.startsWith(OPTIONAL_PREFIX)(word.value)) {
     return [];
   }
-  const segments = flattenParts(variable, parts.value);
+  const segments = Option.match(Option.fromUndefinedOr(word.parts), {
+    onNone: () => splitMarkedText(word.value),
+    onSome: (parts) => flattenParts(variable, parts),
+  });
   return pipe(
     segments,
     Arr.flatMap((segment, index) => {
@@ -181,27 +222,47 @@ const unescapeDoubleQuoted = (inner: string): string => {
   return out;
 };
 
-const unwrapSinglePart = (part: WordPart, fallback: string): string => {
+const unwrapDoubleQuotedChild = (child: WordPart, variable: string): string => {
+  if (child.type === "Literal") {
+    return unescapeDoubleQuoted(child.text);
+  }
+  if (child.type === "ParameterExpansion" || child.type === "SimpleExpansion") {
+    if (isTargetVariable(variable, child)) {
+      return TARGET_MARK;
+    }
+    return DYNAMIC_MARK;
+  }
+  return DYNAMIC_MARK;
+};
+
+const unwrapSinglePart = (part: WordPart, variable: string): string => {
   if (part.type === "SingleQuoted" || part.type === "Literal" || part.type === "AnsiCQuoted") {
     return part.value;
   }
-  if (part.type === "DoubleQuoted" && part.text.length >= NEXT + NEXT) {
-    return unescapeDoubleQuoted(Str.slice(NEXT, part.text.length - NEXT)(part.text));
+  if (part.type === "DoubleQuoted" || part.type === "LocaleString") {
+    return pipe(
+      part.parts,
+      Arr.map((child) => unwrapDoubleQuotedChild(child, variable)),
+      Arr.join(""),
+    );
   }
-  if (part.type === "LocaleString" && part.text.length >= NEXT + NEXT + NEXT) {
-    return unescapeDoubleQuoted(Str.slice(NEXT + NEXT, part.text.length - NEXT)(part.text));
+  if (part.type === "ParameterExpansion" || part.type === "SimpleExpansion") {
+    if (isTargetVariable(variable, part)) {
+      return TARGET_MARK;
+    }
+    return DYNAMIC_MARK;
   }
-  return fallback;
+  return part.text;
 };
 
-const unwrapScriptWord = (word: Word): string => {
+const unwrapScriptWord = (word: Word, variable: string): string => {
   const parts = word.parts ?? [];
   if (Arr.isReadonlyArrayEmpty(parts)) {
     return word.value;
   }
   return pipe(
     parts,
-    Arr.map((part) => unwrapSinglePart(part, part.text)),
+    Arr.map((part) => unwrapSinglePart(part, variable)),
     Arr.join(""),
   );
 };
@@ -222,12 +283,19 @@ type DelegatedScript =
   | { readonly kind: "eval"; readonly words: readonly Word[]; readonly script: string }
   | { readonly kind: "shell"; readonly word: Word; readonly script: string };
 
-const delegatedFromEval = (args: readonly Word[]): Option.Option<DelegatedScript> => {
+const delegatedFromEval = (
+  args: readonly Word[],
+  variable: string,
+): Option.Option<DelegatedScript> => {
   const words = pipe(
     args,
     Arr.dropWhile((word) => word.value === "--"),
   );
-  const script = pipe(words, Arr.map(unwrapScriptWord), Arr.join(" "));
+  const script = pipe(
+    words,
+    Arr.map((word) => unwrapScriptWord(word, variable)),
+    Arr.join(" "),
+  );
   return Option.map(Option.liftPredicate(script, Str.isNonEmpty), (text): DelegatedScript => ({
     kind: "eval",
     words,
@@ -235,10 +303,14 @@ const delegatedFromEval = (args: readonly Word[]): Option.Option<DelegatedScript
   }));
 };
 
-const delegatedFromShell = (name: Word, args: readonly Word[]): Option.Option<DelegatedScript> => {
+const delegatedFromShell = (
+  name: Word,
+  args: readonly Word[],
+  variable: string,
+): Option.Option<DelegatedScript> => {
   const program = baseName(name.value);
   if (program === "eval") {
-    return delegatedFromEval(args);
+    return delegatedFromEval(args, variable);
   }
   if (!Arr.contains(SHELL_INTERPRETERS, program)) {
     return Option.none();
@@ -250,12 +322,12 @@ const delegatedFromShell = (name: Word, args: readonly Word[]): Option.Option<De
     Option.map((word): DelegatedScript => ({
       kind: "shell",
       word,
-      script: unwrapScriptWord(word),
+      script: unwrapScriptWord(word, variable),
     })),
   );
 };
 
-const delegatedScriptOf = (command: Command): Option.Option<DelegatedScript> => {
+const delegatedScriptOf = (command: Command, variable: string): Option.Option<DelegatedScript> => {
   const words = commandWordsOf(command);
   const { split, offset } = unwrapWrapperWords(pipe(words, Arr.map(wordTextAt)));
   if (Option.isSome(split)) {
@@ -270,7 +342,7 @@ const delegatedScriptOf = (command: Command): Option.Option<DelegatedScript> => 
   if (Option.isNone(head)) {
     return Option.none();
   }
-  return delegatedFromShell(head.value, Arr.drop(unwrapped, NEXT));
+  return delegatedFromShell(head.value, Arr.drop(unwrapped, NEXT), variable);
 };
 
 /** @hime5 msch.missing-hooks.scan-context */
@@ -290,6 +362,25 @@ const recordDelegated = (delegated: WeakSet<Word>, script: DelegatedScript): voi
   }
 };
 
+const heredocScriptsOf = (command: Command): readonly string[] => {
+  if (!commandAcceptsShellHeredoc(command)) {
+    return [];
+  }
+  return pipe(
+    command.redirects,
+    Arr.flatMap((redirect) => {
+      if (redirect.type !== "HereDoc") {
+        return [];
+      }
+      return pipe(
+        Option.fromNullishOr(redirect.body),
+        Option.map(({ text }) => text),
+        Option.toArray,
+      );
+    }),
+  );
+};
+
 const walkHookAst = (
   root: SyntaxNode,
   context: ScanContext,
@@ -299,10 +390,13 @@ const walkHookAst = (
   const found: Reference[] = [];
   const walk = (node: SyntaxNode): void => {
     if (node.type === "Command") {
-      const inner = delegatedScriptOf(node);
+      const inner = delegatedScriptOf(node, context.variable);
       if (Option.isSome(inner)) {
         recordDelegated(delegated, inner.value);
         found.push(...onDelegated(inner.value.script));
+      }
+      for (const body of heredocScriptsOf(node)) {
+        found.push(...onDelegated(body));
       }
     }
     if (node.type === "Word" && !delegated.has(node)) {
