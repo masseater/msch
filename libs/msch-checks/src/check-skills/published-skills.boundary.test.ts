@@ -21,8 +21,11 @@ const SKILL = Arr.join("\n")([
   "",
 ]);
 
-/** @hime5 msch.test.published-skills.task-file */
-const TASK = "Add a check to the kit.\n";
+const evalOf = (skill: string, directory = "libs/kit"): Readonly<Record<string, string>> => ({
+  [`${directory}/skills/${skill}/evals/new-check/prompt.md`]: "Add a check to the kit.\n",
+  [`${directory}/skills/${skill}/evals/new-check/graders/runs.md`]:
+    "---\ntype: llm\n---\n\nThe check runs.\n",
+});
 
 const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<string, string>>) {
   const repositoryFiles = yield* RepositoryFiles;
@@ -57,7 +60,7 @@ const flagsUnshippedSkills = Effect.gen(function* flagsUnshippedSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "files": ["dist"] }',
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
-    "libs/kit/tests/skills/run-checks/task.md": TASK,
+    ...evalOf("run-checks"),
   });
 
   expect(findings).toStrictEqual([
@@ -72,7 +75,7 @@ const passesShippedSkills = Effect.gen(function* passesShippedSkills() {
     "libs/kit/package.json":
       '{ "name": "kit", "keywords": ["tanstack-intent"], "files": ["dist", "skills/run-checks"] }',
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
-    "libs/kit/tests/skills/run-checks/task.md": TASK,
+    ...evalOf("run-checks"),
   });
 
   expect(findings).toStrictEqual([]);
@@ -84,7 +87,7 @@ const flagsUnapprovedSkills = Effect.gen(function* flagsUnapprovedSkills() {
     "libs/tool/package.json":
       '{ "name": "tool", "keywords": ["tanstack-intent"], "files": ["dist", "skills"] }',
     "libs/tool/skills/run-checks/SKILL.md": SKILL,
-    "libs/tool/tests/skills/run-checks/task.md": TASK,
+    ...evalOf("run-checks", "libs/tool"),
   });
 
   expect(findings).toStrictEqual([
@@ -97,7 +100,7 @@ const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": '{ "name": "kit", "keywords": ["tanstack-intent"] }',
     "libs/kit/skills/run-checks/SKILL.md": "# run-checks\n",
-    "libs/kit/tests/skills/run-checks/task.md": TASK,
+    ...evalOf("run-checks"),
   });
 
   expect(findings).toStrictEqual([
@@ -109,31 +112,32 @@ const flagsInvalidSkills = Effect.gen(function* flagsInvalidSkills() {
 const SHIPPED_KIT =
   '{ "name": "kit", "keywords": ["tanstack-intent"], "files": ["dist", "skills/run-checks"] }';
 
-/** @hime5 msch.test.published-skills.flags-task-layout */
-const flagsTaskLayout = Effect.gen(function* flagsTaskLayout() {
+/** @hime5 msch.test.published-skills.flags-separate-tasks */
+const flagsSeparateTasks = Effect.gen(function* flagsSeparateTasks() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": SHIPPED_KIT,
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
-    "libs/kit/src/skill-tasks/run-checks/task.md": TASK,
-    "libs/kit/tests/skills/lint-files/task.md": TASK,
+    "libs/kit/tests/skills/run-checks/task.md": "Add a check to the kit.\n",
   });
 
   expect(findings).toStrictEqual([
-    expect.stringContaining("has no task for the skill run-checks"),
-    expect.stringContaining("has the task tests/skills/lint-files that names no skill"),
-    expect.stringContaining("keeps the skill task src/skill-tasks/run-checks/task.md outside"),
+    expect.stringContaining("has no eval for the skill run-checks"),
+    expect.stringContaining("keeps the tasks of its skills in tests/skills"),
   ]);
 });
 
-/** @hime5 msch.test.published-skills.passes-task-cases */
-const passesTaskCases = Effect.gen(function* passesTaskCases() {
+/** @hime5 msch.test.published-skills.flags-ungraded-evals */
+const flagsUngradedEvals = Effect.gen(function* flagsUngradedEvals() {
   const findings = yield* findingsFor({
     "libs/kit/package.json": SHIPPED_KIT,
     "libs/kit/skills/run-checks/SKILL.md": SKILL,
-    "libs/kit/tests/skills/run-checks-staged/task.md": TASK,
+    ...evalOf("run-checks"),
+    "libs/kit/skills/run-checks/evals/staged/prompt.md": "Check only the staged files.\n",
   });
 
-  expect(findings).toStrictEqual([]);
+  expect(findings).toStrictEqual([
+    expect.stringContaining("has the eval skills/run-checks/evals/staged without a grader"),
+  ]);
 });
 
 /** @hime5 msch.test.published-skills.passes-shipped-links */
@@ -153,7 +157,7 @@ const passesShippedLinks = Effect.gen(function* passesShippedLinks() {
       "",
     ]),
     "libs/kit/skills/run-checks/guide.md": "# Guide\n",
-    "libs/kit/tests/skills/run-checks/task.md": TASK,
+    ...evalOf("run-checks"),
   });
 
   expect(findings).toStrictEqual([]);
@@ -174,7 +178,7 @@ const flagsLinksThatNpmLacks = Effect.gen(function* flagsLinksThatNpmLacks() {
       "[missing-ref]: ./missing.md",
       "",
     ]),
-    "libs/kit/tests/skills/run-checks/task.md": TASK,
+    ...evalOf("run-checks"),
   });
 
   expect(findings).toStrictEqual([
@@ -210,12 +214,9 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))(
 
     it.effect("flags skills that intent validate rejects", () => flagsInvalidSkills);
 
-    it.effect(
-      "flags skill tasks out of place, missing or named after no skill",
-      () => flagsTaskLayout,
-    );
+    it.effect("flags skill tasks kept away from their skill", () => flagsSeparateTasks);
 
-    it.effect("passes a task named after its skill with a case suffix", () => passesTaskCases);
+    it.effect("flags an eval without a grader", () => flagsUngradedEvals);
 
     it.effect(
       "passes nested links in tables and reference definitions that point to shipped files",

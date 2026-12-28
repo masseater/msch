@@ -2,7 +2,7 @@ import { matcher } from "@r_masseater/quinvaro/glob";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 
-import { MARKDOWN_IGNORES } from "./markdown.config.ts";
+import { EVAL_FILES, MARKDOWN_IGNORES } from "./markdown.config.ts";
 
 /** @hime5 msch.test.markdown-config.authority */
 const AUTHORITY = "libs/msch/src/define-lint-preset/markdown.config.ts and repository#2281";
@@ -43,5 +43,36 @@ oracleProperty({
       "MARKDOWN_IGNORES path matching",
       observedAt(observations, "ignored"),
       expected.ignored,
+    ) ?? pass,
+});
+
+oracleProperty({
+  id: "msch.define-lint-preset.eval-files",
+  owns: ["src/define-lint-preset/markdown.config.ts#EVAL_FILES"],
+  law: {
+    statement:
+      "EVAL_FILES names the prompt and the graders of a skill's eval, whose text starts the way a developer types it, and leaves out the files that the eval hands to the agent and the skill itself.",
+    authority:
+      "https://code.claude.com/docs/en/plugin-evals.md#eval-suite-reference as of 2026-12-28",
+    limits: "Evaluated on representative paths of one eval.",
+  },
+  histories: {
+    enumerated: [
+      { path: "libs/kit/skills/run-checks/evals/new-check/prompt.md", named: true },
+      { path: "libs/kit/skills/run-checks/evals/new-check/graders/runs.md", named: true },
+      { path: "libs/kit/skills/run-checks/evals/new-check/start/README.md", named: false },
+      { path: "libs/kit/skills/run-checks/SKILL.md", named: false },
+    ],
+  },
+  model: (plan) => ({ named: plan.named }),
+  driver: (plan, observe) => {
+    observe("named", matcher(EVAL_FILES)(plan.path));
+  },
+  check: (_plan, observations, expected): Verdict =>
+    differs(
+      "named",
+      "EVAL_FILES path matching",
+      observedAt(observations, "named"),
+      expected.named,
     ) ?? pass,
 });

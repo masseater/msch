@@ -9,6 +9,13 @@ const NEGATION = "!";
 const PACKAGED_PLUGIN_PLACEMENT =
   "sits outside src/. Put every module of a plugin published to npm under src/ as a module; only plugin.ts, bin/, *.config.ts, alchemy.*.ts and *.d.ts may stay at the workspace root.";
 
+/** @hime5 msch.structure-config.evals */
+const EVALS = "evals/**";
+
+/** @hime5 msch.structure-config.skill-placement */
+const SKILL_PLACEMENT =
+  "is not part of an Agent Skill's layout. A skill holds SKILL.md, usecases/, references/, scripts/, assets/ and evals/.";
+
 const isIgnore = Predicate.not(Str.startsWith(NEGATION));
 
 /** @hime5 msch.structure-config.structure-options */
@@ -30,19 +37,19 @@ const optionalTree = (
   return [];
 };
 
-const packagedPluginTree = (
-  tree: ReturnType<typeof moduleTree>,
-): ReturnType<typeof moduleTree> => ({
-  ...tree,
-  placements: pipe(
-    tree.placements ?? [],
-    Arr.map(({ files, allow }) => ({
-      files,
-      allow: [...allow, PLUGIN_DEFINITION_FILE],
-      message: PACKAGED_PLUGIN_PLACEMENT,
-    })),
-  ),
-});
+const allowing =
+  (path: string, message: string) =>
+  (kind: ReturnType<typeof moduleTree>): ReturnType<typeof moduleTree> => ({
+    ...kind,
+    placements: pipe(
+      kind.placements ?? [],
+      Arr.map(({ files, allow }) => ({ files, allow: [...allow, path], message })),
+    ),
+  });
+
+const packagedPluginTree = allowing(PLUGIN_DEFINITION_FILE, PACKAGED_PLUGIN_PLACEMENT);
+
+const evaluatedSkill = allowing(EVALS, SKILL_PLACEMENT);
 
 export const structureOf = ({
   members,
@@ -57,7 +64,7 @@ export const structureOf = ({
       ...optionalTree(plugins, { dir: "" }),
       ...pipe(optionalTree(packagedPlugins), Arr.map(packagedPluginTree)),
       ...optionalTree(crates, { language: "rust" }),
-      skill(),
+      evaluatedSkill(skill()),
     ],
     ignores: pipe(ignorePatterns, Arr.filter(isIgnore)),
   });
