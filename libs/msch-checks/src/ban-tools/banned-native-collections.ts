@@ -159,6 +159,9 @@ const repeatSequenceStringArgs = (
   if (Option.isNone(count) || count.value > MAX_KEYED_SEQUENCE_LENGTH) {
     return Option.none();
   }
+  if (count.value === START) {
+    return Option.some([]);
+  }
   const item = pipe(
     Arr.head(nonNullChildren(node)),
     Option.flatMap(directStringArg),

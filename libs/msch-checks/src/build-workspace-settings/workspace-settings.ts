@@ -21,7 +21,7 @@ import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { EMPTY_TASKS, lintOf, oraclesOf } from "./added-rules.ts";
+import { lintOf, oraclesOf } from "./added-rules.ts";
 import {
   MSCH_DEPENDENCIES,
   MSCH_DEV_DEPENDENCIES,
@@ -123,6 +123,21 @@ const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
   };
 });
 
+const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): WorkspaceTasks => ({
+  verify: pipe(
+    found,
+    Arr.flatMap(({ tasks }) => tasks.verify),
+  ),
+  test: pipe(
+    found,
+    Arr.flatMap(({ tasks }) => tasks.test),
+  ),
+  native: pipe(
+    found,
+    Arr.flatMap(({ tasks }) => tasks.native),
+  ),
+});
+
 const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
   root: string,
   directory: string,
@@ -147,7 +162,7 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
       mods,
       isolate: false,
     }),
-    tasks: EMPTY_TASKS,
+    tasks: mergedTasks([]),
     publicEntries,
   };
 });
@@ -169,21 +184,6 @@ const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, di
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
     fallow: yield* fallowOf(source),
   };
-});
-
-const mergedTasks = (found: readonly { readonly tasks: WorkspaceTasks }[]): WorkspaceTasks => ({
-  verify: pipe(
-    found,
-    Arr.flatMap(({ tasks }) => tasks.verify),
-  ),
-  test: pipe(
-    found,
-    Arr.flatMap(({ tasks }) => tasks.test),
-  ),
-  native: pipe(
-    found,
-    Arr.flatMap(({ tasks }) => tasks.native),
-  ),
 });
 
 const mergedAllowances = (

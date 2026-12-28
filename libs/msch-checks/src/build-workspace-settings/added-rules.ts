@@ -3,8 +3,6 @@ import { literalSettings, prefixed, settingsInvalid } from "@r_masseater/msch-wo
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import type { DummyRuleMap, OxlintOverride } from "vite-plus/lint";
 
-export { NO_TASKS as EMPTY_TASKS } from "@r_masseater/msch-vocabulary";
-
 type WorkspaceSource = Parameters<typeof literalSettings>[0]["source"];
 
 type EnabledSeverity = Extract<NonNullable<DummyRuleMap[string]>, "error" | "deny">;

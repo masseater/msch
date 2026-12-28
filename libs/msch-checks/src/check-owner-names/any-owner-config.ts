@@ -15,9 +15,6 @@ import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "ef
 import { extname } from "pathe";
 import { parse } from "vite-plus";
 
-/** @internal */
-export { VITE_CONFIG_FILE as CONFIG_FILE } from "@r_masseater/glossary";
-
 /** @hime5 msch.owner-names.skipped-files */
 const SKIPPED_FILES = new Set([PACKAGE_JSON_FILE, VITE_CONFIG_FILE, "renovate.json"]);
 

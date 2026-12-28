@@ -11,9 +11,20 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, toPosix } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Order, Predicate, Schema, String as Str } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Order,
+  Predicate,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import { extname } from "pathe";
 import { parse } from "vite-plus";
+
+import { filterUnprovenancedFiles } from "./corpus-provenance.ts";
 
 /** @hime5 msch.oracle-workspaces.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -71,7 +82,7 @@ export const numberField = (node: AstNode, key: string): Option.Option<number> =
 export const isScriptFile = (filePath: string): boolean =>
   hasExtension(SCRIPT_EXTENSIONS)(filePath);
 
-export const isDeclarationFile = (filePath: string): boolean =>
+const isDeclarationFile = (filePath: string): boolean =>
   endsWithAny(DECLARATION_EXTENSIONS)(baseName(filePath));
 
 export const isBoundaryTestFile = (filePath: string): boolean =>
@@ -86,7 +97,7 @@ const TEST_FIXTURE_SUFFIX = ".test.fixture.ts";
 export const isTestFixtureFile = (filePath: string): boolean =>
   Str.endsWith(TEST_FIXTURE_SUFFIX)(baseName(filePath));
 
-export const isTestFile = (filePath: string): boolean =>
+const isTestFile = (filePath: string): boolean =>
   isBoundaryTestFile(filePath) || isOracleTestFile(filePath) || isTestFixtureFile(filePath);
 
 export const parseProgram = Effect.fn(function* parseProgram(filePath: string, source: string) {
@@ -159,4 +170,18 @@ export const oracleWorkspaces = Effect.fn(function* oracleWorkspaces(root: strin
   return Arr.getSomes(found);
 });
 
-export { filterUnprovenancedFiles } from "./corpus-provenance.ts";
+export const productionFilesOf = Effect.fn(function* productionFilesOf(
+  root: string,
+  workspace: OracleWorkspace,
+) {
+  return yield* filterUnprovenancedFiles(
+    root,
+    workspace.directory,
+    pipe(
+      workspace.srcFiles,
+      Arr.filter(
+        (relPath) => isScriptFile(relPath) && !isTestFile(relPath) && !isDeclarationFile(relPath),
+      ),
+    ),
+  );
+});
