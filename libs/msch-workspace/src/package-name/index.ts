@@ -1,3 +1,4 @@
+import { unscopedNameOf } from "@r_masseater/kestrion";
 import { Array as Arr, String as Str, pipe } from "effect";
 
 /** @hime5 msch.package-name.scope */
@@ -21,3 +22,7 @@ const segmentCount = (specifier: string): number => {
 
 export const packageNameOf = (specifier: string): string =>
   pipe(Str.split(specifier, SEPARATOR), Arr.take(segmentCount(specifier)), Arr.join(SEPARATOR));
+
+/** @internal */
+export const releaseTagOf = (name: string, version: string): string =>
+  `${unscopedNameOf(name)}-v${version}`;
