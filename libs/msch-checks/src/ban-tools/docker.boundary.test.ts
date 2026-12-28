@@ -253,6 +253,33 @@ const flagsIterationElevenDockerForms = Effect.gen(function* flagsIterationEleve
   ]);
 });
 
+/** @hime5 msch.test.docker.flags-iteration-twelve-forms */
+const flagsIterationTwelveDockerForms = Effect.gen(function* flagsIterationTwelveDockerForms() {
+  const findings = yield* findingsFor({
+    "apps/crlf-mount/Containerfile": `FROM node:26\nRUN --mount=type=bind,ro\\\r\n,source=a,target=b ${CLI} ps\n`,
+    "apps/exec-heredoc/Containerfile": `FROM node:26\nRUN ["sh", "-c", "sh <<EOF\\n${CLI} ps\\nEOF"]\n`,
+    "apps/exec-env-heredoc/Containerfile": `FROM node:26\nRUN ["env", "-S", "sh <<EOF\\n${CLI} ps\\nEOF"]\n`,
+    "mixed-run.toml": `[tasks.dev]\nrun = [{ task = "clean" }, "${CLI} build ."]\n`,
+    "mixed-run.yaml": `run: [${CLI}, ps, { task: clean }]\n`,
+    "comment-run.yaml": `run: ["# step", "${CLI}"]\n`,
+    "bare-run.toml": `[tasks.dev]\nrun = ["echo ok", "${CLI}"]\n`,
+    "src/Interpolated.cs": `class S { void F() { Process.Start("sh", $"-c \\"${CLI} ps\\""); } }\n`,
+    "alias-dedupe.yaml": `a: &a\n  run: "${CLI} ps"\nb: *a\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "alias-dedupe.yaml:2 docker-command",
+    "apps/crlf-mount/Containerfile:3 docker-command",
+    "apps/exec-env-heredoc/Containerfile:2 docker-command",
+    "apps/exec-heredoc/Containerfile:2 docker-command",
+    "bare-run.toml:2 docker-command",
+    "comment-run.yaml:1 docker-command",
+    "mixed-run.toml:2 docker-command",
+    "mixed-run.yaml:1 docker-command",
+    "src/Interpolated.cs:1 docker-command",
+  ]);
+});
+
 layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect("flags files named for Docker", () => flagsDockerFiles);
 
@@ -289,5 +316,10 @@ layer(fixtureLayer)("Docker is not used", (it) => {
   it.effect(
     "flags dotted TOML args, script arrays, env -S/continued heredocs, and nested native shell args without data-heredoc or argv false positives",
     () => flagsIterationElevenDockerForms,
+  );
+
+  it.effect(
+    "flags CRLF BuildKit continuations, exec-form heredocs, mixed/comment/bare run arrays, C# interpolated strings, and deduplicates YAML aliases",
+    () => flagsIterationTwelveDockerForms,
   );
 });

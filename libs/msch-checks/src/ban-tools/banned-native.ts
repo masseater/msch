@@ -138,7 +138,11 @@ const isQuotedBy = (raw: string, mark: string): boolean =>
 
 const unquoteInterpolated = (raw: string): Option.Option<string> => {
   if (Str.startsWith('$"')(raw) && Str.endsWith('"')(raw) && raw.length >= TRIPLE_QUOTE_WIDTH) {
-    return Option.some(Str.slice(DOUBLE_QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw));
+    const quoted = Str.slice(NEXT)(raw);
+    return decodeJsonString(quoted).pipe(
+      Option.getOrElse(() => Str.slice(DOUBLE_QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw)),
+      Option.some,
+    );
   }
   return Option.none();
 };

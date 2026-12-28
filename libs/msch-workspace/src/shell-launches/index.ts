@@ -42,7 +42,7 @@ const ENV_SPLIT_OPTIONS: readonly string[] = ["-S", "--split-string"];
 /** @hime5 msch.shell-launches.wrappers */
 const WRAPPERS: ReadonlyMap<string, Wrapper> = new Map([
   ["command", wrapper()],
-  ["env", wrapper([...ENV_VALUED_OPTIONS, ...ENV_SPLIT_OPTIONS])],
+  ["env", wrapper(ENV_VALUED_OPTIONS)],
   ["exec", wrapper(["-a"])],
   ["nice", wrapper(["-n", "--adjustment"])],
   ["nohup", wrapper()],
@@ -183,6 +183,26 @@ const scanEnvShortFlags = (words: readonly string[], at: number, chars: string):
   return scanEnvShortFlags(words, at, rest);
 };
 
+const isShortValuedFlag = (flag: string, ch: string): boolean =>
+  flag.length === AFTER_VALUE && Str.startsWith("-")(flag) && flag[NEXT] === ch;
+
+const shortGroupConsumesNext = (chars: string, valued: readonly string[]): boolean => {
+  const first = chars[START] ?? "";
+  if (Str.isEmpty(first)) {
+    return false;
+  }
+  const rest = Str.slice(NEXT)(chars);
+  if (
+    pipe(
+      valued,
+      Arr.some((flag) => isShortValuedFlag(flag, first)),
+    )
+  ) {
+    return Str.isEmpty(rest);
+  }
+  return shortGroupConsumesNext(rest, valued);
+};
+
 const optionConsumesNext = (
   words: readonly string[],
   at: number,
@@ -192,8 +212,8 @@ const optionConsumesNext = (
   if (Arr.contains(valued, word)) {
     return true;
   }
-  if (Arr.contains(valued, "-u") && Arr.contains(valued, "-C") && isShortFlagGroup(word)) {
-    return scanEnvShortFlags(words, at, Str.slice(NEXT)(word)).kind === "consumes-next";
+  if (isShortFlagGroup(word)) {
+    return shortGroupConsumesNext(Str.slice(NEXT)(word), valued);
   }
   return false;
 };

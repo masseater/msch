@@ -170,6 +170,22 @@ const CASES = [
     text: "xargs -E EOF banned",
     expected: [{ program: "banned", args: [], redirects: [] }],
   },
+  {
+    text: "sudo -Su root banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "sudo -SC 3 banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "sudo -ng wheel banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "sudo -uroot banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
 ];
 
 oracleProperty({

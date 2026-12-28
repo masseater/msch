@@ -7,10 +7,10 @@ import {
   argvMatchesAt,
   commandValueMatches,
   placeholderWordsOf,
-  scalarRunArrayMatches,
+  runArrayMatches,
   shellLaunchMatches,
 } from "./banned-matchers.ts";
-import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
+import type { BannedMatcher, CommandMatch, RunArrayItem } from "./banned-matchers.ts";
 
 /** @hime5 msch.banned-toml.start */
 const START = 0;
@@ -43,24 +43,6 @@ const tomlArrayStrings = (node: TomlValueNode): readonly string[] => {
   );
 };
 
-const tomlScalarRunEntries = (
-  node: TomlValueNode,
-): Option.Option<readonly { readonly text: string; readonly index: number }[]> => {
-  if (node.type !== "TOMLArray") {
-    return Option.none();
-  }
-  const decoded = pipe(
-    node.elements,
-    Arr.map((element) =>
-      Option.map(tomlStringValue(element), (text) => ({ text, index: element.range[START] })),
-    ),
-  );
-  if (!pipe(decoded, Arr.every(Option.isSome))) {
-    return Option.none();
-  }
-  return Option.some(Arr.getSomes(decoded));
-};
-
 const tomlRunMatches = (
   value: TomlValueNode,
   index: number,
@@ -70,10 +52,19 @@ const tomlRunMatches = (
   if (Option.isSome(direct)) {
     return shellLaunchMatches(direct.value, index, matcher);
   }
-  return Option.match(tomlScalarRunEntries(value), {
-    onNone: () => argvMatchesAt(tomlArrayStrings(value), index, matcher),
-    onSome: (entries) => scalarRunArrayMatches(entries, index, matcher),
-  });
+  if (value.type !== "TOMLArray") {
+    return [];
+  }
+  const items = pipe(
+    value.elements,
+    Arr.map((element): RunArrayItem =>
+      Option.match(tomlStringValue(element), {
+        onNone: (): RunArrayItem => ({ kind: "other", matches: [] }),
+        onSome: (text): RunArrayItem => ({ kind: "scalar", text, index: element.range[START] }),
+      }),
+    ),
+  );
+  return runArrayMatches(items, index, matcher);
 };
 
 /** @hime5 msch.banned-toml.walk-context */
