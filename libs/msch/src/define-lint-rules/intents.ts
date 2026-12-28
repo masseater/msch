@@ -31,7 +31,7 @@ const HAND_WRITTEN_SQL =
 export const INTENTS: Readonly<Record<string, Intent>> = {
   "ui-state-in-atoms": {
     message:
-      "Keep UI state in effect-atom (Atom.make, useAtom, useAtomValue), so that state has one home outside the component tree. Do not use React state hooks or context.",
+      "Keep UI state in the Model of an Effect UI component or in an Atom from effect/reactivity, so that state has one home outside the view. Do not use React state hooks or context.",
     home: Option.none(),
     imports: [
       {

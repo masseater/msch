@@ -1,5 +1,5 @@
 /** @hime5 msch.required-stack.ui-state */
-const UI_STATE = "UI 状態は effect-atom だけで扱う";
+const UI_STATE = "UI 状態は Effect UI のモデルと effect/reactivity の Atom だけで扱う";
 
 /** @hime5 msch.required-stack.instrumentation */
 export const INSTRUMENTATION = "計装は Effect のトレーシングだけで扱う";
@@ -25,7 +25,7 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "@nanostores/*",
     "@preact/signals*",
   ],
-  "サーバー状態は TanStack Query と Eden だけで扱う": [
+  "サーバーとのやり取りは Effect UI の Query・Command と effect/http の HttpClient だけで扱う": [
     "swr",
     "react-query",
     "@apollo/*",
@@ -39,7 +39,20 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "graphql-request",
     "@trpc/*",
   ],
-  "ルーティングとサーバーは TanStack Start と Elysia だけで扱う": [
+  "画面は Effect UI だけで描く": [
+    "vue",
+    "svelte",
+    "solid-js",
+    "preact",
+    "lit",
+    "@angular/*",
+    "alpinejs",
+    "htmx.org",
+    "@builder.io/qwik",
+    "mithril",
+    "inferno",
+  ],
+  "ルーティングは Effect UI の Router、サーバーは plover と Effect の HTTP・RPC だけで扱う": [
     "react-router",
     "react-router-dom",
     "next",
@@ -50,6 +63,14 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "fastify",
     "koa",
     "@nestjs/*",
+    "astro",
+    "nuxt",
+    "@sveltejs/kit",
+    "@solidjs/start",
+    "h3",
+    "itty-router",
+    "@hapi/hapi",
+    "restify",
   ],
   "データベースは Drizzle だけで扱い、スキーマはマイグレーションで生成する": [
     "prisma",
@@ -73,7 +94,7 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "firebase/auth",
     "@supabase/*",
   ],
-  "UI は shadcn/ui と Tailwind CSS だけで組む": [
+  "部品は plover の部品と dorvelin だけを使う": [
     "@mui/*",
     "antd",
     "@chakra-ui/*",
