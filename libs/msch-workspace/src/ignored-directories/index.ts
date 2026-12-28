@@ -152,6 +152,9 @@ const placesOf =
   (parent: readonly string[]) =>
   (file: string): readonly string[] => {
     const segments = Str.split(SEPARATOR)(file);
+    if (segments.length <= parent.length) {
+      return [];
+    }
     return pipe(
       Arr.makeBy(segments.length - parent.length, (start) => start),
       Arr.filter((start) =>

@@ -1,3 +1,4 @@
+import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import type { readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 
@@ -431,7 +432,7 @@ export const unwrapGoTypeConversion = (
   node: SyntaxNode,
   typeNames: ReadonlySet<string>,
 ): Option.Option<SyntaxNode> => {
-  if (node.type !== "call_expression") {
+  if (node.tree.language.name !== TREE_SITTER_GRAMMAR.go || node.type !== "call_expression") {
     return Option.none();
   }
   const callee = Option.map(Option.fromNullishOr(node.childForFieldName("function")), unwrapCallee);

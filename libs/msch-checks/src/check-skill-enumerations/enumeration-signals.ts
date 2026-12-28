@@ -83,8 +83,12 @@ const descendantsOf = (node: Node): readonly Node[] => {
   return [node];
 };
 
-const rangeLines = ({ from, to }: LineRange): readonly number[] =>
-  Arr.makeBy(Math.max(to - from + FIRST, NONE), (offset) => from + offset);
+const rangeLines = ({ from, to }: LineRange): readonly number[] => {
+  if (to < from) {
+    return [];
+  }
+  return Arr.makeBy(to - from + FIRST, (offset) => from + offset);
+};
 
 const mentions =
   (marker: string) =>
@@ -309,6 +313,9 @@ const rowRuns = (
   rows: ReadonlySet<number>,
   skipped: ReadonlySet<number>,
 ): readonly Signal[] => {
+  if (count <= NONE) {
+    return [];
+  }
   const runs = pipe(
     Arr.makeBy(count, lineNumberOf),
     Arr.scan(NONE, (run, line) =>
