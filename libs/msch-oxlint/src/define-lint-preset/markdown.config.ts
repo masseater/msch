@@ -1,4 +1,4 @@
-import { mdlct } from "@r_masseater/mdlct/y8";
+import { agentMdRules } from "@r_masseater/agent-md-rules/y8";
 import { exempt } from "@r_masseater/msch-vocabulary";
 import type { y8 } from "@r_masseater/y8";
 import { recommended } from "@r_masseater/y8-rules";
@@ -8,9 +8,9 @@ import { coreConcepts } from "./core-concepts.ts";
 
 type Y8Settings = ReturnType<typeof y8>["settings"]["Type"];
 
-type MdlctOptions = NonNullable<Parameters<typeof mdlct>[0]>;
+type AgentMdRulesOptions = NonNullable<Parameters<typeof agentMdRules>[0]>;
 
-type SkillNames = NonNullable<NonNullable<MdlctOptions["skills"]>["skillNames"]>;
+type SkillNames = NonNullable<NonNullable<AgentMdRulesOptions["skills"]>["skillNames"]>;
 
 const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
   Option.match(indexSkill, {
@@ -18,7 +18,7 @@ const skillNamesOf = (indexSkill: Option.Option<string>): SkillNames =>
     onSome: (index): SkillNames => ({ index }),
   });
 
-const agentDocsOf = (indexSkill: Option.Option<string>): MdlctOptions => {
+const agentDocsOf = (indexSkill: Option.Option<string>): AgentMdRulesOptions => {
   const skillNames = skillNamesOf(indexSkill);
   return {
     agents: {
@@ -38,8 +38,7 @@ export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE
 export const MARKDOWN_RULES = { "agnix/XP-001": "off" } as const;
 
 export const markdownOf = (indexSkill: Option.Option<string>): Y8Settings => ({
-  extends: [recommended(), coreConcepts(), pipe(indexSkill, agentDocsOf, mdlct)],
+  extends: [recommended(), coreConcepts(), pipe(indexSkill, agentDocsOf, agentMdRules)],
   rules: MARKDOWN_RULES,
-  reportUnusedDirectives: true,
   ignores: MARKDOWN_IGNORES,
 });

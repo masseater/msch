@@ -1,7 +1,7 @@
 import { run } from "@r_masseater/node-repo/process";
 import { Effect, FileSystem, Path } from "effect";
 
-import { MDLCT_BIN } from "./mdlct.ts";
+import { AGENT_MD_RULES_BIN } from "./agent-md-rules.ts";
 import { packHookEnv } from "./pack-hook.ts";
 import { isPlugin, lockPlugin } from "./plugin-lock.ts";
 import { repacked, unpacked } from "./tarball.ts";
@@ -21,7 +21,7 @@ const writeIntent = Effect.fn(function* writeIntent(tarball: string, temporary: 
   if (!(yield* fileSystem.exists(path.join(root, SKILLS)))) {
     return;
   }
-  yield* run("node", [MDLCT_BIN, "intent", root], { show: true });
+  yield* run("node", [AGENT_MD_RULES_BIN, "intent", root], { show: true });
   yield* repacked(tarball, unpackedTo);
 });
 

@@ -31,7 +31,7 @@ catalog:
   "@r_masseater/h56m": 0.24.6
   "@r_masseater/hime5": 0.23.4
   "@r_masseater/kestrion": 0.2.1
-  "@r_masseater/mdlct": 0.29.7
+  "@r_masseater/agent-md-rules": 0.1.0
   "@r_masseater/glossary": 0.2.1
   "@r_masseater/node-repo": 0.20.1
   "@r_masseater/oxlint-plugin-decision": 0.28.1
@@ -130,7 +130,7 @@ permissions:
     skills: true
   "@r_masseater/kestrion":
     skills: true
-  "@r_masseater/mdlct":
+  "@r_masseater/agent-md-rules":
     skills: true
   "@r_masseater/msch":
     skills: true
