@@ -1,4 +1,5 @@
-import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
+import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import type { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -12,8 +13,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.skill-links.rule */
 const RULE: RuleName = "skill-reference";
-/** @hime5 msch.skill-links.markdown */
-const MARKDOWN = ".md";
 /** @hime5 msch.skill-links.concurrency */
 const CONCURRENCY = 16;
 /** @hime5 msch.skill-links.parent */
@@ -22,35 +21,36 @@ const PARENT = "..";
 const SEPARATOR = "/";
 /** @hime5 msch.skill-links.fragment */
 const FRAGMENT = "#";
+/** @hime5 msch.skill-links.query */
+const QUERY = "?";
 
 /** @hime5 msch.skill-links.problem */
 const problem = problemInFile(RULE);
 
 const targetOf = (destination: string): Option.Option<string> => {
   const withoutFragment = Arr.headNonEmpty(Str.split(FRAGMENT)(destination));
-  if (Str.isEmpty(withoutFragment) || URL.canParse(withoutFragment)) {
+  const withoutQuery = Arr.headNonEmpty(Str.split(QUERY)(withoutFragment));
+  if (Str.isEmpty(withoutQuery) || URL.canParse(withoutQuery)) {
     return Option.none();
   }
-  return Option.some(withoutFragment);
+  return Option.some(withoutQuery);
 };
 
 /** @internal */
-export const destinationsIn = (node: unknown): readonly string[] => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return [];
-  }
-  let nested: readonly string[] = [];
-  if (Arr.isArray(node["children"])) {
-    nested = pipe(node["children"], Arr.flatMap(destinationsIn));
-  }
-  if (
-    (node["type"] === "link" || node["type"] === "image" || node["type"] === "definition") &&
-    Predicate.isString(node["url"])
-  ) {
-    return [node["url"], ...nested];
-  }
-  return nested;
-};
+export const destinationsIn = (root: unknown): readonly string[] =>
+  pipe(
+    gfmDescendants(root),
+    Arr.flatMap((node) => {
+      const { type, url } = node;
+      if (
+        (type === "link" || type === "image" || type === "definition") &&
+        Predicate.isString(url)
+      ) {
+        return [url];
+      }
+      return [];
+    }),
+  );
 
 const insideSkill =
   (resolved: string) =>
@@ -103,7 +103,7 @@ const skillFileProblems = Effect.fn(function* skillFileProblems(
   owner: PluginSkill,
   skills: readonly PluginSkill[],
 ) {
-  const markdown = pipe(owner.files, Arr.filter(Str.endsWith(MARKDOWN)));
+  const markdown = pipe(owner.files, Arr.filter(Str.endsWith(MARKDOWN_EXTENSION)));
   const found = yield* Effect.forEach(markdown, (file) => linkProblems(file, owner, skills), {
     concurrency: CONCURRENCY,
   });

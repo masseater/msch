@@ -63,7 +63,7 @@ export interface WorkspaceLint {
   readonly alchemyRuntimeClasses: readonly string[];
 }
 
-/** @hime5 msch-checks.workspace-settings.schema */
+/** @hime5 msch.workspace-settings.schema */
 export interface WorkspaceSettings {
   readonly lint: WorkspaceLint;
   readonly members: readonly string[];

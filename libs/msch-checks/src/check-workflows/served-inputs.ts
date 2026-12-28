@@ -1,3 +1,4 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -10,8 +11,6 @@ import { isRequiredValue, itemsOf, pairsAt, scalarText, stepsOf } from "./yaml-n
 
 /** @hime5 msch.served-inputs.action-file */
 const ACTION_FILE_NAMES = new Set(["action.yml", "action.yaml"]);
-/** @hime5 msch.served-inputs.workflow-file */
-const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
 /** @hime5 msch.served-inputs.pinned-use */
 const PINNED_PREFIX = `${ACTIONS_REPOSITORY}/.github/`;
 /** @hime5 msch.served-inputs.local-use */
@@ -22,7 +21,7 @@ const SINGLE = 1;
 const START = 0;
 
 const isWorkflowFile = (name: string): boolean =>
-  parent(name) === ".github/workflows" && YAML_EXTENSIONS.has(extname(name));
+  parent(name) === ".github/workflows" && Arr.contains(YAML_EXTENSIONS, extname(name));
 
 const actionTargetOf = (name: string): Option.Option<string> => {
   if (!ACTION_FILE_NAMES.has(baseName(name))) {

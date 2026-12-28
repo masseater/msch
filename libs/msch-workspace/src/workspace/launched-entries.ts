@@ -69,7 +69,7 @@ const skillEntries = Effect.fn(function* skillEntries(root: string, skill: strin
 });
 
 /**
- * @hime5 msch-workspace.workspace.launched-entry-map
+ * @hime5 msch.workspace.launched-entry-map
  * @internal
  */
 export const launchedEntries = Effect.fn(function* launchedEntries(root: string) {

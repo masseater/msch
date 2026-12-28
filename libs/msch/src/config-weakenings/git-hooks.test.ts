@@ -42,7 +42,10 @@ const WRAPPED_PUSH = "GOMEMLIMIT=4GiB vp exec msch verify ci";
 const PUSHED = "vp exec msch --pre-push";
 
 /** @hime5 msch.test.git-hooks.tasks */
-const TASKS = { ci: { command: [], dependsOn: ["verify", "test"] } };
+const TASKS = {
+  ci: { command: [], dependsOn: ["gate", "test"] },
+  gate: { command: [], dependsOn: ["verify"] },
+};
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
   for (const entry of observations) {

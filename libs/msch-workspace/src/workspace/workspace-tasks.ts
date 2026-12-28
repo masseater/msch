@@ -18,7 +18,7 @@ const CARGO_TEST_TASK: readonly [string, string] = ["tasks", TASK_NAMES.cargoTes
 /** @hime5 msch.workspace-tasks.native-task */
 const NATIVE_TASK: readonly [string, string] = ["tasks", "native"];
 
-/** @hime5 msch-workspace.workspace.task-summary */
+/** @hime5 msch.workspace.task-summary */
 export interface WorkspaceTasks {
   readonly verify: readonly string[];
   readonly test: readonly string[];

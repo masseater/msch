@@ -56,7 +56,7 @@ interface LockedNode {
   readonly text: string;
 }
 
-/** @hime5 msch-workspace.closure.manifest-map */
+/** @hime5 msch.closure.manifest-map */
 export interface LockedClosures {
   readonly isComplete: boolean;
   readonly texts: Readonly<Record<string, string>>;

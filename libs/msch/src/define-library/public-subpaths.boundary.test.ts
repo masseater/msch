@@ -44,7 +44,11 @@ const buildsBinWithoutCliExport = Effect.gen(function* buildsBinWithoutCliExport
 
 /** @hime5 msch.test.public-subpaths.locks-cache-inputs */
 const locksCacheInputs = Effect.sync(() => {
-  expect(lockedCache()).toStrictEqual({
+  const first = lockedCache();
+  const second = lockedCache();
+
+  expect(first.input).not.toBe(second.input);
+  expect(first).toStrictEqual({
     input: [
       { auto: true },
       "node_modules/.cache/msch/locked-inputs.lock",

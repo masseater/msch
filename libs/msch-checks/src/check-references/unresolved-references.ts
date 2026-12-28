@@ -21,7 +21,7 @@ interface Place {
   readonly reference: string;
 }
 
-/** @hime5 msch-checks.references.unresolved-reference */
+/** @hime5 msch.references.unresolved-reference */
 export interface UnresolvedReference extends Place {
   readonly outcome: "broken" | "unchecked";
   readonly reason: string;

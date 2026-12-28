@@ -88,10 +88,11 @@ const linkTargetsIn = (node: unknown): readonly LinkTarget[] => {
 
 const relativeDestinationOf = (url: string): Option.Option<string> => {
   const withoutFragment = Arr.headNonEmpty(Str.split(FRAGMENT)(url));
-  if (Str.isEmpty(withoutFragment) || URL.canParse(withoutFragment)) {
+  const withoutQuery = Arr.headNonEmpty(Str.split("?")(withoutFragment));
+  if (Str.isEmpty(withoutQuery) || URL.canParse(withoutQuery)) {
     return Option.none();
   }
-  return Option.some(withoutFragment);
+  return Option.some(withoutQuery);
 };
 
 const problemAtLink = (file: string, link: LinkTarget, message: string): Option.Option<Problem> =>
@@ -105,6 +106,9 @@ interface DestinationCheck {
   readonly destination: string;
 }
 
+const isOutsidePackage = (relativeToPackage: string): boolean =>
+  relativeToPackage === PARENT || Str.startsWith(`${PARENT}/`)(relativeToPackage);
+
 const destinationProblem = Effect.fn(function* destinationProblem({
   context,
   file,
@@ -114,7 +118,7 @@ const destinationProblem = Effect.fn(function* destinationProblem({
   const files = yield* RepositoryFiles;
   const resolved = files.resolve(file, PARENT, destination);
   const relativeToPackage = files.relative(context.directory, resolved);
-  if (Str.startsWith(PARENT)(relativeToPackage) || !context.isShipped(relativeToPackage)) {
+  if (isOutsidePackage(relativeToPackage) || !context.isShipped(relativeToPackage)) {
     return problemAtLink(
       file,
       link,

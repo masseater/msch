@@ -130,7 +130,7 @@ const RELEASE_SOURCE = workflowTemplateSource({
 });
 
 /**
- * @hime5 msch-checks.workflows.template-sources
+ * @hime5 msch.workflows.template-sources
  * @internal
  */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [

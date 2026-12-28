@@ -1,3 +1,4 @@
+import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { baseName, parent, segments } from "@r_masseater/quinvaro";
@@ -19,9 +20,6 @@ const RULE: RuleName = "optional-input";
 /** @hime5 msch.optional-inputs.action-file */
 const ACTION_FILE_NAMES = new Set(["action.yml", "action.yaml"]);
 
-/** @hime5 msch.optional-inputs.yaml-extensions */
-const YAML_EXTENSIONS = new Set([".yml", ".yaml"]);
-
 /** @hime5 msch.optional-inputs.start */
 const START = 0;
 
@@ -31,7 +29,7 @@ const isActionFile = (name: string): boolean => {
 };
 
 const isWorkflowFile = (name: string): boolean =>
-  parent(name) === ".github/workflows" && YAML_EXTENSIONS.has(extname(name));
+  parent(name) === ".github/workflows" && Arr.contains(YAML_EXTENSIONS, extname(name));
 
 /** @hime5 msch.optional-inputs.declared */
 interface Declared {

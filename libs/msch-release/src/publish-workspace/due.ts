@@ -16,7 +16,7 @@ import type { Origin, Tags } from "./tags.ts";
 const LOOKUP_CONCURRENCY = 16;
 
 /**
- * @hime5 msch-release.publish.due-packages
+ * @hime5 msch.publish.due-packages
  * @internal
  */
 export interface Due {

@@ -27,7 +27,7 @@ const RUN_FUNCTIONS: readonly string[] = [
 const HAND_WRITTEN_SQL =
   "Build queries with the Drizzle query builder, so that their columns and types come from the schema. Do not write SQL by hand with sql.";
 
-/** @hime5 msch-oxlint.lint-rules.intent-definitions */
+/** @hime5 msch.lint-rules.intent-definitions */
 export const INTENTS: Readonly<Record<string, Intent>> = {
   "ui-state-in-atoms": {
     message:

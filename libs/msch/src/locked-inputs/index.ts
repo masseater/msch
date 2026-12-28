@@ -29,16 +29,14 @@ const notInput = (file: string): LockedInput => ({
 });
 
 /** @hime5 msch.locked-inputs.locked */
-const LOCKED: LockedCache = {
-  input: [
-    { auto: true },
-    CLOSURE_FILE,
-    notInput(FINGERPRINT_FILE),
-    notInput(LOCK_FILE),
-    notInput(INSTALLED_LOCK_FILE),
-    notInput(INSTALL_STATE_FILE),
-    notInput(PNPM_WORKSPACE_FILE),
-  ],
-};
+const LOCKED: readonly LockedInput[] = [
+  { auto: true },
+  CLOSURE_FILE,
+  notInput(FINGERPRINT_FILE),
+  notInput(LOCK_FILE),
+  notInput(INSTALLED_LOCK_FILE),
+  notInput(INSTALL_STATE_FILE),
+  notInput(PNPM_WORKSPACE_FILE),
+];
 
-export const lockedCache = (): LockedCache => LOCKED;
+export const lockedCache = (): LockedCache => ({ input: [...LOCKED] });

@@ -1,3 +1,4 @@
+import { launchesIn } from "@r_masseater/dravonel";
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
 import { firstLines } from "@r_masseater/msch-workspace/first-lines";
 import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
@@ -31,11 +32,14 @@ const DOCUMENTS = ["*AGENTS.md", "*CLAUDE.md"];
 /** @hime5 msch.commands.document-names */
 const DOCUMENT_NAMES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
 
-/** @hime5 msch.commands.vp-run-prefix */
-const VP_RUN_PREFIX = "vp run ";
+/** @hime5 msch.commands.vp-program */
+const VP_PROGRAM = "vp";
 
-/** @hime5 msch.commands.command-start */
-const COMMAND_START = "`vp run ";
+/** @hime5 msch.commands.run-arg */
+const RUN_ARG = "run";
+
+/** @hime5 msch.commands.shell-langs */
+const SHELL_LANGS: ReadonlySet<string> = new Set(["sh", "bash", "shell", "console", "zsh"]);
 
 /** @hime5 msch.commands.placeholder-characters */
 const PLACEHOLDER_CHARACTERS: readonly string[] = ["<", ">", "*", "{", "}", "$"];
@@ -45,9 +49,6 @@ const hasPlaceholder = (token: string): boolean =>
     PLACEHOLDER_CHARACTERS,
     Arr.some((character) => Str.includes(character)(token)),
   );
-
-/** @hime5 msch.commands.whitespace */
-const WHITESPACE = /\s+/u;
 
 /** @hime5 msch.commands.root */
 const ROOT = ".";
@@ -98,9 +99,9 @@ interface Document {
   readonly text: string;
 }
 
-const optionsOf = (args: string): readonly string[] =>
+const optionsOf = (args: readonly string[]): readonly string[] =>
   pipe(
-    Str.split(Str.trim(args), WHITESPACE),
+    args,
     Arr.takeWhile((token) => token !== END_OF_OPTIONS),
   );
 
@@ -153,7 +154,7 @@ const invocationOf =
     );
   };
 
-const parsed = (args: string): Option.Option<Invocation> => {
+const parsed = (args: readonly string[]): Option.Option<Invocation> => {
   const tokens = optionsOf(args);
   const { options, operand } = splitAtTask(tokens);
   return pipe(
@@ -218,28 +219,53 @@ const isMissing =
       Arr.some((directory) => hasTask(graph)(directory, task)),
     );
 
-const inlineCommandsIn = (
-  node: unknown,
-): readonly { readonly raw: string; readonly args: string; readonly offset: number }[] => {
+/** @hime5 msch.commands.found-command */
+interface FoundCommand {
+  readonly raw: string;
+  readonly args: readonly string[];
+  readonly offset: number;
+}
+
+const isShellCode = (node: Readonly<Record<string, unknown>>): boolean => {
+  if (node["type"] !== "code") {
+    return false;
+  }
+  const { lang } = node;
+  if (!Predicate.isString(lang) || Str.isEmpty(lang)) {
+    return true;
+  }
+  return SHELL_LANGS.has(lang);
+};
+
+const commandsInSnippet = (snippet: string, offset: number): readonly FoundCommand[] =>
+  pipe(
+    launchesIn(snippet),
+    Arr.filter(
+      (launch) => launch.program === VP_PROGRAM && Option.contains(Arr.head(launch.args), RUN_ARG),
+    ),
+    Arr.map((launch): FoundCommand => {
+      const args = Arr.drop(launch.args, ONE);
+      return {
+        raw: `\`${Arr.join([VP_PROGRAM, RUN_ARG, ...args], " ")}\``,
+        args,
+        offset,
+      };
+    }),
+  );
+
+const commandsIn = (node: unknown): readonly FoundCommand[] => {
   if (!Predicate.isReadonlyObject(node)) {
     return [];
   }
-  if (
-    node["type"] === "inlineCode" &&
-    Predicate.isString(node["value"]) &&
-    Str.startsWith(VP_RUN_PREFIX)(node["value"]) &&
-    !Str.includes("`")(node["value"])
-  ) {
-    return [
-      {
-        raw: `\`${node["value"]}\``,
-        args: Str.slice(VP_RUN_PREFIX.length)(node["value"]),
-        offset: startOffsetOf(node),
-      },
-    ];
+  const { value } = node;
+  if (node["type"] === "inlineCode" && Predicate.isString(value) && !Str.includes("\n")(value)) {
+    return commandsInSnippet(value, startOffsetOf(node));
+  }
+  if (isShellCode(node) && Predicate.isString(value)) {
+    return commandsInSnippet(value, startOffsetOf(node));
   }
   if (Arr.isArray(node["children"])) {
-    return pipe(node["children"], Arr.flatMap(inlineCommandsIn));
+    return pipe(node["children"], Arr.flatMap(commandsIn));
   }
   return [];
 };
@@ -250,7 +276,7 @@ const problemsIn = (
   { file, text }: Document,
 ): readonly Problem[] =>
   pipe(
-    inlineCommandsIn(readGfm(text)),
+    commandsIn(readGfm(text)),
     Arr.flatMap(({ raw, args, offset }) =>
       pipe(
         parsed(args),
@@ -287,7 +313,7 @@ export const checkDocumentedCommands = Effect.fn(function* checkDocumentedComman
   );
   const commanded = pipe(
     Arr.getSomes(documents),
-    Arr.filter(({ text }) => Str.includes(COMMAND_START)(text)),
+    Arr.filter(({ text }) => Arr.isReadonlyArrayNonEmpty(commandsIn(readGfm(text)))),
   );
   if (!Arr.isReadonlyArrayNonEmpty(commanded)) {
     return [];

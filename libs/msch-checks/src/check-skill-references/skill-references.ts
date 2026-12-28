@@ -136,24 +136,72 @@ const prefixMessage = (skill: PluginSkill): Option.Option<string> =>
     ),
   );
 
-const bodyLines = (skill: PluginSkill): readonly string[] =>
-  pipe(
-    Str.split("\n")(skill.frontmatter.body),
-    Arr.filter((line) => Str.isNonEmpty(Str.trim(line)) && !Str.startsWith("# ")(line)),
+const nonProseNode = (node: ReturnType<typeof readGfm>["children"][number]): boolean =>
+  node.type === "heading" || node.type === "html" || node.type === "definition";
+
+const linesOfNode =
+  (body: string) =>
+  (node: ReturnType<typeof readGfm>["children"][number]): readonly number[] =>
+    Option.fromUndefinedOr(node.position).pipe(
+      Option.map(({ start, end }) =>
+        pipe(
+          Str.slice(start.offset ?? START, end.offset ?? body.length)(body),
+          Str.split("\n"),
+          Arr.map((line, index) =>
+            Option.liftPredicate(start.line + index, () => Str.isNonEmpty(Str.trim(line))),
+          ),
+          Arr.getSomes,
+        ),
+      ),
+      Option.getOrElse((): readonly number[] => []),
+    );
+
+const contentLineCount = (body: string): number => {
+  const nodes = pipe(
+    readGfm(body).children,
+    Arr.filter((node) => !nonProseNode(node)),
   );
+  const lines = pipe(nodes, Arr.flatMap(linesOfNode(body)));
+  return new Set(lines).size;
+};
+
+const proseTextIn = (node: unknown): readonly string[] => {
+  if (!Predicate.isReadonlyObject(node)) {
+    return [];
+  }
+  if (
+    (node["type"] === "text" || node["type"] === "inlineCode" || node["type"] === "code") &&
+    Predicate.isString(node["value"])
+  ) {
+    return [node["value"]];
+  }
+  if (Arr.isArray(node["children"])) {
+    return pipe(node["children"], Arr.flatMap(proseTextIn));
+  }
+  return [];
+};
 
 const procedureMessage = (skill: PluginSkill): Option.Option<string> => {
-  const lines = bodyLines(skill);
+  const lineCount = contentLineCount(skill.frontmatter.body);
   const tree = readGfm(skill.frontmatter.body);
   return Option.liftPredicate(
     `is a procedure, but an owner entry is a request the owner would type: at most ${MOST_OWNER_LINES} lines and no list.`,
-    () => lines.length > MOST_OWNER_LINES || hasListNode(tree),
+    () => lineCount > MOST_OWNER_LINES || hasListNode(tree),
   );
+};
+
+const skillProseOf = (skill: PluginSkill): string => {
+  const description = Option.fromNullishOr(skill.frontmatter.fields["description"]).pipe(
+    Option.filter(Predicate.isString),
+    Option.getOrElse(() => ""),
+  );
+  const body = Arr.join(proseTextIn(readGfm(skill.frontmatter.body)), "\n");
+  return `${description}\n${body}`;
 };
 
 const toolMessage = (skill: PluginSkill): Option.Option<string> =>
   Option.liftPredicate("names a tool or command, but the means belong to the skill it calls.", () =>
-    namesTool(skill.source),
+    namesTool(skillProseOf(skill)),
   );
 
 const calledOf = (skill: PluginSkill): readonly string[] =>

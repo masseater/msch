@@ -4,6 +4,7 @@ import {
   yamlSourceComments,
 } from "@r_masseater/msch-workspace/config-comments";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
+import { tomlEntries, tomlTables } from "@r_masseater/msch-workspace/toml-entries";
 import { Array as Arr, HashMap, Option, Schema, pipe } from "effect";
 import type { AST } from "toml-eslint-parser";
 import { parseTOML } from "toml-eslint-parser";
@@ -73,40 +74,9 @@ const KeyPart = Schema.Union([
   Schema.Struct({ type: Schema.Literal("TOMLQuoted"), value: Schema.String }),
 ]);
 
-/** @hime5 msch.deviation-entries.located */
-const Located = {
-  range: Schema.Array(Schema.Finite),
-  loc: Schema.Struct({ start: Schema.Struct({ line: Schema.Finite }) }),
-};
-
-/** @hime5 msch.deviation-entries.toml-key-value */
-const TomlKeyValue = Schema.Struct({
-  ...Located,
-  type: Schema.Literal("TOMLKeyValue"),
-  key: Schema.Struct({ keys: Schema.Array(KeyPart) }),
-});
-
-/** @hime5 msch.deviation-entries.toml-table */
-const TomlTable = Schema.Struct({
-  ...Located,
-  type: Schema.Literal("TOMLTable"),
-  resolvedKey: Schema.Array(Schema.Union([Schema.String, Schema.Finite])),
-  body: Schema.Array(TomlKeyValue),
-});
-
-/** @hime5 msch.deviation-entries.toml-node */
-const TomlNode = Schema.Union([TomlTable, TomlKeyValue]);
-
-/** @hime5 msch.deviation-entries.toml-top */
-const TomlTop = Schema.Array(Schema.Struct({ body: Schema.Array(TomlNode) }));
-
-type TomlTableType = typeof TomlTable.Type;
-
 type KeyPartType = typeof KeyPart.Type;
 
 const decodeYamlMap = Schema.decodeUnknownOption(YamlMap);
-
-const decodeTomlTop = Schema.decodeUnknownOption(TomlTop);
 
 /** @hime5 msch.deviation-entries.first */
 const FIRST = 0;
@@ -162,48 +132,71 @@ const partName = (part: KeyPartType): string => {
   return part.value;
 };
 
-const patchEntries = (table: TomlTableType): readonly DeviationEntry[] => {
-  const tableKey = pipe(table.resolvedKey, Arr.map(String));
-  if (!Option.exists(Arr.get(tableKey, FIRST), (part) => part === SECTION.patch)) {
-    return [];
+const entryPatchKey = (path: readonly string[]): Option.Option<readonly string[]> => {
+  if (!Option.exists(Arr.get(path, FIRST), (part) => part === SECTION.patch)) {
+    return Option.none();
   }
-  if (tableKey.length > PATCH_SOURCE_DEPTH) {
-    return [
-      {
-        section: SECTION.patch,
-        key: Arr.join(tableKey, KEY_SEPARATOR),
-        index: startOf(table.range),
-        line: table.loc.start.line,
-      },
-    ];
+  if (path.length <= PATCH_SOURCE_DEPTH) {
+    return Option.none();
   }
-  return pipe(
-    table.body,
-    Arr.map((value) => ({
-      section: SECTION.patch,
-      key: Arr.join([...tableKey, ...pipe(value.key.keys, Arr.map(partName))], KEY_SEPARATOR),
-      index: startOf(value.range),
-      line: value.loc.start.line,
-    })),
-  );
+  return Option.some(Arr.take(path, PATCH_SOURCE_DEPTH + SINGLE_KEY));
 };
 
-const isTable = (node: TomlTableType | typeof TomlKeyValue.Type): node is TomlTableType =>
-  node.type === "TOMLTable";
+const tablePatchEntry = (table: AST.TOMLTable): Option.Option<DeviationEntry> => {
+  const tableKey = pipe(table.resolvedKey, Arr.map(String));
+  if (
+    !Option.exists(Arr.get(tableKey, FIRST), (part) => part === SECTION.patch) ||
+    tableKey.length <= PATCH_SOURCE_DEPTH
+  ) {
+    return Option.none();
+  }
+  return Option.some({
+    section: SECTION.patch,
+    key: Arr.join(tableKey, KEY_SEPARATOR),
+    index: startOf(table.range),
+    line: table.loc.start.line,
+  });
+};
+
+const dedupeByKey = (entries: readonly DeviationEntry[]): readonly DeviationEntry[] => {
+  const seen = new Set<string>();
+  const kept: DeviationEntry[] = [];
+  for (const entry of entries) {
+    if (!seen.has(entry.key)) {
+      seen.add(entry.key);
+      kept.push(entry);
+    }
+  }
+  return kept;
+};
+
+const patchEntriesOfProgram = (program: AST.TOMLProgram): readonly DeviationEntry[] => {
+  const fromTables = pipe(tomlTables(program), Arr.map(tablePatchEntry), Arr.getSomes);
+  const fromEntries = pipe(
+    tomlEntries(program),
+    Arr.flatMap((entry) =>
+      pipe(
+        entryPatchKey(entry.path),
+        Option.map((keyParts): DeviationEntry => ({
+          section: SECTION.patch,
+          key: Arr.join(keyParts, KEY_SEPARATOR),
+          index: startOf(entry.pair.range),
+          line: entry.pair.loc.start.line,
+        })),
+        Option.toArray,
+      ),
+    ),
+  );
+  return dedupeByKey([...fromTables, ...fromEntries]);
+};
 
 export const cargoDeviations = (source: string): Deviations =>
   pipe(
-    Option.liftThrowable(() => parseTOML(source).body)(),
-    Option.flatMap(decodeTomlTop),
+    Option.liftThrowable(() => parseTOML(source))(),
     Option.match({
       onNone: () => NONE,
-      onSome: (tops) => ({
-        entries: pipe(
-          tops,
-          Arr.flatMap(({ body }) => body),
-          Arr.filter(isTable),
-          Arr.flatMap(patchEntries),
-        ),
+      onSome: (program) => ({
+        entries: patchEntriesOfProgram(program),
         comments: lineComments(source, tomlSourceComments(source)),
       }),
     }),
@@ -242,14 +235,7 @@ export const lockedCratePairs = (source: string): readonly (readonly [string, st
     Option.liftThrowable(() => parseTOML(source))(),
     Option.match({
       onNone: (): readonly (readonly [string, string])[] => [],
-      onSome: (program) =>
-        pipe(
-          program.body,
-          Arr.flatMap(({ body }) => body),
-          Arr.filter((node): node is AST.TOMLTable => node.type === "TOMLTable"),
-          Arr.map(lockedCratePairOf),
-          Arr.getSomes,
-        ),
+      onSome: (program) => pipe(tomlTables(program), Arr.map(lockedCratePairOf), Arr.getSomes),
     }),
   );
 

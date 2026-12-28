@@ -1,9 +1,7 @@
+import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import { segments } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
-
-/** @hime5 msch.markdown-texts.markdown */
-const MARKDOWN = ".md";
 
 /** @hime5 msch.markdown-texts.fixture */
 const FIXTURE = "fixtures";
@@ -28,7 +26,7 @@ export const markdownTexts = Effect.fn(function* markdownTexts(root: string) {
   const listed = yield* files.listedFiles(root);
   const documents = pipe(
     listed,
-    Arr.filter((file) => Str.endsWith(MARKDOWN)(file) && !isFixture(file)),
+    Arr.filter((file) => Str.endsWith(MARKDOWN_EXTENSION)(file) && !isFixture(file)),
     Arr.map((file) => files.join(root, file)),
   );
   const read = yield* Effect.forEach(

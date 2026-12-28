@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
@@ -25,9 +25,6 @@ const RULE: RuleName = "skill-maintainer-context";
 
 /** @hime5 msch.skill-structure.concurrency */
 const CONCURRENCY = 16;
-
-/** @hime5 msch.skill-structure.markdown-extension */
-const MARKDOWN = ".md";
 
 /** @hime5 msch.skill-structure.script-extensions */
 const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
@@ -208,7 +205,7 @@ const signalsOf = Effect.fn(function* signalsOf(file: string, text: string) {
     ...pipe(
       Option.liftPredicate(
         "a heading about maintaining, regenerating or updating the skill",
-        () => Str.endsWith(MARKDOWN)(file) && hasMaintainerHeading(text),
+        () => Str.endsWith(MARKDOWN_EXTENSION)(file) && hasMaintainerHeading(text),
       ),
       Option.toArray,
     ),

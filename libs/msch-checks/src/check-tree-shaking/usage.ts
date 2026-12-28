@@ -9,7 +9,7 @@ import type { Declared } from "./manifest.ts";
 
 type PublicEntry = ReturnType<typeof publicEntriesOf>[number];
 
-/** @hime5 msch-checks.tree-shaking.used-entry */
+/** @hime5 msch.tree-shaking.used-entry */
 export interface Used extends Kept {
   readonly entry: PublicEntry;
 }

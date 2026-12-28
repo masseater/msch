@@ -20,15 +20,19 @@ interface RecordedSpan {
   readonly span: CodeSpan;
 }
 
-const bodyStartOf = (source: string, fenceStart: number): number =>
-  pipe(
-    Str.slice(fenceStart)(source),
-    Str.indexOf("\n"),
+const bodyStartOf = (source: string, fenceStart: number): number => {
+  const rest = Str.slice(fenceStart)(source);
+  if (!Str.startsWith("`")(rest) && !Str.startsWith("~")(rest)) {
+    return fenceStart;
+  }
+  return pipe(
+    Str.indexOf("\n")(rest),
     Option.match({
       onNone: () => fenceStart,
       onSome: (offset) => fenceStart + offset + "\n".length,
     }),
   );
+};
 
 const stringProp = (
   node: Readonly<Record<string, unknown>>,
