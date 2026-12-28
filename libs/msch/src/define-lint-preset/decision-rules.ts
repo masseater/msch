@@ -24,10 +24,11 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
       id: "ui-state-effect-atom",
       target: "file",
       question:
-        "Does this code hold client-side UI state with something other than effect-atom, such as useState, useReducer, React context used as a store, zustand, jotai or redux? Answer no when client-side UI state is held only by effect-atom, or when the file holds none. effect-atom is Atom from effect/reactivity, read and written through @effect/atom-react hooks such as useAtomValue and useAtomSet. Creating a TanStack Query QueryClient or configuring the router, which hold no UI state, is not a violation.",
-      message: "UI状態はeffect-atomだけで扱う。",
+        "Does this code hold client-side UI state somewhere other than the Model of an Effect UI component, a provider that Effect UI renders or hosts, or an Atom from effect/reactivity, such as in useState, useReducer, React context used as a store, zustand, jotai or redux? Answer no when every piece of client-side UI state lives in one of those three homes, or when the file holds none. An Atom stays an Atom however a view reads it. Creating a query client or configuring a router, which hold no UI state, is not a violation.",
+      message: "UI状態はEffect UIのモデルかeffect/reactivityのAtomだけで扱う。",
       location: {
-        question: "Select the code that holds client-side UI state outside effect-atom.",
+        question:
+          "Select the code that holds client-side UI state outside the Model of an Effect UI component, an Effect UI provider and an Atom.",
       },
     }),
     defineDecisionRule({
