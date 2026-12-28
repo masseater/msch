@@ -18,7 +18,7 @@ export const TOOL_COMMANDS = {
   wism: wism().task.command,
   h56m: h56m().task.command,
   hime5: hime5().task.command,
-  dependencyRules: "msch dependency-rules",
+  dependencyRules: "msch task dependency-rules",
   commitlint: commitlint().task.command,
   textlint: textlint().task.command,
   fallow: `FALLOW_TYPE_AWARE_BACKEND=tsrs ${fallow().task.command}`,

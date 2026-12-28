@@ -49,11 +49,6 @@ interface Workspace {
   readonly directory: string;
   readonly manifest: PackageJson;
 }
-/**
- * @hime5 msch.surface-callers.reach
- * @internal
- */
-export type Reach = "repository" | "published";
 /** @hime5 msch.surface-callers.caller-context */
 interface CallerContext {
   readonly root: string;
@@ -172,14 +167,12 @@ const commandProblems = Effect.fn(function* commandProblems(
 });
 
 /** @internal */
-export const surfaceProblems = Effect.fn(function* surfaceProblems(
-  root: string,
-  { reach, callers }: { readonly reach: Reach; readonly callers: readonly TextFile[] },
-) {
+export const checkSurfaceCallers = Effect.fn(function* checkSurfaceCallers(root: string) {
   const files = yield* RepositoryFiles;
+  const skills = yield* textsUnder(files.join(root, INSTALLED_SKILLS), INSTALLED_SKILLS);
   const directories = yield* workspaceDirectories(root);
   const own = yield* ownTexts(root);
-  const context: CallerContext = { root, join: files.join, corpus: [...own, ...callers] };
+  const context: CallerContext = { root, join: files.join, corpus: [...own, ...skills] };
   const found = yield* Effect.forEach(
     directories,
     (directory) =>
@@ -190,7 +183,7 @@ export const surfaceProblems = Effect.fn(function* surfaceProblems(
   );
   const workspaces = pipe(
     Arr.getSomes(found),
-    Arr.filter(({ manifest }) => (manifest.private === true) === (reach === "repository")),
+    Arr.filter(({ manifest }) => manifest.private === true),
   );
   const commandFindings = yield* Effect.forEach(
     workspaces,
@@ -206,11 +199,4 @@ export const surfaceProblems = Effect.fn(function* surfaceProblems(
     ),
     ...Arr.flatten(commandFindings),
   ];
-});
-
-/** @internal */
-export const checkSurfaceCallers = Effect.fn(function* checkSurfaceCallers(root: string) {
-  const files = yield* RepositoryFiles;
-  const skills = yield* textsUnder(files.join(root, INSTALLED_SKILLS), INSTALLED_SKILLS);
-  return yield* surfaceProblems(root, { reach: "repository", callers: skills });
 });

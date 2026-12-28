@@ -43,7 +43,7 @@ const ROOT_FILES = [
 
 /** @hime5 msch.upstream-exits.reason */
 const REASON =
-  "Every deviation from an upstream package is temporary, and the comment says when to go back to the official package so that msch exits can tell.";
+  "Every deviation from an upstream package is temporary, and the comment says when to go back to the official package so that msch audit can tell.";
 
 /** @hime5 msch.upstream-exits.stray */
 const STRAY =
@@ -132,7 +132,7 @@ const messageFor = (
   const conditions = parseCondition(exitText.value);
   if (Option.isNone(conditions)) {
     return Option.some(
-      `The exit condition \`${exitText.value}\` of ${entry.key} is not one msch exits can check. Write ${GRAMMAR}.`,
+      `The exit condition \`${exitText.value}\` of ${entry.key} is not one msch audit can check. Write ${GRAMMAR}.`,
     );
   }
   if (entry.section !== WORKSPACE_SECTION.overrides && pipe(conditions.value, Arr.some(isUnused))) {

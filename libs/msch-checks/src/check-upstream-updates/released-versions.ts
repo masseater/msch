@@ -1,8 +1,7 @@
-import { fetched, githubToken, jsonLookup } from "@r_masseater/msch-workspace/lookup";
+import { fetched, publicLookup } from "@r_masseater/msch-workspace/lookup";
 import type { npmPublishTimes } from "@r_masseater/msch-workspace/registry-releases";
 import { registryRelease } from "@r_masseater/msch-workspace/registry-releases";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
-import { HttpClientResponse } from "effect/http";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import type { HttpClient } from "effect/http";
 import { parse } from "semver";
 
@@ -10,17 +9,14 @@ import type { GithubSource, UpstreamSource } from "./upstream-source.ts";
 
 type LookupError = Effect.Error<ReturnType<typeof npmPublishTimes>>;
 
-/** @hime5 msch.released-versions.github-repos-api */
-const GITHUB = "https://api.github.com/repos/";
+/** @hime5 msch.released-versions.github */
+const GITHUB = "https://github.com/";
 
-/** @hime5 msch.released-versions.page-size-query */
-const PAGE = "per_page=100";
+/** @hime5 msch.released-versions.refs-listing */
+const REFS = ".git/info/refs?service=git-upload-pack";
 
-/** @hime5 msch.released-versions.releases */
-const Releases = Schema.Array(Schema.Struct({ tag_name: Schema.String, draft: Schema.Boolean }));
-
-/** @hime5 msch.released-versions.tags */
-const Tags = Schema.Array(Schema.Struct({ name: Schema.String }));
+/** @hime5 msch.released-versions.tag-ref */
+const TAG_REF = " refs/tags/";
 
 /** @hime5 msch.released-versions.no-build-metadata */
 const NO_BUILD_METADATA = 0;
@@ -43,30 +39,18 @@ export const versionOfTag = (tag: string): Option.Option<string> =>
     Arr.findFirst(isExactVersionCandidate),
   );
 
-const githubLookup = Effect.fn(function* githubLookup(url: string) {
-  const token = yield* githubToken;
-  return yield* fetched(jsonLookup({ url, token }));
-});
+const tagsOf = (listing: string): readonly string[] =>
+  pipe(
+    Str.split(listing, "\n"),
+    Arr.flatMap((line) => Arr.tailNonEmpty(Str.split(line, TAG_REF))),
+  );
 
 const githubVersions = Effect.fn(function* githubVersions({ owner, repo }: GithubSource) {
-  const base = `${GITHUB}${owner}/${repo}`;
-  const releases = yield* githubLookup(`${base}/releases?${PAGE}`).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(Releases)),
-  );
-  const released = pipe(
-    releases,
-    Arr.filter(({ draft }) => !draft),
-    Arr.flatMap(({ tag_name: tag }) => Option.toArray(versionOfTag(tag))),
-  );
-  if (Arr.isReadonlyArrayNonEmpty(released)) {
-    return released;
-  }
-  const tags = yield* githubLookup(`${base}/tags?${PAGE}`).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(Tags)),
-  );
+  const response = yield* fetched(publicLookup(`${GITHUB}${owner}/${repo}${REFS}`));
+  const listing = yield* response.text;
   return pipe(
-    tags,
-    Arr.flatMap(({ name }) => Option.toArray(versionOfTag(name))),
+    tagsOf(listing),
+    Arr.flatMap((tag) => Option.toArray(versionOfTag(tag))),
   );
 });
 

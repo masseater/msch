@@ -1,1 +1,1 @@
-export { refsCommand } from "./refs-command.ts";
+export { checkReferences } from "./reference-problems.ts";

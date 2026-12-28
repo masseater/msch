@@ -1,1 +1,1 @@
-export { publishedCommand } from "./published-command.ts";
+export { checkUnpublished } from "./unpublished-problems.ts";

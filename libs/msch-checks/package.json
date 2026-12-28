@@ -11,7 +11,6 @@
     "#shared-actions.json": "./shared-actions.json"
   },
   "exports": {
-    "./agent-query": "./src/agent-query/index.ts",
     "./ban-comments": "./src/ban-comments/index.ts",
     "./build-workspace-settings": "./src/build-workspace-settings/index.ts",
     "./check-catalog-entries": "./src/check-catalog-entries/index.ts",
@@ -27,7 +26,6 @@
     "./check-repository-layout": "./src/check-repository-layout/index.ts",
     "./check-rust-settings": "./src/check-rust-settings/index.ts",
     "./check-sources": "./src/check-sources/index.ts",
-    "./check-surface-callers": "./src/check-surface-callers/index.ts",
     "./check-tree-shaking": "./src/check-tree-shaking/index.ts",
     "./check-typescript-generation": "./src/check-typescript-generation/index.ts",
     "./check-upstream-exits": "./src/check-upstream-exits/index.ts",
@@ -46,7 +44,6 @@
     "./tracked-text": "./src/tracked-text/index.ts"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@pnpm/deps.inspection.peers-checker": "catalog:",
     "@pnpm/deps.path": "catalog:",

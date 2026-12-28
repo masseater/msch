@@ -152,9 +152,9 @@ const historyRunsForEveryBase = Effect.gen(function* historyRunsForEveryBase() {
 
   expect(calls).toStrictEqual([
     "msch --no-history compared with nothing",
-    "msch entries compared with nothing",
-    "msch history compared with first",
-    "msch history compared with second",
+    "msch task entries compared with nothing",
+    "msch task history compared with first",
+    "msch task history compared with second",
   ]);
 });
 
@@ -248,8 +248,8 @@ const RECORD = `${ENTRIES_DIRECTORY}/entries`;
 const judgingByEntries = (log: string): string =>
   Arr.join(
     [
-      'case "$1" in',
-      `entries) sleep 1; mkdir -p ${ENTRIES_DIRECTORY}; cp ${SOURCE} ${RECORD};;`,
+      'case "$*" in',
+      `"task entries") sleep 1; mkdir -p ${ENTRIES_DIRECTORY}; cp ${SOURCE} ${RECORD};;`,
       `--no-history) echo "judged by $(cat ${RECORD})" >> '${log}';;`,
       "esac",
     ],

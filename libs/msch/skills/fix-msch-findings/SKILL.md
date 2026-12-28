@@ -31,6 +31,8 @@ Each check is a task of its own, so one check runs alone with `vp run <task>`:
 
 Each finding shows its rule, its message, and the file, line and column it points at. A task exits non-zero when it found anything. `vp exec msch --json` prints the findings of the `msch` task as a JSON array of `{ file, line, column, rule, message }`.
 
+`vp exec msch audit` reports what changed outside the repository since the last commit: a patch or an override whose exit condition is met (`met-exit`), an upstream release that no verdict covers (`undecided-upstream`), a link to another repository or package that leads nowhere (`stale-reference`), a version that never reached npm (`unpublished-version`), an action with an advisory (`action-advisory`), and an input that every caller of a shared action or workflow passes alike (`same-input`). Name several checkouts, as in `vp exec msch audit . ../other`, to compare the callers across them. It runs in the daily task and never in `verify`, because a passing commit can fail it a day later.
+
 The same checks run inside other commands, so a failure there is fixed the same way:
 
 | Where it ran    | Command                                                                               |

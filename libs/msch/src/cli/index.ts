@@ -6,6 +6,7 @@ import { Command } from "effect/cli";
 import type { HookInput } from "#/run-hooks/index.ts";
 
 import { checkEverything } from "./check-everything.ts";
+import { enterRepository } from "./enter-repository.ts";
 import { rootFlags } from "./json-flag.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
 
@@ -37,5 +38,6 @@ const checks = Effect.fn(function* checks(input: Input) {
 export const command = Command.make("msch", rootFlags, checks).pipe(
   Command.withDescription("Runs every check against the repository"),
   Command.withSubcommands(SUBCOMMANDS),
+  Command.provideEffectDiscard(enterRepository),
   Command.provide(nodeRepositoryFiles),
 );

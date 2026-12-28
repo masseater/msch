@@ -96,22 +96,23 @@ const workflowExists = Effect.fn(function* workflowExists(root: string, name: st
   return yield* fs.exists(path.join(root, ".github/workflows", name));
 });
 
-/** @hime5 msch.test.cli-subcommands.checks-exits-and-syncs-ci */
-const checksExitsAndSyncsCi = Effect.gen(function* checksExitsAndSyncsCi() {
+const syncsCi = Effect.fn(function* syncsCi(directory: string) {
+  const path = yield* Path.Path;
   const root = yield* gitRepositoryWith({
     "package.json": '{ "name": "fixture", "private": true }\n',
     "pnpm-workspace.yaml": `packages: []\ncatalog:\n  "${manifest.name}": ${manifest.version}\n`,
     ".github/workflows/verify.yml": VERIFY_WORKFLOW,
+    "docs/guide/index.txt": "guide\n",
   });
   const statuses = yield* Effect.forEach(
-    [["exits"], ["ci"], ["ci"]],
-    (args) => mschIn(root, args).pipe(Effect.map(({ status }) => status)),
+    [["ci"], ["ci"]],
+    (args) => mschIn(path.join(root, directory), args).pipe(Effect.map(({ status }) => status)),
     { concurrency: 1 },
   );
   const hasCache = yield* workflowExists(root, "cache.yml");
   const hasVerifyRenovate = yield* workflowExists(root, "verify-renovate.yml");
 
-  expect(statuses).toStrictEqual([PASSED, PASSED, PASSED]);
+  expect(statuses).toStrictEqual([PASSED, PASSED]);
   expect({ hasCache, hasVerifyRenovate }).toStrictEqual({
     hasCache: true,
     hasVerifyRenovate: true,
@@ -125,9 +126,11 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI subcommands", (it)
     CLI_TIMEOUT,
   );
 
+  it.effect("syncs CI workflows idempotently on ci", () => syncsCi("."), CLI_TIMEOUT);
+
   it.effect(
-    "runs exits cleanly without deviations and syncs CI workflows idempotently on ci",
-    () => checksExitsAndSyncsCi,
+    "works on the repository when it starts in a directory below the root",
+    () => syncsCi("docs/guide"),
     CLI_TIMEOUT,
   );
 });

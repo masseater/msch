@@ -75,7 +75,7 @@ const MSCH_TASK = "msch";
 const COMPAT_UNIT = "compat:";
 
 /** @hime5 msch.unit-tasks.tree-shaking-command */
-const TREE_SHAKING = "msch tree-shaking";
+const TREE_SHAKING = "msch task tree-shaking";
 
 /** @hime5 msch.unit-tasks.tree-shaking-unit-prefix */
 const TREE_SHAKING_UNIT = "tree-shaking:";

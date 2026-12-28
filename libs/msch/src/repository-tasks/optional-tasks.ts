@@ -54,7 +54,7 @@ export const usageTasks = (usage: Option.Option<UsageOptions>): Tasks =>
     onNone: (): Tasks => ({}),
     onSome: ({ endpoint }): Tasks => ({
       [USAGE_TASK]: {
-        command: `msch usage --endpoint ${endpoint}`,
+        command: `msch task usage --endpoint ${endpoint}`,
         dependsOn: [...METERED_TASKS],
         cache: false,
       },
