@@ -82,3 +82,55 @@ layer(fixtureLayer)("Docker iteration seventeen deep AST forms", (it) => {
     () => flagsJsonAndNativeSlices,
   );
 });
+
+/** @hime5 msch.test.docker-deep-ast.iteration-eighteen-shell */
+const handlesIterationEighteenShell = Effect.gen(function* handlesIterationEighteenShell() {
+  const findings = yield* findingsFor({
+    "positive.yaml": `svc:\n  run: |\n    sh 0<<EOF\n    ${CLI} ps\n    EOF\n    sh </dev/null <<EOF\n    ${CLI} images\n    EOF\n`,
+    "negative.yaml": `svc:\n  run: |\n    cat <<EOF | sh -c "echo hi | sh"\n    ${CLI} ps\n    EOF\n    cat <<EOF | sh -c "sh <<OTHER"\n    ${CLI} images\n    EOF\n    cat <<EOF | sh -c "f() { sh; }"\n    ${CLI} build .\n    EOF\n    cat <<EOF | sh -c "echo hi | cat" | sh\n    ${CLI} pull alpine\n    EOF\n    sh 3<<EOF\n    ${CLI} push alpine\n    EOF\n    cat 3<<EOF | sh\n    ${CLI} logs web\n    EOF\n    cat <<EOF 0</dev/null | sh\n    ${CLI} run alpine\n    EOF\n    sh <<EOF 0</dev/null\n    ${CLI} exec web sh\n    EOF\n    coproc cat <<EOF | sh\n    ${CLI} stop web\n    EOF\n    cat <<EOF | coproc sh\n    ${CLI} rm web\n    EOF\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "positive.yaml:2 docker-command",
+    "positive.yaml:2 docker-command",
+  ]);
+});
+
+/** @hime5 msch.test.docker-deep-ast.iteration-eighteen-data */
+const flagsIterationEighteenDataForms = Effect.gen(function* flagsIterationEighteenDataForms() {
+  const findings = yield* findingsFor({
+    "nested-run.yaml": `steps:\n  - run:\n      - ["${CLI}", "ps"]\n  - run:\n      - ["echo ok", "${CLI} images"]\n`,
+    "nested-run.toml": `[tasks.a]\nrun = [["${CLI}", "ps"]]\n[tasks.b]\nrun = ["echo ok", ["${CLI}", "images"]]\n[tasks.dev]\nrun = [["${CLI}", "build", "."]]\n`,
+    "src/ranges.rs": `fn f() { Command::new("sh").args(&["-c", "${CLI} ps", "ignored"][..=1]); Command::new("sh").arg("-c").arg("${CLI} images".into::<String>()); Command::new("sh").args(["-c", "${CLI} build ."].iter().copied().collect::<Vec<_>>()); }\n`,
+    "src/radices.go": `package p\nfunc f() { exec.Command("sh", []string{0x1: "${CLI} ps", 0x0: "-c"}...); exec.Command("sh", []string{"ignored", "-c", "${CLI} images"}[0x1:]...); exec.Command("sh", []string{"ignored", "-c", "${CLI} build ."}[0b1:]...); exec.Command("sh", []string{"ignored", "-c", "${CLI} pull alpine"}[0o1:]...); }\n`,
+    "src/FromEnd.cs": `class C { void M() { Process.Start("sh", new[] { "ignored", "-c", "${CLI} ps" }[^2..].ToList<string>()); Process.Start("sh", new[] { "-c", "echo ok", "${CLI} images" }[..^1]); } }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "nested-run.toml:2 docker-command",
+    "nested-run.toml:4 docker-command",
+    "nested-run.toml:6 docker-command",
+    "nested-run.yaml:3 docker-command",
+    "nested-run.yaml:5 docker-command",
+    "src/FromEnd.cs:1 docker-command",
+    "src/radices.go:2 docker-command",
+    "src/radices.go:2 docker-command",
+    "src/radices.go:2 docker-command",
+    "src/radices.go:2 docker-command",
+    "src/ranges.rs:1 docker-command",
+    "src/ranges.rs:1 docker-command",
+    "src/ranges.rs:1 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration eighteen deep AST forms", (it) => {
+  it.effect(
+    "filters non-stdin and overridden heredocs, parses nested shell scripts as ASTs, and isolates coproc",
+    () => handlesIterationEighteenShell,
+  );
+
+  it.effect(
+    "handles nested YAML/TOML run arrays, Rust ..=N/turbofish/collect, Go hex/oct/bin ints, and C# ^N/generics",
+    () => flagsIterationEighteenDataForms,
+  );
+});
