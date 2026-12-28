@@ -237,6 +237,9 @@ catalogs:
     '@r_masseater/agent-effect-plugins':
       specifier: 0.23.1
       version: 0.23.1
+    '@r_masseater/agent-md-rules':
+      specifier: 0.1.0
+      version: 0.1.0
     '@r_masseater/fu4':
       specifier: 0.28.2
       version: 0.28.2
@@ -261,9 +264,6 @@ catalogs:
     '@r_masseater/kestrion':
       specifier: 0.2.1
       version: 0.2.1
-    '@r_masseater/mdlct':
-      specifier: 0.29.7
-      version: 0.29.7
     '@r_masseater/msch':
       specifier: 0.205.6
       version: 0.205.6
@@ -577,6 +577,9 @@ importers:
       '@r_masseater/agent-effect-plugins':
         specifier: 'catalog:'
         version: 0.23.1(@anthropic-ai/claude-agent-sdk@0.3.358(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(zod@4.6.7))(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/agent-md-rules':
+        specifier: 'catalog:'
+        version: 0.1.0(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/fu4':
         specifier: 'catalog:'
         version: 0.28.2(d66b37ebf97914efcd327afc45c75637)
@@ -601,9 +604,6 @@ importers:
       '@r_masseater/kestrion':
         specifier: 'catalog:'
         version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/mdlct':
-        specifier: 'catalog:'
-        version: 0.29.7(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/node-repo':
         specifier: 'catalog:'
         version: 0.20.1(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
@@ -875,6 +875,9 @@ importers:
       '@pnpm/workspace.workspace-manifest-reader':
         specifier: 'catalog:'
         version: 1100.3.4
+      '@r_masseater/agent-md-rules':
+        specifier: 'catalog:'
+        version: 0.1.0(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/fu4':
         specifier: 'catalog:'
         version: 0.28.2(d66b37ebf97914efcd327afc45c75637)
@@ -890,9 +893,6 @@ importers:
       '@r_masseater/kestrion':
         specifier: 'catalog:'
         version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/mdlct':
-        specifier: 'catalog:'
-        version: 0.29.7(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/msch-vocabulary':
         specifier: workspace:*
         version: link:../msch-vocabulary
@@ -1011,15 +1011,15 @@ importers:
       '@html-eslint/eslint-plugin-react':
         specifier: 'catalog:'
         version: 0.70.0(eslint@10.17.0(jiti@2.7.0))
+      '@r_masseater/agent-md-rules':
+        specifier: 'catalog:'
+        version: 0.1.0(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.1
       '@r_masseater/hime5':
         specifier: 'catalog:'
         version: 0.23.4(f3fe13c60dc94a8722f7248c743d2589)
-      '@r_masseater/mdlct':
-        specifier: 'catalog:'
-        version: 0.29.7(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/msch-vocabulary':
         specifier: workspace:*
         version: link:../msch-vocabulary
@@ -1141,15 +1141,15 @@ importers:
       '@pnpm/workspace.workspace-manifest-reader':
         specifier: 'catalog:'
         version: 1100.3.4
+      '@r_masseater/agent-md-rules':
+        specifier: 'catalog:'
+        version: 0.1.0(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.1
       '@r_masseater/kestrion':
         specifier: 'catalog:'
         version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/mdlct':
-        specifier: 'catalog:'
-        version: 0.29.7(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/msch-checks':
         specifier: workspace:*
         version: link:../msch-checks
@@ -1225,6 +1225,9 @@ importers:
       '@r_masseater/agent-effect-plugins':
         specifier: 'catalog:'
         version: 0.23.1(@anthropic-ai/claude-agent-sdk@0.3.358(@anthropic-ai/sdk@1.23.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.3(zod@4.6.7))(zod@4.6.7))(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/agent-md-rules':
+        specifier: 'catalog:'
+        version: 0.1.0(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.1
@@ -1234,9 +1237,6 @@ importers:
       '@r_masseater/kestrion':
         specifier: 'catalog:'
         version: 0.2.1(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.9(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.2.1)(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/mdlct':
-        specifier: 'catalog:'
-        version: 0.29.7(82314d63af34d34430f77aebdf192d0b)
       '@r_masseater/msch-vocabulary':
         specifier: workspace:*
         version: link:../msch-vocabulary
@@ -2435,6 +2435,22 @@ packages:
       '@anthropic-ai/claude-agent-sdk':
         optional: true
       '@r_masseater/quinvaro':
+        optional: true
+
+  '@r_masseater/agent-md-rules@0.1.0':
+    resolution: {integrity: sha512-aDB1F4XJkJIGuxEVzbaVWmrXwYCX8pqo4xbGdh01xcyb0yUg3FoThy30D6u+4WAOWPXovLH6r3PI0NnRFD/ZJA==}
+    engines: {node: '>=26.13.1'}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node-shared': ^4.2.0
+      '@effect/sql-sqlite-node': '>=4.1.5'
+      '@r_masseater/y8': 0.31.2
+      '@r_masseater/y8-rules': 0.3.2
+      effect: ^4.2.0
+    peerDependenciesMeta:
+      '@r_masseater/y8':
+        optional: true
+      '@r_masseater/y8-rules':
         optional: true
 
   '@r_masseater/dravonel@0.1.1':
@@ -7557,6 +7573,28 @@ snapshots:
       - '@pnpm/workspace.workspace-manifest-reader'
       - '@pnpm/workspace.workspace-manifest-writer'
       - string-width
+
+  '@r_masseater/agent-md-rules@0.1.0(82314d63af34d34430f77aebdf192d0b)':
+    dependencies:
+      '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/glossary': 0.2.1
+      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      mdast-util-from-markdown: 2.1.0
+      mdast-util-frontmatter: 2.0.1
+      mdast-util-gfm-footnote: 2.1.0
+      mdast-util-to-string: 4.0.0
+      micromark-extension-frontmatter: 2.0.0
+      micromark-extension-gfm-footnote: 2.1.0
+      unbash: 6.0.6
+      unist-util-visit: 5.2.0
+      validate-npm-package-name: 8.0.0
+      yaml: 2.9.1
+    optionalDependencies:
+      '@r_masseater/y8': 0.31.2(020b72d180400667f99235106f4f8cd8)
+      '@r_masseater/y8-rules': 0.3.2(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(@r_masseater/vpa-lintframe@0.6.2(4d077812ed79e75d5af6fc567e8077d6))(@r_masseater/y8@0.31.2(020b72d180400667f99235106f4f8cd8))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)(vite-plus@1.12.0(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(oxlint-tsgolint@7.1.2000)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - supports-color
 
   '@r_masseater/dravonel@0.1.1(@r_masseater/quinvaro@0.5.1(@r_masseater/glossary@0.2.1)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.23))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(unbash@6.0.6)':
     dependencies:

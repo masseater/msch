@@ -1,6 +1,6 @@
 import { launchedScripts } from "@r_masseater/agent-effect-plugins";
+import { scriptMentions } from "@r_masseater/agent-md-rules/skill-scripts";
 import { SKILL_FILE } from "@r_masseater/glossary";
-import { scriptMentions } from "@r_masseater/mdlct/skill-scripts";
 import { PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";

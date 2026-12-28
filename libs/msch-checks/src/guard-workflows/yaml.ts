@@ -1,7 +1,7 @@
+import type { scriptMentions } from "@r_masseater/agent-md-rules/skill-scripts";
 import { yamlKind } from "@r_masseater/fu4";
 import type { defineRule } from "@r_masseater/fu4";
 import { pairsOf, valueAt } from "@r_masseater/fu4-rules/rules";
-import type { scriptMentions } from "@r_masseater/mdlct/skill-scripts";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 

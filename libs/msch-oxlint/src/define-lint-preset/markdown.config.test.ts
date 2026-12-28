@@ -21,7 +21,7 @@ oracleProperty({
   owns: ["src/define-lint-preset/markdown.config.ts#MARKDOWN_IGNORES"],
   law: {
     statement:
-      "MARKDOWN_IGNORES leaves the hand-written root AGENTS.md unignored so y8 and mdlct root rules run on it, while ignoring generated skill directories, CHANGELOG.md, and CLAUDE.md files.",
+      "MARKDOWN_IGNORES leaves the hand-written root AGENTS.md unignored so y8 and agent-md-rules root rules run on it, while ignoring generated skill directories, CHANGELOG.md, and CLAUDE.md files.",
     authority: AUTHORITY,
     limits: "Evaluated on representative root and ignored markdown paths.",
   },
