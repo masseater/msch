@@ -305,3 +305,23 @@ layer(fixtureLayer)("Docker iteration twenty-four Rust vec! macro AST re-parsing
     () => flagsIterationTwentyFourForms,
   );
 });
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-six */
+const flagsIterationTwentySixForms = Effect.gen(function* flagsIterationTwentySixForms() {
+  const findings = yield* findingsFor({
+    "src/non_go_calls.rs": `fn int(_: usize) -> usize { 0 } fn string(_: &str) -> &str { "echo" } fn f() { Command::new("sh").args(vec!["-c"; int(1)]).arg("${CLI} ps"); Command::new("sh").args(&["x", "-c", "${CLI} images"][int(1)..]); Command::new("sh").arg(string("-c")).arg("${CLI} build ."); }\n`,
+    "apps/bare-cont/Containerfile": `FROM alpine\nRUN \\\n\\\n${CLI} ps\n`,
+  });
+
+  expect(findings).toStrictEqual(["apps/bare-cont/Containerfile:4 docker-command"]);
+});
+
+layer(fixtureLayer)(
+  "Docker iteration twenty-six Go-only conversions and bare continuations",
+  (it) => {
+    it.effect(
+      "skips Go type conversions on Rust calls and keeps Containerfile offsets accurate across bare continuation lines",
+      () => flagsIterationTwentySixForms,
+    );
+  },
+);

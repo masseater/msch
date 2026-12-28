@@ -107,8 +107,12 @@ interface StepState {
   readonly pending: readonly HeredocMarker[];
 }
 
-const offsetsFor = (rawStart: number, length: number): readonly number[] =>
-  Arr.makeBy(length, (index) => rawStart + index);
+const offsetsFor = (rawStart: number, length: number): readonly number[] => {
+  if (length <= START) {
+    return [];
+  }
+  return Arr.makeBy(length, (index) => rawStart + index);
+};
 
 const appendLine = (
   state: StepState,
