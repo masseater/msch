@@ -71,6 +71,7 @@ const ZERO_ARG_COLLECTION_METHODS = new Set([
   "AsEnumerable",
   "AsSpan",
   "AsMemory",
+  "AsReadOnly",
   "Clone",
 ]);
 
@@ -237,7 +238,23 @@ const collectionFieldChild = (node: SyntaxNode): Option.Option<SyntaxNode> =>
     ),
   );
 
+const isCollectionInitializer = (init: SyntaxNode): boolean =>
+  pipe(
+    nonNullChildren(init),
+    Arr.every((child) => child.type !== "assignment_expression"),
+  );
+
 const arrayCreationInitializer = (node: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (
+    node.type === "object_creation_expression" ||
+    node.type === "implicit_object_creation_expression"
+  ) {
+    return pipe(
+      nonNullChildren(node),
+      Arr.findFirst(({ type }) => type === "initializer_expression"),
+      Option.filter(isCollectionInitializer),
+    );
+  }
   if (!ARRAY_CREATION_NODE_TYPES.has(node.type)) {
     return Option.none();
   }

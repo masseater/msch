@@ -220,3 +220,36 @@ layer(fixtureLayer)(
     );
   },
 );
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-two */
+const flagsIterationTwentyTwoForms = Effect.gen(function* flagsIterationTwentyTwoForms() {
+  const findings = yield* findingsFor({
+    "src/Collections.cs": `class C { void M() { Process.Start("sh", new List<string> { "-c", "${CLI} ps" }); new ProcessStartInfo("sh", new List<string> { "-c", "${CLI} images" }); Process.Start("sh", [.. new List<string> { "-c", "${CLI} build ." }]); Process.Start("sh", new[] { "-c", "${CLI} pull alpine" } as string[]); Process.Start("sh", new[] { "-c", "${CLI} push alpine" }.AsReadOnly()); new ProcessStartInfo("sh", new() { "-c", "${CLI} run alpine" }); } }\n`,
+    "src/blocks.rs": `fn f() { Command::new("sh").args({ ["-c", "${CLI} ps"] }); Command::new("sh").arg(unsafe { "-c" }).args(unsafe { ["${CLI} images"] }); Command::new("sh").arg(const { "-c" }).arg({ let _x = 1; "${CLI} build ." }); unsafe { Command::new("sh") }.arg("-c").arg("${CLI} pull alpine"); }\n`,
+    "src/intconv.go": `package p\nfunc f() { exec.Command("sh", []string{int(1): "${CLI} ps", 0: "-c"}...) }\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "src/Collections.cs:1 docker-command",
+    "src/Collections.cs:1 docker-command",
+    "src/Collections.cs:1 docker-command",
+    "src/Collections.cs:1 docker-command",
+    "src/Collections.cs:1 docker-command",
+    "src/Collections.cs:1 docker-command",
+    "src/blocks.rs:1 docker-command",
+    "src/blocks.rs:1 docker-command",
+    "src/blocks.rs:1 docker-command",
+    "src/blocks.rs:1 docker-command",
+    "src/intconv.go:2 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)(
+  "Docker iteration twenty-two collection init, as, block, intconv, and AsReadOnly",
+  (it) => {
+    it.effect(
+      "handles C# List initializers/as/AsReadOnly, Rust block/unsafe_block, and Go int() keyed indices",
+      () => flagsIterationTwentyTwoForms,
+    );
+  },
+);
