@@ -76,7 +76,7 @@ const flagsOtherConfigFormats = Effect.gen(function* flagsOtherConfigFormats() {
 /** @hime5 msch.test.restricted-rules.allows-named-rules */
 const allowsNamedRules = Effect.gen(function* allowsNamedRules() {
   const findings = yield* findingsFor({
-    "vite.config.ts": `export default {\n  lint: { rules: { "msch-lint/traced-elysia": "error", "msch-lint/worker-logpush": "error" } },\n};\n`,
+    "vite.config.ts": `export default {\n  lint: { rules: { "msch-lint/traced-effect-run": "error", "msch-lint/worker-logpush": "error" } },\n};\n`,
     "docs/lint.md": `The rules ${IMPORTS} and ${SYNTAX} are not used.\n`,
   });
 

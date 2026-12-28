@@ -60,7 +60,6 @@ const workspaceFixture = (): WorkspaceSettings => ({
   lint: {
     overrides: [],
     oracles: [],
-    shadcnUi: [],
     publicEntries: [],
     deployEntries: [],
     siteEntries: [],

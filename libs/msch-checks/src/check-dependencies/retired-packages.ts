@@ -9,6 +9,8 @@ const RETIRED: NonNullable<DependencyRules["banned"]> = {
   ],
   "it is no longer published. Build the root vite.config.ts with defineConfig of @r_masseater/msch":
     ["@r_masseater/vite-plus-adopt"],
+  "it is no longer published. Draw with the parts of @r_masseater/plover/ui or @r_masseater/dorvelin, and take browserTest from @r_masseater/msch/browser-test":
+    ["@r_masseater/react-ui"],
   "it is no longer published and nothing replaces it": [
     "@r_masseater/kogane",
     "@r_masseater/yohaku-protocol",

@@ -16,7 +16,6 @@ catalog:
   "@effect/vitest": 4.2.2
   "@eslint-community/regexpp": 4.12.4
   "@vitest/browser-playwright": 5.1.2
-  "@html-eslint/eslint-plugin-react": 0.70.0
   "@npmcli/package-json": 8.0.1
   "@pnpm/deps.inspection.peers-checker": 1100.0.46
   "@pnpm/deps.path": 1101.0.11
@@ -38,8 +37,6 @@ catalog:
   "@r_masseater/oxlint-plugin-decision-preset": 0.3.1
   "@r_masseater/oxlint-typed-rules": 0.19.4
   "@r_masseater/oxlint-typed-rules-drizzle": 0.2.4
-  "@r_masseater/oxlint-typed-rules-react": 0.2.4
-  "@r_masseater/oxlint-typed-rules-tanstack": 0.2.4
   "@r_masseater/quinvaro": 0.5.1
   "@r_masseater/textlint-rule-preset-ja": 0.20.2
   "@r_masseater/vpa": 0.6.2
@@ -58,7 +55,6 @@ catalog:
   "@r_masseater/vpa-textlint": 0.5.2
   "@r_masseater/h56m-rules": 0.4.6
   "@r_masseater/hime5-rules": 0.6.4
-  "@shadcn/lint": 0.2.5
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.11
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.2
@@ -72,7 +68,6 @@ catalog:
   dockerfile-ast: 0.7.1
   domhandler: 6.0.1
   eslint-plugin-baseline-js: 0.7.8
-  eslint-plugin-react-hooks: 7.1.1
   fast-check: 4.11.1
   htmlparser2: 12.0.0
   mdast-util-from-markdown: 2.1.0
@@ -143,10 +138,6 @@ permissions:
   "@r_masseater/oxlint-typed-rules":
     skills: true
   "@r_masseater/oxlint-typed-rules-drizzle":
-    skills: true
-  "@r_masseater/oxlint-typed-rules-react":
-    skills: true
-  "@r_masseater/oxlint-typed-rules-tanstack":
     skills: true
   "@r_masseater/quinvaro":
     skills: true
