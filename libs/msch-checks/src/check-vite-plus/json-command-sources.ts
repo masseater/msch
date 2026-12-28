@@ -1,5 +1,7 @@
+import { shellQuoteWord } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { baseName } from "@r_masseater/quinvaro";
+import { Array as Arr, Option, pipe } from "effect";
 import { isMap, isPair, isScalar, isSeq, parseDocument } from "yaml";
 import type { Range } from "yaml";
 
@@ -17,11 +19,11 @@ const ARGUMENTS_KEY = "args";
 /** @hime5 msch.json-command-sources.scripts-key */
 const SCRIPTS_KEY = "scripts";
 
+/** @hime5 msch.json-command-sources.mcp-file */
+const MCP_FILE = ".mcp.json";
+
 /** @hime5 msch.json-command-sources.start */
 const START = 0;
-
-/** @hime5 msch.json-command-sources.whitespace */
-const WHITESPACE = new Set([" ", "\t", "\r", "\n"]);
 
 const rangeStart = (range: Readonly<Range> | null | undefined, fallback = START): number =>
   pipe(
@@ -42,13 +44,6 @@ const scalarString = (node: unknown): Option.Option<string> =>
     scalarText(node),
     Option.map(({ text }) => text),
   );
-
-const shellQuoteIfNeeded = (arg: string): string => {
-  if (Arr.some(Arr.fromIterable(arg), (ch) => WHITESPACE.has(ch))) {
-    return `'${Str.replaceAll("'", String.raw`'\''`)(arg)}'`;
-  }
-  return arg;
-};
 
 const pairNamed = (
   items: readonly unknown[],
@@ -87,30 +82,39 @@ const commandWordsOf = (node: unknown): Option.Option<readonly string[]> => {
   return Option.none();
 };
 
-const commandInMap = (items: readonly unknown[]): Option.Option<LocatedCommand> =>
+const commandInMap = (items: readonly unknown[], isMcp: boolean): Option.Option<LocatedCommand> =>
   pipe(
     pairNamed(items, COMMAND_KEY),
     Option.flatMap((pair) =>
       pipe(
         commandWordsOf(pair.value),
         Option.map((commandWords) => {
-          const allWords = [...commandWords, ...argsOf(items)];
-          const text = pipe(allWords, Arr.map(shellQuoteIfNeeded), Arr.join(" "));
+          const args = argsOf(items);
           const index = keyOffsetOf(pair.value, keyOffsetOf(pair.key));
+          const firstCommand = Arr.head(commandWords);
+          if (
+            !isMcp &&
+            isScalar(pair.value) &&
+            Arr.isReadonlyArrayEmpty(args) &&
+            Option.isSome(firstCommand)
+          ) {
+            return { text: firstCommand.value, index };
+          }
+          const text = pipe([...commandWords, ...args], Arr.map(shellQuoteWord), Arr.join(" "));
           return { text, index };
         }),
       ),
     ),
   );
 
-const locatedCommandsIn = (node: unknown): readonly LocatedCommand[] => {
+const locatedCommandsIn = (node: unknown, isMcp: boolean): readonly LocatedCommand[] => {
   if (isMap(node)) {
-    const own = Option.toArray(commandInMap(node.items));
+    const own = Option.toArray(commandInMap(node.items, isMcp));
     const nested = pipe(
       node.items,
       Arr.flatMap((item) => {
         if (isPair(item)) {
-          return locatedCommandsIn(item.value);
+          return locatedCommandsIn(item.value, isMcp);
         }
         return [];
       }),
@@ -118,7 +122,10 @@ const locatedCommandsIn = (node: unknown): readonly LocatedCommand[] => {
     return [...own, ...nested];
   }
   if (isSeq(node)) {
-    return pipe(node.items, Arr.flatMap(locatedCommandsIn));
+    return pipe(
+      node.items,
+      Arr.flatMap((item) => locatedCommandsIn(item, isMcp)),
+    );
   }
   return [];
 };
@@ -177,7 +184,7 @@ export const agentSources =
   (file: string) =>
   (source: string): readonly CommandSource[] =>
     pipe(
-      locatedCommandsIn(parseDocument(source).contents),
+      locatedCommandsIn(parseDocument(source).contents, baseName(file) === MCP_FILE),
       Arr.map(({ text, index }): CommandSource => ({
         kind: COMMAND_KIND.agent,
         file,

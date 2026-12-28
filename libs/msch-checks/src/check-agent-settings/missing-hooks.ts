@@ -1,5 +1,9 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
-import { isEnvValuedOption, isShellCommandFlag } from "@r_masseater/msch-workspace/shell-launches";
+import {
+  afterShellOptions,
+  isShellCommandFlag,
+  unwrapWrapperWords,
+} from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -179,107 +183,77 @@ const unescapeDoubleQuoted = (inner: string): string => {
 };
 
 const unwrapSinglePart = (part: WordPart, fallback: string): string => {
-  if (part.type === "SingleQuoted" || part.type === "Literal") {
+  if (part.type === "SingleQuoted" || part.type === "Literal" || part.type === "AnsiCQuoted") {
     return part.value;
   }
   if (part.type === "DoubleQuoted" && part.text.length >= NEXT + NEXT) {
     return unescapeDoubleQuoted(Str.slice(NEXT, part.text.length - NEXT)(part.text));
+  }
+  if (part.type === "LocaleString" && part.text.length >= NEXT + NEXT + NEXT) {
+    return unescapeDoubleQuoted(Str.slice(NEXT + NEXT, part.text.length - NEXT)(part.text));
   }
   return fallback;
 };
 
 const unwrapScriptWord = (word: Word): string => {
   const parts = word.parts ?? [];
-  const only = Arr.head(parts);
-  if (parts.length === NEXT && Option.isSome(only)) {
-    return unwrapSinglePart(only.value, word.value);
+  if (Arr.isReadonlyArrayEmpty(parts)) {
+    return word.value;
   }
-  return word.value;
-};
-
-const isFlagWord = (arg: Command["args"][number] | undefined): boolean =>
-  Option.exists(
-    Option.fromUndefinedOr(arg),
-    (node) => node.type === "Word" && isShellCommandFlag(node.value),
+  return pipe(
+    parts,
+    Arr.map((part) => unwrapSinglePart(part, word.value)),
+    Arr.join(""),
   );
+};
 
 const asWord = (arg: Command["args"][number] | undefined): Option.Option<Word> =>
   Option.filter(Option.fromUndefinedOr(arg), (node): node is Word => node.type === "Word");
 
-const isEnvAssignment = (value: string): boolean => Str.includes("=")(value);
+const commandWordsOf = (command: Command): readonly Word[] => [
+  ...Option.toArray(Option.fromUndefinedOr(command.name)),
+  ...pipe(command.args, Arr.map(asWord), Arr.getSomes),
+];
 
-const nextEnvIndex = (args: Command["args"], index: number): number => {
-  const word = asWord(args[index]);
-  if (Option.isSome(word) && isEnvValuedOption(word.value.value)) {
-    return index + NEXT + NEXT;
-  }
-  return index + NEXT;
-};
+const wordTextAt = (part: Word): string => part.value;
 
-const firstEnvCommand = (
-  args: Command["args"],
-): Option.Option<{ readonly name: Word; readonly args: Command["args"] }> => {
-  let index = START;
-  let afterDoubleDash = false;
-  while (index < args.length) {
-    const word = asWord(args[index]);
-    if (Option.isSome(word) && !afterDoubleDash && word.value.value === "--") {
-      afterDoubleDash = true;
-      index += NEXT;
-    } else if (
-      Option.isSome(word) &&
-      (afterDoubleDash ||
-        (!Str.startsWith("-")(word.value.value) && !isEnvAssignment(word.value.value)))
-    ) {
-      return Option.some({ name: word.value, args: Arr.drop(args, index + NEXT) });
-    } else {
-      index = nextEnvIndex(args, index);
-    }
-  }
-  return Option.none();
-};
+/** @hime5 msch.missing-hooks.delegated-script */
+type DelegatedScript =
+  | { readonly kind: "split"; readonly script: string; readonly words: readonly Word[] }
+  | { readonly kind: "shell"; readonly word: Word; readonly script: string };
 
-const unwrapEnvTarget = (
-  command: Command,
-): Option.Option<{ readonly name: Word; readonly args: Command["args"] }> => {
-  const name = Option.fromUndefinedOr(command.name);
-  if (Option.isNone(name)) {
+const delegatedFromShell = (name: Word, args: readonly Word[]): Option.Option<DelegatedScript> => {
+  if (!Arr.contains(SHELL_INTERPRETERS, baseName(name.value))) {
     return Option.none();
   }
-  if (baseName(name.value.value) !== "env") {
-    return Option.some({ name: name.value, args: command.args });
-  }
-  return firstEnvCommand(command.args);
+  const argTexts = pipe(args, Arr.map(wordTextAt));
+  const leading = pipe(
+    argTexts,
+    Arr.takeWhile((text) => text !== "--" && Str.startsWith("-")(text)),
+  );
+  return pipe(
+    Arr.findFirstIndex(leading, isShellCommandFlag),
+    Option.flatMap((flagAt) => Arr.get(args, afterShellOptions(argTexts, flagAt + NEXT))),
+    Option.map((word): DelegatedScript => ({
+      kind: "shell",
+      word,
+      script: unwrapScriptWord(word),
+    })),
+  );
 };
 
-const scriptArgAfterFlag = (args: Command["args"], flagIndex: number): Option.Option<Word> => {
-  const candidate = asWord(args[flagIndex + NEXT]);
-  if (Option.exists(candidate, ({ value }) => value === "--")) {
-    return asWord(args[flagIndex + NEXT + NEXT]);
+const delegatedScriptOf = (command: Command): Option.Option<DelegatedScript> => {
+  const words = commandWordsOf(command);
+  const { split, offset } = unwrapWrapperWords(pipe(words, Arr.map(wordTextAt)));
+  if (Option.isSome(split)) {
+    return Option.some({ kind: "split", script: split.value, words });
   }
-  return candidate;
-};
-
-const delegatedScriptOf = (
-  command: Command,
-): Option.Option<{ readonly word: Word; readonly script: string }> => {
-  const target = unwrapEnvTarget(command);
-  if (
-    Option.isNone(target) ||
-    !Arr.contains(SHELL_INTERPRETERS, baseName(target.value.name.value))
-  ) {
+  const unwrapped = Arr.drop(words, offset);
+  const head = Arr.head(unwrapped);
+  if (Option.isNone(head)) {
     return Option.none();
   }
-  const { args } = target.value;
-  for (let index = START; index + NEXT < args.length; index += NEXT) {
-    if (isFlagWord(args[index])) {
-      const next = scriptArgAfterFlag(args, index);
-      if (Option.isSome(next)) {
-        return Option.some({ word: next.value, script: unwrapScriptWord(next.value) });
-      }
-    }
-  }
-  return Option.none();
+  return delegatedFromShell(head.value, Arr.drop(unwrapped, NEXT));
 };
 
 /** @hime5 msch.missing-hooks.scan-context */
@@ -288,6 +262,16 @@ interface ScanContext {
   readonly index: number;
   readonly seen: ReadonlySet<string>;
 }
+
+const recordDelegated = (delegated: WeakSet<Word>, script: DelegatedScript): void => {
+  if (script.kind === "split") {
+    for (const word of script.words) {
+      delegated.add(word);
+    }
+    return;
+  }
+  delegated.add(script.word);
+};
 
 const walkHookAst = (
   root: SyntaxNode,
@@ -300,7 +284,7 @@ const walkHookAst = (
     if (node.type === "Command") {
       const inner = delegatedScriptOf(node);
       if (Option.isSome(inner)) {
-        delegated.add(inner.value.word);
+        recordDelegated(delegated, inner.value);
         found.push(...onDelegated(inner.value.script));
       }
     }

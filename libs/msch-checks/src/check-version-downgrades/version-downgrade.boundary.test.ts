@@ -89,7 +89,8 @@ const BEFORE_FIXTURES: Readonly<Record<string, string>> = {
     "{",
     '  "dependencies": { "effect": "^4.1.2", "kept": "1.0.0" },',
     '  "engines": { "node": ">=26" },',
-    '  "packageManager": "pnpm@12.20.0"',
+    '  "packageManager": "pnpm@12.20.0",',
+    '  "devEngines": { "packageManager": [{ "name": "pnpm", "version": "10.0.0" }] }',
     "}",
   ]),
   "pnpm-workspace.yaml": lines(["catalog:", "  semver: 7.8.6", "  raised: 1.0.0"]),
@@ -107,7 +108,8 @@ const AFTER_FIXTURES: Readonly<Record<string, string>> = {
     "{",
     '  "dependencies": { "effect": "^4.0.0", "kept": "1.0.0", "added": "0.1.0" },',
     '  "engines": { "node": ">=24" },',
-    '  "packageManager": "pnpm@12.20.0"',
+    '  "packageManager": "pnpm@12.20.0",',
+    '  "devEngines": { "packageManager": [{ "name": "pnpm", "version": "9.0.0" }] }',
     "}",
   ]),
   "pnpm-workspace.yaml": lines(["catalog:", "  semver: 7.7.0", "  raised: 2.0.0"]),
@@ -141,6 +143,7 @@ const flagsDowngrades = Effect.gen(function* flagsDowngrades() {
     "Cargo.toml:4 version-downgrade",
     "package.json:2 version-downgrade",
     "package.json:3 version-downgrade",
+    "package.json:5 version-downgrade",
     "pnpm-workspace.yaml:2 version-downgrade",
   ]);
 });

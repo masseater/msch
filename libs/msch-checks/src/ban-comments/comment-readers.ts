@@ -1,4 +1,4 @@
-import { SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
+import { SCRIPT_LANGUAGE, TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { isComment, isTag, isText } from "domhandler";
 import type { AnyNode, Text } from "domhandler";
@@ -21,29 +21,13 @@ import type { Script } from "./script-comments.ts";
 
 type Language = Effect.Success<ReturnType<typeof loadLanguage>>;
 
-/**
- * @hime5 msch.comment-readers.grammar-by-name
- * @hime5-distinct Tree-sitter comment-reader grammars are independent of fu4 workflow step shell languages
- */
-export const GRAMMAR = {
-  bash: "bash",
-  "c-sharp": "c-sharp",
-  cpp: "cpp",
-  css: "css",
-  javascript: "javascript",
-  powershell: "powershell",
-  rust: "rust",
-  tsx: "tsx",
-  typescript: "typescript",
-} as const;
-
 const GRAMMARS = [
-  GRAMMAR.bash,
-  GRAMMAR["c-sharp"],
-  GRAMMAR.cpp,
-  GRAMMAR.css,
-  GRAMMAR.powershell,
-  GRAMMAR.rust,
+  TREE_SITTER_GRAMMAR.bash,
+  TREE_SITTER_GRAMMAR["c-sharp"],
+  TREE_SITTER_GRAMMAR.cpp,
+  TREE_SITTER_GRAMMAR.css,
+  TREE_SITTER_GRAMMAR.powershell,
+  TREE_SITTER_GRAMMAR.rust,
 ] as const;
 
 export type Grammar = (typeof GRAMMARS)[number];
@@ -141,26 +125,38 @@ interface EmbeddingTag {
   readonly attribs: Readonly<Record<string, string>>;
 }
 
+const langGrammar = (lang: string): Option.Option<Script> => {
+  const lower = Str.toLowerCase(Str.trim(lang));
+  if (lower === SCRIPT_LANGUAGE.tsx) {
+    return Option.some<Script>(TREE_SITTER_GRAMMAR.tsx);
+  }
+  if (lower === SCRIPT_LANGUAGE.typescript || lower === "mts" || lower === "cts") {
+    return Option.some<Script>(TREE_SITTER_GRAMMAR.typescript);
+  }
+  return Option.none();
+};
+
 const scriptGrammar = (attribs: EmbeddingTag["attribs"]): Option.Option<Syntax> => {
   const type = Rec.get(attribs, "type").pipe(
     Option.getOrElse(() => ""),
     Str.trim,
     Str.toLowerCase,
   );
-  if (Rec.get(attribs, "lang").pipe(Option.contains("ts"))) {
-    return Option.some<Script>(GRAMMAR.typescript);
+  const fromLang = Rec.get(attribs, "lang").pipe(Option.flatMap(langGrammar));
+  if (Option.isSome(fromLang)) {
+    return fromLang;
   }
   if (Str.includes("shader")(type) || Str.includes("glsl")(type)) {
-    return Option.some<Grammar>(GRAMMAR.cpp);
+    return Option.some<Grammar>(TREE_SITTER_GRAMMAR.cpp);
   }
-  return Option.liftPredicate<Script>(GRAMMAR.javascript, () => SCRIPT_TYPES.has(type));
+  return Option.liftPredicate<Script>(TREE_SITTER_GRAMMAR.javascript, () => SCRIPT_TYPES.has(type));
 };
 
 /** @hime5 msch.comment-readers.embedded-grammars */
 const EMBEDDED_GRAMMARS: Readonly<
   Record<string, (attribs: EmbeddingTag["attribs"]) => Option.Option<Syntax>>
 > = {
-  style: () => Option.some<Grammar>(GRAMMAR.css),
+  style: () => Option.some<Grammar>(TREE_SITTER_GRAMMAR.css),
   script: scriptGrammar,
 };
 
@@ -169,7 +165,12 @@ const embeddedGrammar = ({ name, attribs }: EmbeddingTag): Option.Option<Syntax>
 
 const shifted =
   (offset: number) =>
-  (comment: FoundComment): FoundComment => ({ ...comment, index: comment.index + offset });
+  (comment: FoundComment): FoundComment => {
+    if (offset > START) {
+      return { ...comment, index: comment.index + offset, hashbang: false };
+    }
+    return { ...comment, index: comment.index + offset };
+  };
 
 const markupComment =
   (source: string) =>

@@ -107,6 +107,12 @@ const packageManagerOf = (value: unknown): readonly VersionEntry[] =>
   );
 
 const devEngineEntry = (prefix: string, raw: unknown): readonly VersionEntry[] => {
+  if (Arr.isArray(raw)) {
+    return pipe(
+      raw,
+      Arr.flatMap((item) => devEngineEntry(prefix, item)),
+    );
+  }
   const { name, version } = fieldsOf(raw);
   if (!Predicate.isString(name) || !Predicate.isString(version)) {
     return [];

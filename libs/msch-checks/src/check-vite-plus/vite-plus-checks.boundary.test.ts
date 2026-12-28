@@ -75,7 +75,7 @@ const flagsPackageManagersInEveryCommandSurface = Effect.gen(
         "runs:\n  using: composite\n  steps:\n    - run: CI=1 npm ci\n      shell: bash\n",
       ".vite-hooks/pre-push": "vp run verify\nyarn test\n",
       ".mcp.json":
-        '{\n  "mcpServers": {\n    "docs": { "command": "npx", "args": ["-y", "docs-mcp"] },\n    "fallow": { "command": "vp", "args": ["exec", "fallow-mcp"] }\n  }\n}\n',
+        '{\n  "mcpServers": {\n    "docs": { "command": "npx", "args": ["-y", "docs-mcp"] },\n    "fallow": { "command": "vp", "args": ["exec", "fallow-mcp"] },\n    "quoted": { "command": "echo", "args": ["a;pnpm"] }\n  }\n}\n',
     });
 
     expect(findings).toStrictEqual([
