@@ -16,7 +16,7 @@ const CACHED_RUN_TESTS = "src/repository-tasks/cached-tasks.boundary.test.ts";
 export default defineConfig({
   msch: {
     oracles: true,
-    publish: { installSize: "350 MB", anyOwner: true },
+    publish: { installSize: "380 MB", anyOwner: true },
   },
   plugins: [otlp()],
   resolve: {

@@ -108,7 +108,10 @@ const installMsch = Effect.fn(function* installMsch(root: string) {
   yield* fs.chmod(shim, EXECUTABLE_MODE);
   yield* Effect.forEach(
     LINKED_TOOLS,
-    (name) => fs.writeFileString(path.join(path.dirname(shim), name), ""),
+    (name) =>
+      fs
+        .readLink(path.join(msch, "../../node_modules/.bin", name))
+        .pipe(Effect.flatMap((tool) => fs.symlink(tool, path.join(path.dirname(shim), name)))),
     { concurrency: 1, discard: true },
   );
 });

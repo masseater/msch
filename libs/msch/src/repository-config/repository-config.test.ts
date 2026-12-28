@@ -3,7 +3,17 @@ import { exempt } from "@r_masseater/msch-vocabulary";
 import type { defineRule } from "@r_masseater/wism";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Cause,
+  Effect,
+  Exit,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 import type { UserConfig } from "vite-plus";
 
@@ -88,6 +98,11 @@ const builtWith = (
   });
 
 const reportedByPlacement = (config: UserConfig, files: readonly string[]): readonly string[] => {
+  const settings = pipe(
+    Option.fromNullishOr(config.wism),
+    Option.flatMap((wism) => Option.fromNullishOr(wism.settings)),
+    Option.getOrElse(() => ({})),
+  );
   const rule = pipe(
     Option.fromNullishOr(config.wism),
     Option.flatMap(({ plugins }) => Option.fromNullishOr(plugins)),
@@ -97,16 +112,27 @@ const reportedByPlacement = (config: UserConfig, files: readonly string[]): read
   );
   const runRule = ({ check }: Rule): readonly string[] => {
     const found: string[] = [];
-    check({
+    const checked = check({
       root: "/repo",
       files,
       edges: [],
+      modules: {},
       options: {},
+      settings,
       report: ({ path }) => {
         found.push(path);
       },
     });
-    return found;
+    if (!Effect.isEffect(checked)) {
+      return found;
+    }
+    return checked.pipe(
+      Effect.runSyncExit,
+      Exit.match({
+        onFailure: (cause) => [Cause.pretty(cause)],
+        onSuccess: (): readonly string[] => found,
+      }),
+    );
   };
   return pipe(
     rule,
