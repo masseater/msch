@@ -1,6 +1,14 @@
 import { Array as Arr, Option, Order, Predicate, String as Str, pipe } from "effect";
 import { parseTOML } from "toml-eslint-parser";
-import { Parser as YamlParser, isMap, isNode, isScalar, isSeq, parseAllDocuments } from "yaml";
+import {
+  Parser as YamlParser,
+  isAlias,
+  isMap,
+  isNode,
+  isScalar,
+  isSeq,
+  parseAllDocuments,
+} from "yaml";
 
 import { isPlainRecord } from "#/merge-value/index.ts";
 import { tomlEntries, tomlTables } from "#/toml-entries/index.ts";
@@ -38,10 +46,11 @@ const NO_PATH: readonly string[] = [];
 export const collectNodes =
   <Item>(isItem: (value: unknown) => value is Item) =>
   (value: unknown): readonly Item[] => {
+    const nested = pipe(childrenOf(value), Arr.flatMap(collectNodes(isItem)));
     if (isItem(value)) {
-      return [value];
+      return [value, ...nested];
     }
-    return pipe(childrenOf(value), Arr.flatMap(collectNodes(isItem)));
+    return nested;
   };
 
 const ByEnd = Order.mapInput(Order.Number, ({ end }: KeyedEntry) => end);
@@ -100,8 +109,8 @@ const yamlEntries =
         node.items,
         Arr.flatMap((item) => [
           ...pipe(
-            Option.liftPredicate(item, isScalar),
-            Option.flatMap((scalar) => rangeAt(scalar, VALUE_END)),
+            Option.liftPredicate(item, (entry) => isScalar(entry) || isAlias(entry)),
+            Option.flatMap((entry) => rangeAt(entry, VALUE_END)),
             Option.map((at): KeyedEntry => ({ path, end: at })),
             Option.toArray,
           ),

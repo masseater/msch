@@ -1,10 +1,12 @@
-import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
-import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
+import { SHELL_INTERPRETERS, TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
+import { launchesIn, shellQuoteWord } from "@r_masseater/msch-workspace/shell-launches";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
+import { baseName } from "@r_masseater/quinvaro";
 import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { parse as parseShell } from "unbash";
+import { forEachChild, parse as parseShell } from "unbash";
+import type { SyntaxNode as ShellNode } from "unbash";
 
 import { shellStatements } from "#/literal-strings/index.ts";
 
@@ -77,8 +79,6 @@ const decodeExecForm = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.NonEmptyArray(Schema.String)),
 );
 
-const shellQuote = (word: string): string => `'${Str.replaceAll("'", String.raw`'\''`)(word)}'`;
-
 export const launchMatchesAt = (
   text: string,
   index: number,
@@ -104,7 +104,7 @@ export const argvMatchesAt = (
   if (Option.isNone(first)) {
     return [];
   }
-  const command = pipe(words, Arr.map(shellQuote), Arr.join(" "));
+  const command = pipe(words, Arr.map(shellQuoteWord), Arr.join(" "));
   const found = launchMatchesAt(command, index, matcher);
   if (Arr.isReadonlyArrayNonEmpty(found)) {
     return found;
@@ -475,26 +475,30 @@ const runArgumentsOf = (
 const joinLineContinuations = (text: string): string =>
   pipe(text, Str.replaceAll("\\\r\n", ""), Str.replaceAll("\\\n", ""));
 
+const isScriptHeredocCommand = (name: ShellNode | undefined): boolean =>
+  Option.match(Option.fromUndefinedOr(name), {
+    onNone: () => true,
+    onSome: (node) =>
+      node.type === "Word" && Arr.contains(SHELL_INTERPRETERS, baseName(node.value)),
+  });
+
 const bareHeredocBodiesIn = (
   text: string,
-): readonly { readonly text: string; readonly pos: number }[] =>
-  pipe(
-    parseShell(text).commands,
-    Arr.flatMap(({ command }) => {
-      if (command.type !== "Command" || Option.isSome(Option.fromNullishOr(command.name))) {
-        return [];
+): readonly { readonly text: string; readonly pos: number }[] => {
+  const bodies: { readonly text: string; readonly pos: number }[] = [];
+  const visit = (node: ShellNode): void => {
+    if (node.type === "Command" && isScriptHeredocCommand(node.name)) {
+      for (const part of node.redirects) {
+        if (part.type === "HereDoc") {
+          bodies.push(...Option.toArray(Option.fromNullishOr(part.body)));
+        }
       }
-      return pipe(
-        command.prefix,
-        Arr.flatMap((part) => {
-          if (part.type === "HereDoc") {
-            return Option.toArray(Option.fromNullishOr(part.body));
-          }
-          return [];
-        }),
-      );
-    }),
-  );
+    }
+    forEachChild(node, visit);
+  };
+  visit(parseShell(text));
+  return bodies;
+};
 
 const heredocMatchesIn = (
   text: string,

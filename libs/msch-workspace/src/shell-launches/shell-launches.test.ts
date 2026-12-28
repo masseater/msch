@@ -90,6 +90,50 @@ const CASES = [
       { program: "npm", args: ["test"], redirects: [] },
     ],
   },
+  {
+    text: "env -uSfoo banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "env -CSfoo banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "env -iu FOO banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: "env -iC /tmp banned",
+    expected: [{ program: "banned", args: [], redirects: [] }],
+  },
+  {
+    text: 'env -S "FOO=1 # comment" banned',
+    expected: [
+      { program: "env", args: ["-S", "FOO=1 # comment", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
+  {
+    text: 'sh -o errexit -c "banned"',
+    expected: [
+      { program: "sh", args: ["-o", "errexit", "-c", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
+  {
+    text: 'bash -O extglob -c "banned"',
+    expected: [
+      { program: "bash", args: ["-O", "extglob", "-c", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
+  {
+    text: "env -S '-u FOO' banned",
+    expected: [
+      { program: "env", args: ["-S", "-u FOO", "banned"], redirects: [] },
+      { program: "banned", args: [], redirects: [] },
+    ],
+  },
 ];
 
 oracleProperty({
