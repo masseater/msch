@@ -1,5 +1,3 @@
-import { arch, platform } from "node:os";
-
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
 import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
@@ -12,6 +10,7 @@ import { compatCasesOf } from "./compat-manifest.ts";
 import type { CompatCase } from "./compat-manifest.ts";
 import { packedManifestOf, workspaceTarballs } from "./compat-workspace.ts";
 import type { LocalPackage } from "./compat-workspace.ts";
+import { pack } from "./pack.ts";
 
 /** @hime5 msch.test.compat-workspace-boundary.timeout */
 const TIMEOUT = 120_000;
@@ -20,7 +19,7 @@ const TIMEOUT = 120_000;
 const PACKAGE = "libs/a";
 
 /** @hime5 msch.test.compat-workspace-boundary.host-target */
-const HOST_TARGET = `${platform()}-${arch()}-gnu`;
+const HOST_TARGET = `${process.platform}-${process.arch}-gnu`;
 
 /** @hime5 msch.test.compat-workspace-boundary.addon */
 const ADDON = `native/addon.${HOST_TARGET}.node`;
@@ -60,8 +59,7 @@ const packedOver = Effect.fn(function* packedOver() {
   const fixture = yield* catalogWorkspace();
   const root = yield* directoryWith(fixture);
   const directory = repositoryFiles.join(root, PACKAGE);
-  const tarball = repositoryFiles.join(root, "a.tgz");
-  yield* run("vp", ["pm", "pack", "--out", tarball], { cwd: directory, show: true });
+  const tarball = yield* pack(directory);
   const source = yield* readVersionedPackageJson(directory);
   const local: readonly LocalPackage[] = [
     {

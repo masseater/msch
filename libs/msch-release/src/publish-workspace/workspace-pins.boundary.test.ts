@@ -22,7 +22,7 @@ const pinsFor = Effect.fn(function* pinsFor(published: unknown) {
     }),
     "libs/adopt/package.json": yield* stringifyUnknown({ name: "@own/adopt", version: "0.53.0" }),
   });
-  const text = yield* workspacePins(files.join(root, "libs/published"), root);
+  const text = yield* workspacePins(files.join(root, "libs/published"));
   return yield* parseUnknown(text);
 });
 
