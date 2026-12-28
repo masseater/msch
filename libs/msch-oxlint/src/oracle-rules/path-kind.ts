@@ -65,8 +65,18 @@ const DOT = ".";
 /** @hime5 msch.oracle-rules.path-kind.symbol-chars */
 const SYMBOL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$.";
 
+const fragmentStartOf = (specifier: string): Option.Option<number> => {
+  if (Str.startsWith(HASH)(specifier)) {
+    return pipe(
+      Str.indexOf(HASH)(Str.slice(ONE)(specifier)),
+      Option.map((index) => index + ONE),
+    );
+  }
+  return Str.indexOf(HASH)(specifier);
+};
+
 const stripQueryAndHash = (specifier: string): string => {
-  const withoutHash = Option.match(Str.indexOf(HASH)(specifier), {
+  const withoutHash = Option.match(fragmentStartOf(specifier), {
     onNone: () => specifier,
     onSome: (index) => Str.slice(ZERO, index)(specifier),
   });

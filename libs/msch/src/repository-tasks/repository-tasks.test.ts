@@ -42,6 +42,7 @@ const PACKAGE_DIRS: readonly string[] = ["libs/app", "libs/kit", "libs/core"];
 /** @hime5 msch.test.repository-tasks.core-checks */
 const CORE_CHECKS: readonly string[] = [
   "check",
+  "fmt",
   "hime5",
   "h56m",
   "dependencyRules",
@@ -453,7 +454,7 @@ oracleProperty({
   owns: ["src/repository-tasks/index.ts#tasksOf"],
   law: {
     statement:
-      "tasksOf enables task caching on msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, leaves the comparison with the Git history, which is no input, to an uncached history task, and gives the root test task alone the mark that msch changed rewrites at every run as an input, which the checks leave out because a fresh checkout that gets their stored passes has none, while daily audits the repository with the token of the broker when there is one. In a repository without workflow or action files, fu4 is an empty task, because fu4 fails when it finds no file.",
+      "tasksOf enables task caching on fmt, msch, y8, wism, and fu4 with auto inputs, usage spool, nested cache, .git, and skill link exclusions, empty outputs, and UNTRACKED_ENV, never makes msch wait for check, leaves the comparison with the Git history, which is no input, to an uncached history task, and gives the root test task alone the mark that msch changed rewrites at every run as an input, which the checks leave out because a fresh checkout that gets their stored passes has none, while daily audits the repository with the token of the broker when there is one. In a repository without workflow or action files, fu4 is an empty task, because fu4 fails when it finds no file.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -472,6 +473,7 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
+    fmtCached: true,
     mschCached: true,
     mschIndependentOfCheck: true,
     mschLeavesHistoryOut: true,
@@ -485,6 +487,7 @@ oracleProperty({
   driver: (plan, observe) => {
     const tasks = buildTasksForPlan({ ...plan, rootTests: true });
     observe("result", {
+      fmtCached: linterCacheValid(tasks, "fmt"),
       mschCached: linterCacheValid(tasks, "msch"),
       mschIndependentOfCheck: !Arr.contains(dependsOnOf(tasks, "msch"), "check"),
       mschLeavesHistoryOut: Str.endsWith("msch --no-history")(commandOfTask(tasks, "msch")),

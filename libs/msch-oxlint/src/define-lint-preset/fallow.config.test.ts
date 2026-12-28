@@ -84,7 +84,7 @@ const REPEAT_CASES = [
     own: {
       entry: ["*/*/bin/*.ts", "apps/b/alchemy.run.ts", "scripts/*.ts"],
       dynamicallyLoaded: ["**/*.d.*.ts"],
-      ignoreDependencies: ["oxlint-tsgolint", "left-pad", "@effect/language-service"],
+      ignoreDependencies: ["publint", "left-pad", "@effect/language-service"],
       typeAware: { apiEntryPoints: ["vite.config.ts", "docs.config.ts"] },
       boundaries: {
         zones: [
@@ -116,7 +116,7 @@ const REPEAT_CASES = [
       { path: "framework.vite-plus.entryPoints", value: "vite.config.ts" },
       { path: "framework.plover.alwaysUsed", value: "src/styles.css" },
       { path: "boundaries.zones", value: "libs" },
-      { path: "ignoreDependencies", value: "oxlint-tsgolint" },
+      { path: "ignoreDependencies", value: "publint" },
     ],
   },
   {

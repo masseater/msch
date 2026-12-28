@@ -36,11 +36,12 @@ const FIXTURE: Readonly<Record<string, string>> = {
   "libs/fixture/package.json": workspacePackage("fixture"),
   "libs/fixture/src/index.ts":
     'import { used } from "./values.ts";\nimport { fixtureValue } from "./values.test.fixture.ts";\nexport const answer = used + fixtureValue;\n',
-  "libs/fixture/src/values.ts": "export const used = 1;\nexport const onlyForTests = 2;\n",
+  "libs/fixture/src/values.ts":
+    "export const used = 1;\nexport const onlyForTests = 2;\n/** @internal */\nexport const internalOnlyForTests = 5;\n",
   "libs/fixture/src/helper.ts": "export const testHelper = 3;\n",
   "libs/fixture/src/values.test.fixture.ts": "export const fixtureValue = 4;\n",
   "libs/fixture/src/values.test.ts":
-    'import { onlyForTests } from "./values.ts";\nimport { testHelper } from "./helper.ts";\nexport const sum = onlyForTests + testHelper;\n',
+    'import { internalOnlyForTests, onlyForTests } from "./values.ts";\nimport { testHelper } from "./helper.ts";\nexport const sum = onlyForTests + internalOnlyForTests + testHelper;\n',
 };
 
 /** @hime5 msch.test.fallow-config.repository-fallow */
@@ -88,6 +89,7 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
     expect.arrayContaining([
       "unused-file:libs/fixture/src/helper.ts",
       "unused-export:libs/fixture/src/values.ts:2:onlyForTests",
+      "unused-export:libs/fixture/src/values.ts:4:internalOnlyForTests",
     ]),
   );
 

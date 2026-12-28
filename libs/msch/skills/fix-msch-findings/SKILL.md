@@ -19,7 +19,8 @@ Each check is a task of its own, so one check runs alone with `vp run <task>`:
 
 | Task                                 | What it checks                                                 |
 | ------------------------------------ | -------------------------------------------------------------- |
-| `check`                              | Formatting, lint and types                                     |
+| `fmt`                                | Formatting                                                     |
+| `check`                              | Lint and types                                                 |
 | `msch`                               | The repository conventions, also run by `vp exec msch`         |
 | `history`                            | Versions and migrations against `main`, also in `vp exec msch` |
 | `hime5`                              | One tag for every concept                                      |
@@ -47,7 +48,7 @@ The same checks run inside other commands, so a failure there is fixed the same 
 
 Run `vp check --fix` before changing code by hand. The lint rules rewrite the findings that have one safe fix, and leave the others as they are.
 
-The Markdown, workflow, concept and structure linters do the same when the task gets the flag: `vp run y8 --fix`, `vp run fu4 --fix`, `vp run hime5 --fix` and `vp run wism --fix`. A finding that `--fix` can correct says so at the end of its message.
+The Markdown, workflow, concept and structure linters do the same when the task gets the flag: `vp run y8 --fix`, `vp run fu4 --fix`, `vp run hime5 --fix` and `vp run wism --fix`. A finding that `--fix` can correct says so at the end of its message. The task takes the other subcommands of its linter too, as in `vp run hime5 report`.
 
 ### Fix the finding the message describes
 

@@ -84,6 +84,7 @@ const PRESET: FallowConfig = {
   health: { ignore: generated },
   typeAware: { enabled: true, require: "complete", apiEntryPoints: ["vite.config.ts"] },
   ignoreExportsUsedInFile: true,
+  keepExportTags: ["public"],
   failOnParseError: true,
   audit: { gate: "all" },
   security: { candidates: [...SINKS, "server-leaks"] },
@@ -106,7 +107,7 @@ const PRESET: FallowConfig = {
       name: "vite-plus",
       enablers: ["vite-plus"],
       entryPoints: ["vite.config.ts"],
-      toolingDependencies: ["oxlint-tsgolint", "publint"],
+      toolingDependencies: ["publint"],
     },
     {
       name: "alchemy",
