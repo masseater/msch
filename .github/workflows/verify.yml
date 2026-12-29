@@ -7,6 +7,9 @@ on:
     - cron: "17 18 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: verify-${{ github.ref }}-${{ github.event_name }}
+
 permissions: {}
 
 env:
@@ -15,13 +18,12 @@ env:
 
 jobs:
   verify:
+    name: verify
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       id-token: write
-    concurrency:
-      group: verify-${{ github.ref }}-${{ github.event_name }}
     env:
       OTEL_TRACES_EXPORTER: otlp
       OTEL_EXPORTER_OTLP_ENDPOINT: http://127.0.0.1:4318
@@ -29,24 +31,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: masseater/ecosystems/.github/shared-actions/setup@c5575a651f42958103a80f01b224b2ae95cadcbf
+      - uses: masseater/ecosystems/.github/shared-actions/setup@cb47386f3370dda3ea8508e2f928b9784768c0a3
         with:
           cache: "true"
           toolchain: tools
-      - uses: masseater/ecosystems/.github/shared-actions/verify@c5575a651f42958103a80f01b224b2ae95cadcbf
+      - uses: masseater/ecosystems/.github/shared-actions/verify@cb47386f3370dda3ea8508e2f928b9784768c0a3
         timeout-minutes: 30
         with:
           full-history: "true"
-          task: ci
           save-caches: "true"
           shard: "0"
           shards: "1"
       - if: always()
-        uses: masseater/ecosystems/.github/shared-actions/telemetry-files@c5575a651f42958103a80f01b224b2ae95cadcbf
+        uses: masseater/ecosystems/.github/shared-actions/telemetry-files@cb47386f3370dda3ea8508e2f928b9784768c0a3
         with:
           suffix: ""
 
   release:
+    name: release
     needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -64,4 +66,4 @@ jobs:
     permissions:
       actions: read
       contents: read
-    uses: masseater/ecosystems/.github/workflows/finished.yml@c5575a651f42958103a80f01b224b2ae95cadcbf
+    uses: masseater/ecosystems/.github/workflows/finished.yml@cb47386f3370dda3ea8508e2f928b9784768c0a3

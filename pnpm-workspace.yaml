@@ -95,7 +95,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
   yaml: 2.9.1
-  "@r_masseater/msch": 0.205.6
+  "@r_masseater/msch": 0.213.2
   "@r_masseater/repo-kit": 0.7.2
 catalogs:
   stack:
@@ -193,7 +193,6 @@ minimumReleaseAgeExclude:
   - "@effect/*"
   - vite-plus
   - oxlint
-  - oxlint-plugin-eslint
   - oxfmt
   - tsrs
   - vitest

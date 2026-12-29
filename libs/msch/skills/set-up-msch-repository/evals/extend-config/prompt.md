@@ -1,0 +1,1 @@
+The repository already builds its root `vite.config.ts` with msch. Add a Vitest project named `actions` for the tests under `.github/actions`, make `vp run verify` also run `vp run -r db:check`, and prefix the formatter in the pre-commit hook with `GOMEMLIMIT=4GiB`, without msch reporting any setting as weakened.
