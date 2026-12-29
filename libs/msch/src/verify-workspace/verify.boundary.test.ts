@@ -24,6 +24,9 @@ const PASSED = 0;
 /** @hime5 msch.test.verify-boundary.failed */
 const FAILED = 1;
 
+/** @hime5 msch.test.verify-boundary.one-chunk */
+const ONE_CHUNK = 1;
+
 /** @hime5 msch.test.verify-boundary.package-json */
 const PACKAGE_JSON = '{"name":"verify-fixture","private":true,"type":"module"}\n';
 
@@ -72,6 +75,20 @@ const REMOVING: Tasks = {
   clean: { command: `node -e "fs.rmSync('libs/app', { recursive: true })"` },
   verify: { command: [], dependsOn: ["clean", "app#check"] },
 };
+
+/** @hime5 msch.test.verify-boundary.lock-millis */
+const LOCK_MILLIS = 7000;
+
+/** @hime5 msch.test.verify-boundary.locker */
+const LOCKER = `
+import { globSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+const [file] = globSync("node_modules/.vite/task-cache/*/cache.db");
+const db = new DatabaseSync(file);
+db.exec("BEGIN IMMEDIATE");
+console.log("locked");
+setTimeout(() => db.exec("ROLLBACK"), ${String(LOCK_MILLIS)});
+`;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -227,6 +244,23 @@ const coversEveryTaskWithUnevenCaches = Effect.gen(function* coversEveryTaskWith
   expect(passed).toStrictEqual(["alpha", "bravo", "charlie"]);
 });
 
+/** @hime5 msch.test.verify-boundary.locked-cache */
+const passesWhenTheCacheWasLocked = Effect.gen(function* passesWhenTheCacheWasLocked() {
+  const root = yield* cachedRepository;
+  yield* verified(root, ["verify"]);
+  const locker = yield* ChildProcess.make(
+    process.execPath,
+    ["--input-type=module", "--eval", LOCKER],
+    { cwd: root, extendEnv: true, stdin: "ignore" },
+  );
+  yield* locker.stdout.pipe(Stream.take(ONE_CHUNK), Stream.runDrain);
+  const { code, stdout, stderr } = yield* verified(root, ["verify"]);
+
+  expect(stderr).toContain("found the task cache of vp locked");
+  expect(stdout).not.toContain("failed");
+  expect(code).toBe(PASSED);
+}).pipe(Effect.scoped);
+
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify", (it) => {
   it.effect("passes when every task passed", () => passesWhenEveryTaskPassed, TIMEOUT);
 
@@ -269,6 +303,14 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify", (it) => {
   it.effect(
     "runs every task on some shard whatever each machine has in its cache",
     () => coversEveryTaskWithUnevenCaches,
+    TIMEOUT,
+  );
+});
+
+layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify beside another vp", (it) => {
+  it.effect(
+    "runs a task again when another process held the lock of the task cache",
+    () => passesWhenTheCacheWasLocked,
     TIMEOUT,
   );
 });

@@ -20,7 +20,7 @@ import type { ChildProcessSpawner } from "effect/process";
 
 import { admittedIn, blocked, idsIn, ready, withState, withoutKey } from "./load-scheduler.ts";
 import type { Board, Capacity, Load, TaskState } from "./load-scheduler.ts";
-import { cacheReportOf } from "./verify-cache.ts";
+import { cacheReportOf, isLockedOut } from "./verify-cache.ts";
 import {
   expectedBytes,
   headroomBytes,
@@ -49,12 +49,21 @@ const SAMPLE_SECONDS = 1;
 /** @hime5 msch.verify-run.mebibyte */
 const MEBIBYTE = 1_048_576;
 
+/** @hime5 msch.verify-run.locked-retries */
+const LOCKED_RETRIES = 5;
+
 /** @hime5 msch.verify-run.spawner */
 type Spawner = ChildProcessSpawner.ChildProcessSpawner;
 
 /** @hime5 msch.verify-run.finished */
 interface Finished {
   readonly id: string;
+  readonly verdict: TaskState;
+}
+
+/** @hime5 msch.verify-run.attempt */
+interface Attempt {
+  readonly text: string;
   readonly verdict: TaskState;
 }
 
@@ -141,29 +150,43 @@ const logged = (task: ScheduledTask, verdict: TaskState, text: string): Effect.E
     }),
   );
 
+const lockedOut = ({ text, verdict }: Attempt): boolean =>
+  verdict === "failed" && isLockedOut(text);
+
+const attempted = Effect.fnUntraced(function* attempted(ctx: RunContext, task: ScheduledTask) {
+  const handle = yield* ChildProcess.make(
+    "vp",
+    ["run", "--fail-if-no-match", "--ignore-depends-on", "--log", "grouped", ...task.args],
+    { stdin: "ignore", stdout: "pipe", stderr: "pipe", extendEnv: true, env: ctx.env },
+  );
+  yield* Ref.update(
+    ctx.pids,
+    (pids) => new Map<string, number>([...pids, [task.id, Number(handle.pid)]]),
+  );
+  const output = handle.stdout.pipe(
+    Stream.merge(handle.stderr),
+    Stream.decodeText,
+    Stream.mkString,
+    Effect.map(stripVTControlCharacters),
+  );
+  const [text, code] = yield* Effect.all([output, handle.exitCode], { concurrency: "unbounded" });
+  const attempt: Attempt = { text, verdict: verdictOf(Number(code)) };
+  return attempt;
+}, Effect.scoped);
+
+const lockNoted = (task: ScheduledTask, attempt: Attempt): Effect.Effect<void> => {
+  if (lockedOut(attempt)) {
+    return Console.error(`msch verify: ${task.id} found the task cache of vp locked`);
+  }
+  return Effect.void;
+};
+
 const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState, never, Spawner> =>
-  Effect.gen(function* executing() {
-    const handle = yield* ChildProcess.make(
-      "vp",
-      ["run", "--fail-if-no-match", "--ignore-depends-on", "--log", "grouped", ...task.args],
-      { stdin: "ignore", stdout: "pipe", stderr: "pipe", extendEnv: true, env: ctx.env },
-    );
-    yield* Ref.update(
-      ctx.pids,
-      (pids) => new Map<string, number>([...pids, [task.id, Number(handle.pid)]]),
-    );
-    const output = handle.stdout.pipe(
-      Stream.merge(handle.stderr),
-      Stream.decodeText,
-      Stream.mkString,
-      Effect.map(stripVTControlCharacters),
-    );
-    const [text, code] = yield* Effect.all([output, handle.exitCode], { concurrency: "unbounded" });
-    const verdict = verdictOf(Number(code));
-    yield* logged(task, verdict, text);
-    return verdict;
-  }).pipe(
-    Effect.scoped,
+  attempted(ctx, task).pipe(
+    Effect.tap((attempt) => lockNoted(task, attempt)),
+    Effect.repeat({ while: lockedOut, times: LOCKED_RETRIES }),
+    Effect.tap(({ text, verdict }) => logged(task, verdict, text)),
+    Effect.map(({ verdict }) => verdict),
     Effect.tapError((failure) =>
       Console.error(`msch verify: ${task.id} could not run: ${String(failure)}`),
     ),

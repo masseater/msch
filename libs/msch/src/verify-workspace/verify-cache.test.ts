@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Schema, pipe } from "effect";
 import { array, constantFrom, record, string } from "fast-check";
 
-import { reportOf } from "./verify-cache.ts";
+import { isLockedOut, reportOf } from "./verify-cache.ts";
 import type { CacheReport } from "./verify-cache.ts";
 
 /** @hime5 msch.test.verify-cache.runs */
@@ -24,6 +24,20 @@ const AUTHORITY = "libs/msch/AGENTS.md and the output of vp run --dry-run --json
 /** @hime5 msch.test.verify-cache.statuses */
 const STATUSES = ["hit", "changed", "noBaseline", "disabled", "unknown"] as const;
 
+/** @hime5 msch.test.verify-cache.lock-failures */
+const LOCK_FAILURES = [
+  "Failed to initialize cache: database is locked",
+  "✗ Cache lookup failed: database is locked: Error code 5: database is locked",
+  "✗ Cache update failed: database is locked: Error code 5: database is locked",
+] as const;
+
+/** @hime5 msch.test.verify-cache.other-failures */
+const OTHER_FAILURES = [
+  "SqliteError: database is locked",
+  "Failed to initialize cache: disk I/O error",
+  "expected 'Cache lookup failed: database is locked'",
+] as const;
+
 /** @hime5 msch.test.verify-cache.change */
 interface Change {
   readonly kind: string;
@@ -39,6 +53,12 @@ interface Step {
 
 /** @hime5 msch.test.verify-cache.change-arb */
 const changeArb = record({ kind: constantFrom("file", "env"), path: string(), change: string() });
+
+/** @hime5 msch.test.verify-cache.other-lines-arb */
+const otherLinesArb = array(constantFrom(...OTHER_FAILURES), { maxLength: 2 });
+
+/** @hime5 msch.test.verify-cache.locked-lines-arb */
+const lockedLinesArb = array(constantFrom(...LOCK_FAILURES), { maxLength: 1 });
 
 /** @hime5 msch.test.verify-cache.step-arb */
 const stepArb = record({
@@ -137,4 +157,30 @@ oracleProperty({
   },
   check: (_plan, observations, expected) =>
     checkReport(observations, "unreadable text to cache report", expected),
+});
+
+oracleProperty({
+  id: "msch.verify-cache.locked-out",
+  owns: ["src/verify-workspace/verify-cache.ts#isLockedOut"],
+  law: {
+    statement:
+      "isLockedOut is true exactly when a line of the output of vp starts with its own message that the task cache was locked, so that verify runs that task again and never one that failed for a reason of its own.",
+    authority: "the output of vp run while another process holds the lock of its cache.db",
+    limits: "Evaluated on the messages of vite-plus 1.12.0 among lines of a task.",
+  },
+  histories: {
+    arbitrary: record({
+      before: otherLinesArb,
+      locked: lockedLinesArb,
+      after: otherLinesArb,
+    }),
+    runs: RUNS,
+    fixedSeeds: FIXED_SEEDS,
+  },
+  model: ({ locked }) => Arr.isReadonlyArrayNonEmpty(locked),
+  driver: ({ before, locked, after }, observe) => {
+    observe("result", isLockedOut(Arr.join([...before, ...locked, ...after], "\n")));
+  },
+  check: (_plan, observations, expected) =>
+    checkReport(observations, "output of vp to a locked cache", expected),
 });
