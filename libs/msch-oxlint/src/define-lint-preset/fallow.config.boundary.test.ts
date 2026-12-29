@@ -16,6 +16,7 @@ import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
 import { boundariesOf, fallowOf } from "./fallow.config.ts";
+import type { FallowConfig } from "./fallow.config.ts";
 
 const workspacePackage = (name: string): string =>
   `{ "name": "${name}", "private": true, "type": "module", "exports": { ".": "./src/index.ts" } }`;
@@ -50,22 +51,26 @@ const REPOSITORY_FALLOW = {
   ...boundariesOf(["apps/sample", "tools/sample", "infra/sample", "libs/fixture"]),
 };
 
-const writeConfig = Effect.fn(function* writeConfig(root: string) {
+const writeConfig = Effect.fn(function* writeConfig(root: string, own: FallowConfig) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = path.join(root, "fallow.config.json");
   const text = yield* Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(
-    fallowOf([REPOSITORY_FALLOW]),
+    fallowOf([own]),
   );
   yield* fs.writeFileString(config, text);
   return config;
 });
 
-const findingsOf = Effect.fn(function* findingsOf(root: string, args: readonly string[]) {
+const findingsOf = Effect.fn(function* findingsOf(
+  root: string,
+  args: readonly string[],
+  own: FallowConfig = REPOSITORY_FALLOW,
+) {
   const path = yield* Path.Path;
   const repository = path.resolve(import.meta.dirname, "..", "..", "..", "..");
   const fallow = path.join(repository, "node_modules", ".bin", "fallow");
-  const config = yield* writeConfig(root);
+  const config = yield* writeConfig(root, own);
   const handle = yield* ChildProcess.make(fallow, [
     ...args,
     "--root",
@@ -78,6 +83,14 @@ const findingsOf = Effect.fn(function* findingsOf(root: string, args: readonly s
   ]);
   const output = yield* handle.stdout.pipe(Stream.decodeText(), Stream.mkString);
   return Str.split(output, "\n");
+});
+
+const boundaryViolationsOf = Effect.fn(function* boundaryViolationsOf(
+  root: string,
+  own: FallowConfig,
+) {
+  const found = yield* findingsOf(root, ["architecture", "--no-production"], own);
+  return pipe(found, Arr.filter(Str.startsWith("boundary-violation:")));
 });
 
 /** @hime5 msch.test.fallow-config.flags-code-only-tests-use */
@@ -93,10 +106,9 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
     ]),
   );
 
-  const architecture = yield* findingsOf(root, ["architecture", "--no-production"]);
-  const isBoundaryViolation = Str.startsWith("boundary-violation:");
+  const violations = yield* boundaryViolationsOf(root, REPOSITORY_FALLOW);
 
-  expect(pipe(architecture, Arr.filter(isBoundaryViolation))).toStrictEqual([
+  expect(violations).toStrictEqual([
     "boundary-violation:libs/fixture/src/index.ts:2:libs/fixture/src/index.ts -> libs/fixture/src/values.test.fixture.ts (libs -> tests)",
   ]);
 });
@@ -118,6 +130,44 @@ const keepsPluginTests = Effect.gen(function* keepsPluginTests() {
   expect(found).not.toContain("unused-file:plugins/sample/hooks/values.test.ts");
 });
 
+/** @hime5 msch.test.fallow-config.published-fixture */
+const PUBLISHED_FIXTURE = "node_modules/.pnpm/fixture@1.0.0/node_modules/fixture";
+
+/** @hime5 msch.test.fallow-config.plugin-boundary-fixture */
+const PLUGIN_BOUNDARY_FIXTURE: Readonly<Record<string, string>> = {
+  "package.json": '{ "name": "fixture-root", "private": true, "type": "module" }',
+  "pnpm-workspace.yaml": "packages:\n  - libs/*\n  - plugins/*\n",
+  "libs/fixture/package.json": workspacePackage("fixture"),
+  "libs/fixture/src/index.ts": SAMPLE_SOURCE,
+  [`${PUBLISHED_FIXTURE}/package.json`]:
+    '{ "name": "fixture", "version": "1.0.0", "type": "module", "exports": { ".": "./dist/index.mjs" } }',
+  [`${PUBLISHED_FIXTURE}/dist/index.mjs`]: SAMPLE_SOURCE,
+  "plugins/other/package.json": workspacePackage("other-plugin"),
+  "plugins/other/src/index.ts": SAMPLE_SOURCE,
+  "plugins/sample/package.json":
+    '{ "name": "sample-plugin", "private": true, "type": "module", "dependencies": { "fixture": "1.0.0" } }',
+  "plugins/sample/plugin.ts":
+    'import { sample } from "fixture";\nimport { sample as other } from "../other/src/index.ts";\nexport const plugin = sample + other;\n',
+};
+
+/** @hime5 msch.test.fallow-config.lets-plugins-use-libs */
+const letsPluginsUseLibs = Effect.gen(function* letsPluginsUseLibs() {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* directoryWith(PLUGIN_BOUNDARY_FIXTURE);
+  const installed = path.join(root, "plugins/sample/node_modules");
+  yield* fs.makeDirectory(installed);
+  yield* fs.symlink(path.join(root, PUBLISHED_FIXTURE), path.join(installed, "fixture"));
+  const violations = yield* boundaryViolationsOf(
+    root,
+    boundariesOf(["libs/fixture", "plugins/other", "plugins/sample"]),
+  );
+
+  expect(violations).toStrictEqual([
+    "boundary-violation:plugins/sample/plugin.ts:2:plugins/sample/plugin.ts -> plugins/other/src/index.ts (plugins/sample -> plugins/other)",
+  ]);
+});
+
 /** @hime5 msch.test.fallow-config.fallow-timeout */
 const FALLOW_TIMEOUT = 60_000;
 
@@ -131,6 +181,12 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
   it.effect(
     "the tests of plugins are entry points, though the root Vitest projects do not list them",
     () => keepsPluginTests,
+    FALLOW_TIMEOUT,
+  );
+
+  it.effect(
+    "a plugin may use the published version of a package of libs, which fallow resolves to the workspace, but not another plugin",
+    () => letsPluginsUseLibs,
     FALLOW_TIMEOUT,
   );
 });

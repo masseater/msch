@@ -231,7 +231,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   libs: [],
   tools: ["libs"],
   infra: ["libs"],
-  plugins: [],
+  plugins: ["libs"],
 };
 
 /** @hime5 msch.fallow-config.separate-groups */
