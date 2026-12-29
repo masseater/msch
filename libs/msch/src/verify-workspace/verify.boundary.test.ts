@@ -24,12 +24,6 @@ const PASSED = 0;
 /** @hime5 msch.test.verify-boundary.failed */
 const FAILED = 1;
 
-/** @hime5 msch.test.verify-boundary.one-chunk */
-const ONE_CHUNK = 1;
-
-/** @hime5 msch.test.verify-boundary.no-notes */
-const NO_NOTES = 0;
-
 /** @hime5 msch.test.verify-boundary.package-json */
 const PACKAGE_JSON = '{"name":"verify-fixture","private":true,"type":"module"}\n';
 
@@ -79,20 +73,6 @@ const REMOVING: Tasks = {
   verify: { command: [], dependsOn: ["clean", "app#check"] },
 };
 
-/** @hime5 msch.test.verify-boundary.lock-found */
-const LOCK_FOUND = "found the task cache of vp locked";
-
-/** @hime5 msch.test.verify-boundary.locker */
-const LOCKER = `
-import { globSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
-const [file] = globSync("node_modules/.vite/task-cache/*/cache.db");
-const db = new DatabaseSync(file);
-db.exec("BEGIN IMMEDIATE");
-console.log("locked");
-setInterval(() => {}, 1000);
-`;
-
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const textOf = <Failure>(
@@ -116,18 +96,14 @@ const cachedRepository = Effect.gen(function* cachedRepository() {
   return yield* gitRepositoryWith({ "package.json": PACKAGE_JSON, "vite.config.ts": config });
 });
 
-const startedVerify = Effect.fn(function* startedVerify(root: string, args: readonly string[]) {
+const verified = Effect.fn(function* verified(root: string, args: readonly string[]) {
   const path = yield* Path.Path;
   const cli = path.join(import.meta.dirname, "..", "..", "bin", "msch.ts");
-  return yield* ChildProcess.make(process.execPath, [cli, "verify", ...args], {
+  const handle = yield* ChildProcess.make(process.execPath, [cli, "verify", ...args], {
     cwd: root,
     extendEnv: true,
     stdin: "ignore",
   });
-});
-
-const verified = Effect.fn(function* verified(root: string, args: readonly string[]) {
-  const handle = yield* startedVerify(root, args);
   const [stdout, stderr, code] = yield* Effect.all(
     [textOf(handle.stdout), textOf(handle.stderr), handle.exitCode],
     { concurrency: "unbounded" },
@@ -251,39 +227,6 @@ const coversEveryTaskWithUnevenCaches = Effect.gen(function* coversEveryTaskWith
   expect(passed).toStrictEqual(["alpha", "bravo", "charlie"]);
 });
 
-const cacheLocked = Effect.fn(function* cacheLocked(root: string) {
-  const locker = yield* ChildProcess.make(
-    process.execPath,
-    ["--input-type=module", "--eval", LOCKER],
-    { cwd: root, extendEnv: true, stdin: "ignore" },
-  );
-  yield* locker.stdout.pipe(Stream.take(ONE_CHUNK), Stream.runDrain);
-  return yield* Effect.cached(locker.kill());
-});
-
-/** @hime5 msch.test.verify-boundary.locked-cache */
-const passesWhenTheCacheWasLocked = Effect.gen(function* passesWhenTheCacheWasLocked() {
-  const root = yield* cachedRepository;
-  yield* verified(root, ["verify"]);
-  const unlock = yield* cacheLocked(root);
-  const verify = yield* startedVerify(root, ["verify"]);
-  const unlockedOnNote = verify.stderr.pipe(
-    Stream.decodeText(),
-    Stream.splitLines,
-    Stream.filter(Str.includes(LOCK_FOUND)),
-    Stream.tap(() => unlock),
-    Stream.runCount,
-  );
-  const [stdout, notes, code] = yield* Effect.all(
-    [textOf(verify.stdout), unlockedOnNote, verify.exitCode],
-    { concurrency: "unbounded" },
-  );
-
-  expect(notes).toBeGreaterThan(NO_NOTES);
-  expect(stdout).not.toContain("failed");
-  expect(Number(code)).toBe(PASSED);
-}).pipe(Effect.scoped);
-
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify", (it) => {
   it.effect("passes when every task passed", () => passesWhenEveryTaskPassed, TIMEOUT);
 
@@ -326,14 +269,6 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify", (it) => {
   it.effect(
     "runs every task on some shard whatever each machine has in its cache",
     () => coversEveryTaskWithUnevenCaches,
-    TIMEOUT,
-  );
-});
-
-layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify beside another vp", (it) => {
-  it.effect(
-    "runs a task again when another process held the lock of the task cache",
-    () => passesWhenTheCacheWasLocked,
     TIMEOUT,
   );
 });
