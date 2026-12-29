@@ -371,17 +371,15 @@ const decodeNormalizedRustLiteral = (
   return readTree({
     language: node.tree.language,
     source: `fn _f() { let _ = ${normalized}; }`,
-    read: findFirstStringLiteral,
-  }).pipe(
-    Option.flatten,
-    Option.map((reparsed) => {
-      const reparsedChildren = childrenOf(reparsed);
-      if (!pipe(reparsedChildren, Arr.some(isStringPartNode))) {
-        return unquote(reparsed.text);
-      }
-      return joinStringParts(reparsedChildren, false, placeholder);
-    }),
-  );
+    read: (root) =>
+      Option.map(findFirstStringLiteral(root), (reparsed) => {
+        const reparsedChildren = childrenOf(reparsed);
+        if (!pipe(reparsedChildren, Arr.some(isStringPartNode))) {
+          return unquote(reparsed.text);
+        }
+        return joinStringParts(reparsedChildren, false, placeholder);
+      }),
+  }).pipe(Option.flatten);
 };
 
 const decodeRustErrorIfPresent = (
