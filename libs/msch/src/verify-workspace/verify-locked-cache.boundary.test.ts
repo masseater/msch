@@ -49,6 +49,7 @@ const startedVerify = Effect.fn(function* startedVerify(root: string) {
   return yield* ChildProcess.make(process.execPath, [cli, "verify", "verify"], {
     cwd: root,
     extendEnv: true,
+    env: { VP_REMOTE_CACHE: "off" },
     stdin: "ignore",
     stdout: "ignore",
   });
