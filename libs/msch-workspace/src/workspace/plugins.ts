@@ -8,6 +8,7 @@ import {
   Option,
   Order,
   Predicate,
+  Record as Rec,
   Schema,
   String as Str,
   pipe,
@@ -40,6 +41,10 @@ const PluginManifest = Schema.fromJsonString(
 
 const decodeManifest = Schema.decodeUnknownOption(PluginManifest);
 
+const decodeFields = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+
 /** @hime5 msch.plugins.plugin-skill */
 export type PluginSkill = Pick<
   Parameters<Parameters<typeof problemsInFiles>[2]>[0],
@@ -65,6 +70,7 @@ export interface Plugin {
   readonly description: Option.Option<string>;
   readonly published: boolean;
   readonly versioning: PluginVersioning;
+  readonly manifestFields: readonly string[];
   readonly files: readonly string[];
   readonly skills: readonly PluginSkill[];
 }
@@ -178,6 +184,11 @@ const pluginAt = Effect.fn(function* pluginAt(scan: Scan, { directory, published
       "version" in decoded.value,
       stringOrUndefined(version),
       packageVersion,
+    ),
+    manifestFields: pipe(
+      manifest,
+      Option.flatMap(decodeFields),
+      Option.match({ onNone: () => [], onSome: Rec.keys }),
     ),
     files: inside,
     skills,

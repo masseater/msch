@@ -129,6 +129,81 @@ const flagsAMarketplaceThatIsAlsoAPlugin = Effect.gen(
   },
 );
 
+/** @hime5 msch.test.plugin-layout.flags-what-is-not-a-plugin */
+const flagsWhatIsNotAPlugin = Effect.gen(function* flagsWhatIsNotAPlugin() {
+  const loose = yield* findingsFor({ "plugins/notes.md": "# notes\n" });
+  const library = yield* findingsFor({
+    "plugins/tool/package.json": '{ "name": "tool", "private": true }\n',
+    "plugins/tool/src/index.ts": "export {};\n",
+  });
+  const unreadable = yield* findingsFor({
+    "plugins/tool/package.json": '{ "name": "tool", "private": true }\n',
+    "plugins/tool/.claude-plugin/plugin.json": "{}\n",
+    "plugins/tool/skills/build/SKILL.md": SKILL,
+  });
+  const outsideTheWorkspace = yield* findingsFor({
+    "plugins/tool/.claude-plugin/plugin.json": '{ "name": "tool" }\n',
+    "plugins/tool/skills/build/SKILL.md": SKILL,
+  });
+  const nested = yield* findingsFor({
+    "plugins/group/tool/.claude-plugin/plugin.json": '{ "name": "tool" }\n',
+  });
+
+  expect(loose).toStrictEqual(["plugins/notes.md"]);
+  expect(library).toStrictEqual(["plugins/tool/.claude-plugin/plugin.json"]);
+  expect(unreadable).toStrictEqual(["plugins/tool/.claude-plugin/plugin.json"]);
+  expect(outsideTheWorkspace).toStrictEqual(["plugins/tool/.claude-plugin/plugin.json"]);
+  expect(nested).toStrictEqual(["plugins/group/.claude-plugin/plugin.json"]);
+});
+
+/** @hime5 msch.test.plugin-layout.tool */
+const TOOL = {
+  "plugins/tool/package.json": '{ "name": "tool", "private": true }\n',
+  "plugins/tool/.claude-plugin/plugin.json": '{ "name": "tool" }\n',
+};
+
+/** @hime5 msch.test.plugin-layout.flags-a-plugin-that-loads-nothing */
+const flagsAPluginThatLoadsNothing = Effect.gen(function* flagsAPluginThatLoadsNothing() {
+  const hollow = yield* findingsFor({ ...TOOL, "plugins/tool/src/index.ts": "export {};\n" });
+  const strayText = yield* findingsFor({ ...TOOL, "plugins/tool/skills/notes.md": "# notes\n" });
+
+  expect(hollow).toStrictEqual(["plugins/tool/.claude-plugin/plugin.json"]);
+  expect(strayText).toStrictEqual(["plugins/tool/.claude-plugin/plugin.json"]);
+});
+
+/** @hime5 msch.test.plugin-layout.passes-every-kind-of-plugin */
+const passesEveryKindOfPlugin = Effect.gen(function* passesEveryKindOfPlugin() {
+  const hooks = yield* findingsFor({ ...TOOL, "plugins/tool/hooks/hooks.json": "{}\n" });
+  const command = yield* findingsFor({ ...TOOL, "plugins/tool/commands/build.md": "Build.\n" });
+  const servers = yield* findingsFor({ ...TOOL, "plugins/tool/.mcp.json": "{}\n" });
+  const declared = yield* findingsFor({
+    ...TOOL,
+    "plugins/tool/.claude-plugin/plugin.json": '{ "name": "tool", "mcpServers": {} }\n',
+  });
+  const experimental = yield* findingsFor({
+    ...TOOL,
+    "plugins/tool/themes/dark.json": "{}\n",
+  });
+  const elsewhere = yield* findingsFor({ "libs/tool/plugins/notes.md": "# notes\n" });
+
+  expect([hooks, command, servers, declared, experimental, elsewhere]).toStrictEqual([
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+  ]);
+});
+
+layer(fixtureLayer)("plugins/ holds only agent plugins", (it) => {
+  it.effect("flags files and directories that are no plugin", () => flagsWhatIsNotAPlugin);
+
+  it.effect("flags a plugin with nothing to load", () => flagsAPluginThatLoadsNothing);
+
+  it.effect("passes every kind of plugin", () => passesEveryKindOfPlugin);
+});
+
 layer(fixtureLayer)("a plugin follows the layout claude.ai syncs", (it) => {
   it.effect("passes the base layout", () => passesTheBaseLayout);
 
