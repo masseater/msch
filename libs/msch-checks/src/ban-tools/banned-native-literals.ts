@@ -253,6 +253,68 @@ const isVerbatimInterpolatedNode = (children: readonly SyntaxNode[]): boolean =>
     Arr.some((child) => child.type === "interpolation_start" && Str.includes("@")(child.text)),
   );
 
+/** @hime5 msch.banned-native-literals.rust-line-continuations */
+const RUST_LINE_CONTINUATIONS = new Set(["\\\n", "\\\r"]);
+
+/** @hime5 msch.banned-native-literals.rust-continuation-whitespace */
+const RUST_CONTINUATION_WHITESPACE = new Set([" ", "\t", "\n", "\r"]);
+
+const isRustLineContinuation = (child: SyntaxNode): boolean =>
+  child.tree.language.name === TREE_SITTER_GRAMMAR.rust &&
+  child.type === "escape_sequence" &&
+  RUST_LINE_CONTINUATIONS.has(child.text);
+
+const trimLeadingContinuationSpace = (text: string): string => {
+  let index = START;
+  while (
+    index < text.length &&
+    Option.exists(Str.charAt(index)(text), (ch) => RUST_CONTINUATION_WHITESPACE.has(ch))
+  ) {
+    index += NEXT;
+  }
+  return Str.slice(index)(text);
+};
+
+/** @hime5 msch.banned-native-literals.string-part-step */
+interface StringPartStep {
+  readonly text: string;
+  readonly skippingSpace: boolean;
+}
+
+const nextStringPart = (
+  child: SyntaxNode,
+  skippingSpace: boolean,
+  config: { readonly verbatimInterpolated: boolean; readonly placeholder: string },
+): StringPartStep => {
+  if (isRustLineContinuation(child)) {
+    return { text: "", skippingSpace: true };
+  }
+  if (skippingSpace && CONTENT_NODE_TYPES.has(child.type)) {
+    const text = trimLeadingContinuationSpace(child.text);
+    return { text, skippingSpace: text.length === START };
+  }
+  return {
+    text: stringPartText(child, config.verbatimInterpolated, config.placeholder),
+    skippingSpace: false,
+  };
+};
+
+const joinStringParts = (
+  children: readonly SyntaxNode[],
+  verbatimInterpolated: boolean,
+  placeholder: string,
+): string => {
+  const config = { verbatimInterpolated, placeholder };
+  const parts: string[] = [];
+  let skippingSpace = false;
+  for (const child of children) {
+    const { text, skippingSpace: nextSkipping } = nextStringPart(child, skippingSpace, config);
+    parts.push(text);
+    skippingSpace = nextSkipping;
+  }
+  return Arr.join(parts, "");
+};
+
 export const decodeStringNode = (
   node: SyntaxNode,
   childrenOf: (target: SyntaxNode) => readonly SyntaxNode[],
@@ -265,12 +327,7 @@ export const decodeStringNode = (
   if (!pipe(children, Arr.some(isStringPartNode))) {
     return Option.some(unquote(node.text));
   }
-  const verbatimInterpolated = isVerbatimInterpolatedNode(children);
-  const joined = pipe(
-    children,
-    Arr.map((child) => stringPartText(child, verbatimInterpolated, placeholder)),
-    Arr.join(""),
-  );
+  const joined = joinStringParts(children, isVerbatimInterpolatedNode(children), placeholder);
   if (pipe(children, Arr.some(isMultilineRawDelimiter))) {
     return Option.some(trimRawMultiline(joined));
   }
