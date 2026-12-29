@@ -80,7 +80,7 @@ catalog:
   playwright: 1.66.1
   publint: 0.3.25
   rolldown: 1.6.0
-  minimatch: 11.0.23
+  minimatch: 11.0.27
   semver: 7.8.6
   sentence-splitter: 5.1.2
   sql-parser-cst: 0.48.0
