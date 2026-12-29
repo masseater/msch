@@ -40,13 +40,14 @@ const HOOKS_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-definition.antigravity-hooks-json */
-const ANTIGRAVITY_HOOKS_JSON = `{
-  "hooks/stop": {
+/** @hime5 msch.test.plugin-definition.portable-hooks-json */
+const PORTABLE_HOOKS_JSON = `{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+  "hooks": {
     "Stop": [
       {
-        "type": "command",
-        "command": "node ./hooks/stop.ts"
+        "command": "node",
+        "args": ["\${PLUGIN_ROOT}/hooks/stop.ts"]
       }
     ]
   }
@@ -87,14 +88,13 @@ const writesTheFilesOfEachDefinition = Effect.gen(function* writesTheFilesOfEach
   ).toStrictEqual([
     "plugins/guard/.claude-plugin/plugin.json",
     "plugins/guard/hooks/hooks.json",
-    "plugins/guard/.antigravity-plugin/plugin.json",
-    "plugins/guard/hooks.json",
     "plugins/guard/plugin.json",
+    "plugins/guard/hooks.json",
   ]);
   expect(pipe(written, Arr.map(Option.getOrNull))).toStrictEqual([
     PLUGIN_JSON,
     HOOKS_JSON,
-    ANTIGRAVITY_HOOKS_JSON,
+    PORTABLE_HOOKS_JSON,
   ]);
   expect(second).toStrictEqual([]);
 });
@@ -115,6 +115,43 @@ const reportsADefinitionItCannotLoad = Effect.gen(function* reportsADefinitionIt
     ),
   ).toStrictEqual(["plugins/guard/plugin.ts"]);
 });
+
+/** @hime5 msch.test.plugin-definition.antigravity-manifest */
+const ANTIGRAVITY_MANIFEST = "plugins/guard/.antigravity-plugin/plugin.json";
+
+/** @hime5 msch.test.plugin-definition.reports-a-leftover-antigravity-manifest */
+const reportsALeftoverAntigravityManifest = Effect.gen(
+  function* reportsALeftoverAntigravityManifest() {
+    const files = yield* RepositoryFiles;
+    const root = yield* directoryWith({ ...REPOSITORY, [ANTIGRAVITY_MANIFEST]: PLUGIN_JSON });
+    yield* writePluginDefinitions(root);
+    const problems = yield* writePluginDefinitions(root);
+
+    expect(
+      pipe(
+        problems,
+        Arr.map(({ file }) => files.relative(root, file)),
+      ),
+    ).toStrictEqual([ANTIGRAVITY_MANIFEST]);
+  },
+);
+
+/** @hime5 msch.test.plugin-definition.keeps-an-antigravity-manifest-that-is-asked-for */
+const keepsAnAntigravityManifestThatIsAskedFor = Effect.gen(
+  function* keepsAnAntigravityManifestThatIsAskedFor() {
+    const files = yield* RepositoryFiles;
+    const root = yield* directoryWith({
+      ...REPOSITORY,
+      "plugins/guard/plugin.ts": `${DEFINITION}Object.assign(plugin, { rootHooks: "antigravity" });\n`,
+    });
+    yield* writePluginDefinitions(root);
+    const problems = yield* writePluginDefinitions(root);
+    const written = yield* files.exists(files.join(root, ANTIGRAVITY_MANIFEST));
+
+    expect(problems).toStrictEqual([]);
+    expect(written).toBe(true);
+  },
+);
 
 /** @hime5 msch.test.plugin-definition.published-plugin-json */
 const PUBLISHED_PLUGIN_JSON = `{
@@ -147,6 +184,16 @@ layer(fixtureLayer)("plugin.json and the hooks file follow plugin.ts", (it) => {
   it.effect("writes the files of each plugin definition", () => writesTheFilesOfEachDefinition);
 
   it.effect("reports a definition it cannot load", () => reportsADefinitionItCannotLoad);
+
+  it.effect(
+    "reports an Antigravity manifest that plugin.ts no longer asks for",
+    () => reportsALeftoverAntigravityManifest,
+  );
+
+  it.effect(
+    "keeps an Antigravity manifest that plugin.ts asks for",
+    () => keepsAnAntigravityManifestThatIsAskedFor,
+  );
 
   it.effect(
     "writes the package version into a published plugin's manifest",

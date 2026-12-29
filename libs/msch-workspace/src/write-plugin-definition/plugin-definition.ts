@@ -23,6 +23,9 @@ const RULE: RuleName = "plugin-definition";
 /** @hime5 msch.plugin-definition.concurrency */
 const CONCURRENCY = 4;
 
+/** @hime5 msch.plugin-definition.antigravity-manifest */
+const ANTIGRAVITY_MANIFEST = ".antigravity-plugin/plugin.json";
+
 const problem = problemInFile(RULE);
 
 const load = (file: string): Effect.Effect<unknown, string> =>
@@ -45,6 +48,34 @@ const rewrite = Effect.fn(function* rewrite(directory: string, { path, text }: P
       `${path} is generated from ${PLUGIN_DEFINITION_FILE}. msch rewrote it; commit the result.`,
     ),
   );
+});
+
+const leftover = Effect.fn(function* leftover(directory: string, written: readonly PluginFile[]) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(directory, ANTIGRAVITY_MANIFEST);
+  const present = yield* files.exists(file);
+  const wanted = pipe(
+    written,
+    Arr.some(({ path }) => path === ANTIGRAVITY_MANIFEST),
+  );
+  return pipe(
+    Option.liftPredicate(
+      problem(
+        file,
+        `${PLUGIN_DEFINITION_FILE} no longer generates this file, and Antigravity ignores the root plugin.json and hooks.json while it exists. Delete it.`,
+      ),
+      () => present && !wanted,
+    ),
+    Option.toArray,
+  );
+});
+
+const writeAll = Effect.fn(function* writeAll(directory: string, written: readonly PluginFile[]) {
+  const rewritten = yield* Effect.forEach(written, (file) => rewrite(directory, file), {
+    concurrency: 1,
+  });
+  const left = yield* leftover(directory, written);
+  return [...Arr.getSomes(rewritten), ...left];
 });
 
 /** @internal */
@@ -103,10 +134,7 @@ const writeOne = Effect.fn(function* writeOne(root: string, project: WorkspacePr
   return yield* Result.match(generated, {
     onFailure: (reason) =>
       Effect.succeed([problem(definition, `msch could not load the plugin definition: ${reason}`)]),
-    onSuccess: (written) =>
-      Effect.forEach(written, (file) => rewrite(directory, file), { concurrency: 1 }).pipe(
-        Effect.map(Arr.getSomes),
-      ),
+    onSuccess: (written) => writeAll(directory, written),
   });
 });
 
