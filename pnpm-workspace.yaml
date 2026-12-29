@@ -33,7 +33,7 @@ catalog:
   "@r_masseater/glossary": 0.2.3
   "@r_masseater/node-repo": 0.21.3
   "@r_masseater/oxlint-plugin-decision": 0.30.15
-  "@r_masseater/oxlint-plugin-decision-preset": 0.5.9
+  "@r_masseater/oxlint-plugin-decision-preset": 0.5.10
   "@r_masseater/oxlint-typed-rules": 0.20.2
   "@r_masseater/oxlint-typed-rules-drizzle": 0.3.2
   "@r_masseater/quinvaro": 0.5.5
