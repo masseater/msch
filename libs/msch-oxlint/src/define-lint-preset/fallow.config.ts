@@ -70,12 +70,15 @@ const SINKS: readonly string[] = [
   "zip-slip",
 ];
 
+/** @hime5 msch.fallow-config.plugin-files */
+const PLUGIN_FILES = ["plugins/*/hooks/generated/**", "**/skills/*/assets/**"];
+
 /** @hime5 msch.fallow-config.preset */
 const PRESET: FallowConfig = {
   entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
-  ignoreDependencies: ["@effect/language-service"],
-  ignorePatterns: [...vendored, ...checkerInputs, ...modTypes],
+  ignoreDependencies: ["@effect/language-service", "claude-code"],
+  ignorePatterns: [...vendored, ...checkerInputs, ...modTypes, ...PLUGIN_FILES],
   ignoreExports: pipe(
     generated,
     Arr.map((file) => ({ file, exports: ["*"] })),

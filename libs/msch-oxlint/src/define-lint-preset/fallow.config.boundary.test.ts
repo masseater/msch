@@ -130,6 +130,29 @@ const keepsPluginTests = Effect.gen(function* keepsPluginTests() {
   expect(found).not.toContain("unused-file:plugins/sample/hooks/values.test.ts");
 });
 
+/** @hime5 msch.test.fallow-config.plugin-files-fixture */
+const PLUGIN_FILES_FIXTURE: Readonly<Record<string, string>> = {
+  "package.json": '{ "name": "fixture-root", "private": true, "type": "module" }',
+  "pnpm-workspace.yaml": "packages:\n  - plugins/*\n",
+  "plugins/sample/package.json":
+    '{ "name": "sample-plugin", "private": true, "type": "module", "dependencies": { "@r_masseater/agent-effect-plugins": "1.0.0" } }',
+  "plugins/sample/plugin.ts":
+    'import { definePlugin } from "@r_masseater/agent-effect-plugins";\nimport { atom } from "claude-code";\nexport const plugin = definePlugin(atom);\n',
+  "plugins/sample/hooks/generated/start.js": SAMPLE_SOURCE,
+  "plugins/sample/hooks/unused.js": SAMPLE_SOURCE,
+  "plugins/sample/skills/draw/assets/template.ts": SAMPLE_SOURCE,
+};
+
+/** @hime5 msch.test.fallow-config.passes-over-plugin-files */
+const passesOverPluginFiles = Effect.gen(function* passesOverPluginFiles() {
+  const root = yield* directoryWith(PLUGIN_FILES_FIXTURE);
+  const found = yield* findingsOf(root, ["dead-code", "--no-production"], {});
+
+  const inPlugin = pipe(found, Arr.filter(Str.includes("plugins/sample/")));
+
+  expect(inPlugin).toStrictEqual(["unused-file:plugins/sample/hooks/unused.js"]);
+});
+
 /** @hime5 msch.test.fallow-config.published-fixture */
 const PUBLISHED_FIXTURE = "node_modules/.pnpm/fixture@1.0.0/node_modules/fixture";
 
@@ -187,6 +210,12 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
   it.effect(
     "a plugin may use the published version of a package of libs, which fallow resolves to the workspace, but not another plugin",
     () => letsPluginsUseLibs,
+    FALLOW_TIMEOUT,
+  );
+
+  it.effect(
+    "the bundled hooks of a plugin, the assets of a skill and the claude-code module that Claude Code provides are no findings",
+    () => passesOverPluginFiles,
     FALLOW_TIMEOUT,
   );
 });
