@@ -21,6 +21,9 @@ const PLATFORM_PREFIXES: readonly string[] = ["cloudflare:", "node:"];
 /** @hime5 msch.worker-bundles.conditions */
 const CONDITIONS = ["workerd", "worker", "browser", "import", "module", "default"];
 
+/** @hime5 msch.worker-bundles.module-types */
+const MODULE_TYPES = { ".sql": "text", ".txt": "text", ".html": "text" } as const;
+
 const isPlatformModule = (id: string): boolean =>
   pipe(
     PLATFORM_PREFIXES,
@@ -41,6 +44,7 @@ const bundleProblem = (file: string): Effect.Effect<Option.Option<Problem>> =>
           platform: "neutral",
           external: isPlatformModule,
           resolve: { conditionNames: CONDITIONS },
+          moduleTypes: MODULE_TYPES,
           logLevel: "silent",
         }),
       catch: bundleErrorDetail,
