@@ -93,10 +93,10 @@ const flagsCodeOnlyTestsUse = Effect.gen(function* flagsCodeOnlyTestsUse() {
     ]),
   );
 
-  const everything = yield* findingsOf(root, ["dead-code", "--no-production"]);
+  const architecture = yield* findingsOf(root, ["architecture", "--no-production"]);
   const isBoundaryViolation = Str.startsWith("boundary-violation:");
 
-  expect(pipe(everything, Arr.filter(isBoundaryViolation))).toStrictEqual([
+  expect(pipe(architecture, Arr.filter(isBoundaryViolation))).toStrictEqual([
     "boundary-violation:libs/fixture/src/index.ts:2:libs/fixture/src/index.ts -> libs/fixture/src/values.test.fixture.ts (libs -> tests)",
   ]);
 });

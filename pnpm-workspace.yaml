@@ -48,7 +48,7 @@ catalog:
   "@r_masseater/vpa-attw": 0.5.5
   "@r_masseater/vpa-commitlint": 0.5.5
   "@r_masseater/vpa-dependencies": 0.6.5
-  "@r_masseater/vpa-fallow": 0.6.4
+  "@r_masseater/vpa-fallow": 0.6.6
   "@r_masseater/vpa-git-hooks": 0.5.5
   "@r_masseater/vpa-skills": 0.6.5
   "@r_masseater/vpa-textlint": 0.6.3
@@ -101,8 +101,8 @@ catalogs:
   stack:
     "@effect/tsgo": 0.80.0
     effect: 4.2.2
-    fallow: 3.59.1
-    fallow-type-aware: 3.59.1
+    fallow: 4.1.0
+    fallow-type-aware: 4.1.0
     tsrs: 7.1.0
     typescript: 7.1.2
     vite-plus: 1.12.0
