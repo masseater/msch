@@ -353,3 +353,30 @@ layer(fixtureLayer)(
     );
   },
 );
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-eight */
+const flagsIterationTwentyEightForms = Effect.gen(function* flagsIterationTwentyEightForms() {
+  const findings = yield* findingsFor({
+    "stdin_dup_forms.yaml": `svc:\n  run: |\n    cat <<EOF | sh 0>&0\n    ${CLI} ps\n    EOF\n    cat <<EOF | cat 0>&0 | sh\n    ${CLI} images\n    EOF\n    cat <<EOF | sh <&00\n    ${CLI} build .\n    EOF\n    cat <<EOF | cat 0<&0- | sh\n    ${CLI} pull alpine\n    EOF\n    cat <<EOF | sh 0>&0-\n    ${CLI} push alpine\n    EOF\n    cat <<EOF | sh 0>&1\n    ${CLI} logs web\n    EOF\n    cat <<EOF | sh 0<&03\n    ${CLI} stats\n    EOF\n`,
+    "apps/dup-out-stdin/Containerfile": `FROM alpine\nRUN <<EOF 0>&0\n${CLI} build .\nEOF\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/dup-out-stdin/Containerfile:3 docker-command",
+    "stdin_dup_forms.yaml:2 docker-command",
+    "stdin_dup_forms.yaml:2 docker-command",
+    "stdin_dup_forms.yaml:2 docker-command",
+    "stdin_dup_forms.yaml:2 docker-command",
+    "stdin_dup_forms.yaml:2 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)(
+  "Docker iteration twenty-eight POSIX and bash stdin self-duplicate forms",
+  (it) => {
+    it.effect(
+      "preserves heredoc stdin across 0>&0, <&00, 0<&0-, and 0>&0- while still treating 0>&1 and 0<&03 as overrides",
+      () => flagsIterationTwentyEightForms,
+    );
+  },
+);
