@@ -25,6 +25,22 @@ const CASES = [
     },
   },
   {
+    workspaces: ["libs/a", "plugins/b"],
+    expected: {
+      boundaries: {
+        zones: [
+          { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] },
+          { name: "libs", patterns: ["libs/**"] },
+          { name: "plugins", patterns: ["plugins/**"], autoDiscover: ["plugins"] },
+        ],
+        rules: [
+          { from: "libs", allow: [] },
+          { from: "plugins", allow: ["libs"] },
+        ],
+      },
+    },
+  },
+  {
     workspaces: ["docs/d"],
     expected: {},
   },

@@ -54,5 +54,6 @@ export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
   { files: ["**/*"], hashbang: true },
   { files: [".github/**/*.{yml,yaml}"], after: "uses", version: true },
   { files: ["pnpm-workspace.yaml"], within: WORKSPACE_SECTIONS, field: EXIT_FIELD },
+  { files: ["**/*.sql"], text: "> statement-breakpoint" },
   { files: [CARGO_TOML_FILE], within: [DEVIATION_SECTION.patch], field: EXIT_FIELD },
 ];

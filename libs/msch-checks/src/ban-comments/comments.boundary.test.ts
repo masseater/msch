@@ -140,9 +140,12 @@ const appliesDefaultsWithoutSettings = Effect.gen(function* appliesDefaultsWitho
     "src/cli.ts": "#!/usr/bin/env node\nconst C = 3;\n",
     "src/env.d.ts": '/// <reference types="vite/client" />\n',
     "scripts/lint.sh": "# shellcheck source=./env.sh\necho $A\n",
+    "drizzle-guild/0001_init/migration.sql":
+      "CREATE TABLE t (id integer);\n--> statement-breakpoint\n-- statement-breakpoint\nCREATE INDEX i ON t (id);--> statement-breakpoint\n",
   });
 
   expect(findings).toStrictEqual([
+    "drizzle-guild/0001_init/migration.sql:3:1 comment",
     "scripts/lint.sh:1:1 comment",
     "src/distinct.ts:11:1 comment",
     "src/distinct.ts:16:1 comment",
