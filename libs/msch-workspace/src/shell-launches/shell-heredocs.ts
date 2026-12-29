@@ -1,9 +1,12 @@
 import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Command, Pipeline, Redirection, SyntaxNode } from "unbash";
 
 import { parseNormalizedShellSafely, commandWordsOf } from "./shell-syntax.ts";
+
+/** @hime5 msch.shell-heredocs.start */
+const START = 0;
 
 /** @hime5 msch.shell-heredocs.stdin-fd */
 const STDIN_FD = 0;
@@ -13,6 +16,9 @@ const NEXT = 1;
 
 /** @hime5 msch.shell-heredocs.stdin-redirect-operators */
 const STDIN_REDIRECT_OPERATORS = new Set(["<", "<>", "<&"]);
+
+/** @hime5 msch.shell-heredocs.dup-redirect-operators */
+const DUP_REDIRECT_OPERATORS = new Set(["<&", ">&"]);
 
 /** @hime5 msch.shell-heredocs.body */
 export interface HeredocBody {
@@ -42,12 +48,27 @@ const targetsStdin = (redirect: Redirection): boolean => {
   );
 };
 
+const isStdinSelfDupWord = (value: string): boolean => {
+  let body = value;
+  if (Str.endsWith("-")(body)) {
+    body = Str.slice(START, body.length - NEXT)(body);
+  }
+  if (body.length === START) {
+    return false;
+  }
+  for (const char of body) {
+    if (char !== String(STDIN_FD)) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const isStdinSelfDuplicate = (redirect: Redirection): boolean =>
   redirect.type === "Redirect" &&
-  redirect.operator === "<&" &&
-  Option.exists(
-    Option.fromNullishOr(redirect.target),
-    (target) => target.value === String(STDIN_FD),
+  DUP_REDIRECT_OPERATORS.has(redirect.operator) &&
+  Option.exists(Option.fromNullishOr(redirect.target), (target) =>
+    isStdinSelfDupWord(target.value),
   );
 
 const redirectOverridesStdin = (redirect: Redirection): boolean =>
