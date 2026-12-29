@@ -50,6 +50,7 @@ layer(nodeServicesLayer)("the names a publish needs on npm", (it) => {
       const failure = yield* Effect.flip(required("@acme/new"));
 
       expect(failure.message).toContain("npm has no package named @acme/new");
+      expect(failure.message).toContain("the workflow publish.yml and the environment npm.");
       expect(failure.message).toContain("the repository acme/tools");
     }),
   );
