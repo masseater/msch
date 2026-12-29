@@ -139,7 +139,7 @@ const REPEAT_CASES = [
     own: {
       entry: ["plugins/*/related-skills/*.ts"],
       ignorePatterns: ["plugins/*/skills/*/assets/**"],
-      ignoreDependencies: ["claude-code"],
+      ignoreDependencies: ["claude-desktop"],
       framework: [
         { name: "skills-ref", enablers: ["vite-plus"], toolingDependencies: ["skills-ref"] },
       ],
