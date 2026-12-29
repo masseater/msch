@@ -1,9 +1,9 @@
 import { PNPM_WORKSPACE_FILE, RUNTIME_SECTIONS } from "@r_masseater/glossary";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
-import type { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
 import { workspaceManifest } from "@r_masseater/msch-workspace/workspace";
 import { run } from "@r_masseater/node-repo/process";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
+import type { readWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import {
   Array as Arr,
   Effect,

@@ -1,7 +1,7 @@
 import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import type { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";

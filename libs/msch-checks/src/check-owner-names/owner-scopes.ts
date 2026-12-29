@@ -1,7 +1,7 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
-import { namesIn } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { scopeOfName } from "@r_masseater/msch-workspace/registries";
+import { namesIn } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { Array as Arr, Option, pipe } from "effect";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];

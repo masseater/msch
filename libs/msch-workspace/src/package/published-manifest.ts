@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";

@@ -1,4 +1,4 @@
-import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { decodeVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { Bump } from "./bump.ts";

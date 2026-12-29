@@ -1,5 +1,5 @@
 import { parse } from "@pnpm/deps.path";
-import { lockedPackageIds } from "@r_masseater/kestrion/pnpm";
+import { lockedPackageIds } from "@r_masseater/pnpm-files/pnpm";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 const pairOf = (id: string): Option.Option<readonly [string, string]> => {

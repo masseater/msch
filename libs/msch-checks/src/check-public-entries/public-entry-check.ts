@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 

@@ -2,9 +2,9 @@ import {
   PACKAGE_JSON_FILE,
   SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
 } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { GIT_ATTR_EXCLUDED, JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { publicEntriesOf } from "@r_masseater/msch-workspace/package";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { parent, segments } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

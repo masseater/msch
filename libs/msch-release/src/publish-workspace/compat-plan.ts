@@ -1,5 +1,5 @@
-import { readPackageJson, readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { writeOutputs } from "@r_masseater/node-repo/actions";
+import { readPackageJson, readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Effect, Schema } from "effect";
 
 import { compatCasesOf } from "./compat-manifest.ts";

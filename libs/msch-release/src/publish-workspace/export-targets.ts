@@ -1,6 +1,6 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { readPackageJson } from "@r_masseater/kestrion/npm";
 import { DECLARATION_EXTENSION_BY_BUILT } from "@r_masseater/msch-vocabulary";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { readPackageJson } from "@r_masseater/pnpm-files/npm";
 import {
   Array as Arr,
   Effect,

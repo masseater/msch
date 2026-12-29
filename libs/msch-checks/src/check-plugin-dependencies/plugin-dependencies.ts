@@ -1,8 +1,8 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
 import { firstLines } from "@r_masseater/msch-workspace/first-lines";
 import { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

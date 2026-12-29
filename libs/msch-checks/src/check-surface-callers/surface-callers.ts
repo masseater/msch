@@ -1,7 +1,7 @@
-import { binEntriesOf } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
+import { binEntriesOf } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

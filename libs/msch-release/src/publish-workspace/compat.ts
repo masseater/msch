@@ -1,4 +1,4 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Console, Effect, Option, Path, Record as Rec, pipe } from "effect";
 
 import { installedConsumer } from "./compat-consumer.ts";

@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect } from "effect";

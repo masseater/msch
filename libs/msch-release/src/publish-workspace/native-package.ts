@@ -1,7 +1,7 @@
 import { arch, platform } from "node:os";
 
-import { readRawPackageJson, writePackageJson } from "@r_masseater/kestrion/npm";
 import { shippedBy } from "@r_masseater/msch-workspace/files-field";
+import { readRawPackageJson, writePackageJson } from "@r_masseater/pnpm-files/npm";
 import {
   Array as Arr,
   Effect,

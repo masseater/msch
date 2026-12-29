@@ -1,6 +1,6 @@
 import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 

@@ -1,6 +1,6 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { PLUGIN_FILE, PUBLIC_REGISTRY } from "@r_masseater/msch-vocabulary";
 import { run } from "@r_masseater/node-repo/process";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import {
   Array as Arr,
   Console,

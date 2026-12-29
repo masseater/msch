@@ -1,4 +1,4 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Boolean as Bool, Record as Rec, String as Str, pipe } from "effect";

@@ -1,5 +1,5 @@
 import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import semver from "semver";
 

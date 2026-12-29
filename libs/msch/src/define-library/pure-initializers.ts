@@ -1,4 +1,4 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { minimatch } from "minimatch";

@@ -1,7 +1,7 @@
-import type { lockedGraph } from "@r_masseater/kestrion/pnpm";
 import { DEVIATION_SECTION } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { workspaceManifest } from "@r_masseater/msch-workspace/workspace";
+import type { lockedGraph } from "@r_masseater/pnpm-files/pnpm";
 import {
   Array as Arr,
   Effect,

@@ -34,20 +34,20 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
     matches: (name) => name === "pnpm-workspace.yaml",
     format: "yaml",
     officialModules: [
-      "@r_masseater/kestrion/pnpm",
+      "@r_masseater/pnpm-files/pnpm",
       "@pnpm/workspace.workspace-manifest-reader",
       "@pnpm/workspace.workspace-manifest-writer",
       "@pnpm/workspace.projects-reader",
     ],
     reader:
-      "readWorkspaceManifest, findWorkspaceProjects or updateWorkspaceManifest from @r_masseater/kestrion/pnpm, which run the @pnpm readers",
+      "readWorkspaceManifest, findWorkspaceProjects or updateWorkspaceManifest from @r_masseater/pnpm-files/pnpm, which run the @pnpm readers",
   },
   {
     matches: (name) => name === "pnpm-lock.yaml",
     format: "yaml",
-    officialModules: ["@r_masseater/kestrion/pnpm", "@pnpm/lockfile.fs"],
+    officialModules: ["@r_masseater/pnpm-files/pnpm", "@pnpm/lockfile.fs"],
     reader:
-      "readWantedLockfile, lockedPackageIds or lockedGraph from @r_masseater/kestrion/pnpm, which run @pnpm/lockfile.fs",
+      "readWantedLockfile, lockedPackageIds or lockedGraph from @r_masseater/pnpm-files/pnpm, which run @pnpm/lockfile.fs",
   },
   {
     matches: (name) => name === CARGO_TOML_FILE || name === CARGO_LOCK_FILE,
@@ -71,9 +71,13 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
   {
     matches: (name) => name === "package.json",
     format: "json",
-    officialModules: ["@r_masseater/kestrion/npm", "@r_masseater/kestrion", "@npmcli/package-json"],
+    officialModules: [
+      "@r_masseater/pnpm-files/npm",
+      "@r_masseater/pnpm-files",
+      "@npmcli/package-json",
+    ],
     reader:
-      "readPackageJson, readVersionedPackageJson or updatePackageJson from @r_masseater/kestrion/npm",
+      "readPackageJson, readVersionedPackageJson or updatePackageJson from @r_masseater/pnpm-files/npm",
   },
 ];
 

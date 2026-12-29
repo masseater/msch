@@ -1,5 +1,5 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { run } from "@r_masseater/node-repo/process";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { Console, Effect, Option, Schedule, Schema, pipe } from "effect";
 
 import { packedToShip } from "./bundled-natives.ts";

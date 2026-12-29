@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
-import type { namesIn } from "@r_masseater/kestrion";
 import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
+import type { namesIn } from "@r_masseater/pnpm-files";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";

@@ -1,7 +1,7 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { run } from "@r_masseater/node-repo/process";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { Array as Arr, Effect, Layer, Record as Rec, Schema, pipe } from "effect";

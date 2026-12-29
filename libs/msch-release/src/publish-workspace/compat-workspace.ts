@@ -1,6 +1,6 @@
-import { optionalPeerNames, runtimeDependencyNames } from "@r_masseater/kestrion";
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { run } from "@r_masseater/node-repo/process";
+import { optionalPeerNames, runtimeDependencyNames } from "@r_masseater/pnpm-files";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import {
   Array as Arr,
   Effect,

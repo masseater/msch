@@ -1,6 +1,6 @@
-import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { baseRevision } from "@r_masseater/msch-workspace/base-revision";
 import { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
+import { decodeVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";

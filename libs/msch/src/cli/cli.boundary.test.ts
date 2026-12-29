@@ -214,7 +214,7 @@ const LINTED_SOURCE: Readonly<Record<string, string>> = {
 const LINTERS = ["y8", "fu4", "wism", "h56m", "hime5"] as const;
 
 /** @hime5 msch.test.cli.inspected */
-const INSPECTED = "個のルールで 検査して";
+const INSPECTED = "個のルールで検査して";
 
 const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
   linter: (typeof LINTERS)[number],

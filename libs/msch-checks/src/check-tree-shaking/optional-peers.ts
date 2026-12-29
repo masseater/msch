@@ -1,6 +1,6 @@
-import { optionalPeerNames } from "@r_masseater/kestrion";
 import { isBinEntry } from "@r_masseater/msch-workspace/package";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
+import { optionalPeerNames } from "@r_masseater/pnpm-files";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 

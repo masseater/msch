@@ -1,6 +1,6 @@
 import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
-import { binEntriesOf, publicEntriesOf as exportedEntriesOf } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { binEntriesOf, publicEntriesOf as exportedEntriesOf } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { segments, withoutPrefix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";

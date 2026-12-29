@@ -1,6 +1,6 @@
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
 import { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 

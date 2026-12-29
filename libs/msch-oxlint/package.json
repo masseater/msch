@@ -48,8 +48,9 @@
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
-    "@r_masseater/kestrion": "catalog:",
+    "@r_masseater/pnpm-files": "catalog:",
     "@r_masseater/repo-kit": "catalog:",
+    "@r_masseater/vpa-lintframe": "catalog:",
     "@r_masseater/wism": "catalog:",
     "@r_masseater/workers-otel": "catalog:",
     "@tanstack/oracles": "catalog:",

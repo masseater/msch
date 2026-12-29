@@ -1,6 +1,6 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
-import type { namesIn } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import type { namesIn } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import { isPair, isScalar, parseDocument, visit } from "yaml";
 

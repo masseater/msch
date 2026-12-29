@@ -1,5 +1,5 @@
-import { binEntriesOf, publicEntriesOf } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { binEntriesOf, publicEntriesOf } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { Array as Arr, Match, Predicate, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 

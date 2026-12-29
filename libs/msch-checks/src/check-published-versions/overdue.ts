@@ -1,4 +1,4 @@
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Clock, Effect, Option, Schema, String as Str, pipe } from "effect";
 

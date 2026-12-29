@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { SELF_NAME, SHELL_INTERPRETER, ZIZMOR_ONLINE } from "@r_masseater/msch-vocabulary";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Console, Effect, Option, Record as Rec, Stream, String as Str, pipe } from "effect";

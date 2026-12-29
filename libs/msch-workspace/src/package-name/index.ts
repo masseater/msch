@@ -1,4 +1,4 @@
-import { unscopedNameOf } from "@r_masseater/kestrion";
+import { unscopedNameOf } from "@r_masseater/pnpm-files";
 import { Array as Arr, String as Str, pipe } from "effect";
 
 /** @hime5 msch.package-name.scope */
