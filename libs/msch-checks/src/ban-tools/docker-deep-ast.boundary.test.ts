@@ -380,3 +380,38 @@ layer(fixtureLayer)(
     );
   },
 );
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-nine */
+const flagsIterationTwentyNineForms = Effect.gen(function* flagsIterationTwentyNineForms() {
+  const findings = yield* findingsFor({
+    "src/continuations.rs": Arr.join("\n")([
+      `fn f() {`,
+      `  Command::new("d\\\nocker").arg("ps");`,
+      `  Command::new("d\\\n  ocker").arg("ps");`,
+      `  Command::new("d\\\r\n  ocker").arg("ps");`,
+      `  Command::new("d\\\n  \\x6fcker").arg("ps");`,
+      `  Command::new("s\\\nh").arg("-c").arg("${CLI} ps");`,
+      `  Command::new("sh").arg("-c").arg("do\\\n  cker images");`,
+      `  Command::new("sh").arg("-c").arg("do\\\r\ncker build .");`,
+      `}`,
+      ``,
+    ]),
+  });
+
+  expect(findings).toStrictEqual([
+    "src/continuations.rs:2 docker-command",
+    "src/continuations.rs:4 docker-command",
+    "src/continuations.rs:6 docker-command",
+    "src/continuations.rs:8 docker-command",
+    "src/continuations.rs:10 docker-command",
+    "src/continuations.rs:12 docker-command",
+    "src/continuations.rs:14 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration twenty-nine Rust string continuation escapes", (it) => {
+  it.effect(
+    "collapses backslash newline and following ASCII whitespace in Rust string literals",
+    () => flagsIterationTwentyNineForms,
+  );
+});
