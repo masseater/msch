@@ -1,4 +1,13 @@
-import { Array as Arr, Effect, Option, Predicate, Record as Rec, Stream, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  Stream,
+  String as Str,
+  pipe,
+} from "effect";
 import { ChildProcess } from "effect/process";
 import type { ChildProcessSpawner } from "effect/process";
 
@@ -16,6 +25,13 @@ const WITHOUT_CACHE = "none";
 
 /** @hime5 msch.verify-cache.no-reason */
 const NO_REASON = "";
+
+/** @hime5 msch.verify-cache.locked */
+const LOCKED: readonly string[] = [
+  "Failed to initialize cache: database is locked",
+  "✗ Cache lookup failed: database is locked",
+  "✗ Cache update failed: database is locked",
+];
 
 /** @hime5 msch.verify-cache.report */
 export type CacheReport =
@@ -82,6 +98,18 @@ export const reportOf = (text: string): CacheReport => {
     }),
   );
 };
+
+/** @internal */
+export const isLockedOut = (output: string): boolean =>
+  pipe(
+    Str.split(output, "\n"),
+    Arr.some((line) =>
+      pipe(
+        LOCKED,
+        Arr.some((message) => Str.startsWith(message)(line)),
+      ),
+    ),
+  );
 
 /** @hime5 msch.verify-cache.unknown-report */
 const UNKNOWN_REPORT: CacheReport = { kind: UNKNOWN };
