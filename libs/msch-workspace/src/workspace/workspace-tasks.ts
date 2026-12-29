@@ -1,5 +1,5 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { NO_TASKS, TASK_NAMES, VERIFY_TASK } from "@r_masseater/msch-vocabulary";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
 
 import { viteConfigOf } from "#/vite-config/index.ts";

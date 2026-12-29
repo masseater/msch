@@ -1,7 +1,7 @@
 import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
-import { optionalPeerNames } from "@r_masseater/kestrion";
-import { findPackageJson } from "@r_masseater/kestrion/node";
 import { SELF_NAME } from "@r_masseater/msch-vocabulary";
+import { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { findPackageJson } from "@r_masseater/pnpm-files/node";
 import { installedManifest, readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";

@@ -1,17 +1,17 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { fu4, lintText } from "@r_masseater/fu4";
+import { fu4 } from "@r_masseater/fu4";
 import {
   FixtureFiles,
   fixtureLayer,
   gitRepositoryWith,
 } from "@r_masseater/repo-kit/repository-fixtures";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
 import {
   Array as Arr,
   Effect,
   FileSystem,
   Layer,
-  Record as Rec,
   Schema,
   Stream,
   String as Str,
@@ -34,20 +34,12 @@ const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
   rules: readonly string[],
 ) {
-  const root = yield* gitRepositoryWith(files);
-  const found = yield* Effect.forEach(
-    pipe(
-      Rec.toEntries(files),
-      Arr.filter(([path]) => Str.startsWith(".github/")(path)),
-    ),
-    ([path, text]) => lintText({ root, path, text, config: workflowPolicy() }),
-    { concurrency: 1 },
-  );
+  const found = yield* lintFiles(fu4(), { files, settings: workflowPolicy() });
   return pipe(
-    Arr.flatten(found),
-    Arr.map(({ path, line, rule }) => ({
+    found,
+    Arr.map(({ file, line, rule }) => ({
       rule: Str.replace(RULE_PREFIX, "")(rule),
-      text: `${path}:${String(line)}`,
+      text: `${file}:${String(line)}`,
     })),
     Arr.filter(({ rule }) => Arr.contains(rules, rule)),
     Arr.map(({ rule, text }) => `${text} ${rule}`),
@@ -310,6 +302,7 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
   );
 
   expect(found).toStrictEqual([
+    ".github/actions/build/action.yml:4 workflow-path",
     ".github/workflows/cache.yml:7 workflow-path",
     ".github/workflows/cache.yml:20 workflow-path",
     ".github/workflows/cache.yml:21 workflow-path",
@@ -317,7 +310,6 @@ const scopesHashFilesToExpressions = Effect.gen(function* scopesHashFilesToExpre
     ".github/workflows/cache.yml:28 workflow-path",
     ".github/workflows/cache.yml:32 workflow-path",
     ".github/workflows/cache.yml:37 workflow-path",
-    ".github/actions/build/action.yml:4 workflow-path",
   ]);
 });
 

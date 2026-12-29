@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { decodePackEntry, entriesOf, publicEntriesOf } from "@r_masseater/msch-workspace/package";
 import { literalOf, nestedValues } from "@r_masseater/msch-workspace/workspace";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 

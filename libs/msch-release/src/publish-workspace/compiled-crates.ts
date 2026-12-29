@@ -1,6 +1,6 @@
-import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { isShipped } from "@r_masseater/msch-workspace/shipped-files";
+import { decodeVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { baseName, parent } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";

@@ -1,5 +1,5 @@
-import { findPackageJson } from "@r_masseater/kestrion/node";
 import { run } from "@r_masseater/node-repo/process";
+import { findPackageJson } from "@r_masseater/pnpm-files/node";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option } from "effect";
 import { dirname, join } from "pathe";

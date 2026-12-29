@@ -1,7 +1,7 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import { isMap, isPair, isScalar, parseDocument } from "yaml";

@@ -3,9 +3,9 @@ import {
   NODE_MODULES_DIRECTORY,
   PACKAGE_JSON_FILE,
 } from "@r_masseater/glossary";
-import { namesIn, optionalPeerNames } from "@r_masseater/kestrion";
-import { installedPackageJson } from "@r_masseater/kestrion/node";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { namesIn, optionalPeerNames } from "@r_masseater/pnpm-files";
+import { installedPackageJson } from "@r_masseater/pnpm-files/node";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pipe } from "effect";
 

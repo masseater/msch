@@ -1,6 +1,6 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
-import type { namesIn, optionalPeerNames } from "@r_masseater/kestrion";
-import type { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
+import type { namesIn, optionalPeerNames } from "@r_masseater/pnpm-files";
+import type { readWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";

@@ -1,7 +1,7 @@
 import { NODE_MODULES_DIRECTORY, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
-import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
 import { SHELL_INTERPRETER } from "@r_masseater/msch-vocabulary";
 import { run } from "@r_masseater/node-repo/process";
+import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import {
   Array as Arr,

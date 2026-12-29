@@ -1,8 +1,8 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { lintText } from "@r_masseater/fu4";
-import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Layer, Record as Rec, String as Str, pipe } from "effect";
+import { fu4 } from "@r_masseater/fu4";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { workflowPolicy } from "./policy.ts";
@@ -14,20 +14,12 @@ const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
   rules: readonly string[],
 ) {
-  const root = yield* gitRepositoryWith(files);
-  const found = yield* Effect.forEach(
-    pipe(
-      Rec.toEntries(files),
-      Arr.filter(([path]) => Str.startsWith(".github/")(path)),
-    ),
-    ([path, text]) => lintText({ root, path, text, config: workflowPolicy() }),
-    { concurrency: 1 },
-  );
+  const found = yield* lintFiles(fu4(), { files, settings: workflowPolicy() });
   return pipe(
-    Arr.flatten(found),
-    Arr.map(({ path, line, rule }) => ({
+    found,
+    Arr.map(({ file, line, rule }) => ({
       rule: Str.replace(RULE_PREFIX, "")(rule),
-      text: `${path}:${String(line)}`,
+      text: `${file}:${String(line)}`,
     })),
     Arr.filter(({ rule }) => Arr.contains(rules, rule)),
     Arr.map(({ rule, text }) => `${text} ${rule}`),
@@ -118,7 +110,7 @@ const reportsQueuedConcurrency = Effect.gen(function* reportsQueuedConcurrency()
   expect(found).toStrictEqual([".github/workflows/ci.yml:4 workflow-queue"]);
 });
 
-layer(Layer.merge(fixtureLayer, nodeServicesLayer))("publish and queue policy", (it) => {
+layer(nodeServicesLayer)("publish and queue policy", (it) => {
   it.effect("reports a publish job that a push starts", () => reportsPublishOnPush);
 
   it.effect(

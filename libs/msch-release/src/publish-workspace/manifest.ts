@@ -1,6 +1,6 @@
-import { unscopedNameOf } from "@r_masseater/kestrion";
-import type { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { releaseTagOf } from "@r_masseater/msch-workspace/package-name";
+import { unscopedNameOf } from "@r_masseater/pnpm-files";
+import type { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import type { Effect } from "effect";
 import { Option, pipe } from "effect";
 

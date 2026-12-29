@@ -1,7 +1,7 @@
-import { repositoryUrl } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import type { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import { repositoryUrl } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
 

@@ -1,8 +1,8 @@
 import { PACKAGE_JSON_FILE, NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import type { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
 import { scopeOfName } from "@r_masseater/msch-workspace/registries";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 

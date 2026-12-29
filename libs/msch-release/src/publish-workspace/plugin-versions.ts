@@ -1,6 +1,6 @@
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { PLUGIN_DEFINITION_FILE } from "@r_masseater/msch-vocabulary";
 import { loadPluginFiles } from "@r_masseater/msch-workspace/write-plugin-definition";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 

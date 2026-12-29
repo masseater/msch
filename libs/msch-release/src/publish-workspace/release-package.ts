@@ -1,8 +1,8 @@
 import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS } from "@r_masseater/glossary";
-import { namesIn } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import type { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
+import { namesIn } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson, decodeVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import type { Effect } from "effect";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 

@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { publicEntriesOf } from "@r_masseater/msch-workspace/package";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { isPublicEntry, moduleTree } from "@r_masseater/wism-rules";

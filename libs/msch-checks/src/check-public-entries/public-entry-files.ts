@@ -1,4 +1,4 @@
-import { publicEntriesOf } from "@r_masseater/kestrion";
+import { publicEntriesOf } from "@r_masseater/pnpm-files";
 import { Array as Arr, pipe } from "effect";
 
 type PackageJson = Parameters<typeof publicEntriesOf>[0];

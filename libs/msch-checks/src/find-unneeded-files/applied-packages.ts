@@ -1,8 +1,8 @@
-import { binEntriesOf, namesIn } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { SELF_NAME } from "@r_masseater/msch-vocabulary";
 import { scopeOfName } from "@r_masseater/msch-workspace/registries";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
+import { binEntriesOf, namesIn } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { installedManifest, readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";

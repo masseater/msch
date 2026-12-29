@@ -1,5 +1,5 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { run } from "@r_masseater/node-repo/process";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Effect, Record as Rec, Schema, pipe } from "effect";
 
 import type { VersionedPackageJson } from "./manifest.ts";

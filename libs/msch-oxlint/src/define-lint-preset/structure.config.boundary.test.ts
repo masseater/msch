@@ -1,50 +1,22 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { checkRepository } from "@r_masseater/wism";
-import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { wism } from "@r_masseater/wism";
+import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { structureOf } from "./structure.config.ts";
 
-type Run = ReturnType<typeof checkRepository>;
-
-const lintTree = (
-  tree: Readonly<Record<string, string>>,
-  config: ReturnType<typeof structureOf>,
-): Effect.Effect<
-  readonly string[],
-  Effect.Error<Run>,
-  Effect.Services<Run> | ChildProcessSpawner.ChildProcessSpawner
-> =>
-  Effect.gen(function* fixture() {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* fileSystem.makeTempDirectoryScoped();
-    yield* Effect.forEach(
-      Rec.toEntries(tree),
-      ([name, text]) =>
-        Effect.gen(function* write() {
-          const file = path.join(root, name);
-          yield* fileSystem.makeDirectory(path.dirname(file), { recursive: true });
-          yield* fileSystem.writeFileString(file, text);
-        }),
-      { concurrency: 1 },
-    );
-    yield* spawner.string(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
-    const outcome = yield* checkRepository({
-      key: "wism",
-      root,
-      configFiles: [],
-      settings: config,
-      arguments: [],
-    });
-    return pipe(
-      outcome.findings,
-      Arr.map(({ rule, file }) => `${rule} ${file}`),
-    );
-  }).pipe(Effect.scoped);
+const lintTree = Effect.fn(function* lintTree(
+  files: Readonly<Record<string, string>>,
+  settings: ReturnType<typeof structureOf>,
+) {
+  const found = yield* lintFiles(wism(), { files, settings });
+  return pipe(
+    found,
+    Arr.map(({ rule, file }) => `${rule} ${file}`),
+  );
+});
 
 /** @hime5 msch.test.structure-config.app-crate */
 const APP_CRATE = {

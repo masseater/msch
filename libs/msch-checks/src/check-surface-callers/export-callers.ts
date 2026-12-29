@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { publicEntriesOf } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
+import { publicEntriesOf } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { problemInFile } from "@r_masseater/repo-kit/problem";

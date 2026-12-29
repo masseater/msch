@@ -1,4 +1,4 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, pipe } from "effect";
 

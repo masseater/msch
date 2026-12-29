@@ -2,7 +2,7 @@ import { arch, platform } from "node:os";
 
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { expect, layer } from "@effect/vitest";
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import {
   Array as Arr,

@@ -1,6 +1,6 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { specifiedIn } from "@r_masseater/msch-workspace/package";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Option, pipe } from "effect";
 
 type Specified = ReturnType<typeof specifiedIn>[number];

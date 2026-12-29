@@ -1,5 +1,5 @@
-import { readWantedLockfile } from "@r_masseater/kestrion/pnpm";
-import type { depPathsOf } from "@r_masseater/kestrion/pnpm";
+import { readWantedLockfile } from "@r_masseater/pnpm-files/pnpm";
+import type { depPathsOf } from "@r_masseater/pnpm-files/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 

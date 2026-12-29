@@ -1,5 +1,5 @@
-import { publicEntriesOf } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
+import { publicEntriesOf } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import {
   Array as Arr,
   Option,

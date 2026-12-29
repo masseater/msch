@@ -1,7 +1,7 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { packageJsonAbove } from "@r_masseater/kestrion/node";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import { packageJsonAbove } from "@r_masseater/pnpm-files/node";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";

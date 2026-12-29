@@ -1,5 +1,3 @@
-import { binEntriesOf, publicEntriesOf } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { RUN_TASKS } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import {
@@ -8,6 +6,8 @@ import {
   workspaceConfigOf,
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
+import { binEntriesOf, publicEntriesOf } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { withoutPrefix } from "@r_masseater/quinvaro";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";

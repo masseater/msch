@@ -1,6 +1,6 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { DECLARATION_EXTENSION_BY_BUILT } from "@r_masseater/msch-vocabulary";
 import { shippedBy } from "@r_masseater/msch-workspace/files-field";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";

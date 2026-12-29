@@ -1,6 +1,6 @@
-import { readVersionedPackageJson } from "@r_masseater/kestrion/npm";
 import { writeOutputs } from "@r_masseater/node-repo/actions";
 import { run } from "@r_masseater/node-repo/process";
+import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import {
   Array as Arr,
   Config,

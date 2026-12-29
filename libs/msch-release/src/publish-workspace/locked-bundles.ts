@@ -1,7 +1,7 @@
 import { removePeersSuffix } from "@pnpm/deps.path";
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { depPathsOf, readWantedLockfile } from "@r_masseater/kestrion/pnpm";
 import { reachable } from "@r_masseater/msch-workspace/reachable";
+import { depPathsOf, readWantedLockfile } from "@r_masseater/pnpm-files/pnpm";
 import {
   Array as Arr,
   Cache,

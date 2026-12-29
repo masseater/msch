@@ -1,5 +1,5 @@
-import type { optionalPeerNames } from "@r_masseater/kestrion";
 import { literalSettings, modDirectories } from "@r_masseater/msch-workspace/workspace";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 import type { TestProjectInlineConfiguration } from "vite-plus";

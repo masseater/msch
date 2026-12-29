@@ -1,4 +1,4 @@
-import { readWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
+import { readWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import { Effect, Option } from "effect";
 
 type WorkspaceManifest = Option.Option.Value<

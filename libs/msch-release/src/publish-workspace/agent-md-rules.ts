@@ -1,5 +1,5 @@
 import manifest from "@r_masseater/agent-md-rules/package.json" with { type: "json" };
-import { findPackageJson } from "@r_masseater/kestrion/node";
+import { findPackageJson } from "@r_masseater/pnpm-files/node";
 import { Option, pipe } from "effect";
 import { dirname, join } from "pathe";
 

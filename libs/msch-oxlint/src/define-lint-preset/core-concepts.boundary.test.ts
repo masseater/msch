@@ -1,8 +1,8 @@
 import { layer as nodeServices } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import { checkRepository } from "@r_masseater/y8";
-import { Array as Arr, Effect, FileSystem, Order, Path, Record as Rec, pipe } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { lintFiles } from "@r_masseater/vpa-lintframe/testing";
+import { y8 } from "@r_masseater/y8";
+import { Array as Arr, Effect, Order, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { coreConcepts } from "./core-concepts.ts";
@@ -13,28 +13,13 @@ const PUBLISHED = `{ "name": "@example-org/demo" }`;
 /** @hime5 msch.test.core-concepts.private */
 const PRIVATE = `{ "name": "@example-org/demo", "private": true }`;
 
-const flaggedIn = Effect.fn(function* flaggedIn(tree: Readonly<Record<string, string>>) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const root = yield* fileSystem.makeTempDirectoryScoped();
-  for (const [name, text] of Rec.toEntries(tree)) {
-    yield* fileSystem.makeDirectory(path.dirname(path.join(root, name)), { recursive: true });
-    yield* fileSystem.writeFileString(path.join(root, name), text);
-  }
-  yield* spawner.string(ChildProcess.make("git", ["init", "-q"], { cwd: root }));
-  const outcome = yield* checkRepository({
-    key: "y8",
-    root,
-    configFiles: [],
-    settings: coreConcepts(),
-    arguments: [],
-  });
+const flaggedIn = Effect.fn(function* flaggedIn(files: Readonly<Record<string, string>>) {
+  const found = yield* lintFiles(y8(), { files, settings: coreConcepts() });
   return pipe(
-    outcome.findings,
+    found,
     Arr.map(({ rule, file }) => `${rule} ${file}`),
   );
-}, Effect.scoped);
+});
 
 layer(nodeServices)("coreConcepts", (it) => {
   it.effect("reports a published README without a filled Core Concepts section", () =>

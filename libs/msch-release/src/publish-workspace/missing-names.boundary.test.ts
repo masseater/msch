@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { decodeVersionedPackageJson } from "@r_masseater/kestrion/npm";
+import { decodeVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { ConfigProvider, Effect, String as Str } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";

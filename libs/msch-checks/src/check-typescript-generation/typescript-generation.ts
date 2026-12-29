@@ -1,5 +1,5 @@
 import { parse } from "@pnpm/deps.path";
-import { lockedGraph } from "@r_masseater/kestrion/pnpm";
+import { lockedGraph } from "@r_masseater/pnpm-files/pnpm";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";

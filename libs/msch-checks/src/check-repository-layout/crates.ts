@@ -1,5 +1,4 @@
 import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import {
   cratesIn,
@@ -8,6 +7,7 @@ import {
   owningWorkspace,
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";

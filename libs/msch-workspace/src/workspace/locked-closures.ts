@@ -1,6 +1,6 @@
 import { NODE_MODULES_DIRECTORY, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import type { DEPENDENCY_SECTIONS } from "@r_masseater/glossary";
-import { depPathsOf } from "@r_masseater/kestrion/pnpm";
+import { depPathsOf } from "@r_masseater/pnpm-files/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,

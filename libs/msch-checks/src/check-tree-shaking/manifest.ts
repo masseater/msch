@@ -1,10 +1,10 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { runtimeDependencyNames } from "@r_masseater/kestrion";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { STACK_CATALOG } from "@r_masseater/msch-vocabulary";
 import type { packedWorkspaces } from "@r_masseater/msch-workspace/package";
 import { entryNameOf } from "@r_masseater/msch-workspace/package";
+import { runtimeDependencyNames } from "@r_masseater/pnpm-files";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 

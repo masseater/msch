@@ -1,8 +1,8 @@
 import { RUNTIME_SECTIONS, NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
-import type { optionalPeerNames } from "@r_masseater/kestrion";
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { firstInstalled, sameScope } from "@r_masseater/msch-checks/check-published-manifest";
 import { PUBLIC_REGISTRY } from "@r_masseater/msch-vocabulary";
+import type { optionalPeerNames } from "@r_masseater/pnpm-files";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { HttpClient } from "effect/http";
 

@@ -1,5 +1,5 @@
-import { decodePackageJson } from "@r_masseater/kestrion/npm";
 import { PUBLIC_REGISTRY } from "@r_masseater/msch-vocabulary";
+import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { jsonLookup } from "#/lookup/index.ts";

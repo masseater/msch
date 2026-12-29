@@ -1,7 +1,7 @@
 import { findWorkspaceProjectsNoCheck } from "@pnpm/workspace.projects-reader";
 import { readWorkspaceManifest } from "@pnpm/workspace.workspace-manifest-reader";
 import { DEPENDENCY_SECTIONS, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import type { namesIn } from "@r_masseater/kestrion";
+import type { namesIn } from "@r_masseater/pnpm-files";
 import { toolFailed } from "@r_masseater/vpa";
 import type { checksFailed } from "@r_masseater/vpa";
 import {

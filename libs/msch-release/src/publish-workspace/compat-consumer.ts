@@ -1,13 +1,13 @@
 import { readWorkspaceManifestKeys } from "@pnpm/workspace.workspace-manifest-reader";
-import { installedPackageJson } from "@r_masseater/kestrion/node";
+import { run } from "@r_masseater/node-repo/process";
+import { installedPackageJson } from "@r_masseater/pnpm-files/node";
 import {
   readRawPackageJson,
   readVersionedPackageJson,
   updatePackageJson,
   writePackageJson,
-} from "@r_masseater/kestrion/npm";
-import { updateWorkspaceManifest } from "@r_masseater/kestrion/pnpm";
-import { run } from "@r_masseater/node-repo/process";
+} from "@r_masseater/pnpm-files/npm";
+import { updateWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import { toolFailed } from "@r_masseater/vpa";
 import { Effect, FileSystem, Option, Path, Record as Rec, Schema } from "effect";
 
