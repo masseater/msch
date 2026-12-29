@@ -235,8 +235,8 @@ catalogs:
       specifier: 0.5.0
       version: 0.5.0
     '@r_masseater/fu4':
-      specifier: 0.33.2
-      version: 0.33.2
+      specifier: 0.33.3
+      version: 0.33.3
     '@r_masseater/fu4-rules':
       specifier: 0.9.2
       version: 0.9.2
@@ -555,10 +555,10 @@ importers:
         version: 0.5.0(712e7391d1a561d5bfcb2bdfc5837125)
       '@r_masseater/fu4':
         specifier: 'catalog:'
-        version: 0.33.2(be1e114dd1aa807b7687004137fd20ae)
+        version: 0.33.3(be1e114dd1aa807b7687004137fd20ae)
       '@r_masseater/fu4-rules':
         specifier: 'catalog:'
-        version: 0.9.2(b1dd9cc17db6cf009a7ed7b693d24284)
+        version: 0.9.2(211d4aa914e6ced217e42c7e886b95cf)
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.3
@@ -835,10 +835,10 @@ importers:
         version: 0.5.0(712e7391d1a561d5bfcb2bdfc5837125)
       '@r_masseater/fu4':
         specifier: 'catalog:'
-        version: 0.33.2(be1e114dd1aa807b7687004137fd20ae)
+        version: 0.33.3(be1e114dd1aa807b7687004137fd20ae)
       '@r_masseater/fu4-rules':
         specifier: 'catalog:'
-        version: 0.9.2(b1dd9cc17db6cf009a7ed7b693d24284)
+        version: 0.9.2(211d4aa914e6ced217e42c7e886b95cf)
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.2.3
@@ -2097,8 +2097,21 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@r_masseater/fu4-darwin-arm64@0.33.3':
+    resolution: {integrity: sha512-cH6hYCth2Y2WdHlwRyOvkiDd+gzzAKhJNrpCNs9MkydBANi6EA9zT2OwmbsPBW8FTD4PuPlkdtmVtu+CRJ/iCw==}
+    engines: {node: '>=26.13.1'}
+    cpu: [arm64]
+    os: [darwin]
+
   '@r_masseater/fu4-linux-x64-gnu@0.33.2':
     resolution: {integrity: sha512-r0oMiQTmBS7Or52PlqpphwyuCxNUxNIAW1QS8MYJoQXIiS2xLFWCF8PDNpVOk7mPtyI0nDBcEx9hQBMQlMvZHw==}
+    engines: {node: '>=26.13.1'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@r_masseater/fu4-linux-x64-gnu@0.33.3':
+    resolution: {integrity: sha512-FfRypLXvUzVjZ63uGNYieCQ8FJPQj2mxOtDh80QYI7SHhtwDhhRUPiWD8L5cKxeWlognKzIt558ITllUwAO7dA==}
     engines: {node: '>=26.13.1'}
     cpu: [x64]
     os: [linux]
@@ -2124,6 +2137,12 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@r_masseater/fu4-win32-x64-msvc@0.33.3':
+    resolution: {integrity: sha512-TJZ1cPmH5cF1N/UFyvnima+6+9bGMgifurgMGo1DZQHc5s6XyXhVNX+rGs/LBJnsIf/3YBEBg6+Dh+qY9TDkKA==}
+    engines: {node: '>=26.13.1'}
+    cpu: [x64]
+    os: [win32]
+
   '@r_masseater/fu4@0.33.2':
     resolution: {integrity: sha512-7l6X4tZbN1mWVf/ahSq7KwBEE6b4InI+u6Ra15N4GckApeFo5dv3LczKLdQ0gfd1MK2xTzD9XTee1/Yp9/ZzQw==}
     engines: {node: '>=26.13.1'}
@@ -2136,6 +2155,23 @@ packages:
       '@r_masseater/quinvaro': ~0.5.5
       '@r_masseater/vpa': ~0.10.3
       '@r_masseater/vpa-lintframe': ~0.15.2
+      effect: ^4.2.0
+      string-width: ^9.0.0
+      vite: '*'
+      vite-plus: '>=1.10.0'
+
+  '@r_masseater/fu4@0.33.3':
+    resolution: {integrity: sha512-PQJ8PA4dF4YfeosFUoJ40uiDNwVMcQYuRVi3q3CRf1GU6AP5lTk1888/HI8Eh4n97xcrzW3ut+NWJpLGIb4liQ==}
+    engines: {node: '>=26.13.1'}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node-shared': ^4.2.0
+      '@effect/sql-sqlite-node': '>=4.1.5'
+      '@r_masseater/glossary': ~0.2.3
+      '@r_masseater/node-repo': ~0.21.3
+      '@r_masseater/quinvaro': ~0.5.5
+      '@r_masseater/vpa': ~0.10.3
+      '@r_masseater/vpa-lintframe': ~0.15.3
       effect: ^4.2.0
       string-width: ^9.0.0
       vite: '*'
@@ -6566,14 +6602,20 @@ snapshots:
   '@r_masseater/fu4-darwin-arm64@0.33.2':
     optional: true
 
+  '@r_masseater/fu4-darwin-arm64@0.33.3':
+    optional: true
+
   '@r_masseater/fu4-linux-x64-gnu@0.33.2':
     optional: true
 
-  '@r_masseater/fu4-rules@0.9.2(b1dd9cc17db6cf009a7ed7b693d24284)':
+  '@r_masseater/fu4-linux-x64-gnu@0.33.3':
+    optional: true
+
+  '@r_masseater/fu4-rules@0.9.2(211d4aa914e6ced217e42c7e886b95cf)':
     dependencies:
       '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
       '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/fu4': 0.33.2(be1e114dd1aa807b7687004137fd20ae)
+      '@r_masseater/fu4': 0.33.3(be1e114dd1aa807b7687004137fd20ae)
       '@r_masseater/glossary': 0.2.3
       '@r_masseater/node-repo': 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.27))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
       '@r_masseater/quinvaro': 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.27)
@@ -6596,23 +6638,8 @@ snapshots:
   '@r_masseater/fu4-win32-x64-msvc@0.33.2':
     optional: true
 
-  '@r_masseater/fu4@0.33.2(be1e114dd1aa807b7687004137fd20ae)':
-    dependencies:
-      '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
-      '@r_masseater/glossary': 0.2.3
-      '@r_masseater/node-repo': 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.27))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
-      '@r_masseater/quinvaro': 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.27)
-      '@r_masseater/vpa': 0.10.3(92ccbfafee408a9abb58eb7aa203628b)
-      '@r_masseater/vpa-lintframe': 0.15.3(08b89de5ce623b20bb855094bd36300f)
-      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
-      string-width: 9.0.0
-      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
-      vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
-    optionalDependencies:
-      '@r_masseater/fu4-darwin-arm64': 0.33.2
-      '@r_masseater/fu4-linux-x64-gnu': 0.33.2
-      '@r_masseater/fu4-win32-x64-msvc': 0.33.2
+  '@r_masseater/fu4-win32-x64-msvc@0.33.3':
+    optional: true
 
   '@r_masseater/fu4@0.33.2(f3bb79ed78d809c2d376291cf46a3750)':
     dependencies:
@@ -6631,6 +6658,24 @@ snapshots:
       '@r_masseater/fu4-darwin-arm64': 0.33.2
       '@r_masseater/fu4-linux-x64-gnu': 0.33.2
       '@r_masseater/fu4-win32-x64-msvc': 0.33.2
+
+  '@r_masseater/fu4@0.33.3(be1e114dd1aa807b7687004137fd20ae)':
+    dependencies:
+      '@effect/platform-node-shared': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@effect/sql-sqlite-node': 4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))
+      '@r_masseater/glossary': 0.2.3
+      '@r_masseater/node-repo': 0.21.3(@effect/platform-node-shared@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@effect/sql-sqlite-node@4.2.2(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)))(@r_masseater/quinvaro@0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.27))(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(string-width@9.0.0)
+      '@r_masseater/quinvaro': 0.5.5(@r_masseater/glossary@0.2.3)(effect@4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca))(minimatch@11.0.27)
+      '@r_masseater/vpa': 0.10.3(92ccbfafee408a9abb58eb7aa203628b)
+      '@r_masseater/vpa-lintframe': 0.15.3(08b89de5ce623b20bb855094bd36300f)
+      effect: 4.2.2(patch_hash=4d5f027426ba10da27c738cb1fe1fd75eaae0b9f77efa067e182d24e656bceca)
+      string-width: 9.0.0
+      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
+      vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+    optionalDependencies:
+      '@r_masseater/fu4-darwin-arm64': 0.33.3
+      '@r_masseater/fu4-linux-x64-gnu': 0.33.3
+      '@r_masseater/fu4-win32-x64-msvc': 0.33.3
 
   '@r_masseater/glossary@0.2.3': {}
 

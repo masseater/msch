@@ -24,7 +24,7 @@ catalog:
   "@pnpm/workspace.workspace-manifest-reader": 1100.3.4
   "@pnpm/workspace.workspace-manifest-writer": 1100.2.13
   "@r_masseater/agent-effect-plugins": 0.26.0
-  "@r_masseater/fu4": 0.33.2
+  "@r_masseater/fu4": 0.33.3
   "@r_masseater/fu4-rules": 0.9.2
   "@r_masseater/h56m": 0.27.1
   "@r_masseater/hime5": 0.26.2
