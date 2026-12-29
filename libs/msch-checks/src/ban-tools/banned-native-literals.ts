@@ -1,6 +1,11 @@
 import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
-import type { readTree } from "@r_masseater/msch-workspace/tree-sitter";
+import { readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { Array as Arr, Option, Schema, String as Str, pipe } from "effect";
+
+import {
+  normalizeBracedUnicodeBody,
+  normalizeRustUnicodeEscapes,
+} from "./banned-native-rust-source.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
@@ -103,7 +108,7 @@ const rustRawPrefixStart = (raw: string): Option.Option<number> => {
   if (Str.startsWith("r")(raw)) {
     return Option.some(NEXT);
   }
-  if (Str.startsWith("br")(raw)) {
+  if (Str.startsWith("br")(raw) || Str.startsWith("cr")(raw)) {
     return Option.some(DOUBLE_QUOTE_WIDTH);
   }
   return Option.none();
@@ -168,13 +173,20 @@ const decodeGoOctalEscape = (raw: string): Option.Option<string> => {
   return Option.some(String.fromCodePoint(code));
 };
 
+const decodeBracedBody = (body: string): string => {
+  if (Str.startsWith("{")(body) && Str.endsWith("}")(body)) {
+    const inner = Str.slice(NEXT, body.length - NEXT)(body);
+    return Option.getOrElse(normalizeBracedUnicodeBody(inner), () => inner);
+  }
+  return pipe(body, Str.replaceAll("{", ""), Str.replaceAll("}", ""));
+};
+
 const decodeHexEscape = (raw: string): Option.Option<string> => {
   const prefix = Str.slice(START, DOUBLE_QUOTE_WIDTH)(raw);
   if (prefix !== String.raw`\x` && prefix !== String.raw`\u` && prefix !== String.raw`\U`) {
     return Option.none();
   }
-  const body = Str.slice(DOUBLE_QUOTE_WIDTH)(raw);
-  const digits = pipe(body, Str.replaceAll("{", ""), Str.replaceAll("}", ""));
+  const digits = decodeBracedBody(Str.slice(DOUBLE_QUOTE_WIDTH)(raw));
   const code = Number.parseInt(digits, HEX_RADIX);
   if (Number.isNaN(code) || code < START || code > MAX_CODE_POINT) {
     return Option.none();
@@ -197,11 +209,28 @@ const decodeEscapeSequence = (raw: string, isGo: boolean): string =>
     Option.getOrElse(() => Str.slice(NEXT)(raw)),
   );
 
+const unquotePrefixedRustString = (raw: string): Option.Option<string> => {
+  if (
+    (Str.startsWith('b"')(raw) || Str.startsWith('c"')(raw)) &&
+    raw.length >= TRIPLE_QUOTE_WIDTH &&
+    Str.endsWith('"')(raw)
+  ) {
+    const quoted = Str.slice(NEXT)(raw);
+    return Option.some(
+      decodeJsonString(quoted).pipe(
+        Option.getOrElse(() => Str.slice(QUOTE_WIDTH, quoted.length - QUOTE_WIDTH)(quoted)),
+      ),
+    );
+  }
+  return Option.none();
+};
+
 const unquote = (raw: string): string => {
   const special = pipe(
     unquoteVerbatim(raw),
     Option.orElse(() => unquoteCsharpRaw(raw)),
     Option.orElse(() => unquoteRustRaw(raw)),
+    Option.orElse(() => unquotePrefixedRustString(raw)),
   );
   if (Option.isSome(special)) {
     return special.value;
@@ -315,6 +344,81 @@ const joinStringParts = (
   return Arr.join(parts, "");
 };
 
+const findFirstStringLiteral = (root: SyntaxNode): Option.Option<SyntaxNode> => {
+  if (root.type === "string_literal") {
+    return Option.some(root);
+  }
+  for (const child of root.namedChildren) {
+    if (child !== null) {
+      const found = findFirstStringLiteral(child);
+      if (Option.isSome(found)) {
+        return found;
+      }
+    }
+  }
+  return Option.none();
+};
+
+const decodeNormalizedRustLiteral = (
+  node: SyntaxNode,
+  childrenOf: (target: SyntaxNode) => readonly SyntaxNode[],
+  placeholder: string,
+): Option.Option<string> => {
+  const normalized = normalizeRustUnicodeEscapes(node.text);
+  if (normalized === node.text) {
+    return Option.none();
+  }
+  return readTree({
+    language: node.tree.language,
+    source: `fn _f() { let _ = ${normalized}; }`,
+    read: findFirstStringLiteral,
+  }).pipe(
+    Option.flatten,
+    Option.map((reparsed) => {
+      const reparsedChildren = childrenOf(reparsed);
+      if (!pipe(reparsedChildren, Arr.some(isStringPartNode))) {
+        return unquote(reparsed.text);
+      }
+      return joinStringParts(reparsedChildren, false, placeholder);
+    }),
+  );
+};
+
+const decodeRustErrorIfPresent = (
+  node: SyntaxNode,
+  children: readonly SyntaxNode[],
+  config: {
+    readonly childrenOf: (target: SyntaxNode) => readonly SyntaxNode[];
+    readonly placeholder: string;
+  },
+): Option.Option<string> => {
+  if (
+    node.tree.language.name !== TREE_SITTER_GRAMMAR.rust ||
+    !pipe(
+      children,
+      Arr.some((child) => child.type === "ERROR"),
+    )
+  ) {
+    return Option.none();
+  }
+  return decodeNormalizedRustLiteral(node, config.childrenOf, config.placeholder);
+};
+
+const decodeStringChildren = (
+  node: SyntaxNode,
+  children: readonly SyntaxNode[],
+  placeholder: string,
+): string => {
+  if (!pipe(children, Arr.some(isStringPartNode))) {
+    return unquote(node.text);
+  }
+  const joined = joinStringParts(children, isVerbatimInterpolatedNode(children), placeholder);
+  if (pipe(children, Arr.some(isMultilineRawDelimiter))) {
+    return trimRawMultiline(joined);
+  }
+  return joined;
+};
+
 export const decodeStringNode = (
   node: SyntaxNode,
   childrenOf: (target: SyntaxNode) => readonly SyntaxNode[],
@@ -324,12 +428,9 @@ export const decodeStringNode = (
     return Option.none();
   }
   const children = childrenOf(node);
-  if (!pipe(children, Arr.some(isStringPartNode))) {
-    return Option.some(unquote(node.text));
-  }
-  const joined = joinStringParts(children, isVerbatimInterpolatedNode(children), placeholder);
-  if (pipe(children, Arr.some(isMultilineRawDelimiter))) {
-    return Option.some(trimRawMultiline(joined));
-  }
-  return Option.some(joined);
+  return Option.some(
+    decodeRustErrorIfPresent(node, children, { childrenOf, placeholder }).pipe(
+      Option.getOrElse(() => decodeStringChildren(node, children, placeholder)),
+    ),
+  );
 };

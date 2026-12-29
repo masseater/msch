@@ -8,6 +8,7 @@ import { argvMatchesAt, launchMatchesAt } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 import { collectionStringArgs } from "./banned-native-collections.ts";
 import type { MacroCollectionResolver } from "./banned-native-collections.ts";
+import { normalizeRustUnicodeEscapes } from "./banned-native-rust-source.ts";
 import {
   PLACEHOLDER,
   RUST_BLOCK_NODE_TYPES,
@@ -477,8 +478,12 @@ export const nativeMatchesIn = (
         matcher,
         rustMacros: createRustVecMacroResolver(language, new Set()),
       };
+      let prepared = source;
+      if (grammar.value === TREE_SITTER_GRAMMAR.rust) {
+        prepared = normalizeRustUnicodeEscapes(source);
+      }
       return Option.getOrElse(
-        readTree({ language, source, read: walkNative(context) }),
+        readTree({ language, source: prepared, read: walkNative(context) }),
         (): readonly CommandMatch[] => [],
       );
     }),

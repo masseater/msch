@@ -415,3 +415,43 @@ layer(fixtureLayer)("Docker iteration twenty-nine Rust string continuation escap
     () => flagsIterationTwentyNineForms,
   );
 });
+
+/** @hime5 msch.test.docker-deep-ast.iteration-thirty */
+const flagsIterationThirtyForms = Effect.gen(function* flagsIterationThirtyForms() {
+  const findings = yield* findingsFor({
+    "src/unicode_underscores.rs": Arr.join("\n")([
+      `fn f() {`,
+      `  Command::new("d\\u{6_f}cker").arg("ps");`,
+      `  Command::new(c"d\\u{6_f}cker").arg("ps");`,
+      `  Command::new("sh").arg("-c").arg("d\\u{6_f}cker ps");`,
+      `  Command::new("d\\u{00_6f}cker").arg("ps");`,
+      `  Command::new("d\\u{6f_}cker").arg("ps");`,
+      `  Command::new("d\\u{6_f}c\\u{6_b}er").arg("ps");`,
+      `  Command::new("d\\\n  \\u{6_f}cker").arg("ps");`,
+      `  let _ = '\\u{6_f}'; let _ = '"'; Command::new("d\\u{6_f}cker").arg("ps");`,
+      `  Command::new(r"d\\u{6_f}cker").arg("ps");`,
+      `  Command::new("d\\u{_6f}cker").arg("ps");`,
+      `  Command::new("d\\\\u{6_f}cker").arg("ps");`,
+      `}`,
+      ``,
+    ]),
+  });
+
+  expect(findings).toStrictEqual([
+    "src/unicode_underscores.rs:2 docker-command",
+    "src/unicode_underscores.rs:3 docker-command",
+    "src/unicode_underscores.rs:4 docker-command",
+    "src/unicode_underscores.rs:5 docker-command",
+    "src/unicode_underscores.rs:6 docker-command",
+    "src/unicode_underscores.rs:7 docker-command",
+    "src/unicode_underscores.rs:8 docker-command",
+    "src/unicode_underscores.rs:10 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)("Docker iteration thirty Rust underscored Unicode escapes", (it) => {
+  it.effect(
+    "normalizes valid underscored Rust Unicode escapes in strings and chars while leaving raw strings, leading underscores, and escaped backslashes untouched",
+    () => flagsIterationThirtyForms,
+  );
+});
