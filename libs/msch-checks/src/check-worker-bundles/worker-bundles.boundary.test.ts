@@ -69,6 +69,28 @@ const leavesFrameworkSitesToTheirBuild = Effect.gen(function* leavesFrameworkSit
   expect(problems).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.worker-bundles.durable-object */
+const DURABLE_OBJECT = `import migrations from "./migrations.js";\n\nexport default { fetch: () => Response.json(migrations) };\n`;
+
+/** @hime5 msch.test.worker-bundles.migrations */
+const MIGRATIONS = `import m0000 from "./0000_init/migration.sql";\n\nexport default { migrations: { m0000 } };\n`;
+
+/** @hime5 msch.test.worker-bundles.reads-text-modules-as-alchemy-does */
+const readsTextModulesAsAlchemyDoes = Effect.gen(function* readsTextModulesAsAlchemyDoes() {
+  const root = yield* gitRepositoryWith({
+    "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
+    "package.json": '{ "name": "root", "private": true }\n',
+    "apps/guild/package.json": '{ "name": "guild", "private": true }\n',
+    "apps/guild/alchemy.run.ts": STACK("./src/app/guild.ts"),
+    "apps/guild/src/app/guild.ts": DURABLE_OBJECT,
+    "apps/guild/src/app/migrations.js": MIGRATIONS,
+    "apps/guild/src/app/0000_init/migration.sql": "CREATE TABLE `message` (`id` text NOT NULL);\n",
+  });
+  const problems = yield* checkWorkerBundles(root);
+
+  expect(problems).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("worker bundles", (it) => {
   it.effect(
     "reports a Worker entry that does not bundle and passes one that does",
@@ -78,5 +100,10 @@ layer(fixtureLayer)("worker bundles", (it) => {
   it.effect(
     "does not bundle the entry of a site that its framework builds with its own plugins",
     () => leavesFrameworkSitesToTheirBuild,
+  );
+
+  it.effect(
+    "bundles the SQL that the migrations of a Durable Object import, as Alchemy does",
+    () => readsTextModulesAsAlchemyDoes,
   );
 });
