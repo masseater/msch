@@ -1,0 +1,1 @@
+The workspace `libs/core` turns on the oracle test rules, forbids `console` in its sources, allows the OpenTelemetry packages for its tests, sets a 20 MB install budget and runs its own tests with a cache that follows the lockfile.
