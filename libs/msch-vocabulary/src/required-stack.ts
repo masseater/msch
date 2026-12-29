@@ -26,8 +26,9 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "@preact/signals*",
     "@effect/atom-react",
   ],
-  "TanStack は使わず、状態は Effect UI、ルーティングは Effect UI の Router、サーバーは plover で扱う":
-    ["@tanstack/!(intent|oracles)"],
+  "状態、データ取得、ルーティングは Effect UI、サーバーは plover だけで扱う": [
+    "@tanstack/!(intent|oracles)",
+  ],
   "サーバーとのやり取りは Effect UI の Query・Command と effect/http の HttpClient だけで扱う": [
     "swr",
     "react-query",
@@ -117,7 +118,6 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "tailwindcss",
     "@tailwindcss/*",
     "tailwind-merge",
-    "@masseater.dev/effect-ui",
   ],
   "検証、日時、ログ、関数型ユーティリティは Effect だけで扱う": [
     "zod",
