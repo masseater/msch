@@ -8,6 +8,8 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pipe } from "effect";
 import { DomUtils, ElementType, parseDocument } from "htmlparser2";
 
+import { pluginsDirectoryViolations } from "./plugins-directory.ts";
+
 type Plugin = Effect.Success<ReturnType<typeof pluginsIn>>[number];
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -308,5 +310,14 @@ export const checkPluginLayout = Effect.fn(function* checkPluginLayout(root: str
     { concurrency: CONCURRENCY },
   );
   const marketplace = yield* rootProblems(root);
-  return [...Arr.flatten(found), ...marketplace];
+  const listed = yield* files.listedFiles(root);
+  const placed = pipe(
+    plugins,
+    Arr.map((plugin) => ({ ...plugin, directory: files.relative(root, plugin.directory) })),
+  );
+  const strays = pipe(
+    pluginsDirectoryViolations(listed, placed),
+    Arr.map(({ path, message }): Problem => problem(files.join(root, path), message)),
+  );
+  return [...Arr.flatten(found), ...marketplace, ...strays];
 });

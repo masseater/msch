@@ -124,6 +124,10 @@ A derived type needs no `@hime5` tag. For a generic function, give the type argu
 
 Keep a constant, a Schema, an error class or any other value inside the package, and export a function that does the work the caller did with it: one that decodes, matches the error or builds the object.
 
+### Keep only agent plugins in `plugins/`
+
+`plugin-layout` reports a file or directory under the root `plugins/` that is no agent plugin. Each `plugins/<name>/` is a pnpm workspace with a `.claude-plugin/plugin.json` that names the plugin, and holds at least one component that Claude Code loads, such as a skill, `hooks/hooks.json`, a command, an agent or an MCP server. Code that plugins share belongs in `libs/`.
+
 ## Common Mistakes
 
 - **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
