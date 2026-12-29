@@ -27,6 +27,9 @@ const FAILED = 1;
 /** @hime5 msch.test.verify-boundary.one-chunk */
 const ONE_CHUNK = 1;
 
+/** @hime5 msch.test.verify-boundary.no-notes */
+const NO_NOTES = 0;
+
 /** @hime5 msch.test.verify-boundary.package-json */
 const PACKAGE_JSON = '{"name":"verify-fixture","private":true,"type":"module"}\n';
 
@@ -76,8 +79,8 @@ const REMOVING: Tasks = {
   verify: { command: [], dependsOn: ["clean", "app#check"] },
 };
 
-/** @hime5 msch.test.verify-boundary.lock-millis */
-const LOCK_MILLIS = 7000;
+/** @hime5 msch.test.verify-boundary.lock-found */
+const LOCK_FOUND = "found the task cache of vp locked";
 
 /** @hime5 msch.test.verify-boundary.locker */
 const LOCKER = `
@@ -87,7 +90,7 @@ const [file] = globSync("node_modules/.vite/task-cache/*/cache.db");
 const db = new DatabaseSync(file);
 db.exec("BEGIN IMMEDIATE");
 console.log("locked");
-setTimeout(() => db.exec("ROLLBACK"), ${String(LOCK_MILLIS)});
+setInterval(() => {}, 1000);
 `;
 
 const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -113,14 +116,18 @@ const cachedRepository = Effect.gen(function* cachedRepository() {
   return yield* gitRepositoryWith({ "package.json": PACKAGE_JSON, "vite.config.ts": config });
 });
 
-const verified = Effect.fn(function* verified(root: string, args: readonly string[]) {
+const startedVerify = Effect.fn(function* startedVerify(root: string, args: readonly string[]) {
   const path = yield* Path.Path;
   const cli = path.join(import.meta.dirname, "..", "..", "bin", "msch.ts");
-  const handle = yield* ChildProcess.make(process.execPath, [cli, "verify", ...args], {
+  return yield* ChildProcess.make(process.execPath, [cli, "verify", ...args], {
     cwd: root,
     extendEnv: true,
     stdin: "ignore",
   });
+});
+
+const verified = Effect.fn(function* verified(root: string, args: readonly string[]) {
+  const handle = yield* startedVerify(root, args);
   const [stdout, stderr, code] = yield* Effect.all(
     [textOf(handle.stdout), textOf(handle.stderr), handle.exitCode],
     { concurrency: "unbounded" },
@@ -244,21 +251,37 @@ const coversEveryTaskWithUnevenCaches = Effect.gen(function* coversEveryTaskWith
   expect(passed).toStrictEqual(["alpha", "bravo", "charlie"]);
 });
 
-/** @hime5 msch.test.verify-boundary.locked-cache */
-const passesWhenTheCacheWasLocked = Effect.gen(function* passesWhenTheCacheWasLocked() {
-  const root = yield* cachedRepository;
-  yield* verified(root, ["verify"]);
+const cacheLocked = Effect.fn(function* cacheLocked(root: string) {
   const locker = yield* ChildProcess.make(
     process.execPath,
     ["--input-type=module", "--eval", LOCKER],
     { cwd: root, extendEnv: true, stdin: "ignore" },
   );
   yield* locker.stdout.pipe(Stream.take(ONE_CHUNK), Stream.runDrain);
-  const { code, stdout, stderr } = yield* verified(root, ["verify"]);
+  return yield* Effect.cached(locker.kill());
+});
 
-  expect(stderr).toContain("found the task cache of vp locked");
+/** @hime5 msch.test.verify-boundary.locked-cache */
+const passesWhenTheCacheWasLocked = Effect.gen(function* passesWhenTheCacheWasLocked() {
+  const root = yield* cachedRepository;
+  yield* verified(root, ["verify"]);
+  const unlock = yield* cacheLocked(root);
+  const verify = yield* startedVerify(root, ["verify"]);
+  const unlockedOnNote = verify.stderr.pipe(
+    Stream.decodeText(),
+    Stream.splitLines,
+    Stream.filter(Str.includes(LOCK_FOUND)),
+    Stream.tap(() => unlock),
+    Stream.runCount,
+  );
+  const [stdout, notes, code] = yield* Effect.all(
+    [textOf(verify.stdout), unlockedOnNote, verify.exitCode],
+    { concurrency: "unbounded" },
+  );
+
+  expect(notes).toBeGreaterThan(NO_NOTES);
   expect(stdout).not.toContain("failed");
-  expect(code).toBe(PASSED);
+  expect(Number(code)).toBe(PASSED);
 }).pipe(Effect.scoped);
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch verify", (it) => {
