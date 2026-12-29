@@ -30,7 +30,7 @@ export interface HeredocLaunchRules {
   };
 }
 
-const redirectOverridesStdin = (redirect: Redirection): boolean => {
+const targetsStdin = (redirect: Redirection): boolean => {
   const descriptor = Option.fromNullishOr(redirect.descriptor);
   if (Option.isSome(descriptor)) {
     return descriptor.value.type === "FileDescriptor" && descriptor.value.value === STDIN_FD;
@@ -41,6 +41,17 @@ const redirectOverridesStdin = (redirect: Redirection): boolean => {
     STDIN_REDIRECT_OPERATORS.has(redirect.operator)
   );
 };
+
+const isStdinSelfDuplicate = (redirect: Redirection): boolean =>
+  redirect.type === "Redirect" &&
+  redirect.operator === "<&" &&
+  Option.exists(
+    Option.fromNullishOr(redirect.target),
+    (target) => target.value === String(STDIN_FD),
+  );
+
+const redirectOverridesStdin = (redirect: Redirection): boolean =>
+  targetsStdin(redirect) && !isStdinSelfDuplicate(redirect);
 
 const redirectsOverrideStdin = (redirects: readonly Redirection[]): boolean =>
   pipe(redirects, Arr.some(redirectOverridesStdin));

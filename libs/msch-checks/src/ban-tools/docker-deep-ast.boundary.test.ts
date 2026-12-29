@@ -325,3 +325,31 @@ layer(fixtureLayer)(
     );
   },
 );
+
+/** @hime5 msch.test.docker-deep-ast.iteration-twenty-seven */
+const flagsIterationTwentySevenForms = Effect.gen(function* flagsIterationTwentySevenForms() {
+  const findings = yield* findingsFor({
+    "cmd/octal.go": `package cmd\nimport "os/exec"\nfunc f() { _ = exec.Command("sh", "-\\143", "${CLI} ps"); _ = exec.Command("sh", string("-\\143"), "${CLI} images"); _ = exec.Command("sh", "-\\777", "${CLI} build ."); _ = exec.Command("sh", "\\000\\377", "${CLI} pull alpine"); }\n`,
+    "src/non_go_octal.rs": `fn f() { Command::new("sh").args(["-\\143", "${CLI} ps"]); }\n`,
+    "stdin_dup.yaml": `svc:\n  run: |\n    cat <<EOF | cat <&0 | sh\n    ${CLI} ps\n    EOF\n    cat <<EOF | sh 0<&0\n    ${CLI} images\n    EOF\n    cat <<EOF | cat <&3 | sh\n    ${CLI} build .\n    EOF\n    cat <<EOF | cat 0<&- | sh\n    ${CLI} pull alpine\n    EOF\n`,
+    "apps/dup-stdin/Containerfile": `FROM alpine\nRUN cat <<EOF | cat <&0 | sh\n${CLI} build .\nEOF\n`,
+  });
+
+  expect(findings).toStrictEqual([
+    "apps/dup-stdin/Containerfile:3 docker-command",
+    "cmd/octal.go:3 docker-command",
+    "cmd/octal.go:3 docker-command",
+    "stdin_dup.yaml:2 docker-command",
+    "stdin_dup.yaml:2 docker-command",
+  ]);
+});
+
+layer(fixtureLayer)(
+  "Docker iteration twenty-seven Go octal escapes and stdin self-duplicates",
+  (it) => {
+    it.effect(
+      "decodes valid 3-digit Go octal escapes only in Go and preserves heredoc stdin across <&0 and 0<&0",
+      () => flagsIterationTwentySevenForms,
+    );
+  },
+);
