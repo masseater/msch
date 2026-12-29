@@ -32,13 +32,14 @@ const HOOKS_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-versions.antigravity-hooks-json */
-const ANTIGRAVITY_HOOKS_JSON = `{
-  "hooks/stop": {
+/** @hime5 msch.test.plugin-versions.portable-hooks-json */
+const PORTABLE_HOOKS_JSON = `{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/hooks.schema.json",
+  "hooks": {
     "Stop": [
       {
-        "type": "command",
-        "command": "node ./hooks/stop.ts"
+        "command": "node",
+        "args": ["\${PLUGIN_ROOT}/hooks/stop.ts"]
       }
     ]
   }
@@ -63,29 +64,9 @@ const NEW_CLAUDE_PLUGIN_JSON = `{
 }
 `;
 
-/** @hime5 msch.test.plugin-versions.old-antigravity-plugin-json */
-const OLD_ANTIGRAVITY_PLUGIN_JSON = `{
-  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "guard",
-  "description": "Guards the session.",
-  "version": "0.3.0",
-  "license": "MIT"
-}
-`;
-
-/** @hime5 msch.test.plugin-versions.new-antigravity-plugin-json */
-const NEW_ANTIGRAVITY_PLUGIN_JSON = `{
-  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "guard",
-  "description": "Guards the session.",
-  "version": "0.3.1",
-  "license": "MIT"
-}
-`;
-
 /** @hime5 msch.test.plugin-versions.new-portable-plugin-json */
 const NEW_PORTABLE_PLUGIN_JSON = `{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "guard",
   "description": "Guards the session.",
   "version": "0.3.1",
@@ -124,8 +105,7 @@ const regeneratesChangedManifests = Effect.gen(function* regeneratesChangedManif
     "libs/guard/plugin.ts": DEFINITION,
     "libs/guard/.claude-plugin/plugin.json": OLD_CLAUDE_PLUGIN_JSON,
     "libs/guard/hooks/hooks.json": HOOKS_JSON,
-    "libs/guard/.antigravity-plugin/plugin.json": OLD_ANTIGRAVITY_PLUGIN_JSON,
-    "libs/guard/hooks.json": ANTIGRAVITY_HOOKS_JSON,
+    "libs/guard/hooks.json": PORTABLE_HOOKS_JSON,
     "libs/plain/package.json": '{ "name": "@scope/plain", "version": "1.0.0" }\n',
   });
   const edits = yield* pluginEdits(
@@ -148,7 +128,6 @@ const regeneratesChangedManifests = Effect.gen(function* regeneratesChangedManif
 
   expect(edits).toStrictEqual([
     { path: "libs/guard/.claude-plugin/plugin.json", text: NEW_CLAUDE_PLUGIN_JSON },
-    { path: "libs/guard/.antigravity-plugin/plugin.json", text: NEW_ANTIGRAVITY_PLUGIN_JSON },
     { path: "libs/guard/plugin.json", text: NEW_PORTABLE_PLUGIN_JSON },
   ]);
 });
@@ -161,14 +140,12 @@ const usesRootRelativePaths = Effect.gen(function* usesRootRelativePaths() {
     "plugin.ts": DEFINITION,
     ".claude-plugin/plugin.json": OLD_CLAUDE_PLUGIN_JSON,
     "hooks/hooks.json": HOOKS_JSON,
-    ".antigravity-plugin/plugin.json": OLD_ANTIGRAVITY_PLUGIN_JSON,
-    "hooks.json": ANTIGRAVITY_HOOKS_JSON,
+    "hooks.json": PORTABLE_HOOKS_JSON,
   });
   const edits = yield* pluginEdits([guardRaise(".")], root);
 
   expect(edits).toStrictEqual([
     { path: ".claude-plugin/plugin.json", text: NEW_CLAUDE_PLUGIN_JSON },
-    { path: ".antigravity-plugin/plugin.json", text: NEW_ANTIGRAVITY_PLUGIN_JSON },
     { path: "plugin.json", text: NEW_PORTABLE_PLUGIN_JSON },
   ]);
 });
@@ -187,7 +164,7 @@ const failsWhenDefinitionCannotBeLoaded = Effect.gen(function* failsWhenDefiniti
 
 layer(fixtureLayer)("pluginEdits", (it) => {
   it.effect(
-    "regenerates .claude-plugin and .antigravity-plugin manifests for bumped plugin workspaces",
+    "regenerates the manifests for bumped plugin workspaces",
     () => regeneratesChangedManifests,
   );
 
