@@ -75,7 +75,7 @@ catalog:
   micromark-extension-frontmatter: 2.0.0
   micromark-extension-gfm: 3.0.0
   modern-web-guidance: 1.0.5
-  oxlint: 1.99.0
+  oxlint: 1.100.0
   pathe: 2.0.3
   playwright: 1.66.1
   publint: 0.3.25
@@ -99,7 +99,7 @@ catalog:
   "@r_masseater/repo-kit": 0.7.2
 catalogs:
   stack:
-    "@effect/tsgo": 0.80.0
+    "@effect/tsgo": 0.81.1
     effect: 4.2.2
     fallow: 4.1.0
     fallow-type-aware: 4.1.0
