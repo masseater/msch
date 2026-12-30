@@ -32,12 +32,12 @@ catalog:
   "@r_masseater/agent-md-rules": 0.5.1
   "@r_masseater/glossary": 0.2.3
   "@r_masseater/node-repo": 0.21.3
-  "@r_masseater/oxlint-plugin-decision": 0.30.15
-  "@r_masseater/oxlint-plugin-decision-preset": 0.5.10
+  "@r_masseater/oxlint-plugin-decision": 0.30.18
+  "@r_masseater/oxlint-plugin-decision-preset": 0.5.11
   "@r_masseater/oxlint-typed-rules": 0.20.2
   "@r_masseater/oxlint-typed-rules-drizzle": 0.3.2
   "@r_masseater/quinvaro": 0.5.5
-  "@r_masseater/textlint-rule-preset-ja": 0.21.8
+  "@r_masseater/textlint-rule-preset-ja": 0.21.9
   "@r_masseater/vpa": 0.10.3
   "@r_masseater/vpa-lintframe": 0.15.3
   "@r_masseater/wism": 0.30.2
@@ -95,7 +95,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
   yaml: 2.9.1
-  "@r_masseater/msch": 0.216.4
+  "@r_masseater/msch": 0.216.5
   "@r_masseater/repo-kit": 0.7.2
 catalogs:
   stack:
