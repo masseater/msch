@@ -107,7 +107,7 @@ catalogs:
     typescript: 7.1.2
     vite-plus: 1.12.0
 overrides:
-  glob@>=13.0.5 <=14.0.5: ^14.0.6 # exit: npm:textlint allows glob@>=14.0.6
+  glob@>=9.2.0 <15.0.14: ^15.0.14 # exit: npm:textlint allows glob@>=15.0.14
 permissions:
   "@r_masseater/agent-effect-plugins":
     skills: true
