@@ -5,8 +5,7 @@ import { checkClaudeLinks } from "./claude-link.ts";
 import { checkDanglingLinks } from "./dangling-links.ts";
 import { checkDeployedReadme } from "./deployed-readme.ts";
 import { checkNestedDocs } from "./nested-docs.ts";
-import { checkPublishedReadme } from "./published-readme.ts";
-import { checkPublishedTests } from "./published-tests.ts";
+import { checkPublishedPackage } from "./published-package.ts";
 import { checkRootDocs } from "./root-docs.ts";
 import { checkRootReadme } from "./root-readme.ts";
 
@@ -20,9 +19,8 @@ export const checkDocPlacement = Effect.fn(function* checkDocPlacement(root: str
       checkRootDocs(root),
       checkAgentDocsLength(root),
       checkDanglingLinks(root),
-      checkPublishedReadme(root),
+      checkPublishedPackage(root),
       checkDeployedReadme(root),
-      checkPublishedTests(root),
     ],
     { concurrency: "unbounded" },
   );
