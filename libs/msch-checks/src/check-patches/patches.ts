@@ -58,7 +58,7 @@ const unpatchedProblems = Effect.fn(function* unpatchedProblems(
     Option.map(({ file, source, start }) =>
       problemAtIndex(UNPATCHED_EFFECT)(file, source)(
         start,
-        `This repository calls Effect.fn without a name ${String(spans.length)} times, and effect as released records no span for such a call. Copy patches/effect.patch of masseater/msch and list it in patchedDependencies of pnpm-workspace.yaml, which names the span after the generator function.`,
+        `This repository calls Effect.fn without a name ${String(spans.length)} times, and effect as released records no span for such a call. Copy patches/effect.patch from the repository of @r_masseater/msch and list it in patchedDependencies of pnpm-workspace.yaml, which names the span after the generator function.`,
       ),
     ),
     Option.toArray,

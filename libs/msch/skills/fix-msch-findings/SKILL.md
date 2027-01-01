@@ -109,7 +109,7 @@ A `disabled-rule` finding on the root `vite.config.ts` that says `which msch alr
 
 ### Patch effect, and key patches by a range
 
-The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. Copy `patches/effect.patch` of [masseater/msch](github:masseater/msch) and list it:
+The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. Copy `patches/effect.patch` from the repository of `@r_masseater/msch` and list it:
 
 ```yaml
 patchedDependencies:

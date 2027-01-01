@@ -1,19 +1,10 @@
-import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { childrenOf } from "@r_masseater/msch-workspace/workspace";
-import { hasExtension } from "@r_masseater/quinvaro";
-import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
-import { scriptOf } from "#/literal-strings/index.ts";
-
-/** @hime5 msch.unnamed-spans.read-concurrency */
-const READ_CONCURRENCY = 16;
+import { writtenScripts } from "#/literal-strings/index.ts";
 
 /** @hime5 msch.unnamed-spans.effect-fn */
 const EFFECT_FN = "Effect.fn";
-
-const isScript = hasExtension(new Set([...SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]));
 
 /** @hime5 msch.unnamed-spans.named */
 const Named = Schema.Struct({
@@ -62,28 +53,15 @@ interface UnnamedSpan {
   readonly start: number;
 }
 
-const spansIn = Effect.fn(function* spansIn(file: string) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(file);
-  const source = pipe(text, Option.filter(Str.includes(EFFECT_FN)));
-  if (Option.isNone(source)) {
-    return [];
-  }
-  const script = yield* scriptOf(file, source.value);
-  return pipe(
-    Option.toArray(script),
-    Arr.flatMap(({ program }) => callsIn(program)),
-    Arr.map((start): UnnamedSpan => ({ file, source: source.value, start })),
-  );
-});
-
 export const unnamedSpans = Effect.fn(function* unnamedSpans(root: string) {
-  const files = yield* RepositoryFiles;
-  const listed = yield* files.listedFiles(root);
-  const found = yield* Effect.forEach(
-    pipe(listed, Arr.filter(isScript)),
-    (file) => spansIn(files.join(root, file)),
-    { concurrency: READ_CONCURRENCY },
+  const scripts = yield* writtenScripts(root, () => true, Str.includes(EFFECT_FN));
+  return pipe(
+    scripts,
+    Arr.flatMap(({ file, source, program }) =>
+      pipe(
+        callsIn(program),
+        Arr.map((start): UnnamedSpan => ({ file, source, start })),
+      ),
+    ),
   );
-  return Arr.flatten(found);
 });

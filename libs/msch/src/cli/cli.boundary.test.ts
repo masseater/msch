@@ -21,8 +21,6 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { MSCH_VERIFY_COMMANDS } from "#/repository-tasks/index.ts";
-
 type ReceivedSpan = Effect.Success<typeof receivedSpans>[number];
 
 /** @hime5 msch.test.cli.passed */
@@ -209,8 +207,10 @@ const INSPECTED = "個のルールで検査して";
 const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
   linter: (typeof LINTERS)[number],
 ) {
+  const path = yield* Path.Path;
   const root = yield* repositoryWith(LINTED_SOURCE);
-  const run = yield* runIn(root, ["sh", "-c", MSCH_VERIFY_COMMANDS[linter]]);
+  const bins = path.join(import.meta.dirname, "..", "..", "node_modules", ".bin");
+  const run = yield* runIn(root, [path.join(bins, linter)]);
 
   expect(run.stderr).toBe("");
   expect(run.stdout).toContain(INSPECTED);
