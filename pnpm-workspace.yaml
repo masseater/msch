@@ -34,8 +34,8 @@ catalog:
   "@r_masseater/node-repo": 0.21.3
   "@r_masseater/oxlint-plugin-decision": 0.30.20
   "@r_masseater/oxlint-plugin-decision-preset": 0.5.13
-  "@r_masseater/oxlint-typed-rules": 0.20.6
-  "@r_masseater/oxlint-typed-rules-drizzle": 0.3.6
+  "@r_masseater/oxlint-typed-rules": 0.20.7
+  "@r_masseater/oxlint-typed-rules-drizzle": 0.3.7
   "@r_masseater/quinvaro": 0.5.5
   "@r_masseater/textlint-rule-preset-ja": 0.21.13
   "@r_masseater/vpa": 0.10.3
@@ -95,7 +95,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
   yaml: 2.9.1
-  "@r_masseater/msch": 0.216.12
+  "@r_masseater/msch": 0.216.14
   "@r_masseater/repo-kit": 0.7.2
 catalogs:
   stack:
