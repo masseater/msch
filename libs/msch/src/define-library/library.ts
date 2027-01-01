@@ -14,13 +14,12 @@ import {
 } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
 
-import { declarationHooks } from "./declaration-hooks.ts";
 import { entriesOf } from "./entries.ts";
 import type { LibraryEntry } from "./entries.ts";
+import { defaultPack, layeredWith } from "./layer-packs.ts";
+import type { LibraryPack } from "./layer-packs.ts";
 import { packExportsOf } from "./published-exports.ts";
 import { withPureInitializers } from "./pure-initializers.ts";
-
-export type LibraryPack = Omit<PackUserConfig, "entry" | "exports">;
 
 /** @hime5 msch.library.library-group */
 export interface LibraryGroup extends LibraryPack {
@@ -39,17 +38,6 @@ const WILDCARD = "*";
 
 /** @hime5 msch.library.primary-pack */
 const PRIMARY = 0;
-
-/** @hime5 msch.library.defaults */
-const DEFAULTS: LibraryPack = {
-  platform: "node",
-  fixedExtension: true,
-  sourcemap: true,
-  dts: { generator: "tsrs" },
-  publint: { strict: true },
-  inputOptions: { experimental: { attachDebugInfo: "none" } },
-  outputOptions: { comments: { jsdoc: false } },
-};
 
 const taggedError = Schema.TaggedError;
 
@@ -94,14 +82,14 @@ const restPackOf = (
   if (Rec.isEmptyReadonlyRecord(rest)) {
     return [];
   }
-  return [{ ...DEFAULTS, ...shared, entry: { ...rest }, exports }];
+  return [{ ...shared, entry: { ...rest }, exports }];
 };
 
 const groupPackOf =
   (entries: readonly LibraryEntry[], shared: LibraryPack, exports: PackUserConfig["exports"]) =>
   ({ subpaths, ...settings }: LibraryGroup): PackUserConfig => {
     const picked = pipe(entries, Arr.filter(inGroup(subpaths)));
-    return { ...DEFAULTS, ...shared, ...settings, entry: entryOf(picked), exports };
+    return { ...pipe(shared, layeredWith(settings)), entry: entryOf(picked), exports };
   };
 
 const chunkNamesOf = (groups: readonly LibraryGroup[]): LibraryPack => {
@@ -116,11 +104,7 @@ const packsOf = (
   { directory, groups = [], entry = {}, ...given }: LibraryOptions,
   exports: PackUserConfig["exports"],
 ): PackUserConfig[] => {
-  const shared: LibraryPack = {
-    hooks: declarationHooks(directory),
-    ...chunkNamesOf(groups),
-    ...given,
-  };
+  const shared = pipe({ ...defaultPack(directory), ...chunkNamesOf(groups) }, layeredWith(given));
   const grouped = inGroup(
     pipe(
       groups,
