@@ -78,28 +78,27 @@ export interface LiteralSettingsRequest<Settings> {
   readonly decode: (input: unknown) => Effect.Effect<Settings, Schema.SchemaError>;
 }
 
-export const literalSettings = <Settings>({
+export const literalSettings = Effect.fn(function* literalSettings<Settings>({
   source,
   path,
   decode,
-}: LiteralSettingsRequest<Settings>): Effect.Effect<
+}: LiteralSettingsRequest<Settings>): Effect.fn.Return<
   Option.Option<Settings>,
   WorkspaceSettingsInvalid
-> =>
-  Effect.gen(function* literalSettingsIn() {
-    const node = yield* singleValue(source, path);
-    if (Option.isNone(node)) {
-      return Option.none();
-    }
-    const literal = literalOf(node.value);
-    if (Option.isNone(literal)) {
-      return yield* settingsInvalid(source.file)(notLiteral(path));
-    }
-    const settings = yield* decode(literal.value).pipe(
-      Effect.mapError((error) => settingsInvalid(source.file)(error.message)),
-    );
-    return Option.some(settings);
-  });
+> {
+  const node = yield* singleValue(source, path);
+  if (Option.isNone(node)) {
+    return Option.none();
+  }
+  const literal = literalOf(node.value);
+  if (Option.isNone(literal)) {
+    return yield* settingsInvalid(source.file)(notLiteral(path));
+  }
+  const settings = yield* decode(literal.value).pipe(
+    Effect.mapError((error) => settingsInvalid(source.file)(error.message)),
+  );
+  return Option.some(settings);
+});
 
 export const programOf = Effect.fn(function* programOf(file: string, text: string) {
   const parsed = yield* Effect.promise(() => parse(file, text, { lang: "ts" }));

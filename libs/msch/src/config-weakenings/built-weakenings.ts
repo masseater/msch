@@ -1,24 +1,20 @@
 import { shownValue, withDifferingLines } from "@r_masseater/msch-workspace/differing-lines";
 import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
-import { Array as Arr, Equal, Option, Predicate, Record as Rec, Struct, pipe } from "effect";
+import {
+  Array as Arr,
+  Equal,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  Struct,
+  pipe,
+} from "effect";
 
-import type { FinalConfig, Section, Weakening } from "./config-sections.ts";
+import type { Expectations, FinalConfig, Section, Weakening } from "./config-sections.ts";
 
-/** @hime5 msch.built-weakenings.whole-sections */
-const WHOLE_SECTIONS: readonly (keyof FinalConfig)[] = [
-  "attw",
-  "commitlint",
-  "dependencyRules",
-  "h56m",
-  "hime5",
-  "wism",
-  "textlint",
-  "y8",
-  "fu4",
-  "staged",
-  "fmt",
-  "lint",
-];
+/** @hime5 msch.built-weakenings.sections-compared-by-part */
+const COMPARED_BY_PART: readonly string[] = ["gitHooks", "run", "test"];
 
 /** @hime5 msch.built-weakenings.not-built */
 const NOT_BUILT: Weakening = {
@@ -46,24 +42,30 @@ const comparable = (section: string, value: unknown): unknown =>
     Option.getOrElse(() => value),
   );
 
-const wholeWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weakening[] =>
-  pipe(
-    WHOLE_SECTIONS,
-    Arr.map((section) => ({
-      section,
-      actual: comparable(section, config[section]),
-      expected: comparable(section, built[section]),
-    })),
-    Arr.filter(({ actual, expected }) => !Equal.equals(actual, expected)),
-    Arr.map(({ section, actual, expected }): Weakening => ({
-      anchor: section,
-      message: withDifferingLines(
-        `${section} differs from what defineConfig builds from the options vite.config.ts gives it, so msch's ${section} settings do not all apply. Write the change in the object defineConfig takes, or change msch.`,
-        shownValue(actual),
-        shownValue(expected),
-      ),
-    })),
-  );
+const wholeWeakenings =
+  (sections: readonly string[]) =>
+  (config: FinalConfig, built: FinalConfig): readonly Weakening[] => {
+    const given = sectionOf(config);
+    const made = sectionOf(built);
+    const compared = Arr.sort(Arr.difference(sections, COMPARED_BY_PART), Str.Order);
+    return pipe(
+      compared,
+      Arr.map((section) => ({
+        section,
+        actual: comparable(section, given[section]),
+        expected: comparable(section, made[section]),
+      })),
+      Arr.filter(({ actual, expected }) => !Equal.equals(actual, expected)),
+      Arr.map(({ section, actual, expected }): Weakening => ({
+        anchor: section,
+        message: withDifferingLines(
+          `${section} differs from what defineConfig builds from the options vite.config.ts gives it, so msch's ${section} settings do not all apply. Write the change in the object defineConfig takes, or change msch.`,
+          shownValue(actual),
+          shownValue(expected),
+        ),
+      })),
+    );
+  };
 
 const testNameOf = (project: unknown): Option.Option<string> => {
   const test = sectionOf(sectionOf(project)["test"]);
@@ -182,12 +184,12 @@ const runWeakenings = (config: FinalConfig, built: FinalConfig): readonly Weaken
 
 /** @internal */
 export const builtWeakenings =
-  (built: Option.Option<FinalConfig>) =>
+  ({ built, sections }: Pick<Expectations, "built" | "sections">) =>
   (config: FinalConfig): readonly Weakening[] =>
     Option.match(built, {
       onNone: () => [NOT_BUILT],
       onSome: (made) => [
-        ...wholeWeakenings(config, made),
+        ...wholeWeakenings(sections)(config, made),
         ...testWeakenings(config, made),
         ...runWeakenings(config, made),
       ],

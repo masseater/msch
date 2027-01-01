@@ -3,7 +3,10 @@ import { gitRepositoryWith, fixtureLayer } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { collectPlacedIgnoredDirectories, ignoredDirectories } from "./ignored-directories.ts";
+import {
+  collectIgnoredDirectories,
+  collectPlacedIgnoredDirectories,
+} from "./ignored-directories.ts";
 
 /** @hime5 msch.test.ignored-directories.excludes-ignored */
 const excludesIgnoredDirectories = Effect.gen(function* excludesIgnoredDirectories() {
@@ -12,7 +15,7 @@ const excludesIgnoredDirectories = Effect.gen(function* excludesIgnoredDirectori
     "apps/game/.gitignore": ".godot/\nbin/\n!/bin/\n/out/\n",
     "apps/game/bin/run.ts": "",
   });
-  const ignored = yield* Effect.promise(() => ignoredDirectories(root));
+  const ignored = yield* collectIgnoredDirectories(root);
 
   expect(ignored).toStrictEqual([
     { pattern: "!target", base: "workspace" },
@@ -35,7 +38,7 @@ const excludesEveryNamedDirectory = Effect.gen(function* excludesEveryNamedDirec
     "apps/game/.gitignore": "bin/\n",
     "apps/game/src/run.ts": "",
   });
-  const ignored = yield* Effect.promise(() => ignoredDirectories(root));
+  const ignored = yield* collectIgnoredDirectories(root);
 
   expect(ignored).toStrictEqual([
     { pattern: "!target", base: "workspace" },

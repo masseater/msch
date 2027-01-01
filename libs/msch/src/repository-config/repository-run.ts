@@ -1,13 +1,14 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { projectsOf } from "@r_masseater/msch-checks/test-projects";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
+import type { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { tasksOf } from "#/repository-tasks/index.ts";
 import type { TaskOptions } from "#/repository-tasks/index.ts";
 import type { Tasks } from "#/unit-tasks/index.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
 /**
  * @hime5 msch.repository-run.derived-options

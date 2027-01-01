@@ -383,27 +383,26 @@ const waitedFor = (ctx: RunContext, run: Run): Effect.Effect<Option.Option<Finis
   return Queue.take(ctx.finished).pipe(Effect.timeoutOption(Duration.seconds(SAMPLE_SECONDS)));
 };
 
-const advanced = (
+const advanced = Effect.fn(function* advanced(
   ctx: RunContext,
   run: Run,
   before: CpuSample,
-): Effect.Effect<Advanced, never, Spawner | FileSystem.FileSystem> =>
-  Effect.gen(function* advancing() {
-    const event = yield* waitedFor(ctx, run);
-    const sampledAt = yield* Clock.currentTimeMillis;
-    const rows = yield* processRows;
-    const pids = yield* Ref.get(ctx.pids);
-    const after = sampleCpu();
-    const bytes = bytesOf(rows, pids);
-    yield* Ref.update(ctx.observed, (observed) => peaked(observed, bytes));
-    const sampled = { ...settled(run, event), current: bytes, used: usedBytes(rows), sampledAt };
-    const next = yield* admitted(
-      ctx,
-      readied(skippedBlocked(sampled)),
-      idleCoresBetween(before, after),
-    );
-    return { run: next, sample: after };
-  });
+): Effect.fn.Return<Advanced, never, Spawner | FileSystem.FileSystem> {
+  const event = yield* waitedFor(ctx, run);
+  const sampledAt = yield* Clock.currentTimeMillis;
+  const rows = yield* processRows;
+  const pids = yield* Ref.get(ctx.pids);
+  const after = sampleCpu();
+  const bytes = bytesOf(rows, pids);
+  yield* Ref.update(ctx.observed, (observed) => peaked(observed, bytes));
+  const sampled = { ...settled(run, event), current: bytes, used: usedBytes(rows), sampledAt };
+  const next = yield* admitted(
+    ctx,
+    readied(skippedBlocked(sampled)),
+    idleCoresBetween(before, after),
+  );
+  return { run: next, sample: after };
+});
 
 const finishedRun = (run: Run): boolean =>
   running(run).length === NONE && ready(run.board).length === NONE;

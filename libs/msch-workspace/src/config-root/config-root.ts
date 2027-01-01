@@ -29,13 +29,19 @@ const directoryOf = (file: string): string =>
     }),
   );
 
+/** @hime5 msch.config-root.passed-through */
+const PASSED_THROUGH: readonly string[] = [
+  import.meta.filename,
+  fileURLToPath(import.meta.resolve("effect/Function")),
+];
+
 /** @internal */
 export const callerDirectory = (own: readonly string[]): string =>
   pipe(
     getCallSites(),
     Arr.map(({ scriptName }) => pathOf(scriptName)),
     Arr.findFirst(
-      (file) => Str.startsWith("/")(file) && !Arr.contains([import.meta.filename, ...own], file),
+      (file) => Str.startsWith("/")(file) && !Arr.contains([...PASSED_THROUGH, ...own], file),
     ),
     Option.map(directoryOf),
     Option.getOrElse(() => process.cwd()),

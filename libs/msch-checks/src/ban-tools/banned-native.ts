@@ -51,11 +51,11 @@ const GO_CALLEE_ARG_INDEX = new Map<string, number>([
 /** @hime5 msch.banned-native.cs-callees */
 const CS_CALLEES = new Set(["Process.Start", "ProcessStartInfo"]);
 
-const csharpCalleeOf = (node: SyntaxNode): SyntaxNode | null => {
+const csharpCalleeOf = (node: SyntaxNode): Option.Option<SyntaxNode> => {
   if (node.type === "invocation_expression") {
-    return node.childForFieldName("function");
+    return Option.fromNullOr(node.childForFieldName("function"));
   }
-  return node.childForFieldName("type");
+  return Option.fromNullOr(node.childForFieldName("type"));
 };
 
 const isAssignmentNamed = (child: SyntaxNode, targetName: string): boolean => {
@@ -421,7 +421,7 @@ const csharpNodeMatches = (node: SyntaxNode, matcher: BannedMatcher): readonly C
   if (node.type !== "invocation_expression" && node.type !== "object_creation_expression") {
     return [];
   }
-  const isMatch = Option.exists(Option.fromNullishOr(csharpCalleeOf(node)), (target) =>
+  const isMatch = Option.exists(csharpCalleeOf(node), (target) =>
     isCsharpSpawnCallee(normalizedCalleeText(target)),
   );
   if (isMatch) {

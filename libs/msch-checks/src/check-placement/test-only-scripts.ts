@@ -87,7 +87,7 @@ const readStrings = Effect.fn(function* readStrings(root: string, name: string, 
   if (Option.isNone(source) || !Str.includes(baseName(withoutExtension(script)))(source.value)) {
     return [];
   }
-  const parsed = yield* Effect.promise(() => parseScript(name, source.value));
+  const parsed = yield* parseScript(name, source.value).pipe(Effect.orDie);
   return pipe(
     stringsIn(parsed.program),
     Arr.map(({ text }) => text),

@@ -12,7 +12,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { expectations, resolvedConfig, weakeningsOf } from "#/config-weakenings/index.ts";
 
-import { unusedProperNouns } from "./unused-proper-nouns.ts";
+import { settingProblems } from "./setting-problems.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -103,7 +103,7 @@ const configWeakenings = Effect.fn(function* configWeakenings(root: string, sour
   const file = files.join(root, VITE_CONFIG_FILE);
   const config = yield* resolvedConfig(file);
   const at = problemAtIndex(RULE)(file, source);
-  const unused = yield* unusedProperNouns({ root, file, source, config });
+  const settings = yield* settingProblems({ root, file, source, config });
   return [
     ...pipe(
       weakeningsOf(expectations())(config),
@@ -114,7 +114,7 @@ const configWeakenings = Effect.fn(function* configWeakenings(root: string, sour
         ),
       ),
     ),
-    ...unused,
+    ...settings,
   ];
 });
 

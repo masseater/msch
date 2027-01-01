@@ -39,7 +39,7 @@ const assetsIn = Effect.fn(function* assetsIn(directory: string) {
     (file) =>
       fileSystem.stat(file).pipe(
         Effect.map(({ type }) => type === "File"),
-        Effect.orElseSucceed(() => false),
+        Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(false)),
       ),
   );
   return Arr.sort(files, Order.String);

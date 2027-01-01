@@ -1,12 +1,13 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { INSTALLED_LOCK_FILE, USAGE_SPOOL } from "@r_masseater/msch-vocabulary";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, String as Str, pipe } from "effect";
+import type { Effect } from "effect";
 
 import { CHANGED_RUN_MARK } from "#/changed-run-mark/index.ts";
 import type { TaskInputs } from "#/unit-tasks/index.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
 /** @hime5 msch.check-inputs.named-by-tests */
 const NAMED_BY_TESTS = [INSTALLED_LOCK_FILE, CHANGED_RUN_MARK];

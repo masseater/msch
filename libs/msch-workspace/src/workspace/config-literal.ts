@@ -107,10 +107,12 @@ export const isPropertyNamed =
     node["type"] === "Property" &&
     Option.exists(decodeKey(node["key"]), (key) => Arr.contains(names, keyName(key)));
 
-export const isWrapper = (node: unknown): node is Wrapper =>
-  Predicate.isReadonlyObject(node) && WRAPPER_TYPES.has(node["type"]);
+export const isWrapper = Predicate.compose(Predicate.hasProperty("type"), (node): node is Wrapper =>
+  WRAPPER_TYPES.has(node.type),
+);
 
-const unwrapped = (node: unknown): unknown => {
+/** @internal */
+export const unwrapped = (node: unknown): unknown => {
   if (isWrapper(node)) {
     return unwrapped(node.expression);
   }
@@ -151,8 +153,10 @@ export const literalOf = (node: unknown): Option.Option<Literal> =>
     ),
   );
 
-const isObjectNode = (node: unknown): node is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(node) && node["type"] === "ObjectExpression";
+const isObjectNode = Predicate.compose(
+  Predicate.isReadonlyObject,
+  (node): node is Readonly<Record<string, unknown>> => node["type"] === "ObjectExpression",
+);
 
 const namedValues = (object: unknown): ReadonlyMap<string, unknown> =>
   pipe(
@@ -187,6 +191,21 @@ export const childrenOf = (node: unknown): readonly unknown[] => {
   }
   return [];
 };
+
+const decodeList = Schema.decodeUnknownOption(
+  Schema.Struct({
+    type: Schema.Literal("ArrayExpression"),
+    elements: Schema.Array(Schema.Unknown),
+  }),
+);
+
+/** @internal */
+export const elementsOf = (list: unknown): readonly unknown[] =>
+  pipe(
+    decodeList(unwrapped(list)),
+    Option.map(({ elements }) => elements),
+    Option.getOrElse((): readonly unknown[] => []),
+  );
 
 const objectsIn = (node: unknown): readonly unknown[] => {
   const nested = pipe(childrenOf(node), Arr.flatMap(objectsIn));

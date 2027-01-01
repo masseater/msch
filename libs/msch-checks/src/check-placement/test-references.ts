@@ -158,6 +158,7 @@ const collectReferences = (node: unknown): References => {
 
 /** @internal */
 export const referencesIn = (file: string, source: string): Effect.Effect<References> =>
-  Effect.promise(() => parseScript(file, source)).pipe(
+  parseScript(file, source).pipe(
+    Effect.orDie,
     Effect.map(({ program }) => collectReferences(program)),
   );

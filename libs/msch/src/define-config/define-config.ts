@@ -1,7 +1,7 @@
 import { layer as fileSystemLayer } from "@effect/platform-node-shared/NodeFileSystem";
 import { layer as pathLayer } from "@effect/platform-node-shared/NodePath";
 import { callerDirectory } from "@r_masseater/msch-workspace/config-root";
-import { Effect, Option } from "effect";
+import { Effect, Option, flow } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { MschConfig } from "#/vite.d.ts";
@@ -13,10 +13,10 @@ interface RepositorySettings extends UserConfig {
   readonly msch?: MschConfig;
 }
 
-const derived = (root: string, given: UserConfig): Effect.Effect<UserConfig> =>
-  Effect.promise(() => import("./full-config.ts")).pipe(
-    Effect.flatMap(({ fullConfig }) => Effect.promise(() => fullConfig(root, given))),
-  );
+const derived = Effect.fnUntraced(function* derived(root: string, given: UserConfig) {
+  const { fullConfig } = yield* Effect.promise(() => import("./full-config.ts"));
+  return yield* fullConfig(root, given);
+});
 
 const sharedConfig = Effect.fn(function* sharedConfig(
   root: string,
@@ -45,8 +45,13 @@ const configFor = Effect.fn(function* configFor(root: string, given: UserConfig)
 });
 
 /** @internal */
-export const configIn = (root: string, given: UserConfig = {}): Promise<UserConfig> =>
-  Effect.runPromise(configFor(root, given).pipe(Effect.provide([fileSystemLayer, pathLayer])));
+export const configIn = (
+  root: string,
+  given: UserConfig = {},
+): Effect.Effect<UserConfig, Effect.Error<ReturnType<typeof configFor>>> =>
+  configFor(root, given).pipe(Effect.provide([fileSystemLayer, pathLayer]));
 
-export const defineConfig = (given: RepositorySettings = {}): Promise<UserConfig> =>
-  configIn(callerDirectory([import.meta.filename]), given);
+export const defineConfig = flow(
+  (given: RepositorySettings = {}) => configIn(callerDirectory([import.meta.filename]), given),
+  Effect.runPromise,
+);

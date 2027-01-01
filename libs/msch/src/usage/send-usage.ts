@@ -2,7 +2,7 @@ import { USAGE_SPOOL } from "@r_masseater/msch-vocabulary";
 import { repositoryOrigin, slugOf } from "@r_masseater/msch-workspace/repository-origin";
 import { drainUsage } from "@r_masseater/node-repo/usage";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Config, Console, Effect, Option, Path } from "effect";
+import { Config, Console, Effect, Option, Path, Result } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
 /** @hime5 msch.send-usage.metrics-path */
@@ -57,13 +57,13 @@ const sentTo = ({
     const sent = yield* HttpClientRequest.post(`${endpoint}${METRICS_PATH}`).pipe(
       HttpClientRequest.bodyJson(metrics),
       Effect.flatMap(client.execute),
-      Effect.option,
+      Effect.result,
     );
-    if (Option.isSome(sent)) {
-      return yield* isTaken(sent.value.status);
+    if (Result.isSuccess(sent)) {
+      return yield* isTaken(sent.success.status);
     }
     yield* Console.error(
-      "msch usage: the endpoint could not be reached, so the counters stay in the spool for the next run.",
+      `msch usage: the endpoint could not be reached, so the counters stay in the spool for the next run: ${sent.failure.message}`,
     );
     return false;
   });

@@ -12,7 +12,7 @@ import {
 import type { PlatformError } from "effect";
 
 import { addedFiles } from "./added-files.ts";
-import type { Change, Planned as PlannedFile } from "./added-files.ts";
+import type { Change } from "./added-files.ts";
 import { fromTemplate } from "./apply-template.ts";
 import { changeDrift, refDrift } from "./drift.ts";
 import type { CiDrift } from "./drift.ts";
@@ -20,8 +20,8 @@ import { filledWith, knownOf, writesOf } from "./fill-plan.ts";
 import type { Written } from "./fill-plan.ts";
 import { withFinishJob } from "./finish-jobs.ts";
 import type { PinnedServices } from "./pinned-catalog.ts";
-import { rewriteDocument, setupDefaultsOf } from "./rewrite-document.ts";
-import type { Rewritten } from "./rewrite-document.ts";
+import { finishedOnce, rewriterWith } from "./rewrite-sources.ts";
+import type { Source } from "./rewrite-sources.ts";
 import { ACTION_FILES, MAINTAIN_WORKFLOW_FILE, isYamlExtension } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 
@@ -33,16 +33,6 @@ const ACTIONS = ".github/actions";
 
 /** @hime5 msch.sync-ci.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
-
-/** @hime5 msch.sync-ci.source */
-type Source = Pick<PlannedFile, "file" | "source"> & {
-  readonly name: string;
-};
-
-/** @hime5 msch.sync-ci.result */
-interface Result extends Source {
-  readonly rewritten: Rewritten;
-}
 
 /**
  * @hime5 msch.sync-ci.services
@@ -56,7 +46,8 @@ const entriesOf = (
   FileSystem.FileSystem.pipe(
     Effect.flatMap((fs) => fs.readDirectory(directory)),
     Effect.map((entries) => Arr.sort(entries, Str.Order)),
-    Effect.orElseSucceed((): readonly string[] => []),
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed<readonly string[]>([])),
+    Effect.orDie,
   );
 
 const readSource = (
@@ -69,170 +60,136 @@ const readSource = (
     Effect.orDie,
   );
 
-const workflowSources = (root: string): Effect.Effect<readonly Source[], never, Services> =>
-  Effect.gen(function* readWorkflows() {
-    const path = yield* Path.Path;
-    const directory = path.join(root, WORKFLOWS);
-    const entries = yield* entriesOf(directory);
-    return yield* Effect.forEach(
-      pipe(
-        entries,
-        Arr.filter((entry) => isYamlExtension(path.extname(entry))),
-      ),
-      (entry) => readSource(path.join(directory, entry), entry),
-      SEQUENTIAL,
-    );
-  });
+const workflowSources = Effect.fn(function* workflowSources(
+  root: string,
+): Effect.fn.Return<readonly Source[], never, Services> {
+  const path = yield* Path.Path;
+  const directory = path.join(root, WORKFLOWS);
+  const entries = yield* entriesOf(directory);
+  return yield* Effect.forEach(
+    pipe(
+      entries,
+      Arr.filter((entry) => isYamlExtension(path.extname(entry))),
+    ),
+    (entry) => readSource(path.join(directory, entry), entry),
+    SEQUENTIAL,
+  );
+});
 
-const actionFile = (
+const actionFile = Effect.fn(function* actionFile(
   directory: string,
   name: string,
-): Effect.Effect<Option.Option<Source>, never, Services> =>
-  Effect.gen(function* findActionFile() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const found = yield* Effect.findFirst(
-      pipe(
-        ACTION_FILES,
-        Arr.map((file) => path.join(directory, name, file)),
-      ),
-      (candidate) => fs.exists(candidate).pipe(Effect.orElseSucceed(() => false)),
-    );
-    return yield* Option.match(found, {
-      onNone: () => Effect.succeedNone,
-      onSome: (file) => readSource(file, name).pipe(Effect.asSome),
-    });
-  });
-
-const actionSources = (root: string): Effect.Effect<readonly Source[], never, Services> =>
-  Effect.gen(function* readActions() {
-    const path = yield* Path.Path;
-    const directory = path.join(root, ACTIONS);
-    const names = yield* entriesOf(directory);
-    const found = yield* Effect.forEach(names, (name) => actionFile(directory, name), SEQUENTIAL);
-    return Arr.getSomes(found);
-  });
-
-const settle = (actions: readonly Source[], known: ReadonlySet<string>): ReadonlySet<string> => {
-  const next = new Set(
+): Effect.fn.Return<Option.Option<Source>, never, Services> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const found = yield* Effect.findFirst(
     pipe(
-      actions,
-      Arr.filter(({ source }) => rewriteDocument({ source, localSetups: known }).includesSetup),
-      Arr.map(({ name }) => name),
+      ACTION_FILES,
+      Arr.map((file) => path.join(directory, name, file)),
     ),
+    (candidate) =>
+      fs.exists(candidate).pipe(
+        Effect.catchReason("PlatformError", "BadResource", () => Effect.succeed(false)),
+        Effect.orDie,
+      ),
   );
-  if (next.size === known.size) {
-    return known;
-  }
-  return settle(actions, next);
-};
+  return yield* Option.match(found, {
+    onNone: () => Effect.succeedNone,
+    onSome: (file) => readSource(file, name).pipe(Effect.asSome),
+  });
+});
 
-const rewriteAll = (
-  sources: readonly Source[],
-  localSetups: ReadonlySet<string>,
-  setupDefaults: ReturnType<typeof setupDefaultsOf>,
-): readonly Result[] =>
-  pipe(
-    sources,
-    Arr.map((found) => ({
-      ...found,
-      rewritten: rewriteDocument({ source: found.source, localSetups, setupDefaults }),
-    })),
-  );
+const actionSources = Effect.fn(function* actionSources(
+  root: string,
+): Effect.fn.Return<readonly Source[], never, Services> {
+  const path = yield* Path.Path;
+  const directory = path.join(root, ACTIONS);
+  const names = yield* entriesOf(directory);
+  const found = yield* Effect.forEach(names, (name) => actionFile(directory, name), SEQUENTIAL);
+  return Arr.getSomes(found);
+});
 
-const finishedOnce = (results: readonly Result[]): readonly Result[] =>
-  pipe(
-    results,
-    Arr.map((result) => ({
-      ...result,
-      rewritten: { ...result.rewritten, source: withFinishJob(result.rewritten.source) },
-    })),
-  );
-
-const write = (
+const write = Effect.fn(function* write(
   root: string,
   { file, source }: Written,
-): Effect.Effect<void, PlatformError.PlatformError, Services | Stdio.Stdio> =>
-  Effect.gen(function* writeChanged() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    yield* fs.writeFileString(file, source);
-    const stdio = yield* Stdio.Stdio;
-    yield* Stream.make(`Updated ${path.relative(root, file)}\n`).pipe(
-      Stream.run(stdio.stdout()),
-      Effect.orDie,
-    );
-  });
+): Effect.fn.Return<void, PlatformError.PlatformError, Services | Stdio.Stdio> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fs.writeFileString(file, source);
+  const stdio = yield* Stdio.Stdio;
+  yield* Stream.make(`Updated ${path.relative(root, file)}\n`).pipe(
+    Stream.run(stdio.stdout()),
+    Effect.orDie,
+  );
+});
 
 /** @hime5 msch.sync-ci.own-ci */
 const OWN_CI: Planned = { changes: [], sources: [], writes: [] };
 
-const isHost = (root: string): Effect.Effect<boolean, never, Services> =>
-  Effect.gen(function* findMaintainWorkflow() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    return yield* fs
-      .exists(path.join(root, WORKFLOWS, MAINTAIN_WORKFLOW_FILE))
-      .pipe(Effect.orElseSucceed(() => false));
-  });
+const isHost = Effect.fn(function* isHost(
+  root: string,
+): Effect.fn.Return<boolean, never, Services> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  return yield* fs.exists(path.join(root, WORKFLOWS, MAINTAIN_WORKFLOW_FILE)).pipe(Effect.orDie);
+});
 
-const planRewrites = (
+const planRewrites = Effect.fn(function* planRewrites(
   root: string,
   workflows: readonly Source[],
   actions: readonly Source[],
-): Effect.Effect<Pick<Planned, "changes">, never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* planChanges() {
-    const localSetups = settle(actions, new Set());
-    const setupDefaults = setupDefaultsOf(actions, localSetups);
-    const pinnedWorkflows = rewriteAll(workflows, localSetups, setupDefaults);
-    const rewrittenActions = rewriteAll(actions, localSetups, setupDefaults);
-    const usesSetup = pipe(
-      [...rewrittenActions, ...pinnedWorkflows],
-      Arr.some(({ rewritten }) => rewritten.includesSetup),
-    );
-    const rewrittenWorkflows = finishedOnce(pinnedWorkflows);
-    const created = yield* addedFiles(
-      { root, workflows: rewrittenWorkflows, usesSetup },
-      localSetups,
-    );
-    const templates = pipe(
-      TEMPLATE_WORKFLOWS,
-      Arr.filter(() => usesSetup),
-    );
-    const changes = pipe(
-      [...rewrittenActions, ...rewrittenWorkflows],
-      Arr.map(({ file, name, rewritten, source }): Change => ({
-        file,
-        previous: source,
-        setup: rewritten.source,
-        source: withFinishJob(fromTemplate({ templates, name, source: rewritten.source })),
-      })),
-      Arr.filter(({ previous, source }) => previous !== source),
-      Arr.filter(
-        ({ file }) =>
-          !pipe(
-            created,
-            Arr.some((change) => change.file === file),
-          ),
-      ),
-      Arr.appendAll(created),
-    );
-    return { changes };
-  });
+): Effect.fn.Return<Pick<Planned, "changes">, never, FileSystem.FileSystem | Path.Path> {
+  const { localSetups, rewritten: rewrittenOf } = rewriterWith(actions);
+  const pinnedWorkflows = rewrittenOf(workflows);
+  const rewrittenActions = rewrittenOf(actions);
+  const usesSetup = pipe(
+    [...rewrittenActions, ...pinnedWorkflows],
+    Arr.some(({ rewritten }) => rewritten.includesSetup),
+  );
+  const rewrittenWorkflows = finishedOnce(pinnedWorkflows);
+  const created = yield* addedFiles(
+    { root, workflows: rewrittenWorkflows, usesSetup },
+    localSetups,
+  );
+  const templates = pipe(
+    TEMPLATE_WORKFLOWS,
+    Arr.filter(() => usesSetup),
+  );
+  const changes = pipe(
+    [...rewrittenActions, ...rewrittenWorkflows],
+    Arr.map(({ file, name, rewritten, source }): Change => ({
+      file,
+      previous: source,
+      setup: rewritten.source,
+      source: withFinishJob(fromTemplate({ templates, name, source: rewritten.source })),
+    })),
+    Arr.filter(({ previous, source }) => previous !== source),
+    Arr.filter(
+      ({ file }) =>
+        !pipe(
+          created,
+          Arr.some((change) => change.file === file),
+        ),
+    ),
+    Arr.appendAll(created),
+  );
+  return { changes };
+});
 
-const planned = (root: string): Effect.Effect<Planned, never, Services> =>
-  Effect.gen(function* plan() {
-    if (yield* isHost(root)) {
-      return OWN_CI;
-    }
-    const workflows = yield* workflowSources(root);
-    const actions = yield* actionSources(root);
-    const known = yield* knownOf(root, [...actions, ...workflows]);
-    const fill = Arr.map(filledWith(known));
-    const { changes } = yield* planRewrites(root, fill(workflows), fill(actions));
-    const originals = [...actions, ...workflows];
-    return { changes, sources: originals, writes: writesOf(originals, changes, known) };
-  });
+const planned = Effect.fn(function* planned(
+  root: string,
+): Effect.fn.Return<Planned, never, Services> {
+  if (yield* isHost(root)) {
+    return OWN_CI;
+  }
+  const workflows = yield* workflowSources(root);
+  const actions = yield* actionSources(root);
+  const known = yield* knownOf(root, [...actions, ...workflows]);
+  const fill = Arr.map(filledWith(known));
+  const { changes } = yield* planRewrites(root, fill(workflows), fill(actions));
+  const originals = [...actions, ...workflows];
+  return { changes, sources: originals, writes: writesOf(originals, changes, known) };
+});
 
 /** @hime5 msch.sync-ci.planned */
 interface Planned {

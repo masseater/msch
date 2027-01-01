@@ -11,6 +11,9 @@ const DEPENDENCY_SETS: Readonly<Record<string, readonly string[]>> = {
   instrumentation: requiredStack[INSTRUMENTATION] ?? [],
 };
 
+/** @internal */
+export const dependencySet = (name: string): readonly string[] => DEPENDENCY_SETS[name] ?? [];
+
 /** @hime5 msch.dependency-allowances.dependency-allowance */
 export interface DependencyAllowance {
   readonly workspaces: readonly string[];

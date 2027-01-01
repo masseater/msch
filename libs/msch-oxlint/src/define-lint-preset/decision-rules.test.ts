@@ -9,6 +9,18 @@ import { lint } from "./preset.ts";
 /** @hime5 msch.test.decision-rules.authority */
 const AUTHORITY = "libs/msch/src/define-lint-preset/decision-rules.ts and repository#2281";
 
+/** @hime5 msch.test.decision-rules.plans */
+const PLANS = pipe(
+  ["read-structure-not-pattern", "no-silent-fallback", "no-legacy-support"],
+  Arr.map((ruleId) => ({
+    pluginName: "stack",
+    ruleId,
+    fullRuleName: `stack/${ruleId}`,
+    testExcludeGlob: "**/*.test.ts",
+    boilerplateRule: "msch-lint/no-boilerplate-regex" as const,
+  })),
+);
+
 /** @hime5 msch.test.decision-rules.field-check */
 interface FieldCheck {
   readonly observations: readonly Observation[];
@@ -46,20 +58,12 @@ oracleProperty({
   ],
   law: {
     statement:
-      "The stack decision plugin registers read-structure-not-pattern, enables stack/read-structure-not-pattern as error on production files only (excluding **/*.test.ts in the lint preset override), and enables msch-lint/no-boilerplate-regex as error by default.",
+      "The stack decision plugin registers read-structure-not-pattern, no-silent-fallback and no-legacy-support, enables each as error on production files only (excluding **/*.test.ts in the lint preset override), and enables msch-lint/no-boilerplate-regex as error by default.",
     authority: AUTHORITY,
     limits: "Evaluated against the exported stack decision plugin, decisionRules, and lint preset.",
   },
   histories: {
-    enumerated: [
-      {
-        pluginName: "stack",
-        ruleId: "read-structure-not-pattern",
-        fullRuleName: "stack/read-structure-not-pattern",
-        testExcludeGlob: "**/*.test.ts",
-        boilerplateRule: "msch-lint/no-boilerplate-regex",
-      },
-    ],
+    enumerated: PLANS,
   },
   model: (plan) => ({
     pluginName: plan.pluginName,
@@ -102,7 +106,7 @@ oracleProperty({
       checkField({
         observations,
         checkpoint: "hasRuleInPlugin",
-        law: "read-structure-not-pattern registered in decision plugin",
+        law: "rule registered in decision plugin",
         expected: expected.hasRuleInPlugin,
       }),
       checkField({

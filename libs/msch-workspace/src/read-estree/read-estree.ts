@@ -1,3 +1,4 @@
+import { TS_WRAPPER_TYPES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
@@ -9,9 +10,6 @@ const NAMESPACE_IMPORT = "*";
 
 /** @hime5 msch.read-estree.no-expressions */
 const NO_EXPRESSIONS = 0;
-
-/** @hime5 msch.read-estree.position */
-type Position = "range" | "offsets";
 
 export const importedName = (specifier: ESTree.ImportDeclarationSpecifier): string => {
   if (specifier.type === "ImportDefaultSpecifier") {
@@ -61,28 +59,10 @@ export const valueImportLocalNames = (declaration: ESTree.ImportDeclaration): re
     Arr.map((specifier) => specifier.local.name),
   );
 
-const hasPosition = (value: object, position: Position): boolean => {
-  if (position === "range") {
-    return Predicate.hasProperty(value, "range") && Arr.isArray(value.range);
-  }
-  return (
-    Predicate.hasProperty(value, "start") &&
-    Predicate.hasProperty(value, "end") &&
-    Predicate.isNumber(value.start) &&
-    Predicate.isNumber(value.end)
-  );
-};
-
-const isEstreeNode = (
-  value: unknown,
-  { position }: Readonly<{ position?: Position }> = {},
-): value is ESTree.Node =>
-  Predicate.hasProperty(value, "type") &&
-  Predicate.isString(value.type) &&
-  Option.match(Option.fromNullishOr(position), {
-    onNone: () => true,
-    onSome: (wanted) => hasPosition(value, wanted),
-  });
+const isEstreeNode = Predicate.compose(
+  Predicate.hasProperty("type"),
+  (value): value is ESTree.Node => Predicate.isString(value.type),
+);
 
 /** @hime5 msch.read-estree.skipped-keys */
 const SKIPPED_KEYS: readonly string[] = [
@@ -105,10 +85,7 @@ export const nodesHeldBy = (value: unknown): readonly ESTree.Node[] => {
     return [value];
   }
   if (Arr.isArray(value)) {
-    return pipe(
-      value,
-      Arr.filter((item) => isEstreeNode(item)),
-    );
+    return pipe(value, Arr.filter(isEstreeNode));
   }
   return [];
 };
@@ -127,3 +104,27 @@ export const childNodesOf = (node: ESTree.Node): readonly ESTree.Node[] =>
         }),
       ),
   });
+
+/** @hime5 msch.read-estree.wrapper-set */
+const WRAPPER_SET: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
+
+type WrapperNode = Extract<ESTree.Node, { readonly type: (typeof TS_WRAPPER_TYPES)[number] }>;
+
+const isWrapperNode = (node: ESTree.Node): node is WrapperNode => WRAPPER_SET.has(node.type);
+
+const unwrapOnce = (node: ESTree.Node): Option.Option<ESTree.Node> => {
+  if (isWrapperNode(node)) {
+    return Option.some(node.expression);
+  }
+  return Option.none();
+};
+
+export const unwrapExpression = (node: ESTree.Node): ESTree.Node => {
+  let current = node;
+  let next = unwrapOnce(current);
+  while (Option.isSome(next)) {
+    current = next.value;
+    next = unwrapOnce(current);
+  }
+  return current;
+};

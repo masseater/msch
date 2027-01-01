@@ -8,6 +8,7 @@ import { checkToolUse } from "@r_masseater/msch-checks/tool-use";
 import { Array as Arr, Effect } from "effect";
 
 import { checkBuilds } from "./build-checks.ts";
+import { checkSettings } from "./setting-checks.ts";
 
 /** @internal */
 export const checkTree: (
@@ -21,6 +22,7 @@ export const checkTree: (
     | ReturnType<typeof checkOracles>
     | ReturnType<typeof checkToolUse>
     | ReturnType<typeof checkBuilds>
+    | ReturnType<typeof checkSettings>
   >,
   Effect.Services<
     | ReturnType<typeof checkSources>
@@ -28,6 +30,7 @@ export const checkTree: (
     | ReturnType<typeof checkOracles>
     | ReturnType<typeof checkToolUse>
     | ReturnType<typeof checkBuilds>
+    | ReturnType<typeof checkSettings>
   >
 > = Effect.fn(function* checkTree(root: string) {
   const found = yield* Effect.all(
@@ -40,6 +43,7 @@ export const checkTree: (
       checkOracles(root),
       checkToolUse(root),
       checkBuilds(root),
+      checkSettings(root),
     ],
     { concurrency: "unbounded" },
   );

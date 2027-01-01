@@ -200,7 +200,10 @@ export const checkOverrides = Effect.fn(function* checkOverrides(root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const file = path.join(root, PNPM_WORKSPACE_FILE);
-  const source = yield* fs.readFileString(file).pipe(Effect.option);
+  const source = yield* fs.readFileString(file).pipe(
+    Effect.asSome,
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone),
+  );
   const overrides = yield* workspaceOverrides(root);
   const keys = pipe(
     Option.toArray(source),

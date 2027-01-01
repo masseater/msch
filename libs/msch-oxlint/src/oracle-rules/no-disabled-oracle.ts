@@ -1,3 +1,4 @@
+import { unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
@@ -7,7 +8,8 @@ import {
   objectPropertyOf,
   oracleOptionsObjectOf,
 } from "./ast-walk.ts";
-import { collectConstNumbers, staticNumberOf, unwrapExpression } from "./static-values.ts";
+import type { Finding } from "./ast-walk.ts";
+import { collectConstNumbers, staticNumberOf } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-disabled-oracle.min-trials */
 const MIN_TRIALS = 100;
@@ -98,102 +100,104 @@ const isInsideControlFlow = (node: ESTree.Node): boolean => {
   return false;
 };
 
-const checkTrialCountProps = (
-  obj: ESTree.ObjectExpression,
+const lowTrialsAt = (
+  counted: ESTree.Node,
+  node: ESTree.Node,
   constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
-  if (Option.isSome(objectPropertyOf(obj, ENUMERATED_KEY))) {
-    return;
-  }
-  for (const key of TRIAL_KEYS) {
-    const prop = objectPropertyOf(obj, key);
-    if (Option.isSome(prop)) {
-      const count = staticNumberOf(prop.value.value, constNumbers);
-      if (Option.isSome(count) && count.value < MIN_TRIALS) {
-        report(prop.value, MESSAGES.lowTrials);
-      }
-    }
-  }
-};
+): readonly Finding[] =>
+  pipe(
+    staticNumberOf(counted, constNumbers),
+    Option.filter((count) => count < MIN_TRIALS),
+    Option.map(() => ({ node, message: MESSAGES.lowTrials })),
+    Option.toArray,
+  );
 
-const checkOracleTrials = (
+const lowTrialPropsIn =
+  (constNumbers: ReadonlyMap<string, number>) =>
+  (obj: ESTree.ObjectExpression): readonly Finding[] => {
+    if (Option.isSome(objectPropertyOf(obj, ENUMERATED_KEY))) {
+      return [];
+    }
+    return pipe(
+      TRIAL_KEYS,
+      Arr.flatMap((key) => Option.toArray(objectPropertyOf(obj, key))),
+      Arr.flatMap((prop) => lowTrialsAt(prop.value, prop, constNumbers)),
+    );
+  };
+
+const lowTrialsIn = (
   node: ESTree.CallExpression,
   constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
+): readonly Finding[] => {
   const options = oracleOptionsObjectOf(node);
-  if (Option.isNone(options)) {
-    return;
-  }
-  checkTrialCountProps(options.value, constNumbers, report);
-  const histories = objectPropertyOf(options.value, HISTORIES_KEY);
-  if (Option.isSome(histories)) {
-    const value = unwrapExpression(histories.value.value);
-    if (value.type === "ObjectExpression") {
-      checkTrialCountProps(value, constNumbers, report);
-    }
-  }
+  const histories = pipe(
+    options,
+    Option.flatMap((found) => objectPropertyOf(found, HISTORIES_KEY)),
+    Option.map((prop) => unwrapExpression(prop.value)),
+    Option.filter((value) => value.type === "ObjectExpression"),
+  );
+  return pipe(Arr.getSomes([options, histories]), Arr.flatMap(lowTrialPropsIn(constNumbers)));
 };
 
-const checkRandomParamsCall = (
+const lowRandomTrialsIn = (
   node: ESTree.CallExpression,
   constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
+): readonly Finding[] => {
   const callee = unwrapExpression(node.callee);
   if (callee.type !== "Identifier" || callee.name !== RANDOM_PARAMS_NAME) {
-    return;
+    return [];
   }
-  const firstArg = Arr.head(node.arguments);
-  if (Option.isSome(firstArg)) {
-    const count = staticNumberOf(firstArg.value, constNumbers);
-    if (Option.isSome(count) && count.value < MIN_TRIALS) {
-      report(firstArg.value, MESSAGES.lowTrials);
-    }
-  }
-};
-
-const checkRegistration = (
-  node: ESTree.CallExpression,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
-  const chain = calleeChainOf(node.callee);
-  const root = Arr.head(chain);
-  if (!Option.exists(root, (name) => Arr.contains(REGISTRATION_ROOTS, name))) {
-    return;
-  }
-  const hasDisabled = pipe(
-    chain,
-    Arr.some((segment) => Arr.contains(DISABLED_MODIFIERS, segment)),
+  return pipe(
+    Option.toArray(Arr.head(node.arguments)),
+    Arr.flatMap((count) => lowTrialsAt(count, count, constNumbers)),
   );
-  if (hasDisabled) {
-    report(node, MESSAGES.disabledModifier);
-  }
-  if (isInsideControlFlow(node)) {
-    report(node, MESSAGES.conditionalOrLoop);
-  }
 };
 
-const handleCall = (
+const disabledIn = (node: ESTree.CallExpression, chain: readonly string[]): readonly Finding[] => {
+  if (Arr.isReadonlyArrayEmpty(Arr.intersection(chain, DISABLED_MODIFIERS))) {
+    return [];
+  }
+  return [{ node, message: MESSAGES.disabledModifier }];
+};
+
+const conditionalIn = (node: ESTree.CallExpression): readonly Finding[] => {
+  if (!isInsideControlFlow(node)) {
+    return [];
+  }
+  return [{ node, message: MESSAGES.conditionalOrLoop }];
+};
+
+const registrationProblemsIn = (node: ESTree.CallExpression): readonly Finding[] => {
+  const chain = calleeChainOf(node.callee);
+  if (!Option.exists(Arr.head(chain), (name) => Arr.contains(REGISTRATION_ROOTS, name))) {
+    return [];
+  }
+  return [...disabledIn(node, chain), ...conditionalIn(node)];
+};
+
+const trialProblemsIn = (
   node: ESTree.CallExpression,
   constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
+): readonly Finding[] => {
+  if (isOraclePropertyCall(node)) {
+    return lowTrialsIn(node, constNumbers);
+  }
+  return lowRandomTrialsIn(node, constNumbers);
+};
+
+const problemsIn = (
+  node: ESTree.CallExpression,
+  constNumbers: ReadonlyMap<string, number>,
+): readonly Finding[] => {
   const { parent } = node;
   if (
     Predicate.isNotNullish(parent) &&
     parent.type === "CallExpression" &&
     parent.callee === node
   ) {
-    return;
+    return [];
   }
-  checkRegistration(node, report);
-  if (isOraclePropertyCall(node)) {
-    checkOracleTrials(node, constNumbers, report);
-    return;
-  }
-  checkRandomParamsCall(node, constNumbers, report);
+  return [...registrationProblemsIn(node), ...trialProblemsIn(node, constNumbers)];
 };
 
 /** @hime5 msch.oracle-rules.no-disabled-oracle.rule */
@@ -206,9 +210,9 @@ export const noDisabledOracle: Rule = {
         constNumbers = collectConstNumbers(program);
       },
       CallExpression: (node): void => {
-        handleCall(node, constNumbers, (target, message) => {
-          context.report({ node: target, message });
-        });
+        for (const found of problemsIn(node, constNumbers)) {
+          context.report({ ...found });
+        }
       },
     };
   },

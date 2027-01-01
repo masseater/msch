@@ -79,48 +79,46 @@ const writeAll = Effect.fn(function* writeAll(directory: string, written: readon
 });
 
 /** @internal */
-export const loadPluginFiles = (
+export const loadPluginFiles = Effect.fn(function* loadPluginFiles(
   directory: string,
   fields: Readonly<{
     name: string;
     description: Option.Option<string>;
     version: Option.Option<string>;
   }>,
-): Effect.Effect<readonly PluginFile[], string, RepositoryFiles> =>
-  Effect.gen(function* generate() {
-    const files = yield* RepositoryFiles;
-    const loaded = yield* load(files.join(directory, PLUGIN_DEFINITION_FILE));
-    return yield* moduleFiles(loaded, {
-      name: pluginNameOf(fields.name),
-      ...Option.match(fields.description, {
-        onNone: () => ({}),
-        onSome: (description) => ({ description }),
-      }),
-      ...Option.match(fields.version, {
-        onNone: () => ({}),
-        onSome: (shipped) => ({ version: shipped }),
-      }),
-    }).pipe(Effect.mapError(reasonOf));
-  });
+): Effect.fn.Return<readonly PluginFile[], string, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const loaded = yield* load(files.join(directory, PLUGIN_DEFINITION_FILE));
+  return yield* moduleFiles(loaded, {
+    name: pluginNameOf(fields.name),
+    ...Option.match(fields.description, {
+      onNone: () => ({}),
+      onSome: (description) => ({ description }),
+    }),
+    ...Option.match(fields.version, {
+      onNone: () => ({}),
+      onSome: (shipped) => ({ version: shipped }),
+    }),
+  }).pipe(Effect.mapError(reasonOf));
+});
 
-const filesOf = (
+const filesOf = Effect.fn(function* filesOf(
   project: WorkspaceProject,
   directory: string,
-): Effect.Effect<readonly PluginFile[], string, RepositoryFiles> =>
-  Effect.gen(function* generate() {
-    const name = yield* Effect.fromOption(project.packageName).pipe(
-      Effect.mapError(() => `${project.directory}/package.json has no name for plugin.json.`),
-    );
-    const version = pipe(
-      project.version,
-      Option.filter(() => project.published),
-    );
-    return yield* loadPluginFiles(directory, {
-      name,
-      description: project.description,
-      version,
-    });
+): Effect.fn.Return<readonly PluginFile[], string, RepositoryFiles> {
+  const name = yield* Effect.fromOption(project.packageName).pipe(
+    Effect.mapError(() => `${project.directory}/package.json has no name for plugin.json.`),
+  );
+  const version = pipe(
+    project.version,
+    Option.filter(() => project.published),
+  );
+  return yield* loadPluginFiles(directory, {
+    name,
+    description: project.description,
+    version,
   });
+});
 
 const writeOne = Effect.fn(function* writeOne(root: string, project: WorkspaceProject) {
   const files = yield* RepositoryFiles;

@@ -149,20 +149,17 @@ interface Workspace {
 
 const versioningOf = (
   hasVersion: boolean,
-  version: string | undefined,
+  version: Option.Option<string>,
   packageVersion: Option.Option<string>,
 ): PluginVersioning => {
   if (!hasVersion) {
     return { kind: "unversioned" };
   }
-  if (Option.contains(packageVersion, version)) {
+  if (Option.exists(version, (written) => Option.contains(packageVersion, written))) {
     return { kind: "matches-package" };
   }
   return { kind: "stale" };
 };
-
-const stringOrUndefined = (value: unknown): string | undefined =>
-  pipe(Option.liftPredicate(value, Predicate.isString), Option.getOrUndefined);
 
 const pluginAt = Effect.fn(function* pluginAt(scan: Scan, { directory, published }: Workspace) {
   const files = yield* RepositoryFiles;
@@ -182,7 +179,7 @@ const pluginAt = Effect.fn(function* pluginAt(scan: Scan, { directory, published
     published,
     versioning: versioningOf(
       "version" in decoded.value,
-      stringOrUndefined(version),
+      Option.liftPredicate(version, Predicate.isString),
       packageVersion,
     ),
     manifestFields: pipe(

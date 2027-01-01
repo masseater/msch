@@ -118,15 +118,18 @@ const answeringAsStaged = (
 };
 
 /** @internal */
-export const withWorkTreeFiles = <Value, Failure, Requirements>(
+export const withWorkTreeFiles = Effect.fn(function* withWorkTreeFiles<
+  Value,
+  Failure,
+  Requirements,
+>(
   root: string,
   effect: Effect.Effect<Value, Failure, Requirements>,
-): Effect.Effect<Value, Failure, Requirements | RepositoryFiles> =>
-  Effect.gen(function* readWorkTree() {
-    const files = yield* RepositoryFiles;
-    const unstaged = yield* unstagedIn(root);
-    const staged = answeringAsStaged(files, (directory) =>
-      under(unstaged)(files.relative(root, directory)),
-    );
-    return yield* Effect.provideService(effect, RepositoryFiles, staged);
-  });
+): Effect.fn.Return<Value, Failure, Requirements | RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const unstaged = yield* unstagedIn(root);
+  const staged = answeringAsStaged(files, (directory) =>
+    under(unstaged)(files.relative(root, directory)),
+  );
+  return yield* Effect.provideService(effect, RepositoryFiles, staged);
+});

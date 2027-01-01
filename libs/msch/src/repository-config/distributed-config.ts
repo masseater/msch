@@ -1,3 +1,4 @@
+import { defaultSkills } from "@r_masseater/msch-checks/check-skills";
 import type { UserConfig } from "vite-plus";
 
 import { dependencyRulesOf } from "#/repository-dependencies/index.ts";
@@ -21,7 +22,7 @@ export const distributedConfig = (
   textlint: TEXTLINT,
   attw: {},
   dependencies: dependenciesFor(cargo),
-  skills: {},
+  skills: defaultSkills(),
   test: { projects: [...workspace.testProjects], passWithNoTests: true },
   lint: lintOf(workspace),
 });

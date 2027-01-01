@@ -43,21 +43,15 @@ export default defineConfig({
     tasks: {
       test: {
         command: `vp test run --exclude ${Arr.join(CACHED_RUN_TESTS, " --exclude ")}`,
-        dependsOn: [
-          "test:cached-runs",
-          { task: "native", from: "dependencies" },
-          { task: "native", from: "devDependencies" },
-        ],
+        dependsOn: ["test:cached-runs"],
         cache: { input: inputs },
       },
       "test:cached-runs": {
         command: `vp test run ${Arr.join(CACHED_RUN_TESTS, " ")}`,
         cache: false,
       },
-      verify: { command: [], dependsOn: ["build"] },
       build: {
         command: "vp pack",
-        dependsOn: [{ task: "build", from: "dependencies" }],
         cache: { input: inputs },
       },
     },

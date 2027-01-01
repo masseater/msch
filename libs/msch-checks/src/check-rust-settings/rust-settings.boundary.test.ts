@@ -72,6 +72,45 @@ const acceptsTheStandard = Effect.gen(function* acceptsTheStandard() {
   expect([program, library, withoutRust]).toStrictEqual([[], [], []]);
 });
 
+const lockedCrate = (name: string, version: string): string =>
+  `[[package]]\nname = "${name}"\nversion = "${version}"\n`;
+
+const profilePackage = (spec: string): string => `[profile.dev.package."${spec}"]\nopt-level = 1\n`;
+
+/** @hime5 msch.test.rust-settings.finds-unlocked-profile-packages */
+const findsUnlockedProfilePackages = Effect.gen(function* findsUnlockedProfilePackages() {
+  const profiles = pipe(
+    [
+      "*",
+      "serde",
+      "serde@1",
+      "serde:1.0.2",
+      "https://example.com/index#serde@1.0.2",
+      "https://example.com/serde#1.0.2",
+      "serde@1.0.20",
+      "gone",
+    ],
+    Arr.map(profilePackage),
+    Arr.join("\n"),
+  );
+  const root = yield* gitRepositoryWith({
+    "Cargo.toml": `${WORKSPACE}${STANDARD}\n\n${profiles}`,
+    "Cargo.lock": `version = 4\n\n${lockedCrate("app", "0.0.0")}\n${lockedCrate("serde", "1.0.2")}`,
+    "app/Cargo.toml": `${PACKAGE}${INHERITS}`,
+    "app/src/lib.rs": "",
+  });
+  const problems = yield* checkRustSettings(root);
+
+  expect(
+    pipe(
+      problems,
+      Arr.map(({ message }) => message),
+    ),
+  ).toStrictEqual([
+    "Cargo.lock holds no package that these tables name, so Cargo ignores them: [profile.dev.package.serde@1.0.20], [profile.dev.package.gone]. Correct the name or the version, or remove the table.",
+  ]);
+});
+
 /** @hime5 msch.test.rust-settings.reports-differences */
 const reportsDifferences = Effect.gen(function* reportsDifferences() {
   const found = yield* findingsFor({
@@ -136,5 +175,10 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("Rust settings", (it) => 
   it.effect(
     "requires a program and a loaded library to replace the allocator, unless a crate it links does",
     () => requiresAnAllocator,
+  );
+
+  it.effect(
+    "reports a profile package that Cargo.lock does not hold",
+    () => findsUnlockedProfilePackages,
   );
 });

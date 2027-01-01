@@ -3,17 +3,18 @@ import {
   isConcreteBoundaryMemberChain,
   isConcreteBoundaryModule,
 } from "@r_masseater/msch-workspace/concrete-boundaries";
-import { valueImportLocalNames } from "@r_masseater/msch-workspace/read-estree";
+import { unwrapExpression, valueImportLocalNames } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
 import { calleeChainOf, memberChainOf } from "./ast-walk.ts";
-import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
+import {
+  NOTHING_FOUND,
+  collectFileDeclarations,
+  foundReachableFrom,
+  isReferenceIdentifier,
+} from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
-import { unwrapExpression } from "./static-values.ts";
-
-/** @hime5 msch.oracle-rules.require-boundary-witness.zero */
-const ZERO = 0;
 
 /** @hime5 msch.oracle-rules.require-boundary-witness.test-roots */
 const TEST_ROOTS: readonly string[] = ["test", "it"];
@@ -111,23 +112,18 @@ const rootReachesWitness = (
   root: ESTree.Node,
   declarations: FileDeclarations,
   boundaryBindings: ReadonlySet<string>,
-): boolean => {
-  const witnesses: boolean[] = [];
-  walkReachableFrom(root, declarations, (reachable, shadowed) => {
-    if (witnesses.length > ZERO) {
-      return false;
-    }
-    if (
-      isBoundaryMember(reachable, shadowed) ||
-      isBoundaryIdentifier(reachable, shadowed, boundaryBindings)
-    ) {
-      witnesses.push(true);
-      return false;
-    }
-    return true;
-  });
-  return witnesses.length > ZERO;
-};
+): boolean =>
+  Arr.isReadonlyArrayNonEmpty(
+    foundReachableFrom(root, declarations, (reachable, shadowed) => {
+      if (
+        isBoundaryMember(reachable, shadowed) ||
+        isBoundaryIdentifier(reachable, shadowed, boundaryBindings)
+      ) {
+        return { descend: false, found: Option.some(reachable) };
+      }
+      return NOTHING_FOUND;
+    }),
+  );
 
 const testReachesWitness = (
   testCall: ESTree.CallExpression,

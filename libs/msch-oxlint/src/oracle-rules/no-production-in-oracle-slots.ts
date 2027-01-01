@@ -1,19 +1,24 @@
-import { valueImportLocalNames } from "@r_masseater/msch-workspace/read-estree";
+import { unwrapExpression, valueImportLocalNames } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
 import {
   collectNonDriverSlots,
-  dedupedReporter,
-  isOraclePropertyCall,
+  firstAtEachNode,
   objectPropertyOf,
-  oracleOptionsObjectOf,
   patternBindingNames,
 } from "./ast-walk.ts";
-import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
-import type { FileDeclarations } from "./file-graph.ts";
+import type { Finding } from "./ast-walk.ts";
+import {
+  NOTHING_FOUND,
+  collectFileDeclarations,
+  foundReachableFrom,
+  isReferenceIdentifier,
+} from "./file-graph.ts";
+import type { Visited } from "./file-graph.ts";
+import { optionsRuleOf } from "./options-rule.ts";
 import { isFoundationPackage, isTestFixtureSpecifier, isValidOwnsEntry } from "./path-kind.ts";
-import { staticStringOf, unwrapExpression } from "./static-values.ts";
+import { staticStringOf } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.zero */
 const ZERO = 0;
@@ -122,71 +127,39 @@ const isTaintedIdentifier = (
   !shadowed.has(node.name) &&
   tainted.has(node.name);
 
-/** @hime5 msch.oracle-rules.no-production-in-oracle-slots.context */
-interface SlotCheckContext {
-  readonly declarations: FileDeclarations;
-  readonly tainted: ReadonlySet<string>;
-}
+const productionAt =
+  (tainted: ReadonlySet<string>) =>
+  (node: ESTree.Node, shadowed: ReadonlySet<string>): Visited<Finding> => {
+    if (node.type === "ImportExpression" || isRequireCall(node, shadowed)) {
+      return { descend: true, found: Option.some({ node, message: MESSAGES.dynamicImport }) };
+    }
+    if (isTaintedIdentifier(node, shadowed, tainted)) {
+      return { descend: true, found: Option.some({ node, message: MESSAGES.taintedBinding }) };
+    }
+    return NOTHING_FOUND;
+  };
 
-const inspectSlot = (
-  slot: ESTree.Node,
-  ctx: SlotCheckContext,
-  reportOnce: (target: ESTree.Node, message: string) => void,
-): void => {
-  walkReachableFrom(slot, ctx.declarations, (reachable, shadowed) => {
-    if (reachable.type === "ImportExpression" || isRequireCall(reachable, shadowed)) {
-      reportOnce(reachable, MESSAGES.dynamicImport);
-      return true;
-    }
-    if (isTaintedIdentifier(reachable, shadowed, ctx.tainted)) {
-      reportOnce(reachable, MESSAGES.taintedBinding);
-    }
-    return true;
+const invalidOwnsIn = (options: ESTree.ObjectExpression): readonly Finding[] => {
+  if (isValidOwnsProperty(options)) {
+    return [];
+  }
+  const node: ESTree.Node = Option.match(objectPropertyOf(options, OWNS_SLOT), {
+    onNone: () => options,
+    onSome: (prop) => prop,
   });
-};
-
-const inspectOracleOptions = (
-  options: ESTree.ObjectExpression,
-  ctx: SlotCheckContext,
-  report: (target: ESTree.Node, message: string) => void,
-): void => {
-  if (!isValidOwnsProperty(options)) {
-    const target: ESTree.Node = Option.match(objectPropertyOf(options, OWNS_SLOT), {
-      onNone: () => options,
-      onSome: (prop) => prop,
-    });
-    report(target, MESSAGES.invalidOwns);
-  }
-  const reportOnce = dedupedReporter(report);
-  for (const slot of collectNonDriverSlots(options, EXCLUDED_SLOTS)) {
-    inspectSlot(slot, ctx, reportOnce);
-  }
+  return [{ node, message: MESSAGES.invalidOwns }];
 };
 
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.rule */
-export const noProductionInOracleSlots: Rule = {
-  meta: { type: "problem" },
-  create: (context) => {
-    let declarations: FileDeclarations = new Map();
-    let tainted: ReadonlySet<string> = new Set();
-    const report = (target: ESTree.Node, message: string): void => {
-      context.report({ node: target, message });
-    };
-
-    return {
-      Program: (program): void => {
-        declarations = collectFileDeclarations(program);
-        tainted = collectTaintedBindings(program);
-      },
-      CallExpression: (node): void => {
-        if (!isOraclePropertyCall(node)) {
-          return;
-        }
-        const options = oracleOptionsObjectOf(node);
-        if (Option.isSome(options)) {
-          inspectOracleOptions(options.value, { declarations, tainted }, report);
-        }
-      },
-    };
-  },
-};
+export const noProductionInOracleSlots: Rule = optionsRuleOf((program) => {
+  const declarations = collectFileDeclarations(program);
+  const visit = productionAt(collectTaintedBindings(program));
+  return (options) => [
+    ...invalidOwnsIn(options),
+    ...pipe(
+      collectNonDriverSlots(options, EXCLUDED_SLOTS),
+      Arr.flatMap((slot) => foundReachableFrom(slot, declarations, visit)),
+      firstAtEachNode,
+    ),
+  ];
+});

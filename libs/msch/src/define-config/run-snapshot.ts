@@ -1,4 +1,4 @@
-import { Config, Effect, FileSystem, Option, Path, Predicate, Schema, pipe } from "effect";
+import { Config, Console, Effect, FileSystem, Option, Path, Predicate, Schema, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
 /** @hime5 msch.run-snapshot.variable */
@@ -54,17 +54,29 @@ export const savedRun = Effect.fn(
       Option.map((saved) => saved.run),
     );
   },
+  Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(Option.none<RunConfig>())),
+  Effect.catchTag("SchemaError", () => Effect.succeed(Option.none<RunConfig>())),
+  Effect.tapError(({ message }) =>
+    Console.error(
+      `msch: the run tasks saved for this command could not be read, so they are built again: ${message}`,
+    ),
+  ),
   Effect.orElseSucceed(() => Option.none<RunConfig>()),
 );
 
 /** @internal */
-export const savingRun = Effect.fn(function* savingRun(
-  directory: string,
-  root: string,
-  run: RunConfig,
-) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const file = yield* snapshotFile(directory);
-  const text = yield* Schema.encodeEffect(Snapshot)({ root, run });
-  yield* fileSystem.writeFileString(file, text, { flag: "wx" });
-}, Effect.ignore());
+export const savingRun = Effect.fn(
+  function* savingRun(directory: string, root: string, run: RunConfig) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const file = yield* snapshotFile(directory);
+    const text = yield* Schema.encodeEffect(Snapshot)({ root, run });
+    yield* fileSystem.writeFileString(file, text, { flag: "wx" });
+  },
+  Effect.catchReason("PlatformError", "AlreadyExists", () => Effect.void),
+  Effect.tapError(({ message }) =>
+    Console.error(
+      `msch: the run tasks could not be saved, so every process of this command builds them again: ${message}`,
+    ),
+  ),
+  Effect.ignore(),
+);

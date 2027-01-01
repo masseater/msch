@@ -3,6 +3,7 @@ export {
   decodeKey,
   decodeLocatedProperty,
   decodeObjectExpression,
+  elementsOf,
   isPropertyNamed,
   isWrapper,
   keyName,
@@ -12,7 +13,9 @@ export {
   nestedValues,
   propertyValue,
   stringsIn,
+  unwrapped,
 } from "./config-literal.ts";
+export { configObjectsIn, settingsIn } from "./config-objects.ts";
 export {
   literalSettings,
   merged,

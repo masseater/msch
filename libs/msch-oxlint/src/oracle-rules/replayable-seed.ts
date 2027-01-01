@@ -1,3 +1,4 @@
+import { unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
@@ -7,7 +8,7 @@ import {
   objectPropertyOf,
   oracleOptionsObjectOf,
 } from "./ast-walk.ts";
-import { collectConstNumbers, staticNumberOf, unwrapExpression } from "./static-values.ts";
+import { collectConstNumbers, staticNumberOf } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.replayable-seed.seed-key */
 const SEED_KEY = "seed";
@@ -73,37 +74,31 @@ const collectFcAssertBindings = (program: ESTree.Program): ReadonlySet<string> =
     ),
   );
 
-const checkObjectForFixedSeed = (
-  obj: ESTree.ObjectExpression,
-  constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node) => void,
-): void => {
-  const seedProp = objectPropertyOf(obj, SEED_KEY);
-  if (
-    Option.isSome(seedProp) &&
-    Option.isSome(staticNumberOf(seedProp.value.value, constNumbers))
-  ) {
-    report(seedProp.value);
-  }
-};
+const fixedSeedIn =
+  (constNumbers: ReadonlyMap<string, number>) =>
+  (obj: ESTree.ObjectExpression): Option.Option<ESTree.Node> =>
+    pipe(
+      objectPropertyOf(obj, SEED_KEY),
+      Option.filter(({ value }) => Option.isSome(staticNumberOf(value, constNumbers))),
+    );
 
-const checkOraclePropertySeed = (
+const objectIn = (node: ESTree.Node): Option.Option<ESTree.ObjectExpression> =>
+  Option.liftPredicate(unwrapExpression(node), (value) => value.type === "ObjectExpression");
+
+const oracleSeedsIn = (
   node: ESTree.CallExpression,
   constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node) => void,
-): void => {
+): readonly ESTree.Node[] => {
   const options = oracleOptionsObjectOf(node);
-  if (Option.isNone(options)) {
-    return;
-  }
-  checkObjectForFixedSeed(options.value, constNumbers, report);
-  const histories = objectPropertyOf(options.value, HISTORIES_KEY);
-  if (Option.isSome(histories)) {
-    const historiesValue = unwrapExpression(histories.value.value);
-    if (historiesValue.type === "ObjectExpression") {
-      checkObjectForFixedSeed(historiesValue, constNumbers, report);
-    }
-  }
+  const histories = pipe(
+    options,
+    Option.flatMap((found) => objectPropertyOf(found, HISTORIES_KEY)),
+    Option.flatMap(({ value }) => objectIn(value)),
+  );
+  return pipe(
+    Arr.getSomes([options, histories]),
+    Arr.flatMap((obj) => Option.toArray(fixedSeedIn(constNumbers)(obj))),
+  );
 };
 
 const isFcAssertCall = (
@@ -128,36 +123,35 @@ const isFcAssertCall = (
 interface SeedContext {
   readonly fcAssertBindings: ReadonlySet<string>;
   readonly constNumbers: ReadonlyMap<string, number>;
-  readonly report: (node: ESTree.Node) => void;
 }
 
-const checkFcSeed = (node: ESTree.CallExpression, ctx: SeedContext): void => {
-  if (!isFcAssertCall(calleeChainOf(node.callee), ctx.fcAssertBindings)) {
-    return;
-  }
-  const paramsArg = Arr.get(node.arguments, SECOND);
-  if (Option.isSome(paramsArg)) {
-    const paramsObj = unwrapExpression(paramsArg.value);
-    if (paramsObj.type === "ObjectExpression") {
-      checkObjectForFixedSeed(paramsObj, ctx.constNumbers, ctx.report);
-    }
-  }
+const isRandomParamsCall = (node: ESTree.CallExpression): boolean => {
+  const callee = unwrapExpression(node.callee);
+  return callee.type === "Identifier" && callee.name === RANDOM_PARAMS_NAME;
 };
 
-const checkRandomParamsSeed = (
-  node: ESTree.CallExpression,
-  constNumbers: ReadonlyMap<string, number>,
-  report: (node: ESTree.Node) => void,
-): boolean => {
-  const callee = unwrapExpression(node.callee);
-  if (callee.type !== "Identifier" || callee.name !== RANDOM_PARAMS_NAME) {
-    return false;
+const seedsIn = (node: ESTree.CallExpression, context: SeedContext): readonly ESTree.Node[] => {
+  const { fcAssertBindings, constNumbers } = context;
+  if (isOraclePropertyCall(node)) {
+    return oracleSeedsIn(node, constNumbers);
   }
-  const replayArg = Arr.get(node.arguments, SECOND);
-  if (Option.isSome(replayArg) && Option.isSome(staticNumberOf(replayArg.value, constNumbers))) {
-    report(replayArg.value);
+  const second = Arr.get(node.arguments, SECOND);
+  if (isRandomParamsCall(node)) {
+    return pipe(
+      second,
+      Option.filter((seed) => Option.isSome(staticNumberOf(seed, constNumbers))),
+      Option.toArray,
+    );
   }
-  return true;
+  if (!isFcAssertCall(calleeChainOf(node.callee), fcAssertBindings)) {
+    return [];
+  }
+  return pipe(
+    second,
+    Option.flatMap(objectIn),
+    Option.flatMap(fixedSeedIn(constNumbers)),
+    Option.toArray,
+  );
 };
 
 /** @hime5 msch.oracle-rules.replayable-seed.rule */
@@ -166,24 +160,15 @@ export const replayableSeed: Rule = {
   create: (context) => {
     let fcAssertBindings: ReadonlySet<string> = new Set();
     let constNumbers: ReadonlyMap<string, number> = new Map();
-    const report = (node: ESTree.Node): void => {
-      context.report({ node, message: MESSAGE });
-    };
-
     return {
       Program: (program): void => {
         fcAssertBindings = collectFcAssertBindings(program);
         constNumbers = collectConstNumbers(program);
       },
       CallExpression: (node): void => {
-        if (isOraclePropertyCall(node)) {
-          checkOraclePropertySeed(node, constNumbers, report);
-          return;
+        for (const seed of seedsIn(node, { fcAssertBindings, constNumbers })) {
+          context.report({ node: seed, message: MESSAGE });
         }
-        if (checkRandomParamsSeed(node, constNumbers, report)) {
-          return;
-        }
-        checkFcSeed(node, { fcAssertBindings, constNumbers, report });
       },
     };
   },

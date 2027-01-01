@@ -3,7 +3,9 @@ import { exclusiveStatus } from "@r_masseater/oxlint-plugin-decision-preset";
 import { Array as Arr } from "effect";
 
 import { mayHoldUiStateIn, showsBrowserIn } from "./browser-ui.ts";
+import { maySupportLegacyIn } from "./legacy-support.ts";
 import { appliesRegExpIn } from "./regexp-use.ts";
+import { mayFallBackSilentlyIn } from "./silent-fallback.ts";
 
 /** @hime5 msch-oxlint.decision-rules.plugin */
 const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
@@ -53,6 +55,40 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
       location: {
         question:
           "Select the code that applies a regular expression to structured input, paths, URLs, ISO dates, or self-emitted display strings.",
+      },
+    }),
+    defineDecisionRule({
+      id: "no-silent-fallback",
+      select: mayFallBackSilentlyIn,
+      question: Arr.join(" ")([
+        "Does this code turn a failure into a normal empty value, such as an empty array, an empty object, an empty string, false or Option.none(), so that nobody can tell broken from absent?",
+        "Count only failures of these operations: reading or writing a file, running a process, calling a network or RPC service, and decoding saved data, a configuration file, a response or a build output with a Schema.",
+        "Two forms are typical: Effect.try, Effect.tryPromise or Effect.mapError turns every exception into one error, and a later recovery answers that error with an empty value; or Schema.decodeUnknownOption or Schema.decodeOption followed by Option.getOrElse answers text that is corrupt or does not match its Schema like text that is not there.",
+        "Answer no when only a reason that means absence, such as NotFound or a 404 status, is answered with the empty value and the other failures still fail or are logged.",
+        "Answer no when the empty value stands for an optional field that is missing from data that did decode.",
+        "Answer no when the decode only asks whether a value has a shape, such as matching a node of a syntax tree, narrowing a value of unknown type to one of several forms, or a predicate.",
+        "Answer no when the code releases a resource, as in a finalizer or the release function of Effect.acquireRelease, and when the failure is logged, reported or returned to the caller.",
+      ]),
+      message:
+        "失敗を空の値に置き換えると、壊れたものと無いものの区別がつかない。未存在だけを選んで回復し、ほかの失敗は上へ返すか記録する。",
+      location: {
+        question: "Select the code that answers the failure with an empty value.",
+      },
+    }),
+    defineDecisionRule({
+      id: "no-legacy-support",
+      select: maySupportLegacyIn,
+      question: Arr.join(" ")([
+        "Does this code keep working with an old form of something that this project itself owns, such as its cache, its stored data, its settings or its own API?",
+        "Count these forms: reading an old format when the new one does not match, converting old data when it is accessed, a list of retired names, keys or settings to delete or skip, and accepting a deprecated alias beside the current name.",
+        "Answer no when the old form belongs to somebody else, such as an external protocol, a specification, a service, a runtime, or the output of a package, which this project cannot change.",
+        "Answer no when the code checks that other code no longer uses something deprecated, and when it redirects public URLs that were moved or removed.",
+        "Answer no when the code defines or applies database migrations, and when old only names the earlier of two values, such as the version before a change or the text an edit replaces.",
+      ]),
+      message:
+        "自分が管理するデータや設定の旧形式を、恒久コードで受け入れ続けない。変更するときに保存済みの側を一括で変換か削除し、互換の分岐や廃止した名前の一覧を消す。",
+      location: {
+        question: "Select the code that reads, converts, lists or accepts the old form.",
       },
     }),
   ],

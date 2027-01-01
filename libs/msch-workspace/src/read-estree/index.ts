@@ -4,5 +4,6 @@ export {
   isValueImport,
   memberSegmentOf,
   nodesHeldBy,
+  unwrapExpression,
   valueImportLocalNames,
 } from "./read-estree.ts";

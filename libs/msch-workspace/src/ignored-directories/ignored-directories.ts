@@ -2,7 +2,7 @@ import { WILDCARD_CHARACTERS } from "@r_masseater/msch-vocabulary";
 import { includesAny } from "@r_masseater/quinvaro";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, flow, pipe } from "effect";
 
 /** @hime5 msch.ignored-directories.ignore-files */
 const IGNORE_FILES = ":(glob)**/.gitignore";
@@ -207,5 +207,8 @@ export const collectPlacedIgnoredDirectories = Effect.fn(function* collectPlaced
   return exclusionsOf(placed);
 });
 
-export const ignoredDirectories = (root: string): Promise<readonly IgnoredDirectory[]> =>
-  Effect.runPromise(collectIgnoredDirectories(root).pipe(Effect.provide(nodeRepositoryFiles)));
+export const ignoredDirectories = flow(
+  collectIgnoredDirectories,
+  Effect.provide(nodeRepositoryFiles),
+  Effect.runPromise,
+);

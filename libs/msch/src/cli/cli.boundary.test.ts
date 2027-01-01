@@ -52,14 +52,8 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
     scripts: { prepare: "vp config && msch --prepare" },
   });
   const tsconfig = yield* encodeJson({
-    compilerOptions: {
-      strict: true,
-      module: "nodenext",
-      moduleResolution: "nodenext",
-      target: "esnext",
-      noEmit: true,
-      skipLibCheck: true,
-    },
+    extends: "@r_masseater/msch/tsconfig",
+    compilerOptions: { types: [] },
     include: ["libs/fixture/src"],
   });
   const renovate = yield* encodeJson({ extends: [RENOVATE_PRESET] });
@@ -339,11 +333,11 @@ const prepareLinksTheSkills = Effect.gen(function* prepareLinksTheSkills() {
   const run = yield* mschIn(root, [PREPARE_FLAG], NO_TOOLS);
 
   expect(run.status).toBe(PASSED);
-  expect(run.stdout).toContain("Linked 1 skills into .agents/skills\n");
+  expect(run.stdout).toContain("Linked 2 skills into .agents/skills\n");
 
   const linked = yield* fs.readDirectory(path.join(root, ".agents", "skills"));
 
-  expect(linked).toStrictEqual(["release-notes"]);
+  expect(Arr.sort(linked, Str.Order)).toStrictEqual(["effect-ts", "release-notes"]);
 });
 
 /** @hime5 msch.test.cli.patched-tools */
@@ -392,7 +386,7 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   it.effect("fails and shows every problem", () => failsAndShowsEveryProblem, CLI_TIMEOUT);
 
   it.effect(
-    "links the skills in vite.config.ts on --prepare",
+    "links the skills of vite.config.ts and of msch on --prepare",
     () => prepareLinksTheSkills,
     CLI_TIMEOUT,
   );

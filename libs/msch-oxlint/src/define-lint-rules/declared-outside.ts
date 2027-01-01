@@ -1,6 +1,6 @@
 import { Array as Arr, Option, pipe } from "effect";
 import { SymbolFlags } from "tsrs/sync";
-import type { NodeHandle, Project, Symbol as TypeSymbol } from "tsrs/sync";
+import type { NodeHandle, Project, Symbol as TypeSymbol, Type } from "tsrs/sync";
 
 /** @hime5 msch.declared-outside.origin */
 export type Origin = "own" | "package" | "builtin";
@@ -25,7 +25,7 @@ const fileOrigin = (project: Project, handle: NodeHandle): Option.Option<Origin>
     }),
   );
 
-const declarationOrigin =
+export const declarationOrigin =
   (project: Project) =>
   (handle: NodeHandle): Origin =>
     pipe(
@@ -53,6 +53,14 @@ export const originOf =
       }
       return "own";
     });
+
+export const isDeclaredIn =
+  (project: Project, origin: Origin) =>
+  (type: Type): boolean =>
+    pipe(
+      Option.fromNullishOr(type.getSymbol()),
+      Option.exists((symbol) => originOf(project)(symbol) === origin),
+    );
 
 const builtinNamed =
   (project: Project) =>

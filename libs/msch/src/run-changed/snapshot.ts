@@ -109,12 +109,11 @@ const isSharedConfig = (file: string): boolean => {
   return isNamedConfigScript(file);
 };
 
-const digestOf: Print = ({ file, mark }, root) =>
-  Effect.gen(function* readDigest() {
-    const files = yield* RepositoryFiles;
-    const digest = yield* files.hashFile(files.join(root, file));
-    return Arr.join([mark, ...Option.toArray(digest)], FIELD_SEPARATOR);
-  });
+const digestOf: Print = Effect.fn(function* digestOf({ file, mark }, root) {
+  const files = yield* RepositoryFiles;
+  const digest = yield* files.hashFile(files.join(root, file));
+  return Arr.join([mark, ...Option.toArray(digest)], FIELD_SEPARATOR);
+});
 
 const stampOf: Print = ({ stamp }) => Effect.succeed(stamp);
 
@@ -137,11 +136,12 @@ const presentIn = Effect.fn(function* presentIn(root: string, [file, listed]: Li
 
 const entryOf = ([file, print]: Entry): string => `${file}${FIELD_SEPARATOR}${print}`;
 
-const hashed = (lines: readonly string[]): Effect.Effect<string, never, RepositoryFiles> =>
-  Effect.gen(function* hashLines() {
-    const files = yield* RepositoryFiles;
-    return yield* files.hash(Arr.join(lines, LINE_SEPARATOR));
-  });
+const hashed = Effect.fn(function* hashed(
+  lines: readonly string[],
+): Effect.fn.Return<string, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  return yield* files.hash(Arr.join(lines, LINE_SEPARATOR));
+});
 
 const entriesIn = (owned: Owned, name: string): readonly Entry[] =>
   Option.getOrElse(Rec.get(owned, name), (): readonly Entry[] => []);

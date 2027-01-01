@@ -48,7 +48,7 @@ interface Bindings {
   readonly namespaces: readonly string[];
 }
 
-type StaticImports = Awaited<ReturnType<typeof parseScript>>["module"]["staticImports"];
+type StaticImports = Effect.Success<ReturnType<typeof parseScript>>["module"]["staticImports"];
 
 const bindingsOf = (imports: Readonly<StaticImports>): Bindings => {
   const entries = pipe(
@@ -94,7 +94,7 @@ const declaresIn = Effect.fn(function* declaresIn(root: string, file: string) {
   if (Option.isNone(text) || !Str.includes(CLOUDFLARE_MODULE)(text.value)) {
     return false;
   }
-  const parsed = yield* Effect.promise(() => parseScript(file, text.value));
+  const parsed = yield* parseScript(file, text.value).pipe(Effect.orDie);
   const bindings = bindingsOf(parsed.module.staticImports);
   if (Arr.isReadonlyArrayEmpty(bindings.named) && Arr.isReadonlyArrayEmpty(bindings.namespaces)) {
     return false;

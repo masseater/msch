@@ -7,8 +7,15 @@ import { isValueImport, valueImportLocalNames } from "@r_masseater/msch-workspac
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { dedupedReporter, memberChainOf, patternBindingNames } from "./ast-walk.ts";
-import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
+import { firstAtEachNode, memberChainOf, patternBindingNames } from "./ast-walk.ts";
+import type { Finding } from "./ast-walk.ts";
+import {
+  NOTHING_FOUND,
+  collectFileDeclarations,
+  foundReachableFrom,
+  isReferenceIdentifier,
+} from "./file-graph.ts";
+import type { Visited } from "./file-graph.ts";
 import { staticStringOf } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.no-boundary-in-oracle-test.require-name */
@@ -147,40 +154,33 @@ const violationOf = (
     ),
   );
 
-const makeReachableVisitor =
-  (bindings: ScopeBindings, reportOnce: (target: ESTree.Node, message: string) => void) =>
-  (reachable: ESTree.Node, shadowed: ReadonlySet<string>): boolean =>
-    Option.match(violationOf(reachable, shadowed, bindings), {
-      onNone: () => true,
-      onSome: ({ descend, message }) => {
-        reportOnce(reachable, message);
-        return descend;
-      },
+const boundaryAt =
+  (bindings: ScopeBindings) =>
+  (node: ESTree.Node, shadowed: ReadonlySet<string>): Visited<Finding> =>
+    Option.match(violationOf(node, shadowed, bindings), {
+      onNone: () => NOTHING_FOUND,
+      onSome: ({ descend, message }) => ({ descend, found: Option.some({ node, message }) }),
     });
 
-const reportStaticBoundaryImports = (
-  program: ESTree.Program,
-  report: (target: ESTree.Node, message: string) => void,
-): void => {
-  for (const item of program.body) {
-    if (
-      item.type === "ImportDeclaration" &&
-      isValueImport(item) &&
-      isConcreteBoundaryModule(item.source.value)
-    ) {
-      report(item, moduleMessage(item.source.value));
-    }
-  }
-};
+const boundaryImportsIn = (program: ESTree.Program): readonly Finding[] =>
+  pipe(
+    program.body,
+    Arr.flatMap((item): readonly Finding[] => {
+      if (
+        item.type === "ImportDeclaration" &&
+        isValueImport(item) &&
+        isConcreteBoundaryModule(item.source.value)
+      ) {
+        return [{ node: item, message: moduleMessage(item.source.value) }];
+      }
+      return [];
+    }),
+  );
 
-const inspectProgram = (
-  program: ESTree.Program,
-  report: (target: ESTree.Node, message: string) => void,
-): void => {
-  reportStaticBoundaryImports(program, report);
-  const declarations = collectFileDeclarations(program);
-  const bindings = collectProgramBindings(program);
-  walkReachableFrom(program, declarations, makeReachableVisitor(bindings, dedupedReporter(report)));
+const boundariesIn = (program: ESTree.Program): readonly Finding[] => {
+  const visit = boundaryAt(collectProgramBindings(program));
+  const reached = foundReachableFrom(program, collectFileDeclarations(program), visit);
+  return [...boundaryImportsIn(program), ...firstAtEachNode(reached)];
 };
 
 /** @hime5 msch.oracle-rules.no-boundary-in-oracle-test.rule */
@@ -188,9 +188,9 @@ export const noBoundaryInOracleTest: Rule = {
   meta: { type: "problem" },
   create: (context) => ({
     Program: (program): void => {
-      inspectProgram(program, (target, message) => {
-        context.report({ node: target, message });
-      });
+      for (const found of boundariesIn(program)) {
+        context.report({ ...found });
+      }
     },
   }),
 };

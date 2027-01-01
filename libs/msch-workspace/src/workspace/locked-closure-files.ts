@@ -144,18 +144,17 @@ const writeAll = Effect.fn(function* writeAll(
   return Option.some(digests);
 });
 
-const settledClosures = (
+const settledClosures = Effect.fn(function* readSettledClosures(
   root: string,
-): Effect.Effect<Option.Option<readonly [string, LockedClosures]>, never, RepositoryFiles> =>
-  Effect.gen(function* readSettledClosures() {
-    const before = yield* installFingerprint(root);
-    const closures = yield* lockedClosures(root);
-    const after = yield* installFingerprint(root);
-    if (!Equal.equals(before, after)) {
-      return yield* settledClosures(root);
-    }
-    return Option.all([after, closures]);
-  });
+): Effect.fn.Return<Option.Option<readonly [string, LockedClosures]>, never, RepositoryFiles> {
+  const before = yield* installFingerprint(root);
+  const closures = yield* lockedClosures(root);
+  const after = yield* installFingerprint(root);
+  if (!Equal.equals(before, after)) {
+    return yield* settledClosures(root);
+  }
+  return Option.all([after, closures]);
+});
 
 const rewritten = Effect.fn(function* rewritten(root: string, recorded: readonly string[]) {
   const directories = yield* workspaceDirectories(root);

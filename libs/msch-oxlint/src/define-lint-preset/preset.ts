@@ -66,6 +66,7 @@ const rules = {
   "msch-lint/array-from-async": "error",
   "msch-lint/declared-arguments": "error",
   "msch-lint/ecosystem-readers": "error",
+  "msch-lint/effect-gen-in-fn": "error",
   "msch-lint/effect-fn-named-generator": "error",
   "msch-lint/effect-fn-unnamed": "error",
   "msch-lint/explicit-import-path": "error",
@@ -75,8 +76,10 @@ const rules = {
   "msch-lint/inline-exports": "error",
   "msch-lint/no-boilerplate-regex": "error",
   "msch-lint/no-hand-written-sql": "error",
+  "msch-lint/no-type-erasure": "error",
   "msch-lint/platform-node-by-module": "error",
   "msch-lint/readonly-parameters": "error",
+  "msch-lint/selective-error-recovery": "error",
   "msch-lint/separate-min-max": "error",
   "msch-lint/typed-calls-not-reflect": "error",
   "react/react-in-jsx-scope": "off",
@@ -97,6 +100,9 @@ const rules = {
   "eslint/id-length": ["error", { exceptions: ["x", "y"] }],
   ...jsdocRules,
   ...resourceRules,
+  "effecttsgo/catch-to-ignore": "off",
+  "effecttsgo/catch-to-or-else-succeed": "off",
+  "effecttsgo/effect-fn-opportunity": "off",
   "effecttsgo/missing-pipeable-signature": "off",
   "effecttsgo/experimental-api-usage": "off",
   "effecttsgo/unstable-api-usage": "off",
@@ -116,6 +122,7 @@ const rules = {
 const actionScriptsOverride = {
   files: [".github/**/*.ts"],
   rules: {
+    "msch-lint/plain-function-is-pure": "off",
     "baseline-js/use-baseline": "off",
     "effecttsgo/async-function": "off",
     "effecttsgo/global-console": "off",
@@ -144,7 +151,11 @@ const TEST_MAX_LINES = 1500;
 
 /** @hime5 msch.preset.overrides */
 const overrides = [
-  { files: ["**/*.{ts,tsx}"], excludeFiles: TESTS, rules: decisionRules },
+  {
+    files: ["**/*.{ts,tsx}"],
+    excludeFiles: TESTS,
+    rules: { ...decisionRules, "msch-lint/plain-function-is-pure": "error" },
+  },
   sourcePolicyOverride,
   actionScriptsOverride,
   {
@@ -160,6 +171,7 @@ const overrides = [
   {
     files: TESTS,
     rules: {
+      "msch-lint/no-type-erasure": "off",
       "eslint/max-lines": [
         "error",
         { max: TEST_MAX_LINES, skipComments: true, skipBlankLines: true },

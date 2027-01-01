@@ -53,22 +53,18 @@ interface Scenario {
 
 const nothing: Edit = () => Effect.void;
 
-const write =
-  (name: string, text: string): Edit =>
-  (root) =>
-    Effect.gen(function* writeInto() {
-      const files = yield* RepositoryFiles;
-      const fixtures = yield* FixtureFiles;
-      yield* fixtures.writeFile(files.join(root, name), text);
-    });
+const write = (name: string, text: string): Edit =>
+  Effect.fn(function* writeInto(root) {
+    const files = yield* RepositoryFiles;
+    const fixtures = yield* FixtureFiles;
+    yield* fixtures.writeFile(files.join(root, name), text);
+  });
 
-const remove =
-  (name: string): Edit =>
-  (root) =>
-    Effect.gen(function* removeFrom() {
-      const files = yield* RepositoryFiles;
-      yield* files.removeFile(files.join(root, name));
-    });
+const remove = (name: string): Edit =>
+  Effect.fn(function* removeFrom(root) {
+    const files = yield* RepositoryFiles;
+    yield* files.removeFile(files.join(root, name));
+  });
 
 const both =
   (first: Edit, second: Edit): Edit =>

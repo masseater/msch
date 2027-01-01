@@ -1,7 +1,9 @@
 import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
-import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
+import type { ESTree, Rule } from "vite-plus/lint/plugins";
+
+import type { Problem } from "./autofix.ts";
 
 /** @hime5 msch.ecosystem-readers.format */
 type Format = "json" | "toml" | "typescript" | "yaml";
@@ -259,18 +261,14 @@ const diagnosticFor = (signals: FileSignals, candidate: Candidate): Option.Optio
   );
 };
 
-const reportCandidates = (
-  context: Context,
-  signals: FileSignals,
-  candidates: readonly Candidate[],
-): void => {
-  for (const candidate of candidates) {
-    const message = diagnosticFor(signals, candidate);
-    if (Option.isSome(message)) {
-      context.report({ node: candidate.node, message: message.value });
-    }
-  }
-};
+const problemsWith =
+  (signals: FileSignals) =>
+  (candidate: Candidate): readonly Problem[] =>
+    pipe(
+      diagnosticFor(signals, candidate),
+      Option.map((message) => ({ node: candidate.node, message })),
+      Option.toArray,
+    );
 
 const regexBindingNameOf = (node: ESTree.VariableDeclarator): Option.Option<string> => {
   if (
@@ -329,7 +327,9 @@ export const ecosystemReaders: Rule = {
       },
       "Program:exit": (): void => {
         const signals = { imported, jsonParserCalls, regexBindings, regexCalls, hasRawRead };
-        reportCandidates(context, signals, candidates);
+        for (const problem of pipe(candidates, Arr.flatMap(problemsWith(signals)))) {
+          context.report({ ...problem });
+        }
       },
     };
   },

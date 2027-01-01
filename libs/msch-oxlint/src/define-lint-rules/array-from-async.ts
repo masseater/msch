@@ -2,7 +2,7 @@ import { Array as Arr, Option, Schema, pipe } from "effect";
 import type { Rule } from "vite-plus/lint/plugins";
 
 import { collectingAtOnce } from "./array-repair.ts";
-import { reportFixing } from "./autofix.ts";
+import { fixableWith } from "./autofix.ts";
 import { expressionOf, onlyStatement } from "./get-or-insert-ast.ts";
 
 /** @hime5 msch.array-from-async.message */
@@ -79,7 +79,7 @@ export const arrayFromAsync: Rule = {
   create: (context) => ({
     ForOfStatement: (node): void => {
       if (collectsByHand(node)) {
-        reportFixing(context, { node, message: MESSAGE }, collectingAtOnce(context, node));
+        context.report(fixableWith({ node, message: MESSAGE }, collectingAtOnce(context, node)));
       }
     },
   }),

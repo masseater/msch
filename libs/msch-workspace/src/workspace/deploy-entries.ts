@@ -100,7 +100,7 @@ const declaredIn = Effect.fn(function* declaredIn({ root, file, skip }: Declarin
   ) {
     return [];
   }
-  const parsed = yield* Effect.promise(() => parseScript(file, text.value));
+  const parsed = yield* parseScript(file, text.value).pipe(Effect.orDie);
   const importsAlchemy = pipe(
     parsed.module.staticImports,
     Arr.some((entry) => isAlchemyModule(entry.moduleRequest.value)),

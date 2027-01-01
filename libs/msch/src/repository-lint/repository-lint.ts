@@ -1,4 +1,4 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import {
   sharedAlchemyRuntimeClassRules,
   sharedLint,
@@ -7,9 +7,11 @@ import {
 import { exempt } from "@r_masseater/msch-vocabulary";
 import { modRules } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, pipe } from "effect";
+import type { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
+
 type OxlintOverride = NonNullable<NonNullable<UserConfig["lint"]>["overrides"]>[number];
 
 const oracleOverridesOf = (dir: string): readonly OxlintOverride[] => [

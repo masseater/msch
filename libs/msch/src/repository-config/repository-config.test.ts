@@ -1,4 +1,4 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { exempt } from "@r_masseater/msch-vocabulary";
 import type { defineRule } from "@r_masseater/wism";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
@@ -20,10 +20,14 @@ import type { UserConfig } from "vite-plus";
 import type { CargoInputs } from "#/repository-tasks/index.ts";
 import { SECRETS, TEXTLINT } from "#/repository-text/index.ts";
 
-import { configOf } from "./repository-config.ts";
+import { assembledFrom } from "./repository-config.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
-type DerivedOptions = Parameters<typeof configOf>[0];
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
+
+const configOf = (options: Parameters<typeof assembledFrom>[0]): UserConfig =>
+  assembledFrom(options).config;
+
+type DerivedOptions = Parameters<typeof assembledFrom>[0];
 type Rule = Parameters<typeof defineRule>[0];
 
 /** @hime5 msch.test.repository-config.runs */
@@ -284,10 +288,10 @@ const buildConfigForPlan = (plan: {
 
 oracleProperty({
   id: "msch.repository-config.assembly-invariants",
-  owns: ["src/repository-config/index.ts#configOf"],
+  owns: ["src/repository-config/index.ts#assembledFrom"],
   law: {
     statement:
-      "configOf configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, turns get-or-insert off in the modules of Claude Code plugins, whose types lack getOrInsertComputed, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
+      "assembledFrom configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, turns get-or-insert off in the modules of Claude Code plugins, whose types lack getOrInsertComputed, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
     authority: AUTHORITY,
     limits: "Evaluated over remoteCache, native task, and proper noun toggles.",
   },

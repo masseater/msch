@@ -150,7 +150,10 @@ oracleProperty({
       Effect.gen(function* runCommitOf() {
         const commit = yield* commitOf(plan.targetRepo, knownId(plan), payload).pipe(
           Effect.map(Option.getOrElse(() => "none")),
-          Effect.orElseSucceed(() => "unreadable"),
+          Effect.catchTags({
+            EncodingError: () => Effect.succeed("unreadable"),
+            SchemaError: () => Effect.succeed("unreadable"),
+          }),
         );
         observe("commit", commit);
       }),

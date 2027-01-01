@@ -22,8 +22,6 @@ export const defaultPack = (directory: string): LibraryPack => ({
   hooks: declarationHooks(directory),
 });
 
-const isPack = (value: unknown): value is LibraryPack => isPlainRecord(value);
-
 const asksForTheDefault = (base: unknown, own: unknown): boolean =>
   own === true && isPlainRecord(base);
 
@@ -36,7 +34,7 @@ export const layeredWith =
       given,
       Rec.filter((value, key) => !asksForTheDefault(known[key], value)),
       (written) => mergeValue(known, written),
-      Option.liftPredicate(isPack),
+      Option.liftPredicate((layered): layered is LibraryPack => isPlainRecord(layered)),
       Option.getOrElse(() => base),
     );
   };

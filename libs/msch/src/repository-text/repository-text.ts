@@ -80,14 +80,12 @@ export const TEXTLINT: TextlintSection = {
 
 type Rules = NonNullable<TextlintSection["rules"]>;
 
-const isRules = (value: unknown): value is Rules => Predicate.isObject(value);
-
 const merged =
   (own: Rules = {}) =>
   (base: Rules): Rules =>
     pipe(
       Option.some(mergeValue(base, own)),
-      Option.filter(isRules),
+      Option.filter((value): value is Rules => Predicate.isObject(value)),
       Option.getOrElse(() => base),
     );
 

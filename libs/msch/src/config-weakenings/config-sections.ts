@@ -1,7 +1,4 @@
-import type { repeatsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
 import type { Option } from "effect";
-
-type FallowRepeat = ReturnType<typeof repeatsOf>[number];
 
 /** @hime5 msch.config-sections.weakening */
 export interface Weakening {
@@ -13,19 +10,16 @@ export interface Weakening {
 export interface FinalConfig {
   readonly lint?: unknown;
   readonly textlint?: unknown;
-  readonly y8?: unknown;
   readonly run?: unknown;
-  readonly h56m?: unknown;
-  readonly hime5?: unknown;
-  readonly attw?: unknown;
-  readonly commitlint?: unknown;
-  readonly fu4?: unknown;
-  readonly staged?: unknown;
-  readonly fmt?: unknown;
   readonly gitHooks?: unknown;
-  readonly wism?: unknown;
-  readonly dependencyRules?: unknown;
   readonly test?: unknown;
+}
+
+/** @hime5 msch.config-sections.repeat */
+export interface Repeat {
+  readonly anchor: string;
+  readonly path: string;
+  readonly value: unknown;
 }
 
 /** @hime5 msch.config-sections.expectations */
@@ -33,7 +27,8 @@ export interface Expectations {
   readonly lintOverrides: readonly unknown[];
   readonly gitHooks: Readonly<Record<string, readonly string[]>>;
   readonly built: Option.Option<FinalConfig>;
-  readonly fallowRepeats: readonly FallowRepeat[];
+  readonly repeats: readonly Repeat[];
+  readonly sections: readonly string[];
 }
 
 /** @hime5 msch.config-sections.section */

@@ -1,9 +1,9 @@
 import { importedName, memberSegmentOf } from "@r_masseater/msch-workspace/read-estree";
 import { toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
-import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
+import type { Context, Diagnostic, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
-import { reportFixing } from "./autofix.ts";
+import { fixableWith } from "./autofix.ts";
 import type { ImportRepair } from "./import-repair.ts";
 
 /** @hime5 msch.intent-rule.namespace-import */
@@ -74,16 +74,22 @@ const isBannedMember =
       Option.exists((property) => Arr.contains(ban.properties, property)),
     );
 
-const reportImports = (context: Context, intent: Intent, node: ESTree.ImportDeclaration): void => {
-  const banned = pipe(intent.imports, Arr.flatMap(bannedIn(node)));
-  for (const found of banned) {
-    const repair = pipe(
-      Option.fromNullishOr(intent.repair),
-      Option.flatMap((repairOf) => repairOf(context, node)),
-    );
-    reportFixing(context, { node: found, message: intent.message }, repair);
-  }
-};
+const bannedImports = (
+  context: Context,
+  intent: Intent,
+  node: ESTree.ImportDeclaration,
+): readonly Diagnostic[] =>
+  pipe(
+    intent.imports,
+    Arr.flatMap(bannedIn(node)),
+    Arr.map((found) => {
+      const repair = pipe(
+        Option.fromNullishOr(intent.repair),
+        Option.flatMap((repairOf) => repairOf(context, node)),
+      );
+      return fixableWith({ node: found, message: intent.message }, repair);
+    }),
+  );
 
 const isHome = (intent: Intent, filename: string): boolean =>
   Option.exists(intent.home, (home) => Str.endsWith(home)(toPosix(filename)));
@@ -96,7 +102,9 @@ export const ruleOf = (intent: Intent): Rule => ({
     }
     return {
       ImportDeclaration: (node): void => {
-        reportImports(context, intent, node);
+        for (const found of bannedImports(context, intent, node)) {
+          context.report(found);
+        }
       },
       MemberExpression: (node): void => {
         if (pipe(intent.members, Arr.some(isBannedMember(node)))) {

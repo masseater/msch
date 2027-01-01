@@ -85,7 +85,6 @@ export interface UsageSettings {
 
 export interface MschConfig {
   readonly usage?: UsageSettings;
-  readonly workspaceGroups?: readonly string[];
   readonly comments?: CommentSettings;
   readonly oracles?: true;
   readonly fallow?: WorkspaceFallowSettings;

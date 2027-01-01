@@ -7,7 +7,17 @@ import {
 } from "@r_masseater/msch-workspace/lookup";
 import { abbreviatedLookup } from "@r_masseater/msch-workspace/package-routes";
 import type { describeReference } from "@r_masseater/y8-rules";
-import { Array as Arr, Effect, HashSet, Match, Option, Schema, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  HashSet,
+  Match,
+  Option,
+  Schema,
+  String as Str,
+  identity,
+  pipe,
+} from "effect";
 import { HttpClientResponse } from "effect/http";
 import type { HttpClient, HttpClientError } from "effect/http";
 
@@ -198,11 +208,24 @@ const apiOutcome = Effect.fn(function* apiOutcome(reference: GithubReference) {
   );
 });
 
+const withFailure = (outcome: Outcome, message: string): Outcome => {
+  if (outcome.kind === "found") {
+    return outcome;
+  }
+  return { ...outcome, reason: `${outcome.reason} Without the API: ${message}` };
+};
+
 const githubOutcome = (reference: GithubReference): Lookups =>
   apiOutcome(reference).pipe(
     Effect.filterOrElse(
       ({ kind }) => kind !== "unchecked",
-      (outcome) => publicOutcome(reference).pipe(Effect.orElseSucceed(() => outcome)),
+      (outcome) =>
+        publicOutcome(reference).pipe(
+          Effect.match({
+            onFailure: ({ message }) => withFailure(outcome, message),
+            onSuccess: identity,
+          }),
+        ),
     ),
   );
 

@@ -43,43 +43,41 @@ const fixtureLayer = Layer.mergeAll(
   Layer.succeed(GivenPinnedFiles, Option.some([])),
 );
 
-const writeFiles = (
+const writeFiles = Effect.fn(function* writeFiles(
   root: string,
   files: Readonly<Record<string, string>>,
-): Effect.Effect<void, never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* write() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    yield* pipe(
-      Rec.toEntries(files),
-      (items) =>
-        Effect.forEach(
-          items,
-          ([file, source]) => {
-            const target = path.join(root, file);
-            return fs
-              .makeDirectory(path.dirname(target), { recursive: true })
-              .pipe(Effect.andThen(fs.writeFileString(target, source)));
-          },
-          { concurrency: 1 },
-        ),
-      Effect.orDie,
-    );
-  });
+): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* pipe(
+    Rec.toEntries(files),
+    (items) =>
+      Effect.forEach(
+        items,
+        ([file, source]) => {
+          const target = path.join(root, file);
+          return fs
+            .makeDirectory(path.dirname(target), { recursive: true })
+            .pipe(Effect.andThen(fs.writeFileString(target, source)));
+        },
+        { concurrency: 1 },
+      ),
+    Effect.orDie,
+  );
+});
 
-const directoryWith = (
+const directoryWith = Effect.fn(function* directoryWith(
   files: Readonly<Record<string, string>>,
-): Effect.Effect<string, never, FixtureServices> =>
-  Effect.gen(function* directory() {
-    const fs = yield* FileSystem.FileSystem;
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-ci-" }).pipe(Effect.orDie);
-    yield* writeFiles(root, files);
-    yield* spawner
-      .exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }))
-      .pipe(Effect.orDie);
-    return root;
-  });
+): Effect.fn.Return<string, never, FixtureServices> {
+  const fs = yield* FileSystem.FileSystem;
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "msch-ci-" }).pipe(Effect.orDie);
+  yield* writeFiles(root, files);
+  yield* spawner
+    .exitCode(ChildProcess.make("git", ["init", "-q"], { cwd: root }))
+    .pipe(Effect.orDie);
+  return root;
+});
 
 const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;
 
@@ -124,18 +122,17 @@ interface Repository {
   readonly read: (file: string) => Effect.Effect<string, never, FileSystem.FileSystem>;
 }
 
-const repositoryWith = (
+const repositoryWith = Effect.fn(function* repositoryWith(
   files: Readonly<Record<string, string>>,
-): Effect.Effect<Repository, never, FixtureServices | RepositoryFiles | Stdio.Stdio> =>
-  Effect.gen(function* inRepository() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const root = yield* directoryWith(files);
-    yield* syncCi(root).pipe(Effect.orDie);
-    const read = (file: string): Effect.Effect<string, never, FileSystem.FileSystem> =>
-      fs.readFileString(path.join(root, file)).pipe(Effect.orDie);
-    return { root, read };
-  });
+): Effect.fn.Return<Repository, never, FixtureServices | RepositoryFiles | Stdio.Stdio> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* directoryWith(files);
+  yield* syncCi(root).pipe(Effect.orDie);
+  const read = (file: string): Effect.Effect<string, never, FileSystem.FileSystem> =>
+    fs.readFileString(path.join(root, file)).pipe(Effect.orDie);
+  return { root, read };
+});
 
 /** @hime5 msch.test.shared-copies.token-inputs */
 const TOKEN_INPUTS = lines(

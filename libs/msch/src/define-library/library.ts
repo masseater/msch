@@ -10,6 +10,7 @@ import {
   Record as Rec,
   Schema,
   String as Str,
+  flow,
   pipe,
 } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
@@ -155,5 +156,4 @@ const libraryPacks = Effect.fn(function* libraryPacks(options: LibraryOptions) {
   );
 });
 
-export const library = (options: LibraryOptions): Promise<PackUserConfig[]> =>
-  Effect.runPromise(libraryPacks(options).pipe(Effect.provide(nodeRepositoryFiles)));
+export const library = flow(libraryPacks, Effect.provide(nodeRepositoryFiles), Effect.runPromise);

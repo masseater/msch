@@ -3,7 +3,6 @@ import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
 import { checkTool } from "@r_masseater/vpa/run";
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "effect";
-import type { Scope } from "effect";
 
 import { dependencyRules } from "./tool.ts";
 
@@ -40,25 +39,22 @@ const WITH_EXCEPTION = configOf(`banned: { ${BANNED} }, allowed: { ${ALLOWED} }`
 /** @hime5 msch.test.dependency-tool.without-exception */
 const WITHOUT_EXCEPTION = configOf(`banned: { ${BANNED} }`);
 
-const repositoryOf = (
-  files: Files,
-): Effect.Effect<string, never, FileSystem.FileSystem | Path.Path | Scope.Scope> =>
-  Effect.gen(function* repository() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "vpa-dependency-rules-" });
-    yield* Effect.forEach(
-      Rec.toEntries(files),
-      ([file, source]) => {
-        const target = path.join(root, file);
-        return fs
-          .makeDirectory(path.dirname(target), { recursive: true })
-          .pipe(Effect.andThen(fs.writeFileString(target, source)));
-      },
-      { concurrency: 1, discard: true },
-    );
-    return root;
-  }).pipe(Effect.orDie);
+const repositoryOf = Effect.fn(function* repositoryOf(files: Files) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "vpa-dependency-rules-" });
+  yield* Effect.forEach(
+    Rec.toEntries(files),
+    ([file, source]) => {
+      const target = path.join(root, file);
+      return fs
+        .makeDirectory(path.dirname(target), { recursive: true })
+        .pipe(Effect.andThen(fs.writeFileString(target, source)));
+    },
+    { concurrency: 1, discard: true },
+  );
+  return root;
+}, Effect.orDie);
 
 const bannedManifests = Effect.fnUntraced(function* bannedManifests(files: Files) {
   const root = yield* repositoryOf({ ...REPOSITORY, ...files });
@@ -88,10 +84,29 @@ const catchesLegacy = Effect.gen(function* catchesLegacy() {
   deepStrictEqual(manifests, ["libs/legacy/package.json"]);
 });
 
+/** @hime5 msch.test.dependency-tool.own-package */
+const OWN_PACKAGE: Files = {
+  "libs/own/package.json":
+    '{ "name": "@r_masseater/own", "peerDependencies": { "vitest": "4.1.0" }, "version": "0.0.0" }\n',
+  "libs/app/package.json":
+    '{ "name": "app", "dependencies": { "@r_masseater/own": "workspace:*" }, "devDependencies": { "vitest": "4.1.0" } }\n',
+};
+
+/** @hime5 msch.test.dependency-tool.allows-own-peers */
+const allowsOwnPeers = Effect.gen(function* allowsOwnPeers() {
+  const manifests = yield* bannedManifests({ ...WITH_EXCEPTION, ...OWN_PACKAGE });
+  deepStrictEqual(manifests, ["libs/own/package.json"]);
+});
+
 layer(fixtureLayer)("the dependencyRules key", (it) => {
   it.effect("passes when only the excepted workspace declares the banned package", () => passes);
 
   it.effect("reports another workspace that declares it", () => catchesApp);
 
   it.effect("reports the workspace when the exception is left out", () => catchesLegacy);
+
+  it.effect(
+    "lets a workspace install the peer that one of our own packages asks for",
+    () => allowsOwnPeers,
+  );
 });

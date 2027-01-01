@@ -1,7 +1,7 @@
 import { Array as Arr, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { reportFixing } from "./autofix.ts";
+import { fixableWith } from "./autofix.ts";
 import { namingMembers } from "./namespace-repair.ts";
 
 /** @hime5 msch.namespace-as-value.message */
@@ -33,7 +33,7 @@ export const namespaceAsValue: Rule = {
   create: (context) => ({
     ImportNamespaceSpecifier: (node): void => {
       if (onlyReadsMembers(context, node)) {
-        reportFixing(context, { node, message: MESSAGE }, namingMembers(context, node));
+        context.report(fixableWith({ node, message: MESSAGE }, namingMembers(context, node)));
       }
     },
   }),

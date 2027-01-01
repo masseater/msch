@@ -1,17 +1,14 @@
 import { inspect } from "node:util";
 
 import { sharedLint } from "@r_masseater/msch-oxlint/define-lint-preset";
-import type { repeatsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
 import { canonicalRule, ruleNameOf } from "@r_masseater/msch-oxlint/oxlint-rule-name";
 import { TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Equal, Option, Record as Rec, pipe } from "effect";
 
 import { builtWeakenings } from "./built-weakenings.ts";
-import type { Expectations, FinalConfig, Weakening } from "./config-sections.ts";
+import type { Expectations, FinalConfig, Repeat, Weakening } from "./config-sections.ts";
 import { sectionWeakenings } from "./section-weakenings.ts";
-
-type FallowRepeat = ReturnType<typeof repeatsOf>[number];
 
 /** @hime5 msch.config-weakenings.enabled-severities */
 const ENABLED = ["error", "deny"];
@@ -108,12 +105,12 @@ const testInVerify = (run: unknown): readonly Weakening[] => {
   });
 };
 
-const fallowRepeats = (repeats: readonly FallowRepeat[]): readonly Weakening[] =>
+const repeatWeakenings = (repeats: readonly Repeat[]): readonly Weakening[] =>
   pipe(
     repeats,
-    Arr.map(({ path, value }): Weakening => ({
-      anchor: "fallow",
-      message: `fallow.${path} adds ${inspect(value, { compact: true, breakLength: Infinity })}, which msch's fallow preset or what msch derives from the repository already holds. Remove it.`,
+    Arr.map(({ anchor, path, value }): Weakening => ({
+      anchor,
+      message: `${path} writes ${inspect(value, { compact: true, breakLength: Infinity })}, which msch already hands out or derives from the repository, so this copy stays behind when msch changes its value. Remove it; write only what differs.`,
     })),
   );
 
@@ -124,6 +121,6 @@ export const weakeningsOf =
     ...lintWeakenings(expected.lintOverrides, config.lint),
     ...testInVerify(config.run),
     ...sectionWeakenings(config, expected),
-    ...builtWeakenings(expected.built)(config),
-    ...fallowRepeats(expected.fallowRepeats),
+    ...builtWeakenings(expected)(config),
+    ...repeatWeakenings(expected.repeats),
   ];

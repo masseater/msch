@@ -97,7 +97,7 @@ oracleProperty({
   }),
   driver: (plan, observe) => {
     const groupPatterns = pipe(
-      Schema.decodeUnknownOption(Preset)(RENOVATE_PRESET_SETTINGS),
+      Schema.decodeOption(Preset)(RENOVATE_PRESET_SETTINGS),
       Option.flatMap(({ packageRules }) =>
         Arr.findFirst(
           packageRules,

@@ -1,12 +1,13 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Option, Record as Rec, pipe } from "effect";
+import type { Effect } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./repository-dependencies.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
 /** @hime5 msch.test.repository-dependencies.runs */
 const RUNS = 100;

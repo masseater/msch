@@ -46,10 +46,12 @@ const FIXTURE: Readonly<Record<string, string>> = {
 };
 
 /** @hime5 msch.test.fallow-config.repository-fallow */
-const REPOSITORY_FALLOW = {
-  production: true,
-  ...boundariesOf(["apps/sample", "tools/sample", "infra/sample", "libs/fixture"]),
-};
+const REPOSITORY_FALLOW = boundariesOf([
+  "apps/sample",
+  "tools/sample",
+  "infra/sample",
+  "libs/fixture",
+]);
 
 const writeConfig = Effect.fn(function* writeConfig(root: string, own: FallowConfig) {
   const fs = yield* FileSystem.FileSystem;
@@ -196,7 +198,7 @@ const FALLOW_TIMEOUT = 60_000;
 
 layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
   it.effect(
-    "the fallow preset, with production on and a tests zone, flags code that only tests use or that production takes from tests",
+    "the fallow preset with a tests zone flags code that only tests use or that production takes from tests",
     () => flagsCodeOnlyTestsUse,
     FALLOW_TIMEOUT,
   );

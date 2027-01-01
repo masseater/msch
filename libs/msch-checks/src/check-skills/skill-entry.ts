@@ -17,6 +17,8 @@ import {
 } from "effect";
 import { parse } from "rolldown/utils";
 
+import { defaultSkills } from "./default-skills.ts";
+
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
 
@@ -148,11 +150,20 @@ const hasVisibleEntry = (node: unknown, repository: string, commit: string): boo
   );
 };
 
+/** @hime5 msch.skill-entry.default-sources */
+const DEFAULT_SOURCES: Sources = defaultSkills();
+
+const isDefault = (repository: string, { commit }: Sources[string]): boolean =>
+  Option.exists(Rec.get(DEFAULT_SOURCES, repository), (source) => source.commit === commit);
+
 const visibleProblems = Effect.fn(function* visibleProblems({ file, text, sources }: Declared) {
   const parsed = yield* Effect.promise(() => parse(file, text, { lang: "ts" }));
   return pipe(
     Rec.toEntries(sources),
-    Arr.filter(([repository]) => !Str.startsWith(LOCAL_PREFIX)(repository)),
+    Arr.filter(
+      ([repository, source]) =>
+        !Str.startsWith(LOCAL_PREFIX)(repository) && !isDefault(repository, source),
+    ),
     Arr.filter(
       ([repository, { commit }]) => !hasVisibleEntry(parsed.program, repository, commit ?? ""),
     ),

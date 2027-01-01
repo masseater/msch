@@ -1,5 +1,6 @@
 import { JSX_MODULE_EXTENSIONS, SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
 import { hasExtension } from "@r_masseater/quinvaro";
+import { Effect, Schema } from "effect";
 import { parse } from "vite-plus";
 
 const isJsx = hasExtension([".tsx", ".jsx", ...JSX_MODULE_EXTENSIONS]);
@@ -13,5 +14,23 @@ const languageOf = (
   return SCRIPT_LANGUAGE.typescript;
 };
 
-export const parseScript = (file: string, source: string): ReturnType<typeof parse> =>
-  parse(file, source, { lang: languageOf(file) });
+const taggedError = Schema.TaggedError;
+
+class ScriptUnreadable extends taggedError<ScriptUnreadable, { readonly brand: unique symbol }>()(
+  "ScriptUnreadable",
+  {
+    file: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {}
+
+type Parsed = Awaited<ReturnType<typeof parse>>;
+
+export const parseScript = (
+  file: string,
+  source: string,
+): Effect.Effect<Parsed, ScriptUnreadable> =>
+  Effect.tryPromise({
+    try: () => parse(file, source, { lang: languageOf(file) }),
+    catch: (cause) => ScriptUnreadable.make({ file, cause }),
+  });

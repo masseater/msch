@@ -7,6 +7,7 @@ import {
   WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
 import {
+  addsNothing,
   isPlainRecord,
   listOf,
   mergeValue,
@@ -80,7 +81,8 @@ const SINKS: readonly string[] = [
 const PLUGIN_FILES = ["plugins/*/hooks/generated/**", "**/skills/*/assets/**"];
 
 /** @hime5 msch.fallow-config.preset */
-const PRESET: FallowConfig = {
+const PRESET = {
+  production: true,
   entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
   ignoreDependencies: ["@effect/language-service", "claude-code"],
@@ -248,7 +250,22 @@ const ALLOWED: Readonly<Record<WorkspaceGroup, readonly WorkspaceGroup[]>> = {
 /** @hime5 msch.fallow-config.separate-groups */
 const SEPARATE: readonly string[] = ["apps", "tools", "infra", "plugins"];
 
-const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({
+/** @hime5 msch.fallow-config.zone */
+type Zone = Readonly<{
+  name: string;
+  patterns: readonly string[];
+  autoDiscover?: readonly string[];
+}>;
+
+/** @hime5 msch.fallow-config.import-rule */
+type ImportRule = Readonly<{ from: WorkspaceGroup; allow: readonly WorkspaceGroup[] }>;
+
+/** @hime5 msch.fallow-config.boundaries */
+type Boundaries = Readonly<{
+  boundaries?: Readonly<{ zones: readonly Zone[]; rules: readonly ImportRule[] }>;
+}>;
+
+const zoneOf = (group: string): Zone => ({
   name: group,
   patterns: [`${group}/**`],
   ...Bool.match(Arr.contains(SEPARATE, group), {
@@ -262,9 +279,9 @@ const isWorkspaceGroup = (group: string): group is WorkspaceGroup =>
 
 const groupOf = (directory: string): string => Arr.headNonEmpty(Str.split(directory, "/"));
 
-export const boundariesOf = (directories: readonly string[]): FallowConfig => {
+export const boundariesOf = (directories: readonly string[]): Boundaries => {
   const groups = pipe(directories, Arr.map(groupOf), Arr.filter(isWorkspaceGroup), Arr.dedupe);
-  const rule = (group: WorkspaceGroup): Readonly<Record<string, unknown>> => ({
+  const rule = (group: WorkspaceGroup): ImportRule => ({
     from: group,
     allow: pipe(
       ALLOWED[group],
@@ -283,7 +300,9 @@ export const boundariesOf = (directories: readonly string[]): FallowConfig => {
 };
 
 export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>
-  Arr.reduce(owns, PRESET, (merged, own) => Rec.union(merged, own, mergeValue));
+  Arr.reduce<FallowConfig, FallowConfig>(owns, PRESET, (merged, own) =>
+    Rec.union(merged, own, mergeValue),
+  );
 
 /** @hime5 msch.fallow-config.repeat */
 export interface FallowRepeat {
@@ -298,6 +317,9 @@ const FRAMEWORK_LISTS: readonly string[] = [
   "alwaysUsed",
   "toolingDependencies",
 ];
+
+/** @hime5 msch.fallow-config.separately-compared */
+const SEPARATELY_COMPARED = ["framework", "boundaries", "overrides"] as const;
 
 const fieldOf = (config: unknown, key: string): unknown =>
   pipe(
@@ -328,7 +350,11 @@ const repeatsIn =
         Arr.flatMap(([key, value]) => repeatsIn([...path, key])(fieldOf(base, key), value)),
       );
     }
-    return [];
+    return pipe(
+      Option.toArray(Option.fromUndefinedOr(base)),
+      Arr.filter((value) => Equal.equals(value, own)),
+      Arr.map((value) => ({ path: Arr.join(path, "."), value })),
+    );
   };
 
 const frameworkListOf = (base: FallowConfig, key: string): readonly unknown[] =>
@@ -389,19 +415,29 @@ const toolingRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowR
     Arr.map((value) => ({ path: "ignoreDependencies", value })),
   );
 
+const covers =
+  (own: unknown) =>
+  (base: unknown): boolean =>
+    addsNothing(base, own);
+
+const overrideRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
+  pipe(
+    listOf(own["overrides"]),
+    Arr.filter((value) => pipe(listOf(base["overrides"]), Arr.some(covers(value)))),
+    Arr.map((value) => ({ path: "overrides", value })),
+  );
+
 const ownRepeats =
   (base: FallowConfig) =>
   (own: FallowConfig): readonly FallowRepeat[] => {
     const ownBoundaries = sectionOf(fieldOf(own, "boundaries"));
     return Arr.flatten([
-      repeatsIn([])(
-        Struct.omit(base, ["framework", "boundaries"]),
-        Struct.omit(own, ["framework", "boundaries"]),
-      ),
+      repeatsIn([])(Struct.omit(base, SEPARATELY_COMPARED), Struct.omit(own, SEPARATELY_COMPARED)),
       repeatsIn(["boundaries"])(fieldOf(base, "boundaries"), Struct.omit(ownBoundaries, ["zones"])),
       frameworkRepeats(base, own),
       zoneRepeats(base, own),
       toolingRepeats(base, own),
+      overrideRepeats(base, own),
     ]);
   };
 

@@ -6,6 +6,7 @@ import { Array as Arr, Effect, Equal, Option, Record as Rec, pipe } from "effect
 
 import { manifestTable, tableAt } from "./manifest-tables.ts";
 import type { Table } from "./manifest-tables.ts";
+import { unlockedProfilePackages } from "./profile-packages.ts";
 import { allocatorProblems } from "./rust-allocator.ts";
 import { RUST_TABLES, settingText } from "./rust-standard.ts";
 import type { RustTable } from "./rust-standard.ts";
@@ -18,6 +19,9 @@ const RULE: RuleName = "rust-settings";
 
 /** @hime5 msch.rust-settings.manifest */
 const MANIFEST = CARGO_TOML_FILE;
+
+/** @hime5 msch.rust-settings.lockfile */
+const LOCKFILE = "Cargo.lock";
 
 /** @hime5 msch.rust-settings.first */
 const FIRST = 1;
@@ -92,6 +96,20 @@ const inheritanceProblems = (file: string, manifest: Table): readonly Problem[] 
     ),
   );
 
+const profileProblems = Effect.fn(function* profileProblems(root: string, manifest: Table) {
+  const files = yield* RepositoryFiles;
+  const lockfile = yield* files.readFile(files.join(root, LOCKFILE));
+  return listedProblem(
+    files.join(root, MANIFEST),
+    pipe(
+      Option.toArray(lockfile),
+      Arr.flatMap((text) => unlockedProfilePackages(manifest, text)),
+    ),
+    (tables) =>
+      `Cargo.lock holds no package that these tables name, so Cargo ignores them: ${tables}. Correct the name or the version, or remove the table.`,
+  );
+});
+
 /** @internal */
 export const checkRustSettings = Effect.fn(function* checkRustSettings(root: string) {
   const files = yield* RepositoryFiles;
@@ -120,5 +138,6 @@ export const checkRustSettings = Effect.fn(function* checkRustSettings(root: str
       Arr.flatMap((own) => inheritanceProblems(own.crate.manifest, own.manifest)),
     ),
     ...allocators,
+    ...(yield* profileProblems(root, manifest)),
   ];
 });

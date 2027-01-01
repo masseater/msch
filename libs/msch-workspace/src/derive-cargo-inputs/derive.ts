@@ -17,7 +17,7 @@ import {
   everyReadOutside,
   scopedExtra,
 } from "./cargo-inputs.ts";
-import type { CargoInput, DerivedInputs } from "./cargo-inputs.ts";
+import type { DerivedInputs } from "./cargo-inputs.ts";
 import { LOCK_FILE } from "./cargo-metadata.ts";
 import type { CargoWorkspace } from "./cargo-metadata.ts";
 import { quietWhileUnwritten } from "./read-metadata.ts";
@@ -56,24 +56,25 @@ const loaded = (
 
 const loadedOnce = startedOnce<Option.Option<CargoWorkspace>>();
 
-const loadWorkspace = (root: string): Promise<Option.Option<CargoWorkspace>> =>
-  loadedOnce(root, () => Effect.runPromise(loaded(root).pipe(Effect.provide(nodeLayer))));
+const loadWorkspace = (root: string): Effect.Effect<Option.Option<CargoWorkspace>> =>
+  Effect.promise(() =>
+    loadedOnce(root, () => Effect.runPromise(loaded(root).pipe(Effect.provide(nodeLayer)))),
+  );
 
-const nearestHolding = (
+const nearestHolding = Effect.fn(function* findNearestHolding(
   name: string,
   directory: string,
-): Effect.Effect<Option.Option<string>, never, RepositoryFiles> =>
-  Effect.gen(function* findNearestHolding() {
-    const files = yield* RepositoryFiles;
-    if (yield* files.exists(files.join(directory, name))) {
-      return Option.some(directory);
-    }
-    const parent = files.dirname(directory);
-    if (parent === directory) {
-      return Option.none<string>();
-    }
-    return yield* nearestHolding(name, parent);
-  });
+): Effect.fn.Return<Option.Option<string>, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  if (yield* files.exists(files.join(directory, name))) {
+    return Option.some(directory);
+  }
+  const parent = files.dirname(directory);
+  if (parent === directory) {
+    return Option.none<string>();
+  }
+  return yield* nearestHolding(name, parent);
+});
 
 /** @hime5 msch.derive.roots */
 interface Roots {
@@ -146,7 +147,7 @@ const inputsIn = Effect.fn(function* inputsIn(
   directory: string,
   extras: readonly string[],
 ) {
-  const workspace = yield* Effect.promise(() => loadWorkspace(root));
+  const workspace = yield* loadWorkspace(root);
   if (Option.isNone(workspace)) {
     return EVERY_READ;
   }
@@ -159,7 +160,7 @@ const inputsIn = Effect.fn(function* inputsIn(
   );
 });
 
-const deriveCargoInputs = Effect.fn(function* deriveCargoInputs({
+export const cargoInputs = Effect.fn(function* deriveCargoInputs({
   directory,
   extras = [],
 }: CargoInputOptions) {
@@ -172,10 +173,7 @@ const deriveCargoInputs = Effect.fn(function* deriveCargoInputs({
   });
 });
 
-export const cargoInputs = (options: CargoInputOptions): Promise<readonly CargoInput[]> =>
-  Effect.runPromise(deriveCargoInputs(options).pipe(Effect.provide(nodeLayer)));
-
-const deriveCrateNames = Effect.fn(function* deriveCrateNames(directory: string) {
+export const crateNames = Effect.fn(function* deriveCrateNames(directory: string) {
   const files = yield* RepositoryFiles;
   const absolute = files.resolve(directory);
   const roots = yield* rootsAbove(absolute);
@@ -183,12 +181,9 @@ const deriveCrateNames = Effect.fn(function* deriveCrateNames(directory: string)
   if (Option.isNone(root)) {
     return [];
   }
-  const workspace = yield* Effect.promise(() => loadWorkspace(root.value));
+  const workspace = yield* loadWorkspace(root.value);
   return Option.match(workspace, {
     onNone: (): readonly string[] => [],
     onSome: (found) => crateNamesOf(found, absolute),
   });
 });
-
-export const crateNames = (directory: string): Promise<readonly string[]> =>
-  Effect.runPromise(deriveCrateNames(directory).pipe(Effect.provide(nodeLayer)));

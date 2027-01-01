@@ -3,7 +3,7 @@ import type { AST } from "@eslint-community/regexpp";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { reportFixing } from "./autofix.ts";
+import { fixableWith } from "./autofix.ts";
 import { isPathExtensionPattern, isUrlSchemePattern } from "./boilerplate-regex-matchers.ts";
 import { singleSequenceOf } from "./regex-pattern-expand.ts";
 import { matchingFixedText } from "./regex-repair.ts";
@@ -228,7 +228,7 @@ export const noBoilerplateRegex: Rule = {
           parsePatternAst(pattern, flags),
           Option.flatMap((ast) => matchingFixedText({ node, pattern: ast, flags })),
         );
-        reportFixing(context, { node, message: message.value }, repair);
+        context.report(fixableWith({ node, message: message.value }, repair));
       }
     };
     const checkRegExpCall = (node: ESTree.CallExpression | ESTree.NewExpression): void => {

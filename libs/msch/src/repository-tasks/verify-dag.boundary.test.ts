@@ -1,6 +1,6 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import {
   Array as Arr,
@@ -20,7 +20,7 @@ import { expect } from "vite-plus/test";
 
 import { tasksOf } from "./repository-tasks.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
 /** @hime5 msch.test.verify-dag.passed */
 const PASSED = 0;
@@ -167,7 +167,7 @@ const runVerifyOn = Effect.fn(function* runVerifyOn(source: string) {
   );
   const traceText = yield* fs
     .readFileString(`${root}/dag-trace.log`)
-    .pipe(Effect.orElseSucceed(() => ""));
+    .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("")));
   const executed = pipe(Str.split("\n")(traceText), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
   return { stdout, stderr, status: Number(status), executed };
 }, Effect.scoped);

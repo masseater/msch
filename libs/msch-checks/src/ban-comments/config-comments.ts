@@ -3,9 +3,8 @@ import {
   tomlSourceComments,
   yamlSourceComments,
 } from "@r_masseater/msch-workspace/config-comments";
-import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
 import { DockerfileParser } from "dockerfile-ast";
-import { Array as Arr, Predicate, pipe } from "effect";
+import { Array as Arr, Schema, pipe } from "effect";
 import { parse as parseSql } from "sql-parser-cst";
 
 import { CONFIG_READER, commentsFrom, foundComments, unplaced } from "./found-comment.ts";
@@ -36,17 +35,13 @@ export const tomlComments = commentsFrom(CONFIG_READER.toml)(
   foundComments(tomlSourceComments, keyed),
 );
 
-/** @hime5 msch.config-comments.sql-comment */
-interface SqlComment {
-  readonly text: string;
-  readonly range: readonly [number, number];
-}
-
-const isSqlComment = (value: unknown): value is SqlComment =>
-  isPlainRecord(value) &&
-  (value["type"] === "line_comment" || value["type"] === "block_comment") &&
-  Predicate.isString(value["text"]) &&
-  Arr.isArray(value["range"]);
+const isSqlComment = Schema.is(
+  Schema.Struct({
+    type: Schema.Literals(["line_comment", "block_comment"]),
+    text: Schema.String,
+    range: Schema.Tuple([Schema.Finite, Schema.Finite]),
+  }),
+);
 
 export const sqlComments = commentsFrom(CONFIG_READER.sql)(
   unplaced((source) => {

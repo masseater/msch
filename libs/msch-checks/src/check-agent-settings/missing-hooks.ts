@@ -357,14 +357,11 @@ interface ScanContext {
   readonly seen: ReadonlySet<string>;
 }
 
-const recordDelegated = (delegated: WeakSet<Word>, script: DelegatedScript): void => {
+const delegatedWordsOf = (script: DelegatedScript): readonly Word[] => {
   if (script.kind === "shell") {
-    delegated.add(script.word);
-    return;
+    return [script.word];
   }
-  for (const word of script.words) {
-    delegated.add(word);
-  }
+  return script.words;
 };
 
 const walkHookAst = (
@@ -375,13 +372,18 @@ const walkHookAst = (
   const delegated = new WeakSet<Word>();
   const found: Reference[] = [];
   const walk = (node: SyntaxNode): void => {
-    for (const body of heredocBodiesOfNode(node)) {
-      found.push(...onDelegated(body.text));
-    }
+    found.push(
+      ...pipe(
+        heredocBodiesOfNode(node),
+        Arr.flatMap(({ text }) => onDelegated(text)),
+      ),
+    );
     if (node.type === "Command") {
       const inner = delegatedScriptOf(node, context.variable);
       if (Option.isSome(inner)) {
-        recordDelegated(delegated, inner.value);
+        for (const word of delegatedWordsOf(inner.value)) {
+          delegated.add(word);
+        }
         found.push(...onDelegated(inner.value.script));
       }
     }

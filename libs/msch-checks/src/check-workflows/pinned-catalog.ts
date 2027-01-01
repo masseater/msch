@@ -3,7 +3,7 @@ import { mschCache } from "@r_masseater/msch-workspace/cache-directory";
 import { localDirectory } from "@r_masseater/node-repo/local-state";
 import { groupOf } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Context, Effect, Option, Path, String as Str, pipe } from "effect";
+import { Array as Arr, Console, Context, Effect, Option, Path, String as Str, pipe } from "effect";
 import type { FileSystem } from "effect";
 
 import { catalogOf, targetOf } from "./served-inputs.ts";
@@ -37,9 +37,6 @@ export const GivenPinnedFiles = Context.Reference<Option.Option<readonly Named[]
  */
 export type PinnedServices = FileSystem.FileSystem | Path.Path | RepositoryFiles;
 
-/** @hime5 msch.pinned-catalog.done */
-type Done = Effect.Effect<void>;
-
 /** @hime5 msch.pinned-catalog.clone-git */
 type CloneGit = (args: readonly string[]) => Effect.Effect<Option.Option<string>>;
 
@@ -52,7 +49,15 @@ interface Entry {
 const cloneOf = Effect.fn(function* cloneOf(root: string) {
   const path = yield* Path.Path;
   return yield* localDirectory({ owner: TOOL_NAME, name: CLONE }).pipe(
+    Effect.tapError(({ message }) =>
+      Effect.logDebug(`the shared actions are cloned into the repository's own cache: ${message}`),
+    ),
     Effect.catch(() => localDirectory({ in: path.join(root, ...mschCache()), name: CLONE })),
+    Effect.tapError(({ message }) =>
+      Console.error(
+        `msch: no directory can hold the shared actions, so the inputs given to them are not checked: ${message}`,
+      ),
+    ),
     Effect.option,
   );
 });
@@ -88,23 +93,14 @@ const remoteOf = (
     Effect.map(Option.match({ onNone: () => REMOTE, onSome: () => root })),
   );
 
-const fetchCommit = (git: CloneGit, remote: string): Done =>
-  Effect.gen(function* fetchPinnedCommit() {
-    const present = yield* git(["cat-file", "-e", PINNED_COMMIT]);
-    if (Option.isSome(present)) {
-      return;
-    }
-    yield* git(["init", "--bare", "-q"]);
-    yield* git([
-      "fetch",
-      "-q",
-      "--no-tags",
-      "--depth=1",
-      "--filter=blob:none",
-      remote,
-      ACTIONS_REF,
-    ]);
-  });
+const fetchCommit = Effect.fn(function* fetchCommit(git: CloneGit, remote: string) {
+  const present = yield* git(["cat-file", "-e", PINNED_COMMIT]);
+  if (Option.isSome(present)) {
+    return;
+  }
+  yield* git(["init", "--bare", "-q"]);
+  yield* git(["fetch", "-q", "--no-tags", "--depth=1", "--filter=blob:none", remote, ACTIONS_REF]);
+});
 
 const missingBlobs = (git: CloneGit, entries: readonly Entry[]): Effect.Effect<readonly string[]> =>
   Effect.forEach(
@@ -116,24 +112,27 @@ const missingBlobs = (git: CloneGit, entries: readonly Entry[]): Effect.Effect<r
     { concurrency: READ_CONCURRENCY },
   ).pipe(Effect.map(Arr.flatten));
 
-const fetchBlobs = (git: CloneGit, remote: string, entries: readonly Entry[]): Done =>
-  Effect.gen(function* fetchMissingBlobs() {
-    const missing = yield* missingBlobs(git, entries);
-    if (Arr.isReadonlyArrayEmpty(missing)) {
-      return;
-    }
-    yield* git([
-      "-c",
-      "fetch.negotiationAlgorithm=noop",
-      "fetch",
-      "-q",
-      "--no-tags",
-      "--no-write-fetch-head",
-      "--filter=blob:none",
-      remote,
-      ...missing,
-    ]);
-  });
+const fetchBlobs = Effect.fn(function* fetchBlobs(
+  git: CloneGit,
+  remote: string,
+  entries: readonly Entry[],
+) {
+  const missing = yield* missingBlobs(git, entries);
+  if (Arr.isReadonlyArrayEmpty(missing)) {
+    return;
+  }
+  yield* git([
+    "-c",
+    "fetch.negotiationAlgorithm=noop",
+    "fetch",
+    "-q",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--filter=blob:none",
+    remote,
+    ...missing,
+  ]);
+});
 
 const readEntries = (
   git: CloneGit,
@@ -158,28 +157,26 @@ const servedFiles = Effect.fn(function* servedFiles(git: CloneGit, remote: strin
   return yield* readEntries(git, entries.value);
 });
 
-const fetchedFiles = (
+const fetchedFiles = Effect.fn(function* fetchedFiles(
   root: string,
-): Effect.Effect<Option.Option<readonly Named[]>, never, PinnedServices> =>
-  Effect.gen(function* readPinnedFiles() {
-    const { gitOutput } = yield* RepositoryFiles;
-    const directory = yield* cloneOf(root);
-    if (Option.isNone(directory)) {
-      return Option.none();
-    }
-    const remote = yield* remoteOf(gitOutput, root);
-    return yield* servedFiles(cloneGit(gitOutput, directory.value), remote);
-  });
+): Effect.fn.Return<Option.Option<readonly Named[]>, never, PinnedServices> {
+  const { gitOutput } = yield* RepositoryFiles;
+  const directory = yield* cloneOf(root);
+  if (Option.isNone(directory)) {
+    return Option.none();
+  }
+  const remote = yield* remoteOf(gitOutput, root);
+  return yield* servedFiles(cloneGit(gitOutput, directory.value), remote);
+});
 
 /** @internal */
-export const pinnedCatalog = (
+export const pinnedCatalog = Effect.fn(function* pinnedCatalog(
   root: string,
-): Effect.Effect<Option.Option<Catalog>, never, PinnedServices> =>
-  Effect.gen(function* givenOrFetchedCatalog() {
-    const given = yield* GivenPinnedFiles;
-    const files = yield* Option.match(given, {
-      onNone: () => fetchedFiles(root),
-      onSome: Effect.succeedSome,
-    });
-    return pipe(files, Option.map(catalogOf));
+): Effect.fn.Return<Option.Option<Catalog>, never, PinnedServices> {
+  const given = yield* GivenPinnedFiles;
+  const files = yield* Option.match(given, {
+    onNone: () => fetchedFiles(root),
+    onSome: Effect.succeedSome,
   });
+  return pipe(files, Option.map(catalogOf));
+});

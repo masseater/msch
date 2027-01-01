@@ -282,8 +282,8 @@ export const workflowPackage = defineRule({
     kinds: ["workflow", "action"],
     readsOtherFiles: true,
   },
-  check: ({ filename, project, source, report }) =>
-    Effect.gen(function* checkPackages() {
+  check: Effect.fn(
+    function* check({ filename, project, source, report }) {
       const workspaces = yield* namedWorkspaces(project.root);
       const asWorkflow = workflowNameOf(filename);
       const asAction = actionNameOf(filename);
@@ -309,5 +309,7 @@ export const workflowPackage = defineRule({
       for (const each of found) {
         report(each);
       }
-    }).pipe(inRepository),
+    },
+    (effect) => inRepository(effect),
+  ),
 });

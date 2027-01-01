@@ -102,9 +102,137 @@ A repository adds forms to the list through `msch.comments.allow` of its root co
 
 The `hime5` task runs the concept check over the whole repository. A module-scope constant that holds a value, and a type that no value derives, carries `/** @hime5 <concept-id> */`; the id is defined once in the repository, usually `<package>.<module>.<name>`. A type derived with `typeof` or from a library type carries no tag, and hime5 reports one that does. Functions declared as arrow functions or with `Effect.fn` hold no concept value and need no tag.
 
+### Take shared settings from msch
+
+`shared-tsconfig` reports a root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
+
+A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
+
+### Recover from the failure you expect
+
+`msch-lint/selective-error-recovery` reads the error type of an Effect and reports a recovery that drops several failures without a trace, such as `Effect.option`, `Effect.orElseSucceed`, `Effect.ignore`, or an `Effect.catch` whose handler does not read the error. A `PlatformError` counts as several failures, one for each reason.
+
+```ts
+const settings = pipe(
+  fs.readFileString(path),
+  Effect.orElseSucceed(() => "{}"),
+);
+```
+
+also answers `{}` when the file may not be read. Name the failure that means something, and let the others fail:
+
+```ts
+const settings = pipe(
+  fs.readFileString(path),
+  Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("{}")),
+);
+```
+
+Use `Effect.catchTag` or `Effect.catchTags` for errors of the repository. Work that must go on whatever fails keeps the failure: `Effect.ignore({ log: "Warn" })`, or `Effect.tapError` before the recovery. A finalizer may drop its failures, because nobody can handle them there.
+
+The decision rule `stack/no-silent-fallback` asks the same about failures that a type does not separate, such as a rejected promise or a failed decode that becomes an empty list.
+
+### Let a plain function only compute
+
+`msch-lint/plain-function-is-pure` reads the types of every function at the top of a module, except in tests. A function whose type you decide either only computes or returns an Effect, a Stream or a Layer. Each message names what the function does instead:
+
+| The function                                                           | Fix                                                                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| throws or catches                                                      | `Effect.fn` that fails with a `Schema.TaggedError`; `Effect.try` for an exception of other code            |
+| returns no value or a `Promise`                                        | `Effect.fn`; `Effect.tryPromise` for the promise of other code                                             |
+| returns `null` or `undefined` for a missing value                      | An `Option`                                                                                                |
+| touches `document`, `window` or the like, or writes to `globalThis`    | `Effect.fn`                                                                                                |
+| changes a `let`, a `Map`, a `Set`, an array or an object of the module | A `Ref` or a `Cache` inside a `Context.Service`                                                            |
+| calls `Effect.run*` or `ManagedRuntime.make`                           | Return the Effect, and run it where a package decides the type or in the statement that starts the program |
+| tests an `unknown` value with a type predicate                         | `Schema.is`, or `Predicate.compose` and the other functions of `Predicate`                                 |
+
+A helper that reports as it goes, such as `check(node, report): void`, becomes a function that returns the list of what it found, and the caller reports it.
+
+A function whose type a package or the language decides, such as a Vite hook, a lint rule, an event listener or the handler of a Worker, may do all of this. Say so with the type on the variable:
+
+```ts
+export const onLoad: EventListener = () => {
+  document.title = "ready";
+};
+```
+
+An entry of a package that callers await is a composition, not a function of its own: `export const load = flow(loadAll, Effect.provide(layer), Effect.runPromise)`.
+
+A component of React or Effect UI, a function whose name starts with a capital letter, may return `null`.
+
+Drawing code may return no value. The rule tells it by types: everything the function changes, and everything whose commands it calls, is declared by three, effect-three, WebGPU, WebGL or Canvas.
+
+```ts
+import type { Mesh } from "three";
+
+export const turn = (mesh: Mesh, angle: number): void => {
+  mesh.rotation.y = angle;
+};
+```
+
+An object inside a type of your own, such as `car.body.mesh`, counts as the object it is. A function that also changes state of its own, calls a function it was given, adds a listener or touches the rest of the page is reported: split the drawing off, and write the rest with `Effect.fn`. Throwing, returning `null` and running an Effect are reported in drawing code too.
+
+No setting and no comment turns the rule off. Code ported from upstream keeps its shape in an `upstream/` directory, which msch does not check.
+
+### Write a function that returns `Effect.gen` with `Effect.fn`
+
+`msch-lint/effect-gen-in-fn` reports a function that only returns `Effect.gen(...)`, with or without `.pipe(...)` after it, because it records no span. `vp check --fix` rewrites it:
+
+```ts
+import { Effect, FileSystem } from "effect";
+import type { PlatformError } from "effect";
+
+export const sizeOf = (
+  file: string,
+): Effect.Effect<number, PlatformError.PlatformError, FileSystem.FileSystem> =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    return (yield* fs.readFileString(file)).length;
+  });
+```
+
+becomes
+
+```ts
+import { Effect, FileSystem } from "effect";
+import type { PlatformError } from "effect";
+
+export const sizeOf = Effect.fn(function* sizeOf(
+  file: string,
+): Effect.fn.Return<number, PlatformError.PlatformError, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  return (yield* fs.readFileString(file)).length;
+});
+```
+
+The steps of `.pipe(...)` move to the further arguments of `Effect.fn`, and `Effect.withSpan("name")` goes, because the span takes the name of the function. Use `Effect.fnUntraced` where a span of its own says nothing, such as a helper that runs for every file.
+
+The rule leaves these to you:
+
+- A declaration that the module calls above its definition. Move the definition up.
+- An overloaded function or a method. Write the overloads as the type of the variable.
+- A step that reads a parameter. `Effect.fn` passes the parameters to each step after the Effect: `(effect, file) => Effect.mapError(effect, () => Failed.make({ file }))`.
+- `Effect.withSpan` with attributes. Write them with `Effect.annotateCurrentSpan` in the generator.
+- A function that calls itself and whose generator has no name. Name the generator differently from the function and annotate its return with `Effect.fn.Return<A, E, R>`.
+- A return type under another name than `Effect.Effect`. Write `Effect.fn.Return<A, E, R>`.
+
+A function that returns such a function needs a return type of its own after the rewrite.
+
+### Keep the types you know
+
+`msch-lint/no-type-erasure` reports a value of a known type that an annotation turns into `unknown`, `object` or a dictionary, a value passed to a function that reads its fields by name through such a parameter, and an alias of `unknown`. Write the type the value has, derive it from its Schema, or leave the annotation out. `unknown` stays right for a value that nobody has read yet, and for a parameter that a Schema decodes. Tests are not checked, because they write raw inputs on purpose.
+
+### Keep one current form
+
+`stack/no-legacy-support` reports code that still accepts, converts or exports an older form of data or an API. Move the stored data and the callers to the current form, and delete the code for the old one. A format that somebody else owns and still sends is no older form.
+
+This rule and `stack/no-silent-fallback` ask a language model, which can be wrong. When the message does not hold for the code, report it instead of bending the code.
+
 ### Build Rust as every repository does
 
-A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free. The `cargo` task fails on every warning of rustc, Clippy and Cargo.
+A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free as long as `Cargo.lock` holds the package they name.
+
+The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNINGS=deny`, which fails on every warning of rustc and Clippy. Cargo only prints its own warnings, such as an unused manifest key, so the task reads them and fails on them too. It leaves out the report on code of dependencies that a later Rust will reject.
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
@@ -158,7 +286,23 @@ Every workspace lives under `apps/`, `libs/`, `tools/`, `infra/` or `plugins/`, 
 
 - `workspace-placement` reports a workspace elsewhere. Move it to the group of its kind: what is deployed or started to `apps/`, what other workspaces import to `libs/`, commands and scripts of the repository to `tools/`, cloud resources to `infra/`, and agent plugins to `plugins/`. Then change the paths that name it and the `packages` of `pnpm-workspace.yaml`.
 - `root-code` reports a code file outside the groups, told by its extension, once for each top-level file or directory. Generated, vendored and hidden files, declarations and `*.config.*` files at the root pass. Move the code into a workspace that uses it, or make it a workspace of its own.
-- A repository made of many pieces of one kind that none of the groups describes, such as one directory for each song, names their top-level directory in the root config as `msch: { workspaceGroups: ["songs"] }`. Both rules then accept it. An entry that holds neither a workspace nor code, or that is already a standard group, is reported as `unused-workspace-group`.
+
+### Keep only settings that change something
+
+msch reads every `vite.config.ts` and reports what has no effect there:
+
+| Rule                            | Fix                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `empty-setting`, `empty-config` | Remove the empty key, or delete the `vite.config.ts` of a private workspace that holds no setting.                       |
+| `misplaced-setting`             | Move the key to the root or to a workspace, whichever reads it.                                                          |
+| `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
+| `unused-dependency-allowance`   | Remove the name from `msch.devDependencies` or `msch.dependencies`.                                                      |
+| `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
+| `empty-wait`                    | Point `from` at the section that lists the workspace whose task must run first, or remove the entry.                     |
+| `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
+| `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
+| `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
+| `own-peer-import`               | Use what our own package exports instead of the banned peer, or allow the peer with a reason.                            |
 
 ## Common Mistakes
 

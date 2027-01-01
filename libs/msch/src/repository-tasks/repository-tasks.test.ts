@@ -1,9 +1,10 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { INSTALLED_LOCK_FILE, USAGE_SPOOL } from "@r_masseater/msch-vocabulary";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import type { Effect } from "effect";
 import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 
 import { SKILL_LINKS, UNTRACKED_ENV } from "#/unit-tasks/index.ts";
@@ -13,7 +14,7 @@ import type { CargoInputs } from "./optional-tasks.ts";
 import { tasksOf } from "./repository-tasks.ts";
 import type { TaskOptions } from "./repository-tasks.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
 /** @hime5 msch.test.repository-tasks.runs */
 const RUNS = 100;

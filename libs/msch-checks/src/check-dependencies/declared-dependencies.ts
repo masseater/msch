@@ -47,6 +47,20 @@ interface ListedManifest {
   readonly dependencies: readonly Dependency[];
 }
 
+/** @hime5 msch.declared-dependencies.root */
+const ROOT = ".";
+
+/** @hime5 msch.declared-dependencies.manifest-ending */
+const MANIFEST_ENDING = `/${PACKAGE_JSON_FILE}`;
+
+/** @internal */
+export const workspaceOf = ({ manifest }: Dependency): string => {
+  if (manifest === PACKAGE_JSON_FILE) {
+    return ROOT;
+  }
+  return Str.replace(MANIFEST_ENDING, "")(manifest);
+};
+
 const pnpm = <Value>(read: () => PromiseLike<Value>): Effect.Effect<Value, ToolError> =>
   Effect.tryPromise({ try: read, catch: toolFailed("pnpm") });
 
@@ -75,27 +89,26 @@ const dependenciesIn = (file: string, declared: DeclaredDependencies): readonly 
   );
 
 /** @internal */
-export const listDependencies = (
+export const listDependencies = Effect.fn(function* listDependencies(
   root: string,
-): Effect.Effect<readonly Dependency[], ToolError, Path.Path> =>
-  Effect.gen(function* list() {
-    const path = yield* Path.Path;
-    const workspace = yield* pnpm(() => readWorkspaceManifest(root));
-    const patterns = pipe(
-      Option.fromUndefinedOr(workspace),
-      Option.flatMap(({ packages }) => Option.fromNullishOr(packages)),
-      Option.getOrElse((): string[] => []),
-    );
-    const projects = yield* pnpm(() => findWorkspaceProjectsNoCheck(root, { patterns }));
-    const listed = pipe(
-      projects,
-      Arr.map(({ rootDir, manifest }): ListedManifest => {
-        const file = manifestIn(path.relative(root, rootDir));
-        return { file, dependencies: dependenciesIn(file, manifest) };
-      }),
-    );
-    return pipe(
-      Arr.sort(listed, byFile),
-      Arr.flatMap(({ dependencies }) => dependencies),
-    );
-  });
+): Effect.fn.Return<readonly Dependency[], ToolError, Path.Path> {
+  const path = yield* Path.Path;
+  const workspace = yield* pnpm(() => readWorkspaceManifest(root));
+  const patterns = pipe(
+    Option.fromUndefinedOr(workspace),
+    Option.flatMap(({ packages }) => Option.fromNullishOr(packages)),
+    Option.getOrElse((): string[] => []),
+  );
+  const projects = yield* pnpm(() => findWorkspaceProjectsNoCheck(root, { patterns }));
+  const listed = pipe(
+    projects,
+    Arr.map(({ rootDir, manifest }): ListedManifest => {
+      const file = manifestIn(path.relative(root, rootDir));
+      return { file, dependencies: dependenciesIn(file, manifest) };
+    }),
+  );
+  return pipe(
+    Arr.sort(listed, byFile),
+    Arr.flatMap(({ dependencies }) => dependencies),
+  );
+});

@@ -227,12 +227,12 @@ const byDepth: Order.Order<Listed> = Order.mapInput(
   ({ name }: Listed) => Str.split(name, "/").length,
 );
 
-const cargoProblems = (
+const cargoProblems = Effect.fn(function* cargoProblems(
   present: readonly Listed[],
   enabled: boolean,
-): Effect.Effect<readonly Problem[], never, RepositoryFiles> => {
+): Effect.fn.Return<readonly Problem[], never, RepositoryFiles> {
   if (!enabled) {
-    return Effect.succeed(
+    return yield* Effect.succeed(
       pipe(
         present,
         Arr.filter(isCargoManifest),
@@ -243,23 +243,22 @@ const cargoProblems = (
       ),
     );
   }
-  return Effect.gen(function* enabledCargoProblems() {
-    const manifests = pipe(present, Arr.filter(isCargoManifest));
-    const workspaces = yield* cargoWorkspaces(manifests);
-    const reads = readsCargoLock(directoriesOf(manifests), workspaces);
-    const setup = yield* scanText(pipe(present, Arr.filter(isScannedText)), setupProblems);
-    return [
-      ...pipe(
-        present,
-        Arr.filter((entry) => isCargoLock(entry) && !reads(entry)),
-        Arr.map(nestedCargoLock),
-      ),
-      ...pipe(present, Arr.filter(isLegacyCargoConfig), Arr.map(legacyCargoConfig)),
-      ...pnpmOutputs(present),
-      ...setup,
-    ];
-  });
-};
+
+  const manifests = pipe(present, Arr.filter(isCargoManifest));
+  const workspaces = yield* cargoWorkspaces(manifests);
+  const reads = readsCargoLock(directoriesOf(manifests), workspaces);
+  const setup = yield* scanText(pipe(present, Arr.filter(isScannedText)), setupProblems);
+  return [
+    ...pipe(
+      present,
+      Arr.filter((entry) => isCargoLock(entry) && !reads(entry)),
+      Arr.map(nestedCargoLock),
+    ),
+    ...pipe(present, Arr.filter(isLegacyCargoConfig), Arr.map(legacyCargoConfig)),
+    ...pnpmOutputs(present),
+    ...setup,
+  ];
+});
 
 const unneededIn = Effect.fn(function* unneededIn(root: string, enabled: boolean) {
   const listed = yield* listedFiles(root);

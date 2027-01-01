@@ -1,15 +1,20 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import type { Effect } from "effect";
 import { constantFrom, record, uniqueArray } from "fast-check";
+import type { UserConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
 import type { CargoInputs } from "#/repository-tasks/index.ts";
 
-import { configOf } from "./repository-config.ts";
+import { assembledFrom } from "./repository-config.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
+
+const configOf = (options: Parameters<typeof assembledFrom>[0]): UserConfig =>
+  assembledFrom(options).config;
 
 /** @hime5 msch.test.repository-oracles.runs */
 const RUNS = 100;
@@ -106,7 +111,7 @@ oracleProperty({
   owns: ["src/repository-lint/repository-lint.ts#lintOf"],
   law: {
     statement:
-      "configOf injects exactly four msch-oracle lint overrides per opted-in workspace (no-test-exports-or-imports, probe-form, 7 pure oracle rules including no-boundary-in-oracle-test on *.test.{ts,tsx}, and require-boundary-witness on *.boundary.test.{ts,tsx}) and zero when no workspace opts in.",
+      "assembledFrom injects exactly four msch-oracle lint overrides per opted-in workspace (no-test-exports-or-imports, probe-form, 7 pure oracle rules including no-boundary-in-oracle-test on *.test.{ts,tsx}, and require-boundary-witness on *.boundary.test.{ts,tsx}) and zero when no workspace opts in.",
     authority: AUTHORITY,
     limits: "Evaluated over all subsets of three sample workspace paths.",
   },
