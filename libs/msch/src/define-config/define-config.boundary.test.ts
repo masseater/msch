@@ -1,8 +1,19 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { layer } from "@effect/vitest";
+import { INSTALLED_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Deferred, Duration, Effect, FileSystem, Layer, Option, Path, String as Str } from "effect";
+import {
+  Deferred,
+  Duration,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Record as Rec,
+  String as Str,
+} from "effect";
 import { expect } from "vite-plus/test";
 
 import { derivedConfig } from "#/repository-config/index.ts";
@@ -94,6 +105,35 @@ const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependen
   );
 }).pipe(Effect.scoped);
 
+/** @hime5 msch.test.config.installed-workspace */
+const INSTALLED_WORKSPACE = {
+  "pnpm-workspace.yaml": 'packages:\n  - "libs/*"\n',
+  "libs/kit/package.json": '{ "name": "@demo/kit", "version": "1.0.0" }\n',
+  [INSTALLED_LOCK_FILE]: 'lockfileVersion: "9.0"\n',
+};
+
+/** @hime5 msch.test.config.format-command */
+const FORMAT = "vp fmt --check --no-error-on-unmatched-pattern";
+
+/** @hime5 msch.test.config.keys-tasks-without-plugins */
+const keysTasksWithoutPlugins = Effect.gen(function* keysTasksWithoutPlugins() {
+  const files = yield* RepositoryFiles;
+  const root = yield* clonedRepository;
+  yield* Effect.forEach(
+    Rec.toEntries(INSTALLED_WORKSPACE),
+    ([file, text]) => files.writeFile(files.join(root, file), text),
+    { concurrency: 1, discard: true },
+  );
+  const shared = yield* Effect.promise(() => configIn(root));
+  const plugged = yield* Effect.promise(() =>
+    configIn(root, { lint: { jsPlugins: ["./rules.ts"] } }),
+  );
+  const command = ["run", "tasks", "fmt", "command"];
+
+  expect(shared).toHaveProperty(command, expect.stringContaining("MSCH_WORKSPACE_MANIFESTS="));
+  expect(plugged).toHaveProperty(command, FORMAT);
+}).pipe(Effect.scoped);
+
 layer(testLayer)("defineConfig", (config) => {
   config.effect.each([
     "https://cache.example/projects/",
@@ -108,6 +148,12 @@ layer(testLayer)("defineConfig", (config) => {
   config.effect(
     "runs independent derivation steps concurrently in derivedConfig",
     () => derivesIndependentStepsInParallel,
+    TIMEOUT,
+  );
+
+  config.effect(
+    "keys the formatting check on the workspaces' package.json files without their versions, unless the repository brings lint plugins, which may read a version",
+    () => keysTasksWithoutPlugins,
     TIMEOUT,
   );
 });

@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 
 import { unitTasksOf } from "./index.ts";
@@ -380,6 +380,7 @@ oracleProperty({
       treeShaking: packages,
       run: (command: string): string => command,
       inputs: DIST_INPUTS,
+      manifests: Option.none(),
     });
     const dotCommand = taskCommandOf(result.units["check:."]);
     const allOutputsEmpty = pipe(
@@ -478,6 +479,7 @@ oracleProperty({
           Arr.map((pattern) => ({ pattern, base: "workspace" as const })),
         ),
       ],
+      manifests: Option.none(),
     });
     observe(
       "result",
