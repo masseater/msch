@@ -58,8 +58,10 @@ const CANCELLED = `deploys or releases with \`cancel-in-progress: true\`, so a n
 /** @hime5 msch.workflow-concurrency.shared-group-message */
 const SHARED_GROUP = `groups the runs of several events together, so a push cancels the scheduled run. Put \`\${{ ${EVENT_NAME} }}\` in the \`group\`.`;
 
+/** @hime5 msch.workflow-concurrency.job */
 type Job = Readonly<{ name: YamlNode; node: Option.Option<YamlNode> }>;
 
+/** @hime5 msch.workflow-concurrency.finding */
 type Finding = Readonly<{ at: YamlNode; message: string }>;
 
 const textAt =
