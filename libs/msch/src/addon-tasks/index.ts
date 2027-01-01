@@ -1,4 +1,4 @@
-import { cargoInputs } from "@r_masseater/msch-workspace/derive-cargo-inputs";
+import { cargoInputs, crateNames } from "@r_masseater/msch-workspace/derive-cargo-inputs";
 import { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
@@ -11,7 +11,11 @@ export const addonTest = (): typeof ADDON_TEST => ADDON_TEST;
 
 export const addonTasks = ({ directory, ...source }: AddonTaskOptions): Promise<AddonTasks> =>
   Effect.runPromise(
-    Effect.promise(() => cargoInputs({ directory })).pipe(
-      Effect.map((inputs) => addonTasksOf({ ...source, inputs })),
-    ),
+    Effect.all(
+      {
+        crates: Effect.promise(() => crateNames(directory)),
+        inputs: Effect.promise(() => cargoInputs({ directory })),
+      },
+      { concurrency: "unbounded" },
+    ).pipe(Effect.map((derived) => addonTasksOf({ ...source, ...derived }))),
   );

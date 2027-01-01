@@ -22,7 +22,11 @@ const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
 const CRATE_INPUTS = [{ pattern: "native/core/src/**", base: "workspace" }] as const;
 
 /** @hime5 msch.test.addon-tasks.crates */
-const CRATES: readonly string[] = ["lint", "parser", "checker"];
+const CRATES = [
+  { names: [], flags: "--workspace" },
+  { names: ["lint"], flags: "-p lint" },
+  { names: ["lint", "lint-core", "lint-node"], flags: "-p lint -p lint-core -p lint-node" },
+] as const;
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
   for (const entry of observations) {
@@ -39,11 +43,11 @@ const checkResult = (
   expected: unknown,
 ): Verdict => differs("result", law, observedAt(observations, "result"), expected) ?? pass;
 
-const cargoTestCommandFor = (crate: string, release: boolean): string => {
+const cargoTestCommandFor = (flags: string, release: boolean): string => {
   if (release) {
-    return `cargo nextest run -p ${crate}-core --release --locked --no-tests=pass`;
+    return `cargo nextest run ${flags} --release --locked --no-tests=pass`;
   }
-  return `cargo nextest run -p ${crate}-core --locked --no-tests=pass`;
+  return `cargo nextest run ${flags} --locked --no-tests=pass`;
 };
 
 const envListFor = (withEnv: boolean): readonly string[] => {
@@ -83,13 +87,13 @@ oracleProperty({
   ],
   law: {
     statement:
-      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects release and untrackedEnv options, gives native and native:release exactly the inputs of cargo-test so that a change outside the crates, such as the package.json, keeps them cached, and ADDON_TEST depends on native and cargo-test.",
+      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects release and untrackedEnv options, gives native and native:release exactly the inputs of cargo-test so that a change outside the crates, such as the package.json, keeps them cached, and ADDON_TEST depends on native and cargo-test. cargo-test runs the tests of every crate it is given, and of the whole cargo workspace when it is given none because cargo could not be asked.",
     authority: AUTHORITY,
-    limits: "Evaluated over generated crate names, release flags, and untracked env toggles.",
+    limits: "Evaluated over enumerated crate lists, release flags, and untracked env toggles.",
   },
   histories: {
     arbitrary: record({
-      crate: constantFrom(...CRATES),
+      crates: constantFrom(...CRATES),
       release: boolean(),
       withEnv: boolean(),
     }),
@@ -98,7 +102,7 @@ oracleProperty({
   },
   model: (plan) => ({
     hasCargo: false,
-    cargoTestCommand: cargoTestCommandFor(plan.crate, plan.release),
+    cargoTestCommand: cargoTestCommandFor(plan.crates.flags, plan.release),
     nativeCommand: "node bin/build-native.ts --profile dev",
     nativeReleaseCommand: "node bin/build-native.ts --profile release",
     cargoTestInputs: CRATE_INPUTS,
@@ -111,7 +115,7 @@ oracleProperty({
   }),
   driver: (plan, observe) => {
     const tasks = addonTasksOf({
-      crate: plan.crate,
+      crates: plan.crates.names,
       command: "node bin/build-native.ts",
       inputs: CRATE_INPUTS,
       release: plan.release,
