@@ -81,7 +81,7 @@ const SINKS: readonly string[] = [
 const PLUGIN_FILES = ["plugins/*/hooks/generated/**", "**/skills/*/assets/**"];
 
 /** @hime5 msch.fallow-config.preset */
-const PRESET: FallowConfig = {
+const PRESET = {
   production: true,
   entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
@@ -250,7 +250,22 @@ const ALLOWED: Readonly<Record<WorkspaceGroup, readonly WorkspaceGroup[]>> = {
 /** @hime5 msch.fallow-config.separate-groups */
 const SEPARATE: readonly string[] = ["apps", "tools", "infra", "plugins"];
 
-const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({
+/** @hime5 msch.fallow-config.zone */
+type Zone = Readonly<{
+  name: string;
+  patterns: readonly string[];
+  autoDiscover?: readonly string[];
+}>;
+
+/** @hime5 msch.fallow-config.import-rule */
+type ImportRule = Readonly<{ from: WorkspaceGroup; allow: readonly WorkspaceGroup[] }>;
+
+/** @hime5 msch.fallow-config.boundaries */
+type Boundaries = Readonly<{
+  boundaries?: Readonly<{ zones: readonly Zone[]; rules: readonly ImportRule[] }>;
+}>;
+
+const zoneOf = (group: string): Zone => ({
   name: group,
   patterns: [`${group}/**`],
   ...Bool.match(Arr.contains(SEPARATE, group), {
@@ -264,9 +279,9 @@ const isWorkspaceGroup = (group: string): group is WorkspaceGroup =>
 
 const groupOf = (directory: string): string => Arr.headNonEmpty(Str.split(directory, "/"));
 
-export const boundariesOf = (directories: readonly string[]): FallowConfig => {
+export const boundariesOf = (directories: readonly string[]): Boundaries => {
   const groups = pipe(directories, Arr.map(groupOf), Arr.filter(isWorkspaceGroup), Arr.dedupe);
-  const rule = (group: WorkspaceGroup): Readonly<Record<string, unknown>> => ({
+  const rule = (group: WorkspaceGroup): ImportRule => ({
     from: group,
     allow: pipe(
       ALLOWED[group],
@@ -285,7 +300,9 @@ export const boundariesOf = (directories: readonly string[]): FallowConfig => {
 };
 
 export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>
-  Arr.reduce(owns, PRESET, (merged, own) => Rec.union(merged, own, mergeValue));
+  Arr.reduce<FallowConfig, FallowConfig>(owns, PRESET, (merged, own) =>
+    Rec.union(merged, own, mergeValue),
+  );
 
 /** @hime5 msch.fallow-config.repeat */
 export interface FallowRepeat {
