@@ -20,34 +20,36 @@ const RuleWithoutWaiting = Schema.Struct({
 /** @hime5 msch.release-age-gaps.preset */
 const Preset = Schema.Struct({ packageRules: Schema.Array(Schema.Unknown) });
 
+const decodePreset = Schema.decodeUnknownOption(Preset);
 const decodeRule = Schema.decodeUnknownOption(RuleWithoutWaiting);
-const decodeNames = Schema.decodeUnknownOption(Names);
+const decodeExcluded = Schema.decodeUnknownOption(Schema.Union([Schema.String, Names]));
 const decodeNoWait = Schema.decodeUnknownOption(Schema.Literal(NO_WAIT));
 
-const raisedAtOnceFrom = (
-  presetSettings: Readonly<Record<string, unknown>>,
-): readonly ReturnType<typeof selects>[] =>
+type Patterns = (typeof RuleWithoutWaiting.Type)["matchPackageNames"];
+
+const raisedAtOnceBy = (presetSettings: Readonly<Record<string, unknown>>): readonly Patterns[] =>
   pipe(
-    Schema.decodeUnknownOption(Preset)(presetSettings),
-    Option.match({
-      onNone: (): readonly ReturnType<typeof selects>[] => [],
-      onSome: ({ packageRules }) =>
-        pipe(
-          packageRules,
-          Arr.map((rule) => decodeRule(rule)),
-          Arr.getSomes,
-          Arr.map(({ matchPackageNames }) => selects(matchPackageNames)),
-        ),
-    }),
+    Option.toArray(decodePreset(presetSettings)),
+    Arr.flatMap(({ packageRules }) => packageRules),
+    Arr.map((rule) => decodeRule(rule)),
+    Arr.getSomes,
+    Arr.map(({ matchPackageNames }) => matchPackageNames),
   );
 
-const isRaisedAtOnce =
-  (raisedAtOnce: readonly ReturnType<typeof selects>[]) =>
-  (name: string): boolean =>
+const entryFor =
+  (rules: readonly Patterns[]) =>
+  (name: string): Option.Option<string> =>
     pipe(
-      raisedAtOnce,
-      Arr.some((matches) => matches(name)),
+      rules,
+      Arr.findFirst((patterns) => selects(patterns)(name)),
+      Option.flatMap(Arr.findFirst((pattern) => selects([pattern])(name))),
     );
+
+export const ageExcludes = (settings: Fields): readonly string[] =>
+  pipe(
+    decodeExcluded(settings["minimumReleaseAgeExclude"]),
+    Option.match({ onNone: (): readonly string[] => [], onSome: Arr.ensure }),
+  );
 
 export const releaseAgeGaps = Effect.fn(function* releaseAgeGaps(
   root: string,
@@ -58,17 +60,15 @@ export const releaseAgeGaps = Effect.fn(function* releaseAgeGaps(
     return [];
   }
   const locked = yield* lockedPackages(root);
-  const raised = isRaisedAtOnce(raisedAtOnceFrom(presetSettings));
-  const isExcluded = pipe(
-    decodeNames(settings["minimumReleaseAgeExclude"]),
-    Option.getOrElse((): readonly string[] => []),
-    selects,
-  );
+  const isExcluded = selects(ageExcludes(settings));
+  const entryOf = entryFor(raisedAtOnceBy(presetSettings));
   return pipe(
     locked,
     Arr.map(([name]) => name),
+    Arr.filter((name) => !isExcluded(name)),
+    Arr.map(entryOf),
+    Arr.getSomes,
     Arr.dedupe,
-    Arr.filter((name) => raised(name) && !isExcluded(name)),
     Arr.sortBy(Order.String),
   );
 });

@@ -54,6 +54,13 @@ The Markdown, workflow, concept and structure linters do the same when the task 
 
 Read the rule name and the whole message, change the file it names, and run the task that reported it again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.
 
+### Commit what msch writes
+
+Some findings say that msch already wrote the fix, and are gone on the next run once the result is committed:
+
+- `release-age-gap`: `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` left out a package that msch's Renovate preset raises as soon as it is published. msch adds the entry after the ones there and keeps the other lines and comments; run `vp fmt` for the quotes.
+- `readme-skills`: the skills table in the README of a plugin did not match its `SKILL.md` files.
+
 ### Say it with names instead of comments
 
 msch reads the comments of these files:
