@@ -214,6 +214,3 @@ export const TS_WRAPPER_TYPES = [
   TS_WRAPPER_TYPE.chainExpression,
   TS_WRAPPER_TYPE.parenthesizedExpression,
 ] as const;
-
-/** @hime5 msch.shared.plain-function-rule */
-export const PLAIN_FUNCTION_RULE = "msch-lint/plain-function-is-pure";

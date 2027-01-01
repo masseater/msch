@@ -25,7 +25,6 @@ export interface WorkspaceLintOverride {
 
 export interface WorkspaceLintSettings {
   readonly overrides?: readonly WorkspaceLintOverride[];
-  readonly impure?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface DependencyAllowance {

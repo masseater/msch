@@ -3,33 +3,31 @@ import type { Context } from "vite-plus/lint/plugins";
 
 import { bodyFindings } from "./body-impurity.ts";
 import type { Finding } from "./body-impurity.ts";
-import { isFunctionExpression } from "./body-nodes.ts";
 import type { NamedFunction } from "./body-nodes.ts";
-import { returnedType } from "./effect-types.ts";
-import { isEffectful } from "./effectful-type.ts";
-import { isTypedOutside } from "./type-owner.ts";
+import { drawingOnly } from "./drawing-effects.ts";
+import { bodyNodes } from "./function-body.ts";
+import { isOwnPlain } from "./own-plain.ts";
 import type { ParserServices } from "./typed-rule.ts";
 import { guardsUnknown, valueFinding } from "./value-impurity.ts";
 import type { References } from "./variable-references.ts";
 
-const isOwnPlain = (services: ParserServices, { node }: NamedFunction): boolean =>
-  !(isFunctionExpression(node) && isTypedOutside(services)(node)) &&
-  !pipe(
-    returnedType(services.getTypeAtLocation(node).native),
-    Option.exists(isEffectful(services.program.native.checker)),
-  );
-
-export const impuritiesOf =
-  (context: Context, services: ParserServices, references: References) =>
-  (found: NamedFunction): readonly Finding[] => {
+export const impuritiesOf = (
+  context: Context,
+  services: ParserServices,
+  references: References,
+) => {
+  const isDrawingOnly = drawingOnly(services, references);
+  return (found: NamedFunction): readonly Finding[] => {
     if (!isOwnPlain(services, found)) {
       return [];
     }
     const { node } = found;
+    const nodes = bodyNodes(services, found.node);
     return [
-      ...bodyFindings(services, references, found),
+      ...bodyFindings(services, references, nodes),
       ...pipe(
         valueFinding(context, services, found),
+        Option.filter((kind) => kind !== "noValue" || !isDrawingOnly(nodes)),
         Option.map((kind): Finding => ({ kind, node })),
         Option.toArray,
       ),
@@ -40,3 +38,4 @@ export const impuritiesOf =
       ),
     ];
   };
+};

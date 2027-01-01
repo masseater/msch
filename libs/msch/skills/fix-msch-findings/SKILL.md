@@ -158,7 +158,19 @@ export const onLoad: EventListener = () => {
 
 An entry of a package that callers await is a composition, not a function of its own: `export const load = flow(loadAll, Effect.provide(layer), Effect.runPromise)`.
 
-Drawing code and ports of upstream code name their files in the workspace's `vite.config.ts`; <skill:@r_masseater/msch#configure-msch-workspace> shows how.
+Drawing code may return no value. The rule tells it by types: everything the function changes, and everything whose commands it calls, is declared by three, effect-three, WebGPU, WebGL or Canvas.
+
+```ts
+import type { Mesh } from "three";
+
+export const turn = (mesh: Mesh, angle: number): void => {
+  mesh.rotation.y = angle;
+};
+```
+
+An object inside a type of your own, such as `car.body.mesh`, counts as the object it is. A function that also changes state of its own, calls a function it was given, adds a listener or touches the rest of the page is reported: split the drawing off, and write the rest with `Effect.fn`. Throwing, returning `null` and running an Effect are reported in drawing code too.
+
+No setting and no comment turns the rule off. Code ported from upstream keeps its shape in an `upstream/` directory, which msch does not check.
 
 ### Write a function that returns `Effect.gen` with `Effect.fn`
 
@@ -279,13 +291,12 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
 | `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
 | `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
-| `impure-exception`              | Write the reason, correct the glob, or remove an exception that no file of `msch.lint.impure` needs.                     |
 | `own-peer-import`               | Use what our own package exports instead of the banned peer, or allow the peer with a reason.                            |
 
 ## Common Mistakes
 
 - **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
-- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports. `msch.lint.impure` is the one exception.
+- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports.
 - **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported as `disabled-rule`; delete it.
 - **A version raised by hand.** A changed `version` of a released package is reported as `hand-set-version`; restore it, because the release pull request raises versions.
 - **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the other checks run in `vp run verify`.

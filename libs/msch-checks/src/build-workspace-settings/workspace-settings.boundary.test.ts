@@ -32,7 +32,6 @@ export default defineConfig(({ mode }) => ({
         { files: ["worker/**/*.ts"], excludeFiles: ["**/*.test.ts"], rules: { "eslint/no-console": ["error", { allow: ["warn"] }] } },
         { files: ["src/serve.ts"], rules: { "import/no-nodejs-modules": ["error", { allow: [\`node:http\`] }] } },
       ],
-      impure: { "the shader buffers are written in every frame": ["src/render/**/*.ts"] },
     },
     devDependencies: { "spans are sent from the SDK in tests": { use: ["instrumentation"], dependencies: ["miniflare"] } },
     dependencies: { "the screen is traced by the browser SDK": { use: ["instrumentation"] } },
@@ -58,10 +57,6 @@ const LITERAL_SETTINGS = {
       {
         files: ["apps/web/src/serve.ts"],
         rules: { "import/no-nodejs-modules": ["error", { allow: ["node:http"] }] },
-      },
-      {
-        files: ["apps/web/src/render/**/*.ts"],
-        rules: { "msch-lint/plain-function-is-pure": "off" },
       },
     ],
     oracles: [],

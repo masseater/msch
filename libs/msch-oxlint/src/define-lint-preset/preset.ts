@@ -1,11 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import {
-  DECISION_MODEL,
-  DECISION_TIMEOUT_MS,
-  PLAIN_FUNCTION_RULE,
-  generated,
-} from "@r_masseater/msch-vocabulary";
+import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "@r_masseater/msch-vocabulary";
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
 
@@ -122,7 +117,7 @@ const rules = {
 const actionScriptsOverride = {
   files: [".github/**/*.ts"],
   rules: {
-    [PLAIN_FUNCTION_RULE]: "off",
+    "msch-lint/plain-function-is-pure": "off",
     "baseline-js/use-baseline": "off",
     "effecttsgo/async-function": "off",
     "effecttsgo/global-console": "off",
@@ -144,7 +139,7 @@ const actionScriptsOverride = {
 } satisfies NonNullable<LintConfig["overrides"]>[number];
 
 /** @hime5 msch.preset.tests */
-export const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test.fixture.ts"];
+const TESTS = ["**/*.test.ts", "**/*.test.tsx", "**/*.test.fixture.ts"];
 
 /** @hime5 msch.preset.test-max-lines */
 const TEST_MAX_LINES = 1500;
@@ -154,7 +149,7 @@ const overrides = [
   {
     files: ["**/*.{ts,tsx}"],
     excludeFiles: TESTS,
-    rules: { ...decisionRules, [PLAIN_FUNCTION_RULE]: "error" },
+    rules: { ...decisionRules, "msch-lint/plain-function-is-pure": "error" },
   },
   sourcePolicyOverride,
   actionScriptsOverride,
