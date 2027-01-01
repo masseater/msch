@@ -85,6 +85,7 @@ const oracleOverridesOf = (oracles: readonly string[]): readonly OxlintOverride[
     compat: { workspaces: [], inCi: false },
     treeShaking: [],
     workflows: true,
+    manifests: Option.none(),
   });
   const overrides = pipe(
     Option.fromNullishOr(built.lint),

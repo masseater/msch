@@ -114,6 +114,7 @@ const executableDagFromTasksOf = (): Readonly<Record<string, unknown>> => {
     treeShaking: [{ directory: "libs/kit", name: "@fixture/kit", unrelated: [] }],
     workflows: true,
     rootTests: true,
+    manifests: Option.none(),
   });
   return pipe(
     Rec.toEntries({ ...generated, "custom-verify": { command: "echo custom" } }),

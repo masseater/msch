@@ -1,9 +1,12 @@
 import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
+import type { Option } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { ROOT_UNIT } from "#/run-changed/index.ts";
 import type { UnitPaths } from "#/run-changed/index.ts";
+import { exclusionsOf, keyedCommand } from "#/workspace-manifests/index.ts";
+import type { WorkspaceManifests } from "#/workspace-manifests/index.ts";
 
 export type Tasks = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>;
 
@@ -102,11 +105,12 @@ const otherConfigsOf = (units: readonly UnitPaths[], own: string): readonly stri
     Arr.map(({ name }) => `!${name}/${VITE_CONFIG_FILE}`),
   );
 
-const checkUnitsOf = (
-  units: readonly UnitPaths[],
-  run: (command: string) => string,
-  inputs: Readonly<TaskInputs>,
-): Tasks =>
+const checkUnitsOf = ({
+  units,
+  run,
+  inputs,
+  manifests,
+}: Pick<UnitOptions, "inputs" | "manifests" | "run" | "units">): Tasks =>
   pipe(
     units,
     Arr.filter(({ paths }) => Arr.isReadonlyArrayNonEmpty(paths)),
@@ -115,10 +119,10 @@ const checkUnitsOf = (
       return [
         `${CHECK_UNIT}${name}`,
         {
-          command: run(command),
+          command: run(keyedCommand(manifests)(command)),
           dependsOn: [ENTRIES_TASK],
           cache: {
-            input: [...inputs, ...otherConfigsOf(units, name)],
+            input: [...inputs, ...otherConfigsOf(units, name), ...exclusionsOf(manifests)],
             output: [],
             env: [DECISION_SWITCH],
             untrackedEnv: UNTRACKED_ENV,
@@ -212,6 +216,7 @@ export interface UnitOptions {
   readonly treeShaking: readonly PackageUnit[];
   readonly run: (command: string) => string;
   readonly inputs: Readonly<TaskInputs>;
+  readonly manifests: Option.Option<WorkspaceManifests>;
 }
 
 /** @hime5 msch.unit-tasks.task-map */
@@ -228,8 +233,9 @@ export const unitTasksOf = ({
   treeShaking,
   run,
   inputs,
+  manifests,
 }: UnitOptions): UnitTasks => {
-  const checkUnits = checkUnitsOf(units, run, inputs);
+  const checkUnits = checkUnitsOf({ units, run, inputs, manifests });
   const compatUnits = unitsAfterOf(
     compat.workspaces,
     {

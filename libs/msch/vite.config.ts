@@ -15,6 +15,7 @@ const inputs = [
 const CACHED_RUN_TESTS = [
   "src/repository-tasks/cached-tasks.boundary.test.ts",
   "src/verify-workspace/verify-locked-cache.boundary.test.ts",
+  "src/workspace-manifests/raised-version.boundary.test.ts",
 ];
 
 export default defineConfig({

@@ -75,6 +75,7 @@ const checksWith = (
       treeShaking: [],
       workflows: false,
       rootTests: true,
+      manifests: Option.none(),
     }),
     [...CHECKS, "test"],
   );

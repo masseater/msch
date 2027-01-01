@@ -14,6 +14,8 @@ import {
   unitTasksOf,
 } from "#/unit-tasks/index.ts";
 import type { CompatUnits, PackageUnit, Task, TaskInputs, Tasks } from "#/unit-tasks/index.ts";
+import { exclusionsOf, keyedCommand } from "#/workspace-manifests/index.ts";
+import type { WorkspaceManifests } from "#/workspace-manifests/index.ts";
 
 import { checkInputsOf, testInputsOf } from "./check-inputs.ts";
 import { cargoTasks, commandOf, usageTasks } from "./optional-tasks.ts";
@@ -33,6 +35,7 @@ export interface TaskOptions {
   readonly treeShaking: readonly PackageUnit[];
   readonly workflows: boolean;
   readonly rootTests: boolean;
+  readonly manifests: Option.Option<WorkspaceManifests>;
 }
 
 /** @hime5 msch.repository-tasks.lint-task-exclusions */
@@ -112,10 +115,11 @@ interface CheckOptions {
   readonly run: (command: string) => string;
   readonly native: readonly string[];
   readonly inputs: Readonly<TaskInputs>;
+  readonly manifests: Option.Option<WorkspaceManifests>;
 }
 
-const ownChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
-  fmt: lintTaskOf(FORMAT, [], inputs),
+const ownChecksOf = ({ run, native, inputs, manifests }: CheckOptions): Tasks => ({
+  fmt: lintTaskOf(keyedCommand(manifests)(FORMAT), [], [...inputs, ...exclusionsOf(manifests)]),
   msch: lintTaskOf(run(MSCH), [...native, ENTRIES_TASK], inputs),
   history: { command: MSCH_VERIFY_COMMANDS.history, cache: false },
   audit: { command: AUDIT, cache: false },
@@ -123,7 +127,7 @@ const ownChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
   published: { command: MSCH_VERIFY_COMMANDS.published, cache: false },
 });
 
-const toolChecksOf = ({ run, native, inputs }: CheckOptions): Tasks => ({
+const toolChecksOf = ({ run, native, inputs }: Omit<CheckOptions, "manifests">): Tasks => ({
   y8: lintTaskOf(run(TOOL_COMMANDS.y8), native, inputs),
   wism: lintTaskOf(run(TOOL_COMMANDS.wism), native, inputs),
   hime5: lintTaskOf(run(TOOL_COMMANDS.hime5), native, inputs),
@@ -183,14 +187,15 @@ export const tasksOf = ({
   treeShaking,
   workflows,
   rootTests,
+  manifests,
 }: TaskOptions): NonNullable<NonNullable<UserConfig["run"]>["tasks"]> => {
   const inputs = checkInputsOf(workspace.ignoredDirectories);
   const run = commandOf(usage);
   const { native } = workspace.tasks;
-  const unitTasks = unitTasksOf({ units, compat, treeShaking, run, inputs });
+  const unitTasks = unitTasksOf({ units, compat, treeShaking, run, inputs, manifests });
   const checks: Tasks = {
     check: unitTasks.check,
-    ...ownChecksOf({ run, native, inputs }),
+    ...ownChecksOf({ run, native, inputs, manifests }),
     ...toolChecksOf({ run, native, inputs }),
     fu4: workflowTaskOf({ workflows, workspace }, run, inputs),
     attw: attwTaskOf(compat, { native, inputs }),

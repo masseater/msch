@@ -33,6 +33,12 @@ const usageOf = ({ msch }: UserConfig): TaskOptions["usage"] =>
     Option.flatMap(({ usage }) => Option.fromUndefinedOr(usage)),
   );
 
+const bringsPlugins = ({ lint = {} }: UserConfig): boolean =>
+  pipe(
+    [lint, ...(lint.overrides ?? [])],
+    Arr.some((section) => "jsPlugins" in section || "extends" in section),
+  );
+
 /** @hime5 msch.repository-run.cache */
 const CACHE = { scripts: true, tasks: true };
 
@@ -40,8 +46,13 @@ const CACHE = { scripts: true, tasks: true };
 export const runOf = ({
   given,
   workspace,
+  manifests,
   ...options
 }: DerivedOptions): NonNullable<UserConfig["run"]> => {
+  const judgedManifests = pipe(
+    manifests,
+    Option.filter(() => !bringsPlugins(given)),
+  );
   const projects = [...workspace.testProjects, ...projectsOf(given)];
   const tasksWith = (added: readonly string[]): Tasks =>
     tasksOf({
@@ -49,6 +60,7 @@ export const runOf = ({
       workspace,
       added,
       usage: usageOf(given),
+      manifests: judgedManifests,
       rootTests: Arr.isReadonlyArrayNonEmpty(projects),
     });
   const built = tasksWith([]);

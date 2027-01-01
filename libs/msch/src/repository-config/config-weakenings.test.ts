@@ -149,6 +149,7 @@ const DERIVED: DerivedOptions = {
   compat: { workspaces: [], inCi: false },
   treeShaking: [],
   workflows: true,
+  manifests: Option.none(),
   workspace: WORKSPACE,
   given: {},
 };

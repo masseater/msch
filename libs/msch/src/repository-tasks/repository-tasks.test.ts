@@ -297,6 +297,7 @@ const buildTasksForPlan = (plan: {
     treeShaking: packageUnits,
     workflows: plan.workflows,
     rootTests: plan.rootTests,
+    manifests: Option.none(),
   });
 };
 
