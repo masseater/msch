@@ -10,9 +10,12 @@ const CONCURRENCY_KEY = "concurrency";
 /** @hime5 msch.workflow-queue.queue-key */
 const QUEUE_KEY = "queue";
 
+/** @hime5 msch.workflow-queue.policy */
+export const CONCURRENCY_POLICY =
+  "A job that later pushes redo gets `cancel-in-progress: true`, and a deploy or release job keeps the default, which lets the running one finish and replaces the waiting one with the newest run.";
+
 /** @hime5 msch.workflow-queue.message */
-const MESSAGE =
-  "queues runs with `queue`. A queued group runs every old push one by one, so a long run holds back the newest commit for hours. Drop `queue`: a job that later pushes redo gets `cancel-in-progress: true`, and a deploy or release job keeps the default, which lets the running one finish and replaces the waiting one with the newest run.";
+const MESSAGE = `queues runs with \`queue\`. A queued group runs every old push one by one, so a long run holds back the newest commit for hours. Drop \`queue\`. ${CONCURRENCY_POLICY}`;
 
 /**
  * @hime5 msch.workflow-queue.rule

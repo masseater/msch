@@ -1,7 +1,7 @@
 import type { scriptMentions } from "@r_masseater/agent-md-rules/skill-scripts";
 import { yamlKind } from "@r_masseater/fu4";
 import type { defineRule } from "@r_masseater/fu4";
-import { pairsOf, valueAt } from "@r_masseater/fu4-rules/rules";
+import { keysOf, pairsOf, valueAt } from "@r_masseater/fu4-rules/rules";
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -10,13 +10,28 @@ export const yamlExtensionOf = (file: string): Option.Option<string> =>
 
 type RuleContext = Parameters<Parameters<typeof defineRule>[0]["check"]>[0];
 
-type YamlNode = NonNullable<
+export type YamlNode = NonNullable<
   Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
 >;
 
 type ScriptMention = ReturnType<typeof scriptMentions>[number];
 
 export interface Located extends Pick<ScriptMention, "text" | "line" | "column"> {}
+
+export const beforeRefOf = (uses: string): string => Arr.headNonEmpty(Str.split(uses, "@"));
+
+export const triggersOf = (node: YamlNode): readonly string[] => {
+  if (node.kind === yamlKind().scalar) {
+    return [node.value];
+  }
+  if (node.kind === yamlKind().sequence) {
+    return pipe(
+      node.children,
+      Arr.map(({ value }) => value),
+    );
+  }
+  return keysOf(node);
+};
 
 export const rootOf = ({ source }: RuleContext): Option.Option<YamlNode> =>
   Option.fromNullishOr(source.yaml);

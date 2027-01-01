@@ -1,14 +1,8 @@
-import { yamlKind } from "@r_masseater/fu4";
-import type { defineRule } from "@r_masseater/fu4";
-import { noop, keysOf, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
+import { noop, runOf, workflowRule } from "@r_masseater/fu4-rules/rules";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { runsPublishMatching } from "./release-please.ts";
-import { childOf, keyNodeOf, rootOf } from "./yaml.ts";
-
-type YamlNode = NonNullable<
-  Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
->;
+import { beforeRefOf, childOf, keyNodeOf, rootOf, triggersOf } from "./yaml.ts";
 
 type Visitor = ReturnType<Parameters<typeof workflowRule>[0]["visitor"]>;
 
@@ -35,7 +29,7 @@ const MESSAGE =
   "publishes with `msch publish plan`, `npm` or `release` from a trigger other than `workflow_dispatch`. Keep those steps, or the call of the shared publish workflow, in a workflow that only `workflow_dispatch` starts, and start it on a push to main with `msch publish dispatch`. A reusable workflow may also take `workflow_call`, because its callers meet the same rule.";
 
 const isPublishWorkflow = (uses: string): boolean => {
-  const beforeRef = Arr.headNonEmpty(Str.split(uses, "@"));
+  const beforeRef = beforeRefOf(uses);
   return pipe(
     PUBLISH_WORKFLOW_PATHS,
     Arr.some((suffix) => Str.endsWith(suffix)(beforeRef)),
@@ -44,19 +38,6 @@ const isPublishWorkflow = (uses: string): boolean => {
 
 const runsPublishCommand = (script: string): boolean =>
   runsPublishMatching(script, (third) => PUBLISH_SUBCOMMANDS.has(third));
-
-const triggersOf = (node: YamlNode): readonly string[] => {
-  if (node.kind === yamlKind().scalar) {
-    return [node.value];
-  }
-  if (node.kind === yamlKind().sequence) {
-    return pipe(
-      node.children,
-      Arr.map(({ value }) => value),
-    );
-  }
-  return keysOf(node);
-};
 
 /**
  * @hime5 msch.publish-trigger.rule
