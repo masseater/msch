@@ -140,6 +140,29 @@ testNamedRule({
 
 testNamedRule({
   rules: MODEL_CALL_RULES,
+  name: "no-direct-openrouter",
+  valid: [
+    'import { createAI } from "@cloudflare/ai";\n',
+    'import { judge } from "./judge/openrouter.ts";\n',
+    'const docs = "https://openrouter.ai/docs/quickstart";\n',
+    'const note = "see https://openrouter.ai/api/v1";\n',
+    'const provider = "openrouter";\n',
+  ],
+  flaggedOnce: [
+    'import { OpenRouter } from "@openrouter/sdk";\n',
+    'import { OpenRouterClient } from "@effect/ai-openrouter";\n',
+    'import { chat } from "@effect/ai-openrouter/chat";\n',
+    'export { OpenRouter } from "@openrouter/sdk";\n',
+    'export * from "@openrouter/sdk";\n',
+    'const sdk = import("@openrouter/sdk");\n',
+    'fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST" });\n',
+    "fetch(`https://openrouter.ai/api/v1/models`);\n",
+    'const BASE = "https://openrouter.ai/api";\n',
+  ],
+});
+
+testNamedRule({
+  rules: MODEL_CALL_RULES,
   name: "workers-ai-through-runner",
   valid: [RUNNER_CALL, "runWorkersAi({ call: (options) => AI.run(MODEL, input, options) });\n"],
   flaggedOnce: [
