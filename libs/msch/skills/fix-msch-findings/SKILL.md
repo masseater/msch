@@ -104,6 +104,8 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 ### Take shared settings from msch
 
+`shared-tsconfig` reports a root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
+
 A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
 
 ### Build Rust as every repository does

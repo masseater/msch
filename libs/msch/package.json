@@ -26,7 +26,8 @@
     "skills",
     "src/browser-test/fonts.conf",
     "src/linters.d.ts",
-    "src/vite.d.ts"
+    "src/vite.d.ts",
+    "tsconfig.base.json"
   ],
   "type": "module",
   "sideEffects": [
@@ -52,6 +53,7 @@
     "./vite": {
       "types": "./src/vite.d.ts"
     },
+    "./tsconfig": "./tsconfig.base.json",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -73,6 +75,7 @@
       "./vite": {
         "types": "./src/vite.d.ts"
       },
+      "./tsconfig": "./tsconfig.base.json",
       "./package.json": "./package.json"
     },
     "access": "public",

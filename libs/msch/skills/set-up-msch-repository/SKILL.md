@@ -9,7 +9,7 @@ The root `vite.config.ts` of a repository that uses msch exports what `defineCon
 
 ## Setup
 
-Install msch at the root. It needs Node.js 26.13.1 or later and Vite+. The packages next to it are the ones that msch runs or reads from the repository itself: the Effect rules of the lint, fallow with its type-aware analysis, and the Node.js types that the `tsconfig.json` below names.
+Install msch at the root. It needs Node.js 26.13.1 or later and Vite+. The packages next to it are the ones that msch runs or reads from the repository itself: the Effect rules of the lint, fallow with its type-aware analysis, and the Node.js types that the `tsconfig.json` of msch names.
 
 ```sh
 vp add -D @r_masseater/msch @effect/tsgo fallow fallow-type-aware @types/node
@@ -25,15 +25,16 @@ import { defineConfig } from "@r_masseater/msch";
 export default defineConfig();
 ```
 
-Declare the keys of msch and its tools in the root `tsconfig.json`:
+Take the compiler options from msch in the root `tsconfig.json`. Its `types` also declare the keys of msch and its tools in `vite.config.ts`:
 
 ```json
 {
-  "compilerOptions": {
-    "types": ["node", "@r_masseater/msch/vite"]
-  }
+  "extends": "@r_masseater/msch/tsconfig",
+  "include": ["*.ts"]
 }
 ```
+
+Write only what differs under `compilerOptions`, such as `jsx` in a repository with `.tsx` files and the `plugins` entry of `@effect/language-service`, which `extends` replaces as a whole. The `tsconfig.json` of a workspace extends the root one.
 
 Let `msch --prepare` run after every install. It patches Oxlint, tsrs and an installed TypeScript with the Effect rules and installs the skills and tools msch lists. Approve the skills of msch in `pnpm-workspace.yaml`:
 
@@ -116,6 +117,7 @@ Unless a rule is named, each of these is reported as `disabled-rule` on the root
 - **Changing the returned config.** Spreading the result and writing a section again, such as `{ ...built, lint: { rules: {} } }`, is reported as `<section> differs from what defineConfig builds`. Write the change inside the call.
 - **Turning a rule off or down.** A rule set to `"off"`, `"warn"` or `"allow"` in `lint`, or changed options of a rule the preset already sets, is reported by the rule's name. Fix what the rule reports instead.
 - **Repeating a value of msch.** A `fallow` setting, or an entry of `dependencies` or `skills`, that equals what msch hands out is reported with its key. Remove it. Another value, such as `fallow: { production: false }` or another `commit` of a skill source, takes the place of the one of msch.
+- **Copying the compiler options.** A root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig` is reported as `shared-tsconfig`, and an option that repeats the value it inherits as `inherited-compiler-option`.
 - **Editing a task of msch.** A `command`, `cache` or `dependsOn` written for `verify`, `test`, `msch` or another task of msch is reported; making `verify` depend on `test` is reported too, because tests run in CI through `ci`. Add work as another task.
 - **Keeping a side config.** `.oxlintrc.json`, `eslint.config.*`, `.textlintrc`, `.markdownlint*`, `knip.json` and similar files are reported, because msch cannot see whether they turn rules off. Delete them; every check setting comes from `vite.config.ts`.
 - **Using a package msch applies.** Listing `@r_masseater/vpa` or another package msch applies in a `package.json`, importing it, or running the command of a linter by hand is reported as `applied-package`. Remove the use; msch applies it.

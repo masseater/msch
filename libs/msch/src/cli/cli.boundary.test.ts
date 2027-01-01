@@ -52,14 +52,8 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
     scripts: { prepare: "vp config && msch --prepare" },
   });
   const tsconfig = yield* encodeJson({
-    compilerOptions: {
-      strict: true,
-      module: "nodenext",
-      moduleResolution: "nodenext",
-      target: "esnext",
-      noEmit: true,
-      skipLibCheck: true,
-    },
+    extends: "@r_masseater/msch/tsconfig",
+    compilerOptions: { types: [] },
     include: ["libs/fixture/src"],
   });
   const renovate = yield* encodeJson({ extends: [RENOVATE_PRESET] });
