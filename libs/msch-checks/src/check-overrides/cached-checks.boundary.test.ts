@@ -183,14 +183,6 @@ const CHECKS: readonly CheckedFiles[] = [
         changesFindings: true,
       },
       { name: "a file was removed", change: removed("src/a.ts"), changesFindings: true },
-      {
-        name: "the settings changed",
-        change: written(
-          "vite.config.ts",
-          'export default { comments: { allow: [{ files: ["src/**"], text: "keep" }] } };\n',
-        ),
-        changesFindings: true,
-      },
     ],
   },
   {

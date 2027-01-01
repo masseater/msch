@@ -228,6 +228,26 @@ const failsAndShowsEveryProblem = Effect.gen(function* failsAndShowsEveryProblem
   expect(flagged).toHaveLength(Arr.length(Rec.keys(COMMENTED_SOURCES)));
 });
 
+/** @hime5 msch.test.cli.removed-setting-config */
+const REMOVED_SETTING_CONFIG =
+  'import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig({\n  msch: { comments: {}, dependencies: {}, devDependencies: {}, fallow: {} },\n});\n';
+
+/** @hime5 msch.test.cli.removed-settings */
+const REMOVED_SETTINGS = 4;
+
+/** @hime5 msch.test.cli.explains-removed-settings */
+const explainsRemovedSettings = Effect.gen(function* explainsRemovedSettings() {
+  const root = yield* repositoryWith({
+    ...CLEAN_SOURCE,
+    "vite.config.ts": REMOVED_SETTING_CONFIG,
+  });
+  const run = yield* mschIn(root, []);
+  const flagged = pipe(run.stdout, Str.split("\n"), Arr.filter(Str.includes("removed-setting")));
+
+  expect(run.status).toBe(FAILED);
+  expect(flagged).toHaveLength(REMOVED_SETTINGS);
+});
+
 /** @hime5 msch.test.cli.nothing-measured */
 const NOTHING_MEASURED = 0;
 
@@ -382,6 +402,8 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   );
 
   it.effect.each(LINTERS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
+
+  it.effect("explains each setting that msch no longer reads", () => explainsRemovedSettings);
 
   it.effect("fails and shows every problem", () => failsAndShowsEveryProblem, CLI_TIMEOUT);
 
