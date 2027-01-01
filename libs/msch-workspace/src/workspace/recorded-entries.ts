@@ -7,9 +7,16 @@ import { alchemyRuntimeClasses } from "./alchemy-runtime-classes.ts";
 import { deployEntries } from "./deploy-entries.ts";
 import { launchedEntries } from "./launched-entries.ts";
 import { siteEntries } from "./site-entries.ts";
+import { usedDependencies } from "./used-dependencies.ts";
 
 /** @hime5 msch.recorded-entries.key */
 const ENTRIES_KEY = "entries";
+
+/** @hime5 msch.recorded-entries.used */
+const UsedSchema = Schema.Struct({
+  directory: Schema.String,
+  names: Schema.Array(Schema.String),
+});
 
 /** @hime5 msch.recorded-entries.entries-schema */
 const EntriesSchema = Schema.Struct({
@@ -17,6 +24,7 @@ const EntriesSchema = Schema.Struct({
   site: Schema.Array(Schema.String),
   launched: Schema.Array(Schema.String),
   runtimeClasses: Schema.Array(Schema.String),
+  used: Schema.Array(UsedSchema),
 });
 
 export type Entries = typeof EntriesSchema.Type;
@@ -35,6 +43,7 @@ export const writeEntries = Effect.fn(function* writeEntries(root: string) {
     site: yield* siteEntries(root),
     launched: yield* launchedEntries(root),
     runtimeClasses: yield* alchemyRuntimeClasses(root),
+    used: yield* usedDependencies(root),
   };
   const text = yield* Schema.encodeEffect(EntriesJson)(entries).pipe(Effect.orDie);
   yield* KeyValueStore.KeyValueStore.pipe(

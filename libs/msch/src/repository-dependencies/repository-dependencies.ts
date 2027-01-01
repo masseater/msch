@@ -8,6 +8,7 @@ type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettin
 
 export type DependencyRules = NonNullable<UserConfig["dependencyRules"]>;
 
+/** @hime5 msch.repository-dependencies.replacements */
 type Replacements = Readonly<Record<string, string>>;
 
 type Banned = NonNullable<DependencyRules["banned"]>;

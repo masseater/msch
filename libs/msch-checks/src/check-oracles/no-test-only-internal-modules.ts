@@ -37,8 +37,6 @@ const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.no-test-only-internal-modules.config-entry-paths */
 const CONFIG_ENTRY_PATHS: readonly (readonly [string, string])[] = [
-  ["fallow", "entry"],
-  ["fallow", "dynamicallyLoaded"],
   ["lib", "entry"],
   ["rollupOptions", "input"],
 ];

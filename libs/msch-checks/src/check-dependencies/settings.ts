@@ -18,7 +18,10 @@ export interface AllowedDependencies {
   readonly dependencies: readonly string[];
 }
 
-/** @internal */
+/**
+ * @hime5 msch.check-dependencies.rules
+ * @internal
+ */
 export type DependencyRules = typeof SettingsSchema.Type & {
   readonly allowed?: Readonly<Record<string, AllowedDependencies>>;
 };

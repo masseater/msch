@@ -53,4 +53,3 @@ export { namesSkill, pluginsIn } from "./plugins.ts";
 export { indexSkillIn } from "./index-skill.ts";
 export { modDirectories, modRules } from "./mod-directories.ts";
 export { typeAwareProjects } from "./type-aware-projects.ts";
-export { fallowOf } from "./workspace-fallow.ts";

@@ -3,9 +3,7 @@ import {
   childrenOf,
   deployEntries,
   isPropertyNamed,
-  keyValues,
   stringsIn,
-  workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -13,7 +11,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { braceExpand } from "minimatch";
 import { parse } from "vite-plus";
 
-import { isFallowConfig, isViteConfig } from "./config-names.ts";
+import { isViteConfig } from "./config-names.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -21,23 +19,11 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.deploy-entry-patterns.rule */
 const RULE: RuleName = "deploy-entry-pattern";
 
-/** @hime5 msch.deploy-entry-patterns.fallow-keys */
-const FALLOW_KEYS = ["entry", "entryPoints", "supportEntry", "dynamicallyLoaded", "alwaysUsed"];
-
-/** @hime5 msch.deploy-entry-patterns.vite-keys */
-const VITE_KEYS = ["files"];
+/** @hime5 msch.deploy-entry-patterns.keys */
+const KEYS = ["files"];
 
 /** @hime5 msch.deploy-entry-patterns.negated */
 const NEGATED = "!";
-
-/** @hime5 msch.deploy-entry-patterns.root-workspace */
-const ROOT_WORKSPACE = ".";
-
-/** @hime5 msch.deploy-entry-patterns.wrap-offset */
-const WRAP_OFFSET = 1;
-
-/** @hime5 msch.deploy-entry-patterns.no-offset */
-const NO_OFFSET = 0;
 
 /** @hime5 msch.deploy-entry-patterns.read-concurrency */
 const READ_CONCURRENCY = 8;
@@ -52,75 +38,32 @@ interface Pattern {
   readonly start: number;
 }
 
-/** @hime5 msch.deploy-entry-patterns.config-kind */
-interface ConfigKind {
-  readonly keys: readonly string[];
-  readonly sections: (program: unknown) => readonly unknown[];
-  readonly offset: number;
-  readonly sourceOf: (text: string) => string;
-  readonly bases: (directory: string, workspaces: readonly string[]) => readonly string[];
-}
+const isPatternList = isPropertyNamed(KEYS);
 
-const whole = (program: unknown): readonly unknown[] => [program];
-
-/** @hime5 msch.deploy-entry-patterns.fallow-kind */
-const FALLOW: ConfigKind = {
-  keys: FALLOW_KEYS,
-  sections: whole,
-  offset: WRAP_OFFSET,
-  sourceOf: (text) => `(${text})`,
-  bases: (directory, workspaces) => [directory, ...workspaces],
+const patternsIn = (node: unknown): readonly Pattern[] => {
+  if (isPatternList(node)) {
+    return stringsIn(node["value"]);
+  }
+  return pipe(childrenOf(node), Arr.flatMap(patternsIn));
 };
-
-/** @hime5 msch.deploy-entry-patterns.vite-kind */
-const VITE: ConfigKind = {
-  keys: VITE_KEYS,
-  sections: whole,
-  offset: NO_OFFSET,
-  sourceOf: (text) => text,
-  bases: (directory) => [directory],
-};
-
-/** @hime5 msch.deploy-entry-patterns.fallow-in-vite-kind */
-const FALLOW_IN_VITE: ConfigKind = {
-  keys: FALLOW_KEYS,
-  sections: keyValues("fallow"),
-  offset: NO_OFFSET,
-  sourceOf: (text) => text,
-  bases: (directory, workspaces) => [directory, ...workspaces],
-};
-
-const patternsIn =
-  (keys: readonly string[]) =>
-  (node: unknown): readonly Pattern[] => {
-    if (isPropertyNamed(keys)(node)) {
-      return stringsIn(node["value"]);
-    }
-    return pipe(childrenOf(node), Arr.flatMap(patternsIn(keys)));
-  };
 
 const expanded = (pattern: string): readonly string[] => braceExpand(pattern);
 
 /** @hime5 msch.deploy-entry-patterns.selection */
 interface Selection {
   readonly root: string;
-  readonly bases: readonly string[];
+  readonly base: string;
   readonly entries: readonly string[];
 }
 
 const selectsOnlyDeployEntries = Effect.fn(function* selectsOnlyDeployEntries(
-  { root, bases, entries }: Selection,
+  { root, base, entries }: Selection,
   pattern: Pattern,
 ) {
   const files = yield* RepositoryFiles;
   const pathspecs = pipe(
-    bases,
-    Arr.flatMap((base) =>
-      pipe(
-        expanded(pattern.text),
-        Arr.map((spec) => `:(glob)${files.join(base, spec)}`),
-      ),
-    ),
+    expanded(pattern.text),
+    Arr.map((spec) => `:(glob)${files.join(base, spec)}`),
   );
   const matched = yield* files.matchingFiles(root, pathspecs);
   const selects =
@@ -136,32 +79,27 @@ const selectsOnlyDeployEntries = Effect.fn(function* selectsOnlyDeployEntries(
 interface ConfigRequest {
   readonly root: string;
   readonly file: string;
-  readonly kind: ConfigKind;
-  readonly workspaces: readonly string[];
   readonly entries: readonly string[];
 }
 
-const patternsOf = Effect.fn(function* patternsOf(file: string, text: string, kind: ConfigKind) {
-  const parsed = yield* Effect.promise(() =>
-    parse(`${file}.ts`, kind.sourceOf(text), { lang: "ts" }),
-  );
+const patternsOf = Effect.fn(function* patternsOf(file: string, text: string) {
+  const parsed = yield* Effect.promise(() => parse(`${file}.ts`, text, { lang: "ts" }));
   return pipe(
-    kind.sections(parsed.program),
-    Arr.flatMap(patternsIn(kind.keys)),
+    patternsIn(parsed.program),
     Arr.filter(({ text: pattern }) => !Str.startsWith(NEGATED)(pattern)),
   );
 });
 
 const problemsIn = Effect.fn(function* problemsIn(request: ConfigRequest) {
-  const { root, file, kind, workspaces, entries } = request;
+  const { root, file, entries } = request;
   const files = yield* RepositoryFiles;
   const path = files.join(root, file);
   const text = yield* files.readFile(path);
   if (Option.isNone(text)) {
     return [];
   }
-  const patterns = yield* patternsOf(file, text.value, kind);
-  const selection = { root, bases: kind.bases(files.dirname(file), workspaces), entries };
+  const patterns = yield* patternsOf(file, text.value);
+  const selection = { root, base: files.dirname(file), entries };
   const flagged = yield* Effect.forEach(
     patterns,
     (pattern) => selectsOnlyDeployEntries(selection, pattern),
@@ -173,7 +111,7 @@ const problemsIn = Effect.fn(function* problemsIn(request: ConfigRequest) {
     Arr.getSomes(flagged),
     Arr.map(({ text: pattern, start }): Problem => ({
       file: path,
-      ...positionOf(text.value)(start - kind.offset),
+      ...positionOf(text.value)(start),
       rule: RULE,
       message: `${pattern} ${MESSAGE}`,
     })),
@@ -188,29 +126,9 @@ export const checkDeployEntryPatterns = Effect.fn(function* checkDeployEntryPatt
     return [];
   }
   const listed = yield* files.listedFiles(root);
-  const declared = yield* workspaceDirectories(root);
-  const workspaces = pipe(
-    declared,
-    Arr.filter((workspace) => workspace !== ROOT_WORKSPACE),
-  );
-  const configs = pipe(
-    listed,
-    Arr.flatMap((file) => {
-      if (isFallowConfig(file)) {
-        return [{ file, kind: FALLOW }];
-      }
-      if (isViteConfig(file)) {
-        return [
-          { file, kind: VITE },
-          { file, kind: FALLOW_IN_VITE },
-        ];
-      }
-      return [];
-    }),
-  );
   const found = yield* Effect.forEach(
-    configs,
-    ({ file, kind }) => problemsIn({ root, file, kind, workspaces, entries }),
+    pipe(listed, Arr.filter(isViteConfig)),
+    (file) => problemsIn({ root, file, entries }),
     { concurrency: READ_CONCURRENCY },
   );
   return Arr.flatten(found);

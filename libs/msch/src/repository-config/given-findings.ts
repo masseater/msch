@@ -1,20 +1,11 @@
-import { repeatsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
+import { refusalsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
 import { addsNothing, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import type { Repeat } from "#/config-weakenings/index.ts";
+import type { Repeat, Weakening } from "#/config-weakenings/index.ts";
 
 import { SOURCE_KEYS } from "./given-config.ts";
-
-type Settings = Parameters<typeof repeatsOf>[0];
-
-/** @internal */
-export const fallowRepeats = (derived: Settings, owns: Settings): readonly Repeat[] =>
-  pipe(
-    repeatsOf(derived, owns),
-    Arr.map(({ path, value }): Repeat => ({ anchor: "fallow", path: `fallow.${path}`, value })),
-  );
 
 const repeatsIn =
   (base: UserConfig, given: UserConfig) =>
@@ -32,3 +23,16 @@ const repeatsIn =
 /** @internal */
 export const sourceRepeats = (base: UserConfig, given: UserConfig): readonly Repeat[] =>
   pipe(SOURCE_KEYS, Arr.flatMap(repeatsIn(base, given)));
+
+/** @hime5 msch.given-findings.anchor */
+const ANCHOR = "fallow";
+
+/** @internal */
+export const fallowRefusals = (given: Parameters<typeof refusalsOf>[0]): readonly Weakening[] =>
+  pipe(
+    refusalsOf(given),
+    Arr.map(({ path, fix }): Weakening => ({
+      anchor: ANCHOR,
+      message: `fallow.${path} changes what fallow checks. Nothing in a repository leaves code out of that check. ${fix}`,
+    })),
+  );

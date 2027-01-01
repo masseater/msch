@@ -89,12 +89,13 @@ const findsRemovedSettings = Effect.gen(function* findsRemovedSettings() {
       '{\n  msch: {\n    comments: { allow: [{ files: ["**"], field: "note" }] },\n    devDependencies: { tests: { dependencies: ["zod"] } },\n  },\n}',
     ),
     "libs/kit/vite.config.ts": configOf(
-      '{\n  msch: {\n    oracles: true,\n    dependencies: { screen: { use: ["instrumentation"] } },\n  },\n}',
+      '{\n  msch: {\n    oracles: true,\n    dependencies: { screen: { use: ["instrumentation"] } },\n    fallow: { entry: ["src/worker.ts"] },\n  },\n}',
     ),
   });
 
   expect(found).toStrictEqual([
     "removed-setting libs/kit/vite.config.ts:6",
+    "removed-setting libs/kit/vite.config.ts:7",
     "removed-setting vite.config.ts:5",
     "removed-setting vite.config.ts:6",
   ]);

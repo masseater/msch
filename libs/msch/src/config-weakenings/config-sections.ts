@@ -27,6 +27,7 @@ export interface Expectations {
   readonly lintOverrides: readonly unknown[];
   readonly gitHooks: Readonly<Record<string, readonly string[]>>;
   readonly built: Option.Option<FinalConfig>;
+  readonly refused: readonly Weakening[];
   readonly repeats: readonly Repeat[];
   readonly sections: readonly string[];
 }

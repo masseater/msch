@@ -193,6 +193,42 @@ const letsPluginsUseLibs = Effect.gen(function* letsPluginsUseLibs() {
   ]);
 });
 
+/** @hime5 msch.test.fallow-config.entries-fixture */
+const ENTRIES_FIXTURE: Readonly<Record<string, string>> = {
+  "package.json": '{ "name": "fixture-root", "private": true, "type": "module" }',
+  "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
+  ".github/shared-actions/setup/action.yml": "name: setup\n",
+  ".github/shared-actions/setup/setup.ts": SAMPLE_SOURCE,
+  "apps/web/package.json":
+    '{ "name": "web", "private": true, "type": "module", "scripts": { "grammar": "langium generate" }, "dependencies": { "used-by-task": "1.0.0", "idle": "1.0.0" }, "devDependencies": { "alchemy": "2.0.0", "auth": "1.0.0", "drizzle-kit": "1.0.0", "@remotion/cli": "4.0.0", "langium": "4.0.0" } }',
+  "apps/web/node_modules/langium/package.json":
+    '{ "name": "langium", "version": "4.0.0", "bin": { "langium": "./cli.js" } }',
+  "apps/web/alchemy.run.ts": SAMPLE_SOURCE,
+  "apps/web/site.worker.ts": SAMPLE_SOURCE,
+  "apps/web/auth.config.ts": SAMPLE_SOURCE,
+  "apps/web/drizzle.local.config.ts": SAMPLE_SOURCE,
+  "apps/web/src/index.ts": SAMPLE_SOURCE,
+  "apps/web/src/idle.ts": SAMPLE_SOURCE,
+};
+
+/** @hime5 msch.test.fallow-config.knows-framework-entries */
+const knowsFrameworkEntries = Effect.gen(function* knowsFrameworkEntries() {
+  const root = yield* directoryWith(ENTRIES_FIXTURE);
+  const found = yield* findingsOf(root, ["dead-code"], {
+    workspaces: { settings: { "apps/web": { ignoreDependencies: ["used-by-task"] } } },
+  });
+
+  const reported = pipe(
+    found,
+    Arr.filter((line) => Str.startsWith("unused-")(line)),
+  );
+
+  expect(reported).toStrictEqual([
+    "unused-file:apps/web/src/idle.ts",
+    "unused-dep:apps/web/package.json:1:idle,caveat=incomplete-peer-dependencies",
+  ]);
+});
+
 /** @hime5 msch.test.fallow-config.fallow-timeout */
 const FALLOW_TIMEOUT = 60_000;
 
@@ -200,6 +236,12 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
   it.effect(
     "the fallow preset with a tests zone flags code that only tests use or that production takes from tests",
     () => flagsCodeOnlyTestsUse,
+    FALLOW_TIMEOUT,
+  );
+
+  it.effect(
+    "the files that Alchemy, Better Auth, drizzle-kit, Remotion and the shared actions start are entry points, and a dependency that a script or the derived settings name is used",
+    () => knowsFrameworkEntries,
     FALLOW_TIMEOUT,
   );
 

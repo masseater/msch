@@ -31,18 +31,6 @@ export interface DependencyRules {
   readonly exactDependencies?: Readonly<Record<string, readonly string[]>>;
 }
 
-export interface WorkspaceFallowSettings {
-  readonly entry?: readonly string[];
-  readonly dynamicallyLoaded?: readonly string[];
-  readonly ignorePatterns?: readonly string[];
-  readonly ignoreDependencies?: readonly string[];
-  readonly ignoreExports?: readonly {
-    readonly file: string;
-    readonly exports: readonly string[];
-  }[];
-  readonly allowImports?: readonly string[];
-}
-
 export interface UsageSettings {
   readonly endpoint: string;
 }
@@ -50,7 +38,6 @@ export interface UsageSettings {
 export interface MschConfig {
   readonly usage?: UsageSettings;
   readonly oracles?: true;
-  readonly fallow?: WorkspaceFallowSettings;
   readonly publish?: PublishSettings;
   readonly lint?: WorkspaceLintSettings;
 }

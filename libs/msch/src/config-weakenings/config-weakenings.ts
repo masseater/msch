@@ -122,5 +122,6 @@ export const weakeningsOf =
     ...testInVerify(config.run),
     ...sectionWeakenings(config, expected),
     ...builtWeakenings(expected)(config),
+    ...expected.refused,
     ...repeatWeakenings(expected.repeats),
   ];

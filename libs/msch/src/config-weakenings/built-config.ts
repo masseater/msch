@@ -2,7 +2,7 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 
-export type Additions = Pick<Expectations, "repeats" | "lintOverrides" | "sections">;
+export type Additions = Pick<Expectations, "refused" | "repeats" | "lintOverrides" | "sections">;
 
 declare global {
   var mschBuiltConfig: readonly FinalConfig[] | undefined;
@@ -10,7 +10,12 @@ declare global {
 }
 
 /** @hime5 msch.built-config.no-additions */
-const NO_ADDITIONS: Additions = { repeats: [], lintOverrides: [], sections: [] };
+const NO_ADDITIONS: Additions = {
+  refused: [],
+  repeats: [],
+  lintOverrides: [],
+  sections: [],
+};
 
 /** @internal */
 export const recordBuilt = (config: FinalConfig, additions: Additions): Effect.Effect<void> =>

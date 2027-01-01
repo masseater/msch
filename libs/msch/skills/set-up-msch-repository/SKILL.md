@@ -58,7 +58,7 @@ The `package.json` above is the root one; `scripts` holds only lifecycle scripts
 
 ### Write each change under the key of its tool
 
-Objects merge key by key, and lists are joined with the entries of msch first. Any other value replaces the one msch builds. Write only what differs: a value that msch hands out already stays behind when msch changes it, so a copy in `fallow`, `dependencies` or `skills` is reported. The settings of a linter (`y8`, `fu4`, `wism`, `h56m`, `hime5`) become a layer on top of the settings of msch, as `extends` does.
+Objects merge key by key, and lists are joined with the entries of msch first. Any other value replaces the one msch builds. Write only what differs: a value that msch hands out already stays behind when msch changes it, so a copy in `dependencies` or `skills` is reported. The settings of a linter (`y8`, `fu4`, `wism`, `h56m`, `hime5`) become a layer on top of the settings of msch, as `extends` does.
 
 | Key                      | What to write                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------ |
@@ -68,7 +68,8 @@ Objects merge key by key, and lists are joined with the entries of msch first. A
 | `lint.overrides`         | oxlint overrides. Each rule is `"error"`, `"deny"` or a list that starts with one of them. |
 | `msch.usage`             | The endpoint of the usage meter.                                                           |
 | `textlint`               | Rules and sources of the Japanese checks. Proper nouns go in `filters.allowlist.allow`.    |
-| `y8`, `fallow`           | Rules and settings of the Markdown checks and of fallow.                                   |
+| `y8`                     | Rules and settings of the Markdown checks.                                                 |
+| `fallow`                 | `rules` to turn on, `bannedDependencies` and `rulePacks`; nothing that leaves code out.    |
 | `dependencies`, `skills` | Command-line tools and agent skills that `msch --prepare` installs.                        |
 | `test.projects`          | Vitest projects that belong to no workspace. They run after the workspace projects.        |
 
@@ -114,7 +115,8 @@ Unless a rule is named, each of these is reported as `disabled-rule` on the root
 - **Exporting a config without `defineConfig` of msch.** The `defineConfig` of `vite-plus` builds nothing of msch, which reports that `vite.config.ts does not call defineConfig from @r_masseater/msch`.
 - **Changing the returned config.** Spreading the result and writing a section again, such as `{ ...built, lint: { rules: {} } }`, is reported as `<section> differs from what defineConfig builds`. Write the change inside the call.
 - **Turning a rule off or down.** A rule set to `"off"`, `"warn"` or `"allow"` in `lint`, or changed options of a rule the preset already sets, is reported by the rule's name. Fix what the rule reports instead.
-- **Repeating a value of msch.** A `fallow` setting, or an entry of `dependencies` or `skills`, that equals what msch hands out is reported with its key. Remove it. Another value, such as `fallow: { production: false }` or another `commit` of a skill source, takes the place of the one of msch.
+- **Repeating a value of msch.** An entry of `dependencies` or `skills`, that equals what msch hands out is reported with its key. Remove it. Another value, such as another `commit` of a skill source, takes the place of the one of msch.
+- **Leaving code out of fallow.** `entry`, `dynamicallyLoaded`, `framework`, `overrides`, every `ignore` key, `usedClassMembers`, `production` and any other key that changes what fallow checks is reported with its fix, and so is a rule that is not `"error"` or that msch already turns on. <skill:@r_masseater/msch#configure-msch-workspace> names what makes fallow find a file or a dependency.
 - **Copying the compiler options.** A root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig` is reported as `shared-tsconfig`, and an option that repeats the value it inherits as `inherited-compiler-option`.
 - **Editing a task of msch.** A `command`, `cache` or `dependsOn` written for `verify`, `test`, `msch` or another task of msch is reported; making `verify` depend on `test` is reported too, because tests run in CI through `ci`. Add work as another task.
 - **Keeping a side config.** `.oxlintrc.json`, `eslint.config.*`, `.textlintrc`, `.markdownlint*`, `knip.json` and similar files are reported, because msch cannot see whether they turn rules off. Delete them; every check setting comes from `vite.config.ts`.

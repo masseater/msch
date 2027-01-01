@@ -13,7 +13,6 @@ const WorkspaceSetting = Schema.optional(Schema.Unknown);
 export const SettingsSchema = Schema.Struct({
   usage: Schema.optional(Usage),
   oracles: WorkspaceSetting,
-  fallow: WorkspaceSetting,
   publish: WorkspaceSetting,
   lint: WorkspaceSetting,
 });

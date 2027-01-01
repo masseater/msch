@@ -2,7 +2,6 @@ import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { collectIgnoredDirectories } from "@r_masseater/msch-workspace/ignored-directories";
 import {
   crateMembers,
-  fallowOf,
   indexSkillIn,
   modDirectories,
   programOf,
@@ -18,7 +17,7 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { lintOf, oraclesOf } from "./added-rules.ts";
 import { testProjectAt, testProjectOf, vitestProjectOf } from "./test-project.ts";
@@ -82,7 +81,6 @@ interface Workspace {
   readonly testProject: TestProject;
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
-  readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
 const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
@@ -135,7 +133,6 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
     overrides: [],
     modSources: modSourcesOf(directory, mods),
     oracles: false,
-    fallow: [],
     ownTests: false,
     testProject: testProjectAt(manifest)({
       directory,
@@ -163,7 +160,6 @@ const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, di
     ...settings,
     modSources: modSourcesOf(directory, mods),
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
-    fallow: yield* fallowOf(source),
   };
 });
 
@@ -184,20 +180,32 @@ const lintListsOf = (
   ),
 });
 
-const fallowsOf = (found: readonly Pick<Workspace, "fallow">[]): Workspace["fallow"] =>
+type Used = Effect.Success<ReturnType<typeof recordedEntries>>["used"];
+
+const fallowUses = (used: Used): WorkspaceSettings["fallow"] =>
   pipe(
-    found,
-    Arr.flatMap(({ fallow }) => fallow),
+    used,
+    Arr.map(({ directory, names }) => {
+      if (Str.isEmpty(directory)) {
+        return { ignoreDependencies: names };
+      }
+      return { workspaces: { settings: { [directory]: { ignoreDependencies: names } } } };
+    }),
   );
 
-const entryLists = Effect.fn(function* entryLists(root: string) {
-  const { deploy, site, launched, runtimeClasses } = yield* recordedEntries(root);
-  return {
-    deployEntries: deploy,
-    siteEntries: site,
-    launchedEntries: launched,
-    alchemyRuntimeClasses: runtimeClasses,
-  };
+const entryLists = ({
+  deploy,
+  site,
+  launched,
+  runtimeClasses,
+}: Effect.Success<ReturnType<typeof recordedEntries>>): Omit<
+  WorkspaceLint,
+  "overrides" | "mods" | "publicEntries" | "oracles"
+> => ({
+  deployEntries: deploy,
+  siteEntries: site,
+  launchedEntries: launched,
+  alchemyRuntimeClasses: runtimeClasses,
 });
 
 export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSettings(
@@ -212,6 +220,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
   );
   const members = yield* structureMembers(options.root, directories);
   const { source, packaged } = yield* splitPlugins(options.root, directories);
+  const entries = yield* recordedEntries(options.root);
   const settings: WorkspaceSettings = {
     members,
     plugins: source,
@@ -225,7 +234,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
         Arr.filter(({ oracles }) => oracles),
         Arr.map(({ directory }) => directory),
       ),
-      ...(yield* entryLists(options.root)),
+      ...entryLists(entries),
     },
     testProjects: pipe(
       found,
@@ -234,7 +243,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     ),
     tasks: mergedTasks(found),
     indexSkill: yield* indexSkillIn(options.root),
-    fallow: [...fallowsOf(found), ...(yield* typeAwareProjects(options.root, directories))],
+    fallow: [...fallowUses(entries.used), ...(yield* typeAwareProjects(options.root, directories))],
   };
   return settings;
 });

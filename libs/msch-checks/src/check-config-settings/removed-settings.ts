@@ -20,6 +20,8 @@ const FIXES: Readonly<Record<string, string>> = {
     "No comment is allowed beyond the forms msch names: move what a tool or a program reads from a comment into the config of the tool or into a data file, and delete the comment.",
   dependencies: BANNED_DEPENDENCY,
   devDependencies: BANNED_DEPENDENCY,
+  fallow:
+    "fallow finds a file through what names it: a static import, new URL(path, import.meta.url), import.meta.resolve, package.json bin and exports, or the config of the tool that loads it. Make one of them name the file or the dependency, and delete what nothing uses. Code of two workspaces that both need belongs in libs/.",
 };
 
 /** @internal */
