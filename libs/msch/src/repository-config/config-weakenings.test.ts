@@ -59,7 +59,7 @@ const EXPECTED_LINT_ANCHORS: Readonly<Record<string, readonly string[]>> = {
 
 /** @hime5 msch.test.config-weakenings.section-mutations */
 const SECTION_MUTATIONS: readonly string[] = [
-  "textlint-directives",
+  "textlint-filters",
   "y8-extends",
   "omit-wism-deps",
   "replace-commitlint-fu4",
@@ -83,7 +83,7 @@ const TASK_MUTATIONS: readonly string[] = [
 
 /** @hime5 msch.test.config-weakenings.expected-section-map */
 const EXPECTED_SECTION_ANCHORS: Readonly<Record<string, readonly string[]>> = {
-  "textlint-directives": ["textlint"],
+  "textlint-filters": ["textlint"],
   "y8-extends": ["y8"],
   "omit-wism-deps": ["dependencyRules", "wism"],
   "replace-commitlint-fu4": ["commitlint", "fu4"],
@@ -230,9 +230,9 @@ const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConf
 const mutateSection = (built: ReturnType<typeof configOf>, kind: string): typeof built => {
   const test = present(built.test);
   const mutations: Readonly<Record<string, typeof built>> = {
-    "textlint-directives": {
+    "textlint-filters": {
       ...built,
-      textlint: { ...present(built.textlint), reportUnusedDirectives: false },
+      textlint: { ...present(built.textlint), filters: {} },
     },
     "y8-extends": { ...built, y8: { ...present(built.y8), extends: [] } },
     "omit-wism-deps": Struct.omit(built, ["wism", "dependencyRules"]),

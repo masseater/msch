@@ -20,10 +20,6 @@ const defaultOf = (loaded: unknown): unknown =>
 
 /** @hime5 msch.textlint-filters.filter-modules */
 export const textlintFilters: NonNullable<NonNullable<UserConfig["textlint"]>["filterModules"]> = {
-  comments: filterIn(
-    "textlint-filter-rule-comments",
-    createRequire(import.meta.url)("textlint-filter-rule-comments"),
-  ),
   "node-types": filterIn(
     "textlint-filter-rule-node-types",
     createRequire(import.meta.url)("textlint-filter-rule-node-types"),

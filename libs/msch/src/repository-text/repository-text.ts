@@ -32,7 +32,6 @@ export const BUILT_ALLOWANCES: readonly string[] = [QUOTATION, SPEAKER];
 
 /** @hime5 msch.repository-text.filters */
 const FILTERS: NonNullable<TextlintSection["filters"]> = {
-  comments: true,
   "node-types": { nodeTypes: ["BlockQuote"] },
   allowlist: { allow: BUILT_ALLOWANCES },
 };
@@ -73,7 +72,6 @@ export const TEXTLINT: TextlintSection = {
   ignores: TEXT_IGNORES,
   presets: sharedTextlintPresets(),
   filterModules: sharedTextlintFilters(),
-  reportUnusedDirectives: true,
   filters: FILTERS,
   rules: RULES,
 };
