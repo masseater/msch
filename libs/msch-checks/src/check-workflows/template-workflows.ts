@@ -68,13 +68,6 @@ const workflowTemplateSource = (spec: WorkflowTemplateSpec): string =>
     "\n",
   );
 
-/** @hime5 msch.template-workflows.up-to-date-source */
-const UP_TO_DATE_SOURCE = workflowTemplateSource({
-  name: "up-to-date",
-  file: "up-to-date.yml",
-  on: ["pull_request:"],
-});
-
 /** @hime5 msch.template-workflows.pr-title-workflow */
 const PR_TITLE_WORKFLOW = "pr-title.yml";
 
@@ -95,14 +88,6 @@ const VERIFY_RENOVATE_SOURCE = workflowTemplateSource({
   on: ["pull_request:", "  types: [opened, synchronize, reopened]"],
   permissions: ["contents: read", "pull-requests: read"],
   secrets: [`TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`],
-});
-
-/** @hime5 msch.template-workflows.update-branches-source */
-const UPDATE_BRANCHES_SOURCE = workflowTemplateSource({
-  name: "update-branches",
-  file: "update-branches.yml",
-  on: ["workflow_dispatch:"],
-  permissions: ["actions: read", "contents: read", "id-token: write"],
 });
 
 /** @hime5 msch.template-workflows.publish-source */
@@ -150,8 +135,6 @@ export const PULL_REQUEST_TEMPLATES: readonly TemplateWorkflow[] = [
  */
 export const TEMPLATE_WORKFLOWS: readonly TemplateWorkflow[] = [
   ...PULL_REQUEST_TEMPLATES,
-  { name: "up-to-date.yml", source: UP_TO_DATE_SOURCE },
-  { name: "update-branches.yml", source: UPDATE_BRANCHES_SOURCE },
   { name: "publish.yml", source: PUBLISH_SOURCE },
   { name: "release.yml", source: RELEASE_SOURCE },
 ];

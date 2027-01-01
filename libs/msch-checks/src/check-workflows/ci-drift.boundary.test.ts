@@ -41,9 +41,9 @@ const flagsAJobThatRunsVpWithoutTheSharedSetup = Effect.gen(
   },
 );
 
-/** @hime5 msch.test.ci-drift.stale-queue */
-const STALE_QUEUE = lines([
-  "name: update-branches",
+/** @hime5 msch.test.ci-drift.stale-release */
+const STALE_RELEASE = lines([
+  "name: release",
   "on:",
   "  pull_request:",
   "    types: [auto_merge_enabled]",
@@ -51,16 +51,16 @@ const STALE_QUEUE = lines([
   "  update:",
   "    runs-on: ubuntu-latest",
   "    steps:",
-  "      - uses: example-org/tools/.github/shared-actions/update-branches@5e76f3a93f86e75256944671d89b5d0bca0ed0fd",
+  "      - uses: example-org/tools/.github/shared-actions/release@5e76f3a93f86e75256944671d89b5d0bca0ed0fd",
 ]);
 
-/** @hime5 msch.test.ci-drift.flags-drifted-queue-workflow */
-const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
-  function* flagsAQueueWorkflowThatDriftedFromTheTemplate() {
+/** @hime5 msch.test.ci-drift.flags-drifted-template-workflow */
+const flagsAWorkflowThatDriftedFromTheTemplate = Effect.gen(
+  function* flagsAWorkflowThatDriftedFromTheTemplate() {
     const repositoryFiles = yield* RepositoryFiles;
     const root = yield* gitRepositoryWith({
       ".github/workflows/verify.yml": HAND_WRITTEN,
-      ".github/workflows/update-branches.yml": STALE_QUEUE,
+      ".github/workflows/release.yml": STALE_RELEASE,
     });
     const problems = yield* checkCiDrift(root);
 
@@ -70,7 +70,7 @@ const flagsAQueueWorkflowThatDriftedFromTheTemplate = Effect.gen(
         Arr.filter(({ rule }) => rule === "ci-template-workflow"),
         Arr.map((problem) => repositoryFiles.relative(root, problem.file)),
       ),
-    ).toStrictEqual([".github/workflows/update-branches.yml"]);
+    ).toStrictEqual([".github/workflows/release.yml"]);
   },
 );
 
@@ -98,8 +98,8 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("ci drift", (it) => {
   );
 
   it.effect(
-    "flags a queue workflow that drifted from the template",
-    () => flagsAQueueWorkflowThatDriftedFromTheTemplate,
+    "flags a workflow that drifted from the template",
+    () => flagsAWorkflowThatDriftedFromTheTemplate,
   );
 
   it.effect("ignores a repository where no job runs vp", () => ignoresARepositoryWhereNoJobRunsVp);

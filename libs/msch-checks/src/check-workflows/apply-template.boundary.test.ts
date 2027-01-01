@@ -10,6 +10,7 @@ import { Array as Arr, Effect, FileSystem, Layer, Option, Path, String as Str, p
 import { GivenPinnedFiles } from "./pinned-catalog.ts";
 import {
   CACHE_WORKFLOW_SOURCE,
+  REGISTRY_ACCESS,
   SETUP_ACTION,
   ACTIONS_REF,
   actionPath,
@@ -56,8 +57,8 @@ const VERIFY = lines(
   "      - run: vp run verify",
 );
 
-const upToDateJob = (pin: (name: string) => string): readonly string[] => [
-  "  up-to-date:",
+const prTitleJob = (pin: (name: string) => string): readonly string[] => [
+  "  pr-title:",
   "    runs-on: ubuntu-latest",
   "    permissions:",
   "      contents: read",
@@ -84,9 +85,9 @@ const upToDateJob = (pin: (name: string) => string): readonly string[] => [
   '        run: vp exec msch --message "$TITLE (#$NUMBER)"',
 ];
 
-/** @hime5 msch.test.apply-template.up-to-date-head */
-const UP_TO_DATE_HEAD: readonly string[] = [
-  "name: up-to-date",
+/** @hime5 msch.test.apply-template.pr-title-head */
+const PR_TITLE_HEAD: readonly string[] = [
+  "name: pr-title",
   "",
   "on:",
   "  pull_request:",
@@ -102,20 +103,20 @@ const UP_TO_DATE_HEAD: readonly string[] = [
 
 const workflowUse = (file: string): string => `${workflowPath(file)}@${ACTIONS_REF}`;
 
-/** @hime5 msch.test.apply-template.konomi-up-to-date */
-const KONOMI_UP_TO_DATE = lines(
-  ...UP_TO_DATE_HEAD,
+/** @hime5 msch.test.apply-template.konomi-pr-title */
+const KONOMI_PR_TITLE = lines(
+  ...PR_TITLE_HEAD,
   "concurrency:",
   `  group: \${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}`,
   "  cancel-in-progress: true",
   "",
   "jobs:",
-  ...upToDateJob(current),
+  ...prTitleJob(current),
 );
 
-/** @hime5 msch.test.apply-template.konomi-update-branches */
-const KONOMI_UPDATE_BRANCHES = lines(
-  "name: update-branches",
+/** @hime5 msch.test.apply-template.konomi-release */
+const KONOMI_RELEASE = lines(
+  "name: release",
   "",
   "on:",
   "  push:",
@@ -140,7 +141,7 @@ const KONOMI_UPDATE_BRANCHES = lines(
   "      - env:",
   `          GH_TOKEN: \${{ github.token }}`,
   `          DEFAULT_BRANCH: \${{ github.event.repository.default_branch }}`,
-  '        run: gh workflow run update-branches.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"',
+  '        run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"',
   "",
   "  update:",
   "    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'",
@@ -149,7 +150,7 @@ const KONOMI_UPDATE_BRANCHES = lines(
   "      contents: read",
   "      id-token: write",
   "    steps:",
-  `      - uses: ${current("update-branches")}`,
+  `      - uses: ${current("release")}`,
   "",
   "  finished:",
   "    needs: [update]",
@@ -162,25 +163,26 @@ const KONOMI_UPDATE_BRANCHES = lines(
 
 const callerWithInputs = (...inputs: readonly string[]): string =>
   lines(
-    "name: up-to-date",
+    "name: pr-title",
     "",
     "on:",
     "  pull_request:",
+    "    types: [opened, synchronize, reopened, edited]",
     "",
     "permissions: {}",
     "",
     "jobs:",
-    "  up-to-date:",
-    `    uses: ${workflowUse("up-to-date.yml")}`,
+    "  pr-title:",
+    `    uses: ${workflowUse("pr-title.yml")}`,
     ...inputs,
   );
 
-/** @hime5 msch.test.apply-template.expected-up-to-date */
-const EXPECTED_UP_TO_DATE = callerWithInputs();
+/** @hime5 msch.test.apply-template.expected-pr-title */
+const EXPECTED_PR_TITLE = callerWithInputs();
 
-/** @hime5 msch.test.apply-template.expected-update-branches */
-const EXPECTED_UPDATE_BRANCHES = lines(
-  "name: update-branches",
+/** @hime5 msch.test.apply-template.expected-release */
+const EXPECTED_RELEASE = lines(
+  "name: release",
   "",
   "on:",
   "  workflow_dispatch:",
@@ -188,20 +190,22 @@ const EXPECTED_UPDATE_BRANCHES = lines(
   "permissions: {}",
   "",
   "jobs:",
-  "  update-branches:",
+  "  release:",
   "    permissions:",
-  "      actions: read",
+  "      actions: write",
   "      contents: read",
   "      id-token: write",
-  `    uses: ${workflowUse("update-branches.yml")}`,
+  `    uses: ${workflowUse("release.yml")}`,
+  "    secrets:",
+  `      TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`,
 );
 
 /** @hime5 msch.test.apply-template.konomi */
 const KONOMI = {
   ".github/actions/setup/action.yml": LOCAL_SETUP,
   ".github/workflows/cache.yml": CACHE_WORKFLOW_SOURCE,
-  ".github/workflows/up-to-date.yml": KONOMI_UP_TO_DATE,
-  ".github/workflows/update-branches.yml": KONOMI_UPDATE_BRANCHES,
+  ".github/workflows/pr-title.yml": KONOMI_PR_TITLE,
+  ".github/workflows/release.yml": KONOMI_RELEASE,
   ".github/workflows/verify.yml": VERIFY,
 };
 
@@ -223,10 +227,9 @@ const reportsTheDriftOfKonomi = Effect.gen(function* reportsKonomi() {
   const drift = yield* findCiDrift(root);
   deepStrictEqual(driftOf(root, drift), [
     "/.github/workflows/pr-title.yml setup",
-    "/.github/workflows/up-to-date.yml setup",
-    "/.github/workflows/up-to-date.yml workflow",
-    "/.github/workflows/update-branches.yml setup",
-    "/.github/workflows/update-branches.yml workflow",
+    "/.github/workflows/pr-title.yml workflow",
+    "/.github/workflows/release.yml setup",
+    "/.github/workflows/release.yml workflow",
     "/.github/workflows/verify-renovate.yml setup",
     "/.github/workflows/verify.yml setup",
   ]);
@@ -240,13 +243,10 @@ const bringsKonomiBackToTheTemplate = Effect.gen(function* bringsKonomiBack() {
   yield* syncCi(root).pipe(Effect.orDie);
   const read = (file: string): Effect.Effect<string> =>
     fs.readFileString(path.join(root, file)).pipe(Effect.orDie);
-  const upToDate = yield* read(".github/workflows/up-to-date.yml");
-  const updateBranches = yield* read(".github/workflows/update-branches.yml");
+  const prTitle = yield* read(".github/workflows/pr-title.yml");
+  const release = yield* read(".github/workflows/release.yml");
   const after = yield* findCiDrift(root);
-  deepStrictEqual(
-    { upToDate, updateBranches },
-    { upToDate: EXPECTED_UP_TO_DATE, updateBranches: EXPECTED_UPDATE_BRANCHES },
-  );
+  deepStrictEqual({ prTitle, release }, { prTitle: EXPECTED_PR_TITLE, release: EXPECTED_RELEASE });
   deepStrictEqual(after, []);
 });
 
@@ -255,41 +255,41 @@ const dropsTheInputsTheSharedWorkflowLost = Effect.gen(function* dropsTheInputs(
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const own = callerWithInputs("    with:", "      full-check: true");
-  const root = yield* directoryWith({ ...KONOMI, ".github/workflows/up-to-date.yml": own });
+  const root = yield* directoryWith({ ...KONOMI, ".github/workflows/pr-title.yml": own });
   yield* syncCi(root).pipe(Effect.orDie);
-  const upToDate = yield* fs
-    .readFileString(path.join(root, ".github/workflows/up-to-date.yml"))
+  const prTitle = yield* fs
+    .readFileString(path.join(root, ".github/workflows/pr-title.yml"))
     .pipe(Effect.orDie);
-  deepStrictEqual(upToDate, EXPECTED_UP_TO_DATE);
+  deepStrictEqual(prTitle, EXPECTED_PR_TITLE);
 });
 
-/** @hime5 msch.test.apply-template.leaves-queue-without-shared-setup */
-const leavesTheQueueAloneWithoutTheSharedSetup = Effect.gen(function* leavesTheQueueAlone() {
+/** @hime5 msch.test.apply-template.leaves-workflow-without-shared-setup */
+const leavesTheWorkflowAloneWithoutTheSharedSetup = Effect.gen(function* leavesTheWorkflowAlone() {
   const root = yield* directoryWith({
-    ".github/workflows/update-branches.yml": KONOMI_UPDATE_BRANCHES,
+    ".github/workflows/release.yml": KONOMI_RELEASE,
   });
   const drift = yield* findCiDrift(root);
-  deepStrictEqual(driftOf(root, drift), ["/.github/workflows/update-branches.yml setup"]);
+  deepStrictEqual(driftOf(root, drift), ["/.github/workflows/release.yml setup"]);
 });
 
 layer(fixtureLayer)("msch ci template workflows", (it) => {
   it.effect(
-    "reports the queue workflows of konomi that drifted from the template",
+    "reports the template workflows of konomi that drifted from the template",
     () => reportsTheDriftOfKonomi,
   );
 
   it.effect(
-    "brings the queue workflows of konomi back to the template",
+    "brings the template workflows of konomi back to the template",
     () => bringsKonomiBackToTheTemplate,
   );
 
   it.effect(
-    "drops the inputs that the shared up-to-date workflow no longer takes",
+    "drops the inputs that the shared pr-title workflow no longer takes",
     () => dropsTheInputsTheSharedWorkflowLost,
   );
 
   it.effect(
-    "leaves the queue workflows alone in a repository without the shared setup",
-    () => leavesTheQueueAloneWithoutTheSharedSetup,
+    "leaves the template workflows alone in a repository without the shared setup",
+    () => leavesTheWorkflowAloneWithoutTheSharedSetup,
   );
 });
