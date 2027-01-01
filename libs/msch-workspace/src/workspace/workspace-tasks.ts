@@ -49,19 +49,9 @@ const testsInVerify = (program: unknown): readonly FoundString[] =>
 export const testsItself = (program: unknown): boolean =>
   definesTask(TEST_TASK)(program) || Arr.isReadonlyArrayNonEmpty(testsInVerify(program));
 
-/** @hime5 msch.workspace-tasks.cargo-tasks */
-const CargoTasks = Schema.Struct({ cargo: Schema.Unknown });
-
-const checksCargo = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: CargoTasks }) }));
-
 export const hasVerifyTask = Effect.fn(function* hasVerifyTask(file: string) {
   const config = yield* viteConfigOf(file).pipe(Effect.option);
   return Option.exists(config, isVerified);
-});
-
-export const hasCargoTask = Effect.fn(function* hasCargoTask(file: string) {
-  const config = yield* viteConfigOf(file).pipe(Effect.option);
-  return Option.exists(config, checksCargo);
 });
 
 const shipsAddon = (manifest: Option.Option<PackageJson>): boolean =>

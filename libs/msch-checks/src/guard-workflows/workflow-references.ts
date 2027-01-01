@@ -44,9 +44,6 @@ const FILE_INPUT_SUFFIX = "-file";
 /** @hime5 msch.workflow-references.dependency-path-input */
 const DEPENDENCY_PATH_INPUT = "cache-dependency-path";
 
-/** @hime5 msch.workflow-references.filter-keys */
-const FILTER_KEYS = ["paths", "paths-ignore"];
-
 /** @hime5 msch.workflow-references.script */
 const RUNNABLE_EXTENSIONS = new Set([
   ...pipe(
@@ -136,20 +133,6 @@ const reference =
   };
 
 const isPositive = ({ text }: Located): boolean => !Str.startsWith(NEGATION)(Str.trim(text));
-
-const globsIn = (field: string, node: Option.Option<YamlNode>): readonly WorkflowReference[] =>
-  pipe(
-    itemsOf(node),
-    Arr.flatMap((item) => pipe(item, Option.some, stringOf, Option.toArray)),
-    Arr.filter(isPositive),
-    Arr.flatMap(reference("glob", field)),
-  );
-
-const filtersOf = ([event, filters]: Entry): readonly WorkflowReference[] =>
-  pipe(
-    FILTER_KEYS,
-    Arr.flatMap((key) => globsIn(`on.${event}.${key}`, pipe(filters, Option.some, childOf(key)))),
-  );
 
 const workingDirectoryOf = (owner: Option.Option<YamlNode>): Option.Option<Located> =>
   pipe(owner, descend("defaults", "run", "working-directory"), stringOf);
@@ -309,7 +292,6 @@ export const workflowReferences = (root: YamlNode): readonly WorkflowReference[]
   const workflowDefault = pipe(root, Option.some, workingDirectoryOf);
   const base = directoryOf(workflowDefault, ROOT);
   return [
-    ...pipe(root, Option.some, childOf("on"), entriesOf, Arr.flatMap(filtersOf)),
     ...pipe(workflowDefault, located("directory", "defaults.run.working-directory")),
     ...pipe(jobsOf(root), Arr.flatMap(jobReferences(base))),
     ...pipe(compositeStepsOf(root), Arr.flatMap(stepReferences("runs", base))),

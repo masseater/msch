@@ -30,13 +30,7 @@ export {
   workspaceProjects,
 } from "./workspace-projects.ts";
 export { prefixed } from "./workspace-patterns.ts";
-export {
-  definesTask,
-  hasCargoTask,
-  hasVerifyTask,
-  tasksOf,
-  testsItself,
-} from "./workspace-tasks.ts";
+export { definesTask, hasVerifyTask, tasksOf, testsItself } from "./workspace-tasks.ts";
 export { namedWorkspaces, patternOf } from "./workspace-names.ts";
 export { bundledEntries, deployEntries } from "./deploy-entries.ts";
 export { siteEntries } from "./site-entries.ts";
