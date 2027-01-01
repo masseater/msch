@@ -10,6 +10,9 @@ const LOGPUSH = 'Property[key.name="logpush"]:not([value.value=false])';
 /** @hime5 msch.resource-rules.cpu-limit-selector */
 const CPU_LIMIT = 'Property[key.name="limits"]:has(Property[key.name="cpuMs"])';
 
+/** @hime5 msch.resource-rules.japan-hint */
+const JAPAN_HINT = "apac";
+
 /** @hime5 msch.resource-rules.cloudflare-module */
 const CLOUDFLARE = "@alchemy.run/cloudflare";
 
@@ -32,6 +35,22 @@ const calleeObjects = (found: readonly Binding[], suffix: string): readonly stri
   pipe(
     found,
     Arr.map((binding) => `CallExpression${matchingAt(binding, "callee.object")}${suffix}`),
+  );
+
+const japanHint = (key: string): string =>
+  `Property[key.name="${key}"]:not([value.type="Literal"][value.value!="${JAPAN_HINT}"])`;
+
+const outsideJapan = (
+  found: readonly Binding[],
+  resource: string,
+  key: string,
+): readonly string[] =>
+  pipe(
+    calleeObjects(found, `[callee.property.name="${resource}"]`),
+    Arr.flatMap((call) => [
+      `${call}[arguments.length<2]`,
+      `${call} > ObjectExpression.arguments:not(:has(> SpreadElement)):not(:has(> ${japanHint(key)}))`,
+    ]),
   );
 
 const stackCalls = (bound: Bound): readonly string[] =>
@@ -114,6 +133,15 @@ export const RESOURCE_RULES: Readonly<Record<string, ImportedRestriction>> = {
         bindings(bound)("D1", "R2"),
         `[callee.property.name=/^(Database|Bucket)$/]${unprotected(bound)}`,
       ),
+  },
+  "japan-storage": {
+    message:
+      'D1 には primaryLocationHint: "apac"、R2 には locationHint: "apac" を付けて日本の近くに作る。場所は作るときにしか決められず、後から付けると作り直しになって中身が消える。すでに動いているものは、別の名前で作ってデータを写す',
+    imports: [{ module: CLOUDFLARE, names: ["D1", "R2"] }],
+    selectors: (bound) => [
+      ...outsideJapan(bindings(bound)("D1"), "Database", "primaryLocationHint"),
+      ...outsideJapan(bindings(bound)("R2"), "Bucket", "locationHint"),
+    ],
   },
   "stack-named-by-app": {
     message: "スタック名には app-name.ts の APP_NAME か、PREFIX で始まるテンプレートリテラルを渡す",

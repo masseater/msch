@@ -8,7 +8,7 @@ import { workflowCommit } from "./workflow-commit.ts";
 import { workflowPackage } from "./workflow-package.ts";
 import { workflowPathFilter } from "./workflow-path-filter.ts";
 import { workflowPath } from "./workflow-path.ts";
-import { workflowQueue } from "./workflow-queue.ts";
+import { WORKFLOW_RUN_RULES } from "./workflow-run-rules.ts";
 import { workflowScript } from "./workflow-script.ts";
 
 type Fu4Config = ReturnType<typeof fu4>["settings"]["Type"];
@@ -26,8 +26,8 @@ const plugin = definePlugin({
     "workflow-package": workflowPackage,
     "workflow-path": workflowPath,
     "workflow-path-filter": workflowPathFilter,
-    "workflow-queue": workflowQueue,
     "workflow-script": workflowScript,
+    ...WORKFLOW_RUN_RULES,
   },
 });
 
