@@ -30,9 +30,6 @@ const INPUT_RULE: RuleName = "same-input";
 /** @hime5 msch.same-values.option-rule */
 const OPTION_RULE: RuleName = "same-option";
 
-/** @hime5 msch.same-values.own-prefix */
-const OWN_PREFIX = "$/";
-
 /** @hime5 msch.same-values.expression */
 const EXPRESSION = "${{";
 
@@ -49,7 +46,7 @@ interface PlacedCall {
   readonly call: Call;
 }
 
-const isShared = (call: Call): boolean => call.pinned || Str.startsWith(OWN_PREFIX)(call.uses);
+const isOwn = ({ pinned }: Call): boolean => !pinned;
 
 const scalarOf = (text: string): string => String(parseYaml(text));
 
@@ -72,7 +69,7 @@ const callsOf = Effect.fn(function* callsOf(checkout: string) {
     Arr.flatMap(({ file, source }) =>
       pipe(
         callsIn(source),
-        Arr.filter(isShared),
+        Arr.filter(isOwn),
         Arr.map((call): PlacedCall => ({ file, source, call })),
       ),
     ),
@@ -115,6 +112,14 @@ const inputProblems = (target: string, calls: readonly PlacedCall[]): readonly P
     }),
   );
 };
+
+const repeatedInputs = (calls: readonly PlacedCall[]): readonly Problem[] =>
+  pipe(
+    calls,
+    Arr.groupBy(({ call }) => call.target),
+    Rec.toEntries,
+    Arr.flatMap(([target, found]) => inputProblems(target, found)),
+  );
 
 const encodeJson = Schema.encodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
 
@@ -176,12 +181,7 @@ export const checkSameValues = Effect.fn(function* checkSameValues(checkouts: re
     concurrency: READ_CONCURRENCY,
   });
   const owners = yield* ownersOf(checkouts);
-  const inputs = pipe(
-    Arr.flatten(calls),
-    Arr.groupBy(({ call }) => call.target),
-    Rec.toEntries,
-    Arr.flatMap(([target, found]) => inputProblems(target, found)),
-  );
+  const inputs = pipe(calls, Arr.flatMap(repeatedInputs));
   const configured = pipe(configs, Arr.filter(Arr.isReadonlyArrayNonEmpty));
   const isMovable = Predicate.not(namesOwner(owners));
   const movable = pipe(Arr.flatten(configured), Arr.filter(isMovable));
