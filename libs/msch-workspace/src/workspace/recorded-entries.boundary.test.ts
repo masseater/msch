@@ -13,6 +13,9 @@ const SERVER_ENTRY = `import { layerHttp } from "@effect/ui/html/HtmlServerHttp"
 /** @hime5 msch.test.recorded-entries.entry-path */
 const ENTRY_PATH = "apps/docs/src/app/entry.server.ts";
 
+/** @hime5 msch.test.recorded-entries.found */
+const FOUND = { deploy: [], site: [ENTRY_PATH], launched: [], runtimeClasses: [], used: [] };
+
 /** @hime5 msch.test.recorded-entries.writes-when-missing */
 const writesWhenMissing = Effect.gen(function* writesWhenMissing() {
   const files = yield* RepositoryFiles;
@@ -21,7 +24,7 @@ const writesWhenMissing = Effect.gen(function* writesWhenMissing() {
 
   const written = yield* files.exists(files.join(root, ENTRIES_DIRECTORY));
 
-  expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [], runtimeClasses: [] });
+  expect(found).toStrictEqual(FOUND);
   expect(written).toBe(true);
 });
 
@@ -33,7 +36,7 @@ const readsWrittenEntries = Effect.gen(function* readsWrittenEntries() {
   yield* files.removeFile(files.join(root, ENTRY_PATH));
   const found = yield* recordedEntries(root);
 
-  expect(found).toStrictEqual({ deploy: [], site: [ENTRY_PATH], launched: [], runtimeClasses: [] });
+  expect(found).toStrictEqual(FOUND);
 });
 
 layer(fixtureLayer)("recordedEntries", (it) => {

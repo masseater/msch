@@ -7,7 +7,7 @@ export {
 } from "./msch-vocabulary.ts";
 export { RENOVATE_PRESET, SELF_HOMEPAGE, SELF_NAME, SELF_REPOSITORY } from "./self.ts";
 export { checkerInputs, exempt, generated, modTypes, vendored } from "./exempt.ts";
-export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
+export { requiredStack, stackReplacements } from "./required-stack.ts";
 export {
   CLOSURE_FILE,
   FINGERPRINT_FILE,
@@ -24,8 +24,6 @@ export {
   CARGO_TOML_FILE,
   RUST_TOOLCHAIN_FILE,
   CONCRETE_BOUNDARY_GLOBALS,
-  DECLARATION_EXTENSIONS,
-  DECLARATION_EXTENSION_BY_BUILT,
   ENTRIES_DIRECTORY,
   FILE_READ_EXACT_MODULES,
   GIT_ATTR_EXCLUDED,
@@ -57,5 +55,4 @@ export {
   WORKSPACE_SECTION,
   WORKSPACE_SECTIONS,
   YAML_EXTENSIONS,
-  ZIZMOR_ONLINE,
 } from "./shared.ts";

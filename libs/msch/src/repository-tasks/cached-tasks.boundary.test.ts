@@ -62,8 +62,6 @@ const checksWith = (
         ignoredDirectories,
         testProjects: [],
         tasks: { verify: [], test: [], native: [] },
-        devDependencies: {},
-        dependencies: {},
         indexSkill: Option.none(),
         fallow: [],
       },

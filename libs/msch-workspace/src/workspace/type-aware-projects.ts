@@ -4,7 +4,6 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 import { parse } from "vite-plus";
 
 import { keyValues } from "./config-literal.ts";
-import type { WorkspaceFallow } from "./workspace-fallow.ts";
 import { prefixed } from "./workspace-patterns.ts";
 
 /** @hime5 msch.type-aware-projects.read-concurrency */
@@ -54,5 +53,7 @@ export const typeAwareProjects = Effect.fn(function* typeAwareProjects(
     Arr.filter(({ mapped }) => !mapped),
     Arr.map(({ file }) => file),
   );
-  return [{ typeAware: { projects: analyzed } }] satisfies readonly WorkspaceFallow[];
+  return [{ typeAware: { projects: analyzed } }] satisfies readonly Readonly<
+    Record<string, unknown>
+  >[];
 });

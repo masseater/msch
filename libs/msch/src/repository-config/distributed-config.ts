@@ -14,9 +14,8 @@ type WorkspaceSettings = Parameters<typeof lintOf>[0];
 export const distributedConfig = (
   workspace: WorkspaceSettings,
   cargo: Parameters<typeof dependenciesFor>[0],
-  zizmorOnline: boolean,
 ): UserConfig => ({
-  ...policySections(workspace, zizmorOnline),
+  ...policySections(workspace),
   h56m: SECRETS,
   dependencyRules: dependencyRulesOf(workspace),
   textlint: TEXTLINT,

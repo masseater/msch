@@ -26,6 +26,7 @@ export class PublishedManifestUnreadable extends taggedError<
 export interface Shipped {
   readonly pack: Package;
   readonly pins: Readonly<Record<string, string>>;
+  readonly peers: Readonly<Record<string, string>>;
   readonly installed: Readonly<Record<string, string>>;
 }
 
@@ -70,19 +71,33 @@ const writtenNames = (pack: Package): readonly string[] =>
     Arr.flatMap((manifest) => Rec.keys(pinsIn(pack, manifest))),
   );
 
-/** @internal */
-export const shippedOf = Effect.fn(function* shippedOf(pack: Package) {
+const publishedManifest = Effect.fn(function* publishedManifest({ name, base }: Package) {
   const client = yield* HttpClient.HttpClient;
-  const url = `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(pack.name)}/${pack.base}`;
+  const url = `${PUBLIC_REGISTRY}${Str.replace("/", "%2f")(name)}/${base}`;
   const response = yield* HttpClient.filterStatusOk(client).get(url);
   const text = yield* response.text;
   const manifest = decodePackageJson(text);
   if (Option.isNone(manifest)) {
     return yield* PublishedManifestUnreadable.make({
-      message: `npm returned a manifest of ${pack.name}@${pack.base} at ${url} that msch cannot read`,
+      message: `npm returned a manifest of ${name}@${base} at ${url} that msch cannot read`,
     });
   }
-  const pins = pinsIn(pack, manifest.value);
+  return manifest.value;
+});
+
+const peersIn = (
+  { requires }: Package,
+  { peerDependencies = {} }: PackageJson,
+): Readonly<Record<string, string>> =>
+  pipe(
+    peerDependencies,
+    Rec.filter((_range, name) => Arr.contains(requires, name)),
+  );
+
+/** @internal */
+export const shippedOf = Effect.fn(function* shippedOf(pack: Package) {
+  const manifest = yield* publishedManifest(pack);
+  const pins = pinsIn(pack, manifest);
   const installed = yield* installedOf(pack, [...Rec.keys(pins), ...writtenNames(pack)]);
-  return { pack, pins, installed } satisfies Shipped;
+  return { pack, pins, peers: peersIn(pack, manifest), installed } satisfies Shipped;
 });

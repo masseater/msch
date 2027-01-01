@@ -2,10 +2,8 @@ import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { collectIgnoredDirectories } from "@r_masseater/msch-workspace/ignored-directories";
 import {
   crateMembers,
-  fallowOf,
   indexSkillIn,
   modDirectories,
-  merged,
   programOf,
   splitPlugins,
   structureMembers,
@@ -19,16 +17,9 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { lintOf, oraclesOf } from "./added-rules.ts";
-import {
-  MSCH_DEPENDENCIES,
-  MSCH_DEV_DEPENDENCIES,
-  allowancesOf,
-  rootAllowances,
-} from "./dependency-allowances.ts";
-import type { DependencyAllowances } from "./dependency-allowances.ts";
 import { testProjectAt, testProjectOf, vitestProjectOf } from "./test-project.ts";
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
@@ -71,8 +62,6 @@ export interface WorkspaceSettings {
   readonly ignoredDirectories: readonly IgnoredDirectory[];
   readonly testProjects: readonly VitestProject[];
   readonly tasks: WorkspaceTasks;
-  readonly devDependencies: DependencyAllowances;
-  readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
@@ -88,20 +77,15 @@ interface Workspace {
   readonly overrides: Effect.Success<ReturnType<typeof lintOf>>["overrides"];
   readonly modSources: readonly string[];
   readonly oracles: boolean;
-  readonly devDependencies: DependencyAllowances;
-  readonly dependencies: DependencyAllowances;
   readonly ownTests: boolean;
   readonly testProject: TestProject;
   readonly tasks: WorkspaceTasks;
   readonly publicEntries: readonly string[];
-  readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
 const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
   const lint = yield* lintOf(source);
   const oracles = yield* oraclesOf(source);
-  const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
-  const dependencies = yield* allowancesOf(source, MSCH_DEPENDENCIES);
   const ownTests = testsItself(source.program);
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(files.dirname(source.file));
@@ -115,8 +99,6 @@ const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
     directory: source.directory,
     ...lint,
     oracles,
-    devDependencies,
-    dependencies,
     ownTests,
     testProject,
     tasks,
@@ -151,9 +133,6 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
     overrides: [],
     modSources: modSourcesOf(directory, mods),
     oracles: false,
-    fallow: [],
-    devDependencies: {},
-    dependencies: {},
     ownTests: false,
     testProject: testProjectAt(manifest)({
       directory,
@@ -181,25 +160,7 @@ const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, di
     ...settings,
     modSources: modSourcesOf(directory, mods),
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
-    fallow: yield* fallowOf(source),
   };
-});
-
-const mergedAllowances = (
-  found: readonly Pick<Workspace, "devDependencies" | "dependencies">[],
-): Pick<Workspace, "devDependencies" | "dependencies"> => ({
-  devDependencies: merged(
-    pipe(
-      found,
-      Arr.map(({ devDependencies }) => devDependencies),
-    ),
-  ),
-  dependencies: merged(
-    pipe(
-      found,
-      Arr.map(({ dependencies }) => dependencies),
-    ),
-  ),
 });
 
 const lintListsOf = (
@@ -219,20 +180,32 @@ const lintListsOf = (
   ),
 });
 
-const fallowsOf = (found: readonly Pick<Workspace, "fallow">[]): Workspace["fallow"] =>
+type Used = Effect.Success<ReturnType<typeof recordedEntries>>["used"];
+
+const fallowUses = (used: Used): WorkspaceSettings["fallow"] =>
   pipe(
-    found,
-    Arr.flatMap(({ fallow }) => fallow),
+    used,
+    Arr.map(({ directory, names }) => {
+      if (Str.isEmpty(directory)) {
+        return { ignoreDependencies: names };
+      }
+      return { workspaces: { settings: { [directory]: { ignoreDependencies: names } } } };
+    }),
   );
 
-const entryLists = Effect.fn(function* entryLists(root: string) {
-  const { deploy, site, launched, runtimeClasses } = yield* recordedEntries(root);
-  return {
-    deployEntries: deploy,
-    siteEntries: site,
-    launchedEntries: launched,
-    alchemyRuntimeClasses: runtimeClasses,
-  };
+const entryLists = ({
+  deploy,
+  site,
+  launched,
+  runtimeClasses,
+}: Effect.Success<ReturnType<typeof recordedEntries>>): Omit<
+  WorkspaceLint,
+  "overrides" | "mods" | "publicEntries" | "oracles"
+> => ({
+  deployEntries: deploy,
+  siteEntries: site,
+  launchedEntries: launched,
+  alchemyRuntimeClasses: runtimeClasses,
 });
 
 export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSettings(
@@ -247,6 +220,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
   );
   const members = yield* structureMembers(options.root, directories);
   const { source, packaged } = yield* splitPlugins(options.root, directories);
+  const entries = yield* recordedEntries(options.root);
   const settings: WorkspaceSettings = {
     members,
     plugins: source,
@@ -260,7 +234,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
         Arr.filter(({ oracles }) => oracles),
         Arr.map(({ directory }) => directory),
       ),
-      ...(yield* entryLists(options.root)),
+      ...entryLists(entries),
     },
     testProjects: pipe(
       found,
@@ -268,9 +242,8 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
       Arr.map(({ testProject }) => vitestProjectOf(testProject)),
     ),
     tasks: mergedTasks(found),
-    ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
     indexSkill: yield* indexSkillIn(options.root),
-    fallow: [...fallowsOf(found), ...(yield* typeAwareProjects(options.root, directories))],
+    fallow: [...fallowUses(entries.used), ...(yield* typeAwareProjects(options.root, directories))],
   };
   return settings;
 });

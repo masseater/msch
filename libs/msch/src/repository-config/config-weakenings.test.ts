@@ -9,7 +9,7 @@ import type { UserConfig } from "vite-plus";
 
 import { expectations, weakeningsOf } from "#/config-weakenings/index.ts";
 import type { FinalConfig } from "#/config-weakenings/index.ts";
-import type { CargoInputs } from "#/repository-tasks/index.ts";
+import type { CargoOptions } from "#/repository-tasks/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-run.ts";
@@ -59,7 +59,7 @@ const EXPECTED_LINT_ANCHORS: Readonly<Record<string, readonly string[]>> = {
 
 /** @hime5 msch.test.config-weakenings.section-mutations */
 const SECTION_MUTATIONS: readonly string[] = [
-  "textlint-directives",
+  "textlint-filters",
   "y8-extends",
   "omit-wism-deps",
   "replace-commitlint-fu4",
@@ -69,7 +69,6 @@ const SECTION_MUTATIONS: readonly string[] = [
   "add-test-project",
   "omit-fallow-skills",
   "drop-dependencies",
-  "loosen-comments",
 ];
 
 /** @hime5 msch.test.config-weakenings.task-mutations */
@@ -84,7 +83,7 @@ const TASK_MUTATIONS: readonly string[] = [
 
 /** @hime5 msch.test.config-weakenings.expected-section-map */
 const EXPECTED_SECTION_ANCHORS: Readonly<Record<string, readonly string[]>> = {
-  "textlint-directives": ["textlint"],
+  "textlint-filters": ["textlint"],
   "y8-extends": ["y8"],
   "omit-wism-deps": ["dependencyRules", "wism"],
   "replace-commitlint-fu4": ["commitlint", "fu4"],
@@ -94,7 +93,6 @@ const EXPECTED_SECTION_ANCHORS: Readonly<Record<string, readonly string[]>> = {
   "add-test-project": [],
   "omit-fallow-skills": ["fallow", "skills"],
   "drop-dependencies": ["dependencies"],
-  "loosen-comments": ["msch"],
 };
 
 /** @hime5 msch.test.config-weakenings.expected-task-map */
@@ -147,15 +145,13 @@ const WORKSPACE: WorkspaceSettings = {
   ignoredDirectories: [],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: [], test: [], native: [] },
-  devDependencies: {},
-  dependencies: {},
   indexSkill: Option.none(),
   fallow: [],
 };
 
 /** @hime5 msch.test.config-weakenings.derived */
 const DERIVED: DerivedOptions = {
-  cargo: Option.none<CargoInputs>(),
+  cargo: Option.none<CargoOptions>(),
   units: [{ name: ".", paths: ["README.md"] }],
   compat: { workspaces: [], inCi: false },
   treeShaking: [],
@@ -234,9 +230,9 @@ const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConf
 const mutateSection = (built: ReturnType<typeof configOf>, kind: string): typeof built => {
   const test = present(built.test);
   const mutations: Readonly<Record<string, typeof built>> = {
-    "textlint-directives": {
+    "textlint-filters": {
       ...built,
-      textlint: { ...present(built.textlint), reportUnusedDirectives: false },
+      textlint: { ...present(built.textlint), filters: {} },
     },
     "y8-extends": { ...built, y8: { ...present(built.y8), extends: [] } },
     "omit-wism-deps": Struct.omit(built, ["wism", "dependencyRules"]),
@@ -250,7 +246,6 @@ const mutateSection = (built: ReturnType<typeof configOf>, kind: string): typeof
     },
     "omit-fallow-skills": Struct.omit(built, ["fallow", "skills"]),
     "drop-dependencies": { ...built, dependencies: {} },
-    "loosen-comments": { ...built, msch: {} },
   };
   return Option.getOrElse(Rec.get(mutations, kind), () => built);
 };

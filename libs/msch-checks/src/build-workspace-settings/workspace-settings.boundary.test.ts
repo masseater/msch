@@ -33,8 +33,6 @@ export default defineConfig(({ mode }) => ({
         { files: ["src/serve.ts"], rules: { "import/no-nodejs-modules": ["error", { allow: [\`node:http\`] }] } },
       ],
     },
-    devDependencies: { "spans are sent from the SDK in tests": { use: ["instrumentation"], dependencies: ["miniflare"] } },
-    dependencies: { "the screen is traced by the browser SDK": { use: ["instrumentation"] } },
   },
   mode,
 }));
@@ -75,18 +73,6 @@ const LITERAL_SETTINGS = {
     },
   ],
   tasks: { verify: [], test: ["own#test"], native: [] },
-  devDependencies: {
-    "apps/web: spans are sent from the SDK in tests": {
-      workspaces: ["apps/web"],
-      dependencies: ["@opentelemetry/*", "dd-trace", "newrelic", "miniflare"],
-    },
-  },
-  dependencies: {
-    "apps/web: the screen is traced by the browser SDK": {
-      workspaces: ["apps/web"],
-      dependencies: ["@opentelemetry/*", "dd-trace", "newrelic"],
-    },
-  },
   indexSkill: Option.none(),
   fallow: [],
 };
@@ -122,20 +108,18 @@ const readsTasks = Effect.gen(function* readsTasks() {
   });
 });
 
-/** @hime5 msch.workspace-settings.test.reads-fallow */
-const readsFallowSettings = Effect.gen(function* readsFallowSettings() {
+/** @hime5 msch.workspace-settings.test.upstream-uses */
+const readsUsesOfUpstream = Effect.gen(function* readsUsesOfUpstream() {
   const settings = yield* settingsOf({
-    "libs/own/package.json": `{ "name": "own" }`,
-    "libs/own/vite.config.ts": `export default { msch: { fallow: { dynamicallyLoaded: ["src/worker.ts"], ignoreDependencies: ["langium-cli"], ignoreExports: [{ file: "src/catalog/*/work.ts", exports: ["work"] }], allowImports: ["libs", "apps/slides"] } } };\n`,
+    "package.json": `{ "name": "root", "devDependencies": { "top": "1.0.0" } }`,
+    "upstream/top.js": `require("top/lib");\n`,
+    "libs/own/package.json": `{ "name": "own", "dependencies": { "copied": "1.0.0", "idle": "1.0.0" } }`,
+    "libs/own/upstream/copy/index.ts": `import { copied } from "copied/deep";\nexport { copied };\n`,
   });
 
   expect(settings.fallow).toStrictEqual([
-    {
-      dynamicallyLoaded: ["libs/own/src/worker.ts"],
-      ignoreExports: [{ file: "libs/own/src/catalog/*/work.ts", exports: ["work"] }],
-      workspaces: { settings: { "libs/own": { ignoreDependencies: ["langium-cli"] } } },
-      boundaries: { rules: [{ from: "libs/own", allow: ["libs", "apps/slides"] }] },
-    },
+    { ignoreDependencies: ["top"] },
+    { workspaces: { settings: { "libs/own": { ignoreDependencies: ["copied"] } } } },
   ]);
 });
 
@@ -290,8 +274,8 @@ layer(fixtureLayer)("workspace settings", (it) => {
   );
 
   it.effect(
-    "reads the fallow settings of a workspace from msch.fallow and roots its paths",
-    () => readsFallowSettings,
+    "hands fallow the dependencies that only the copies in upstream/ use, for the package that declares them",
+    () => readsUsesOfUpstream,
   );
 
   it.effect(

@@ -1,11 +1,11 @@
 ---
 name: configure-msch-workspace
-description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as an extra lint rule for its files, test rules for oracles, an allowed dependency that the stack otherwise bans, a fallow entry or ignore, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because an msch setting is not written with literal values, names an unknown dependency set or turns a rule off, or when msch reports unlocked-task. Not for the root vite.config.ts.
+description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as an extra lint rule for its files, test rules for oracles, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because an msch setting is not written with literal values or turns a rule off, or when msch reports unlocked-task. Not for the root vite.config.ts.
 ---
 
 # configure-msch-workspace
 
-A workspace's `vite.config.ts` holds an `msch` block that `defineConfig` in the root config reads and merges into the repository's lint, dependency and fallow settings. The root config reads that block by parsing the file, without running it, so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
+A workspace's `vite.config.ts` holds an `msch` block that `defineConfig` in the root config reads and merges into the repository's lint settings. The root config reads that block by parsing the file, without running it, so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
 
 ## 前提
 
@@ -50,42 +50,31 @@ The `msch` key type-checks when the `types` of the tsconfig that includes this f
 
 Every value under `msch` is written in place: strings, numbers, `true`, arrays and object literals. A variable, an import, a spread or a function call there fails with `must be written with literal values, because the root vite.config.ts reads it without running this file`.
 
-| Key                               | Value                                                                                                                                                                         |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lint.overrides`                  | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one. |
-| `oracles`                         | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                   |
-| `devDependencies`, `dependencies` | Allowances keyed by the reason: `{ use?: ["instrumentation"], dependencies?: ["<package>"] }`.                                                                                |
-| `fallow`                          | `entry`, `dynamicallyLoaded`, `ignorePatterns`, `ignoreDependencies`, `ignoreExports`, `allowImports`, relative to the workspace.                                             |
-| `publish`                         | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm.                                                          |
+| Key              | Value                                                                                                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint.overrides` | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one.                                                                               |
+| `oracles`        | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                                                                                                 |
+| `publish`        | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm. `installSize` also takes `{ total, perEntry?, entries? }`, where `entries` names subpaths of `exports` and `perEntry` limits the rest. |
 
-### Allow a dependency the stack bans
+### Leave out what the stack bans
 
-msch bans the packages that replace its stack, such as `zod`, `express` or `jest`, in every `package.json`. An allowance names the reason as its key and lists the packages, either by a set msch defines (`instrumentation`, which holds `@opentelemetry/*`, `dd-trace` and `newrelic`, is the only one) or by name. It applies to this workspace only, and `devDependencies` allowances cover only that section.
+msch bans the packages that replace its stack, such as `zod`, `express` or `jest`, in every `package.json`, and no setting allows one. The message of the finding names what to use instead, such as `@alchemy.run/cloudflare-runtime` for `miniflare`. Move the code there and remove the package.
 
-```ts
-import { defineConfig } from "vite-plus";
+A package that one of our own packages, such as `@r_masseater/workers-otel`, lists in `peerDependencies` may be listed in a workspace that depends on that package. Importing it there is reported as `own-peer-import`: use what our own package exports.
 
-export default defineConfig({
-  msch: {
-    devDependencies: {
-      "the tests convert schemas that users write with zod": {
-        dependencies: ["zod"],
-      },
-      "the test server exports its spans": { use: ["instrumentation"] },
-    },
-  },
-});
-```
+### Let fallow find what a workspace uses
 
-A `use` entry that is not a set msch defines fails with the unknown name.
+No setting of a workspace adds an entry or an exclusion to fallow. It knows a file through what names it: a static import, `new URL(path, import.meta.url)`, `import.meta.resolve`, `bin` and `exports` of `package.json`, or the config of the tool that loads the file. msch adds the scripts that plugins and skills start, the `main` of every Alchemy resource, and the config files of Alchemy, Better Auth, drizzle-kit and Remotion.
 
-A package that one of our own packages, such as `@r_masseater/workers-otel`, lists in `peerDependencies` needs no allowance in a workspace that depends on that package. Importing such a peer is reported as `own-peer-import` until an allowance gives the reason. An allowance that no dependency of the workspace needs is reported as `unused-dependency-allowance`.
+A dependency counts as used when code imports or resolves it, when a script in `package.json` or a command in `run.tasks` runs one of its binaries, or when a copy in an `upstream/` directory imports it. The command may also be a string in `vite.config.ts` that the task takes from a constant.
 
 ### Lock the cache of tasks that read dependencies
 
 A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: lockedCache()` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...lockedCache().input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.
 
 A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. `vp run test` at the root leaves such tests out, so run `vp run -r test` after a change. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI. An entry of its `dependsOn` that the root `verify` already waits for, such as the `build` of a published package, is reported as `idle-verify`. An entry such as `{ task: "build", from: "dependencies" }` is reported as `empty-wait` when no workspace listed there with `workspace:` has that task.
+
+A private workspace with a `Cargo.toml` and no TypeScript source needs no task for its tests: msch adds a `cargo-test` task at the root that runs `cargo nextest run` for it, and `vp run ci` runs that task. Write a `cargo-test` task in the workspace only when its tests need other flags; it takes the place of the one of msch.
 
 ### Pack a library from its exports
 
@@ -103,6 +92,8 @@ The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type e
 - **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code.
 - **`oracles: false`.** Only `true` is accepted; leave the key out to keep the oracle rules off.
 - **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace. A pattern that matches nothing is reported as `unmatched-files`.
+- **Letting a banned package in.** `msch.dependencies` and `msch.devDependencies` are reported as `removed-setting`.
+- **Excluding code from fallow.** `msch.fallow` is reported as `removed-setting`. Make what loads the file or the package name it, or delete it.
 - **A root key in a workspace.** `fallow`, `textlint`, `skills`, `msch.usage` and the other keys that only the root config reads are reported as `misplaced-setting`.
 - **A `vite.config.ts` with nothing in it.** `defineConfig({})` in a private workspace is reported as `empty-config`; delete the file.
 - **A `vitest.config.ts`.** It is reported as `vitest-config`. Write the `test` key in `vite.config.ts`, and several projects as `test.projects`.

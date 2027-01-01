@@ -1,6 +1,6 @@
 import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema } from "effect";
 import { parse } from "vite-plus";
 
 import { isWrittenInPlace, literalOf, nestedValues } from "./config-literal.ts";
@@ -35,30 +35,6 @@ export type SettingsPath = readonly [string, string];
 
 const notLiteral = (path: readonly string[]): string =>
   `${Arr.join(path, ".")} must be written with literal values, because the root vite.config.ts reads it without running this file. Write the values in place instead of importing them.`;
-
-export const merged = <Value>(
-  records: readonly Readonly<Record<string, Value>>[],
-): Record<string, Value> => pipe(records, Arr.flatMap(Rec.toEntries), Rec.fromEntries);
-
-export const usedFrom = Effect.fn(function* usedFrom<Value>(
-  file: string,
-  sets: Readonly<Record<string, Value>>,
-  used: readonly string[],
-) {
-  const unknownSets = pipe(
-    used,
-    Arr.filter((name) => !Rec.has(sets, name)),
-  );
-  if (Arr.isReadonlyArrayNonEmpty(unknownSets)) {
-    return yield* settingsInvalid(file)(
-      `msch has no set named ${Arr.join(unknownSets, ", ")}. Sets msch has: ${Arr.join(Rec.keys(sets), ", ")}.`,
-    );
-  }
-  return pipe(
-    used,
-    Arr.flatMap((name) => Option.toArray(Rec.get(sets, name))),
-  );
-});
 
 const singleValue = Effect.fn(function* singleValue(source: WorkspaceSource, path: SettingsPath) {
   const [section] = path;

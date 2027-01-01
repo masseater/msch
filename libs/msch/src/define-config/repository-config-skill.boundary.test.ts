@@ -113,12 +113,11 @@ const sourcesOf = ({ skills = {}, dependencies = {} }: UserConfig): readonly unk
 const flagsRepeatedValues = Effect.gen(function* flagsRepeatedValues() {
   const { skills = {}, dependencies = {} } = yield* builtFor({});
   const repeated = yield* builtFor({
-    fallow: { production: true },
     skills: { [EFFECT_SKILLS]: skills[EFFECT_SKILLS] ?? { skills: "all" } },
     dependencies: { [WEAVER]: dependencies[WEAVER] ?? { version: "0.0.0" } },
   });
 
-  expect(anchorsOf(repeated)).toStrictEqual([EFFECT_SKILLS, "fallow", WEAVER]);
+  expect(anchorsOf(repeated)).toStrictEqual([EFFECT_SKILLS, WEAVER]);
   expect(sourcesOf(repeated)).toStrictEqual([skills[EFFECT_SKILLS], dependencies[WEAVER]]);
 });
 
@@ -129,7 +128,6 @@ const OTHER_COMMIT = "0000000000000000000000000000000000000001";
 const acceptsOtherValues = Effect.gen(function* acceptsOtherValues() {
   const pinned = { commit: OTHER_COMMIT, root: "skills" };
   const config = yield* builtFor({
-    fallow: { production: false },
     skills: { [EFFECT_SKILLS]: { ...pinned, skills: ["effect-ts", "effect-sql"] } },
     dependencies: { [WEAVER]: { version: "0.1.0" } },
   });
@@ -139,6 +137,18 @@ const acceptsOtherValues = Effect.gen(function* acceptsOtherValues() {
     { ...pinned, skills: ["effect-ts", "effect-sql"] },
     { version: "0.1.0" },
   ]);
+});
+
+/** @hime5 msch.test.repository-config-skill.flags-fallow-exclusions */
+const flagsFallowExclusions = Effect.gen(function* flagsFallowExclusions() {
+  const config = yield* builtFor({
+    fallow: {
+      ignorePatterns: ["libs/kit/src/old/**"],
+      rules: { "unused-export": "off", "private-type-leak": "error" },
+    },
+  });
+
+  expect(anchorsOf(config)).toStrictEqual(["fallow", "fallow"]);
 });
 
 layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
@@ -167,13 +177,19 @@ layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   );
 
   it.effect(
-    "flags a skill, a tool and a fallow setting that repeat what msch hands out",
+    "flags a skill and a tool that repeat what msch hands out",
     () => flagsRepeatedValues,
     TIMEOUT,
   );
 
   it.effect(
-    "lets another value of a skill, a tool and a fallow setting take the place of the one of msch",
+    "flags a fallow setting that leaves code out and a fallow rule turned off, but not one turned on",
+    () => flagsFallowExclusions,
+    TIMEOUT,
+  );
+
+  it.effect(
+    "lets another value of a skill and a tool take the place of the one of msch",
     () => acceptsOtherValues,
     TIMEOUT,
   );

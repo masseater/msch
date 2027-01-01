@@ -1,4 +1,4 @@
-export { boundariesOf, fallowOf, repeatsOf } from "./fallow.config.ts";
+export { boundariesOf, fallowOf, refusalsOf } from "./fallow.config.ts";
 export { markdownOf } from "./markdown.config.ts";
 export {
   decisionRulesPlugin,

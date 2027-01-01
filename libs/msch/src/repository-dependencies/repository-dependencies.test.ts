@@ -1,11 +1,11 @@
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Effect } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./repository-dependencies.ts";
+import { PLUGIN_DEPENDENCIES, bannedWith, dependencyRulesOf } from "./repository-dependencies.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
@@ -20,16 +20,6 @@ const FIXED_SEEDS: readonly number[] = [ONE];
 
 /** @hime5 msch.test.repository-dependencies.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
-
-/** @hime5 msch.test.repository-dependencies.runtime-fields */
-const RUNTIME_FIELDS: readonly string[] = [
-  "dependencies",
-  "peerDependencies",
-  "optionalDependencies",
-];
-
-/** @hime5 msch.test.repository-dependencies.workspaces */
-const WORKSPACES: readonly string[] = ["apps/web", "libs/kit", "apps/cli"];
 
 /** @hime5 msch.test.repository-dependencies.base-workspace */
 const WORKSPACE: WorkspaceSettings = {
@@ -50,8 +40,6 @@ const WORKSPACE: WorkspaceSettings = {
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
-  devDependencies: {},
-  dependencies: {},
   indexSkill: Option.none(),
   fallow: [],
 };
@@ -78,50 +66,59 @@ const pluginsFor = (withPlugin: boolean): readonly string[] => {
   return [];
 };
 
+/** @hime5 msch.test.repository-dependencies.stack */
+const STACK: Readonly<Record<string, readonly string[]>> = {
+  "deploy with Alchemy": ["wrangler", "miniflare"],
+  "draw with Effect UI": ["react"],
+};
+
+/** @hime5 msch.test.repository-dependencies.replaced-reasons */
+const REPLACED_REASONS = {
+  miniflare: "deploy with Alchemy。miniflare の代わりに other を使う",
+  react: "draw with Effect UI。react の代わりに other を使う",
+} as const;
+
 oracleProperty({
-  id: "msch.repository-dependencies.allowances-and-plugins",
-  owns: ["src/repository-dependencies/repository-dependencies.ts#dependencyRulesOf"],
+  id: "msch.repository-dependencies.bans-and-plugins",
+  owns: [
+    "src/repository-dependencies/repository-dependencies.ts#dependencyRulesOf",
+    "src/repository-dependencies/repository-dependencies.ts#bannedWith",
+  ],
   law: {
     statement:
-      "dependencyRulesOf restricts devDependencies allowances to devDependencies, runtime allowances to dependencies/peerDependencies/optionalDependencies, and enforces exact versions on Claude Code plugins iff plugins are present.",
+      "dependencyRulesOf enforces exact versions on Claude Code plugins iff plugins are present and hands out no allowance, and bannedWith keeps every banned package under its reason, adding the package to use instead to the reason of a package that has one.",
     authority: AUTHORITY,
-    limits: "Evaluated over generated workspace names and plugin presence toggles.",
+    limits: "Evaluated over plugin presence and one package with a replacement.",
   },
   histories: {
     arbitrary: record({
-      workspace: constantFrom(...WORKSPACES),
       withPlugin: boolean(),
+      replaced: constantFrom("miniflare" as const, "react" as const),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
-    devFields: ["devDependencies"],
-    runtimeFields: RUNTIME_FIELDS,
+    allowed: false,
     pluginExact: pluginsFor(plan.withPlugin),
+    banned: {
+      ...pipe(
+        STACK,
+        Rec.map(Arr.filter((name) => name !== plan.replaced)),
+        Rec.filter(Arr.isReadonlyArrayNonEmpty),
+      ),
+      [REPLACED_REASONS[plan.replaced]]: [plan.replaced],
+    },
   }),
   driver: (plan, observe) => {
-    const allowance = { workspaces: [plan.workspace], dependencies: ["x"] };
-    const rules = dependencyRulesOf({
-      ...WORKSPACE,
-      plugins: pluginsFor(plan.withPlugin),
-      devDependencies: { devKey: allowance },
-      dependencies: { runtimeKey: allowance },
-    });
-    const allowed = rules.allowed ?? {};
+    const rules = dependencyRulesOf({ ...WORKSPACE, plugins: pluginsFor(plan.withPlugin) });
     const exact = rules.exactDependencies ?? {};
-    const fieldsOf = (key: string): readonly string[] =>
-      pipe(
-        Rec.get(allowed, key),
-        Option.map(({ fields }) => fields ?? []),
-        Option.getOrElse((): readonly string[] => []),
-      );
     observe("result", {
-      devFields: fieldsOf("devKey"),
-      runtimeFields: fieldsOf("runtimeKey"),
+      allowed: "allowed" in rules,
       pluginExact: exact[PLUGIN_DEPENDENCIES],
+      banned: bannedWith({ [plan.replaced]: "other" })(STACK),
     });
   },
   check: (_plan, observations, expected) =>
-    checkResult(observations, "dependency rules field scoping and plugin exactness", expected),
+    checkResult(observations, "banned packages and plugin exactness", expected),
 });

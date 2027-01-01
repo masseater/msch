@@ -50,7 +50,7 @@ const findingsOf = Effect.fn(function* findingsOf(contents: Files, installed: Fi
 const findsEmptySettings = Effect.gen(function* findsEmptySettings() {
   const found = yield* findingsOf({
     "vite.config.ts": configOf(
-      "{\n  staged: {},\n  pack: {},\n  msch: {\n    comments: { allow: [] },\n  },\n  run: { cache: {}, tasks: { idle: { command: [] } } },\n  test: { browser: {} },\n}",
+      "{\n  staged: {},\n  pack: {},\n  msch: {\n    usage: {},\n  },\n  run: { cache: {}, tasks: { idle: { command: [] } } },\n  test: { browser: {} },\n}",
     ),
     "libs/kit/vite.config.ts": configOf("{ test: {} }"),
     "libs/open/package.json": '{ "name": "@acme/open" }\n',
@@ -79,6 +79,25 @@ const findsMisplacedSettings = Effect.gen(function* findsMisplacedSettings() {
     "misplaced-setting libs/kit/vite.config.ts:5",
     "misplaced-setting libs/kit/vite.config.ts:8",
     "misplaced-setting vite.config.ts:3",
+  ]);
+});
+
+/** @hime5 msch.test.config-checks.finds-removed */
+const findsRemovedSettings = Effect.gen(function* findsRemovedSettings() {
+  const found = yield* findingsOf({
+    "vite.config.ts": configOf(
+      '{\n  msch: {\n    comments: { allow: [{ files: ["**"], field: "note" }] },\n    devDependencies: { tests: { dependencies: ["zod"] } },\n  },\n}',
+    ),
+    "libs/kit/vite.config.ts": configOf(
+      '{\n  msch: {\n    oracles: true,\n    dependencies: { screen: { use: ["instrumentation"] } },\n    fallow: { entry: ["src/worker.ts"] },\n  },\n}',
+    ),
+  });
+
+  expect(found).toStrictEqual([
+    "removed-setting libs/kit/vite.config.ts:6",
+    "removed-setting libs/kit/vite.config.ts:7",
+    "removed-setting vite.config.ts:5",
+    "removed-setting vite.config.ts:6",
   ]);
 });
 
@@ -152,6 +171,11 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("checkConfigSettings", (i
   it.effect(
     "finds a root key in a workspace, and a workspace key in the root",
     () => findsMisplacedSettings,
+  );
+
+  it.effect(
+    "finds the settings that once let a repository out of a check",
+    () => findsRemovedSettings,
   );
 
   it.effect("finds plugins whose hooks are written in the config", () => findsInlinePlugins);

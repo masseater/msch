@@ -34,7 +34,7 @@ Each finding shows its rule, its message, and the file, line and column it point
 
 A task that passed is replayed until something it read changes. A raised `version` in the `package.json` of a workspace is no such change for `check` and `fmt`, because they do not judge by it: their commands carry `MSCH_WORKSPACE_MANIFESTS`, a hash of the workspaces' `package.json` files without their versions. They run again when the install holds the package from npm in the same version, or when the root config brings its own `jsPlugins`, which may read a version. When one of them fails with "The package.json of a workspace changed after this task was planned", the file was edited during the run: run the task again.
 
-`vp exec msch audit` reports what changed outside the repository since the last commit: a patch or an override whose exit condition is met (`met-exit`), an upstream release that no verdict covers (`undecided-upstream`), a link to another repository or package that leads nowhere (`stale-reference`), a version that never reached npm (`unpublished-version`), an action with an advisory (`action-advisory`), and an input that every caller of a shared action or workflow passes alike (`same-input`). Name several checkouts, as in `vp exec msch audit . ../other`, to compare the callers across them. It runs in the daily task and never in `verify`, because a passing commit can fail it a day later.
+`vp exec msch audit` reports what changed outside the repository since the last commit: a patch or an override whose exit condition is met (`met-exit`), an upstream release that no verdict covers (`undecided-upstream`), a link to another repository or package that leads nowhere (`stale-reference`), a version that never reached npm (`unpublished-version`), an action with a known vulnerability, a commit that its repository does not hold, or a ref that names both a branch and a tag (`action-advisory`, which asks GitHub with `GH_TOKEN`), and an input that every caller of an action or workflow of the same repository passes alike (`same-input`). Name several checkouts, as in `vp exec msch audit . ../other`, to find a `defineConfig` setting that all of them share (`same-option`). It runs in the daily task and never in `verify`, because a passing commit can fail it a day later.
 
 The same checks run inside other commands, so a failure there is fixed the same way:
 
@@ -75,14 +75,13 @@ msch reads the comments of these files:
 A comment in any other file, such as JSONC or a Makefile, passes because nothing reads it, not because it is allowed. In the files above, every comment is reported as `comment` except these forms:
 
 - `/** @hime5 <concept-id> */` above a module-scope constant that holds a value, or above a type that no value derives, in TypeScript
-- `@hime5-distinct <reason>` in the same block as `@hime5`, on a set of values that another concept also holds, when a change to one must not change the other
 - `/** @internal */` and `/** @stability experimental */` or `/** @stability unstable */` above an export
 - a hashbang on the first line
 - `# v<version>` after a `uses:` pinned to a commit in `.github/**/*.yml`
 - `# exit: <condition>` on an entry of `overrides`, `patchedDependencies` or `packageExtensions` in `pnpm-workspace.yaml`, and of `[patch]` in `Cargo.toml`
 - `--> statement-breakpoint`, which drizzle-kit writes between the statements of a migration, in SQL
 
-The tags share one JSDoc block, one per line. The block has no description, and only `@hime5-distinct` carries a sentence. Move what a comment explained into a name, and the reason for a change into the commit message:
+The tags share one JSDoc block, one per line. The block has no description. Move what a comment explained into a name, and the reason for a change into the commit message:
 
 ```ts
 // how long a request may wait
@@ -96,7 +95,7 @@ becomes
 const REQUEST_TIMEOUT_MS = 5_000;
 ```
 
-A repository adds forms to the list through `msch.comments.allow` of its root config; an entry that no comment matches is reported as `unused-comment-allowance`.
+No setting adds a form to the list. Move a comment that a tool reads into the config of the tool, such as `// @vitest-environment` into the `environment` of a Vitest project, and text that a program reads into a data file next to the code.
 
 ### Give every concept one tag
 
@@ -107,6 +106,17 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 `shared-tsconfig` reports a root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
 
 A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
+
+### Patch effect, and key patches by a range
+
+The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. Copy `patches/effect.patch` from the repository of `@r_masseater/msch` and list it:
+
+```yaml
+patchedDependencies:
+  "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
+```
+
+`exact-patch-key` reports a key that holds one version. When the package moves to another version, pnpm stops with `ERR_PNPM_UNUSED_PATCH` and a Renovate pull request gets no lockfile. Write a range up to the next major version, such as `"alchemy@>=2.0.0-beta.88 <3"`.
 
 ### Recover from the failure you expect
 
@@ -232,6 +242,8 @@ This rule and `stack/no-silent-fallback` ask a language model, which can be wron
 
 A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free as long as `Cargo.lock` holds the package they name.
 
+`repeated-crate-version` reports an external crate whose version more than one `Cargo.toml` of the Cargo workspace writes. Write the version once under `[workspace.dependencies]` of the root `Cargo.toml`, and take it in each crate with `workspace = true`; features stay in the crate that needs them.
+
 The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNINGS=deny`, which fails on every warning of rustc and Clippy. Cargo only prints its own warnings, such as an unused manifest key, so the task reads them and fails on them too. It leaves out the report on code of dependencies that a later Rust will reject.
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
@@ -296,13 +308,13 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `empty-setting`, `empty-config` | Remove the empty key, or delete the `vite.config.ts` of a private workspace that holds no setting.                       |
 | `misplaced-setting`             | Move the key to the root or to a workspace, whichever reads it.                                                          |
 | `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
-| `unused-dependency-allowance`   | Remove the name from `msch.devDependencies` or `msch.dependencies`.                                                      |
+| `removed-setting`               | Delete the setting, and fix what it let through: the comment, or the use of the banned package.                          |
 | `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
 | `empty-wait`                    | Point `from` at the section that lists the workspace whose task must run first, or remove the entry.                     |
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
 | `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
 | `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
-| `own-peer-import`               | Use what our own package exports instead of the banned peer, or allow the peer with a reason.                            |
+| `own-peer-import`               | Import the replacement the message names, or use what our own package exports instead of the banned peer.                |
 
 ## Common Mistakes
 

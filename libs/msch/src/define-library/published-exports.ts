@@ -1,8 +1,8 @@
-import { DECLARATION_EXTENSION_BY_BUILT } from "@r_masseater/msch-vocabulary";
 import { shippedBy } from "@r_masseater/msch-workspace/files-field";
+import { declarationBeside } from "@r_masseater/msch-workspace/package";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import type { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
 import type { ExportsOptions, RolldownChunk } from "vite/pack";
 
@@ -25,19 +25,8 @@ const TYPES_CONDITION = "types";
 /** @hime5 msch.published-exports.root-condition */
 const ROOT_CONDITION = ".";
 
-/** @hime5 msch.published-exports.start */
-const START = 0;
-
 const declarationOf = (built: string): string =>
-  pipe(
-    Rec.toEntries(DECLARATION_EXTENSION_BY_BUILT),
-    Arr.findFirst(([extension]) => Str.endsWith(extension)(built)),
-    Option.map(
-      ([extension, declaration]) =>
-        `${Str.slice(START, built.length - extension.length)(built)}${declaration}`,
-    ),
-    Option.getOrElse(() => built),
-  );
+  Option.getOrElse(declarationBeside(built), () => built);
 
 const isEntryOf =
   (source: string) =>

@@ -1,37 +1,46 @@
-import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
-import { requiredStack } from "@r_masseater/msch-vocabulary";
-import type { namesIn } from "@r_masseater/pnpm-files";
-import { Record as Rec, pipe } from "effect";
+import { requiredStack, stackReplacements } from "@r_masseater/msch-vocabulary";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
-type DependencySection = Parameters<typeof namesIn>[1][number];
-
 export type DependencyRules = NonNullable<UserConfig["dependencyRules"]>;
 
-type Allowed = NonNullable<DependencyRules["allowed"]>;
+/** @hime5 msch.repository-dependencies.replacements */
+type Replacements = Readonly<Record<string, string>>;
 
-const allowedIn = (
-  allowances: WorkspaceSettings["devDependencies"],
-  fields: readonly DependencySection[],
-): Allowed =>
-  pipe(
-    allowances,
-    Rec.map(({ workspaces, dependencies }) => ({ workspaces, dependencies, fields: [...fields] })),
-  );
+type Banned = NonNullable<DependencyRules["banned"]>;
+
+const reasonFor =
+  (reason: string, replacements: Replacements) =>
+  (name: string): string =>
+    pipe(
+      Rec.get(replacements, name),
+      Option.match({
+        onNone: () => reason,
+        onSome: (replacement) => `${reason}。${name} の代わりに ${replacement} を使う`,
+      }),
+    );
+
+/** @internal */
+export const bannedWith =
+  (replacements: Replacements) =>
+  (stack: Banned): Banned =>
+    pipe(
+      Rec.toEntries(stack),
+      Arr.flatMap(([reason, names]) =>
+        pipe(Arr.groupBy(names, reasonFor(reason, replacements)), Rec.toEntries),
+      ),
+      Rec.fromEntries,
+    );
 
 /** @hime5 msch.repository-dependencies.plugin-dependencies */
 export const PLUGIN_DEPENDENCIES =
   "Claude Code installs a plugin's dependencies from its own package.json and lockfile, where only exact registry versions install";
 
 export const dependencyRulesOf = (workspace: WorkspaceSettings): DependencyRules => ({
-  allowed: {
-    ...allowedIn(workspace.devDependencies, ["devDependencies"]),
-    ...allowedIn(workspace.dependencies, RUNTIME_SECTIONS),
-  },
-  banned: requiredStack,
+  banned: bannedWith(stackReplacements)(requiredStack),
   exactDependencies: { [PLUGIN_DEPENDENCIES]: workspace.plugins },
 });

@@ -44,17 +44,6 @@ const rejectsMovedSettings = Effect.fn(function* rejectsMovedSettings(source: st
   expect(String(failure)).toContain("vite.config.ts: msch must be written with literal values");
 });
 
-/** @hime5 msch.workspace-settings.test.rejects-unknown-sets */
-const rejectsUnknownSets = Effect.gen(function* rejectsUnknownSets() {
-  const failure = yield* settingsOf({
-    "libs/core/package.json": `{ "name": "core" }`,
-    "libs/core/vite.config.ts": `export default { msch: { devDependencies: { "a reason": { use: ["missing"] } } } };
-`,
-  }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
-
-  expect(String(failure)).toContain("missing");
-});
-
 const rejectsWeakening = Effect.fn(function* rejectsWeakening(lint: string) {
   const failure = yield* settingsOf({
     "libs/core/package.json": `{ "name": "core" }`,
@@ -70,8 +59,6 @@ layer(fixtureLayer)("workspace settings refusals", (it) => {
   it.effect.each(MOVED_SETTINGS)("rejects msch settings taken from %s", ([, source]) =>
     rejectsMovedSettings(source),
   );
-
-  it.effect("rejects a dependency set msch does not have", () => rejectsUnknownSets);
 
   it.effect("rejects an override that turns a rule off", () =>
     rejectsWeakening(

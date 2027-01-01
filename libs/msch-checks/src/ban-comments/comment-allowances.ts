@@ -2,72 +2,34 @@ import { isPlainRecord } from "@r_masseater/msch-workspace/merge-value";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { parse as parseJsdoc } from "comment-parser";
 import type { Block, Line, Spec } from "comment-parser";
-import {
-  Array as Arr,
-  Option,
-  Predicate,
-  Record as Rec,
-  Schema,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { valid as validVersion } from "semver";
 import { parse as parseYaml } from "yaml";
 
-import { PLACES } from "./declaration-places.ts";
+import type { PLACES } from "./declaration-places.ts";
 import type { FoundComment } from "./found-comment.ts";
 
-/** @hime5 msch.comment-allowances.patterns */
-const Patterns = Schema.Array(Schema.String);
-
 /** @hime5 msch.comment-allowances.placement */
-const Placement = {
-  files: Patterns,
-  above: Schema.optional(Schema.Literals(PLACES)),
-  after: Schema.optional(Schema.String),
-  within: Schema.optional(Patterns),
-};
-
-/** @hime5 msch.comment-allowances.tag-value-kind */
-export const TagValueKind = Schema.Enum({
-  id: "id",
-  text: "text",
-} as const);
-
-/** @hime5 msch.comment-allowances.tag-value */
-const TagValue = Schema.Union([TagValueKind, Schema.Array(Schema.String)]);
+interface Placement {
+  readonly files: readonly string[];
+  readonly above?: (typeof PLACES)[number];
+  readonly after?: string;
+  readonly within?: readonly string[];
+}
 
 /** @hime5 msch.comment-allowances.tag-allowance */
-const TagAllowance = Schema.Struct({
-  ...Placement,
-  tag: Schema.String,
-  value: Schema.optional(TagValue),
-});
+interface TagAllowance extends Placement {
+  readonly tag: string;
+  readonly value?: "id" | readonly string[];
+}
 
-/** @hime5 msch.comment-allowances.text-allowance */
-const TextAllowance = Schema.Struct({ ...Placement, text: Schema.String });
-
-/** @hime5 msch.comment-allowances.field-allowance */
-const FieldAllowance = Schema.Struct({ ...Placement, field: Schema.String });
-
-/** @hime5 msch.comment-allowances.version-allowance */
-const VersionAllowance = Schema.Struct({ ...Placement, version: Schema.Literal(true) });
-
-/** @hime5 msch.comment-allowances.hashbang-allowance */
-const HashbangAllowance = Schema.Struct({ files: Patterns, hashbang: Schema.Literal(true) });
-
-/** @hime5 msch.comment-allowances.comment-allowance */
-export const CommentAllowance = Schema.Union([
-  TagAllowance,
-  TextAllowance,
-  FieldAllowance,
-  VersionAllowance,
-  HashbangAllowance,
-]);
-
-export type Allowance = typeof CommentAllowance.Type;
-
-type TagAllowanceType = typeof TagAllowance.Type;
+/** @hime5 msch.comment-allowances.allowance */
+export type Allowance =
+  | TagAllowance
+  | (Placement & { readonly text: string })
+  | (Placement & { readonly field: string })
+  | (Placement & { readonly version: true })
+  | { readonly files: readonly string[]; readonly hashbang: true };
 
 /** @hime5 msch.comment-allowances.located */
 export interface Located {
@@ -77,9 +39,6 @@ export interface Located {
 
 /** @hime5 msch.comment-allowances.tag-mark */
 const TAG_MARK = "@";
-
-/** @hime5 msch.comment-allowances.inline-tag-mark */
-const INLINE_TAG_MARK = ` ${TAG_MARK}`;
 
 /** @hime5 msch.comment-allowances.jsdoc-open */
 const JSDOC_OPEN = "/**";
@@ -93,7 +52,7 @@ const ONE_FIELD = 1;
 const holdsWhenSet = <Value>(value: Value | undefined, holds: (set: Value) => boolean): boolean =>
   Option.match(Option.fromUndefinedOr(value), { onNone: () => true, onSome: holds });
 
-const isTagAllowance = (allowance: Allowance): allowance is TagAllowanceType => "tag" in allowance;
+const isTagAllowance = (allowance: Allowance): allowance is TagAllowance => "tag" in allowance;
 
 const isPlaced =
   (allowance: Allowance) =>
@@ -161,45 +120,34 @@ const allowsWhole =
 const isCleanTag = (spec: Spec): boolean =>
   Str.isEmpty(spec.type) && !spec.optional && Arr.isReadonlyArrayEmpty(spec.problems);
 
-const hasSingleLineText = (spec: Spec): boolean =>
-  Str.isNonEmpty(spec.name) &&
-  !Str.startsWith(TAG_MARK)(spec.name) &&
-  !Str.startsWith(TAG_MARK)(spec.description) &&
-  !Str.includes(INLINE_TAG_MARK)(spec.description);
-
-const hasValue = ({ value }: TagAllowanceType, spec: Spec): boolean =>
+const hasValue = ({ value }: TagAllowance, spec: Spec): boolean =>
   Option.match(Option.fromUndefinedOr(value), {
     onNone: () => Str.isEmpty(spec.name) && Str.isEmpty(spec.description),
     onSome: (expected) => {
-      if (expected === TagValueKind.enums.id) {
+      if (expected === "id") {
         return (
           Str.isEmpty(spec.description) &&
           Str.isNonEmpty(spec.name) &&
           !Str.startsWith(TAG_MARK)(spec.name)
         );
       }
-      if (expected === TagValueKind.enums.text) {
-        return hasSingleLineText(spec);
-      }
       return Str.isEmpty(spec.description) && pipe(expected, Arr.contains(spec.name));
     },
   });
 
-const tagAllowances =
+const allowsTag =
   (allowances: readonly Allowance[], located: Located) =>
-  (spec: Spec): readonly number[] =>
+  (spec: Spec): boolean =>
     pipe(
       allowances,
-      Arr.map((allowance, index) => [allowance, index] as const),
-      Arr.filter(
-        ([allowance]) =>
+      Arr.some(
+        (allowance) =>
           isTagAllowance(allowance) &&
           allowance.tag === spec.tag &&
           hasValue(allowance, spec) &&
           isInFiles(allowance)(located) &&
           isPlaced(allowance)(located),
       ),
-      Arr.map(([, index]) => index),
     );
 
 const isBlockLine = ({ tokens }: Line): boolean =>
@@ -225,36 +173,13 @@ const tagBlockOf = (text: string): Option.Option<Block> =>
     Option.filter(isTagBlock),
   );
 
-const blockAllowances = (allowances: readonly Allowance[], located: Located): readonly number[] =>
-  pipe(
-    tagBlockOf(located.comment.text),
-    Option.map(({ tags }) => pipe(tags, Arr.map(tagAllowances(allowances, located)))),
-    Option.filter(Arr.every(Arr.isReadonlyArrayNonEmpty)),
-    Option.match({ onNone: () => [], onSome: Arr.flatten }),
+const allowsBlock = (allowances: readonly Allowance[], located: Located): boolean =>
+  Option.exists(tagBlockOf(located.comment.text), ({ tags }) =>
+    pipe(tags, Arr.every(allowsTag(allowances, located))),
   );
 
-export const matched = (allowances: readonly Allowance[], located: Located): readonly number[] => [
-  ...pipe(
+export const isAllowed = (allowances: readonly Allowance[], located: Located): boolean =>
+  pipe(
     allowances,
-    Arr.map((allowance, index) => [allowance, index] as const),
-    Arr.filter(([allowance]) => allowsWhole(allowance)(located)),
-    Arr.map(([, index]) => index),
-  ),
-  ...blockAllowances(allowances, located),
-];
-
-export const describeAllowance = (allowance: Allowance): string => {
-  if (isTagAllowance(allowance)) {
-    return `@${allowance.tag}`;
-  }
-  if ("text" in allowance) {
-    return allowance.text;
-  }
-  if ("field" in allowance) {
-    return `${allowance.field}:`;
-  }
-  if ("version" in allowance) {
-    return "a version";
-  }
-  return "a hashbang";
-};
+    Arr.some((allowance) => allowsWhole(allowance)(located)),
+  ) || allowsBlock(allowances, located);

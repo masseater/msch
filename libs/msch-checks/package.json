@@ -11,16 +11,15 @@
     "#shared-actions.json": "./shared-actions.json"
   },
   "exports": {
-    "./ban-comments": "./src/ban-comments/index.ts",
     "./build-workspace-settings": "./src/build-workspace-settings/index.ts",
     "./bundled-imports": "./src/bundled-imports/index.ts",
     "./check-catalog-entries": "./src/check-catalog-entries/index.ts",
     "./check-config-settings": "./src/check-config-settings/index.ts",
     "./check-crate-tags": "./src/check-crate-tags/index.ts",
     "./check-dependencies": "./src/check-dependencies/index.ts",
-    "./check-dependency-allowances": "./src/check-dependency-allowances/index.ts",
     "./check-oracles": "./src/check-oracles/index.ts",
     "./check-overrides": "./src/check-overrides/index.ts",
+    "./check-peer-imports": "./src/check-peer-imports/index.ts",
     "./check-placement": "./src/check-placement/index.ts",
     "./check-plugin-dependencies": "./src/check-plugin-dependencies/index.ts",
     "./check-published-manifest": "./src/check-published-manifest/index.ts",

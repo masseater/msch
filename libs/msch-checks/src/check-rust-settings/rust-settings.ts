@@ -7,6 +7,7 @@ import { Array as Arr, Effect, Equal, Option, Record as Rec, pipe } from "effect
 import { manifestTable, tableAt } from "./manifest-tables.ts";
 import type { Table } from "./manifest-tables.ts";
 import { unlockedProfilePackages } from "./profile-packages.ts";
+import { repeatedVersionProblems } from "./repeated-versions.ts";
 import { allocatorProblems } from "./rust-allocator.ts";
 import { RUST_TABLES, settingText } from "./rust-standard.ts";
 import type { RustTable } from "./rust-standard.ts";
@@ -126,12 +127,20 @@ export const checkRustSettings = Effect.fn(function* checkRustSettings(root: str
       pipe(
         files.readFile(crate.manifest),
         Effect.map(Option.getOrElse(() => "")),
-        Effect.map((text) => ({ crate, manifest: manifestTable(text) })),
+        Effect.map((text) => ({ crate, text, manifest: manifestTable(text) })),
       ),
     { concurrency: READ_CONCURRENCY },
   );
   const allocators = yield* allocatorProblems(root, manifests);
   return [
+    ...repeatedVersionProblems([
+      { file, text: source.value },
+      ...pipe(
+        manifests,
+        Arr.map(({ crate, text }) => ({ file: crate.manifest, text })),
+        Arr.filter((member) => member.file !== file),
+      ),
+    ]),
     ...pipe(RUST_TABLES, Arr.flatMap(tableProblems(file, manifest))),
     ...pipe(
       manifests,

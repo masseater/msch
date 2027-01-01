@@ -1,14 +1,17 @@
-import { USAGE_SPOOL, USAGE_TASK } from "@r_masseater/msch-vocabulary";
+import { CARGO_TOML_FILE, TASK_NAMES, USAGE_SPOOL, USAGE_TASK } from "@r_masseater/msch-vocabulary";
 import type { derivationReads } from "@r_masseater/msch-workspace/derive-cargo-inputs";
-import { Option } from "effect";
+import { Array as Arr, Option, pipe } from "effect";
 
 import { UNTRACKED_ENV } from "#/unit-tasks/index.ts";
 import type { Tasks } from "#/unit-tasks/index.ts";
 
 type CargoInput = ReturnType<typeof derivationReads>[number];
 
-/** @hime5 msch.optional-tasks.cargo-inputs */
-export type CargoInputs = readonly CargoInput[];
+/** @hime5 msch.optional-tasks.cargo-options */
+export interface CargoOptions {
+  readonly inputs: readonly CargoInput[];
+  readonly untested: readonly string[];
+}
 
 /** @hime5 msch.optional-tasks.usage-options */
 export interface UsageOptions {
@@ -29,16 +32,34 @@ const METERED_TASKS: readonly string[] = [
   "fu4",
 ];
 
-export const cargoTasks = (cargo: Option.Option<CargoInputs>): Tasks =>
+export const cargoTasks = (cargo: Option.Option<CargoOptions>): Tasks =>
   Option.match(cargo, {
     onNone: (): Tasks => ({}),
-    onSome: (inputs): Tasks => ({
+    onSome: ({ inputs }): Tasks => ({
       cargo: {
         command: CARGO,
         cache: { input: [...inputs], output: [], untrackedEnv: UNTRACKED_ENV },
       },
     }),
   });
+
+const cargoTestOf = (directory: string): string =>
+  `cargo nextest run --manifest-path ${directory}/${CARGO_TOML_FILE} --locked --no-tests=pass`;
+
+export const cargoTestTasks = (cargo: Option.Option<CargoOptions>): Tasks =>
+  pipe(
+    cargo,
+    Option.filter(({ untested }) => Arr.isReadonlyArrayNonEmpty(untested)),
+    Option.match({
+      onNone: (): Tasks => ({}),
+      onSome: ({ inputs, untested }): Tasks => ({
+        [TASK_NAMES.cargoTest]: {
+          command: pipe(untested, Arr.map(cargoTestOf)),
+          cache: { input: [...inputs], output: [], untrackedEnv: UNTRACKED_ENV },
+        },
+      }),
+    }),
+  );
 
 const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;

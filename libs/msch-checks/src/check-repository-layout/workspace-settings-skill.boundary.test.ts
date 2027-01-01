@@ -1,7 +1,7 @@
 import { layer } from "@effect/vitest";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
+import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { collectWorkspaceSettings } from "#/build-workspace-settings/index.ts";
@@ -24,9 +24,6 @@ export default defineConfig({
     publish: { installSize: "20 MB" },
     lint: {
       overrides: [{ files: ["src/**/*.ts"], rules: { "eslint/no-console": "error" } }],
-    },
-    devDependencies: {
-      "traces the test runs": { use: ["instrumentation"] },
     },
   },
   run: {
@@ -64,7 +61,6 @@ const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
     { files: ["libs/core/src/**/*.ts"], rules: { "eslint/no-console": "error" } },
   ]);
   expect(settings.lint.oracles).toStrictEqual(["libs/core"]);
-  expect(Rec.keys(settings.devDependencies)).toStrictEqual(["libs/core: traces the test runs"]);
   expect(settings.tasks.test).toStrictEqual(["@acme/core#test"]);
 });
 

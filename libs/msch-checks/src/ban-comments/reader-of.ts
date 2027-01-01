@@ -11,7 +11,7 @@ import { baseName, parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { MARKUP } from "./comment-readers.ts";
+import { MARKUP, SHELL_GRAMMAR } from "./comment-readers.ts";
 import type { Reader } from "./comment-readers.ts";
 import { CONFIG_READER } from "./found-comment.ts";
 
@@ -38,12 +38,12 @@ const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
   ...Rec.fromEntries(
     pipe(
       SHELL_INTERPRETERS,
-      Arr.map((name) => [`.${name}`, TREE_SITTER_GRAMMAR.bash] as const),
+      Arr.map((name) => [`.${name}`, SHELL_GRAMMAR.bash] as const),
     ),
   ),
-  ".ps1": TREE_SITTER_GRAMMAR.powershell,
-  ".psm1": TREE_SITTER_GRAMMAR.powershell,
-  ".psd1": TREE_SITTER_GRAMMAR.powershell,
+  ".ps1": SHELL_GRAMMAR.powershell,
+  ".psm1": SHELL_GRAMMAR.powershell,
+  ".psd1": SHELL_GRAMMAR.powershell,
   ".c": TREE_SITTER_GRAMMAR.cpp,
   ".h": TREE_SITTER_GRAMMAR.cpp,
   ".cc": TREE_SITTER_GRAMMAR.cpp,
@@ -94,14 +94,14 @@ const SHEBANG_INTERPRETERS: Readonly<Record<string, Reader>> = {
   ...Rec.fromEntries(
     pipe(
       SHELL_INTERPRETERS,
-      Arr.map((name) => [name, TREE_SITTER_GRAMMAR.bash] as const),
+      Arr.map((name) => [name, SHELL_GRAMMAR.bash] as const),
     ),
   ),
   node: TREE_SITTER_GRAMMAR.javascript,
   bun: TREE_SITTER_GRAMMAR.javascript,
   deno: TREE_SITTER_GRAMMAR.javascript,
   tsx: TREE_SITTER_GRAMMAR.typescript,
-  pwsh: TREE_SITTER_GRAMMAR.powershell,
+  pwsh: SHELL_GRAMMAR.powershell,
 };
 
 /** @hime5 msch.reader-of.project-xml-suffix */
@@ -128,7 +128,7 @@ const specialReader = (name: string, base: string, extension: string): Option.Op
     return Option.some<Reader>(CONFIG_READER.dockerfile);
   }
   if (isHookScript(name, base)) {
-    return Option.some<Reader>(TREE_SITTER_GRAMMAR.bash);
+    return Option.some<Reader>(SHELL_GRAMMAR.bash);
   }
   return Option.none();
 };
@@ -143,7 +143,10 @@ const readerByPath = (name: string): Option.Option<Reader> => {
 };
 
 /** @hime5 msch.reader-of.code-readers */
-const CODE_READERS: ReadonlySet<string> = new Set(Rec.values(TREE_SITTER_GRAMMAR));
+const CODE_READERS: ReadonlySet<string> = new Set([
+  ...Rec.values(TREE_SITTER_GRAMMAR),
+  ...Rec.values(SHELL_GRAMMAR),
+]);
 
 /** @internal */
 export const isCodeFile = (name: string): boolean =>

@@ -4,6 +4,7 @@ import semver from "semver";
 import { nextVersion } from "./bump.ts";
 import type { Bump } from "./bump.ts";
 import { withInstalledPins } from "./installed-pins.ts";
+import { movedPeers } from "./moved-peers.ts";
 import { raiseFor } from "./raise.ts";
 import type { Raise } from "./raise.ts";
 import { ownRaisesAt } from "./release-changes.ts";
@@ -17,6 +18,9 @@ const LOOKUP_CONCURRENCY = 4;
 
 /** @hime5 msch.following-raises.bump */
 const FOLLOWING_BUMP: Bump = "patch";
+
+/** @hime5 msch.following-raises.moved-peer-bump */
+const MOVED_PEER_BUMP: Bump = "minor";
 
 const targetsOf = (
   packages: readonly Package[],
@@ -56,6 +60,30 @@ const reasonsOf =
       Arr.map(([name]) => `依存の ${name} が上がったため`),
     );
 
+const movedReasons = (moved: readonly string[]): readonly string[] =>
+  pipe(
+    moved,
+    Arr.map((name) => `peer の ${name} の範囲が前の版の範囲と重ならなくなったため`),
+  );
+
+const withMovedPeers =
+  (targets: ReadonlyMap<string, string>, shipped: readonly Shipped[]) =>
+  (raise: Raise): Raise =>
+    pipe(
+      shipped,
+      Arr.findFirst(({ pack }) => pack.name === raise.name),
+      Option.flatMap((each) => {
+        const moved = movedPeers(targets, each);
+        const reasons = [...raise.reasons, ...movedReasons(moved)];
+        return pipe(
+          nextVersion(each.pack.base, MOVED_PEER_BUMP),
+          Option.filter((to) => Arr.isReadonlyArrayNonEmpty(moved) && semver.gt(to, raise.to)),
+          Option.map(raiseFor(each.pack, reasons)),
+        );
+      }),
+      Option.getOrElse(() => raise),
+    );
+
 /** @internal */
 export const followingRaises = (
   packages: readonly Package[],
@@ -82,10 +110,15 @@ export const followingRaises = (
       ),
     ),
   );
-  if (Arr.isReadonlyArrayEmpty(following)) {
+  const widened = pipe(raises, Arr.map(withMovedPeers(targets, shipped)));
+  const isSettled = pipe(
+    widened,
+    Arr.every((raise, index) => raise === raises[index]),
+  );
+  if (isSettled && Arr.isReadonlyArrayEmpty(following)) {
     return raises;
   }
-  return followingRaises(packages, shipped, [...raises, ...following]);
+  return followingRaises(packages, shipped, [...widened, ...following]);
 };
 
 const alignedWith =

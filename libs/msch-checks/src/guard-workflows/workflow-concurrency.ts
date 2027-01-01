@@ -30,13 +30,19 @@ const VERIFY_COMMANDS: readonly (readonly string[])[] = [
 /** @hime5 msch.workflow-concurrency.shipping-workflows */
 const SHIPPING_WORKFLOWS: readonly string[] = ["deploy.yml", "publish.yml", "release.yml"];
 
+/** @hime5 msch.workflow-concurrency.shipping-subcommands */
+const SHIPPING_SUBCOMMANDS: readonly string[] = ["npm", "release", "dispatch", "propose"];
+
 /** @hime5 msch.workflow-concurrency.shipping-commands */
 const SHIPPING_COMMANDS: readonly (readonly string[])[] = [
   ["vp", "run", "deploy"],
   ["alchemy", "deploy"],
   ["wrangler", "deploy"],
   ["npm", "publish"],
-  ["msch", "publish"],
+  ...pipe(
+    SHIPPING_SUBCOMMANDS,
+    Arr.map((command) => ["msch", "publish", command]),
+  ),
   ...pipe(
     SHIPPING_WORKFLOWS,
     Arr.map((file) => ["gh", "workflow", "run", file]),
@@ -45,6 +51,9 @@ const SHIPPING_COMMANDS: readonly (readonly string[])[] = [
 
 /** @hime5 msch.workflow-concurrency.event-name */
 const EVENT_NAME = "github.event_name";
+
+/** @hime5 msch.workflow-concurrency.called-event */
+const CALLED_EVENT = "workflow_call";
 
 /** @hime5 msch.workflow-concurrency.several */
 const SEVERAL = 2;
@@ -157,7 +166,11 @@ const verifyFinding = (
     groupOf(owner.value),
     Option.exists((group) => !Str.includes(EVENT_NAME)(group)),
   );
-  if (shared && events.length >= SEVERAL) {
+  const own = pipe(
+    events,
+    Arr.filter((event) => event !== CALLED_EVENT),
+  );
+  if (shared && own.length >= SEVERAL) {
     return [{ at: name, message: SHARED_GROUP }];
   }
   return [];

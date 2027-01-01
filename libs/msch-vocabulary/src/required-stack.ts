@@ -2,7 +2,7 @@
 const UI_STATE = "UI 状態は Effect UI のモデルと effect/reactivity の Atom だけで扱う";
 
 /** @hime5 msch.required-stack.instrumentation */
-export const INSTRUMENTATION = "計装は Effect のトレーシングだけで扱う";
+const INSTRUMENTATION = "計装は Effect のトレーシングだけで扱う";
 
 /** @hime5 msch.required-stack.infrastructure */
 const INFRASTRUCTURE = "インフラは Alchemy の IaC と Cloudflare だけで扱い、wrangler は使わない";
@@ -220,4 +220,9 @@ export const requiredStack: Readonly<Record<string, readonly string[]>> = {
     "@pulumi/*",
     "cdktf",
   ],
+};
+
+/** @hime5 msch.stack.replacements */
+export const stackReplacements: Readonly<Record<string, string>> = {
+  miniflare: "@alchemy.run/cloudflare-runtime",
 };

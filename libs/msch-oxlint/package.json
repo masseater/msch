@@ -39,7 +39,6 @@
     "eslint-plugin-baseline-js": "catalog:",
     "pathe": "catalog:",
     "textlint-filter-rule-allowlist": "catalog:",
-    "textlint-filter-rule-comments": "catalog:",
     "textlint-filter-rule-node-types": "catalog:",
     "textlint-rule-preset-ja-technical-writing": "catalog:",
     "tsrs": "catalog:stack",

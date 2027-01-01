@@ -6,6 +6,7 @@ import { emptySettingProblems } from "./empty-settings.ts";
 import { inlinePluginProblems } from "./inline-plugins.ts";
 import { misplacedSettingProblems } from "./misplaced-settings.ts";
 import { packagedSkillProblems } from "./packaged-skills.ts";
+import { removedSettingProblems } from "./removed-settings.ts";
 import { unmatchedFilesProblems } from "./unmatched-files.ts";
 import { vitestConfigProblems } from "./vitest-configs.ts";
 
@@ -23,6 +24,7 @@ export const checkConfigSettings = Effect.fn(function* checkConfigSettings(root:
       Arr.flatMap((config) => [
         ...emptySettingProblems(config),
         ...misplacedSettingProblems(config),
+        ...removedSettingProblems(config),
         ...inlinePluginProblems(config),
         ...unmatchedFilesProblems(listed)(config),
       ]),

@@ -6,13 +6,7 @@ import {
   vendored,
   WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
-import {
-  addsNothing,
-  isPlainRecord,
-  listOf,
-  mergeValue,
-  sectionOf,
-} from "@r_masseater/msch-workspace/merge-value";
+import { mergeValue, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import {
   Array as Arr,
   Boolean as Bool,
@@ -20,7 +14,6 @@ import {
   Option,
   Record as Rec,
   String as Str,
-  Struct,
   pipe,
 } from "effect";
 
@@ -91,6 +84,7 @@ const PRESET = {
     generated,
     Arr.map((file) => ({ file, exports: ["*"] })),
   ),
+  usedClassMembers: [{ implements: "TestSequencer", members: ["shard", "sort"] }],
   overrides: [{ files: generated, rules: { "unused-enum-member": "off" } }],
   health: { ignore: generated },
   typeAware: { enabled: true, require: "complete", apiEntryPoints: ["vite.config.ts"] },
@@ -123,8 +117,22 @@ const PRESET = {
     {
       name: "alchemy",
       enablers: ["alchemy"],
-      entryPoints: ["alchemy.*.ts"],
+      entryPoints: ["alchemy.*.ts", "*.worker.ts"],
       toolingDependencies: ["alchemy"],
+    },
+    {
+      name: "shared-actions",
+      detection: { type: "fileExists", pattern: ".github/shared-actions/*/action.yml" },
+      entryPointRole: "runtime",
+      entryPoints: [".github/shared-actions/*/*.ts"],
+    },
+    { name: "better-auth-cli", enablers: ["auth"], entryPoints: ["auth.config.ts"] },
+    { name: "drizzle-configs", enablers: ["drizzle-kit"], entryPoints: ["drizzle.*.config.ts"] },
+    {
+      name: "remotion-entry",
+      enablers: ["@remotion/cli"],
+      entryPointRole: "runtime",
+      entryPoints: ["src/index.{ts,tsx}"],
     },
     {
       name: "msch",
@@ -304,148 +312,74 @@ export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>
     Rec.union(merged, own, mergeValue),
   );
 
-/** @hime5 msch.fallow-config.repeat */
-export interface FallowRepeat {
+/** @hime5 msch.fallow-config.rules */
+const RULES = "rules";
+
+/** @hime5 msch.fallow-config.writable */
+const WRITABLE: readonly string[] = [RULES, "bannedDependencies", "rulePacks"];
+
+/** @hime5 msch.fallow-config.reached-by */
+const REACHED_BY =
+  "Make what loads the file name it, and msch and fallow find it: a static import, new URL(path, import.meta.url), import.meta.resolve, package.json bin and exports, the config of the tool that reads it, or the main of the Alchemy resource that deploys it. Delete what nothing names.";
+
+/** @hime5 msch.fallow-config.used-by */
+const USED_BY =
+  "Import the package, resolve it with import.meta.resolve, or run its command from a task or a script of the package that declares it, and msch counts it as used. Remove the dependency when none of them fits.";
+
+/** @hime5 msch.fallow-config.decided */
+const DECIDED = "msch decides it for every repository, so delete it here; change it in msch.";
+
+/** @hime5 msch.fallow-config.fixes */
+const FIXES: Readonly<Record<string, string>> = {
+  entry: REACHED_BY,
+  supportEntry: REACHED_BY,
+  dynamicallyLoaded: REACHED_BY,
+  framework: REACHED_BY,
+  ignoreExports: REACHED_BY,
+  ignoreDependencies: USED_BY,
+  ignorePatterns:
+    "Delete the pattern and fix what fallow finds. Put copied code in an upstream/ directory and generated code in a generated/ directory, which msch leaves out.",
+  usedClassMembers:
+    "Call the members through the class or through a type derived from it, or delete them. When a library calls them in every repository, add the class to msch.",
+  overrides: "Fix what the rule reports in those files instead of turning it off there.",
+  duplication: "Move the repeated code into one function that both places call.",
+  health: "Split the long or complex code that fallow reports.",
+  boundaries: "Move the code that two workspaces share into libs/, which every group may import.",
+};
+
+/** @hime5 msch.fallow-config.refusal */
+export interface FallowRefusal {
   readonly path: string;
-  readonly value: unknown;
+  readonly fix: string;
 }
 
-/** @hime5 msch.fallow-config.framework-lists */
-const FRAMEWORK_LISTS: readonly string[] = [
-  "enablers",
-  "entryPoints",
-  "alwaysUsed",
-  "toolingDependencies",
-];
-
-/** @hime5 msch.fallow-config.separately-compared */
-const SEPARATELY_COMPARED = ["framework", "boundaries", "overrides"] as const;
-
-const fieldOf = (config: unknown, key: string): unknown =>
+const ruleRefusals = (rules: unknown): readonly FallowRefusal[] =>
   pipe(
-    Option.liftPredicate(config, isPlainRecord),
-    Option.flatMap((found) => Option.fromNullishOr(found[key])),
-    Option.getOrUndefined,
+    Rec.toEntries(sectionOf(rules)),
+    Arr.flatMap(([name, severity]) => {
+      const path = `${RULES}["${name}"]`;
+      if (severity !== "error") {
+        return [{ path, fix: "Fix what the rule reports, or fix the rule in msch." }];
+      }
+      if (Equal.equals(Rec.get<string, unknown>(PRESET.rules, name), Option.some("error"))) {
+        return [{ path, fix: "msch already sets it to error, so delete it." }];
+      }
+      return [];
+    }),
   );
-
-const containsEqual = (values: readonly unknown[], value: unknown): boolean =>
-  pipe(
-    values,
-    Arr.some((found) => Equal.equals(found, value)),
-  );
-
-const repeatsIn =
-  (path: readonly string[]) =>
-  (base: unknown, own: unknown): readonly FallowRepeat[] => {
-    if (Arr.isArray(own)) {
-      return pipe(
-        own,
-        Arr.filter((value) => containsEqual(listOf(base), value)),
-        Arr.map((value) => ({ path: Arr.join(path, "."), value })),
-      );
-    }
-    if (isPlainRecord(own)) {
-      return pipe(
-        Rec.toEntries(own),
-        Arr.flatMap(([key, value]) => repeatsIn([...path, key])(fieldOf(base, key), value)),
-      );
-    }
-    return pipe(
-      Option.toArray(Option.fromUndefinedOr(base)),
-      Arr.filter((value) => Equal.equals(value, own)),
-      Arr.map((value) => ({ path: Arr.join(path, "."), value })),
-    );
-  };
-
-const frameworkListOf = (base: FallowConfig, key: string): readonly unknown[] =>
-  pipe(
-    listOf(base["framework"]),
-    Arr.flatMap((framework) => listOf(fieldOf(framework, key))),
-  );
-
-const repeatedIn =
-  (base: FallowConfig, same: Option.Option<unknown>, key: string) =>
-  (value: unknown): boolean =>
-    Option.match(same, {
-      onNone: () => key === "entryPoints" && containsEqual(frameworkListOf(base, key), value),
-      onSome: (found) => containsEqual(listOf(fieldOf(found, key)), value),
-    });
-
-const frameworkRepeatsOf =
-  (base: FallowConfig) =>
-  (framework: unknown): readonly FallowRepeat[] => {
-    const name = fieldOf(framework, "name");
-    const same = pipe(
-      listOf(base["framework"]),
-      Arr.findFirst((found) => Equal.equals(fieldOf(found, "name"), name)),
-    );
-    return pipe(
-      FRAMEWORK_LISTS,
-      Arr.flatMap((key) =>
-        pipe(
-          listOf(fieldOf(framework, key)),
-          Arr.filter(repeatedIn(base, same, key)),
-          Arr.map((value) => ({ path: `framework.${String(name)}.${key}`, value })),
-        ),
-      ),
-    );
-  };
-
-const frameworkRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
-  pipe(listOf(own["framework"]), Arr.flatMap(frameworkRepeatsOf(base)));
-
-const zoneNamesOf = (config: unknown): readonly unknown[] =>
-  pipe(
-    fieldOf(config, "boundaries"),
-    (boundaries) => listOf(fieldOf(boundaries, "zones")),
-    Arr.map((zone) => fieldOf(zone, "name")),
-  );
-
-const zoneRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
-  pipe(
-    zoneNamesOf(own),
-    Arr.filter((name) => containsEqual(zoneNamesOf(base), name)),
-    Arr.map((value) => ({ path: "boundaries.zones", value })),
-  );
-
-const toolingRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
-  pipe(
-    listOf(own["ignoreDependencies"]),
-    Arr.filter((name) => containsEqual(frameworkListOf(base, "toolingDependencies"), name)),
-    Arr.map((value) => ({ path: "ignoreDependencies", value })),
-  );
-
-const covers =
-  (own: unknown) =>
-  (base: unknown): boolean =>
-    addsNothing(base, own);
-
-const overrideRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
-  pipe(
-    listOf(own["overrides"]),
-    Arr.filter((value) => pipe(listOf(base["overrides"]), Arr.some(covers(value)))),
-    Arr.map((value) => ({ path: "overrides", value })),
-  );
-
-const ownRepeats =
-  (base: FallowConfig) =>
-  (own: FallowConfig): readonly FallowRepeat[] => {
-    const ownBoundaries = sectionOf(fieldOf(own, "boundaries"));
-    return Arr.flatten([
-      repeatsIn([])(Struct.omit(base, SEPARATELY_COMPARED), Struct.omit(own, SEPARATELY_COMPARED)),
-      repeatsIn(["boundaries"])(fieldOf(base, "boundaries"), Struct.omit(ownBoundaries, ["zones"])),
-      frameworkRepeats(base, own),
-      zoneRepeats(base, own),
-      toolingRepeats(base, own),
-      overrideRepeats(base, own),
-    ]);
-  };
 
 /** @internal */
-export const repeatsOf = (
-  derived: readonly FallowConfig[],
-  owns: readonly FallowConfig[],
-): readonly FallowRepeat[] => {
-  const base = fallowOf(derived);
-  return pipe(owns, Arr.flatMap(ownRepeats(base)));
-};
+export const refusalsOf = (own: FallowConfig): readonly FallowRefusal[] => [
+  ...pipe(
+    Rec.keys(own),
+    Arr.filter((key) => !Arr.contains(WRITABLE, key)),
+    Arr.map((path) => ({
+      path,
+      fix: pipe(
+        Rec.get(FIXES, path),
+        Option.getOrElse(() => DECIDED),
+      ),
+    })),
+  ),
+  ...ruleRefusals(own[RULES]),
+];

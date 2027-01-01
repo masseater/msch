@@ -10,7 +10,7 @@ import { textlintGiven } from "#/repository-text/index.ts";
 
 import { distributedConfig } from "./distributed-config.ts";
 import { mergeConfig } from "./given-config.ts";
-import { fallowRepeats, sourceRepeats } from "./given-repeats.ts";
+import { fallowRefusals, sourceRepeats } from "./given-findings.ts";
 import { runOf, runTasksOf } from "./repository-run.ts";
 import type { DerivedOptions } from "./repository-run.ts";
 
@@ -44,14 +44,14 @@ interface Assembled {
 
 /** @internal */
 export const assembledFrom = (options: DerivedOptions): Assembled => {
-  const { given, workspace, zizmorOnline = false } = options;
+  const { given, workspace } = options;
   const derivedFallow = [
     boundariesOf([...workspace.members, ...workspace.plugins]),
     { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
   ];
   const run = runOf(options);
   const base = withStableShards({
-    ...distributedConfig(workspace, options.cargo, zizmorOnline),
+    ...distributedConfig(workspace, options.cargo),
     fallow: fallowOf([...derivedFallow, ...workspace.fallow]),
     run,
   });
@@ -62,10 +62,8 @@ export const assembledFrom = (options: DerivedOptions): Assembled => {
     gitHooks: gitHooksOf(runTasksOf(merged), gitHooks),
   };
   const additions = {
-    repeats: [
-      ...fallowRepeats(derivedFallow, [...workspace.fallow, given.fallow ?? {}]),
-      ...sourceRepeats(base, given),
-    ],
+    refused: fallowRefusals(given.fallow ?? {}),
+    repeats: sourceRepeats(base, given),
     sections: Struct.keys(base),
     lintOverrides: lintOverridesOf(base, workspace),
   };

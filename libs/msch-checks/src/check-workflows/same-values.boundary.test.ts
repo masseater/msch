@@ -61,14 +61,39 @@ const locationsIn = Effect.fn(function* locationsIn(
   );
 });
 
+/** @hime5 msch.test.same-values.local-workflow */
+const LOCAL_WORKFLOW = `on: push
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: $/.github/shared-actions/setup
+        with:
+          cache: true
+          toolchain: native
+`;
+
 /** @hime5 msch.test.same-values.reports-inputs */
 const reportsSameInputs = Effect.gen(function* reportsSameInputs() {
   const found = yield* locationsIn([
-    { ".github/workflows/verify.yml": OWN_WORKFLOW },
-    { ".github/workflows/verify.yml": PINNED_WORKFLOW },
+    {
+      ".github/workflows/release.yml": LOCAL_WORKFLOW,
+      ".github/workflows/verify.yml": OWN_WORKFLOW,
+    },
   ]);
 
-  expect(found).toStrictEqual(["same-input verify.yml:6"]);
+  expect(found).toStrictEqual(["same-input release.yml:6"]);
+});
+
+/** @hime5 msch.test.same-values.accepts-other-repositories */
+const acceptsCallsOfOtherRepositories = Effect.gen(function* acceptsCallsOfOtherRepositories() {
+  const found = yield* locationsIn([
+    { ".github/workflows/verify.yml": OWN_WORKFLOW },
+    { ".github/workflows/verify.yml": LOCAL_WORKFLOW },
+    { ".github/workflows/a.yml": PINNED_WORKFLOW, ".github/workflows/b.yml": PINNED_WORKFLOW },
+  ]);
+
+  expect(found).toStrictEqual([]);
 });
 
 /** @hime5 msch.test.same-values.reports-options */
@@ -111,8 +136,13 @@ const acceptsLoneCalls = Effect.gen(function* acceptsLoneCalls() {
 
 layer(fixtureLayer)("same values", (it) => {
   it.effect(
-    "reports an input that every call of a shared action passes with the same literal",
+    "reports an input that every call of an action of the repository passes with the same literal",
     () => reportsSameInputs,
+  );
+
+  it.effect(
+    "leaves out calls of an action of another repository and does not compare repositories",
+    () => acceptsCallsOfOtherRepositories,
   );
 
   it.effect(

@@ -45,14 +45,10 @@ const locationsIn = Effect.fn(function* locationsIn(contents: Readonly<Record<st
 const reportsPatternsThatSelectOnlyDeployEntries = Effect.gen(
   function* reportsPatternsThatSelectOnlyDeployEntries() {
     const found = yield* locationsIn({
-      ".fallowrc.jsonc": `{\n  "framework": [{ "name": "workers", "entryPoints": ["src/**/*.worker.ts"] }],\n}\n`,
       "apps/site/vite.config.ts": `export default { lint: { overrides: [{ files: ["src/app/*.worker.{ts,tsx}"], rules: {} }] } };\n`,
     });
 
-    expect(found).toStrictEqual([
-      "deploy-entry-pattern .fallowrc.jsonc:2:54",
-      "deploy-entry-pattern apps/site/vite.config.ts:1:48",
-    ]);
+    expect(found).toStrictEqual(["deploy-entry-pattern apps/site/vite.config.ts:1:48"]);
   },
 );
 
@@ -60,7 +56,6 @@ const reportsPatternsThatSelectOnlyDeployEntries = Effect.gen(
 const acceptsPatternsThatSelectOtherFiles = Effect.gen(
   function* acceptsPatternsThatSelectOtherFiles() {
     const found = yield* locationsIn({
-      ".fallowrc.jsonc": `{ "entry": ["*/*/bin/*.ts"] }\n`,
       "apps/site/vite.config.ts": `export default { lint: { overrides: [{ files: ["src/app/*.ts", "src/**/*.server.ts"] }] } };\n`,
     });
 

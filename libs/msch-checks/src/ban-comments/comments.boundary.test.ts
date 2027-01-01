@@ -2,11 +2,11 @@ import { layer } from "@effect/vitest";
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import type { Allowance } from "./comment-allowances.ts";
-import { checkComments } from "./comments.ts";
+import { checkComments, commentsAllowing } from "./comments.ts";
 
 /** @hime5 msch.test.comments.sha */
 const SHA = "3d3c42e5aac5ba805825da76410c181273ba90b1";
@@ -20,22 +20,16 @@ const CONCEPT: Allowance = { files: TYPESCRIPT, above: "value-const", tag: "hime
 /** @hime5 msch.test.comments.internal */
 const INTERNAL: Allowance = { files: TYPESCRIPT, above: "export", tag: "internal" };
 
-const toJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
-
 const findingsFor = Effect.fn(function* findingsFor(
   files: Readonly<Record<string, string>>,
   allow?: readonly Allowance[],
 ) {
   const repositoryFiles = yield* RepositoryFiles;
-  const config = yield* Option.match(Option.fromUndefinedOr(allow), {
-    onNone: () => Effect.succeed({}),
-    onSome: (entries) =>
-      toJson({ msch: { comments: { allow: entries } } }).pipe(
-        Effect.map((json) => ({ "vite.config.ts": `export default ${json};\n` })),
-      ),
+  const root = yield* gitRepositoryWith(files);
+  const problems = yield* Option.match(Option.fromUndefinedOr(allow), {
+    onNone: () => checkComments(root),
+    onSome: (allowances) => commentsAllowing(root, allowances),
   });
-  const root = yield* gitRepositoryWith({ ...files, ...config });
-  const problems = yield* checkComments(root);
   return pipe(
     sortProblems(problems),
     Arr.map(
@@ -125,18 +119,8 @@ const appliesDefaultsWithoutSettings = Effect.gen(function* appliesDefaultsWitho
   const findings = yield* findingsFor({
     "src/main.ts":
       "/** @internal */\nconst A = 1;\n/** @hime5 status */\nconst B = 2;\n/** @stability experimental */\nconst E = 5;\n",
-    "src/distinct.ts": Arr.join(
-      [
-        "/**\n * @hime5 print.modes\n * @hime5-distinct Print modes are decoupled from UI theme\n */\nexport const PRINT_MODES = ['light', 'dark'] as const;",
-        "/**\n * @hime5 css.scheme\n * @hime5-distinct CSS color-scheme media union\n */\nexport type CssScheme = 'light' | 'dark';",
-        "/**\n * @hime5 empty.reason\n * @hime5-distinct\n */\nexport const EMPTY_REASON = ['a', 'b'] as const;",
-        "/**\n * @hime5 multiline.reason\n * @hime5-distinct First line\n *   second line\n */\nexport const MULTILINE_REASON = ['a', 'b'] as const;",
-        "/** @hime5-distinct Not a value const */\nexport const fn = () => 1;",
-        "/** @hime5-distinct Derived type */\nexport type Derived = typeof PRINT_MODES;",
-        "",
-      ],
-      "\n",
-    ),
+    "src/distinct.ts":
+      "/**\n * @hime5 print.modes\n * @hime5-distinct Print modes\n */\nexport const PRINT_MODES = ['light', 'dark'] as const;\n",
     "src/cli.ts": "#!/usr/bin/env node\nconst C = 3;\n",
     "src/env.d.ts": '/// <reference types="vite/client" />\n',
     "scripts/lint.sh": "# shellcheck source=./env.sh\necho $A\n",
@@ -147,10 +131,7 @@ const appliesDefaultsWithoutSettings = Effect.gen(function* appliesDefaultsWitho
   expect(findings).toStrictEqual([
     "drizzle-guild/0001_init/migration.sql:3:1 comment",
     "scripts/lint.sh:1:1 comment",
-    "src/distinct.ts:11:1 comment",
-    "src/distinct.ts:16:1 comment",
-    "src/distinct.ts:22:1 comment",
-    "src/distinct.ts:24:1 comment",
+    "src/distinct.ts:1:1 comment",
     "src/env.d.ts:1:1 comment",
     "src/main.ts:1:1 comment",
     "src/main.ts:5:1 comment",
@@ -199,8 +180,6 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
     "src/main.ts:1:1 suppression",
     "src/main.ts:3:1 suppression",
     "src/main.ts:4:1 suppression",
-    "vite.config.ts:1:46 unused-comment-allowance",
-    "vite.config.ts:1:138 unused-comment-allowance",
   ]);
 });
 
@@ -212,21 +191,6 @@ const flagsDirectivesThatNothingUses = Effect.gen(function* flagsDirectivesThatN
   });
 
   expect(findings).toStrictEqual(["src/fetch.test.ts:1:1 comment", "src/fetch.ts:1:1 suppression"]);
-});
-
-/** @hime5 msch.test.comments.flags-allowances-that-nothing-matches */
-const flagsAllowancesThatNothingMatches = Effect.gen(function* flagsAllowancesThatNothingMatches() {
-  const findings = yield* findingsFor(
-    {
-      "src/main.ts": "// note: kept by the allow list\nconst A = 1;\n",
-    },
-    [
-      { files: ["src/**"], field: "note" },
-      { files: ["src/**"], field: "never" },
-    ],
-  );
-
-  expect(findings).toStrictEqual(["vite.config.ts:1:82 unused-comment-allowance"]);
 });
 
 /** @hime5 msch.test.comments.placed-files */
@@ -321,14 +285,11 @@ layer(fixtureLayer)("comments", (it) => {
   );
 
   it.effect(
-    "passes JSDoc of the configured tags, generated files, and files the lint ignores",
+    "passes JSDoc of the allowed tags, generated files, and files the lint ignores",
     () => passesConfiguredTagsAndSkippedFiles,
   );
 
-  it.effect(
-    "allows only what msch allows by default when nothing is configured",
-    () => appliesDefaultsWithoutSettings,
-  );
+  it.effect("allows only the forms msch names", () => appliesDefaultsWithoutSettings);
 
   it.effect("flags prose in JSDoc, even beside a tag", () => flagsProseDocs);
 
@@ -338,8 +299,6 @@ layer(fixtureLayer)("comments", (it) => {
     "flags every comment that turns a check off, even one the allow list matches",
     () => flagsSuppressions,
   );
-
-  it.effect("flags allowances that match no comment", () => flagsAllowancesThatNothingMatches);
 
   it.effect(
     "allows a comment only in the files and the place its allowance names",

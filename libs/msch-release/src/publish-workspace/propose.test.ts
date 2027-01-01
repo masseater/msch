@@ -280,6 +280,8 @@ interface GraphPlan {
   readonly outside: readonly boolean[];
   readonly outsideStale: readonly boolean[];
   readonly exact: readonly boolean[];
+  readonly peers: readonly boolean[];
+  readonly breaking: readonly boolean[];
 }
 
 /** @hime5 msch.test.propose.moved */
@@ -313,6 +315,8 @@ const graphPlanArb = record({
   outside: graphFlagsArb,
   outsideStale: graphFlagsArb,
   exact: graphFlagsArb,
+  peers: graphFlagsArb,
+  breaking: graphFlagsArb,
 });
 
 const requiresOf = (plan: GraphPlan, index: number): readonly string[] =>
@@ -367,19 +371,26 @@ const writtenPinsOf = (plan: GraphPlan, index: number): Readonly<Record<string, 
 
 /** @hime5 msch.test.propose.graph-raises */
 interface GraphRaises {
-  readonly direct: ReadonlySet<string>;
-  readonly following: ReadonlySet<string>;
+  readonly direct: ReadonlyMap<string, string>;
+  readonly following: ReadonlyMap<string, string>;
 }
 
-const targetOf = ({ direct, following }: GraphRaises, name: string): string => {
-  if (direct.has(name)) {
-    return DIRECT_VERSION;
-  }
-  if (following.has(name)) {
-    return FOLLOWING_VERSION;
-  }
-  return GRAPH_VERSION;
+const targetOf = ({ direct, following }: GraphRaises, name: string): string =>
+  direct.get(name) ?? following.get(name) ?? GRAPH_VERSION;
+
+const isMovedPeer = (plan: GraphPlan, index: number, moved: Moved): boolean => {
+  const isOtherMinor = minorOf(moved.pin) !== minorOf(moved.target);
+  return (
+    plan.peers[index] === true &&
+    (isOtherMinor || (plan.exact[index] === true && moved.pin < moved.target))
+  );
 };
+
+const hasMovedPeer = (plan: GraphPlan, raises: GraphRaises, index: number): boolean =>
+  pipe(
+    Rec.toEntries(pinsOf(plan, index)),
+    Arr.some(([name, pin]) => isMovedPeer(plan, index, { pin, target: targetOf(raises, name) })),
+  );
 
 const isStaleIn = (plan: GraphPlan, raises: GraphRaises, index: number): boolean =>
   pipe(
@@ -388,33 +399,100 @@ const isStaleIn = (plan: GraphPlan, raises: GraphRaises, index: number): boolean
   ) ||
   (plan.outside[index] === true && plan.outsideStale[index] === true);
 
-const followersOf = (plan: GraphPlan, raises: GraphRaises): ReadonlySet<string> => {
-  const grown = new Set(raises.following);
-  for (const [index, name] of GRAPH_NAMES.entries()) {
-    const open = plan.released[index] === true && !raises.direct.has(name);
-    if (open && isStaleIn(plan, raises, index)) {
-      grown.add(name);
-    }
+const versionIn = (plan: GraphPlan, raises: GraphRaises, index: number): string => {
+  const name = GRAPH_NAMES[index] ?? "";
+  const held = targetOf(raises, name);
+  const released = plan.released[index] === true;
+  const raised = held !== GRAPH_VERSION || (released && isStaleIn(plan, raises, index));
+  if (raised && released && hasMovedPeer(plan, raises, index)) {
+    return DIRECT_VERSION;
   }
-  if (grown.size === raises.following.size) {
-    return raises.following;
+  if (raised && held === GRAPH_VERSION) {
+    return FOLLOWING_VERSION;
   }
-  return followersOf(plan, { direct: raises.direct, following: grown });
+  return held;
 };
 
-const expectedRaises = (plan: GraphPlan): readonly string[] => {
-  const direct = new Set(
+const settledRaises = (plan: GraphPlan, raises: GraphRaises): GraphRaises => {
+  const next: GraphRaises = {
+    direct: new Map(
+      pipe(
+        GRAPH_NAMES,
+        Arr.map((name, index): readonly [string, string] => [name, versionIn(plan, raises, index)]),
+        Arr.filter(([name]) => raises.direct.has(name)),
+      ),
+    ),
+    following: new Map(
+      pipe(
+        GRAPH_NAMES,
+        Arr.map((name, index): readonly [string, string] => [name, versionIn(plan, raises, index)]),
+        Arr.filter(([name, version]) => !raises.direct.has(name) && version !== GRAPH_VERSION),
+      ),
+    ),
+  };
+  const isSame = pipe(
+    GRAPH_NAMES,
+    Arr.every((name) => targetOf(next, name) === targetOf(raises, name)),
+  );
+  if (isSame) {
+    return raises;
+  }
+  return settledRaises(plan, next);
+};
+
+const directVersionOf = (plan: GraphPlan, index: number): string =>
+  Bool.match(plan.breaking[index] === true, {
+    onTrue: () => DIRECT_VERSION,
+    onFalse: () => FOLLOWING_VERSION,
+  });
+
+const directOf = (plan: GraphPlan): ReadonlyMap<string, string> =>
+  new Map(
     pipe(
       GRAPH_NAMES,
-      Arr.filter((_name, index) => plan.direct[index] === true),
+      Arr.map((name, index): readonly [string, string] => [name, directVersionOf(plan, index)]),
+      Arr.filter((_entry, index) => plan.direct[index] === true),
     ),
   );
-  const following = followersOf(plan, { direct, following: new Set() });
-  const raised = [
-    ...Arr.map([...direct], (name) => `${name}@${DIRECT_VERSION}`),
-    ...Arr.map([...following], (name) => `${name}@${FOLLOWING_VERSION}`),
-  ];
-  return Arr.sort(raised, Str.Order);
+
+const directRaisesOf = (plan: GraphPlan): Parameters<typeof followingRaises>[2] =>
+  pipe(
+    [...directOf(plan)],
+    Arr.map(([name, to]) => ({
+      name,
+      directory: `libs/${name}`,
+      from: GRAPH_VERSION,
+      to,
+      reasons: [],
+      manifest: { path: `libs/${name}/package.json`, text: "{}" },
+    })),
+  );
+
+const expectedRaises = (plan: GraphPlan): readonly string[] => {
+  const { direct, following } = settledRaises(plan, {
+    direct: directOf(plan),
+    following: new Map(),
+  });
+  return Arr.sort(
+    Arr.map([...direct, ...following], ([name, version]) => `${name}@${version}`),
+    Str.Order,
+  );
+};
+
+const manifestTextOf = (plan: GraphPlan, index: number): string => {
+  const written = pipe(
+    requiresOf(plan, index),
+    Arr.map((name) => `"${name}": "workspace:*"`),
+    Arr.join(", "),
+  );
+  return `{ "name": "${GRAPH_NAMES[index] ?? ""}", "version": "${GRAPH_VERSION}", "peerDependencies": { ${written} } }`;
+};
+
+const peersOf = (plan: GraphPlan, index: number): Readonly<Record<string, string>> => {
+  if (plan.peers[index] !== true) {
+    return {};
+  }
+  return Rec.map(pinsOf(plan, index), (pin) => `${signOf(plan, index)}${pin}`);
 };
 
 oracleProperty({
@@ -422,7 +500,7 @@ oracleProperty({
   owns: ["src/publish-workspace/following-raises.ts#followingRaises"],
   law: {
     statement:
-      "followingRaises keeps every direct raise and adds a patch raise for each package on npm whose published manifest names one of its workspace: requirements by a range that the version the release leaves that requirement at falls outside of, or names a package of its own scope from outside the repository by a range that the installed version falls outside of, repeated until no such package is left, so a later patch of a requirement raises nothing and no published package keeps shutting out the current version of its own scope, whether the requirement is raised now, was raised earlier without it, or was raised in another repository.",
+      "followingRaises keeps every direct raise and adds a raise for each package on npm whose published manifest names one of its workspace: requirements by a range that the version the release leaves that requirement at falls outside of, or names a package of its own scope from outside the repository by a range that the installed version falls outside of, repeated until no such package is left, so a later patch of a requirement raises nothing and no published package keeps shutting out the current version of its own scope, whether the requirement is raised now, was raised earlier without it, or was raised in another repository. A raised package whose workspace: peer range no longer overlaps the published one is raised by at least a minor version, and any other package it adds by a patch.",
     authority: AUTHORITY,
     limits:
       "Evaluated on every requirement graph over four packages, cycles included, with each requirement pinned fresh, pinned stale or not pinned by the published manifest, and each package pinning one package of its scope from outside the repository fresh, stale or not at all; the pins of a package are all ~ ranges, as the pack hook writes them for a library, or all exact versions, as it writes them for a plugin.",
@@ -440,7 +518,7 @@ oracleProperty({
         base: GRAPH_VERSION,
         previous: Option.none(),
         out: false,
-        text: "",
+        text: manifestTextOf(plan, index),
         depends: [],
         links: [],
         installs: [],
@@ -452,29 +530,19 @@ oracleProperty({
       Arr.map((pack, index) => ({
         pack,
         pins: writtenPinsOf(plan, index),
+        peers: peersOf(plan, index),
         out: plan.released[index],
       })),
       Arr.filter(({ out }) => out === true),
-      Arr.map(({ pack, pins }) => ({
+      Arr.map(({ pack, pins, peers }) => ({
         pack,
         pins,
+        peers,
         installed: { [OUTSIDE_NAME]: OUTSIDE_INSTALLED },
       })),
     );
-    const direct = pipe(
-      GRAPH_NAMES,
-      Arr.filter((_name, index) => plan.direct[index] === true),
-      Arr.map((name) => ({
-        name,
-        directory: `libs/${name}`,
-        from: GRAPH_VERSION,
-        to: DIRECT_VERSION,
-        reasons: [],
-        manifest: { path: `libs/${name}/package.json`, text: "" },
-      })),
-    );
     const raised = Arr.map(
-      followingRaises(packages, shipped, direct),
+      followingRaises(packages, shipped, directRaisesOf(plan)),
       ({ name, to }) => `${name}@${to}`,
     );
     observe("raises", Arr.sort(raised, Str.Order));

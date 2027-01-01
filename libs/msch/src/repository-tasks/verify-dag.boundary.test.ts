@@ -74,8 +74,6 @@ const workspaceFixture = (): WorkspaceSettings => ({
   ignoredDirectories: [],
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: [], test: [], native: [] },
-  devDependencies: {},
-  dependencies: {},
   indexSkill: Option.none(),
   fallow: [],
 });

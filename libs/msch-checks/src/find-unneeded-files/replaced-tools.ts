@@ -131,6 +131,17 @@ const isPulumiFile = (name: string): boolean => {
   return Str.isNonEmpty(stack) && !Str.includes(".")(stack);
 };
 
+/** @hime5 msch.replaced-tools.fallow-plugin-extensions */
+const FALLOW_PLUGIN_EXTENSIONS = new Set([".json", JSONC_EXTENSION, ".toml"]);
+
+const isFallowPlugin = (name: string): boolean => {
+  const stem = stemWithExtension(name, FALLOW_PLUGIN_EXTENSIONS);
+  return (
+    Str.isNonEmpty(stem) &&
+    (Str.startsWith("fallow-plugin-")(stem) || hasDirPair(name, ".fallow", "plugins"))
+  );
+};
+
 /** @hime5 msch.replaced-tools.replaced */
 const REPLACED: readonly ReplacedTool[] = [
   { matches: (name) => TURBO_FILES.has(baseName(name)), tool: "Turborepo", replacement: TASKS },
@@ -189,6 +200,11 @@ const REPLACED: readonly ReplacedTool[] = [
     matches: (name) => hasDirPair(name, ".claude", "rules"),
     tool: ".claude/rules",
     replacement: "the root AGENTS.md and agent skills",
+  },
+  {
+    matches: isFallowPlugin,
+    tool: "the plugin files of fallow",
+    replacement: "the code that loads each file and package by its name",
   },
 ];
 

@@ -18,10 +18,8 @@ export {
 export { configObjectsIn, settingsIn } from "./config-objects.ts";
 export {
   literalSettings,
-  merged,
   programOf,
   settingsInvalid,
-  usedFrom,
   workspaceConfigOf,
 } from "./workspace-config-source.ts";
 export { runTasksIn, runTasksOf } from "./run-tasks.ts";
@@ -51,8 +49,8 @@ export { launchedEntries } from "./launched-entries.ts";
 export { writeLockedClosures } from "./locked-closure-files.ts";
 export { workspaceLinks } from "./locked-links.ts";
 export { cratesIn, owningWorkspace } from "./cargo-crates.ts";
+export { crateWorkspaces } from "./crate-workspaces.ts";
 export { namesSkill, pluginsIn } from "./plugins.ts";
 export { indexSkillIn } from "./index-skill.ts";
 export { modDirectories, modRules } from "./mod-directories.ts";
 export { typeAwareProjects } from "./type-aware-projects.ts";
-export { fallowOf } from "./workspace-fallow.ts";
