@@ -87,6 +87,9 @@ runTyped("selective-error-recovery", {
     "recovery by tag": recoverySource(
       'export const a = pipe(two, Effect.catchTag("Missing", () => Effect.succeed("")));',
     ),
+    "recovery by several tags": recoverySource(
+      'export const a = pipe(two, Effect.catchTag(["Missing", "Broken"], () => Effect.succeed("")));',
+    ),
     "recovery by the reason inside an error": recoverySource(
       'export const a = pipe(platform, Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("")));',
     ),
@@ -129,6 +132,9 @@ runTyped("selective-error-recovery", {
     ),
     "every reason of one tag": recoveryRejected(
       'export const a = pipe(platform, Effect.catchTag("PlatformError", () => Effect.succeed("")));',
+    ),
+    "several tags of which one has several reasons": recoveryRejected(
+      'export const a = pipe(platform, Effect.catchTag(["Missing", "PlatformError"], () => Effect.succeed("")));',
     ),
     "a handler that does not read the failure": recoveryRejected(
       'export const a = pipe(two, Effect.catch(() => Effect.succeed("")));',
@@ -186,6 +192,9 @@ runTyped("no-type-erasure", {
     "one unread value among the returned ones": erasureSource(
       "export const a = (known: boolean): unknown => { if (known) { return user; } return json; };",
     ),
+    "a local that later holds an unread value": erasureSource(
+      "let last: unknown = user;\nexport const a = (next: unknown): boolean => { const same = last === next; last = next; return same; };",
+    ),
     "a parameter used as a whole": erasureSource(
       "const keys = (value: object): readonly string[] => Object.keys(value);\nexport const a = keys(user);",
     ),
@@ -204,6 +213,10 @@ runTyped("no-type-erasure", {
       "export const a = (): Effect.Effect<unknown, Error> => users;",
     ),
     "a local written as unknown": erasureRejected("widened", "export const a: unknown = user;"),
+    "a local that later holds another known value": erasureRejected(
+      "widened",
+      "let last: unknown = user;\nexport const a = (): void => { last = user.name; };\nexport const b = (): boolean => last === user;",
+    ),
     "a parameter that reads fields by name": erasureRejected(
       "argument",
       'const nameOf = (value: object): unknown => Reflect.get(value, "name");\nexport const a = nameOf(user);',

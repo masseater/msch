@@ -5,7 +5,13 @@ import type { ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 import { effectChannels, isIntrinsicNamed, returnedType } from "./effect-types.ts";
 import { failureKinds, failuresIn, isTagged } from "./failure-kinds.ts";
 import { isInFinalizer, signatureAt } from "./finalizer-position.ts";
-import { argumentIndex, handlerOf, isRecorded, recoveredTag, recoveryOf } from "./recovery-call.ts";
+import {
+  argumentIndex,
+  handlerOf,
+  isRecorded,
+  recoveredTags,
+  recoveryOf,
+} from "./recovery-call.ts";
 import type { Recovery } from "./recovery-call.ts";
 import { typedRuleOf } from "./typed-rule.ts";
 import type { ParserServices, TypedContext } from "./typed-rule.ts";
@@ -51,7 +57,10 @@ const pipedFailure = (services: ParserServices, { applied }: Recovery): Option.O
   );
 };
 
-const droppedFailures = (services: ParserServices, recovery: Recovery): readonly Type[] => {
+const droppedTogether = (
+  services: ParserServices,
+  recovery: Recovery,
+): readonly (readonly Type[])[] => {
   const { checker } = services.program.native;
   const failures = pipe(
     dataFirstFailure(services, recovery),
@@ -59,9 +68,13 @@ const droppedFailures = (services: ParserServices, recovery: Recovery): readonly
     Option.map(failuresIn(checker)),
     Option.getOrElse((): readonly Type[] => []),
   );
-  return Option.match(recoveredTag(recovery), {
-    onNone: () => failures,
-    onSome: (tag) => pipe(failures, Arr.filter(isTagged(checker, tag))),
+  return Arr.match(recoveredTags(recovery), {
+    onEmpty: () => [failures],
+    onNonEmpty: (tags) =>
+      pipe(
+        tags,
+        Arr.map((tag) => pipe(failures, Arr.filter(isTagged(checker, tag)))),
+      ),
   });
 };
 
@@ -106,18 +119,18 @@ const visitorOf = (context: TypedContext, services: ParserServices): Visitor => 
       if (Option.isNone(recovery)) {
         return;
       }
-      const failures = droppedFailures(services, recovery.value);
-      if (
-        failureKinds(checker)(failures).length > SINGLE_KIND &&
-        !isInFinalizer(services, recovery.value.applied)
-      ) {
+      const several = pipe(
+        droppedTogether(services, recovery.value),
+        Arr.findFirst((failures) => failureKinds(checker)(failures).length > SINGLE_KIND),
+      );
+      if (Option.isSome(several) && !isInFinalizer(services, recovery.value.applied)) {
         context.report({
           node,
           messageId: MESSAGE_ID,
           data: {
             name: recovery.value.name,
             failures: pipe(
-              failures,
+              several.value,
               Arr.map((failure) => checker.typeToString(failure)),
               Arr.join(" | "),
             ),

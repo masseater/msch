@@ -5,15 +5,20 @@ import type { Context } from "vite-plus/lint/plugins";
 import { nameOf, nodeOf } from "./autofix.ts";
 import type { Impurity } from "./body-impurity.ts";
 import type { NamedFunction } from "./body-nodes.ts";
-import { isIntrinsicNamed, membersOf, returnedType } from "./effect-types.ts";
+import { isIntrinsicNamed, membersOf, propertyType, returnedType } from "./effect-types.ts";
 import { isEmpty, isNullish, isPromise } from "./effectful-type.ts";
 import type { ParserServices } from "./typed-rule.ts";
 
 /** @hime5 msch.value-impurity.component-file */
 const COMPONENT_FILE = ".tsx";
 
-const isComponent = ({ filename }: Context, name: string): boolean =>
-  Str.endsWith(COMPONENT_FILE)(filename) && Str.capitalize(name) === name;
+/** @hime5 msch.value-impurity.view-builder */
+const VIEW_BUILDER = "~effect/ui/View/BuilderMsg";
+
+const isView =
+  ({ program }: ParserServices) =>
+  (type: Type): boolean =>
+    Option.isSome(propertyType(program.native.checker, VIEW_BUILDER)(type));
 
 export const valueFinding = (
   context: Context,
@@ -25,16 +30,19 @@ export const valueFinding = (
     Option.map(membersOf),
     Option.getOrElse((): readonly Type[] => []),
   );
+  const isComponent =
+    Str.capitalize(name) === name &&
+    (Str.endsWith(COMPONENT_FILE)(context.filename) || pipe(members, Arr.some(isView(services))));
   if (pipe(members, Arr.some(isPromise(services.program.native.checker)))) {
     return pipe(
       Option.some("promise" as const),
-      Option.filter(() => node.async || !isComponent(context, name)),
+      Option.filter(() => node.async || !isComponent),
     );
   }
   if (Arr.isReadonlyArrayNonEmpty(members) && pipe(members, Arr.every(isEmpty))) {
     return Option.some("noValue");
   }
-  if (pipe(members, Arr.some(isNullish)) && !isComponent(context, name)) {
+  if (pipe(members, Arr.some(isNullish)) && !isComponent) {
     return Option.some("nullable");
   }
   return Option.none();

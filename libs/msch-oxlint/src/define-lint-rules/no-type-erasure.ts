@@ -7,6 +7,7 @@ import { erasedArguments, takesErasedArgument } from "./erased-argument.ts";
 import { erasedForm } from "./type-erasure.ts";
 import { typedRuleOf } from "./typed-rule.ts";
 import type { ParserServices, TypedContext } from "./typed-rule.ts";
+import type { Reference } from "./variable-references.ts";
 import { isDemanded, isErasing, isWidened, typeAt, writtenType } from "./widened-value.ts";
 import type { AnnotatedFunction } from "./widened-value.ts";
 
@@ -111,6 +112,27 @@ const returnsVisitor = (context: TypedContext, services: ParserServices): Visito
   };
 };
 
+const writtenValue = ({ identifier }: Reference): ESTree.Node => {
+  const { parent } = identifier;
+  if (parent.type === "AssignmentExpression" && parent.left === identifier) {
+    return parent.right;
+  }
+  return identifier;
+};
+
+const valuesOf = (
+  { sourceCode }: TypedContext,
+  node: ESTree.VariableDeclarator,
+): readonly ESTree.Node[] => [
+  ...Option.toArray(Option.fromNullishOr(node.init)),
+  ...pipe(
+    sourceCode.getDeclaredVariables(node),
+    Arr.flatMap(({ references }) => references),
+    Arr.filter((reference) => reference.isWrite() && !reference.init),
+    Arr.map(writtenValue),
+  ),
+];
+
 const localsVisitor = (context: TypedContext, services: ParserServices): Visitor => {
   const checkValues = valueCheckOf(context, services);
   return {
@@ -122,7 +144,7 @@ const localsVisitor = (context: TypedContext, services: ParserServices): Visitor
         isErasing(services, typeAnnotation.typeAnnotation) &&
         !isDictionary(context, node)
       ) {
-        checkValues(typeAnnotation.typeAnnotation, [node.init]);
+        checkValues(typeAnnotation.typeAnnotation, valuesOf(context, node));
       }
     },
   };

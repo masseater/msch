@@ -139,6 +139,8 @@ const LEFT: Readonly<Record<string, string>> = {
     "export default function sizeOf(file: string) { return Effect.gen(function* () { return yield* read(file); }); }",
   "a method":
     "class Files { sizeOf(file: string) { return Effect.gen(function* () { return yield* read(file); }); } }",
+  "a getter":
+    "const files = { get size() { return Effect.gen(function* () { return yield* read(FILE); }); } };",
   "a reserved name":
     "const files = { delete: (file: string) => Effect.gen(function* () { return yield* remove(file); }) };",
   "a bound generator":

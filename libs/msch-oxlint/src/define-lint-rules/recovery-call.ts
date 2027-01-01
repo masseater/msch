@@ -98,19 +98,22 @@ export const handlerOf = ({ name, given }: Recovery): Option.Option<ESTree.Argum
     Option.filter(() => Arr.contains(HANDLING, name)),
   );
 
-export const recoveredTag = ({ name, given }: Recovery): Option.Option<string> =>
+const stringsOf = (node: ESTree.Node): readonly string[] => {
+  if (node.type === "Literal" && Predicate.isString(node.value)) {
+    return [node.value];
+  }
+  if (node.type !== "ArrayExpression") {
+    return [];
+  }
+  const elements: readonly (ESTree.Node | null)[] = node.elements;
+  return pipe(elements, Arr.filter(Predicate.isNotNull), Arr.flatMap(stringsOf));
+};
+
+export const recoveredTags = ({ name, given }: Recovery): readonly string[] =>
   pipe(
     given,
-    Arr.findFirst((argument) => {
-      if (
-        name === "catchTag" &&
-        argument.type === "Literal" &&
-        Predicate.isString(argument.value)
-      ) {
-        return Option.some(argument.value);
-      }
-      return Option.none();
-    }),
+    Arr.filter(() => name === "catchTag"),
+    Arr.flatMap(stringsOf),
   );
 
 /** @hime5 msch.recovery-call.effect-runner */

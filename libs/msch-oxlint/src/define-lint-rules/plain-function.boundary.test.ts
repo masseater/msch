@@ -26,6 +26,8 @@ const tester = new RuleTester({ languageOptions: { parserOptions: { lang: "tsx" 
 
 /** @hime5 msch.test.plain-function.declarations */
 const DECLARATIONS = `import { Context, Effect, Layer, ManagedRuntime, Option, Ref, Schema, Stream, pipe } from "effect";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 import type { Plugin } from "vite-plus";
 interface Reading { readonly celsius: number }
 declare const readings: readonly Reading[];
@@ -242,28 +244,54 @@ const INVALID: Readonly<
   },
 };
 
-tester.run(
-  NAME,
-  pipe(
-    Record.get(mschLintPlugin.rules, NAME),
-    Option.getOrThrowWith(() => new Error(`rule ${NAME} is missing`)),
-  ),
-  {
-    valid: pipe(
-      Record.toEntries(VALID),
-      Arr.map(([name, code]) => ({ name, code: source(code), filename: `${FIXTURES}file.tsx` })),
-    ),
-    invalid: pipe(
-      Record.toEntries(INVALID),
-      Arr.map(([name, { code, messageIds }]) => ({
-        name,
-        code: source(code),
-        filename: `${FIXTURES}file.tsx`,
-        errors: pipe(
-          messageIds,
-          Arr.map((messageId) => ({ messageId })),
-        ),
-      })),
-    ),
+/** @hime5 msch.test.plain-function.valid-view */
+const VALID_VIEW: typeof VALID = {
+  "a component of Effect UI that returns null":
+    'export const Title = (html: Html.Tags<never>, text: string) => { if (text === "") { return null; } return html.h1(text); };',
+  "a component that returns any input of a view":
+    'export const Title = (html: Html.Tags<never>): View.Input<never> => html.h1("text");',
+};
+
+/** @hime5 msch.test.plain-function.invalid-view */
+const INVALID_VIEW: typeof INVALID = {
+  "a lower-case function that returns a view or null": {
+    code: 'export const title = (html: Html.Tags<never>, text: string) => { if (text === "") { return null; } return html.h1(text); };',
+    messageIds: ["nullable"],
   },
+  "a function named like a component that returns no view": {
+    code: 'export const Title = (text: string): string | null => { if (text === "") { return null; } return text; };',
+    messageIds: ["nullable"],
+  },
+};
+
+const casesIn = (
+  file: string,
+  valid: typeof VALID,
+  invalid: typeof INVALID,
+): Parameters<typeof tester.run>[2] => ({
+  valid: pipe(
+    Record.toEntries(valid),
+    Arr.map(([name, code]) => ({ name, code: source(code), filename: `${FIXTURES}${file}` })),
+  ),
+  invalid: pipe(
+    Record.toEntries(invalid),
+    Arr.map(([name, { code, messageIds }]) => ({
+      name,
+      code: source(code),
+      filename: `${FIXTURES}${file}`,
+      errors: pipe(
+        messageIds,
+        Arr.map((messageId) => ({ messageId })),
+      ),
+    })),
+  ),
+});
+
+/** @hime5 msch.test.plain-function.rule */
+const rule = pipe(
+  Record.get(mschLintPlugin.rules, NAME),
+  Option.getOrThrowWith(() => new Error(`rule ${NAME} is missing`)),
 );
+
+tester.run(NAME, rule, casesIn("file.tsx", VALID, INVALID));
+tester.run(`${NAME} in Effect UI`, rule, casesIn("file.ts", VALID_VIEW, INVALID_VIEW));

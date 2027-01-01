@@ -256,7 +256,10 @@ const isCalledBefore = (context: Context, { node }: ReturnedGen): boolean =>
 const isOverloaded = ({ node }: ReturnedGen): boolean => {
   const { parent } = node;
   if (parent.type !== "VariableDeclarator") {
-    return parent.type === "MethodDefinition" || (parent.type === "Property" && parent.method);
+    return (
+      parent.type === "MethodDefinition" ||
+      (parent.type === "Property" && (parent.method || parent.kind !== "init"))
+    );
   }
   return pipe(
     Option.fromNullishOr(parent.id.typeAnnotation),

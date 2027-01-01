@@ -158,6 +158,8 @@ export const onLoad: EventListener = () => {
 
 An entry of a package that callers await is a composition, not a function of its own: `export const load = flow(loadAll, Effect.provide(layer), Effect.runPromise)`.
 
+A component of React or Effect UI, a function whose name starts with a capital letter, may return `null`.
+
 Drawing code may return no value. The rule tells it by types: everything the function changes, and everything whose commands it calls, is declared by three, effect-three, WebGPU, WebGL or Canvas.
 
 ```ts
