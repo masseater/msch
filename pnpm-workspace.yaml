@@ -185,7 +185,7 @@ permissions:
 audit:
   ignorePrune: true
 patchedDependencies:
-  "@tanstack/intent@0.5.7": patches/@tanstack__intent@0.5.7.patch # exit: npm:@tanstack/intent@>0.5.7
+  "@tanstack/intent@>=0.5.7 <1": patches/@tanstack__intent.patch # exit: npm:@tanstack/intent@>0.5.7
   "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
