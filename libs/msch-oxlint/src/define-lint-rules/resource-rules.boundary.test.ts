@@ -190,6 +190,29 @@ testNamedRule({
 
 testNamedRule({
   rules: RESOURCE_RULES,
+  name: "japan-storage",
+  valid: [
+    `${CLOUDFLARE}D1.Database("db", { primaryLocationHint: "apac" });\n`,
+    `${CLOUDFLARE}D1.Database("db", { primaryLocationHint: japanDatabaseHint() });\n`,
+    `${CLOUDFLARE}R2.Bucket("files", { name: "files", locationHint: "apac" }).pipe(retry());\n`,
+    `${CLOUDFLARE}R2.Bucket("files", props);\n`,
+    `${CLOUDFLARE}R2.Bucket("files", { ...props, name: "files" });\n`,
+    `${CLOUDFLARE}KV.Namespace("cache", {});\n`,
+    'D1.Database("db", {});\n',
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.R2.Bucket("files", { locationHint: "apac" });\n`,
+  ],
+  flaggedOnce: [
+    `${CLOUDFLARE}D1.Database("db");\n`,
+    `${CLOUDFLARE}D1.Database("db", { primaryLocationHint: "wnam" });\n`,
+    `${CLOUDFLARE}D1.Database("db", { locationHint: "apac" });\n`,
+    `${CLOUDFLARE}R2.Bucket("files", { name: "files" }).pipe(retry());\n`,
+    `${CLOUDFLARE}R2.Bucket("files", { rules: [{ locationHint: "apac" }] });\n`,
+    `${NAMESPACE_CLOUDFLARE}Cloudflare.D1.Database("db", {});\n`,
+  ],
+});
+
+testNamedRule({
+  rules: RESOURCE_RULES,
   name: "stack-named-by-app",
   valid: [
     `${ALCHEMY}Stack(APP_NAME, { providers }, function* () {});\n`,

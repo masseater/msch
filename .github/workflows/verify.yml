@@ -7,9 +7,6 @@ on:
     - cron: "17 18 * * *"
   workflow_dispatch:
 
-concurrency:
-  group: verify-${{ github.ref }}-${{ github.event_name }}
-
 permissions: {}
 
 env:
@@ -24,6 +21,9 @@ jobs:
       actions: read
       contents: read
       id-token: write
+    concurrency:
+      group: verify-${{ github.ref }}-${{ github.event_name }}
+      cancel-in-progress: true
     env:
       OTEL_TRACES_EXPORTER: otlp
       OTEL_EXPORTER_OTLP_ENDPOINT: http://127.0.0.1:4318
@@ -49,6 +49,8 @@ jobs:
 
   release:
     name: release
+    concurrency:
+      group: release-start
     needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

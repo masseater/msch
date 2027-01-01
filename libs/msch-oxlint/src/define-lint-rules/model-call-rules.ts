@@ -37,6 +37,15 @@ const AI_RUN_REQUEST = `CallExpression:has(> ${AI_RUN_URL})`;
 /** @hime5 msch.model-call-rules.gateway-selector */
 const GATEWAY = `CallExpression[callee.property.name="Gateway"]${ON_BINDING}`;
 
+/** @hime5 msch.model-call-rules.openrouter */
+const OPENROUTER = "openrouter";
+
+/** @hime5 msch.model-call-rules.openrouter-module-pattern */
+const OPENROUTER_MODULE = String.raw`/^@openrouter\u002F|\u002Fai-openrouter(\u002F|$)/`;
+
+/** @hime5 msch.model-call-rules.openrouter-endpoint-pattern */
+const OPENROUTER_ENDPOINT = String.raw`/^https:\u002F\u002Fopenrouter\.ai\u002Fapi(\u002F|$)/`;
+
 /** @hime5 msch.model-call-rules.rules */
 export const MODEL_CALL_RULES: Readonly<Record<string, Restriction>> = {
   "attributed-model-call": {
@@ -61,6 +70,15 @@ export const MODEL_CALL_RULES: Readonly<Record<string, Restriction>> = {
     selectors: [
       `${AI_RUN_REQUEST} > ObjectExpression.arguments:not(:has(Property[key.name="headers"]))`,
       `${AI_RUN_REQUEST} > ObjectExpression.arguments > Property[key.name="headers"] > ObjectExpression:not(:has(Property[key.value="${GATEWAY_HEADER}"]))`,
+    ],
+  },
+  "no-direct-openrouter": {
+    message: `${UNGATED}。OpenRouter の SDK とエンドポイントは直接使わない`,
+    mentions: [OPENROUTER],
+    selectors: [
+      `:matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value=${OPENROUTER_MODULE}]`,
+      `Literal[value=${OPENROUTER_ENDPOINT}]`,
+      `TemplateLiteral[quasis.0.value.raw=${OPENROUTER_ENDPOINT}]`,
     ],
   },
   "workers-ai-through-runner": {

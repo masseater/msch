@@ -5,6 +5,7 @@ export const resourceRules = {
   "msch-lint/attributed-model-call": "error",
   "msch-lint/gated-model-call": "error",
   "msch-lint/gated-model-request": "error",
+  "msch-lint/no-direct-openrouter": "error",
   "msch-lint/workers-ai-through-runner": "error",
   "msch-lint/ai-gateway-logs": "error",
   "msch-lint/ai-gateway-spend-limit": "error",
@@ -21,6 +22,7 @@ export const sourcePolicyOverride: {
   excludeFiles: ["**/*.test.ts"],
   rules: {
     "msch-lint/protected-storage": "error",
+    "msch-lint/japan-storage": "error",
     "msch-lint/stack-named-by-app": "error",
     "msch-lint/stack-checks-app-prefix": "error",
   },
