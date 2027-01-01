@@ -1,3 +1,4 @@
+import { isIdentChar } from "@r_masseater/msch-workspace/text-position";
 import { Array as Arr, Number as Num, Option, String as Str, pipe } from "effect";
 
 /** @hime5 msch.banned-native-rust-source.start */
@@ -38,9 +39,6 @@ const charAt = (source: string, index: number): string =>
 
 const isHexDigit = (ch: string): boolean =>
   (ch >= "0" && ch <= "9") || (ch >= "a" && ch <= "f") || (ch >= "A" && ch <= "F");
-
-const isIdentChar = (ch: string): boolean =>
-  isHexDigit(ch) || (ch >= "g" && ch <= "z") || (ch >= "G" && ch <= "Z") || ch === "_";
 
 const isValidUnicodeScalar = (digits: string): boolean => {
   if (digits.length === START || digits.length > MAX_HEX_DIGITS) {

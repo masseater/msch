@@ -2,6 +2,7 @@ import { builtinModules } from "node:module";
 
 import { bundleErrorDetail } from "@r_masseater/msch-workspace/bundle-error";
 import { packageNameOf } from "@r_masseater/msch-workspace/package-name";
+import { reachable } from "@r_masseater/msch-workspace/reachable";
 import { toPosix } from "@r_masseater/quinvaro";
 import {
   Array as Arr,
@@ -169,31 +170,19 @@ const packagesIn = (specifiers: readonly string[]): readonly string[] =>
     Arr.sortBy(Order.String),
   );
 
-const importsOf =
-  (byFile: Readonly<Record<string, OutputChunk>>) =>
-  (file: string): readonly string[] =>
-    Option.match(Rec.get(byFile, file), { onNone: () => [], onSome: (chunk) => chunk.imports });
-
-const reachedFrom = (
-  byFile: Readonly<Record<string, OutputChunk>>,
-  files: readonly string[],
-): readonly string[] => {
-  const next = pipe(files, Arr.flatMap(importsOf(byFile)), Arr.prependAll(files), Arr.dedupe);
-  if (next.length === files.length) {
-    return files;
-  }
-  return reachedFrom(byFile, next);
-};
-
 const loadedAtStartup = (chunks: readonly OutputChunk[]): readonly OutputChunk[] => {
   const byFile = Rec.fromIterableWith(chunks, (chunk) => [chunk.fileName, chunk] as const);
+  const imports = pipe(
+    byFile,
+    Rec.map((chunk) => chunk.imports),
+  );
   const entries = pipe(
     chunks,
     Arr.filter((chunk) => chunk.isEntry),
     Arr.map((chunk) => chunk.fileName),
   );
   return pipe(
-    reachedFrom(byFile, entries),
+    reachable(imports, entries),
     Arr.flatMap((file) => Option.toArray(Rec.get(byFile, file))),
   );
 };

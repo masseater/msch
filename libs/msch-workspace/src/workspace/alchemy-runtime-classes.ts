@@ -1,8 +1,10 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
+import { parseScript } from "#/parse-script/index.ts";
+
 import { childrenOf } from "./config-literal.ts";
-import { parseScript, scriptFilesIn } from "./deploy-entries.ts";
+import { scriptFilesIn } from "./deploy-entries.ts";
 
 /** @hime5 msch.alchemy-runtime-classes.module */
 const CLOUDFLARE_MODULE = "@alchemy.run/cloudflare";

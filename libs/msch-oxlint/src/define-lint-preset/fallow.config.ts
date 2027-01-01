@@ -6,7 +6,12 @@ import {
   vendored,
   WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
-import { isPlainRecord, mergeValue } from "@r_masseater/msch-workspace/merge-value";
+import {
+  isPlainRecord,
+  listOf,
+  mergeValue,
+  sectionOf,
+} from "@r_masseater/msch-workspace/merge-value";
 import {
   Array as Arr,
   Boolean as Bool,
@@ -299,20 +304,6 @@ const fieldOf = (config: unknown, key: string): unknown =>
     Option.liftPredicate(config, isPlainRecord),
     Option.flatMap((found) => Option.fromNullishOr(found[key])),
     Option.getOrUndefined,
-  );
-
-const sectionOf = (value: unknown): FallowConfig =>
-  pipe(
-    Option.liftPredicate(value, isPlainRecord),
-    Option.getOrElse((): FallowConfig => ({})),
-  );
-
-const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
-
-const listOf = (value: unknown): readonly unknown[] =>
-  pipe(
-    Option.liftPredicate(value, isList),
-    Option.getOrElse((): readonly unknown[] => []),
   );
 
 const containsEqual = (values: readonly unknown[], value: unknown): boolean =>

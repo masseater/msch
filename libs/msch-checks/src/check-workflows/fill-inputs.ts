@@ -61,20 +61,15 @@ const entryLines = (pad: string, entries: Section["entries"]): readonly string[]
     Arr.map(([name, value]) => `${pad}${name}: ${value}`),
   );
 
-const intoExisting = (source: string, map: YAMLMap, section: Section): Option.Option<Insertion> =>
+const insertedInto = (
+  source: string,
+  map: YAMLMap,
+  linesAt: (pad: string) => readonly string[],
+): Option.Option<Insertion> =>
   Option.zipWith(valueEnd(map), firstKeyColumn(source, map), (at, column) => ({
     at,
-    lines: entryLines(padOf(column), section.entries),
+    lines: linesAt(padOf(column)),
   }));
-
-const asNew = (source: string, owner: YAMLMap, section: Section): Option.Option<Insertion> =>
-  Option.zipWith(valueEnd(owner), firstKeyColumn(source, owner), (at, column) => {
-    const pad = padOf(column);
-    return {
-      at,
-      lines: [`${pad}${section.key}:`, ...entryLines(`${pad}${INDENT}`, section.entries)],
-    };
-  });
 
 const isBlock = (map: YAMLMap): boolean =>
   !(map.flow ?? false) && Arr.isReadonlyArrayNonEmpty(map.items);
@@ -87,12 +82,15 @@ const insertionOf =
     }
     const existing = owner.get(section.key, true);
     if (isMap(existing) && isBlock(existing)) {
-      return intoExisting(source, existing, section);
+      return insertedInto(source, existing, (pad) => entryLines(pad, section.entries));
     }
     if (owner.has(section.key)) {
       return Option.none();
     }
-    return asNew(source, owner, section);
+    return insertedInto(source, owner, (pad) => [
+      `${pad}${section.key}:`,
+      ...entryLines(`${pad}${INDENT}`, section.entries),
+    ]);
   };
 
 /** @internal */

@@ -216,10 +216,14 @@ const removal = (source: string, step: unknown): Option.Option<Edit> =>
     text: "",
   }));
 
-const replacement = (rewrite: Rewrite, step: unknown): Option.Option<Edit> =>
+const replacement = (
+  rewrite: Rewrite,
+  step: unknown,
+  given: Given = NOTHING_GIVEN,
+): Option.Option<Edit> =>
   Option.map(removal(rewrite.source, step), (edit) => ({
     ...edit,
-    text: setupText(rewrite, step),
+    text: setupText(rewrite, step, given),
   }));
 
 const insertion = (rewrite: Rewrite, items: readonly unknown[]): Option.Option<Edit> => {
@@ -290,12 +294,7 @@ const wrapperEdits = (rewrite: Rewrite, items: readonly unknown[]): readonly Edi
         Option.exists((name) => rewrite.localSetups.has(name)),
       ),
     ),
-    Arr.map((step) =>
-      Option.map(removal(rewrite.source, step), (edit) => ({
-        ...edit,
-        text: setupText(rewrite, step, givenBy(rewrite, step)),
-      })),
-    ),
+    Arr.map((step) => replacement(rewrite, step, givenBy(rewrite, step))),
     Arr.getSomes,
   );
 

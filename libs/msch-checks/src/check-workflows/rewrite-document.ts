@@ -8,7 +8,7 @@ import { stepEdits } from "./rewrite-steps.ts";
 import type { SetupDefaults } from "./rewrite-steps.ts";
 import { MAINTAIN_WORKFLOW, SETUP_ACTION, ACTIONS_REF, isActionsUse } from "./shared-actions.ts";
 import { telemetryEdit, tokenEdit } from "./step-inputs.ts";
-import { applyEdits, itemsOf, scalarText, stepsOf, usesOf } from "./yaml-nodes.ts";
+import { applyEdits, itemsOf, pairsAt, scalarText, stepsOf, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
 
 /** @hime5 msch.rewrite-document.start */
@@ -70,25 +70,10 @@ const pinEdits = (document: Document, source: string): readonly Edit[] => {
   return found;
 };
 
-const tableAt = (
-  document: Document,
-  path: readonly string[],
-): readonly (readonly [string, unknown])[] =>
-  pipe(
-    Option.liftPredicate(document.getIn(path, true), isMap),
-    Option.map(({ items }) =>
-      pipe(
-        items,
-        Arr.map(({ key, value }) => [scalarText(key), value] as const),
-      ),
-    ),
-    Option.getOrElse((): readonly (readonly [string, unknown])[] => []),
-  );
-
 const jobsOf = (document: Document): readonly YAMLMap[] =>
   pipe(
-    tableAt(document, ["jobs"]),
-    Arr.map(([, job]) => job),
+    pairsAt(document, ["jobs"]),
+    Arr.map(({ value }): unknown => value),
     Arr.filter(isMap),
   );
 
@@ -120,8 +105,8 @@ const telemetryEdits = (document: Document): readonly Edit[] =>
 
 const inputNames = (document: Document): readonly string[] =>
   pipe(
-    tableAt(document, ["inputs"]),
-    Arr.map(([name]) => name),
+    pairsAt(document, ["inputs"]),
+    Arr.map(({ key }) => scalarText(key)),
   );
 
 /** @internal */
@@ -154,9 +139,9 @@ export const rewriteDocument = ({
     includesSetup: includesSetup(result),
     callsMaintain: callsMaintain(result),
     jobs: pipe(
-      tableAt(result, ["jobs"]),
-      Arr.filter(([, job]) => !reportsFinish(job)),
-      Arr.map(([name]) => name),
+      pairsAt(result, ["jobs"]),
+      Arr.filter(({ value }) => !reportsFinish(value)),
+      Arr.map(({ key }) => scalarText(key)),
     ),
   };
 };

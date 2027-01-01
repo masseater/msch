@@ -40,6 +40,15 @@ export const indexFrom = (text: string, needle: string, from: number): Option.Op
     Option.map((offset) => from + offset),
   );
 
+export const indexOrStart = (text: string, needle: string): number =>
+  Option.getOrElse(Str.indexOf(needle)(text), () => START);
+
+export const isIdentChar = (char: string): boolean =>
+  (char >= "a" && char <= "z") ||
+  (char >= "A" && char <= "Z") ||
+  (char >= "0" && char <= "9") ||
+  char === "_";
+
 export const startOffsetOf = (node: Readonly<Record<string, unknown>>): number => {
   const { position } = node;
   if (typeof position !== "object" || position === null || !("start" in position)) {

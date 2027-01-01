@@ -11,7 +11,7 @@ import {
 } from "@r_masseater/msch-vocabulary";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { modDirectories } from "@r_masseater/msch-workspace/workspace";
-import { endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
+import { endsWithAny, hasExtension, withinAny, withoutExtension } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
@@ -53,14 +53,6 @@ const needed =
     return Str.startsWith(prefix)(file) && (isSourceFile(file) || installs(prefix, file));
   };
 
-const underAny =
-  (directories: readonly string[]) =>
-  (name: string): boolean =>
-    pipe(
-      directories,
-      Arr.some((directory) => Str.startsWith(directory)(name)),
-    );
-
 /** @internal */
 export const bundledEntries = (
   names: readonly string[],
@@ -73,7 +65,7 @@ export const bundledEntries = (
         isSourceFile(name) &&
         !isTestFile(name) &&
         !isDevelopmentFile(name) &&
-        !underAny(mods)(name),
+        !withinAny(mods)(name),
     ),
   );
 

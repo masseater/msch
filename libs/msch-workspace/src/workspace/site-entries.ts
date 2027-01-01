@@ -1,7 +1,9 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
-import { parseScript, scriptFilesIn } from "./deploy-entries.ts";
+import { parseScript } from "#/parse-script/index.ts";
+
+import { scriptFilesIn } from "./deploy-entries.ts";
 
 /** @hime5 msch.site-entries.read-concurrency */
 const READ_CONCURRENCY = 16;

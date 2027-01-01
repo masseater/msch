@@ -1,6 +1,6 @@
 import type { defineRule } from "@r_masseater/fu4";
 import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { SHELL_INTERPRETERS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { SHELL_INTERPRETERS } from "@r_masseater/msch-vocabulary";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { includesAny, startsWithAny } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
@@ -82,12 +82,6 @@ const scriptTokensIn = (text: string): readonly string[] =>
     Arr.filter(isScriptToken),
     Arr.dedupe,
   );
-
-/** @hime5 msch.workflow-references.action-definitions */
-export const ACTION_DEFINITIONS: readonly string[] = pipe(
-  YAML_EXTENSIONS,
-  Arr.map((extension) => `action${extension}`),
-);
 
 /** @hime5 msch.workflow-references.reference-kind */
 export type ReferenceKind = "glob" | "file" | "script" | "directory" | "action";

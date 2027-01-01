@@ -1,10 +1,10 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import { indexOrStart, problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { packageJsonAbove } from "@r_masseater/pnpm-files/node";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Order, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Order, Predicate, pipe } from "effect";
 
 import type { Located } from "./optional-peers.ts";
 import type { Used } from "./usage.ts";
@@ -13,9 +13,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.bundled-side-effects.read-concurrency */
 const READ_CONCURRENCY = 16;
-
-/** @hime5 msch.bundled-side-effects.start */
-const START = 0;
 
 /** @hime5 msch.bundled-side-effects.bundled-rule */
 const BUNDLED_RULE: RuleName = "bundled-side-effects";
@@ -62,12 +59,6 @@ const undeclaredMessage =
   ({ directory, name }: Undeclared): string =>
     `bundles modules of \`${name}\`, whose package.json does not declare "sideEffects". A bundler reads that field from the package that owns each module, so it keeps every module that \`${name}\` re-exports, together with what those modules import, even when this package uses none of them. Declare "sideEffects": false in ${files.relative(root, files.join(directory, PACKAGE_JSON_FILE))}, and keep a module that must run for its effect out of that package.`;
 
-const nameIndex = (source: string): number =>
-  pipe(
-    Str.indexOf(NAME_KEY)(source),
-    Option.getOrElse(() => START),
-  );
-
 /** @internal */
 export const bundledSideEffectProblems = Effect.fn(function* bundledSideEffectProblems({
   root,
@@ -101,7 +92,7 @@ export const bundledSideEffectProblems = Effect.fn(function* bundledSideEffectPr
     concurrency: READ_CONCURRENCY,
   });
   const at = problemAtIndex(BUNDLED_RULE)(located.file, located.source);
-  const index = nameIndex(located.source);
+  const index = indexOrStart(located.source, NAME_KEY);
   return pipe(
     Arr.getSomes(undeclared),
     Arr.map((found) => at(index, undeclaredMessage(files, root)(found))),

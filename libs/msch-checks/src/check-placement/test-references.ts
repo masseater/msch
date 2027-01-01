@@ -1,8 +1,14 @@
-import { JSX_MODULE_EXTENSIONS, SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
+import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import { afterPrefix, segments } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
-import { extname } from "pathe";
-import { parse } from "rolldown/utils";
+import {
+  Array as Arr,
+  Effect,
+  Option,
+  Predicate,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 
 /** @hime5 msch.test-references.first */
 const FIRST = 1;
@@ -132,8 +138,7 @@ const mergeReferences = (items: readonly References[]): References => ({
   ),
 });
 
-/** @internal */
-export const collectReferences = (node: unknown): References => {
+const collectReferences = (node: unknown): References => {
   if (Arr.isArray(node)) {
     return mergeReferences(pipe(node, Arr.map(collectReferences)));
   }
@@ -151,26 +156,8 @@ export const collectReferences = (node: unknown): References => {
   ]);
 };
 
-const jsxModuleSuffixes = (suffix: string): readonly string[] =>
-  pipe(JSX_MODULE_EXTENSIONS, Arr.filter(Str.endsWith(suffix)));
-
-/** @hime5 msch.test-references.tsx-extensions */
-const TSX_EXTENSIONS = new Set<string>([".tsx", ...jsxModuleSuffixes("tsx")]);
-
-/** @hime5 msch.test-references.jsx-extensions */
-const JSX_EXTENSIONS = new Set<string>([".jsx", ...jsxModuleSuffixes("jsx")]);
-
 /** @internal */
-export const parseScript = (file: string, source: string): ReturnType<typeof parse> => {
-  const extension = extname(file);
-  if (TSX_EXTENSIONS.has(extension)) {
-    return parse(file, source, { lang: SCRIPT_LANGUAGE.tsx });
-  }
-  if (JSX_EXTENSIONS.has(extension)) {
-    return parse(file, source, { lang: SCRIPT_LANGUAGE.javascript });
-  }
-  if (extension === ".js" || extension === ".mjs" || extension === ".cjs") {
-    return parse(file, source, { lang: "js" });
-  }
-  return parse(file, source, { lang: SCRIPT_LANGUAGE.typescript });
-};
+export const referencesIn = (file: string, source: string): Effect.Effect<References> =>
+  Effect.promise(() => parseScript(file, source)).pipe(
+    Effect.map(({ program }) => collectReferences(program)),
+  );

@@ -1,5 +1,5 @@
 import { CARGO_TOML_FILE, exempt, PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
-import { baseName, parent } from "@r_masseater/quinvaro";
+import { baseName, parent, withinAny } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
@@ -11,9 +11,6 @@ const ROOT_WORKSPACE = ".";
 
 /** @hime5 msch.structure-members.cargo-manifest */
 const CARGO_MANIFEST = CARGO_TOML_FILE;
-
-/** @hime5 msch.structure-members.separator */
-const SEPARATOR = "/";
 
 /** @hime5 msch.structure-members.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -60,16 +57,6 @@ export const structureMembers = Effect.fn(function* structureMembers(
   );
 });
 
-const isWithinMembers =
-  (members: readonly string[]) =>
-  (directory: string): boolean =>
-    pipe(
-      members,
-      Arr.some(
-        (member) => directory === member || Str.startsWith(`${member}${SEPARATOR}`)(directory),
-      ),
-    );
-
 export const crateMembers = Effect.fn(function* crateMembers(
   root: string,
   members: readonly string[],
@@ -81,7 +68,7 @@ export const crateMembers = Effect.fn(function* crateMembers(
     listed,
     Arr.filter((file) => baseName(file) === CARGO_MANIFEST && !isIgnored(file)),
     Arr.map(parent),
-    Arr.filter(isWithinMembers(members)),
+    Arr.filter(withinAny(members)),
     Arr.dedupe,
     Arr.sortBy(Str.Order),
   );

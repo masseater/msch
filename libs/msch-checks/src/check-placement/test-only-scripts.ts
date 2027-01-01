@@ -1,4 +1,5 @@
 import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, parent } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -6,8 +7,6 @@ import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname, join, normalize } from "pathe";
-
-import { parseScript } from "./test-references.ts";
 
 type RuleName = Parameters<typeof problemAtPosition>[0];
 

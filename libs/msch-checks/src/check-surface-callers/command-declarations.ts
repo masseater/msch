@@ -1,8 +1,7 @@
+import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import { childrenOf } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
-import { parse } from "vite-plus";
 
-import { isTsx } from "./caller-texts.ts";
 import type { TextFile } from "./caller-texts.ts";
 
 /** @hime5 msch.command-declarations.start */
@@ -183,12 +182,7 @@ export const declarationsIn = Effect.fn(function* declarationsIn(source: TextFil
   if (!Str.includes("Command.")(source.text) && !Str.includes("Flag.")(source.text)) {
     return EMPTY_DECLARATIONS;
   }
-  const parsed = yield* Effect.promise(() => {
-    if (isTsx(source)) {
-      return parse(source.file, source.text, { lang: "tsx" });
-    }
-    return parse(source.file, source.text, { lang: "ts" });
-  });
+  const parsed = yield* Effect.promise(() => parseScript(source.file, source.text));
   const runBindings = new Set(collectRunBindings(parsed.program));
   return collectDeclarations({ source, runBindings }, parsed.program, Option.none());
 });

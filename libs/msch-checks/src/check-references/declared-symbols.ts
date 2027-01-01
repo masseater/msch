@@ -1,5 +1,5 @@
 import { TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
-import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
+import { loadLanguage, namedChildrenOf, readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { Array as Arr, Effect, HashSet, Option, Record as Rec, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
@@ -74,12 +74,6 @@ const suffixesOf = (chain: readonly string[]): readonly string[] =>
     Arr.map((from) => Arr.join(Arr.drop(chain, from), SEPARATOR)),
   );
 
-const childrenOf = (node: SyntaxNode): readonly SyntaxNode[] =>
-  pipe(
-    node.namedChildren,
-    Arr.flatMap((child) => Option.toArray(Option.fromNullishOr(child))),
-  );
-
 const namesUnder = (node: SyntaxNode, enclosing: readonly string[]): readonly string[] => {
   const own = Option.map(nameNodeOf(node), ({ text }) => text);
   const chain = Option.match(own, {
@@ -87,7 +81,7 @@ const namesUnder = (node: SyntaxNode, enclosing: readonly string[]): readonly st
     onSome: (name) => [...enclosing, name],
   });
   const declared = Option.match(own, { onNone: () => [], onSome: () => suffixesOf(chain) });
-  return [...declared, ...Arr.flatMap(childrenOf(node), (child) => namesUnder(child, chain))];
+  return [...declared, ...Arr.flatMap(namedChildrenOf(node), (child) => namesUnder(child, chain))];
 };
 
 export const declaredSymbols = Effect.fn(function* declaredSymbols(

@@ -1,10 +1,10 @@
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
 
-import { listOf, sectionOf } from "#/config-weakenings/index.ts";
 import type { FinalConfig } from "#/config-weakenings/index.ts";
 import { BUILT_ALLOWANCES } from "#/repository-text/index.ts";
 

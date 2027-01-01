@@ -54,7 +54,8 @@ interface Listed {
   readonly file: string;
 }
 
-const matchesContainerKind = (lower: string, kind: string): boolean =>
+/** @internal */
+export const matchesContainerKind = (lower: string, kind: string): boolean =>
   lower === kind || Str.startsWith(`${kind}.`)(lower) || Str.endsWith(`.${kind}`)(lower);
 
 /** @internal */

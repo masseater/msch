@@ -11,7 +11,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 
-import { collectReferences, parseScript } from "./test-references.ts";
+import { referencesIn } from "./test-references.ts";
 
 type EntryManifest = Parameters<typeof publicEntriesOf>[0]["manifest"];
 
@@ -138,8 +138,7 @@ const refersIn = Effect.fn(function* refersIn(context: Context, test: TestFile) 
   if (Option.isNone(source)) {
     return true;
   }
-  const parsed = yield* Effect.promise(() => parseScript(test.file, source.value));
-  const { siblings, specifiers } = collectReferences(parsed.program);
+  const { siblings, specifiers } = yield* referencesIn(test.file, source.value);
   if (hasNonTestSibling(siblings)) {
     return true;
   }

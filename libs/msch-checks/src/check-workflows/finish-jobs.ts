@@ -2,7 +2,8 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { isMap, parseDocument } from "yaml";
 import type { Pair } from "yaml";
 
-import { FINISHED_WORKFLOW, pinned, workflowPath } from "./shared-actions.ts";
+import { reusableJobText } from "./job-text.ts";
+import { FINISHED_WORKFLOW, workflowPath } from "./shared-actions.ts";
 import { keyStart } from "./step-inputs.ts";
 import { applyEdits, endOf, scalarText, usesOf } from "./yaml-nodes.ts";
 import type { Edit } from "./yaml-nodes.ts";
@@ -15,9 +16,6 @@ const START = 0;
 
 /** @hime5 msch.finish-jobs.next */
 const NEXT = 1;
-
-/** @hime5 msch.finish-jobs.indent */
-const INDENT = "  ";
 
 const singleTrailingNewline = (text: string): string => {
   if (!Str.endsWith("\n")(text)) {
@@ -75,20 +73,13 @@ const finishEdits = (source: string): readonly Edit[] => {
 };
 
 const finishedText = (jobs: readonly string[]): string =>
-  pipe(
-    [
-      "",
-      `${INDENT}finished:`,
-      `${INDENT}${INDENT}needs: [${Arr.join(jobs, ", ")}]`,
-      `${INDENT}${INDENT}if: always()`,
-      `${INDENT}${INDENT}permissions:`,
-      `${INDENT}${INDENT}${INDENT}actions: read`,
-      `${INDENT}${INDENT}${INDENT}contents: read`,
-      `${INDENT}${INDENT}uses: ${pinned(workflowPath(FINISHED_WORKFLOW))}`,
-    ],
-    Arr.map((line) => `${line}\n`),
-    Arr.join(""),
-  );
+  reusableJobText({
+    name: "finished",
+    needs: jobs,
+    condition: "always()",
+    permissions: ["actions: read", "contents: read"],
+    uses: workflowPath(FINISHED_WORKFLOW),
+  });
 
 const appendFinished = (source: string): string =>
   pipe(

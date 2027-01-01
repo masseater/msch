@@ -106,6 +106,9 @@ export const ZIZMOR_ONLINE = "MSCH_ZIZMOR_ONLINE";
 /** @hime5 msch.yaml.extensions */
 export const YAML_EXTENSIONS = [".yml", ".yaml"] as const;
 
+/** @hime5 msch.yaml.action-files */
+export const ACTION_FILES = ["action.yml", "action.yaml"] as const;
+
 /** @hime5 msch.cargo.dependency-tables */
 export const CARGO_DEPENDENCY_TABLES = [
   "dependencies",

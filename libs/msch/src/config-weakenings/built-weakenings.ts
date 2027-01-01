@@ -1,7 +1,7 @@
 import { shownValue, withDifferingLines } from "@r_masseater/msch-workspace/differing-lines";
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Equal, Option, Predicate, Record as Rec, Struct, pipe } from "effect";
 
-import { listOf, sectionOf } from "./config-sections.ts";
 import type { FinalConfig, Section, Weakening } from "./config-sections.ts";
 
 /** @hime5 msch.built-weakenings.whole-sections */

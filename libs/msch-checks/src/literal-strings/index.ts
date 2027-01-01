@@ -2,16 +2,15 @@ import { JSON_EXTENSION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import {
   JSONC_EXTENSION,
   JSX_MODULE_EXTENSIONS,
-  SCRIPT_LANGUAGE,
   SHELL_INTERPRETERS,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
+import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import { launchesIn, parseNormalizedShellSafely } from "@r_masseater/msch-workspace/shell-launches";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { parse } from "rolldown/utils";
 import { forEachChild } from "unbash";
 import type { SyntaxNode } from "unbash";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
@@ -52,23 +51,11 @@ const SHELL_EXTENSIONS: ReadonlySet<string> = new Set(
   ),
 );
 
-/** @hime5 msch.literal-strings.jsx-marker */
-const JSX_MARKER = "x";
-
 /** @hime5 msch.literal-strings.wrap-offset */
 const WRAP_OFFSET = 2;
 
 /** @hime5 msch.literal-strings.start */
 const START = 0;
-
-const languageOf = (
-  name: string,
-): typeof SCRIPT_LANGUAGE.typescript | typeof SCRIPT_LANGUAGE.tsx => {
-  if (Str.endsWith(JSX_MARKER)(extname(name))) {
-    return SCRIPT_LANGUAGE.tsx;
-  }
-  return SCRIPT_LANGUAGE.typescript;
-};
 
 const parsed = (
   name: string,
@@ -76,7 +63,7 @@ const parsed = (
   offset: number,
 ): Effect.Effect<Option.Option<ScriptTree>> =>
   Effect.tryPromise({
-    try: () => parse(name, source, { lang: languageOf(name) }),
+    try: () => parseScript(name, source),
     catch: () => ScriptUnreadable.make({ file: name }),
   }).pipe(
     Effect.map(({ program }) => Option.some<ScriptTree>({ program, offset })),

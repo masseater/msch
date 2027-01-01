@@ -1,10 +1,11 @@
 import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Record as Rec, Struct, pipe } from "effect";
 import { constantFrom, record } from "fast-check";
 
-import { expectations, listOf, sectionOf, weakeningsOf } from "#/config-weakenings/index.ts";
+import { expectations, weakeningsOf } from "#/config-weakenings/index.ts";
 import type { FinalConfig } from "#/config-weakenings/index.ts";
 import type { CargoInputs } from "#/repository-tasks/index.ts";
 

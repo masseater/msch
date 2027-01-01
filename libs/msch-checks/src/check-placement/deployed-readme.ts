@@ -1,8 +1,7 @@
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import {
-  decodeKey,
   childrenOf,
-  keyName,
+  isPropertyNamed,
   owningWorkspace,
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
@@ -102,19 +101,9 @@ const nodeHasHttpsUrl = (node: Readonly<Record<string, unknown>>): boolean => {
 const hasHttpsUrl = (source: string): boolean =>
   pipe(gfmDescendants(readGfm(source)), Arr.some(nodeHasHttpsUrl));
 
-const propertyNamed =
-  (names: readonly string[]) =>
-  (node: unknown): boolean =>
-    Predicate.isReadonlyObject(node) &&
-    node["type"] === "Property" &&
-    pipe(
-      decodeKey(node["key"]),
-      Option.exists((key) => Arr.contains(names, keyName(key))),
-    );
+const isAddressProperty = isPropertyNamed(ADDRESS_KEYS);
 
-const isAddressProperty = propertyNamed(ADDRESS_KEYS);
-
-const isUrlProperty = propertyNamed([URL_KEY]);
+const isUrlProperty = isPropertyNamed([URL_KEY]);
 
 /** @hime5 msch.deployed-readme.returned-object */
 const ReturnedObject = Schema.Struct({

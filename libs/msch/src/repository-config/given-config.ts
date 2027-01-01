@@ -1,8 +1,7 @@
-import { mergeValue } from "@r_masseater/msch-workspace/merge-value";
+import { mergeValue, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { sectionOf } from "#/config-weakenings/index.ts";
 import type { Section } from "#/config-weakenings/index.ts";
 
 /** @hime5 msch.given-config.linter-keys */

@@ -3,6 +3,7 @@ export {
   decodeKey,
   decodeLocatedProperty,
   decodeObjectExpression,
+  isPropertyNamed,
   isWrapper,
   keyName,
   keySchema,

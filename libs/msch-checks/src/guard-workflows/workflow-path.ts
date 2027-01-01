@@ -1,4 +1,5 @@
 import { defineRule } from "@r_masseater/fu4";
+import { ACTION_FILES } from "@r_masseater/msch-vocabulary";
 import {
   existsAt,
   isDirectoryAt,
@@ -9,7 +10,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { inRepository } from "./repository-services.ts";
-import { ACTION_DEFINITIONS, producedPaths, workflowReferences } from "./workflow-references.ts";
+import { producedPaths, workflowReferences } from "./workflow-references.ts";
 import type { ReferenceKind, WorkflowReference } from "./workflow-references.ts";
 
 /** @hime5 msch.workflow-path.separator */
@@ -38,7 +39,7 @@ const matchesGlob: Resolver = (root, path) => matchesAny(root, [`:(glob)${path}`
 
 const hasAction: Resolver = Effect.fn(function* hasAction(root: string, path: string) {
   const found = yield* Effect.forEach(
-    ACTION_DEFINITIONS,
+    ACTION_FILES,
     (name) => existsAt(root, `${path}${SEPARATOR}${name}`),
     { concurrency: 1 },
   );

@@ -1,6 +1,11 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
-import { isToolVersions, listedFiles, scanText } from "@r_masseater/msch-workspace/scanned-files";
+import { ACTION_FILES, GIT_ATTR_EXCLUDED } from "@r_masseater/msch-vocabulary";
+import {
+  isContainerfileName,
+  isToolVersions,
+  listedFiles,
+  scanText,
+} from "@r_masseater/msch-workspace/scanned-files";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
@@ -10,9 +15,7 @@ import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { manifestProblems, problemAt } from "./engines-problems.ts";
 import { MINIMUM, RULE, SUPPORTED, isOld, pinnedMajor } from "./node-minimum.ts";
 import {
-  ACTION_FILES,
   dockerfilePins,
-  isDockerfile,
   isYamlPath,
   misePins,
   setupPins,
@@ -43,7 +46,8 @@ const isManifest = (name: string): boolean => baseName(name) === PACKAGE_JSON_FI
 const isVersionFile = (name: string): boolean => VERSION_FILES.has(baseName(name));
 
 const isStepFile = (name: string): boolean =>
-  (Str.startsWith(".github/")(name) && isYamlPath(name)) || ACTION_FILES.has(baseName(name));
+  (Str.startsWith(".github/")(name) && isYamlPath(name)) ||
+  Arr.contains(ACTION_FILES, baseName(name));
 
 const pinnedProblems =
   (pins: readonly Pin[]) =>
@@ -110,7 +114,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
   if (isVersionFile(entry.name)) {
     return versionFileProblems(entry, source);
   }
-  if (isDockerfile(entry.name)) {
+  if (isContainerfileName(entry.name)) {
     return pinnedProblems(dockerfilePins(source))(entry);
   }
   if (isToolVersions(entry)) {
@@ -121,7 +125,7 @@ const problemsIn = (entry: Listed, source: string): readonly Problem[] => {
 
 const isVersionSource = (entry: Listed): boolean =>
   isVersionFile(entry.name) ||
-  isDockerfile(entry.name) ||
+  isContainerfileName(entry.name) ||
   isStepFile(entry.name) ||
   isToolVersions(entry);
 

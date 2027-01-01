@@ -1,6 +1,6 @@
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 
-import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig, Weakening } from "./config-sections.ts";
 import { covers } from "./git-hooks.ts";
 

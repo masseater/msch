@@ -4,6 +4,7 @@ import {
   JSX_MODULE_EXTENSIONS,
   MSCH_ORACLES,
 } from "@r_masseater/msch-vocabulary";
+import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import {
   literalSettings,
   workspaceConfigOf,
@@ -21,8 +22,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { extname } from "pathe";
-import { parse } from "vite-plus";
 
 import { filterUnprovenancedFiles } from "./corpus-provenance.ts";
 
@@ -40,9 +39,6 @@ export const TS_EXTENSIONS: readonly string[] = [".ts", ".tsx"];
 
 /** @hime5 msch.oracle-workspaces.ts-extension-set */
 export const TS_EXTENSION_SET = new Set(TS_EXTENSIONS);
-
-/** @hime5 msch.oracle-workspaces.jsx-extensions */
-const JSX_EXTENSIONS = new Set<string>([".tsx", ".jsx", ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.oracle-workspaces.boundary-suffixes */
 const BOUNDARY_SUFFIXES: readonly string[] = [".boundary.test.ts", ".boundary.test.tsx"];
@@ -101,12 +97,7 @@ const isTestFile = (filePath: string): boolean =>
   isBoundaryTestFile(filePath) || isOracleTestFile(filePath) || isTestFixtureFile(filePath);
 
 export const parseProgram = Effect.fn(function* parseProgram(filePath: string, source: string) {
-  const parsed = yield* Effect.promise(() => {
-    if (JSX_EXTENSIONS.has(extname(filePath))) {
-      return parse(filePath, source, { lang: "tsx" });
-    }
-    return parse(filePath, source, { lang: "ts" });
-  });
+  const parsed = yield* Effect.promise(() => parseScript(filePath, source));
   if (Arr.isReadonlyArrayNonEmpty(parsed.errors)) {
     return Option.none<AstNode>();
   }

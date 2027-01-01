@@ -116,7 +116,7 @@ export const isNonFileConcreteBoundaryModule = (specifier: string): boolean =>
 export const isConcreteBoundaryModule = (specifier: string): boolean =>
   Arr.contains(FILE_READ_EXACT_MODULES, specifier) || isNonFileConcreteBoundaryModule(specifier);
 
-const stripLeadingGlobalThis = (chain: readonly string[]): readonly string[] => {
+export const stripLeadingGlobalThis = (chain: readonly string[]): readonly string[] => {
   if (chain.length > ONE && Option.contains(Arr.get(chain, ZERO), GLOBAL_THIS)) {
     return Arr.drop(chain, ONE);
   }

@@ -67,19 +67,20 @@ const lowestOf = (range: string): Option.Option<string> =>
     Option.map(({ version }) => version),
   );
 
-const floorOf = (version: string): string => {
-  if (semver.prerelease(version) !== null) {
-    return version;
-  }
-  return `~${String(semver.major(version))}.${String(semver.minor(version))}.0`;
-};
+const unlessPrerelease =
+  (rangeOf: (version: string) => string) =>
+  (version: string): string => {
+    if (semver.prerelease(version) !== null) {
+      return version;
+    }
+    return rangeOf(version);
+  };
 
-const peerFloorOf = (version: string): string => {
-  if (semver.prerelease(version) !== null) {
-    return version;
-  }
-  return `~${version}`;
-};
+const floorOf = unlessPrerelease(
+  (version) => `~${String(semver.major(version))}.${String(semver.minor(version))}.0`,
+);
+
+const peerFloorOf = unlessPrerelease((version) => `~${version}`);
 
 const pinnedPeer = ([name, range]: Pair): readonly Pair[] =>
   Option.match(lowestOf(range), {

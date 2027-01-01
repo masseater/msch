@@ -1,5 +1,5 @@
 import type { repeatsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+import type { Option } from "effect";
 
 type FallowRepeat = ReturnType<typeof repeatsOf>[number];
 
@@ -38,22 +38,3 @@ export interface Expectations {
 
 /** @hime5 msch.config-sections.section */
 export type Section = Readonly<Record<string, unknown>>;
-
-const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
-
-const isSection = (value: unknown): value is Section =>
-  Predicate.isObject(value) && !Arr.isArray(value);
-
-export const sectionOf = (value: unknown): Section =>
-  pipe(
-    Option.some(value),
-    Option.filter(isSection),
-    Option.getOrElse((): Section => ({})),
-  );
-
-export const listOf = (value: unknown): readonly unknown[] =>
-  pipe(
-    Option.some(value),
-    Option.filter(isList),
-    Option.getOrElse((): readonly unknown[] => []),
-  );
