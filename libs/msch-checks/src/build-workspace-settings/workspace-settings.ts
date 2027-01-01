@@ -29,7 +29,7 @@ import {
   rootAllowances,
 } from "./dependency-allowances.ts";
 import type { DependencyAllowances } from "./dependency-allowances.ts";
-import { testProjectAt, testProjectOf, vitestConfigIn, vitestProjectOf } from "./test-project.ts";
+import { testProjectAt, testProjectOf, vitestProjectOf } from "./test-project.ts";
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
 
@@ -146,7 +146,6 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
   const publicEntries = yield* publicEntryFiles(root, directory, Option.none());
   const manifest = yield* readManifest(files.join(root, directory));
   const mods = yield* modDirectories(files.join(root, directory));
-  const vitestConfig = yield* vitestConfigIn(root, directory);
   return {
     directory,
     overrides: [],
@@ -158,7 +157,7 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
     ownTests: false,
     testProject: testProjectAt(manifest)({
       directory,
-      config: Option.getOrElse(vitestConfig, () => false as const),
+      config: false,
       mods,
       isolate: false,
     }),

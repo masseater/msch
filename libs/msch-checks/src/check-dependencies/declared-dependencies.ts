@@ -47,6 +47,20 @@ interface ListedManifest {
   readonly dependencies: readonly Dependency[];
 }
 
+/** @hime5 msch.declared-dependencies.root */
+const ROOT = ".";
+
+/** @hime5 msch.declared-dependencies.manifest-ending */
+const MANIFEST_ENDING = `/${PACKAGE_JSON_FILE}`;
+
+/** @internal */
+export const workspaceOf = ({ manifest }: Dependency): string => {
+  if (manifest === PACKAGE_JSON_FILE) {
+    return ROOT;
+  }
+  return Str.replace(MANIFEST_ENDING, "")(manifest);
+};
+
 const pnpm = <Value>(read: () => PromiseLike<Value>): Effect.Effect<Value, ToolError> =>
   Effect.tryPromise({ try: read, catch: toolFailed("pnpm") });
 

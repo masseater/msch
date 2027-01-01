@@ -67,18 +67,6 @@ export const testProjectAt =
     },
   });
 
-/** @hime5 msch.test-project.vitest-config-file */
-const VITEST_CONFIG_FILE = "vitest.config.ts";
-
-export const vitestConfigIn = Effect.fn(function* vitestConfigIn(root: string, directory: string) {
-  const files = yield* RepositoryFiles;
-  const text = yield* files.readFile(files.join(root, directory, VITEST_CONFIG_FILE));
-  return pipe(
-    text,
-    Option.map(() => `${directory}/${VITEST_CONFIG_FILE}`),
-  );
-});
-
 export const testProjectOf = Effect.fn(function* testProjectOf(
   source: WorkspaceSource,
   config: string,
@@ -90,15 +78,10 @@ export const testProjectOf = Effect.fn(function* testProjectOf(
     decode: Schema.decodeUnknownEffect(Schema.Boolean),
   });
   const files = yield* RepositoryFiles;
-  const workspace = files.dirname(source.file);
-  const mods = yield* modDirectories(workspace);
-  const vitestConfig = yield* files.readFile(files.join(workspace, VITEST_CONFIG_FILE));
+  const mods = yield* modDirectories(files.dirname(source.file));
   return testProjectAt(manifest)({
     directory: source.directory,
-    config: Option.match(vitestConfig, {
-      onNone: () => config,
-      onSome: () => `${source.directory}/${VITEST_CONFIG_FILE}`,
-    }),
+    config,
     mods,
     isolate: Option.getOrElse(isolated, () => false),
   });

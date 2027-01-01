@@ -88,10 +88,29 @@ const catchesLegacy = Effect.gen(function* catchesLegacy() {
   deepStrictEqual(manifests, ["libs/legacy/package.json"]);
 });
 
+/** @hime5 msch.test.dependency-tool.own-package */
+const OWN_PACKAGE: Files = {
+  "libs/own/package.json":
+    '{ "name": "@r_masseater/own", "peerDependencies": { "vitest": "4.1.0" }, "version": "0.0.0" }\n',
+  "libs/app/package.json":
+    '{ "name": "app", "dependencies": { "@r_masseater/own": "workspace:*" }, "devDependencies": { "vitest": "4.1.0" } }\n',
+};
+
+/** @hime5 msch.test.dependency-tool.allows-own-peers */
+const allowsOwnPeers = Effect.gen(function* allowsOwnPeers() {
+  const manifests = yield* bannedManifests({ ...WITH_EXCEPTION, ...OWN_PACKAGE });
+  deepStrictEqual(manifests, ["libs/own/package.json"]);
+});
+
 layer(fixtureLayer)("the dependencyRules key", (it) => {
   it.effect("passes when only the excepted workspace declares the banned package", () => passes);
 
   it.effect("reports another workspace that declares it", () => catchesApp);
 
   it.effect("reports the workspace when the exception is left out", () => catchesLegacy);
+
+  it.effect(
+    "lets a workspace install the peer that one of our own packages asks for",
+    () => allowsOwnPeers,
+  );
 });

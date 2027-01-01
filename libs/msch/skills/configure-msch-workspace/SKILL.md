@@ -79,11 +79,13 @@ export default defineConfig({
 
 A `use` entry that is not a set msch defines fails with the unknown name.
 
+A package that one of our own packages, such as `@r_masseater/workers-otel`, lists in `peerDependencies` needs no allowance in a workspace that depends on that package. Importing such a peer is reported as `own-peer-import` until an allowance gives the reason. An allowance that no dependency of the workspace needs is reported as `unused-dependency-allowance`.
+
 ### Lock the cache of tasks that read dependencies
 
 A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: lockedCache()` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...lockedCache().input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.
 
-A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. `vp run test` at the root leaves such tests out, so run `vp run -r test` after a change. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI.
+A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. `vp run test` at the root leaves such tests out, so run `vp run -r test` after a change. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI. An entry of its `dependsOn` that the root `verify` already waits for, such as the `build` of a published package, is reported as `idle-verify`.
 
 ### Pack a library from its exports
 
@@ -100,7 +102,10 @@ The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type e
 - **Building settings in code.** `const rules = { ... }; msch: { lint: { overrides: [{ files, rules }] } }` fails to load with `literal values`. Write the object in place.
 - **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code.
 - **`oracles: false`.** Only `true` is accepted; leave the key out to keep the oracle rules off.
-- **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace.
+- **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace. A pattern that matches nothing is reported as `unmatched-files`.
+- **A root key in a workspace.** `fallow`, `textlint`, `skills`, `msch.usage` and the other keys that only the root config reads are reported as `misplaced-setting`.
+- **A `vite.config.ts` with nothing in it.** `defineConfig({})` in a private workspace is reported as `empty-config`; delete the file.
+- **A `vitest.config.ts`.** It is reported as `vitest-config`. Write the `test` key in `vite.config.ts`, and several projects as `test.projects`.
 - **A task without a locked cache.** `test: "vp test run"` or `cache: { input: ["src/**"] }` is reported as `unlocked-task`; use `lockedCache()`.
 
 ## Completion

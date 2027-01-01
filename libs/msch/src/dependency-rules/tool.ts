@@ -2,6 +2,8 @@ import {
   dependencySettingsSchema,
   checkDependencies,
   listDependencies,
+  ownPeers,
+  withOwnPeers,
   withRemotionVideos,
 } from "@r_masseater/msch-checks/check-dependencies";
 import { defineTool } from "@r_masseater/vpa";
@@ -15,13 +17,12 @@ const DEPENDENCY_RULES = defineTool({
   manifest,
   module: import.meta.url,
   settings: dependencySettingsSchema(),
-  check: ({ root, settings }) =>
-    listDependencies(root).pipe(
-      Effect.map((dependencies) => ({
-        dependencies: dependencies.length,
-        findings: checkDependencies(withRemotionVideos(settings, dependencies), dependencies),
-      })),
-    ),
+  check: Effect.fn(function* check({ root, settings }) {
+    const dependencies = yield* listDependencies(root);
+    const peers = yield* ownPeers(root);
+    const rules = withOwnPeers(withRemotionVideos(settings, dependencies), dependencies, peers);
+    return { dependencies: dependencies.length, findings: checkDependencies(rules, dependencies) };
+  }),
 });
 
 /** @internal */

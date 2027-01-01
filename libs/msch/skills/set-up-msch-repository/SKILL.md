@@ -123,6 +123,9 @@ Unless a rule is named, each of these is reported as `disabled-rule` on the root
 - **Using a package msch applies.** Listing `@r_masseater/vpa` or another package msch applies in a `package.json`, importing it, or running the command of a linter by hand is reported as `applied-package`. Remove the use; msch applies it.
 - **Leaving `msch --prepare` out of the `prepare` script.** The lint then stops at the unknown plugin `effecttsgo`, and `missing-prepare` names the script. Running `effect-tsgo patch` by hand as well is reported as `effect-patch-command`.
 - **Leaving an unused allowance.** A `textlint.filters.allowlist.allow` entry that no checked text contains is reported as `unused-proper-noun`, and a `msch.comments.allow` entry no comment matches as `unused-comment-allowance`. Remove them.
+- **Leaving a setting that does nothing.** An empty key is reported as `empty-setting`, a workspace key such as `msch.oracles` in the root as `misplaced-setting`, and a `files` pattern that matches no file as `unmatched-files`.
+- **Installing a skill that a package ships.** A name in `skills` that an installed package also ships, such as `modern-web-guidance`, is reported as `packaged-skill`. Remove it and set `skills: true` for that package under `permissions` in `pnpm-workspace.yaml`.
+- **Keeping a verify job in the cache workflow.** `msch ci` removes it from `.github/workflows/cache.yml`, because the verify run of `main` saves the same caches when its `save-caches` is `"true"`.
 
 ## Completion
 

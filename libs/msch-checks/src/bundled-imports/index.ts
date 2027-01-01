@@ -20,11 +20,14 @@ const textsIn = (node: unknown): readonly string[] =>
     Arr.map(({ text }) => text),
   );
 
-const specifiersIn = (node: unknown): readonly string[] => {
+type LocatedSpecifier = ReturnType<typeof stringsIn>[number];
+
+/** @internal */
+export const specifiersIn = (node: unknown): readonly LocatedSpecifier[] => {
   const own = pipe(
     Option.liftPredicate(node, Predicate.hasProperty("source")),
-    Option.map(({ source }) => textsIn(source)),
-    Option.getOrElse((): readonly string[] => []),
+    Option.map(({ source }) => stringsIn(source)),
+    Option.getOrElse((): readonly LocatedSpecifier[] => []),
   );
   return [...own, ...pipe(childrenOf(node), Arr.flatMap(specifiersIn))];
 };
@@ -35,7 +38,10 @@ const takenBy =
     if (baseName(file) === VITE_CONFIG_FILE) {
       return pipe(keyValues(ALWAYS_BUNDLE)(program), Arr.flatMap(textsIn));
     }
-    return specifiersIn(program);
+    return pipe(
+      specifiersIn(program),
+      Arr.map(({ text }) => text),
+    );
   };
 
 const importedIn = Effect.fn(function* importedIn(path: string, names: readonly string[]) {

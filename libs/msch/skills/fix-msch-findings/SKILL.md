@@ -110,7 +110,9 @@ A `disabled-rule` finding on the root `vite.config.ts` that says `which msch alr
 
 ### Build Rust as every repository does
 
-A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free. The `cargo` task fails on every warning of rustc, Clippy and Cargo.
+A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free as long as `Cargo.lock` holds the package they name.
+
+The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNINGS=deny`, which fails on every warning of rustc and Clippy. Cargo only prints its own warnings, such as an unused manifest key, so the task reads them and fails on them too. It leaves out the report on code of dependencies that a later Rust will reject.
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
@@ -154,6 +156,22 @@ Every workspace lives under `apps/`, `libs/`, `tools/`, `infra/` or `plugins/`, 
 - `workspace-placement` reports a workspace elsewhere. Move it to the group of its kind: what is deployed or started to `apps/`, what other workspaces import to `libs/`, commands and scripts of the repository to `tools/`, cloud resources to `infra/`, and agent plugins to `plugins/`. Then change the paths that name it and the `packages` of `pnpm-workspace.yaml`.
 - `root-code` reports a code file outside the groups, told by its extension, once for each top-level file or directory. Generated, vendored and hidden files, declarations and `*.config.*` files at the root pass. Move the code into a workspace that uses it, or make it a workspace of its own.
 - A repository made of many pieces of one kind that none of the groups describes, such as one directory for each song, names their top-level directory in the root config as `msch: { workspaceGroups: ["songs"] }`. Both rules then accept it. An entry that holds neither a workspace nor code, or that is already a standard group, is reported as `unused-workspace-group`.
+
+### Keep only settings that change something
+
+msch reads every `vite.config.ts` and reports what has no effect there:
+
+| Rule                            | Fix                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `empty-setting`, `empty-config` | Remove the empty key, or delete the `vite.config.ts` of a private workspace that holds no setting.                       |
+| `misplaced-setting`             | Move the key to the root or to a workspace, whichever reads it.                                                          |
+| `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
+| `unused-dependency-allowance`   | Remove the name from `msch.devDependencies` or `msch.dependencies`.                                                      |
+| `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
+| `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
+| `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
+| `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
+| `own-peer-import`               | Use what our own package exports instead of the banned peer, or allow the peer with a reason.                            |
 
 ## Common Mistakes
 

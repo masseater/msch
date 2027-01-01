@@ -101,6 +101,19 @@ const bannedProblems = (
   return pipe(Rec.toEntries(rules.banned ?? {}), Arr.flatMap(bannedBy(checked)));
 };
 
+/** @internal */
+export const bannedDependencies = (
+  rules: DependencyRules,
+  dependencies: readonly Dependency[],
+): readonly Dependency[] => {
+  const isBanned = matchesAny(pipe(Rec.values(rules.banned ?? {}), Arr.flatten));
+  const allowed = isAllowed(rules);
+  return pipe(
+    dependencies,
+    Arr.filter((dependency) => isBanned(dependency.name) && !allowed(dependency)),
+  );
+};
+
 const inWorkspaces =
   (globs: readonly string[]) =>
   (dependency: Dependency): boolean =>

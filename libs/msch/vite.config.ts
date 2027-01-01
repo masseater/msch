@@ -54,7 +54,6 @@ export default defineConfig({
         command: `vp test run ${Arr.join(CACHED_RUN_TESTS, " ")}`,
         cache: false,
       },
-      verify: { command: [], dependsOn: ["build"] },
       build: {
         command: "vp pack",
         dependsOn: [{ task: "build", from: "dependencies" }],
