@@ -200,7 +200,7 @@ const outsideProblems = ({ file, source, runs, entries }: OutsideInput): readonl
       file,
       ...positionOf(source)(start),
       rule: OUTSIDE_BIN,
-      message: `A task runs ${path}. Put each file that a task runs at ${BIN}/<name>.ts, the one place where every workspace keeps its commands, so that fallow and the other tools find it without a list of files.`,
+      message: `A task runs ${path}. Put each file that a task runs at ${BIN}/<name>.ts of its workspace, the one place where every workspace keeps its commands, so that fallow and the other tools find it without a list of files.`,
     })),
   );
 
@@ -260,7 +260,7 @@ const scriptsProblem = Effect.fn(function* scriptsProblem(root: string, director
       line: FIRST,
       column: FIRST,
       rule: SCRIPTS,
-      message: `${workspacePath(directory, SCRIPTS_DIRECTORY)} is a scripts directory. Put each command at ${BIN}/<name>.ts and the code that it shares in the package's own source, so that every workspace runs its commands the same way.`,
+      message: `${workspacePath(directory, SCRIPTS_DIRECTORY)} is a scripts directory. Put each command at ${BIN}/<name>.ts of the workspace it belongs to and the code that it shares in that workspace's own source, so that every workspace runs its commands the same way.`,
     })),
   );
 });

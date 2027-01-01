@@ -63,7 +63,7 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
       noEmit: true,
       skipLibCheck: true,
     },
-    include: ["src"],
+    include: ["libs/fixture/src"],
   });
   const renovate = yield* encodeJson({ extends: [RENOVATE_PRESET] });
   return {
@@ -120,13 +120,13 @@ const installMsch = Effect.fn(function* installMsch(root: string) {
 
 /** @hime5 msch.test.cli.commented-sources */
 const COMMENTED_SOURCES: Readonly<Record<string, string>> = {
-  "src/a.ts": "// says what the code says\nexport {};\n",
-  "src/b.ts": "// says it again\nexport {};\n",
+  "libs/fixture/src/a.ts": "// says what the code says\nexport {};\n",
+  "libs/fixture/src/b.ts": "// says it again\nexport {};\n",
 };
 
 /** @hime5 msch.test.cli.clean-source */
 const CLEAN_SOURCE: Readonly<Record<string, string>> = {
-  "src/a.ts": "/** @hime5 fixture.answer */\nexport type Answer = 42;\n",
+  "libs/fixture/src/a.ts": "/** @hime5 fixture.answer */\nexport type Answer = 42;\n",
 };
 
 /** @hime5 msch.test.cli.reported-problems */

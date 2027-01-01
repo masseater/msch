@@ -23,6 +23,7 @@ export {
   INSTALL_STATE_FILE,
 } from "./locked-closure-paths.ts";
 export { TOOL_NAME } from "./tool-name.ts";
+export { WORKSPACE_GROUPS } from "./workspace-groups.ts";
 export { RUN_NAME_PREFIX } from "./workflow.ts";
 export {
   CARGO_DEPENDENCY_TABLES,

@@ -142,6 +142,13 @@ const readerByPath = (name: string): Option.Option<Reader> => {
   );
 };
 
+/** @hime5 msch.reader-of.code-readers */
+const CODE_READERS: ReadonlySet<string> = new Set(Rec.values(TREE_SITTER_GRAMMAR));
+
+/** @internal */
+export const isCodeFile = (name: string): boolean =>
+  Option.exists(readerByPath(name), (reader) => CODE_READERS.has(reader));
+
 const shebangReader = (source: string): Option.Option<Reader> =>
   pipe(
     shebangTokens(source),

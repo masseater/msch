@@ -4,6 +4,7 @@ import {
   modTypes,
   SELF_NAME,
   vendored,
+  WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
 import { isPlainRecord, mergeValue } from "@r_masseater/msch-workspace/merge-value";
 import {
@@ -228,8 +229,10 @@ const PRESET: FallowConfig = {
 /** @hime5 msch.fallow-config.tests-zone */
 const TESTS = { name: "tests", patterns: ["**/*.test.*", "**/*.test.*.*"] };
 
+type WorkspaceGroup = (typeof WORKSPACE_GROUPS)[number];
+
 /** @hime5 msch.fallow-config.allowed-imports */
-const ALLOWED: Readonly<Record<string, readonly string[]>> = {
+const ALLOWED: Readonly<Record<WorkspaceGroup, readonly WorkspaceGroup[]>> = {
   apps: ["libs", "infra"],
   libs: [],
   tools: ["libs"],
@@ -249,19 +252,17 @@ const zoneOf = (group: string): Readonly<Record<string, unknown>> => ({
   }),
 });
 
+const isWorkspaceGroup = (group: string): group is WorkspaceGroup =>
+  Arr.contains<string>(WORKSPACE_GROUPS, group);
+
 const groupOf = (directory: string): string => Arr.headNonEmpty(Str.split(directory, "/"));
 
 export const boundariesOf = (directories: readonly string[]): FallowConfig => {
-  const groups = pipe(
-    directories,
-    Arr.map(groupOf),
-    Arr.filter((group) => Rec.has(ALLOWED, group)),
-    Arr.dedupe,
-  );
-  const rule = (group: string): Readonly<Record<string, unknown>> => ({
+  const groups = pipe(directories, Arr.map(groupOf), Arr.filter(isWorkspaceGroup), Arr.dedupe);
+  const rule = (group: WorkspaceGroup): Readonly<Record<string, unknown>> => ({
     from: group,
     allow: pipe(
-      ALLOWED[group] ?? [],
+      ALLOWED[group],
       Arr.filter((allowed) => Arr.contains(groups, allowed)),
     ),
   });

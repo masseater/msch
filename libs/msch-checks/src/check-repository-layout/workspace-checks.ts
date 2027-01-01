@@ -8,6 +8,7 @@ import { checkFallowEntries } from "./fallow-entries.ts";
 import { checkInheritedCompilerOptions } from "./inherited-compiler-options.ts";
 import { checkRootWorkspacePaths } from "./root-workspace-paths.ts";
 import { checkTasks } from "./task-checks.ts";
+import { checkWorkspaceGroups } from "./workspace-groups.ts";
 
 /** @internal */
 export const checkWorkspaces = Effect.fn(function* checkWorkspaces(root: string) {
@@ -21,6 +22,7 @@ export const checkWorkspaces = Effect.fn(function* checkWorkspaces(root: string)
       checkInheritedCompilerOptions(root),
       checkRootWorkspacePaths(root),
       checkTasks(root),
+      checkWorkspaceGroups(root),
     ],
     {
       concurrency: "unbounded",
