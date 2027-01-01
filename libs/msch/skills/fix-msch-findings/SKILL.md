@@ -107,6 +107,17 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
 
+### Patch effect, and key patches by a range
+
+The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. Copy `patches/effect.patch` of [masseater/msch](github:masseater/msch) and list it:
+
+```yaml
+patchedDependencies:
+  "effect@^4.2.2": patches/effect.patch # exit: npm:effect@>=4.3.0
+```
+
+`exact-patch-key` reports a key that holds one version. When the package moves to another version, pnpm stops with `ERR_PNPM_UNUSED_PATCH` and a Renovate pull request gets no lockfile. Write a range up to the next major version, such as `"alchemy@>=2.0.0-beta.88 <3"`.
+
 ### Recover from the failure you expect
 
 `msch-lint/selective-error-recovery` reads the error type of an Effect and reports a recovery that drops several failures without a trace, such as `Effect.option`, `Effect.orElseSucceed`, `Effect.ignore`, or an `Effect.catch` whose handler does not read the error. A `PlatformError` counts as several failures, one for each reason.

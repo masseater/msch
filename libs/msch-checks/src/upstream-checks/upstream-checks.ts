@@ -1,5 +1,6 @@
 import { Array as Arr, Effect } from "effect";
 
+import { checkPatches } from "#/check-patches/index.ts";
 import { checkUnmetPeers } from "#/check-unmet-peers/index.ts";
 import { checkScatteredDeviations, checkUpstreamExits } from "#/check-upstream-exits/index.ts";
 import { checkUpstreamRecords } from "#/check-upstream-updates/index.ts";
@@ -12,6 +13,7 @@ export const checkUpstream = Effect.fn(function* checkUpstream(root: string) {
       checkScatteredDeviations(root),
       checkUpstreamRecords(root),
       checkUnmetPeers(root),
+      checkPatches(root),
     ],
     { concurrency: "unbounded" },
   );
