@@ -204,6 +204,7 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
 | `unused-dependency-allowance`   | Remove the name from `msch.devDependencies` or `msch.dependencies`.                                                      |
 | `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
+| `empty-wait`                    | Point `from` at the section that lists the workspace whose task must run first, or remove the entry.                     |
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
 | `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
 | `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |

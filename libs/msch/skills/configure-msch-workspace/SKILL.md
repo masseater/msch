@@ -85,7 +85,7 @@ A package that one of our own packages, such as `@r_masseater/workers-otel`, lis
 
 A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: lockedCache()` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...lockedCache().input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.
 
-A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. `vp run test` at the root leaves such tests out, so run `vp run -r test` after a change. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI. An entry of its `dependsOn` that the root `verify` already waits for, such as the `build` of a published package, is reported as `idle-verify`.
+A workspace that defines its own `test` task tests itself: the root drops its Vitest project and `vp run ci` runs `<package name>#test`. `vp run test` at the root leaves such tests out, so run `vp run -r test` after a change. A workspace `verify` task becomes part of the root `verify`; it must not depend on `test`, because tests run only in CI. An entry of its `dependsOn` that the root `verify` already waits for, such as the `build` of a published package, is reported as `idle-verify`. An entry such as `{ task: "build", from: "dependencies" }` is reported as `empty-wait` when no workspace listed there with `workspace:` has that task.
 
 ### Pack a library from its exports
 

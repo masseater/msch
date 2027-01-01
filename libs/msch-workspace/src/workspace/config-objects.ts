@@ -1,12 +1,13 @@
 import { Array as Arr, Option, Schema, pipe } from "effect";
 
 import {
-  LocatedPropertyNode,
-  ObjectExpressionNode,
   childrenOf,
+  decodeLocatedProperty,
+  decodeObjectExpression,
   keyName,
   unwrapped,
 } from "./config-literal.ts";
+import type { ObjectExpressionNode } from "./config-literal.ts";
 
 /** @hime5 msch.config-objects.config-builders */
 const CONFIG_BUILDERS: readonly string[] = ["defineConfig", "mergeConfig"];
@@ -15,10 +16,6 @@ const CONFIG_BUILDERS: readonly string[] = ["defineConfig", "mergeConfig"];
 const Identifier = Schema.Struct({ type: Schema.Literal("Identifier"), name: Schema.String });
 
 const decodeIdentifier = Schema.decodeUnknownOption(Identifier);
-
-const decodeObject = Schema.decodeUnknownOption(ObjectExpressionNode);
-
-const decodeProperty = Schema.decodeUnknownOption(LocatedPropertyNode);
 
 const decodeBuilderCall = Schema.decodeUnknownOption(
   Schema.Struct({
@@ -92,7 +89,7 @@ export interface ConfigObject {
 const objectOf = ({ properties }: typeof ObjectExpressionNode.Type): ConfigObject => {
   const settings = pipe(
     properties,
-    Arr.flatMap((property) => Option.toArray(decodeProperty(property))),
+    Arr.flatMap((property) => Option.toArray(decodeLocatedProperty(property))),
     Arr.map(({ key, value, start }): ConfigSetting => ({ name: keyName(key), value, start })),
   );
   return { settings, isWhole: settings.length === properties.length };
@@ -101,7 +98,7 @@ const objectOf = ({ properties }: typeof ObjectExpressionNode.Type): ConfigObjec
 /** @internal */
 export const settingsIn = (node: unknown): readonly ConfigSetting[] =>
   pipe(
-    decodeObject(unwrapped(node)),
+    decodeObjectExpression(unwrapped(node)),
     Option.map(objectOf),
     Option.toArray,
     Arr.flatMap(({ settings }) => settings),
@@ -138,7 +135,7 @@ const objectsFrom =
       ),
     ];
     return [
-      ...pipe(Option.toArray(decodeObject(held)), Arr.map(objectOf)),
+      ...pipe(Option.toArray(decodeObjectExpression(held)), Arr.map(objectOf)),
       ...pipe(next, Arr.flatMap(objectsFrom(constants))),
     ];
   };
