@@ -73,6 +73,7 @@
     "mdast-util-from-markdown": "catalog:",
     "mdast-util-frontmatter": "catalog:",
     "mdast-util-gfm": "catalog:",
+    "mdast-util-to-string": "catalog:",
     "micromark-extension-frontmatter": "catalog:",
     "micromark-extension-gfm": "catalog:",
     "pathe": "catalog:",
