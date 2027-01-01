@@ -86,7 +86,7 @@ const findsMisplacedSettings = Effect.gen(function* findsMisplacedSettings() {
 const findsInlinePlugins = Effect.gen(function* findsInlinePlugins() {
   const found = yield* findingsOf({
     "libs/kit/vite.config.ts": configOf(
-      '{\n  plugins: [\n    { name: "named", enforce: "pre" },\n    { name: "inline", transform: (code) => code },\n    { name: "filtered", load: { filter: { id: "a" }, handler() { return ""; } } },\n  ],\n  test: { name: "unit" },\n}',
+      '{\n  plugins: [\n    { name: "named", enforce: "pre" },\n    { name: "inline", transform: (code) => code },\n    { name: "filtered", load: { filter: { id: "a" }, handler() { return ""; } } },\n  ],\n  test: { name: "unit", onConsoleLog: () => false },\n  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: "vendor", test: (id) => id.includes("vendor") }] } } } },\n}',
     ),
   });
 

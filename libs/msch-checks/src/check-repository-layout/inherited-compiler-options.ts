@@ -6,7 +6,7 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { isTsconfig } from "./config-paths.ts";
-import { basesOf, decodeTsconfig, inheritedFrom } from "./tsconfig-extends.ts";
+import { basesOf, inheritedFrom, readTsconfig } from "./tsconfig-extends.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -36,7 +36,7 @@ const problemsIn = Effect.fn(function* problemsIn(root: string, file: string) {
   const files = yield* RepositoryFiles;
   const path = files.join(root, file);
   const text = yield* files.readFile(path);
-  const config = pipe(text, Option.flatMap(decodeTsconfig));
+  const config = yield* readTsconfig(path);
   if (Option.isNone(text) || Option.isNone(config)) {
     return [];
   }

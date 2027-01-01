@@ -1,7 +1,12 @@
 import { createRequire } from "node:module";
 
+import { literalOf } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+
+import { scriptOf } from "#/literal-strings/index.ts";
+
+import { firstObject } from "./tsconfig-paths.ts";
 
 /** @hime5 msch.tsconfig-extends.relative-prefix */
 const RELATIVE = ".";
@@ -16,12 +21,10 @@ const CompilerOptions = Schema.Record(Schema.String, Schema.Unknown);
 const Bases = Schema.Union([Schema.String, Schema.Array(Schema.String)]);
 
 /** @hime5 msch.tsconfig-extends.tsconfig */
-const TsconfigJson = Schema.fromJsonString(
-  Schema.Struct({
-    extends: Schema.optionalKey(Bases),
-    compilerOptions: Schema.optionalKey(CompilerOptions),
-  }),
-);
+const TsconfigJson = Schema.Struct({
+  extends: Schema.optionalKey(Bases),
+  compilerOptions: Schema.optionalKey(CompilerOptions),
+});
 
 type Tsconfig = typeof TsconfigJson.Type;
 
@@ -37,8 +40,23 @@ interface Inherited {
 /** @hime5 msch.tsconfig-extends.nothing */
 const NOTHING: Inherited = { names: [], options: {} };
 
+const decodeTsconfig = Schema.decodeUnknownOption(TsconfigJson);
+
 /** @internal */
-export const decodeTsconfig = Schema.decodeUnknownOption(TsconfigJson);
+export const readTsconfig = Effect.fn(function* readTsconfig(path: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(path);
+  if (Option.isNone(text)) {
+    return Option.none();
+  }
+  const script = yield* scriptOf(path, text.value);
+  return pipe(
+    script,
+    Option.flatMap(({ program }) => firstObject(program)),
+    Option.flatMap(literalOf),
+    Option.flatMap(decodeTsconfig),
+  );
+});
 
 /** @internal */
 export const basesOf = (config: Tsconfig): readonly string[] =>
@@ -74,12 +92,8 @@ const parentOf = Effect.fn(function* parentOf(
   if (Option.isNone(path)) {
     return Option.none();
   }
-  const text = yield* files.readFile(path.value);
-  return pipe(
-    text,
-    Option.flatMap(decodeTsconfig),
-    Option.map((config) => ({ path: path.value, config })),
-  );
+  const config = yield* readTsconfig(path.value);
+  return config.pipe(Option.map((found) => ({ path: path.value, config: found })));
 });
 
 /** @internal */

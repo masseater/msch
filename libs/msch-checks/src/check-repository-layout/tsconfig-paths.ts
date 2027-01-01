@@ -22,7 +22,8 @@ const JSON_EXTENSION = ".json";
 const isObject = (node: unknown): boolean =>
   Predicate.isReadonlyObject(node) && node["type"] === "ObjectExpression";
 
-const firstObject = (node: unknown): Option.Option<unknown> => {
+/** @internal */
+export const firstObject = (node: unknown): Option.Option<unknown> => {
   if (isObject(node)) {
     return Option.some(node);
   }

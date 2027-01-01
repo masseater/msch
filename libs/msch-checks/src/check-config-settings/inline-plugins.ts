@@ -7,6 +7,7 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Predicate, Schema, pipe } from "effect";
+import type { Plugin } from "vite-plus";
 
 import { problemIn } from "./config-file.ts";
 import type { ConfigFile } from "./config-file.ts";
@@ -18,6 +19,38 @@ const NAME_KEY = "name";
 
 /** @hime5 msch.inline-plugins.handler-key */
 const HANDLER_KEY = "handler";
+
+/** @hime5 msch.inline-plugins.hooks */
+const HOOKS: readonly string[] = [
+  "applyToEnvironment",
+  "augmentChunkHash",
+  "buildApp",
+  "buildEnd",
+  "buildStart",
+  "closeBundle",
+  "closeWatcher",
+  "config",
+  "configEnvironment",
+  "configResolved",
+  "configurePreviewServer",
+  "configureServer",
+  "configureVitest",
+  "generateBundle",
+  "handleHotUpdate",
+  "hotUpdate",
+  "load",
+  "moduleParsed",
+  "outputOptions",
+  "renderChunk",
+  "renderError",
+  "renderStart",
+  "resolveDynamicImport",
+  "resolveId",
+  "transform",
+  "transformIndexHtml",
+  "watchChange",
+  "writeBundle",
+] satisfies readonly (keyof Plugin)[];
 
 /** @hime5 msch.inline-plugins.function-types */
 const FUNCTION_TYPES: readonly unknown[] = ["ArrowFunctionExpression", "FunctionExpression"];
@@ -40,7 +73,7 @@ const isHook = (value: unknown): boolean =>
 const hooksOf = (plugin: unknown): readonly string[] =>
   pipe(
     settingsIn(plugin),
-    Arr.filter(({ value }) => isHook(value)),
+    Arr.filter(({ name, value }) => Arr.contains(HOOKS, name) && isHook(value)),
     Arr.map(({ name }) => name),
   );
 

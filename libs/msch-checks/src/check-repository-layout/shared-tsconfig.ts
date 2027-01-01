@@ -3,9 +3,9 @@ import { SELF_NAME } from "@r_masseater/msch-vocabulary";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option } from "effect";
 
-import { decodeTsconfig, inheritedFrom } from "./tsconfig-extends.ts";
+import { inheritedFrom, readTsconfig } from "./tsconfig-extends.ts";
 
 type RuleName = Parameters<typeof problemAtPosition>[0];
 
@@ -22,8 +22,7 @@ const MESSAGE = `The extends of this file do not lead to ${BASE}, which holds th
 export const checkSharedTsconfig = Effect.fn(function* checkSharedTsconfig(root: string) {
   const files = yield* RepositoryFiles;
   const path = files.join(root, TSCONFIG_FILE);
-  const text = yield* files.readFile(path);
-  const config = pipe(text, Option.flatMap(decodeTsconfig));
+  const config = yield* readTsconfig(path);
   const names = yield* Option.match(config, {
     onNone: () => Effect.succeed<readonly string[]>([]),
     onSome: (found) => inheritedFrom(path, found).pipe(Effect.map((inherited) => inherited.names)),

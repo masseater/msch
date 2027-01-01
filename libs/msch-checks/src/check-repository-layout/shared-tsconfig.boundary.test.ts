@@ -22,6 +22,7 @@ const findingsIn = Effect.fn(function* findingsIn(contents: Readonly<Record<stri
 /** @hime5 msch.test.shared-tsconfig.accepted */
 const ACCEPTED: readonly Readonly<Record<string, string>>[] = [
   { "tsconfig.json": `{ "extends": "${BASE}", "include": ["*.ts"] }\n` },
+  { "tsconfig.json": `{\n  // shared options\n  "extends": "${BASE}",\n}\n` },
   { "tsconfig.json": `{ "extends": ["@acme/tsconfig/strict", "${BASE}"] }\n` },
   {
     "tsconfig.json": '{ "extends": "./tsconfig.base.json" }\n',
