@@ -54,6 +54,8 @@ For each released workspace, `msch publish propose` reads the full messages of t
 | `feat(kit)!: …`, or a `BREAKING CHANGE:` footer    | major; minor while the major version is 0 |
 | any other type, such as `fix`, `refactor`, `chore` | patch                                     |
 
+A workspace that only follows a dependency is raised by a patch. When the new range of a `workspace:` peer no longer overlaps the range that its last version published, the workspace is raised by at least a minor version, whatever its commits say, because whoever installs it must change that peer too.
+
 With squash merges, the pull request title becomes the commit header, so it carries the type. A prerelease version such as `1.0.0-rc.1` is not raised.
 
 A raise counts from the last version that was released, so a version that is raised but not on npm yet is raised further when a later commit calls for more: a `feat` that is merged while `0.4.3` waits for its publish run turns it into `0.5.0`. When npm already holds a newer version than the repository, for example after a revert of the release pull request, the raise starts from the newest version on npm and is at least a patch.
