@@ -23,9 +23,6 @@ import { expect } from "vite-plus/test";
 
 import { MSCH_VERIFY_COMMANDS } from "#/repository-tasks/index.ts";
 
-/** @hime5 msch.test.cli.json-flag */
-const JSON_FLAG = "--json";
-
 type ReceivedSpan = Effect.Success<typeof receivedSpans>[number];
 
 /** @hime5 msch.test.cli.passed */
@@ -129,12 +126,6 @@ const CLEAN_SOURCE: Readonly<Record<string, string>> = {
   "libs/fixture/src/a.ts": "/** @hime5 fixture.answer */\nexport type Answer = 42;\n",
 };
 
-/** @hime5 msch.test.cli.reported-problems */
-const ReportedProblems = Schema.Struct({ rule: Schema.String }).pipe(
-  Schema.Array,
-  Schema.fromJsonString,
-);
-
 const repositoryWith = Effect.fn(function* repositoryWith(
   sources: Readonly<Record<string, string>>,
 ) {
@@ -194,12 +185,17 @@ const mschIn = Effect.fn(function* mschIn(
   return yield* runIn(root, [process.execPath, cli, ...args], env);
 });
 
+/** @hime5 msch.test.cli.no-finding */
+const NO_FINDING = "指摘は無い";
+
 /** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
-  const run = yield* mschIn(root, [JSON_FLAG]);
+  const run = yield* mschIn(root, []);
 
-  expect(run).toStrictEqual({ stdout: "[]", stderr: "", status: PASSED });
+  expect(run.stderr).toBe("");
+  expect(run.stdout).toContain(NO_FINDING);
+  expect(run.status).toBe(PASSED);
 });
 
 /** @hime5 msch.test.cli.linted-source */
@@ -236,23 +232,6 @@ const failsAndShowsEveryProblem = Effect.gen(function* failsAndShowsEveryProblem
   const flagged = pipe(run.stdout, Str.split("\n"), Arr.filter(Str.includes("comment")));
 
   expect(flagged).toHaveLength(Arr.length(Rec.keys(COMMENTED_SOURCES)));
-});
-
-/** @hime5 msch.test.cli.prints-problems-as-json */
-const printsProblemsAsJson = Effect.gen(function* printsProblemsAsJson() {
-  const root = yield* repositoryWith(COMMENTED_SOURCES);
-  const run = yield* mschIn(root, [JSON_FLAG]);
-
-  expect(run.status).toBe(PASSED);
-
-  const problems = yield* Schema.decodeEffect(ReportedProblems)(run.stdout);
-
-  expect(
-    pipe(
-      problems,
-      Arr.map((problem) => problem.rule),
-    ),
-  ).toStrictEqual(["comment", "comment"]);
 });
 
 /** @hime5 msch.test.cli.nothing-measured */
@@ -411,8 +390,6 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
   it.effect.each(LINTERS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
 
   it.effect("fails and shows every problem", () => failsAndShowsEveryProblem, CLI_TIMEOUT);
-
-  it.effect("prints the problems as JSON", () => printsProblemsAsJson, CLI_TIMEOUT);
 
   it.effect(
     "links the skills in vite.config.ts on --prepare",

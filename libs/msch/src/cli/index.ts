@@ -7,22 +7,17 @@ import type { HookInput } from "#/run-hooks/index.ts";
 
 import { checkEverything } from "./check-everything.ts";
 import { enterRepository } from "./enter-repository.ts";
-import { rootFlags } from "./json-flag.ts";
+import { rootFlags } from "./root-flags.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
 
 /** @hime5 msch.cli.input */
 interface Input extends HookInput {
-  readonly json: boolean;
   readonly history: boolean;
 }
 
 const checks = Effect.fn(function* checks(input: Input) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  if (input.json) {
-    const { writeJson } = yield* Effect.promise(() => import("./repository-report.ts"));
-    return yield* writeJson(root, input.history);
-  }
   const { chosenHooks } = yield* Effect.promise(() => import("#/run-hooks/index.ts"));
   const chosen = chosenHooks(input, root);
   if (Arr.isReadonlyArrayNonEmpty(chosen)) {
