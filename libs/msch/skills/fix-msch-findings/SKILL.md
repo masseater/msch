@@ -137,6 +137,17 @@ A derived type needs no `@hime5` tag. For a generic function, give the type argu
 
 Keep a constant, a Schema, an error class or any other value inside the package, and export a function that does the work the caller did with it: one that decodes, matches the error or builds the object.
 
+### Keep an index file to re-exports
+
+`msch-lint/re-export-only-entries` reports an `index.ts`, or an `index` file of another script extension, that holds anything but `export { name } from "./file.ts"`. An import, a declaration, a default export of a value and a call each count, and the finding points at the first of them. Move them into a file of the same directory named after what it does, and leave in the index the names that other modules use:
+
+```ts
+export { parse } from "./parse.ts";
+export type { Parsed } from "./parse.ts";
+```
+
+Move the tests along, and change `src/parse/index.ts#parse` in the `owns` of an oracle to `src/parse/parse.ts#parse`.
+
 ### Keep only agent plugins in `plugins/`
 
 `plugin-layout` reports a file or directory under the root `plugins/` that is no agent plugin. Each `plugins/<name>/` is a pnpm workspace with a `.claude-plugin/plugin.json` that names the plugin, and holds at least one component that Claude Code loads, such as a skill, `hooks/hooks.json`, a command, an agent or an MCP server. Code that plugins share belongs in `libs/`.
