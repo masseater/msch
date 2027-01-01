@@ -69,7 +69,6 @@ const SECTION_MUTATIONS: readonly string[] = [
   "add-test-project",
   "omit-fallow-skills",
   "drop-dependencies",
-  "loosen-comments",
 ];
 
 /** @hime5 msch.test.config-weakenings.task-mutations */
@@ -94,7 +93,6 @@ const EXPECTED_SECTION_ANCHORS: Readonly<Record<string, readonly string[]>> = {
   "add-test-project": [],
   "omit-fallow-skills": ["fallow", "skills"],
   "drop-dependencies": ["dependencies"],
-  "loosen-comments": ["msch"],
 };
 
 /** @hime5 msch.test.config-weakenings.expected-task-map */
@@ -147,8 +145,6 @@ const WORKSPACE: WorkspaceSettings = {
   ignoredDirectories: [],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: [], test: [], native: [] },
-  devDependencies: {},
-  dependencies: {},
   indexSkill: Option.none(),
   fallow: [],
 };
@@ -250,7 +246,6 @@ const mutateSection = (built: ReturnType<typeof configOf>, kind: string): typeof
     },
     "omit-fallow-skills": Struct.omit(built, ["fallow", "skills"]),
     "drop-dependencies": { ...built, dependencies: {} },
-    "loosen-comments": { ...built, msch: {} },
   };
   return Option.getOrElse(Rec.get(mutations, kind), () => built);
 };

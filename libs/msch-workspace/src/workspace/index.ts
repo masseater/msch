@@ -18,10 +18,8 @@ export {
 export { configObjectsIn, settingsIn } from "./config-objects.ts";
 export {
   literalSettings,
-  merged,
   programOf,
   settingsInvalid,
-  usedFrom,
   workspaceConfigOf,
 } from "./workspace-config-source.ts";
 export { runTasksIn, runTasksOf } from "./run-tasks.ts";

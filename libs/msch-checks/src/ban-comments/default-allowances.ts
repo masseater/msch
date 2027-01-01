@@ -1,11 +1,10 @@
-import { conceptDistinctTag, conceptTag } from "@r_masseater/hime5/tool-name";
+import { conceptTag } from "@r_masseater/hime5/tool-name";
 import {
   CARGO_TOML_FILE,
   DEVIATION_SECTION,
   WORKSPACE_SECTIONS,
 } from "@r_masseater/msch-vocabulary";
 
-import { TagValueKind } from "./comment-allowances.ts";
 import type { Allowance } from "./comment-allowances.ts";
 import { DECLARATION_PLACE } from "./declaration-places.ts";
 
@@ -24,25 +23,13 @@ export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
     files: TYPESCRIPT,
     above: DECLARATION_PLACE.valueConst,
     tag: conceptTag(),
-    value: TagValueKind.enums.id,
+    value: "id",
   },
   {
     files: TYPESCRIPT,
     above: DECLARATION_PLACE.underivedType,
     tag: conceptTag(),
-    value: TagValueKind.enums.id,
-  },
-  {
-    files: TYPESCRIPT,
-    above: DECLARATION_PLACE.valueConst,
-    tag: conceptDistinctTag(),
-    value: TagValueKind.enums.text,
-  },
-  {
-    files: TYPESCRIPT,
-    above: DECLARATION_PLACE.underivedType,
-    tag: conceptDistinctTag(),
-    value: TagValueKind.enums.text,
+    value: "id",
   },
   { files: TYPESCRIPT, above: DECLARATION_PLACE.export, tag: "internal" },
   {

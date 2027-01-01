@@ -7,7 +7,7 @@ export {
 } from "./msch-vocabulary.ts";
 export { RENOVATE_PRESET, SELF_HOMEPAGE, SELF_NAME, SELF_REPOSITORY } from "./self.ts";
 export { checkerInputs, exempt, generated, modTypes, vendored } from "./exempt.ts";
-export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";
+export { requiredStack, stackReplacements } from "./required-stack.ts";
 export {
   CLOSURE_FILE,
   FINGERPRINT_FILE,

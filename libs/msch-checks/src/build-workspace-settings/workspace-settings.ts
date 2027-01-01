@@ -5,7 +5,6 @@ import {
   fallowOf,
   indexSkillIn,
   modDirectories,
-  merged,
   programOf,
   splitPlugins,
   structureMembers,
@@ -22,13 +21,6 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { lintOf, oraclesOf } from "./added-rules.ts";
-import {
-  MSCH_DEPENDENCIES,
-  MSCH_DEV_DEPENDENCIES,
-  allowancesOf,
-  rootAllowances,
-} from "./dependency-allowances.ts";
-import type { DependencyAllowances } from "./dependency-allowances.ts";
 import { testProjectAt, testProjectOf, vitestProjectOf } from "./test-project.ts";
 import type { TestProject, VitestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
@@ -71,8 +63,6 @@ export interface WorkspaceSettings {
   readonly ignoredDirectories: readonly IgnoredDirectory[];
   readonly testProjects: readonly VitestProject[];
   readonly tasks: WorkspaceTasks;
-  readonly devDependencies: DependencyAllowances;
-  readonly dependencies: DependencyAllowances;
   readonly indexSkill: Option.Option<string>;
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
@@ -88,8 +78,6 @@ interface Workspace {
   readonly overrides: Effect.Success<ReturnType<typeof lintOf>>["overrides"];
   readonly modSources: readonly string[];
   readonly oracles: boolean;
-  readonly devDependencies: DependencyAllowances;
-  readonly dependencies: DependencyAllowances;
   readonly ownTests: boolean;
   readonly testProject: TestProject;
   readonly tasks: WorkspaceTasks;
@@ -100,8 +88,6 @@ interface Workspace {
 const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
   const lint = yield* lintOf(source);
   const oracles = yield* oraclesOf(source);
-  const devDependencies = yield* allowancesOf(source, MSCH_DEV_DEPENDENCIES);
-  const dependencies = yield* allowancesOf(source, MSCH_DEPENDENCIES);
   const ownTests = testsItself(source.program);
   const files = yield* RepositoryFiles;
   const manifest = yield* readManifest(files.dirname(source.file));
@@ -115,8 +101,6 @@ const settingsOf = Effect.fn(function* settingsOf(source: WorkspaceSource) {
     directory: source.directory,
     ...lint,
     oracles,
-    devDependencies,
-    dependencies,
     ownTests,
     testProject,
     tasks,
@@ -152,8 +136,6 @@ const unconfiguredWorkspace = Effect.fn(function* unconfiguredWorkspace(
     modSources: modSourcesOf(directory, mods),
     oracles: false,
     fallow: [],
-    devDependencies: {},
-    dependencies: {},
     ownTests: false,
     testProject: testProjectAt(manifest)({
       directory,
@@ -183,23 +165,6 @@ const workspaceIn = Effect.fn(function* workspaceIn(options: SettingsOptions, di
     publicEntries: yield* publicEntryFiles(options.root, directory, Option.some(program)),
     fallow: yield* fallowOf(source),
   };
-});
-
-const mergedAllowances = (
-  found: readonly Pick<Workspace, "devDependencies" | "dependencies">[],
-): Pick<Workspace, "devDependencies" | "dependencies"> => ({
-  devDependencies: merged(
-    pipe(
-      found,
-      Arr.map(({ devDependencies }) => devDependencies),
-    ),
-  ),
-  dependencies: merged(
-    pipe(
-      found,
-      Arr.map(({ dependencies }) => dependencies),
-    ),
-  ),
 });
 
 const lintListsOf = (
@@ -268,7 +233,6 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
       Arr.map(({ testProject }) => vitestProjectOf(testProject)),
     ),
     tasks: mergedTasks(found),
-    ...mergedAllowances([...found, yield* rootAllowances(options.root)]),
     indexSkill: yield* indexSkillIn(options.root),
     fallow: [...fallowsOf(found), ...(yield* typeAwareProjects(options.root, directories))],
   };

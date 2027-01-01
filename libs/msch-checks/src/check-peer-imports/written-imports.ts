@@ -8,15 +8,15 @@ import { Array as Arr, Effect, Option, Predicate, pipe } from "effect";
 import { specifiersIn } from "#/bundled-imports/index.ts";
 import { scriptOf } from "#/literal-strings/index.ts";
 
-/** @hime5 msch.peer-imports.read-concurrency */
+/** @hime5 msch.written-imports.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.peer-imports.root-directory */
+/** @hime5 msch.written-imports.root-directory */
 const ROOT_DIRECTORY = ".";
 
 const isScript = hasExtension(new Set([...SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]));
 
-/** @hime5 msch.peer-imports.written-import */
+/** @hime5 msch.written-imports.written-import */
 export interface WrittenImport {
   readonly file: string;
   readonly source: string;
@@ -61,7 +61,7 @@ const ownedBy = (
   );
 };
 
-/** @hime5 msch.peer-imports.peer-place */
+/** @hime5 msch.written-imports.peer-place */
 interface PeerPlace {
   readonly root: string;
   readonly directories: readonly string[];

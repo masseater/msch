@@ -64,7 +64,7 @@ const packageNameFor = (isBannedPkg: boolean): string => {
 
 const allowedMapFor = (
   allowRoot: boolean,
-  allowOtlpDevOnly: boolean,
+  allowOtlp: boolean,
 ): Readonly<Record<string, AllowedDependencies>> => {
   const entries: [string, AllowedDependencies][] = [];
   if (allowRoot) {
@@ -73,13 +73,12 @@ const allowedMapFor = (
       { workspaces: ["."], dependencies: ["@opentelemetry/sdk-*"] },
     ]);
   }
-  if (allowOtlpDevOnly) {
+  if (allowOtlp) {
     entries.push([
-      "otlp dev test",
+      "otlp test",
       {
         workspaces: ["libs/vitest-otlp"],
         dependencies: ["@opentelemetry/sdk-*"],
-        fields: ["devDependencies"],
       },
     ]);
   }
@@ -119,7 +118,7 @@ oracleProperty({
   owns: ["src/check-dependencies/dependency-rules.ts#checkDependencies"],
   law: {
     statement:
-      "checkDependencies reports every dependency matching a banned glob unless exempted by an allowed rule matching its workspace (including '.' for root), package glob, and optional field list.",
+      "checkDependencies reports every dependency matching a banned glob unless exempted by an allowed rule matching its workspace (including '.' for root) and package glob.",
     authority: AUTHORITY,
     limits: "Evaluated on scoped banned/allowed package pairs across root and nested workspaces.",
   },
@@ -129,7 +128,7 @@ oracleProperty({
       field: constantFrom("dependencies", "devDependencies"),
       isBannedPkg: boolean(),
       allowRoot: boolean(),
-      allowOtlpDevOnly: boolean(),
+      allowOtlp: boolean(),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -138,9 +137,7 @@ oracleProperty({
     const manifest = manifestOf(plan.workspace);
     const exempted =
       (plan.allowRoot && plan.workspace === ".") ||
-      (plan.allowOtlpDevOnly &&
-        plan.workspace === "libs/vitest-otlp" &&
-        plan.field === "devDependencies");
+      (plan.allowOtlp && plan.workspace === "libs/vitest-otlp");
     if (!plan.isBannedPkg || exempted) {
       return [];
     }
@@ -155,7 +152,7 @@ oracleProperty({
   driver: (plan, observe) => {
     const rules: DependencyRules = {
       banned: { "use auto-instrumentation": ["@opentelemetry/sdk-*"] },
-      allowed: allowedMapFor(plan.allowRoot, plan.allowOtlpDevOnly),
+      allowed: allowedMapFor(plan.allowRoot, plan.allowOtlp),
     };
     const dep: Dependency = {
       manifest: manifestOf(plan.workspace),

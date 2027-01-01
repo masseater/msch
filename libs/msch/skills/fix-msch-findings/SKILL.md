@@ -75,14 +75,13 @@ msch reads the comments of these files:
 A comment in any other file, such as JSONC or a Makefile, passes because nothing reads it, not because it is allowed. In the files above, every comment is reported as `comment` except these forms:
 
 - `/** @hime5 <concept-id> */` above a module-scope constant that holds a value, or above a type that no value derives, in TypeScript
-- `@hime5-distinct <reason>` in the same block as `@hime5`, on a set of values that another concept also holds, when a change to one must not change the other
 - `/** @internal */` and `/** @stability experimental */` or `/** @stability unstable */` above an export
 - a hashbang on the first line
 - `# v<version>` after a `uses:` pinned to a commit in `.github/**/*.yml`
 - `# exit: <condition>` on an entry of `overrides`, `patchedDependencies` or `packageExtensions` in `pnpm-workspace.yaml`, and of `[patch]` in `Cargo.toml`
 - `--> statement-breakpoint`, which drizzle-kit writes between the statements of a migration, in SQL
 
-The tags share one JSDoc block, one per line. The block has no description, and only `@hime5-distinct` carries a sentence. Move what a comment explained into a name, and the reason for a change into the commit message:
+The tags share one JSDoc block, one per line. The block has no description. Move what a comment explained into a name, and the reason for a change into the commit message:
 
 ```ts
 // how long a request may wait
@@ -96,7 +95,7 @@ becomes
 const REQUEST_TIMEOUT_MS = 5_000;
 ```
 
-A repository adds forms to the list through `msch.comments.allow` of its root config; an entry that no comment matches is reported as `unused-comment-allowance`.
+No setting adds a form to the list. Move a comment that a tool reads into the config of the tool, such as `// @vitest-environment` into the `environment` of a Vitest project, and text that a program reads into a data file next to the code.
 
 ### Give every concept one tag
 
@@ -296,13 +295,13 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `empty-setting`, `empty-config` | Remove the empty key, or delete the `vite.config.ts` of a private workspace that holds no setting.                       |
 | `misplaced-setting`             | Move the key to the root or to a workspace, whichever reads it.                                                          |
 | `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
-| `unused-dependency-allowance`   | Remove the name from `msch.devDependencies` or `msch.dependencies`.                                                      |
+| `removed-setting`               | Delete the setting, and fix what it let through: the comment, or the use of the banned package.                          |
 | `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
 | `empty-wait`                    | Point `from` at the section that lists the workspace whose task must run first, or remove the entry.                     |
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
 | `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
 | `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
-| `own-peer-import`               | Use what our own package exports instead of the banned peer, or allow the peer with a reason.                            |
+| `own-peer-import`               | Use what our own package exports instead of the banned peer.                                                             |
 
 ## Common Mistakes
 

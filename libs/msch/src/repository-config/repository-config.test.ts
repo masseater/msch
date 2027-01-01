@@ -64,8 +64,6 @@ const WORKSPACE: WorkspaceSettings = {
   ignoredDirectories: [{ pattern: "!**/dist", base: "workspace" }],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: ["web#verify"], test: ["web#test"], native: [] },
-  devDependencies: {},
-  dependencies: {},
   indexSkill: Option.none(),
   fallow: [],
 };

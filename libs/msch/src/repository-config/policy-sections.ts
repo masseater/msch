@@ -1,5 +1,4 @@
 import { recommended } from "@r_masseater/hime5-rules";
-import { defaultAllowances } from "@r_masseater/msch-checks/ban-comments";
 import { fu4Of } from "@r_masseater/msch-checks/guard-workflows";
 import { commitLintConfig } from "@r_masseater/msch-checks/repository-commit";
 import { markdownOf, structureOf } from "@r_masseater/msch-oxlint/define-lint-preset";
@@ -25,7 +24,6 @@ export const policySections = (
   workspace: WorkspaceSettings,
   zizmorOnline: boolean,
 ): Partial<UserConfig> => ({
-  msch: { comments: { allow: defaultAllowances() } },
   y8: markdownOf(workspace.indexSkill),
   fu4: fu4Of(zizmorOnline),
   wism: structureOf({

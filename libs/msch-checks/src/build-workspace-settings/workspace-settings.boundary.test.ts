@@ -33,8 +33,6 @@ export default defineConfig(({ mode }) => ({
         { files: ["src/serve.ts"], rules: { "import/no-nodejs-modules": ["error", { allow: [\`node:http\`] }] } },
       ],
     },
-    devDependencies: { "spans are sent from the SDK in tests": { use: ["instrumentation"], dependencies: ["miniflare"] } },
-    dependencies: { "the screen is traced by the browser SDK": { use: ["instrumentation"] } },
   },
   mode,
 }));
@@ -75,18 +73,6 @@ const LITERAL_SETTINGS = {
     },
   ],
   tasks: { verify: [], test: ["own#test"], native: [] },
-  devDependencies: {
-    "apps/web: spans are sent from the SDK in tests": {
-      workspaces: ["apps/web"],
-      dependencies: ["@opentelemetry/*", "dd-trace", "newrelic", "miniflare"],
-    },
-  },
-  dependencies: {
-    "apps/web: the screen is traced by the browser SDK": {
-      workspaces: ["apps/web"],
-      dependencies: ["@opentelemetry/*", "dd-trace", "newrelic"],
-    },
-  },
   indexSkill: Option.none(),
   fallow: [],
 };

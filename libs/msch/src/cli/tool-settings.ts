@@ -1,4 +1,3 @@
-import { commentSettingsSchema } from "@r_masseater/msch-checks/ban-comments";
 import { Schema } from "effect";
 
 /** @hime5 msch.tool-settings.usage */
@@ -13,11 +12,8 @@ const WorkspaceSetting = Schema.optional(Schema.Unknown);
  */
 export const SettingsSchema = Schema.Struct({
   usage: Schema.optional(Usage),
-  comments: Schema.optional(commentSettingsSchema()),
   oracles: WorkspaceSetting,
   fallow: WorkspaceSetting,
   publish: WorkspaceSetting,
   lint: WorkspaceSetting,
-  devDependencies: WorkspaceSetting,
-  dependencies: WorkspaceSetting,
 });
