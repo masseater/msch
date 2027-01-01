@@ -97,8 +97,8 @@ export const workflowPath = defineRule({
     kinds: ["workflow", "action"],
     readsOtherFiles: true,
   },
-  check: ({ project, source, report }) =>
-    Effect.gen(function* checkPaths() {
+  check: Effect.fn(
+    function* check({ project, source, report }) {
       for (const yaml of Option.toArray(Option.fromNullishOr(source.yaml))) {
         const produced = producedPaths(yaml);
         const missing = yield* Effect.filter(workflowReferences(yaml), (found) =>
@@ -112,5 +112,7 @@ export const workflowPath = defineRule({
           });
         }
       }
-    }).pipe(inRepository),
+    },
+    (effect) => inRepository(effect),
+  ),
 });

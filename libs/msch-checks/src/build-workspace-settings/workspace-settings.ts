@@ -247,7 +247,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
   );
   const members = yield* structureMembers(options.root, directories);
   const { source, packaged } = yield* splitPlugins(options.root, directories);
-  return {
+  const settings: WorkspaceSettings = {
     members,
     plugins: source,
     packagedPlugins: packaged,
@@ -272,4 +272,5 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
     indexSkill: yield* indexSkillIn(options.root),
     fallow: [...fallowsOf(found), ...(yield* typeAwareProjects(options.root, directories))],
   };
+  return settings;
 });

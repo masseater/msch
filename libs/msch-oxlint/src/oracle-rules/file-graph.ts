@@ -1,10 +1,9 @@
-import { childNodesOf } from "@r_masseater/msch-workspace/read-estree";
+import { childNodesOf, unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 import { patternBindingNames } from "./ast-walk.ts";
 import type { IdentifierNode } from "./ast-walk.ts";
-import { unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.file-graph.declarations */
 export type FileDeclarations = ReadonlyMap<string, readonly ESTree.Node[]>;
@@ -269,26 +268,55 @@ const expandFrame = (
   return { visitedName: Option.some(name), frames: [...frames, ...children] };
 };
 
-export const walkReachableFrom = (
+export interface Visited<Found> {
+  readonly descend: boolean;
+  readonly found: Option.Option<Found>;
+}
+
+/** @hime5 msch.oracle-rules.file-graph.nothing-found */
+export const NOTHING_FOUND: Visited<never> = { descend: true, found: Option.none() };
+
+type Visit<Found> = (node: ESTree.Node, shadowed: ReadonlySet<string>) => Visited<Found>;
+
+interface Step<Found> {
+  readonly found: readonly Found[];
+  readonly visitedDecls: ReadonlySet<string>;
+  readonly frames: readonly DfsFrame[];
+}
+
+const stepInto =
+  <Found>(declarations: FileDeclarations, visit: Visit<Found>) =>
+  (frame: DfsFrame, visitedDecls: ReadonlySet<string>): Step<Found> => {
+    if (isTypeOnlyNode(frame.node)) {
+      return { found: [], visitedDecls, frames: [] };
+    }
+    const visited = visit(frame.node, frame.shadowed);
+    const found = Option.toArray(visited.found);
+    if (!visited.descend) {
+      return { found, visitedDecls, frames: [] };
+    }
+    const { visitedName, frames } = expandFrame(frame, declarations, visitedDecls);
+    return Option.match(visitedName, {
+      onNone: () => ({ found, visitedDecls, frames }),
+      onSome: (name) => ({ found, visitedDecls: new Set([...visitedDecls, name]), frames }),
+    });
+  };
+
+export const foundReachableFrom = <Found>(
   root: ESTree.Node,
   declarations: FileDeclarations,
-  visit: (node: ESTree.Node, shadowed: ReadonlySet<string>) => boolean,
-): void => {
-  const visitedDecls = new Set<string>();
+  visit: Visit<Found>,
+): readonly Found[] => {
+  const collected: Found[] = [];
   const stack: DfsFrame[] = [{ node: root, shadowed: new Set<string>() }];
+  let visitedDecls: ReadonlySet<string> = new Set();
   while (stack.length > ZERO) {
-    const frame = stack.pop();
-    if (
-      Predicate.isNotUndefined(frame) &&
-      !isTypeOnlyNode(frame.node) &&
-      visit(frame.node, frame.shadowed)
-    ) {
-      const step = expandFrame(frame, declarations, visitedDecls);
-      pipe(
-        step.visitedName,
-        Option.map((name) => visitedDecls.add(name)),
-      );
+    for (const frame of Option.toArray(Option.fromUndefinedOr(stack.pop()))) {
+      const step = stepInto(declarations, visit)(frame, visitedDecls);
+      ({ visitedDecls } = step);
+      collected.push(...step.found);
       stack.push(...step.frames);
     }
   }
+  return collected;
 };

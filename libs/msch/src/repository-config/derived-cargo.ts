@@ -15,6 +15,6 @@ export const derivedCargo = Effect.fn(function* derivedCargo(root: string) {
   if (!present) {
     return Option.none<CargoInputs>();
   }
-  const inputs = yield* Effect.promise(() => cargoInputs({ directory: root }));
+  const inputs = yield* cargoInputs({ directory: root });
   return Option.some(inputs);
 });

@@ -35,8 +35,8 @@ const problemFor = problemInFile(RULE);
 const problemOf = (file: string, detail: string): Problem =>
   problemFor(file, `does not bundle as a Worker, so the deploy would fail. ${detail}`);
 
-const bundleProblem = (file: string): Effect.Effect<Option.Option<Problem>> =>
-  Effect.gen(function* bundle() {
+const bundleProblem = Effect.fn(
+  function* bundleProblem(file: string) {
     const built = yield* Effect.tryPromise({
       try: () =>
         rolldown({
@@ -54,12 +54,13 @@ const bundleProblem = (file: string): Effect.Effect<Option.Option<Problem>> =>
       catch: bundleErrorDetail,
     });
     yield* Effect.promise(() => built.close());
-  }).pipe(
-    Effect.match({
+  },
+  (effect, file) =>
+    Effect.match(effect, {
       onSuccess: () => Option.none<Problem>(),
       onFailure: (detail) => Option.some(problemOf(file, detail)),
     }),
-  );
+);
 
 /** @internal */
 export const checkWorkerBundles = Effect.fn(function* checkWorkerBundles(root: string) {

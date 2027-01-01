@@ -1,9 +1,9 @@
 import { Array as Arr, Equal, Option, Predicate, Record as Rec, pipe } from "effect";
 
-export const isPlainRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(value) && !Arr.isArray(value);
-
-const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
+export const isPlainRecord = Predicate.compose(
+  Predicate.isReadonlyObject,
+  (value): value is Readonly<Record<string, unknown>> => !Arr.isArray(value),
+);
 
 export const sectionOf = (value: unknown): Readonly<Record<string, unknown>> =>
   pipe(
@@ -13,7 +13,7 @@ export const sectionOf = (value: unknown): Readonly<Record<string, unknown>> =>
 
 export const listOf = (value: unknown): readonly unknown[] =>
   pipe(
-    Option.liftPredicate(value, isList),
+    Option.liftPredicate(value, (list): list is readonly unknown[] => Arr.isArray(list)),
     Option.getOrElse((): readonly unknown[] => []),
   );
 

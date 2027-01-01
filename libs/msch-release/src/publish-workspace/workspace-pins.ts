@@ -20,18 +20,19 @@ const PinsJson = Schema.fromJsonString(Pins);
 /** @hime5 msch.workspace-pins.versions */
 type Versions = Readonly<Record<string, string>>;
 
-const nearestWorkspaceRoot = (directory: string): Effect.Effect<string, never, RepositoryFiles> =>
-  Effect.gen(function* findWorkspaceRoot() {
-    const files = yield* RepositoryFiles;
-    if (yield* files.exists(files.join(directory, PNPM_WORKSPACE_FILE))) {
-      return directory;
-    }
-    const parent = files.dirname(directory);
-    if (parent === directory) {
-      return directory;
-    }
-    return yield* nearestWorkspaceRoot(parent);
-  });
+const nearestWorkspaceRoot = Effect.fn(function* findWorkspaceRoot(
+  directory: string,
+): Effect.fn.Return<string, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  if (yield* files.exists(files.join(directory, PNPM_WORKSPACE_FILE))) {
+    return directory;
+  }
+  const parent = files.dirname(directory);
+  if (parent === directory) {
+    return directory;
+  }
+  return yield* nearestWorkspaceRoot(parent);
+});
 
 const versionsOf = (projects: readonly WorkspaceProject[]): Versions =>
   pipe(

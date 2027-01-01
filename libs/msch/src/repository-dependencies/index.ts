@@ -1,11 +1,13 @@
 import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { requiredStack } from "@r_masseater/msch-vocabulary";
 import type { namesIn } from "@r_masseater/pnpm-files";
 import { Record as Rec, pipe } from "effect";
+import type { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
+
 type DependencySection = Parameters<typeof namesIn>[1][number];
 
 export type DependencyRules = NonNullable<UserConfig["dependencyRules"]>;

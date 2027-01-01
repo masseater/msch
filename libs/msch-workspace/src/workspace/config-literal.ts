@@ -107,8 +107,9 @@ export const isPropertyNamed =
     node["type"] === "Property" &&
     Option.exists(decodeKey(node["key"]), (key) => Arr.contains(names, keyName(key)));
 
-export const isWrapper = (node: unknown): node is Wrapper =>
-  Predicate.isReadonlyObject(node) && WRAPPER_TYPES.has(node["type"]);
+export const isWrapper = Predicate.compose(Predicate.hasProperty("type"), (node): node is Wrapper =>
+  WRAPPER_TYPES.has(node.type),
+);
 
 /** @internal */
 export const unwrapped = (node: unknown): unknown => {
@@ -152,8 +153,10 @@ export const literalOf = (node: unknown): Option.Option<Literal> =>
     ),
   );
 
-const isObjectNode = (node: unknown): node is Readonly<Record<string, unknown>> =>
-  Predicate.isReadonlyObject(node) && node["type"] === "ObjectExpression";
+const isObjectNode = Predicate.compose(
+  Predicate.isReadonlyObject,
+  (node): node is Readonly<Record<string, unknown>> => node["type"] === "ObjectExpression",
+);
 
 const namedValues = (object: unknown): ReadonlyMap<string, unknown> =>
   pipe(

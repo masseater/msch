@@ -39,44 +39,37 @@ const ruleIn =
       Option.toArray,
     );
 
-const messagesIn = (
+const messagesIn = Effect.fn(function* messagesIn(
   text: string,
   properNouns: readonly string[] = [],
-): Effect.Effect<readonly string[]> =>
-  Effect.gen(function* lintedMessages() {
-    const { textlint = {} } = mergeConfig(
-      { textlint: TEXTLINT },
-      { textlint: { filters: { [ALLOWLIST]: { allow: properNouns } } } },
-    );
-    const { rules } = yield* Rec.get(textlintPresets(), PRESET).pipe(
-      Effect.fromOption,
-      Effect.orDie,
-    );
-    const filter = yield* Rec.get(textlintFilters(), ALLOWLIST).pipe(
-      Effect.fromOption,
-      Effect.orDie,
-    );
-    const options = yield* pipe(
-      Option.fromNullishOr(textlint.filters),
-      Option.flatMap((filters) => Rec.get(filters, ALLOWLIST)),
-      Effect.fromOption,
-      Effect.orDie,
-    );
-    const builtIn = yield* Effect.promise(loadBuiltinPlugins);
-    const kernelRules = pipe(RULES, Arr.flatMap(ruleIn(rules)));
-    const linter = createLinter({
-      descriptor: new TextlintKernelDescriptor({
-        rules: [...kernelRules],
-        filterRules: [{ ruleId: ALLOWLIST, rule: filter, options }],
-        plugins: builtIn.toKernelOptions().plugins ?? [],
-      }),
-    });
-    const result = yield* Effect.promise(() => linter.lintText(text, "doc.md"));
-    return pipe(
-      result.messages,
-      Arr.map((message) => message.message),
-    );
+): Effect.fn.Return<readonly string[]> {
+  const { textlint = {} } = mergeConfig(
+    { textlint: TEXTLINT },
+    { textlint: { filters: { [ALLOWLIST]: { allow: properNouns } } } },
+  );
+  const { rules } = yield* Rec.get(textlintPresets(), PRESET).pipe(Effect.fromOption, Effect.orDie);
+  const filter = yield* Rec.get(textlintFilters(), ALLOWLIST).pipe(Effect.fromOption, Effect.orDie);
+  const options = yield* pipe(
+    Option.fromNullishOr(textlint.filters),
+    Option.flatMap((filters) => Rec.get(filters, ALLOWLIST)),
+    Effect.fromOption,
+    Effect.orDie,
+  );
+  const builtIn = yield* Effect.promise(loadBuiltinPlugins);
+  const kernelRules = pipe(RULES, Arr.flatMap(ruleIn(rules)));
+  const linter = createLinter({
+    descriptor: new TextlintKernelDescriptor({
+      rules: [...kernelRules],
+      filterRules: [{ ruleId: ALLOWLIST, rule: filter, options }],
+      plugins: builtIn.toKernelOptions().plugins ?? [],
+    }),
   });
+  const result = yield* Effect.promise(() => linter.lintText(text, "doc.md"));
+  return pipe(
+    result.messages,
+    Arr.map((message) => message.message),
+  );
+});
 
 it.effect(
   "textlint allowlist filters leave Japanese quotes, :::speaker containers, and configured proper nouns untouched",

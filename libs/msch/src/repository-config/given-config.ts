@@ -24,8 +24,6 @@ const layered = (base: unknown, own: unknown): Section => {
   return { ...given, [EXTENDS]: mergeValue([base], given[EXTENDS] ?? []) };
 };
 
-const isConfig = (value: unknown): value is UserConfig => Predicate.isObject(value);
-
 const mergedKey =
   (base: Section) =>
   (own: unknown, key: string): unknown => {
@@ -44,9 +42,9 @@ const mergedKey =
 /** @internal */
 export const mergeConfig = (base: UserConfig, given: UserConfig): UserConfig => {
   const built = sectionOf(base);
-  const merged = { ...built, ...pipe(sectionOf(given), Rec.map(mergedKey(built))) };
+  const merged: unknown = { ...built, ...pipe(sectionOf(given), Rec.map(mergedKey(built))) };
   return pipe(
-    Option.liftPredicate(merged, isConfig),
+    Option.liftPredicate(merged, (value): value is UserConfig => Predicate.isObject(value)),
     Option.getOrElse(() => base),
   );
 };

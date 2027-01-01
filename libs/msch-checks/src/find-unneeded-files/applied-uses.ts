@@ -3,7 +3,7 @@ import { SHELL_INTERPRETERS, YAML_EXTENSIONS } from "@r_masseater/msch-vocabular
 import { collectNodes } from "@r_masseater/msch-workspace/config-comments";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { matcher } from "@r_masseater/quinvaro/glob";
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { parse as parseScript } from "rolldown/utils";
 import { isMap, isPair, isSeq, parseAllDocuments, parseDocument } from "yaml";
 import type { Document } from "yaml";
@@ -125,25 +125,15 @@ const commandUses =
     pipe(shellWordsIn(text, index), Arr.flatMap(usesBy(applied, runsBin)));
 
 /** @hime5 msch.applied-uses.template-quasi */
-interface TemplateQuasi {
-  readonly start: number;
-  readonly value: { readonly cooked: string | null };
-}
+const TemplateQuasi = Schema.Struct({ start: Schema.Finite });
 
-/** @hime5 msch.applied-uses.template-literal */
-interface TemplateLiteralNode {
-  readonly start: number;
-  readonly expressions: readonly unknown[];
-  readonly quasis: readonly TemplateQuasi[];
-}
-
-const isTemplateLiteral = (value: unknown): value is TemplateLiteralNode =>
-  Predicate.isReadonlyObject(value) &&
-  !Arr.isArray(value) &&
-  value["type"] === "TemplateLiteral" &&
-  Arr.isArray(value["expressions"]) &&
-  Arr.isArray(value["quasis"]) &&
-  Predicate.isNumber(value["start"]);
+const isTemplateLiteral = Schema.is(
+  Schema.Struct({
+    type: Schema.Literal("TemplateLiteral"),
+    expressions: Schema.Array(Schema.Unknown),
+    quasis: Schema.Array(TemplateQuasi),
+  }),
+);
 
 const interpolatedQuasiStarts = (program: unknown): ReadonlySet<number> =>
   new Set(

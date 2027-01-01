@@ -182,7 +182,7 @@ export const declarationsIn = Effect.fn(function* declarationsIn(source: TextFil
   if (!Str.includes("Command.")(source.text) && !Str.includes("Flag.")(source.text)) {
     return EMPTY_DECLARATIONS;
   }
-  const parsed = yield* Effect.promise(() => parseScript(source.file, source.text));
+  const parsed = yield* parseScript(source.file, source.text).pipe(Effect.orDie);
   const runBindings = new Set(collectRunBindings(parsed.program));
   return collectDeclarations({ source, runBindings }, parsed.program, Option.none());
 });

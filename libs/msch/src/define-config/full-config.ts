@@ -8,10 +8,11 @@ import type { UserConfig } from "vite-plus";
 import { derivedConfig } from "#/repository-config/index.ts";
 
 /** @internal */
-export const fullConfig = (root: string, given: UserConfig): Promise<UserConfig> =>
-  Effect.runPromise(
-    derivedConfig(root, given).pipe(
-      Effect.map((config) => defineConfig(config)),
-      Effect.provide([nodeRepositoryFiles, fileSystemLayer, pathLayer]),
-    ),
+export const fullConfig = (
+  root: string,
+  given: UserConfig,
+): Effect.Effect<UserConfig, Effect.Error<ReturnType<typeof derivedConfig>>> =>
+  derivedConfig(root, given).pipe(
+    Effect.map((config) => defineConfig(config)),
+    Effect.provide([nodeRepositoryFiles, fileSystemLayer, pathLayer]),
   );

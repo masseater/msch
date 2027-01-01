@@ -4,7 +4,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, Record as Rec, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { workspaceSettings } from "#/build-workspace-settings/index.ts";
+import { collectWorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
 import { checkUnlockedTasks } from "./unlocked-tasks.ts";
 
@@ -48,7 +48,7 @@ const repositoryWith = Effect.fn(function* repositoryWith(config: string) {
 
 const failureOf = Effect.fn(function* failureOf(config: string) {
   const root = yield* repositoryWith(config);
-  const failure = yield* Effect.promise(() => workspaceSettings({ root })).pipe(
+  const failure = yield* collectWorkspaceSettings({ root }).pipe(
     Effect.flip,
     Effect.catchDefect(Effect.succeed),
   );
@@ -58,7 +58,7 @@ const failureOf = Effect.fn(function* failureOf(config: string) {
 /** @hime5 msch.test.workspace-settings-skill.reads-literal-settings */
 const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
   const root = yield* repositoryWith(LITERAL_CONFIG);
-  const settings = yield* Effect.promise(() => workspaceSettings({ root }));
+  const settings = yield* collectWorkspaceSettings({ root });
 
   expect(settings.lint.overrides).toStrictEqual([
     { files: ["libs/core/src/**/*.ts"], rules: { "eslint/no-console": "error" } },

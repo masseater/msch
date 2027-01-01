@@ -1,12 +1,18 @@
-import { memberSegmentOf } from "@r_masseater/msch-workspace/read-estree";
+import { memberSegmentOf, unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { staticStringOf, unwrapExpression } from "./static-values.ts";
+import { staticStringOf } from "./static-values.ts";
 
 export type IdentifierNode = Extract<ESTree.Node, { readonly type: "Identifier" }>;
 
 export type PropertyNode = Extract<ESTree.ObjectPropertyKind, { readonly type: "Property" }>;
+
+/** @hime5 msch.oracle-rules.ast-walk.finding */
+export interface Finding {
+  readonly node: ESTree.Node;
+  readonly message: string;
+}
 
 export type FunctionNode = Extract<
   ESTree.Node,
@@ -197,14 +203,8 @@ export const collectNonDriverSlots = (
     }),
   );
 
-export const dedupedReporter = (
-  report: (target: ESTree.Node, message: string) => void,
-): ((target: ESTree.Node, message: string) => void) => {
-  const reported = new Set<ESTree.Node>();
-  return (target: ESTree.Node, message: string): void => {
-    if (!reported.has(target)) {
-      reported.add(target);
-      report(target, message);
-    }
-  };
-};
+export const firstAtEachNode = (findings: readonly Finding[]): readonly Finding[] =>
+  pipe(
+    findings,
+    Arr.dedupeWith((first, second) => first.node === second.node),
+  );

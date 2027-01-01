@@ -1,4 +1,8 @@
-import { childNodesOf, importedName } from "@r_masseater/msch-workspace/read-estree";
+import {
+  childNodesOf,
+  importedName,
+  unwrapExpression,
+} from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
@@ -9,9 +13,9 @@ import {
   objectPropertyOf,
   oracleOptionsObjectOf,
 } from "./ast-walk.ts";
+import type { Finding } from "./ast-walk.ts";
 import { collectFileDeclarations, resolveLocalNode } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
-import { unwrapExpression } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.oracle-file-only.zero */
 const ZERO = 0;
@@ -206,35 +210,55 @@ const hasBannedCallInside = (root: ESTree.Node, fcRunnerBindings: ReadonlySet<st
   return false;
 };
 
-const checkTopLevelStatements = (
+const disallowedStatementsIn = (
   program: ESTree.Program,
   fcRunnerBindings: ReadonlySet<string>,
-  report: (target: ESTree.Node, message: string) => void,
-): void => {
-  for (const item of program.body) {
-    if (
-      item.type === "ExpressionStatement" &&
-      !isAllowedTopLevelExpression(item.expression) &&
-      !hasBannedCallInside(item.expression, fcRunnerBindings)
-    ) {
-      report(item, MESSAGES.disallowedTopLevel);
-    }
-  }
-};
+): readonly Finding[] =>
+  pipe(
+    program.body,
+    Arr.filter(
+      (item) =>
+        item.type === "ExpressionStatement" &&
+        !isAllowedTopLevelExpression(item.expression) &&
+        !hasBannedCallInside(item.expression, fcRunnerBindings),
+    ),
+    Arr.map((node) => ({ node, message: MESSAGES.disallowedTopLevel })),
+  );
 
-const inspectOracleCall = (
+const invalidOracleCall = (
   node: ESTree.CallExpression,
   declarations: FileDeclarations,
-  report: (target: ESTree.Node, message: string) => void,
-): void => {
-  const options = oracleOptionsObjectOf(node);
-  if (Option.isNone(options)) {
-    report(node, MESSAGES.missingOptions);
-    return;
+): Option.Option<Finding> =>
+  Option.match(oracleOptionsObjectOf(node), {
+    onNone: () => Option.some({ node, message: MESSAGES.missingOptions }),
+    onSome: (options): Option.Option<Finding> => {
+      if (hasValidLawObject(options, declarations)) {
+        return Option.none();
+      }
+      return Option.some({ node: options, message: MESSAGES.invalidLaw });
+    },
+  });
+
+/** @hime5 msch.oracle-rules.oracle-file-only.names */
+interface FileNames {
+  readonly declarations: FileDeclarations;
+  readonly fcRunnerBindings: ReadonlySet<string>;
+}
+
+const problemAt = (
+  node: ESTree.CallExpression,
+  { declarations, fcRunnerBindings }: FileNames,
+): Option.Option<Finding> => {
+  if (isOraclePropertyCall(node)) {
+    return invalidOracleCall(node, declarations);
   }
-  if (!hasValidLawObject(options.value, declarations)) {
-    report(options.value, MESSAGES.invalidLaw);
+  if (isInnerCurriedCall(node)) {
+    return Option.none();
   }
+  return pipe(
+    bannedCallMessageOf(node, fcRunnerBindings),
+    Option.map((message) => ({ node, message })),
+  );
 };
 
 /** @hime5 msch.oracle-rules.oracle-file-only.rule */
@@ -243,30 +267,21 @@ export const oracleFileOnly: Rule = {
   create: (context) => {
     let declarations: FileDeclarations = new Map();
     let fcRunnerBindings: ReadonlySet<string> = new Set();
-    const report = (target: ESTree.Node, message: string): void => {
-      context.report({ node: target, message });
-    };
-    const onCall = (node: ESTree.CallExpression): void => {
-      if (isOraclePropertyCall(node)) {
-        inspectOracleCall(node, declarations, report);
-        return;
-      }
-      if (isInnerCurriedCall(node)) {
-        return;
-      }
-      const message = bannedCallMessageOf(node, fcRunnerBindings);
-      if (Option.isSome(message)) {
-        report(node, message.value);
-      }
-    };
 
     return {
       Program: (program): void => {
         declarations = collectFileDeclarations(program);
         fcRunnerBindings = collectFcRunnerBindings(program);
-        checkTopLevelStatements(program, fcRunnerBindings, report);
+        for (const found of disallowedStatementsIn(program, fcRunnerBindings)) {
+          context.report({ ...found });
+        }
       },
-      CallExpression: onCall,
+      CallExpression: (node): void => {
+        const found = problemAt(node, { declarations, fcRunnerBindings });
+        if (Option.isSome(found)) {
+          context.report({ ...found.value });
+        }
+      },
     };
   },
 };

@@ -29,35 +29,34 @@ export type Planned = Pick<
 export type { Stages as Change } from "./drift.ts";
 
 /** @internal */
-export const packagesChange = (
+export const packagesChange = Effect.fn(function* packagesChange(
   actions: string,
   localSetups: ReadonlySet<string>,
-): Effect.Effect<readonly Stages[], never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* planPackagesFile() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const target = path.join(path.dirname(actions), PACKAGES_FILE);
-    const exists = (file: string): Effect.Effect<boolean> => fs.exists(file).pipe(Effect.orDie);
-    if (yield* exists(target)) {
-      return [];
-    }
-    const names = Arr.sort(Arr.fromIterable(localSetups), Str.Order);
-    const candidates = pipe(
-      names,
-      Arr.map((name) => path.join(actions, name, PACKAGES_FILE)),
-    );
-    const found = yield* Effect.findFirst(candidates, exists);
-    return yield* Option.match(found, {
-      onNone: () => Effect.succeed([]),
-      onSome: (file) =>
-        fs.readFileString(file).pipe(
-          Effect.orDie,
-          Effect.map((source): readonly Stages[] => [
-            { file: target, previous: "", setup: source, source },
-          ]),
-        ),
-    });
+): Effect.fn.Return<readonly Stages[], never, FileSystem.FileSystem | Path.Path> {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const target = path.join(path.dirname(actions), PACKAGES_FILE);
+  const exists = (file: string): Effect.Effect<boolean> => fs.exists(file).pipe(Effect.orDie);
+  if (yield* exists(target)) {
+    return [];
+  }
+  const names = Arr.sort(Arr.fromIterable(localSetups), Str.Order);
+  const candidates = pipe(
+    names,
+    Arr.map((name) => path.join(actions, name, PACKAGES_FILE)),
+  );
+  const found = yield* Effect.findFirst(candidates, exists);
+  return yield* Option.match(found, {
+    onNone: () => Effect.succeed([]),
+    onSome: (file) =>
+      fs.readFileString(file).pipe(
+        Effect.orDie,
+        Effect.map((source): readonly Stages[] => [
+          { file: target, previous: "", setup: source, source },
+        ]),
+      ),
   });
+});
 
 /**
  * @hime5 msch.added-files.outline
@@ -69,80 +68,77 @@ export interface Outline {
   readonly usesSetup: boolean;
 }
 
-const cacheWorkflow = ({
+const cacheWorkflow = Effect.fn(function* cacheWorkflow({
   root,
   workflows,
   usesSetup,
-}: Outline): Effect.Effect<readonly Stages[], never, Path.Path> =>
-  Effect.gen(function* planCacheWorkflow() {
-    const path = yield* Path.Path;
-    if (
-      !usesSetup ||
-      pipe(
-        workflows,
-        Arr.some(({ rewritten }) => rewritten.callsMaintain),
-      )
-    ) {
-      return [];
-    }
-    const added = pipe(
+}: Outline): Effect.fn.Return<readonly Stages[], never, Path.Path> {
+  const path = yield* Path.Path;
+  if (
+    !usesSetup ||
+    pipe(
       workflows,
-      Arr.findFirst(({ name }) => name === CACHE_WORKFLOW),
-      Option.match({
-        onNone: (): Stages => ({
-          file: path.join(root, WORKFLOWS, CACHE_WORKFLOW),
-          previous: "",
-          setup: CACHE_WORKFLOW_SOURCE,
-          source: CACHE_WORKFLOW_SOURCE,
-        }),
-        onSome: ({ file, rewritten, source }): Stages => {
-          const maintained = withFinishJob(
-            addMaintainJob({
-              source: rewritten.source,
-              jobs: rewritten.jobs,
-            }),
-          );
-          return { file, previous: source, setup: maintained, source: maintained };
-        },
+      Arr.some(({ rewritten }) => rewritten.callsMaintain),
+    )
+  ) {
+    return [];
+  }
+  const added = pipe(
+    workflows,
+    Arr.findFirst(({ name }) => name === CACHE_WORKFLOW),
+    Option.match({
+      onNone: (): Stages => ({
+        file: path.join(root, WORKFLOWS, CACHE_WORKFLOW),
+        previous: "",
+        setup: CACHE_WORKFLOW_SOURCE,
+        source: CACHE_WORKFLOW_SOURCE,
       }),
-    );
-    return [added];
-  });
+      onSome: ({ file, rewritten, source }): Stages => {
+        const maintained = withFinishJob(
+          addMaintainJob({
+            source: rewritten.source,
+            jobs: rewritten.jobs,
+          }),
+        );
+        return { file, previous: source, setup: maintained, source: maintained };
+      },
+    }),
+  );
+  return [added];
+});
 
-const missingTemplates = ({
+const missingTemplates = Effect.fn(function* missingTemplates({
   root,
   workflows,
-}: Outline): Effect.Effect<readonly Stages[], never, Path.Path> =>
-  Effect.gen(function* planMissingTemplates() {
-    const path = yield* Path.Path;
-    const present = pipe(
-      workflows,
-      Arr.map(({ name }) => name),
-    );
-    return pipe(
-      PULL_REQUEST_TEMPLATES,
-      Arr.filter(({ name }) => !Arr.contains(present, name)),
-      Arr.map(({ name, source }) => ({
-        file: path.join(root, WORKFLOWS, name),
-        previous: "",
-        setup: source,
-        source,
-      })),
-    );
-  });
+}: Outline): Effect.fn.Return<readonly Stages[], never, Path.Path> {
+  const path = yield* Path.Path;
+  const present = pipe(
+    workflows,
+    Arr.map(({ name }) => name),
+  );
+  return pipe(
+    PULL_REQUEST_TEMPLATES,
+    Arr.filter(({ name }) => !Arr.contains(present, name)),
+    Arr.map(({ name, source }) => ({
+      file: path.join(root, WORKFLOWS, name),
+      previous: "",
+      setup: source,
+      source,
+    })),
+  );
+});
 
 /** @internal */
-export const addedFiles = (
+export const addedFiles = Effect.fn(function* addedFiles(
   outline: Outline,
   localSetups: ReadonlySet<string>,
-): Effect.Effect<readonly Stages[], never, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* planAddedFiles() {
-    const path = yield* Path.Path;
-    if (!outline.usesSetup) {
-      return [];
-    }
-    const cache = yield* cacheWorkflow(outline);
-    const templates = yield* missingTemplates(outline);
-    const packages = yield* packagesChange(path.join(outline.root, ACTIONS), localSetups);
-    return [...cache, ...templates, ...packages];
-  });
+): Effect.fn.Return<readonly Stages[], never, FileSystem.FileSystem | Path.Path> {
+  const path = yield* Path.Path;
+  if (!outline.usesSetup) {
+    return [];
+  }
+  const cache = yield* cacheWorkflow(outline);
+  const templates = yield* missingTemplates(outline);
+  const packages = yield* packagesChange(path.join(outline.root, ACTIONS), localSetups);
+  return [...cache, ...templates, ...packages];
+});

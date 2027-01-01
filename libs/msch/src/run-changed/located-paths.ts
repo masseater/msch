@@ -19,8 +19,9 @@ type Importing = Extract<
   }
 >;
 
-const isNode = (value: unknown): value is ESTree.Node =>
-  Predicate.isReadonlyObject(value) && Predicate.isString(value["type"]);
+const isNode = Predicate.compose(Predicate.hasProperty("type"), (value): value is ESTree.Node =>
+  Predicate.isString(value.type),
+);
 
 /** @hime5 msch.located-paths.importing-set */
 const IMPORTING_TYPES: ReadonlySet<string> = new Set<Importing["type"]>([

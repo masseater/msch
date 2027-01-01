@@ -37,7 +37,7 @@ const anchorsOf = (config: UserConfig): readonly string[] => {
 
 const builtFor = Effect.fn(function* builtFor(given: UserConfig) {
   const root = yield* gitRepositoryWith(REPOSITORY);
-  return yield* Effect.promise(() => configIn(root, given));
+  return yield* configIn(root, given);
 });
 
 /** @hime5 msch.test.repository-config-skill.accepts-written-additions */

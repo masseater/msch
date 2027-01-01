@@ -35,38 +35,38 @@ interface CountedRun {
   readonly computed: readonly string[];
 }
 
-const countedRun = (root: string): Effect.Effect<CountedRun, never, RepositoryFiles> =>
-  Effect.gen(function* count() {
-    const files = yield* RepositoryFiles;
-    const computed = yield* Ref.make<readonly string[]>([]);
-    const listed = pipe(
-      Rec.keys(COUNTED_FILES),
-      Arr.map((name) => ({ name, file: files.join(root, name) })),
-    );
-    const check = { root, name: "counted", salt: [], codec: LengthsJson };
-    const lengths = yield* cachedScanText(check)(listed, (entry, source) =>
-      Ref.update(computed, Arr.append(entry.name)).pipe(Effect.as([source.length])),
-    );
-    const names = yield* Ref.get(computed);
-    return { lengths, computed: Arr.sortBy(Str.Order)(names) };
-  });
+const countedRun = Effect.fn(function* countedRun(
+  root: string,
+): Effect.fn.Return<CountedRun, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const computed = yield* Ref.make<readonly string[]>([]);
+  const listed = pipe(
+    Rec.keys(COUNTED_FILES),
+    Arr.map((name) => ({ name, file: files.join(root, name) })),
+  );
+  const check = { root, name: "counted", salt: [], codec: LengthsJson };
+  const lengths = yield* cachedScanText(check)(listed, (entry, source) =>
+    Ref.update(computed, Arr.append(entry.name)).pipe(Effect.as([source.length])),
+  );
+  const names = yield* Ref.get(computed);
+  return { lengths, computed: Arr.sortBy(Str.Order)(names) };
+});
 
-const editedRuns = (): Effect.Effect<
+const editedRuns = Effect.fn(function* editedRuns(): Effect.fn.Return<
   readonly CountedRun[],
   never,
   FixtureFiles | RepositoryFiles | Scope.Scope
-> =>
-  Effect.gen(function* edit() {
-    const root = yield* gitRepositoryWith({ ...LOCKFILE, ...COUNTED_FILES });
-    const fixtures = yield* FixtureFiles;
-    const files = yield* RepositoryFiles;
-    yield* Effect.sleep(SETTLE_TIME);
-    const first = yield* countedRun(root);
-    yield* fixtures.writeFile(files.join(root, EDITED_NAME), EDITED_TEXT);
-    yield* Effect.sleep(SETTLE_TIME);
-    const second = yield* countedRun(root);
-    return [first, second];
-  });
+> {
+  const root = yield* gitRepositoryWith({ ...LOCKFILE, ...COUNTED_FILES });
+  const fixtures = yield* FixtureFiles;
+  const files = yield* RepositoryFiles;
+  yield* Effect.sleep(SETTLE_TIME);
+  const first = yield* countedRun(root);
+  yield* fixtures.writeFile(files.join(root, EDITED_NAME), EDITED_TEXT);
+  yield* Effect.sleep(SETTLE_TIME);
+  const second = yield* countedRun(root);
+  return [first, second];
+});
 
 layer(fixtureLayer, { excludeTestServices: true })("cachedScanText", (it) => {
   it.effect("computes only the edited file again", () =>

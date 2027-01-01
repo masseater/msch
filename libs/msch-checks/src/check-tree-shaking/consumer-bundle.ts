@@ -17,7 +17,7 @@ import {
 } from "effect";
 import { isAbsolute } from "pathe";
 import { rolldown } from "rolldown";
-import type { InputOptions, OutputChunk } from "rolldown";
+import type { InputOptions, OutputChunk, Plugin } from "rolldown";
 
 /** @hime5 msch.consumer-bundle.virtual-prefix */
 const VIRTUAL_PREFIX = "\0";
@@ -136,27 +136,25 @@ const baseOptions = (scope: BundleScope, effectful: Effectful): InputOptions => 
   treeshake: { moduleSideEffects: effectful },
 });
 
-const consumerPlugin = (consumer: Consumer): InputOptions["plugins"] => [
-  {
-    name: "tree-shaking-consumer",
-    resolveId: (id: string): string | undefined =>
-      Option.getOrUndefined(Option.liftPredicate(id, (value) => value === VIRTUAL)),
-    load: (id: string): string | undefined =>
-      Option.getOrUndefined(
-        pipe(
-          Option.liftPredicate(id, (value) => value === VIRTUAL),
-          Option.map(() => consumerSource(consumer)),
-        ),
+const consumerPlugin = (consumer: Consumer): Plugin => ({
+  name: "tree-shaking-consumer",
+  resolveId: (id: string): string | undefined =>
+    Option.getOrUndefined(Option.liftPredicate(id, (value) => value === VIRTUAL)),
+  load: (id: string): string | undefined =>
+    Option.getOrUndefined(
+      pipe(
+        Option.liftPredicate(id, (value) => value === VIRTUAL),
+        Option.map(() => consumerSource(consumer)),
       ),
-  },
-];
+    ),
+});
 
 const optionsFor = (scope: BundleScope, input: BundleInput, effectful: Effectful): InputOptions => {
   const base = baseOptions(scope, effectful);
   if (input.kind === "program") {
     return { ...base, input: input.file };
   }
-  return { ...base, input: VIRTUAL, plugins: consumerPlugin(input.consumer) };
+  return { ...base, input: VIRTUAL, plugins: [consumerPlugin(input.consumer)] };
 };
 
 const isChunk = (item: { readonly type: string }): item is OutputChunk => item.type === "chunk";

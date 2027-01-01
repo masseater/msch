@@ -3,14 +3,14 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { workspaceSettings } from "./run-workspace-settings.ts";
+import { collectWorkspaceSettings } from "./workspace-settings.ts";
 
 /** @hime5 msch.dependency-allowances.test.workspace */
 const WORKSPACE = "packages:\n  - apps/*\n  - libs/*\n";
 
 const settingsOf = Effect.fn(function* settingsOf(files: Readonly<Record<string, string>>) {
   const root = yield* gitRepositoryWith({ "pnpm-workspace.yaml": WORKSPACE, ...files });
-  return yield* Effect.promise(() => workspaceSettings({ root }));
+  return yield* collectWorkspaceSettings({ root });
 });
 
 /** @hime5 msch.dependency-allowances.test.root-config */

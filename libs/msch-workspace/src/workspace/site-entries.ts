@@ -18,7 +18,7 @@ const importsServerEntry = Effect.fn(function* importsServerEntry(
   if (Option.isNone(text) || !Str.includes(SERVER_ENTRY_MODULE)(text.value)) {
     return false;
   }
-  const parsed = yield* Effect.promise(() => parseScript(file, text.value));
+  const parsed = yield* parseScript(file, text.value).pipe(Effect.orDie);
   return pipe(
     parsed.module.staticImports,
     Arr.some((entry) => entry.moduleRequest.value === SERVER_ENTRY_MODULE),

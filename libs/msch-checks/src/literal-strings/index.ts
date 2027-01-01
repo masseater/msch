@@ -9,18 +9,11 @@ import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import { launchesIn, parseNormalizedShellSafely } from "@r_masseater/msch-workspace/shell-launches";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
-import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { extname } from "pathe";
 import { forEachChild } from "unbash";
 import type { SyntaxNode } from "unbash";
 import { isMap, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
-
-const taggedError = Schema.TaggedError;
-
-class ScriptUnreadable extends taggedError<ScriptUnreadable, { readonly brand: unique symbol }>()(
-  "ScriptUnreadable",
-  { file: Schema.String },
-) {}
 
 /** @hime5 msch.literal-strings.located-text */
 interface LocatedText {
@@ -62,10 +55,7 @@ const parsed = (
   source: string,
   offset: number,
 ): Effect.Effect<Option.Option<ScriptTree>> =>
-  Effect.tryPromise({
-    try: () => parseScript(name, source),
-    catch: () => ScriptUnreadable.make({ file: name }),
-  }).pipe(
+  parseScript(name, source).pipe(
     Effect.map(({ program }) => Option.some<ScriptTree>({ program, offset })),
     Effect.orElseSucceed(() => Option.none<ScriptTree>()),
   );

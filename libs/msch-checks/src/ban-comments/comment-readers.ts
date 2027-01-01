@@ -215,23 +215,21 @@ const embeddedComments =
     });
   };
 
-const markupComments =
-  (grammars: Grammars, markup: Markup) =>
-  (source: string): Found =>
-    Effect.gen(function* readMarkup() {
-      const document = parseDocument(source, {
-        xmlMode: markup === MARKUP.xml,
-        withStartIndices: true,
-        withEndIndices: true,
-      });
-      const nodes = DomUtils.filter(() => true, document.children, true);
-      const own = pipe(nodes, Arr.flatMap(markupComment(source)));
-      if (markup === MARKUP.xml) {
-        return own;
-      }
-      const embedded = yield* Effect.forEach(nodes, embeddedComments(grammars), { concurrency: 1 });
-      return [...own, ...Arr.flatten(embedded)];
+const markupComments = (grammars: Grammars, markup: Markup): ((source: string) => Found) =>
+  Effect.fn(function* readMarkup(source: string) {
+    const document = parseDocument(source, {
+      xmlMode: markup === MARKUP.xml,
+      withStartIndices: true,
+      withEndIndices: true,
     });
+    const nodes = DomUtils.filter(() => true, document.children, true);
+    const own = pipe(nodes, Arr.flatMap(markupComment(source)));
+    if (markup === MARKUP.xml) {
+      return own;
+    }
+    const embedded = yield* Effect.forEach(nodes, embeddedComments(grammars), { concurrency: 1 });
+    return [...own, ...Arr.flatten(embedded)];
+  });
 
 const isSyntax = (reader: Reader): reader is Syntax => pipe(SYNTAXES, Arr.contains(reader));
 

@@ -1,4 +1,4 @@
-import { Array as Arr, Option, Order, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Order, Schema, String as Str, pipe } from "effect";
 import { parseTOML } from "toml-eslint-parser";
 import {
   Parser as YamlParser,
@@ -77,16 +77,11 @@ const trailedPath =
 const hashBody = (text: string): string => Str.slice(HASH.length)(text);
 
 /** @hime5 msch.config-comments.yaml-source-token */
-interface YamlSourceToken {
-  readonly offset: number;
-  readonly source: string;
-}
+const YamlSourceToken = Schema.Struct({ offset: Schema.Finite, source: Schema.String });
 
-const isYamlComment = (value: unknown): value is YamlSourceToken =>
-  isPlainRecord(value) &&
-  value["type"] === "comment" &&
-  Predicate.isNumber(value["offset"]) &&
-  Predicate.isString(value["source"]);
+const isYamlComment = Schema.is(
+  Schema.Struct({ type: Schema.Literal("comment"), ...YamlSourceToken.fields }),
+);
 
 const rangeAt = (node: unknown, position: number): Option.Option<number> =>
   pipe(
@@ -101,11 +96,9 @@ const keyName = (key: unknown): Option.Option<string> =>
     Option.map(({ value }) => String(value)),
   );
 
-const isSeqItemIndicator = (value: unknown): value is YamlSourceToken =>
-  isPlainRecord(value) &&
-  value["type"] === "seq-item-ind" &&
-  Predicate.isNumber(value["offset"]) &&
-  Predicate.isString(value["source"]);
+const isSeqItemIndicator = Schema.is(
+  Schema.Struct({ type: Schema.Literal("seq-item-ind"), ...YamlSourceToken.fields }),
+);
 
 const seqItemIndicatorEntries = (path: readonly string[], node: unknown): readonly KeyedEntry[] => {
   if (!isPlainRecord(node) || !isPlainRecord(node["srcToken"])) {

@@ -97,20 +97,24 @@ const copyMissing = Effect.fn(function* copyMissing({ workspace, packed }: Trees
   return Option.some(file);
 });
 
-const addLinked = (trees: Trees, documents: readonly string[]): ReturnType<typeof linkedFrom> =>
-  Effect.gen(function* added() {
-    const linked = yield* linkedFrom(trees.packed, documents);
-    const copied = yield* Effect.forEach(linked, (file) => copyMissing(trees, file), {
-      concurrency: READ_CONCURRENCY,
-    });
-    const files = Arr.getSomes(copied);
-    const following = pipe(files, Arr.filter(isMarkdown));
-    if (Arr.isReadonlyArrayEmpty(following)) {
-      return files;
-    }
-    const more = yield* addLinked(trees, following);
-    return [...files, ...more];
+type Linking = ReturnType<typeof linkedFrom>;
+
+const addLinked = Effect.fn(function* addDocuments(
+  trees: Trees,
+  documents: readonly string[],
+): Effect.fn.Return<readonly string[], Effect.Error<Linking>, Effect.Services<Linking>> {
+  const linked = yield* linkedFrom(trees.packed, documents);
+  const copied = yield* Effect.forEach(linked, (file) => copyMissing(trees, file), {
+    concurrency: READ_CONCURRENCY,
   });
+  const files = Arr.getSomes(copied);
+  const following = pipe(files, Arr.filter(isMarkdown));
+  if (Arr.isReadonlyArrayEmpty(following)) {
+    return files;
+  }
+  const more = yield* addLinked(trees, following);
+  return [...files, ...more];
+});
 
 /** @internal */
 export const shipLinkedFiles = Effect.fn(function* shipLinkedFiles(

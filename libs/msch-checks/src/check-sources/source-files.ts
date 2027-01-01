@@ -17,37 +17,40 @@ type Workspace = Parameters<typeof withProject>[0];
 /** @hime5 msch.source-files.concurrency */
 const CONCURRENCY = 4;
 
-const problemsIn =
-  (workspace: Workspace, root: string) =>
-  (config: string): Effect.Effect<readonly Problem[], never, RepositoryFiles> =>
-    Effect.gen(function* problems() {
-      const files = yield* RepositoryFiles;
-      const directory = files.dirname(config);
-      const bundled = yield* bundledDirectoriesOf(root, directory);
-      const publicEntries = yield* publicEntryCheckIn(directory, bundled);
-      const found = yield* withProject(workspace)(config)(({ checker, sourceFiles }) =>
-        Effect.sync(() => {
-          const checks = pipe(
-            [...SOURCE_CHECKS, publicEntries],
-            Arr.map((check) => check(checker)),
-          );
-          return pipe(
-            sourceFiles,
-            Arr.flatMap((file) =>
-              pipe(
-                checks,
-                Arr.flatMap((check) => check(file)),
-              ),
+const problemsIn = (
+  workspace: Workspace,
+  root: string,
+): ((config: string) => Effect.Effect<readonly Problem[], never, RepositoryFiles>) =>
+  Effect.fn(function* problemsOfWorkspace(
+    config: string,
+  ): Effect.fn.Return<readonly Problem[], never, RepositoryFiles> {
+    const files = yield* RepositoryFiles;
+    const directory = files.dirname(config);
+    const bundled = yield* bundledDirectoriesOf(root, directory);
+    const publicEntries = yield* publicEntryCheckIn(directory, bundled);
+    const found = yield* withProject(workspace)(config)(({ checker, sourceFiles }) =>
+      Effect.sync(() => {
+        const checks = pipe(
+          [...SOURCE_CHECKS, publicEntries],
+          Arr.map((check) => check(checker)),
+        );
+        return pipe(
+          sourceFiles,
+          Arr.flatMap((file) =>
+            pipe(
+              checks,
+              Arr.flatMap((check) => check(file)),
             ),
-          );
-        }),
-      );
-      return pipe(
-        found,
-        Option.getOrElse((): readonly Problem[] => []),
-        withoutDataPackageValues,
-      );
-    });
+          ),
+        );
+      }),
+    );
+    return pipe(
+      found,
+      Option.getOrElse((): readonly Problem[] => []),
+      withoutDataPackageValues,
+    );
+  });
 
 const isSame = (left: Problem, right: Problem): boolean =>
   left.file === right.file &&

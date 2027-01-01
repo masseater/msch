@@ -12,7 +12,7 @@ type ViteConfigUnreadable = Effect.Error<ReturnType<typeof viteConfigOf>>;
 export const resolvedConfig = (
   file: string,
 ): Effect.Effect<FinalConfig, ViteConfigUnreadable, RepositoryFiles> =>
-  Effect.sync(forgetBuilt).pipe(Effect.andThen(viteConfigOf(file)));
+  forgetBuilt.pipe(Effect.andThen(viteConfigOf(file)));
 
 /** @internal */
 export const expectations = (): Expectations => ({

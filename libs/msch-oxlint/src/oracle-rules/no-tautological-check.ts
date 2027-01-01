@@ -1,18 +1,11 @@
-import { childNodesOf } from "@r_masseater/msch-workspace/read-estree";
+import { childNodesOf, unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
-import {
-  isOraclePropertyCall,
-  memberChainOf,
-  objectPropertyOf,
-  oracleOptionsObjectOf,
-  patternBindingNames,
-} from "./ast-walk.ts";
-import type { FunctionNode } from "./ast-walk.ts";
+import { memberChainOf, objectPropertyOf, patternBindingNames } from "./ast-walk.ts";
+import type { Finding, FunctionNode } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, resolveLocalNode } from "./file-graph.ts";
-import type { FileDeclarations } from "./file-graph.ts";
-import { unwrapExpression } from "./static-values.ts";
+import { optionsRuleOf } from "./options-rule.ts";
 
 /** @hime5 msch.oracle-rules.no-tautological-check.zero */
 const ZERO = 0;
@@ -194,46 +187,47 @@ const paramNamesAt = (params: readonly ESTree.Node[], index: number): readonly s
     onSome: patternBindingNames,
   });
 
-const checkParamUsage = (
-  fn: FunctionNode,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
-  if (fn.params.length < THREE) {
-    report(fn, MESSAGES.unusedParams);
-    return;
-  }
+const usesParam = (
+  { params }: FunctionNode,
+  index: number,
+  referenced: ReadonlySet<string>,
+): boolean =>
+  pipe(
+    paramNamesAt(params, index),
+    Arr.some((name) => referenced.has(name)),
+  );
+
+const unusedParamsIn = (fn: FunctionNode): readonly Finding[] => {
   const referenced = collectReferencedNames(fn.body);
-  const usesObserved = pipe(
-    paramNamesAt(fn.params, ONE),
-    Arr.some((name) => referenced.has(name)),
-  );
-  const usesExpected = pipe(
-    paramNamesAt(fn.params, TWO),
-    Arr.some((name) => referenced.has(name)),
-  );
-  if (!usesObserved || !usesExpected) {
-    report(fn, MESSAGES.unusedParams);
+  if (
+    fn.params.length >= THREE &&
+    usesParam(fn, ONE, referenced) &&
+    usesParam(fn, TWO, referenced)
+  ) {
+    return [];
   }
+  return [{ node: fn, message: MESSAGES.unusedParams }];
 };
 
-const checkTautologiesInBody = (
-  body: ESTree.Node,
-  report: (node: ESTree.Node, message: string) => void,
-): void => {
+const comparesWithItself = (node: ESTree.Node): boolean =>
+  Option.exists(
+    comparedPairOf(node),
+    ([left, right]) => canonicalAstOf(left) === canonicalAstOf(right),
+  );
+
+const tautologiesIn = (body: ESTree.Node): readonly Finding[] => {
+  const found: Finding[] = [];
   const stack: ESTree.Node[] = [body];
   while (stack.length > ZERO) {
     const current = stack.pop();
     if (Predicate.isNotUndefined(current)) {
-      const pair = comparedPairOf(current);
-      if (Option.isSome(pair)) {
-        const [left, right] = pair.value;
-        if (canonicalAstOf(left) === canonicalAstOf(right)) {
-          report(current, MESSAGES.identicalComparison);
-        }
+      if (comparesWithItself(current)) {
+        found.push({ node: current, message: MESSAGES.identicalComparison });
       }
       stack.push(...childNodesOf(current));
     }
   }
+  return found;
 };
 
 const isFunctionNode = (node: ESTree.Node): node is FunctionNode =>
@@ -242,32 +236,14 @@ const isFunctionNode = (node: ESTree.Node): node is FunctionNode =>
   node.type === "FunctionDeclaration";
 
 /** @hime5 msch.oracle-rules.no-tautological-check.rule */
-export const noTautologicalCheck: Rule = {
-  meta: { type: "problem" },
-  create: (context) => {
-    let declarations: FileDeclarations = new Map();
-    const report = (node: ESTree.Node, message: string): void => {
-      context.report({ node, message });
-    };
-
-    return {
-      Program: (program): void => {
-        declarations = collectFileDeclarations(program);
-      },
-      CallExpression: (node): void => {
-        if (!isOraclePropertyCall(node)) {
-          return;
-        }
-        const checkNode = pipe(
-          oracleOptionsObjectOf(node),
-          Option.flatMap((options) => objectPropertyOf(options, CHECK_SLOT)),
-          Option.map((prop) => resolveLocalNode(declarations, prop.value)),
-        );
-        if (Option.isSome(checkNode) && isFunctionNode(checkNode.value)) {
-          checkParamUsage(checkNode.value, report);
-          checkTautologiesInBody(checkNode.value.body, report);
-        }
-      },
-    };
-  },
-};
+export const noTautologicalCheck: Rule = optionsRuleOf((program) => {
+  const declarations = collectFileDeclarations(program);
+  return (options) =>
+    pipe(
+      objectPropertyOf(options, CHECK_SLOT),
+      Option.map(({ value }) => resolveLocalNode(declarations, value)),
+      Option.filter(isFunctionNode),
+      Option.toArray,
+      Arr.flatMap((fn) => Arr.appendAll(unusedParamsIn(fn), tautologiesIn(fn.body))),
+    );
+});

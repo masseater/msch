@@ -7,10 +7,10 @@ type TestProject = NonNullable<NonNullable<UserConfig["test"]>["projects"]>[numb
 const isInline = (project: TestProject): project is TestProjectInlineConfiguration =>
   Predicate.isObject(project);
 
-const inGroup = (project: TestProject, groupOrder: number): TestProject => {
-  if (!isInline(project)) {
-    return project;
-  }
+const inGroup = (
+  project: TestProjectInlineConfiguration,
+  groupOrder: number,
+): TestProjectInlineConfiguration => {
   const { test = {} } = project;
   return { ...project, test: { ...test, sequence: { ...test.sequence, groupOrder } } };
 };
@@ -26,7 +26,18 @@ export const projectsOf = ({ test }: UserConfig): readonly TestProject[] =>
 /** @internal */
 export const withGroups = (config: UserConfig): UserConfig => ({
   ...config,
-  test: { ...config.test, projects: pipe(projectsOf(config), Arr.map(inGroup)) },
+  test: {
+    ...config.test,
+    projects: pipe(
+      projectsOf(config),
+      Arr.map((project, groupOrder) => {
+        if (isInline(project)) {
+          return inGroup(project, groupOrder);
+        }
+        return project;
+      }),
+    ),
+  },
 });
 
 /** @internal */

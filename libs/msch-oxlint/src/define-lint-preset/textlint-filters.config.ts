@@ -5,11 +5,9 @@ import type { UserConfig } from "vite-plus";
 
 type Filter = NonNullable<NonNullable<UserConfig["textlint"]>["filterModules"]>[string];
 
-const isFilter = (value: unknown): value is Filter => Predicate.isFunction(value);
-
 const filterIn = (specifier: string, loaded: unknown): Filter =>
   pipe(
-    Option.liftPredicate(loaded, isFilter),
+    Option.liftPredicate(loaded, (value): value is Filter => Predicate.isFunction(value)),
     Option.getOrThrowWith(() => new TypeError(`${specifier} does not export a textlint filter`)),
   );
 

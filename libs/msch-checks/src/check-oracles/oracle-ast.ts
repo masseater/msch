@@ -17,18 +17,16 @@ export interface OracleCall {
   readonly modelOffset: number;
 }
 
-const isFunctionNode = (node: unknown): node is AstNode => {
-  if (!isAstNode(node)) {
-    return false;
-  }
-  const kind = stringField(node, "type");
-  return (
-    Option.isSome(kind) &&
-    (kind.value === "FunctionDeclaration" ||
-      kind.value === "FunctionExpression" ||
-      kind.value === "ArrowFunctionExpression")
-  );
-};
+/** @hime5 msch.oracle-ast.function-types */
+const FUNCTION_TYPES: readonly string[] = [
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression",
+];
+
+const isFunctionNode = Predicate.compose(isAstNode, (node): node is AstNode =>
+  Option.exists(stringField(node, "type"), (type) => Arr.contains(FUNCTION_TYPES, type)),
+);
 
 const functionInArgs = (
   args: readonly unknown[],

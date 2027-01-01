@@ -1,7 +1,7 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { ENTRIES_DIRECTORY, TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Record as Rec, pipe } from "effect";
-import type { Option } from "effect";
+import type { Effect, Option } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import type { UnitPaths } from "#/run-changed/index.ts";
@@ -22,7 +22,7 @@ import { cargoTasks, commandOf, usageTasks } from "./optional-tasks.ts";
 import type { CargoInputs, UsageOptions } from "./optional-tasks.ts";
 import { TOOL_COMMANDS } from "./tool-commands.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
 /** @hime5 msch.repository-tasks.task-options */
 export interface TaskOptions {

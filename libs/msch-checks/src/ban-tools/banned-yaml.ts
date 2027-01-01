@@ -1,5 +1,5 @@
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Predicate, pipe } from "effect";
 import { extname } from "pathe";
 import { isMap, isPair, isSeq, parseAllDocuments } from "yaml";
 import type { Document } from "yaml";
@@ -29,8 +29,6 @@ interface YamlContext {
   readonly siblingArgs: readonly string[];
   readonly visit: (raw: unknown, ancestors: ReadonlySet<object>) => readonly CommandMatch[];
 }
-
-const isObjectNode = (node: unknown): node is object => node !== null && typeof node === "object";
 
 const nextAncestors = (ancestors: ReadonlySet<object>, node: object): ReadonlySet<object> =>
   new Set([...ancestors, node]);
@@ -271,7 +269,7 @@ const visitYamlContainer = (
 
 const visitYamlWithArgs = (raw: unknown, state: YamlVisitState): readonly CommandMatch[] => {
   const node = state.resolve(raw);
-  if (!isObjectNode(node) || state.ancestors.has(node)) {
+  if (!Predicate.isObjectOrArray(node) || state.ancestors.has(node)) {
     return [];
   }
   const next = nextAncestors(state.ancestors, node);

@@ -221,39 +221,38 @@ const makePeerWalker = (
   const push = (constraint: StandaloneConstraint): void => {
     collected.push(constraint);
   };
-  const walk = ({
+  const walk = Effect.fn(function* walkRequiredPeers({
     currentName,
     listed,
     installed,
-  }: WalkStep): Effect.Effect<void, never, RepositoryFiles> =>
-    Effect.gen(function* walkRequiredPeers() {
-      if (visited.has(currentName)) {
-        return;
-      }
-      visited.add(currentName);
-      const files = yield* RepositoryFiles;
-      const peers = Rec.toEntries(requiredPeersOf(installed.manifest));
-      yield* Effect.forEach(
-        peers,
-        ([peerName, rawRange]) =>
-          Effect.gen(function* inspectPeer() {
-            const near = yield* nearDirectories(installed.directory, currentName, peerName);
-            const resolved = yield* resolveInstalled(
-              peerName,
-              [files.join(binDirectory, NODE_MODULES_DIRECTORY, peerName), ...near],
-              siblings,
-            );
-            const normalized = publishedRange(currentName, peerName)(rawRange, resolved);
-            if (Option.isSome(normalized)) {
-              push({ requirer: currentName, listed, target: peerName, range: normalized.value });
-            }
-            if (Option.isSome(resolved)) {
-              yield* walk({ currentName: peerName, listed, installed: resolved.value });
-            }
-          }),
-        { concurrency: 1, discard: true },
-      );
-    });
+  }: WalkStep): Effect.fn.Return<void, never, RepositoryFiles> {
+    if (visited.has(currentName)) {
+      return;
+    }
+    visited.add(currentName);
+    const files = yield* RepositoryFiles;
+    const peers = Rec.toEntries(requiredPeersOf(installed.manifest));
+    yield* Effect.forEach(
+      peers,
+      ([peerName, rawRange]) =>
+        Effect.gen(function* inspectPeer() {
+          const near = yield* nearDirectories(installed.directory, currentName, peerName);
+          const resolved = yield* resolveInstalled(
+            peerName,
+            [files.join(binDirectory, NODE_MODULES_DIRECTORY, peerName), ...near],
+            siblings,
+          );
+          const normalized = publishedRange(currentName, peerName)(rawRange, resolved);
+          if (Option.isSome(normalized)) {
+            push({ requirer: currentName, listed, target: peerName, range: normalized.value });
+          }
+          if (Option.isSome(resolved)) {
+            yield* walk({ currentName: peerName, listed, installed: resolved.value });
+          }
+        }),
+      { concurrency: 1, discard: true },
+    );
+  });
   return { collected, push, walk };
 };
 

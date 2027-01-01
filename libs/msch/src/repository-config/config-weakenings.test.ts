@@ -1,18 +1,23 @@
-import type { workspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Record as Rec, Struct, pipe } from "effect";
+import type { Effect } from "effect";
 import { constantFrom, record } from "fast-check";
+import type { UserConfig } from "vite-plus";
 
 import { expectations, weakeningsOf } from "#/config-weakenings/index.ts";
 import type { FinalConfig } from "#/config-weakenings/index.ts";
 import type { CargoInputs } from "#/repository-tasks/index.ts";
 
-import { configOf } from "./repository-config.ts";
+import { assembledFrom } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-run.ts";
 
-type WorkspaceSettings = Awaited<ReturnType<typeof workspaceSettings>>;
+type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
+
+const configOf = (options: Parameters<typeof assembledFrom>[0]): UserConfig =>
+  assembledFrom(options).config;
 
 /** @hime5 msch.test.config-weakenings.runs */
 const RUNS = 100;
@@ -175,12 +180,15 @@ const buildFixture = (): ReturnType<typeof configOf> =>
     },
   });
 
+/** @hime5 msch.test.config-weakenings.additions */
+const ADDITIONS = assembledFrom(DERIVED).additions;
+
 const anchorsAgainst = (
   config: FinalConfig,
   built: Option.Option<FinalConfig>,
 ): readonly string[] =>
   pipe(
-    weakeningsOf({ ...expectations(), built })(config),
+    weakeningsOf({ ...expectations(), ...ADDITIONS, built })(config),
     Arr.map(({ anchor }) => anchor),
   );
 

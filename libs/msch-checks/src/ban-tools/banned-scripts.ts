@@ -277,9 +277,11 @@ const taggedTemplateMatch = (
   return launchMatchesAt(text, startOf(node), matcher);
 };
 
-const isInterestingJsNode = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  isPlainRecord(value) &&
-  (value["type"] === "CallExpression" || value["type"] === "TaggedTemplateExpression");
+const isInterestingJsNode = Predicate.compose(
+  isPlainRecord,
+  (value): value is Readonly<Record<string, unknown>> =>
+    value["type"] === "CallExpression" || value["type"] === "TaggedTemplateExpression",
+);
 
 export const stringArrayWords = (node: unknown): Option.Option<readonly string[]> => {
   const unwrapped = unwrapExpression(node);

@@ -1,6 +1,14 @@
 import { japaneseLetterCount } from "@r_masseater/quinvaro";
 import presetJa from "@r_masseater/textlint-rule-preset-ja";
-import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Option,
+  Predicate,
+  Record as Rec,
+  Schema,
+  String as Str,
+  pipe,
+} from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { requireWithLinderaKuromojin } from "./kuromojin.config.ts";
@@ -33,11 +41,15 @@ const writtenInJapanese = (text: string): boolean => {
   return letters > NONE && letters >= countOf(text, LATIN_WORDS);
 };
 
-const isPreset = (value: unknown): value is Preset =>
-  Predicate.hasProperty(value, "rules") &&
-  Predicate.isObject(value.rules) &&
-  Predicate.hasProperty(value, "rulesConfig") &&
-  Predicate.isObject(value.rulesConfig);
+const isPreset = Schema.is(
+  Schema.declare(
+    (value): value is Preset =>
+      Predicate.hasProperty(value, "rules") &&
+      Predicate.isObject(value.rules) &&
+      Predicate.hasProperty(value, "rulesConfig") &&
+      Predicate.isObject(value.rulesConfig),
+  ),
+);
 
 const presetIn = (value: unknown): Option.Option<Preset> => {
   if (isPreset(value)) {

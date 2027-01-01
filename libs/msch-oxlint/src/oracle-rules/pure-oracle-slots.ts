@@ -2,14 +2,16 @@ import { stripLeadingGlobalThis } from "@r_masseater/msch-workspace/concrete-bou
 import { Array as Arr, Option, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
+import { collectNonDriverSlots, firstAtEachNode, memberChainOf } from "./ast-walk.ts";
+import type { Finding } from "./ast-walk.ts";
 import {
-  collectNonDriverSlots,
-  isOraclePropertyCall,
-  memberChainOf,
-  oracleOptionsObjectOf,
-} from "./ast-walk.ts";
-import { collectFileDeclarations, isReferenceIdentifier, walkReachableFrom } from "./file-graph.ts";
-import type { FileDeclarations } from "./file-graph.ts";
+  NOTHING_FOUND,
+  collectFileDeclarations,
+  foundReachableFrom,
+  isReferenceIdentifier,
+} from "./file-graph.ts";
+import type { Visited } from "./file-graph.ts";
+import { optionsRuleOf } from "./options-rule.ts";
 
 /** @hime5 msch.oracle-rules.pure-oracle-slots.zero */
 const ZERO = 0;
@@ -89,56 +91,27 @@ const isBannedIdentifier = (node: ESTree.Node, shadowed: ReadonlySet<string>): b
   !shadowed.has(node.name) &&
   Arr.contains(BANNED_TIMER_AND_FETCH, node.name);
 
-const inspectSlot = (
-  slot: ESTree.Node,
-  declarations: FileDeclarations,
-  reportOnce: (target: ESTree.Node) => void,
-): void => {
-  walkReachableFrom(slot, declarations, (reachable, shadowed) => {
-    if (isZeroArgNewDate(reachable, shadowed)) {
-      reportOnce(reachable);
-      return true;
-    }
-    if (reachable.type === "MemberExpression" && isImpureMember(reachable, shadowed)) {
-      reportOnce(reachable);
-      return false;
-    }
-    if (isBannedIdentifier(reachable, shadowed)) {
-      reportOnce(reachable);
-    }
-    return true;
-  });
+const impureAt = (node: ESTree.Node, shadowed: ReadonlySet<string>): Visited<Finding> => {
+  const found = Option.some({ node, message: MESSAGE });
+  if (isZeroArgNewDate(node, shadowed)) {
+    return { descend: true, found };
+  }
+  if (node.type === "MemberExpression" && isImpureMember(node, shadowed)) {
+    return { descend: false, found };
+  }
+  if (isBannedIdentifier(node, shadowed)) {
+    return { descend: true, found };
+  }
+  return NOTHING_FOUND;
 };
 
 /** @hime5 msch.oracle-rules.pure-oracle-slots.rule */
-export const pureOracleSlots: Rule = {
-  meta: { type: "problem" },
-  create: (context) => {
-    let declarations: FileDeclarations = new Map();
-
-    return {
-      Program: (program): void => {
-        declarations = collectFileDeclarations(program);
-      },
-      CallExpression: (node): void => {
-        if (!isOraclePropertyCall(node)) {
-          return;
-        }
-        const options = oracleOptionsObjectOf(node);
-        if (Option.isNone(options)) {
-          return;
-        }
-        const reported = new Set<ESTree.Node>();
-        const reportOnce = (target: ESTree.Node): void => {
-          if (!reported.has(target)) {
-            reported.add(target);
-            context.report({ node: target, message: MESSAGE });
-          }
-        };
-        for (const slot of collectNonDriverSlots(options.value, [])) {
-          inspectSlot(slot, declarations, reportOnce);
-        }
-      },
-    };
-  },
-};
+export const pureOracleSlots: Rule = optionsRuleOf((program) => {
+  const declarations = collectFileDeclarations(program);
+  return (options) =>
+    pipe(
+      collectNonDriverSlots(options, []),
+      Arr.flatMap((slot) => foundReachableFrom(slot, declarations, impureAt)),
+      firstAtEachNode,
+    );
+});

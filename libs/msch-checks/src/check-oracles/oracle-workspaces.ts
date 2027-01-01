@@ -57,7 +57,7 @@ export interface OracleWorkspace {
   readonly srcFiles: readonly string[];
 }
 
-export const isAstNode = (value: unknown): value is AstNode => Predicate.isReadonlyObject(value);
+export const isAstNode: Predicate.Refinement<unknown, AstNode> = Predicate.isReadonlyObject;
 
 export const stringField = (node: AstNode, key: string): Option.Option<string> => {
   const value = node[key];
@@ -97,7 +97,7 @@ const isTestFile = (filePath: string): boolean =>
   isBoundaryTestFile(filePath) || isOracleTestFile(filePath) || isTestFixtureFile(filePath);
 
 export const parseProgram = Effect.fn(function* parseProgram(filePath: string, source: string) {
-  const parsed = yield* Effect.promise(() => parseScript(filePath, source));
+  const parsed = yield* parseScript(filePath, source).pipe(Effect.orDie);
   if (Arr.isReadonlyArrayNonEmpty(parsed.errors)) {
     return Option.none<AstNode>();
   }

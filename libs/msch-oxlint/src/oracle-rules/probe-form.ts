@@ -1,11 +1,12 @@
 import { TS_WRAPPER_TYPE } from "@r_masseater/msch-vocabulary";
+import { unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
 import { memberChainOf } from "./ast-walk.ts";
 import type { IdentifierNode } from "./ast-walk.ts";
 import { isValidProbeName } from "./path-kind.ts";
-import { staticStringOf, unwrapExpression } from "./static-values.ts";
+import { staticStringOf } from "./static-values.ts";
 
 /** @hime5 msch.oracle-rules.probe-form.probe-name */
 const PROBE_NAME = "__oracleProbe";

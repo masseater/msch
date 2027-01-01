@@ -146,7 +146,7 @@ const exportsOf = ({ root, manifest, files }: ExportsSource): ExportsOptions => 
     }),
 });
 
-export const packExportsOf = (source: ExportsSource): PackUserConfig["exports"] => {
+export const packExportsOf = (source: ExportsSource): NonNullable<PackUserConfig["exports"]> => {
   if (
     Predicate.isUndefined(source.manifest.exports) &&
     Arr.isReadonlyArrayEmpty(sourceBinsOf(source.manifest))

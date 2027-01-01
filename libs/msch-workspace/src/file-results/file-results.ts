@@ -59,23 +59,26 @@ const storeOf = <Found>(
   );
 
 /** @internal */
-export const cachedPerFile =
-  <Found>(check: FileCheck<Found>) =>
-  <Failure, Requirements>(
+export const cachedPerFile = <Found>(
+  check: FileCheck<Found>,
+): (<Failure, Requirements>(
+  listed: readonly Listed[],
+  foundIn: (entry: Listed) => Effect.Effect<readonly Found[], Failure, Requirements>,
+) => Effect.Effect<readonly Found[], Failure, Requirements | RepositoryFiles>) =>
+  Effect.fn(function* cachedFiles<Failure, Requirements>(
     listed: readonly Listed[],
     foundIn: (entry: Listed) => Effect.Effect<readonly Found[], Failure, Requirements>,
-  ): Effect.Effect<readonly Found[], Failure, Requirements | RepositoryFiles> =>
-    Effect.gen(function* cachedFiles() {
-      const store = yield* storeOf(check);
-      const units = pipe(
-        listed,
-        Arr.map(({ name }) => name),
-      );
-      const found = yield* cachedResults(store)(units, (missing) =>
-        computedFiles(listed, missing, foundIn),
-      );
-      return Arr.flatten(found);
-    });
+  ): Effect.fn.Return<readonly Found[], Failure, Requirements | RepositoryFiles> {
+    const store = yield* storeOf(check);
+    const units = pipe(
+      listed,
+      Arr.map(({ name }) => name),
+    );
+    const found = yield* cachedResults(store)(units, (missing) =>
+      computedFiles(listed, missing, foundIn),
+    );
+    return Arr.flatten(found);
+  });
 
 /** @internal */
 export const cachedScanText =

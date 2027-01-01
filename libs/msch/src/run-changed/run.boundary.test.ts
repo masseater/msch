@@ -170,36 +170,30 @@ interface Scenario {
 
 const nothing: Change = () => Effect.void;
 
-const edited =
-  (edits: Readonly<Record<string, string>>): Change =>
-  (root) =>
-    Effect.gen(function* edit() {
-      const fixtures = yield* FixtureFiles;
-      const files = yield* RepositoryFiles;
-      yield* Effect.forEach(
-        Rec.toEntries(edits),
-        ([file, source]) => fixtures.writeFile(files.join(root, file), source),
-        { concurrency: 1, discard: true },
-      );
-    });
+const edited = (edits: Readonly<Record<string, string>>): Change =>
+  Effect.fn(function* edit(root) {
+    const fixtures = yield* FixtureFiles;
+    const files = yield* RepositoryFiles;
+    yield* Effect.forEach(
+      Rec.toEntries(edits),
+      ([file, source]) => fixtures.writeFile(files.join(root, file), source),
+      { concurrency: 1, discard: true },
+    );
+  });
 
-const removed =
-  (file: string): Change =>
-  (root) =>
-    Effect.gen(function* remove() {
-      const files = yield* RepositoryFiles;
-      yield* files.removeFile(files.join(root, file));
-    });
+const removed = (file: string): Change =>
+  Effect.fn(function* remove(root) {
+    const files = yield* RepositoryFiles;
+    yield* files.removeFile(files.join(root, file));
+  });
 
-const linked =
-  (target: string, link: string): Change =>
-  (root) =>
-    Effect.gen(function* replaceLink() {
-      const fixtures = yield* FixtureFiles;
-      const files = yield* RepositoryFiles;
-      yield* files.removeFile(files.join(root, link));
-      yield* fixtures.symlink(files.join(root, target), files.join(root, link));
-    });
+const linked = (target: string, link: string): Change =>
+  Effect.fn(function* replaceLink(root) {
+    const fixtures = yield* FixtureFiles;
+    const files = yield* RepositoryFiles;
+    yield* files.removeFile(files.join(root, link));
+    yield* fixtures.symlink(files.join(root, target), files.join(root, link));
+  });
 
 const inOrder =
   (...changes: readonly Change[]): Change =>
@@ -479,15 +473,13 @@ const runsAWorkspaceThatIsNotInstalledEveryTime = Effect.gen(
   },
 );
 
-const git =
-  (...args: readonly string[]): Change =>
-  (root) =>
-    Effect.gen(function* runGit() {
-      const files = yield* RepositoryFiles;
-      const output = yield* files.gitOutput(root, args);
+const git = (...args: readonly string[]): Change =>
+  Effect.fn(function* runGit(root) {
+    const files = yield* RepositoryFiles;
+    const output = yield* files.gitOutput(root, args);
 
-      expect(Option.isSome(output)).toBe(true);
-    });
+    expect(Option.isSome(output)).toBe(true);
+  });
 
 /** @hime5 msch.test.run.skips-what-passed-before-git-add */
 const skipsAFileThatPassedBeforeItWasAddedToGit = Effect.gen(

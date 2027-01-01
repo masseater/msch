@@ -58,67 +58,61 @@ interface ComparedRun {
   readonly full: readonly string[];
 }
 
-const written =
-  (name: string, text: string): Change =>
-  (root) =>
-    Effect.gen(function* write() {
-      const fixtures = yield* FixtureFiles;
-      const files = yield* RepositoryFiles;
-      yield* fixtures.writeFile(files.join(root, name), text);
-    });
+const written = (name: string, text: string): Change =>
+  Effect.fn(function* write(root) {
+    const fixtures = yield* FixtureFiles;
+    const files = yield* RepositoryFiles;
+    yield* fixtures.writeFile(files.join(root, name), text);
+  });
 
-const removed =
-  (name: string): Change =>
-  (root) =>
-    Effect.gen(function* remove() {
-      const files = yield* RepositoryFiles;
-      yield* files.removeFile(files.join(root, name));
-    });
+const removed = (name: string): Change =>
+  Effect.fn(function* remove(root) {
+    const files = yield* RepositoryFiles;
+    yield* files.removeFile(files.join(root, name));
+  });
 
 const unchanged: Change = () => Effect.void;
 
-const findingsOf = (
+const findingsOf = Effect.fn(function* findingsOf(
   check: Check,
   root: string,
-): Effect.Effect<readonly string[], never, RepositoryFiles> =>
-  Effect.gen(function* findings() {
-    const files = yield* RepositoryFiles;
-    const problems = yield* check(root);
-    return pipe(
-      sortProblems(problems),
-      Arr.map(
-        (problem) =>
-          `${files.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
-      ),
-    );
-  });
+): Effect.fn.Return<readonly string[], never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const problems = yield* check(root);
+  return pipe(
+    sortProblems(problems),
+    Arr.map(
+      (problem) => `${files.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
+    ),
+  );
+});
 
-const withoutResults = (root: string): Effect.Effect<void, never, RepositoryFiles> =>
-  Effect.gen(function* clear() {
-    const files = yield* RepositoryFiles;
-    const directory = files.join(root, ...cacheDirectoryOf(CACHE_TOOL), RESULTS_DIRECTORY);
-    const stored = yield* files.walkDirectory(directory);
-    yield* Effect.forEach(stored, (name) => files.removeFile(files.join(directory, name)), {
-      concurrency: 1,
-      discard: true,
-    });
+const withoutResults = Effect.fn(function* withoutResults(
+  root: string,
+): Effect.fn.Return<void, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const directory = files.join(root, ...cacheDirectoryOf(CACHE_TOOL), RESULTS_DIRECTORY);
+  const stored = yield* files.walkDirectory(directory);
+  yield* Effect.forEach(stored, (name) => files.removeFile(files.join(directory, name)), {
+    concurrency: 1,
+    discard: true,
   });
+});
 
-const comparedRun = (
+const comparedRun = Effect.fn(function* comparedRun(
   checked: CheckedFiles,
   change: Change,
-): Effect.Effect<ComparedRun, never, FixtureFiles | RepositoryFiles | Scope.Scope> =>
-  Effect.gen(function* compare() {
-    const root = yield* gitRepositoryWith({ ...LOCKFILE, ...checked.files });
-    yield* Effect.sleep(SETTLE_TIME);
-    const before = yield* findingsOf(checked.check, root);
-    yield* change(root);
-    yield* Effect.sleep(SETTLE_TIME);
-    const cached = yield* findingsOf(checked.check, root);
-    yield* withoutResults(root);
-    const full = yield* findingsOf(checked.check, root);
-    return { before, cached, full };
-  });
+): Effect.fn.Return<ComparedRun, never, FixtureFiles | RepositoryFiles | Scope.Scope> {
+  const root = yield* gitRepositoryWith({ ...LOCKFILE, ...checked.files });
+  yield* Effect.sleep(SETTLE_TIME);
+  const before = yield* findingsOf(checked.check, root);
+  yield* change(root);
+  yield* Effect.sleep(SETTLE_TIME);
+  const cached = yield* findingsOf(checked.check, root);
+  yield* withoutResults(root);
+  const full = yield* findingsOf(checked.check, root);
+  return { before, cached, full };
+});
 
 const skill = (name: string): string =>
   `---\nname: ${name}\ndescription: Use it.\n---\n\n# ${name}\n`;
@@ -243,16 +237,15 @@ const CHECKS: readonly CheckedFiles[] = [
   },
 ];
 
-const checkedCase = (
+const checkedCase = Effect.fn(function* checkedCase(
   checked: CheckedFiles,
   each: ChangeCase,
-): Effect.Effect<void, never, FixtureFiles | RepositoryFiles | Scope.Scope> =>
-  Effect.gen(function* checkCase() {
-    const run = yield* comparedRun(checked, each.change);
+): Effect.fn.Return<void, never, FixtureFiles | RepositoryFiles | Scope.Scope> {
+  const run = yield* comparedRun(checked, each.change);
 
-    expect(run.cached).toStrictEqual(run.full);
-    expect(String(run.cached) !== String(run.before)).toBe(each.changesFindings);
-  });
+  expect(run.cached).toStrictEqual(run.full);
+  expect(String(run.cached) !== String(run.before)).toBe(each.changesFindings);
+});
 
 /** @hime5 msch.test.cached-checks.cases */
 const CASES = pipe(

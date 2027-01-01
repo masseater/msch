@@ -17,20 +17,11 @@ export interface Problem {
   readonly message: string;
 }
 
-export const reportFixing = (
-  context: Context,
-  problem: Problem,
-  repair: Option.Option<Repair>,
-): void => {
+export const fixableWith = (problem: Problem, repair: Option.Option<Repair>): Diagnostic =>
   Option.match(repair, {
-    onNone: () => {
-      context.report({ ...problem });
-    },
-    onSome: (fix) => {
-      context.report({ ...problem, fix });
-    },
+    onNone: () => ({ ...problem }),
+    onSome: (fix) => ({ ...problem, fix }),
   });
-};
 
 export type NodeOf<Type extends ESTree.Node["type"]> = Extract<
   ESTree.Node,

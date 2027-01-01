@@ -1,7 +1,7 @@
 import { Array as Arr, pipe } from "effect";
 import type { Context, ESTree, Rule } from "vite-plus/lint/plugins";
 
-import { reportFixing } from "./autofix.ts";
+import { fixableWith } from "./autofix.ts";
 import { exportingAtDeclaration } from "./export-repair.ts";
 
 /** @hime5 msch.inline-exports.message */
@@ -50,7 +50,9 @@ export const inlineExports: Rule = {
   create: (context) => ({
     ExportNamedDeclaration: (node): void => {
       if (isList(node) && !pipe(node.specifiers, Arr.every(isTypeOnlyClass(context, node)))) {
-        reportFixing(context, { node, message: MESSAGE }, exportingAtDeclaration(context, node));
+        context.report(
+          fixableWith({ node, message: MESSAGE }, exportingAtDeclaration(context, node)),
+        );
       }
     },
   }),

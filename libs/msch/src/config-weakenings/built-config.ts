@@ -1,8 +1,8 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import type { Expectations, FinalConfig } from "./config-sections.ts";
 
-type Additions = Pick<Expectations, "repeats" | "lintOverrides" | "sections">;
+export type Additions = Pick<Expectations, "repeats" | "lintOverrides" | "sections">;
 
 declare global {
   var mschBuiltConfig: readonly FinalConfig[] | undefined;
@@ -13,23 +13,23 @@ declare global {
 const NO_ADDITIONS: Additions = { repeats: [], lintOverrides: [], sections: [] };
 
 /** @internal */
-export const recordBuilt = <Config extends FinalConfig>(
-  config: Config,
-  additions: Additions,
-): Config => {
-  globalThis.mschBuiltConfig = [config];
-  globalThis.mschAdditions = additions;
-  return config;
-};
+export const recordBuilt = (config: FinalConfig, additions: Additions): Effect.Effect<void> =>
+  Effect.sync(() => {
+    globalThis.mschBuiltConfig = [config];
+    globalThis.mschAdditions = additions;
+  });
 
 /** @internal */
 export const lastAdditions = (): Additions => globalThis.mschAdditions ?? NO_ADDITIONS;
 
-/** @internal */
-export const forgetBuilt = (): void => {
+/**
+ * @hime5 msch.built-config.forget-built
+ * @internal
+ */
+export const forgetBuilt = Effect.sync(() => {
   globalThis.mschBuiltConfig = [];
   globalThis.mschAdditions = NO_ADDITIONS;
-};
+});
 
 /** @internal */
 export const lastBuilt = (): Option.Option<FinalConfig> =>

@@ -55,9 +55,7 @@ const clonedRepository = Effect.gen(function* clonedRepository() {
 /** @hime5 msch.test.config.remote-cache-of-repository */
 const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(given: string) {
   const root = yield* clonedRepository;
-  const config = yield* Effect.promise(() =>
-    configIn(root, { run: { cache: { remote: { url: given } } } }),
-  );
+  const config = yield* configIn(root, { run: { cache: { remote: { url: given } } } });
 
   expect(config).toHaveProperty(
     ["run", "cache", "remote", "url"],
@@ -80,20 +78,18 @@ const derivesIndependentStepsInParallel = Effect.gen(function* derivesIndependen
   const originArrived = yield* Deferred.make<boolean>();
   const gatedFiles = RepositoryFiles.of({
     ...base,
-    exists: (file) =>
-      Effect.gen(function* gatedExists() {
-        if (Str.endsWith("/Cargo.toml")(file)) {
-          yield* Deferred.succeed(cargoArrived, true);
-          yield* awaitPeer(originArrived);
-        }
-        return yield* base.exists(file);
-      }),
-    originUrl: () =>
-      Effect.gen(function* gatedOriginUrl() {
-        yield* Deferred.succeed(originArrived, true);
-        yield* awaitPeer(cargoArrived);
-        return Option.some("https://github.com/acme/parallel-demo");
-      }),
+    exists: Effect.fn(function* exists(file) {
+      if (Str.endsWith("/Cargo.toml")(file)) {
+        yield* Deferred.succeed(cargoArrived, true);
+        yield* awaitPeer(originArrived);
+      }
+      return yield* base.exists(file);
+    }),
+    originUrl: Effect.fn(function* originUrl() {
+      yield* Deferred.succeed(originArrived, true);
+      yield* awaitPeer(cargoArrived);
+      return Option.some("https://github.com/acme/parallel-demo");
+    }),
   });
   const config = yield* derivedConfig(root, {
     run: { cache: { remote: { url: "https://cache.example/projects/" } } },
@@ -124,10 +120,8 @@ const keysTasksWithoutPlugins = Effect.gen(function* keysTasksWithoutPlugins() {
     ([file, text]) => files.writeFile(files.join(root, file), text),
     { concurrency: 1, discard: true },
   );
-  const shared = yield* Effect.promise(() => configIn(root));
-  const plugged = yield* Effect.promise(() =>
-    configIn(root, { lint: { jsPlugins: ["./rules.ts"] } }),
-  );
+  const shared = yield* configIn(root);
+  const plugged = yield* configIn(root, { lint: { jsPlugins: ["./rules.ts"] } });
   const command = ["run", "tasks", "fmt", "command"];
 
   expect(shared).toHaveProperty(command, expect.stringContaining("MSCH_WORKSPACE_MANIFESTS="));

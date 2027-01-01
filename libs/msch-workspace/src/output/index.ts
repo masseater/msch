@@ -25,20 +25,22 @@ const writeStdout = Effect.fn(function* writeStdout(text: string) {
 });
 
 /** @internal */
-export const writeProblems =
-  (root: string) =>
-  (problems: readonly Problem[]): Effect.Effect<void, never, RepositoryFiles | Stdio.Stdio> =>
-    Effect.gen(function* report() {
-      const files = yield* RepositoryFiles;
-      const format = formatProblem((file) => files.relative(root, file));
-      yield* writeStdout(
-        pipe(
-          problems,
-          Arr.map((problem) => `${format(problem)}\n`),
-          Arr.join(""),
-        ),
-      );
-    });
+export const writeProblems = (
+  root: string,
+): ((problems: readonly Problem[]) => Effect.Effect<void, never, RepositoryFiles | Stdio.Stdio>) =>
+  Effect.fn(function* writeFormatted(
+    problems: readonly Problem[],
+  ): Effect.fn.Return<void, never, RepositoryFiles | Stdio.Stdio> {
+    const files = yield* RepositoryFiles;
+    const format = formatProblem((file) => files.relative(root, file));
+    yield* writeStdout(
+      pipe(
+        problems,
+        Arr.map((problem) => `${format(problem)}\n`),
+        Arr.join(""),
+      ),
+    );
+  });
 
 /** @internal */
 export const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> => {

@@ -38,9 +38,12 @@ exit 1
 `;
 
 /** @hime5 msch.test.derive-cargo.load */
-const LOAD = `import { cargoInputs } from "${import.meta.dirname}/derive.ts";
+const LOAD = `import { Effect } from "${import.meta.resolve("effect")}";
 
-console.log(JSON.stringify(await cargoInputs({ directory: import.meta.dirname })));
+import { nodeRepositoryFiles } from "${import.meta.resolve("@r_masseater/repo-kit/node-repository-files")}";
+import { cargoInputs } from "${import.meta.dirname}/derive.ts";
+
+console.log(JSON.stringify(await cargoInputs({ directory: import.meta.dirname }).pipe(Effect.provide(nodeRepositoryFiles), Effect.runPromise)));
 `;
 
 /** @hime5 msch.test.derive-cargo.services */
@@ -55,9 +58,7 @@ const nestedTracksEveryRead = Effect.gen(function* nestedTracksEveryRead() {
     "tools/nested/Cargo.toml": CRATE,
     "tools/nested/src/lib.rs": "",
   });
-  const inputs = yield* Effect.promise(() =>
-    cargoInputs({ directory: files.join(root, "tools/nested") }),
-  );
+  const inputs = yield* cargoInputs({ directory: files.join(root, "tools/nested") });
 
   expect(inputs).toStrictEqual([
     { auto: true },

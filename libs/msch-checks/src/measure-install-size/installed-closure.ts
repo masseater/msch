@@ -43,19 +43,18 @@ const childrenOf = Effect.fn(function* childrenOf(directory: string) {
   );
 });
 
-const resolveFrom = (
+const resolveFrom = Effect.fn(function* resolveFrom(
   from: string,
   name: string,
-): Effect.Effect<Option.Option<string>, never, RepositoryFiles> =>
-  Effect.gen(function* resolvePackage() {
-    const files = yield* RepositoryFiles;
-    const found = installedPackageJson(name, from);
-    if (Option.isNone(found)) {
-      return Option.none<string>();
-    }
-    const real = yield* files.realPath(files.dirname(found.value));
-    return Option.some(real);
-  });
+): Effect.fn.Return<Option.Option<string>, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const found = installedPackageJson(name, from);
+  if (Option.isNone(found)) {
+    return Option.none<string>();
+  }
+  const real = yield* files.realPath(files.dirname(found.value));
+  return Option.some(real);
+});
 
 const unseen = (
   from: string,
@@ -94,33 +93,34 @@ const closureOf = (
     },
   });
 
-const directorySize = (directory: string): Effect.Effect<number, never, RepositoryFiles> =>
-  Effect.gen(function* sizeOfDirectory() {
-    const files = yield* RepositoryFiles;
-    const names = yield* files.readDirectory(directory);
-    const entries = pipe(
-      names,
-      Arr.filter((name) => name !== NODE_MODULES_DIRECTORY),
-      Arr.map((name) => files.join(directory, name)),
-    );
-    const sizes = yield* Effect.forEach(
-      entries,
-      (entry) =>
-        files.isDirectory(entry).pipe(
-          Effect.flatMap((kind) => {
-            if (Option.isNone(kind)) {
-              return Effect.succeed(EMPTY);
-            }
-            if (kind.value) {
-              return directorySize(entry);
-            }
-            return files.fileSize(entry);
-          }),
-        ),
-      { concurrency: 1 },
-    );
-    return Num.sumAll(sizes);
-  });
+const directorySize = Effect.fnUntraced(function* sizeOfDirectory(
+  directory: string,
+): Effect.fn.Return<number, never, RepositoryFiles> {
+  const files = yield* RepositoryFiles;
+  const names = yield* files.readDirectory(directory);
+  const entries = pipe(
+    names,
+    Arr.filter((name) => name !== NODE_MODULES_DIRECTORY),
+    Arr.map((name) => files.join(directory, name)),
+  );
+  const sizes = yield* Effect.forEach(
+    entries,
+    (entry) =>
+      files.isDirectory(entry).pipe(
+        Effect.flatMap((kind) => {
+          if (Option.isNone(kind)) {
+            return Effect.succeed(EMPTY);
+          }
+          if (kind.value) {
+            return directorySize(entry);
+          }
+          return files.fileSize(entry);
+        }),
+      ),
+    { concurrency: 1 },
+  );
+  return Num.sumAll(sizes);
+});
 
 /** @hime5 msch.installed-closure.closure-root */
 export interface ClosureRoot {

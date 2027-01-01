@@ -10,7 +10,6 @@ import {
   pipe,
 } from "effect";
 import { ChildProcess } from "effect/process";
-import type { ChildProcessSpawner } from "effect/process";
 
 import { fieldsOf, itemsOf, jsonText, parsedJson } from "./verify-json.ts";
 import type { FieldRecord } from "./verify-json.ts";
@@ -115,17 +114,16 @@ export const isLockedOut = (output: string): boolean =>
 /** @hime5 msch.verify-cache.unknown-report */
 const UNKNOWN_REPORT: CacheReport = { kind: UNKNOWN };
 
-/** @internal */
-export const cacheReportOf = ({
-  args,
-  env,
-  cwd,
-}: {
+/** @hime5 msch.verify-cache.dry-run */
+interface DryRun {
   readonly args: readonly string[];
   readonly env: Readonly<Record<string, string>>;
   readonly cwd: Option.Option<string>;
-}): Effect.Effect<CacheReport, never, ChildProcessSpawner.ChildProcessSpawner> =>
-  Effect.gen(function* dryRunning() {
+}
+
+/** @internal */
+export const cacheReportOf = Effect.fn(
+  function* cacheReportOf({ args, env, cwd }: DryRun) {
     const handle = yield* ChildProcess.make(
       "vp",
       ["run", "--dry-run", "--json", "--ignore-depends-on", ...args],
@@ -141,12 +139,13 @@ export const cacheReportOf = ({
     const text = yield* handle.stdout.pipe(Stream.decodeText(), Stream.mkString);
     yield* handle.exitCode;
     return reportOf(text);
-  }).pipe(
-    Effect.scoped,
-    Effect.tapError(({ message }) =>
+  },
+  Effect.scoped,
+  (effect, { args }) =>
+    Effect.tapError(effect, ({ message }) =>
       Console.error(
         `msch verify: the cache state of ${Arr.join(args, " ")} could not be read, so it is recorded as unknown: ${message}`,
       ),
     ),
-    Effect.orElseSucceed(() => UNKNOWN_REPORT),
-  );
+  Effect.orElseSucceed(() => UNKNOWN_REPORT),
+);

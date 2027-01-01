@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import type { Context, ESTree, Rule, Visitor } from "vite-plus/lint/plugins";
 
-import { reportFixing } from "./autofix.ts";
+import { fixableWith } from "./autofix.ts";
 import type { RepairOf } from "./autofix.ts";
 
 /** @hime5 msch.selector-rule.restriction */
@@ -109,14 +109,11 @@ const visitorsOf = (
     Arr.map((selector) => [selector, selector] as const),
     Rec.fromEntries,
     Rec.map(() => (node: ESTree.Node): void => {
-      reportFixing(
-        context,
-        { node, message },
-        pipe(
-          Option.fromNullishOr(repair),
-          Option.flatMap((repairOf) => repairOf(context, node)),
-        ),
+      const repaired = pipe(
+        Option.fromNullishOr(repair),
+        Option.flatMap((repairOf) => repairOf(context, node)),
       );
+      context.report(fixableWith({ node, message }, repaired));
     }),
   );
 

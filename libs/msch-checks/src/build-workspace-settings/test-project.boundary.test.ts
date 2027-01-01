@@ -3,7 +3,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { workspaceSettings } from "./run-workspace-settings.ts";
+import { collectWorkspaceSettings } from "./workspace-settings.ts";
 
 /** @hime5 msch.test.test-project.leaves-mod-tests-to-claude-code */
 const leavesModTestsToClaudeCode = Effect.gen(function* leavesModTestsToClaudeCode() {
@@ -16,7 +16,7 @@ const leavesModTestsToClaudeCode = Effect.gen(function* leavesModTestsToClaudeCo
     "plugins/hook/.claude-plugin/plugin.json": `{ "name": "hook" }`,
     "plugins/hook/hooks/hooks.json": `{ "hooks": {} }`,
   });
-  const settings = yield* Effect.promise(() => workspaceSettings({ root }));
+  const settings = yield* collectWorkspaceSettings({ root });
 
   expect(settings.testProjects).toStrictEqual([
     { extends: false, root: "plugins/hook", test: { name: "hook", isolate: false } },

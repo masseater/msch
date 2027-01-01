@@ -3,7 +3,6 @@ import { layer } from "@effect/vitest";
 import { deepStrictEqual } from "@effect/vitest/utils";
 import { checkTool } from "@r_masseater/vpa/run";
 import { Array as Arr, Effect, FileSystem, Path, Record as Rec, pipe } from "effect";
-import type { Scope } from "effect";
 
 import { dependencyRules } from "./tool.ts";
 
@@ -40,25 +39,22 @@ const WITH_EXCEPTION = configOf(`banned: { ${BANNED} }, allowed: { ${ALLOWED} }`
 /** @hime5 msch.test.dependency-tool.without-exception */
 const WITHOUT_EXCEPTION = configOf(`banned: { ${BANNED} }`);
 
-const repositoryOf = (
-  files: Files,
-): Effect.Effect<string, never, FileSystem.FileSystem | Path.Path | Scope.Scope> =>
-  Effect.gen(function* repository() {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "vpa-dependency-rules-" });
-    yield* Effect.forEach(
-      Rec.toEntries(files),
-      ([file, source]) => {
-        const target = path.join(root, file);
-        return fs
-          .makeDirectory(path.dirname(target), { recursive: true })
-          .pipe(Effect.andThen(fs.writeFileString(target, source)));
-      },
-      { concurrency: 1, discard: true },
-    );
-    return root;
-  }).pipe(Effect.orDie);
+const repositoryOf = Effect.fn(function* repositoryOf(files: Files) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "vpa-dependency-rules-" });
+  yield* Effect.forEach(
+    Rec.toEntries(files),
+    ([file, source]) => {
+      const target = path.join(root, file);
+      return fs
+        .makeDirectory(path.dirname(target), { recursive: true })
+        .pipe(Effect.andThen(fs.writeFileString(target, source)));
+    },
+    { concurrency: 1, discard: true },
+  );
+  return root;
+}, Effect.orDie);
 
 const bannedManifests = Effect.fnUntraced(function* bannedManifests(files: Files) {
   const root = yield* repositoryOf({ ...REPOSITORY, ...files });
