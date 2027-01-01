@@ -98,6 +98,7 @@ const DERIVED = [boundariesOf(["libs/a", "apps/b"]), { entry: ["apps/b/alchemy.r
 const REPEAT_CASES = [
   {
     own: {
+      production: true,
       entry: ["*/*/bin/*.ts", "apps/b/alchemy.run.ts", "scripts/*.ts"],
       dynamicallyLoaded: ["**/*.d.*.ts"],
       ignoreDependencies: ["publint", "left-pad", "@effect/language-service"],
@@ -119,13 +120,20 @@ const REPEAT_CASES = [
         },
         { name: "skills-ref", enablers: ["vite-plus"], toolingDependencies: ["skills-ref"] },
       ],
+      rules: { "unused-file": "error", "private-type-leak": "error" },
+      overrides: [
+        { files: ["**/generated/**"], rules: { "unused-enum-member": "off" } },
+        { files: ["src/wire.ts"], rules: { "unused-enum-member": "off" } },
+      ],
     },
     expected: [
+      { path: "production", value: true },
       { path: "entry", value: "*/*/bin/*.ts" },
       { path: "entry", value: "apps/b/alchemy.run.ts" },
       { path: "dynamicallyLoaded", value: "**/*.d.*.ts" },
       { path: "ignoreDependencies", value: "@effect/language-service" },
       { path: "typeAware.apiEntryPoints", value: "vite.config.ts" },
+      { path: "rules.unused-file", value: "error" },
       { path: "boundaries.rules", value: { from: "libs", allow: [] } },
       { path: "framework.alchemy-stacks.entryPoints", value: "alchemy.*.ts" },
       { path: "framework.vite-plus.enablers", value: "vite-plus" },
@@ -133,16 +141,28 @@ const REPEAT_CASES = [
       { path: "framework.plover.alwaysUsed", value: "src/styles.css" },
       { path: "boundaries.zones", value: "libs" },
       { path: "ignoreDependencies", value: "publint" },
+      {
+        path: "overrides",
+        value: { files: ["**/generated/**"], rules: { "unused-enum-member": "off" } },
+      },
     ],
   },
   {
     own: {
+      production: false,
       entry: ["plugins/*/related-skills/*.ts"],
       ignorePatterns: ["plugins/*/skills/*/assets/**"],
       ignoreDependencies: ["claude-desktop"],
       framework: [
         { name: "skills-ref", enablers: ["vite-plus"], toolingDependencies: ["skills-ref"] },
       ],
+      overrides: [
+        {
+          files: ["**/generated/**"],
+          rules: { "unused-enum-member": "off", "unused-class-member": "off" },
+        },
+      ],
+      regression: { enabled: true },
     },
     expected: [],
   },
@@ -153,7 +173,7 @@ oracleProperty({
   owns: ["src/define-lint-preset/fallow.config.ts#repeatsOf"],
   law: {
     statement:
-      "repeatsOf lists every element that a repository or workspace fallow setting adds although msch's preset or the settings msch derives already hold it, and nothing that they do not hold.",
+      "repeatsOf lists every value, list element and override that a repository or workspace fallow setting adds although msch's preset or the settings msch derives already hold it, and nothing that they do not hold.",
     authority: "libs/msch/src/define-lint-preset/fallow.config.ts and repository#2411 F",
     limits: "Evaluated on enumerated settings that repeat and settings that do not.",
   },

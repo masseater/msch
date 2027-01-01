@@ -98,6 +98,49 @@ const flagsDroppedHookCommands = Effect.gen(function* flagsDroppedHookCommands()
   expect(anchorsOf(config)).toStrictEqual(["gitHooks"]);
 });
 
+/** @hime5 msch.test.repository-config-skill.effect-skills */
+const EFFECT_SKILLS = "Effect-TS/skills";
+
+/** @hime5 msch.test.repository-config-skill.weaver */
+const WEAVER = "open-telemetry/weaver";
+
+const sourcesOf = ({ skills = {}, dependencies = {} }: UserConfig): readonly unknown[] => [
+  skills[EFFECT_SKILLS],
+  dependencies[WEAVER],
+];
+
+/** @hime5 msch.test.repository-config-skill.flags-repeated-values */
+const flagsRepeatedValues = Effect.gen(function* flagsRepeatedValues() {
+  const { skills = {}, dependencies = {} } = yield* builtFor({});
+  const repeated = yield* builtFor({
+    fallow: { production: true },
+    skills: { [EFFECT_SKILLS]: skills[EFFECT_SKILLS] ?? { skills: "all" } },
+    dependencies: { [WEAVER]: dependencies[WEAVER] ?? { version: "0.0.0" } },
+  });
+
+  expect(anchorsOf(repeated)).toStrictEqual([EFFECT_SKILLS, "fallow", WEAVER]);
+  expect(sourcesOf(repeated)).toStrictEqual([skills[EFFECT_SKILLS], dependencies[WEAVER]]);
+});
+
+/** @hime5 msch.test.repository-config-skill.other-commit */
+const OTHER_COMMIT = "0000000000000000000000000000000000000001";
+
+/** @hime5 msch.test.repository-config-skill.accepts-other-values */
+const acceptsOtherValues = Effect.gen(function* acceptsOtherValues() {
+  const pinned = { commit: OTHER_COMMIT, root: "skills" };
+  const config = yield* builtFor({
+    fallow: { production: false },
+    skills: { [EFFECT_SKILLS]: { ...pinned, skills: ["effect-ts", "effect-sql"] } },
+    dependencies: { [WEAVER]: { version: "0.1.0" } },
+  });
+
+  expect(anchorsOf(config)).toStrictEqual([]);
+  expect(sourcesOf(config)).toStrictEqual([
+    { ...pinned, skills: ["effect-ts", "effect-sql"] },
+    { version: "0.1.0" },
+  ]);
+});
+
 layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   it.effect(
     "accepts changes written in the object defineConfig takes",
@@ -120,6 +163,18 @@ layer(fixtureLayer)("skill task: set-up-msch-repository", (it) => {
   it.effect(
     "flags a git hook changed after defineConfig without the commands msch puts there",
     () => flagsDroppedHookCommands,
+    TIMEOUT,
+  );
+
+  it.effect(
+    "flags a skill, a tool and a fallow setting that repeat what msch hands out",
+    () => flagsRepeatedValues,
+    TIMEOUT,
+  );
+
+  it.effect(
+    "lets another value of a skill, a tool and a fallow setting take the place of the one of msch",
+    () => acceptsOtherValues,
     TIMEOUT,
   );
 });

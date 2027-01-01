@@ -1,6 +1,6 @@
 import { withGroups, withStableShards } from "@r_masseater/msch-checks/test-projects";
-import { boundariesOf, fallowOf, repeatsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
-import { Array as Arr, Option } from "effect";
+import { boundariesOf, fallowOf } from "@r_masseater/msch-oxlint/define-lint-preset";
+import { Array as Arr, Option, Struct } from "effect";
 import type { UserConfig } from "vite-plus";
 
 import { gitHooksOf, recordBuilt } from "#/config-weakenings/index.ts";
@@ -8,6 +8,7 @@ import { textlintGiven } from "#/repository-text/index.ts";
 
 import { distributedConfig } from "./distributed-config.ts";
 import { mergeConfig } from "./given-config.ts";
+import { fallowRepeats, sourceRepeats } from "./given-repeats.ts";
 import { runOf, runTasksOf } from "./repository-run.ts";
 import type { DerivedOptions } from "./repository-run.ts";
 
@@ -51,9 +52,12 @@ export const configOf = (options: DerivedOptions): UserConfig => {
     ...merged,
     gitHooks: gitHooksOf(runTasksOf(merged), gitHooks),
   };
-  const givenFallow = Option.toArray(Option.fromUndefinedOr(given.fallow));
   recordBuilt(withStableShards(withBuiltTasks(config, { ...run.tasks })), {
-    fallowRepeats: repeatsOf(derivedFallow, [...workspace.fallow, ...givenFallow]),
+    repeats: [
+      ...fallowRepeats(derivedFallow, [...workspace.fallow, given.fallow ?? {}]),
+      ...sourceRepeats(base, given),
+    ],
+    sections: Struct.keys(base),
     lintOverrides: lintOverridesOf(base, workspace),
   });
   return config;

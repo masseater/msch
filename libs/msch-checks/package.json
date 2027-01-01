@@ -26,6 +26,7 @@
     "./check-references": "./src/check-references/index.ts",
     "./check-repository-layout": "./src/check-repository-layout/index.ts",
     "./check-rust-settings": "./src/check-rust-settings/index.ts",
+    "./check-skills": "./src/check-skills/index.ts",
     "./check-sources": "./src/check-sources/index.ts",
     "./check-tree-shaking": "./src/check-tree-shaking/index.ts",
     "./check-typescript-generation": "./src/check-typescript-generation/index.ts",

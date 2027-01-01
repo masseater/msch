@@ -62,6 +62,9 @@ const SECTION_MUTATIONS: readonly string[] = [
   "disable-pass-with-no-tests",
   "drop-stable-shards",
   "add-test-project",
+  "omit-fallow-skills",
+  "drop-dependencies",
+  "loosen-comments",
 ];
 
 /** @hime5 msch.test.config-weakenings.task-mutations */
@@ -84,6 +87,9 @@ const EXPECTED_SECTION_ANCHORS: Readonly<Record<string, readonly string[]>> = {
   "disable-pass-with-no-tests": ["passWithNoTests"],
   "drop-stable-shards": ["sequencer"],
   "add-test-project": [],
+  "omit-fallow-skills": ["fallow", "skills"],
+  "drop-dependencies": ["dependencies"],
+  "loosen-comments": ["msch"],
 };
 
 /** @hime5 msch.test.config-weakenings.expected-task-map */
@@ -217,9 +223,9 @@ const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConf
   return Option.getOrElse(Rec.get(mutations, kind), (): FinalConfig => built);
 };
 
-const mutateSection = (built: ReturnType<typeof configOf>, kind: string): FinalConfig => {
+const mutateSection = (built: ReturnType<typeof configOf>, kind: string): typeof built => {
   const test = present(built.test);
-  const mutations: Readonly<Record<string, FinalConfig>> = {
+  const mutations: Readonly<Record<string, typeof built>> = {
     "textlint-directives": {
       ...built,
       textlint: { ...present(built.textlint), reportUnusedDirectives: false },
@@ -234,8 +240,11 @@ const mutateSection = (built: ReturnType<typeof configOf>, kind: string): FinalC
       ...built,
       test: { ...test, projects: [...present(test.projects), { test: { name: "actions" } }] },
     },
+    "omit-fallow-skills": Struct.omit(built, ["fallow", "skills"]),
+    "drop-dependencies": { ...built, dependencies: {} },
+    "loosen-comments": { ...built, msch: { workspaceGroups: ["songs"] } },
   };
-  return Option.getOrElse(Rec.get(mutations, kind), (): FinalConfig => built);
+  return Option.getOrElse(Rec.get(mutations, kind), () => built);
 };
 
 const mutateTask = (built: ReturnType<typeof configOf>, kind: string): FinalConfig => {

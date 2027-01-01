@@ -13,6 +13,16 @@
       "extractVersionTemplate": "^(?:v|cargo-nextest-)(?<version>\\d.+)$"
     },
     {
+      "description": "msch が配るスキルのコミット。vpa の preset は vite.config.ts しか見ないので、ここで見る。",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)default-skills\\.ts$/"],
+      "matchStrings": [
+        "\"(?<depName>[\\w.-]+/[\\w.-]+)\": \\{\\s*commit: \"(?<currentDigest>[0-9a-f]{40})\""
+      ],
+      "datasourceTemplate": "git-refs",
+      "packageNameTemplate": "https://github.com/{{{depName}}}"
+    },
+    {
       "description": "msch ci が各リポジトリのワークフローに書く、共有アクションのコミット。ここが古いままだと、msch ci は Renovate が上げた参照を古いコミットへ戻す。",
       "customType": "regex",
       "managerFilePatterns": ["/(^|/)shared-actions\\.json$/"],

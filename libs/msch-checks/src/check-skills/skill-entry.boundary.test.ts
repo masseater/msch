@@ -9,6 +9,7 @@ import {
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
+import { defaultSkills } from "./default-skills.ts";
 import { checkSkillEntry } from "./skill-entry.ts";
 
 /** @hime5 msch.test.skill-entry.config */
@@ -77,6 +78,24 @@ const flagsSourcesRenovateCannotRead = Effect.gen(function* flagsSourcesRenovate
   ]);
 });
 
+/** @hime5 msch.test.skill-entry.effect-skills */
+const EFFECT_SKILLS = "Effect-TS/skills";
+
+const handedOut = (commit: string): string =>
+  `const source = { commit: "${commit}", skills: ["effect-ts"] };\nexport default { skills: { "${EFFECT_SKILLS}": source } };\n`;
+
+/** @hime5 msch.test.skill-entry.passes-sources-of-msch */
+const passesSourcesMschHandsOut = Effect.gen(function* passesSourcesMschHandsOut() {
+  const { commit } = defaultSkills()[EFFECT_SKILLS];
+  const same = yield* findingsFor({ [CONFIG]: handedOut(commit) });
+  const other = yield* findingsFor({ [CONFIG]: handedOut(COMMIT) });
+
+  expect([same, other]).toStrictEqual([
+    [],
+    [expect.stringContaining(`skill-source-visible declares ${EFFECT_SKILLS}`)],
+  ]);
+});
+
 /** @hime5 msch.test.skill-entry.passes-complete-and-missing-section */
 const passesACompleteSectionAndNoSection = Effect.gen(
   function* passesACompleteSectionAndNoSection() {
@@ -95,6 +114,11 @@ layer(fixtureLayer)("the skills section in vite.config.ts", (it) => {
   );
 
   it.effect("flags sources the Renovate preset cannot read", () => flagsSourcesRenovateCannotRead);
+
+  it.effect(
+    "passes a source at the commit msch hands out, which Renovate raises in msch, and flags another commit it cannot read",
+    () => passesSourcesMschHandsOut,
+  );
 
   it.effect(
     "passes a complete section and a repository without one",

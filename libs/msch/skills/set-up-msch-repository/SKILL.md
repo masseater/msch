@@ -57,7 +57,7 @@ The `package.json` above is the root one; `scripts` holds only lifecycle scripts
 
 ### Write each change under the key of its tool
 
-Objects merge key by key, and lists are joined with the entries of msch first. Any other value replaces the one msch builds. The settings of a linter (`y8`, `fu4`, `wism`, `h56m`, `hime5`) become a layer on top of the settings of msch, as `extends` does.
+Objects merge key by key, and lists are joined with the entries of msch first. Any other value replaces the one msch builds. Write only what differs: a value that msch hands out already stays behind when msch changes it, so a copy in `fallow`, `dependencies` or `skills` is reported. The settings of a linter (`y8`, `fu4`, `wism`, `h56m`, `hime5`) become a layer on top of the settings of msch, as `extends` does.
 
 | Key                      | What to write                                                                              |
 | ------------------------ | ------------------------------------------------------------------------------------------ |
@@ -72,6 +72,8 @@ Objects merge key by key, and lists are joined with the entries of msch first. A
 | `y8`, `fallow`           | Rules and settings of the Markdown checks and of fallow.                                   |
 | `dependencies`, `skills` | Command-line tools and agent skills that `msch --prepare` installs.                        |
 | `test.projects`          | Vitest projects that belong to no workspace. They run after the workspace projects.        |
+
+msch hands out the skill `effect-ts` of `Effect-TS/skills`, and fallow runs with `production: true`, which leaves tests out when it looks for dead code. `msch --prepare` links the skills into `.agents/skills`, so keep `.agents/skills/*` in `.gitignore`.
 
 An example that adds a verify command, wraps a hook command, turns on a rule, shares the cache and installs a skill:
 
@@ -113,6 +115,7 @@ Unless a rule is named, each of these is reported as `disabled-rule` on the root
 - **Exporting a config without `defineConfig` of msch.** The `defineConfig` of `vite-plus` builds nothing of msch, which reports that `vite.config.ts does not call defineConfig from @r_masseater/msch`.
 - **Changing the returned config.** Spreading the result and writing a section again, such as `{ ...built, lint: { rules: {} } }`, is reported as `<section> differs from what defineConfig builds`. Write the change inside the call.
 - **Turning a rule off or down.** A rule set to `"off"`, `"warn"` or `"allow"` in `lint`, or changed options of a rule the preset already sets, is reported by the rule's name. Fix what the rule reports instead.
+- **Repeating a value of msch.** A `fallow` setting, or an entry of `dependencies` or `skills`, that equals what msch hands out is reported with its key. Remove it. Another value, such as `fallow: { production: false }` or another `commit` of a skill source, takes the place of the one of msch.
 - **Editing a task of msch.** A `command`, `cache` or `dependsOn` written for `verify`, `test`, `msch` or another task of msch is reported; making `verify` depend on `test` is reported too, because tests run in CI through `ci`. Add work as another task.
 - **Keeping a side config.** `.oxlintrc.json`, `eslint.config.*`, `.textlintrc`, `.markdownlint*`, `knip.json` and similar files are reported, because msch cannot see whether they turn rules off. Delete them; every check setting comes from `vite.config.ts`.
 - **Using a package msch applies.** Listing `@r_masseater/vpa` or another package msch applies in a `package.json`, importing it, or running the command of a linter by hand is reported as `applied-package`. Remove the use; msch applies it.

@@ -7,6 +7,7 @@ import {
   WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
 import {
+  addsNothing,
   isPlainRecord,
   listOf,
   mergeValue,
@@ -81,6 +82,7 @@ const PLUGIN_FILES = ["plugins/*/hooks/generated/**", "**/skills/*/assets/**"];
 
 /** @hime5 msch.fallow-config.preset */
 const PRESET: FallowConfig = {
+  production: true,
   entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
   ignoreDependencies: ["@effect/language-service", "claude-code"],
@@ -299,6 +301,9 @@ const FRAMEWORK_LISTS: readonly string[] = [
   "toolingDependencies",
 ];
 
+/** @hime5 msch.fallow-config.separately-compared */
+const SEPARATELY_COMPARED = ["framework", "boundaries", "overrides"] as const;
+
 const fieldOf = (config: unknown, key: string): unknown =>
   pipe(
     Option.liftPredicate(config, isPlainRecord),
@@ -328,7 +333,11 @@ const repeatsIn =
         Arr.flatMap(([key, value]) => repeatsIn([...path, key])(fieldOf(base, key), value)),
       );
     }
-    return [];
+    return pipe(
+      Option.toArray(Option.fromUndefinedOr(base)),
+      Arr.filter((value) => Equal.equals(value, own)),
+      Arr.map((value) => ({ path: Arr.join(path, "."), value })),
+    );
   };
 
 const frameworkListOf = (base: FallowConfig, key: string): readonly unknown[] =>
@@ -389,19 +398,29 @@ const toolingRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowR
     Arr.map((value) => ({ path: "ignoreDependencies", value })),
   );
 
+const covers =
+  (own: unknown) =>
+  (base: unknown): boolean =>
+    addsNothing(base, own);
+
+const overrideRepeats = (base: FallowConfig, own: FallowConfig): readonly FallowRepeat[] =>
+  pipe(
+    listOf(own["overrides"]),
+    Arr.filter((value) => pipe(listOf(base["overrides"]), Arr.some(covers(value)))),
+    Arr.map((value) => ({ path: "overrides", value })),
+  );
+
 const ownRepeats =
   (base: FallowConfig) =>
   (own: FallowConfig): readonly FallowRepeat[] => {
     const ownBoundaries = sectionOf(fieldOf(own, "boundaries"));
     return Arr.flatten([
-      repeatsIn([])(
-        Struct.omit(base, ["framework", "boundaries"]),
-        Struct.omit(own, ["framework", "boundaries"]),
-      ),
+      repeatsIn([])(Struct.omit(base, SEPARATELY_COMPARED), Struct.omit(own, SEPARATELY_COMPARED)),
       repeatsIn(["boundaries"])(fieldOf(base, "boundaries"), Struct.omit(ownBoundaries, ["zones"])),
       frameworkRepeats(base, own),
       zoneRepeats(base, own),
       toolingRepeats(base, own),
+      overrideRepeats(base, own),
     ]);
   };
 
