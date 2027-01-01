@@ -66,6 +66,7 @@ Objects merge key by key, and lists are joined with the entries of msch first. A
 | `gitHooks`               | Commands to add to a hook. One that runs a command of msch takes its place.                |
 | `lint.overrides`         | oxlint overrides. Each rule is `"error"`, `"deny"` or a list that starts with one of them. |
 | `msch.comments.allow`    | Comment allowances besides the defaults of msch.                                           |
+| `msch.workspaceGroups`   | Top-level directories that may hold workspaces and code besides the standard ones.         |
 | `msch.usage`             | The endpoint of the usage meter.                                                           |
 | `textlint`               | Rules and sources of the Japanese checks. Proper nouns go in `filters.allowlist.allow`.    |
 | `y8`, `fallow`           | Rules and settings of the Markdown checks and of fallow.                                   |

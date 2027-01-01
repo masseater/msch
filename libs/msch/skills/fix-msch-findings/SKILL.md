@@ -128,6 +128,14 @@ Keep a constant, a Schema, an error class or any other value inside the package,
 
 `plugin-layout` reports a file or directory under the root `plugins/` that is no agent plugin. Each `plugins/<name>/` is a pnpm workspace with a `.claude-plugin/plugin.json` that names the plugin, and holds at least one component that Claude Code loads, such as a skill, `hooks/hooks.json`, a command, an agent or an MCP server. Code that plugins share belongs in `libs/`.
 
+### Keep code in the workspace groups
+
+Every workspace lives under `apps/`, `libs/`, `tools/`, `infra/` or `plugins/`, and every code file lives in one of them. The repository root holds only settings, such as `vite.config.ts`, and documents.
+
+- `workspace-placement` reports a workspace elsewhere. Move it to the group of its kind: what is deployed or started to `apps/`, what other workspaces import to `libs/`, commands and scripts of the repository to `tools/`, cloud resources to `infra/`, and agent plugins to `plugins/`. Then change the paths that name it and the `packages` of `pnpm-workspace.yaml`.
+- `root-code` reports a code file outside the groups, told by its extension, once for each top-level file or directory. Generated, vendored and hidden files, declarations and `*.config.*` files at the root pass. Move the code into a workspace that uses it, or make it a workspace of its own.
+- A repository made of many pieces of one kind that none of the groups describes, such as one directory for each song, names their top-level directory in the root config as `msch: { workspaceGroups: ["songs"] }`. Both rules then accept it. An entry that holds neither a workspace nor code, or that is already a standard group, is reported as `unused-workspace-group`.
+
 ## Common Mistakes
 
 - **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
