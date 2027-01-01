@@ -9,8 +9,14 @@ import type { LinterSettings } from "./linters.d.ts";
 
 export type InstallSize = `${number} ${"B" | "kB" | "MB"}`;
 
+export interface InstallSizeByEntry {
+  readonly total: InstallSize;
+  readonly perEntry?: InstallSize;
+  readonly entries?: Readonly<Record<string, InstallSize>>;
+}
+
 export interface PublishSettings {
-  readonly installSize: InstallSize;
+  readonly installSize: InstallSize | InstallSizeByEntry;
   readonly anyOwner?: true;
 }
 

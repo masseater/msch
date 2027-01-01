@@ -22,6 +22,16 @@ const DEPENDENCIES_KEY = '"dependencies"';
 /** @hime5 msch.stack-dependencies.start */
 const START = 0;
 
+/** @hime5 msch.install-size.megabyte */
+const MEGABYTE = 1_000_000;
+
+/** @hime5 msch.install-size.megabyte-digits */
+const MEGABYTE_DIGITS = 1;
+
+/** @internal */
+export const megabytes = (bytes: number): string =>
+  `${(bytes / MEGABYTE).toFixed(MEGABYTE_DIGITS)} MB`;
+
 /** @internal */
 export const stackProblems = (
   file: string,
@@ -51,9 +61,11 @@ export const stackProblems = (
 /** @internal */
 export const budgetProblemAt = Effect.fn(function* budgetProblemAt({
   configFile,
+  rule = INSTALL_SIZE,
   message,
 }: {
   readonly configFile: string;
+  readonly rule?: RuleName;
   readonly message: string;
 }) {
   const files = yield* RepositoryFiles;
@@ -61,5 +73,5 @@ export const budgetProblemAt = Effect.fn(function* budgetProblemAt({
   const source = Option.getOrElse(config, () => "");
   const index = Option.getOrElse(Str.indexOf(BUDGET_KEY)(source), () => START);
   const { line, column } = positionOf(source)(index);
-  return { file: configFile, line, column, rule: INSTALL_SIZE, message } satisfies Problem;
+  return { file: configFile, line, column, rule, message } satisfies Problem;
 });

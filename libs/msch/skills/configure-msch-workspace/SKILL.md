@@ -50,11 +50,11 @@ The `msch` key type-checks when the `types` of the tsconfig that includes this f
 
 Every value under `msch` is written in place: strings, numbers, `true`, arrays and object literals. A variable, an import, a spread or a function call there fails with `must be written with literal values, because the root vite.config.ts reads it without running this file`.
 
-| Key              | Value                                                                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lint.overrides` | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one. |
-| `oracles`        | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                   |
-| `publish`        | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm.                                                          |
+| Key              | Value                                                                                                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lint.overrides` | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one.                                                                               |
+| `oracles`        | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                                                                                                 |
+| `publish`        | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm. `installSize` also takes `{ total, perEntry?, entries? }`, where `entries` names subpaths of `exports` and `perEntry` limits the rest. |
 
 ### Leave out what the stack bans
 

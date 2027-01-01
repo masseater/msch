@@ -16,6 +16,9 @@ import { extname } from "pathe";
 
 import { viteConfigOf } from "#/vite-config/index.ts";
 
+import { InstallSize, limitsOf } from "./install-limits.ts";
+import type { InstallLimits } from "./install-limits.ts";
+
 /** @hime5 msch.published.separator */
 const SEPARATOR = "/";
 
@@ -24,29 +27,6 @@ const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.published.source-extension */
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
-
-/** @hime5 msch.published.byte */
-const BYTE = 1;
-
-/** @hime5 msch.published.kilobyte */
-const KILOBYTE = 1000;
-
-/** @hime5 msch.published.megabyte */
-const MEGABYTE = 1_000_000;
-
-/** @hime5 msch.published.unit-bytes */
-const UNIT_BYTES = [
-  ["B", BYTE],
-  ["kB", KILOBYTE],
-  ["MB", MEGABYTE],
-] as const;
-
-/** @hime5 msch.published.size-text */
-const SizeText = Schema.TemplateLiteralParser([
-  Schema.Finite,
-  " ",
-  Schema.Literals(["B", "kB", "MB"]),
-]);
 
 /** @hime5 msch.published.pack-entry */
 const PackEntry = Schema.Union([
@@ -86,7 +66,7 @@ const PackConfig = Schema.Struct({ pack: Schema.optional(PackList) });
 
 /** @hime5 msch.published.budget-config */
 const BudgetConfig = Schema.Struct({
-  msch: Schema.Struct({ publish: Schema.Struct({ installSize: SizeText }) }),
+  msch: Schema.Struct({ publish: Schema.Struct({ installSize: InstallSize }) }),
 });
 
 /** @hime5 msch.published.pack-entry-source */
@@ -106,17 +86,8 @@ export interface PackedWorkspace {
 
 /** @hime5 msch.published.published-workspace */
 export interface PublishedWorkspace extends PackedWorkspace {
-  readonly installSize: string;
-  readonly installBudget: number;
+  readonly installLimits: InstallLimits;
 }
-
-const bytesPer = (unit: string): number =>
-  pipe(
-    UNIT_BYTES,
-    Arr.findFirst(([name]) => name === unit),
-    Option.map(([, bytes]) => bytes),
-    Option.getOrElse(() => Number.NaN),
-  );
 
 /** @hime5 msch.published.start */
 const START = 0;
@@ -212,13 +183,6 @@ const packedWorkspaceOf =
     neverBundle: patternsOf(pack, "neverBundle"),
   });
 
-const budgetOf = ({
-  msch,
-}: typeof BudgetConfig.Type): Pick<PublishedWorkspace, "installSize" | "installBudget"> => {
-  const [amount, , unit] = msch.publish.installSize;
-  return { installSize: `${amount} ${unit}`, installBudget: amount * bytesPer(unit) };
-};
-
 const packedIn = Effect.fn(function* packedIn(root: string, configName: string) {
   const files = yield* RepositoryFiles;
   const configFile = files.join(root, configName);
@@ -310,7 +274,10 @@ export const publishedWorkspaces = Effect.fn(function* publishedWorkspaces(root:
     Arr.flatMap(([workspace, config]) =>
       pipe(
         Schema.decodeUnknownOption(BudgetConfig)(config),
-        Option.map((budget): PublishedWorkspace => ({ ...workspace, ...budgetOf(budget) })),
+        Option.map((budget): PublishedWorkspace => ({
+          ...workspace,
+          installLimits: limitsOf(budget.msch.publish.installSize),
+        })),
         Option.toArray,
       ),
     ),

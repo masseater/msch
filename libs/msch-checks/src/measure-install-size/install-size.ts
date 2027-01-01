@@ -15,25 +15,22 @@ import {
   pipe,
 } from "effect";
 
+import { entryProblems } from "./entry-sizes.ts";
+import type { Measured } from "./entry-sizes.ts";
 import { importersOf } from "./importers.ts";
 import { installedClosure, installedSize } from "./installed-closure.ts";
-import { budgetProblemAt, stackProblems } from "./stack-dependencies.ts";
+import { budgetProblemAt, megabytes, stackProblems } from "./stack-dependencies.ts";
 
 type PublicEntry = ReturnType<typeof publicEntriesOf>[number];
 type PublishedWorkspace = Effect.Success<ReturnType<typeof publishedWorkspaces>>[number];
 type Problem = ReturnType<typeof stackProblems>[number];
+type Importers = Effect.Success<ReturnType<typeof importersOf>>;
 
 /** @hime5 msch.install-size.listed-largest */
 const LISTED_LARGEST = 5;
 
 /** @hime5 msch.install-size.size-concurrency */
 const SIZE_CONCURRENCY = 32;
-
-/** @hime5 msch.install-size.megabyte */
-const MEGABYTE = 1_000_000;
-
-/** @hime5 msch.install-size.megabyte-digits */
-const MEGABYTE_DIGITS = 1;
 
 /** @hime5 msch.install-size.start */
 const START = 0;
@@ -55,13 +52,6 @@ interface Published {
   readonly provided: HashSet.HashSet<string>;
 }
 
-/** @hime5 msch.install-size.measured */
-interface Measured {
-  readonly closures: readonly (readonly [string, HashSet.HashSet<string>])[];
-  readonly sizeOf: (packages: HashSet.HashSet<string>) => number;
-  readonly total: number;
-}
-
 /** @hime5 msch.install-size.overrun */
 interface Overrun {
   readonly workspace: PublishedWorkspace;
@@ -69,8 +59,6 @@ interface Overrun {
   readonly largest: readonly DependencySize[];
   readonly entryCount: number;
 }
-
-const megabytes = (bytes: number): string => `${(bytes / MEGABYTE).toFixed(MEGABYTE_DIGITS)} MB`;
 
 const usageHint = (dependency: DependencySize, entryCount: number): string => {
   const partial =
@@ -96,7 +84,7 @@ const listed = ({ largest, entryCount }: Overrun): string =>
 const budgetProblem = (overrun: Overrun): ReturnType<typeof budgetProblemAt> =>
   budgetProblemAt({
     configFile: overrun.workspace.configFile,
-    message: `installing this package adds ${megabytes(overrun.total)} of dependencies besides its peers, over the ${overrun.workspace.installSize} in msch.publish.installSize. Largest: ${listed(overrun)}. Make a dependency imported only from some library entries an optional peer, make one that a bin needs at startup a required peer, move one that the installing project already has to peerDependencies, or replace a heavy one. Raise installSize only when none of these applies.`,
+    message: `installing this package adds ${megabytes(overrun.total)} of dependencies besides its peers, over the ${overrun.workspace.installLimits.total.text} in msch.publish.installSize. Largest: ${listed(overrun)}. Make a dependency imported only from some library entries an optional peer, make one that a bin needs at startup a required peer, move one that the installing project already has to peerDependencies, or replace a heavy one. Raise installSize only when none of these applies.`,
   });
 
 const measure = Effect.fn(function* measure(
@@ -141,18 +129,21 @@ const bySizeDescending = Order.mapInput(
   (dependency: DependencySize) => dependency.size,
 );
 
-const sizeProblems = Effect.fn(function* sizeProblems(
-  published: Published,
-  direct: readonly string[],
+const entryCountOf = (entries: readonly PublicEntry[]): number =>
+  pipe(
+    entries,
+    Arr.map((entry) => entry.label),
+    Arr.dedupe,
+  ).length;
+
+const totalProblems = Effect.fn(function* totalProblems(
+  { workspace, entries }: Published,
+  { closures, sizeOf, total }: Measured,
+  importers: Importers,
 ) {
-  const { closures, sizeOf, total } = yield* measure(published, direct);
-  if (total <= published.workspace.installBudget) {
+  if (total <= workspace.installLimits.total.bytes) {
     return [];
   }
-  const importers = yield* importersOf({
-    directory: published.workspace.directory,
-    entries: published.entries,
-  });
   const largest = pipe(
     closures,
     Arr.map(([name, packages]): DependencySize => ({
@@ -163,18 +154,25 @@ const sizeProblems = Effect.fn(function* sizeProblems(
     Arr.sortBy(bySizeDescending),
     Arr.take(LISTED_LARGEST),
   );
-  const entryCount = pipe(
-    published.entries,
-    Arr.map((entry) => entry.label),
-    Arr.dedupe,
-  ).length;
   const problem = yield* budgetProblem({
-    workspace: published.workspace,
+    workspace,
     total,
     largest,
-    entryCount,
+    entryCount: entryCountOf(entries),
   });
   return [problem];
+});
+
+const sizeProblems = Effect.fn(function* sizeProblems(
+  published: Published,
+  direct: readonly string[],
+) {
+  const { workspace, entries } = published;
+  const measured = yield* measure(published, direct);
+  const importers = yield* importersOf({ directory: workspace.directory, entries });
+  const total = yield* totalProblems(published, measured, importers);
+  const byEntry = yield* entryProblems({ workspace, entries, measured, importers });
+  return [...total, ...byEntry];
 });
 
 const problemsOf = Effect.fn(function* problemsOf(

@@ -102,7 +102,7 @@ The compatibility check requires the add-on of its own machine from an installed
 - **Expecting `feat!` to publish 1.0.0.** While the major version is 0, a breaking change raises the minor version, so `0.4.2` becomes `0.5.0`.
 - **A version left at `0.0.0`.** Such a package is never proposed or published. Set the first version by hand.
 - **Squashing with a message nobody linted.** The hooks lint the commits of the branch, not the message given to the squash merge. The `verify` workflow lints it only on the default branch, where it cannot be rewritten, and a body line over 100 characters fails there and holds back the release pull request. Write the message to a file and run `vp exec msch --commit-msg <file>` on it before merging.
-- **Raising `installSize` first.** When installing the package adds more than `msch.publish.installSize`, msch reports `install-size` with the largest dependencies. Make a dependency imported from only some entries an optional peer, make one the installing project already has a peer, or replace a heavy one; raise the budget only when none applies.
+- **Raising `installSize` first.** When installing the package adds more than `msch.publish.installSize`, msch reports `install-size` with the largest dependencies. Make a dependency imported from only some entries an optional peer, make one the installing project already has a peer, or replace a heavy one; raise the budget only when none applies. With `installSize: { total: "20 MB", perEntry: "2 MB", entries: { "./cli": "12 MB" } }`, each subpath of `exports` has its own limit, and msch reports the dependencies that a subpath reaches beyond it as `entry-install-size`. Make a heavy one an optional peer and load it with `import()`.
 
 ## Completion
 

@@ -28,6 +28,18 @@ const STACK_RULE = 1;
 const configWith = (installSize: string): string =>
   `export default { msch: { publish: { installSize: "${installSize}" } } };\n`;
 
+/** @hime5 msch.test.install-size.limits-by-entry */
+const limitsByEntry = `export default { msch: { publish: { installSize: {
+  total: "1 MB", perEntry: "20 kB", entries: { "./missing": "1 MB" },
+} } } };
+`;
+
+/** @hime5 msch.test.install-size.raised-entry */
+const raisedEntry = `export default { msch: { publish: { installSize: {
+  total: "1 MB", perEntry: "20 kB", entries: { "./extra": "300 kB" },
+} } } };
+`;
+
 const filled = (bytes: number): string => Str.repeat(bytes)("x");
 
 /** @hime5 msch.test.install-size.published-package */
@@ -123,6 +135,32 @@ const skipsPrivatePackages = Effect.gen(function* skipsPrivatePackages() {
   expect(findings).toStrictEqual([]);
 });
 
+const entryFindings = Effect.fn(function* entryFindings(config: string) {
+  const findings = yield* findingsFor({
+    ...installed,
+    "libs/published/package.json": publishedPackage,
+    "libs/published/vite.config.ts": config,
+  });
+  return pipe(findings, Arr.filter(Str.includes(" entry-install-size ")));
+});
+
+/** @hime5 msch.test.install-size.flags-heavy-entry */
+const flagsHeavyEntry = Effect.gen(function* flagsHeavyEntry() {
+  const findings = yield* entryFindings(limitsByEntry);
+
+  expect(findings).toStrictEqual([
+    "libs/published/vite.config.ts:1 entry-install-size ./extra brings in 0.3 MB of dependencies besides the peers, over its limit of 20 kB in msch.publish.installSize: heavy. Make a heavy one an optional peer and load it with import() where it is used, or move the code that needs it to another subpath.",
+    "libs/published/vite.config.ts:1 entry-install-size msch.publish.installSize gives a limit to ./missing, which package.json does not export. Name a subpath of exports, or delete the limit.",
+  ]);
+});
+
+/** @hime5 msch.test.install-size.passes-raised-entry */
+const passesRaisedEntry = Effect.gen(function* passesRaisedEntry() {
+  const findings = yield* entryFindings(raisedEntry);
+
+  expect(findings).toStrictEqual([]);
+});
+
 layer(fixtureLayer)("install size", (it) => {
   it.effect(
     "flags a published package whose dependencies exceed msch.publish.installSize, leaving out its peers and optional peers",
@@ -130,6 +168,10 @@ layer(fixtureLayer)("install size", (it) => {
   );
 
   it.effect("passes a published package within its budget", () => passesWithinBudget);
+
+  it.effect("flags a subpath over its limit and a limit of no subpath", () => flagsHeavyEntry);
+
+  it.effect("takes the limit that names the subpath before perEntry", () => passesRaisedEntry);
 
   it.effect("skips a private package", () => skipsPrivatePackages);
 });
