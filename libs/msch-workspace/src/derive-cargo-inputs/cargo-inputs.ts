@@ -125,21 +125,32 @@ const slugOf = (owner: string): string =>
     onSome: Str.replaceAll(SEPARATOR, SLUG_SEPARATOR),
   });
 
-const ownedRoots = (metadata: CargoMetadata, owner: string): readonly string[] => {
+const ownerOf = (metadata: CargoMetadata, directory: string): string =>
+  Option.getOrElse(relativeTo(metadata.workspace_root)(directory), () => "");
+
+const ownedMembers = (metadata: CargoMetadata, owner: string): readonly CargoPackage[] => {
   const relative = relativeTo(metadata.workspace_root);
-  const owned = new Set(
-    pipe(
-      metadata.packages,
-      Arr.filter((entry) =>
+  const members = new Set(metadata.workspace_members);
+  return pipe(
+    metadata.packages,
+    Arr.filter(
+      (entry) =>
+        members.has(entry.id) &&
         pipe(relative(directoryOf(entry.manifest_path)), Option.exists(isWithin(owner))),
-      ),
-      Arr.map((entry) => entry.id),
     ),
   );
-  return pipe(
-    metadata.workspace_members,
-    Arr.filter((id) => owned.has(id)),
+};
+
+/** @internal */
+export const crateNamesOf = (
+  { metadata }: Pick<CargoWorkspace, "metadata">,
+  directory: string,
+): readonly string[] => {
+  const names = pipe(
+    ownedMembers(metadata, ownerOf(metadata, directory)),
+    Arr.map((entry) => entry.name),
   );
+  return Arr.sort(names, Str.Order);
 };
 
 export const scopedExtra =
@@ -268,9 +279,12 @@ export const cargoInputsOf = ({
   requested,
 }: CargoInputRequest): DerivedInputs => {
   const { metadata } = workspace;
-  const relative = relativeTo(metadata.workspace_root);
-  const owner = Option.getOrElse(relative(directory), () => "");
-  const closure = closureOf(metadata)(ownedRoots(metadata, owner));
+  const owner = ownerOf(metadata, directory);
+  const roots = pipe(
+    ownedMembers(metadata, owner),
+    Arr.map((entry) => entry.id),
+  );
+  const closure = closureOf(metadata)(roots);
   const closureFile = `${CLOSURE_DIRECTORY}${SEPARATOR}${slugOf(owner)}${CLOSURE_SUFFIX}`;
   const additions = { extras: pipe(extras, Arr.map(scopedExtra(owner))), requested };
   return {

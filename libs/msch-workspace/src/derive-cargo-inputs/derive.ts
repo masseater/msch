@@ -10,7 +10,13 @@ import { collectPlacedIgnoredDirectories } from "#/ignored-directories/index.ts"
 import { startedOnce } from "#/started-once/index.ts";
 
 import { PNPM_WORKSPACE_FILE, sourceIn } from "./cached-source.ts";
-import { EVERY_READ, cargoInputsOf, everyReadOutside, scopedExtra } from "./cargo-inputs.ts";
+import {
+  EVERY_READ,
+  cargoInputsOf,
+  crateNamesOf,
+  everyReadOutside,
+  scopedExtra,
+} from "./cargo-inputs.ts";
 import type { CargoInput, DerivedInputs } from "./cargo-inputs.ts";
 import { LOCK_FILE } from "./cargo-metadata.ts";
 import type { CargoWorkspace } from "./cargo-metadata.ts";
@@ -168,3 +174,21 @@ const deriveCargoInputs = Effect.fn(function* deriveCargoInputs({
 
 export const cargoInputs = (options: CargoInputOptions): Promise<readonly CargoInput[]> =>
   Effect.runPromise(deriveCargoInputs(options).pipe(Effect.provide(nodeLayer)));
+
+const deriveCrateNames = Effect.fn(function* deriveCrateNames(directory: string) {
+  const files = yield* RepositoryFiles;
+  const absolute = files.resolve(directory);
+  const roots = yield* rootsAbove(absolute);
+  const root = sharedRoot(roots);
+  if (Option.isNone(root)) {
+    return [];
+  }
+  const workspace = yield* Effect.promise(() => loadWorkspace(root.value));
+  return Option.match(workspace, {
+    onNone: (): readonly string[] => [],
+    onSome: (found) => crateNamesOf(found, absolute),
+  });
+});
+
+export const crateNames = (directory: string): Promise<readonly string[]> =>
+  Effect.runPromise(deriveCrateNames(directory).pipe(Effect.provide(nodeLayer)));
