@@ -39,6 +39,17 @@ export const commandsOverride: {
   },
 };
 
+/** @hime5 msch.lint-overrides.entries */
+export const entriesOverride: {
+  files: string[];
+  rules: Readonly<Record<string, "error">>;
+} = {
+  files: ["**/index.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
+  rules: {
+    "msch-lint/re-export-only-entries": "error",
+  },
+};
+
 /** @hime5 msch.lint-overrides.alchemy-runtime-class-rules */
 export const alchemyRuntimeClassRules = {
   "import/no-default-export": "off",
