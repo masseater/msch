@@ -27,16 +27,11 @@ const SKIPPED_FILES = ["CHANGELOG.md", "CLAUDE.md"];
 
 /** @hime5 msch.directives.linter-directives */
 const LINTER_DIRECTIVES = pipe(
-  ["y8", "markdownlint", "textlint"],
-  Arr.flatMap((tool) =>
+  ["disable", "enable"],
+  Arr.flatMap((action) =>
     pipe(
-      ["disable", "enable", "capture", "restore", "configure-file"],
-      Arr.flatMap((action) =>
-        pipe(
-          ["", "-next-line", "-line", "-file"],
-          Arr.map((scope) => `${tool}-${action}${scope}`),
-        ),
-      ),
+      ["", "-next-line", "-line", "-file"],
+      Arr.map((scope) => `textlint-${action}${scope}`),
     ),
   ),
 );

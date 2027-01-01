@@ -101,6 +101,10 @@ A repository with crates holds msch's standard lint tables, `[profile.dev]` and 
 
 `crate-tag-version` reports a crate of msch's scope whose Git tag in a `Cargo.toml`, such as `tag = "vpa-lintframe-v0.11.0"`, names another version than the npm package of the same name in `pnpm-workspace.yaml`. Raise the older of the two, then run `cargo update --workspace` for a raised tag or `vp install` for a raised package.
 
+### Let `msch ci` fill in the inputs of shared actions
+
+`actionlint/action` and `actionlint/workflow-call` report a call that leaves out an input or a secret which the pinned commit of the action or the workflow requires. For the shared actions that msch's workflows call, run `vp exec msch ci`: it writes each secret, and each input whose value the other calls of that commit agree on. Give the inputs that stay reported the value the job needs, and delete an input that is reported as not defined.
+
 ### Keep an entry to what runs
 
 msch reads the `exports` of each `package.json` and reports every name of an entry that callers do not need, types and names of other packages as `public-entry-name` and values as `public-entry-value`. Names from a private workspace count as the package's own, because the package bundles that workspace. Functions, Effects, Layers and the default export, which tools read, stay. The values of a package whose entries export nothing that runs, such as a package of shared constants, stay too. A type stays only when no function call can carry it, which msch reads from the declaration: a Worker RPC contract that extends `Rpc.WorkerEntrypointBranded`, or an interface that a `declare module` block in the package, such as one in its tests, adds members to.

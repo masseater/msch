@@ -23,11 +23,11 @@ const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<strin
 /** @hime5 msch.test.directives.flags-every-disable-comment */
 const flagsEveryDisableComment = Effect.gen(function* flagsEveryDisableComment() {
   const findings = yield* findingsFor({
-    "a.md": "# A\n\n<!-- y8-disable -->\ntext\n<!-- y8-enable -->\n",
+    "a.md": "# A\n\n<!-- textlint-disable -->\ntext\n<!-- textlint-enable -->\n",
     "b.md": "# B\n\nsentence <!-- textlint-disable --> text <!-- textlint-enable -->\n",
-    "c.md": "# C\n\n<!-- markdownlint-disable-next-line -->\ntext\n",
-    "d.md": "# D\n\n<!-- y8-disable-file  -- only a reason -->\ntext\n",
-    "e.md": "# E\n\n<!-- y8-disable MD033 MD041 -->\ntext\n<!-- y8-enable MD033 MD041 -->\n",
+    "c.md": "# C\n\n<!-- textlint-disable-next-line -->\ntext\n",
+    "d.md": "# D\n\n<!-- textlint-disable-file  -- only a reason -->\ntext\n",
+    "e.md": "# E\n\n<!-- textlint-disable prh ja -->\ntext\n<!-- textlint-enable prh ja -->\n",
     "f.md":
       "# F\n\nsentence <!-- textlint-disable no-taigendome -- why -->text<!-- textlint-enable no-taigendome -->\n",
     "g.md": "# G\n\n<!-- oxfmt-ignore -->\n| a |\n|--|\n\n<!-- prettier-ignore -->\n| a |\n|--|\n",
@@ -56,12 +56,13 @@ const flagsEveryDisableComment = Effect.gen(function* flagsEveryDisableComment()
 /** @hime5 msch.test.directives.passes-quoted-comments */
 const passesQuotedComments = Effect.gen(function* passesQuotedComments() {
   const findings = yield* findingsFor({
+    "b.md": "# B\n\n<!-- markdownlint-disable -->\ntext\n",
     "c.md":
-      "# C\n\nWrite `<!-- y8-disable -->` to stop every rule.\n\n```md\n<!-- y8-disable -->\n```\n",
-    "d.md": "# D\n\n<!-- y8-disabled-by-hand -->\n",
-    "fixtures/e.md": "<!-- markdownlint-disable -->\n",
-    "CHANGELOG.md": "<!-- y8-disable -->\n",
-    "src/note.txt": "<!-- y8-disable -->\n",
+      "# C\n\nWrite `<!-- textlint-disable -->` to stop every rule.\n\n```md\n<!-- textlint-disable -->\n```\n",
+    "d.md": "# D\n\n<!-- textlint-disabled-by-hand -->\n",
+    "fixtures/e.md": "<!-- textlint-disable -->\n",
+    "CHANGELOG.md": "<!-- textlint-disable -->\n",
+    "src/note.txt": "<!-- textlint-disable -->\n",
   });
 
   expect(findings).toStrictEqual([]);
@@ -73,5 +74,8 @@ layer(fixtureLayer)("markdown directives", (it) => {
     () => flagsEveryDisableComment,
   );
 
-  it.effect("passes quoted examples, fixtures and other file types", () => passesQuotedComments);
+  it.effect(
+    "passes quoted examples, fixtures, other file types and comments that turn nothing off",
+    () => passesQuotedComments,
+  );
 });

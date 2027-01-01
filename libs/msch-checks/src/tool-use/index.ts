@@ -11,12 +11,7 @@ import { checkLinkedTools } from "#/check-linked-tools/index.ts";
 import { checkRestrictedRules, checkTypeExemptions } from "#/check-overrides/index.ts";
 import { checkShellScripts } from "#/check-scripts/index.ts";
 import { checkVitePlus } from "#/check-vite-plus/index.ts";
-import {
-  checkCiDrift,
-  checkOptionalInputs,
-  checkReleasePlease,
-  checkSharedInputs,
-} from "#/check-workflows/index.ts";
+import { checkCiDrift, checkOptionalInputs, checkReleasePlease } from "#/check-workflows/index.ts";
 
 /** @internal */
 export const checkToolUse = Effect.fn(function* checkToolUse(root: string) {
@@ -30,7 +25,6 @@ export const checkToolUse = Effect.fn(function* checkToolUse(root: string) {
       checkShellScripts(root),
       checkCiDrift(root),
       checkOptionalInputs(root),
-      checkSharedInputs(root),
       checkReleasePlease(root),
       checkRestrictedRules(root),
       checkTypeExemptions(root),
