@@ -37,8 +37,7 @@ export const packagesChange = (
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const target = path.join(path.dirname(actions), PACKAGES_FILE);
-    const exists = (file: string): Effect.Effect<boolean> =>
-      fs.exists(file).pipe(Effect.orElseSucceed(() => false));
+    const exists = (file: string): Effect.Effect<boolean> => fs.exists(file).pipe(Effect.orDie);
     if (yield* exists(target)) {
       return [];
     }

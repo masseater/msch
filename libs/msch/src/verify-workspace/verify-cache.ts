@@ -1,5 +1,6 @@
 import {
   Array as Arr,
+  Console,
   Effect,
   Option,
   Predicate,
@@ -142,5 +143,10 @@ export const cacheReportOf = ({
     return reportOf(text);
   }).pipe(
     Effect.scoped,
+    Effect.tapError(({ message }) =>
+      Console.error(
+        `msch verify: the cache state of ${Arr.join(args, " ")} could not be read, so it is recorded as unknown: ${message}`,
+      ),
+    ),
     Effect.orElseSucceed(() => UNKNOWN_REPORT),
   );

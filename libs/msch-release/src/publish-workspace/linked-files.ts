@@ -50,10 +50,15 @@ const fileUrlOf = (destination: string, from: URL): Option.Option<URL> =>
 const targetOf = Effect.fn(function* targetOf(root: string, { path: from, destination }: Link) {
   const path = yield* Path.Path;
   const base = yield* path.toFileUrl(path.join(root, from));
-  const url = yield* Effect.fromOption(fileUrlOf(destination, base));
-  const target = yield* path.fromFileUrl(url);
-  return path.relative(root, target);
-}, Effect.option);
+  const url = fileUrlOf(destination, base);
+  if (Option.isNone(url)) {
+    return Option.none<string>();
+  }
+  return yield* path.fromFileUrl(url.value).pipe(
+    Effect.map((target) => path.relative(root, target)),
+    Effect.option,
+  );
+});
 
 const linkedFrom = Effect.fn(function* linkedFrom(root: string, documents: readonly string[]) {
   const texts = yield* textsOf(root, documents);
@@ -72,7 +77,10 @@ const isFile = Effect.fn(function* isFile(file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   return yield* fileSystem.stat(file).pipe(
     Effect.map(({ type }) => type === "File"),
-    Effect.orElseSucceed(() => false),
+    Effect.catchReasons("PlatformError", {
+      BadResource: () => Effect.succeed(false),
+      NotFound: () => Effect.succeed(false),
+    }),
   );
 });
 

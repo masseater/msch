@@ -113,7 +113,12 @@ export const weighedRow = (row: ProcessRow, rollup: Option.Option<string>): Proc
 const weighed = (row: ProcessRow): Effect.Effect<ProcessRow, never, FileSystem.FileSystem> =>
   Effect.gen(function* weighing() {
     const files = yield* FileSystem.FileSystem;
-    const rollup = yield* Effect.option(files.readFileString(`/proc/${row.pid}/smaps_rollup`));
+    const rollup = yield* files.readFileString(`/proc/${row.pid}/smaps_rollup`).pipe(
+      Effect.tapError(({ message }) =>
+        Effect.logDebug(`process ${row.pid} is counted by its resident size: ${message}`),
+      ),
+      Effect.option,
+    );
     return weighedRow(row, rollup);
   });
 

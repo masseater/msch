@@ -6,7 +6,7 @@ import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, FileSystem, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Record as Rec, pipe, identity } from "effect";
 
 import { copied, installed } from "./plugin-install.ts";
 import type { Installed, Sandbox } from "./plugin-install.ts";
@@ -55,9 +55,9 @@ const shipsDependencies = Effect.fn(function* shipsDependencies(
   return yield* hasDependencies(directory);
 });
 
-const installerNotStarted = (): Installed => ({
+const installerNotStarted = ({ message }: Readonly<Error>): Installed => ({
   linked: false,
-  detail: "sh could not be started.",
+  detail: `sh could not be started: ${message}`,
 });
 
 const installProblem = (file: string, { detail }: Installed): Problem =>
@@ -96,7 +96,9 @@ const checkInstalled = Effect.fn(function* checkInstalled(
   sandbox: Sandbox,
   entries: readonly string[],
 ) {
-  const result = yield* installed(sandbox).pipe(Effect.orElseSucceed(installerNotStarted));
+  const result = yield* installed(sandbox).pipe(
+    Effect.match({ onFailure: installerNotStarted, onSuccess: identity }),
+  );
   if (!result.linked) {
     return [installProblem(manifest, result)];
   }

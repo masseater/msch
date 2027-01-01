@@ -167,7 +167,7 @@ const runVerifyOn = Effect.fn(function* runVerifyOn(source: string) {
   );
   const traceText = yield* fs
     .readFileString(`${root}/dag-trace.log`)
-    .pipe(Effect.orElseSucceed(() => ""));
+    .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("")));
   const executed = pipe(Str.split("\n")(traceText), Arr.map(Str.trim), Arr.filter(Str.isNonEmpty));
   return { stdout, stderr, status: Number(status), executed };
 }, Effect.scoped);

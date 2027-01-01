@@ -2,7 +2,16 @@ import { baseRevision } from "@r_masseater/msch-workspace/base-revision";
 import { npmPublishTimes } from "@r_masseater/msch-workspace/registry-releases";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, DateTime, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
+import {
+  Array as Arr,
+  Console,
+  DateTime,
+  Effect,
+  Option,
+  Record as Rec,
+  String as Str,
+  pipe,
+} from "effect";
 import type { HttpClient } from "effect/http";
 import semver from "semver";
 
@@ -46,6 +55,11 @@ const publishedLater = (
       pipe(
         Option.all([publishedAt(times)(old), publishedAt(times)(current)]),
         Option.map(([before, after]) => DateTime.isGreaterThan(after, before)),
+      ),
+    ),
+    Effect.tapError(({ message }) =>
+      Console.error(
+        `msch: the publish times of ${name} could not be read, so its versions are compared by number: ${message}`,
       ),
     ),
     Effect.orElseSucceed(() => Option.none()),

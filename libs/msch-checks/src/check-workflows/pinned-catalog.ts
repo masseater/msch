@@ -3,7 +3,7 @@ import { mschCache } from "@r_masseater/msch-workspace/cache-directory";
 import { localDirectory } from "@r_masseater/node-repo/local-state";
 import { groupOf } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Context, Effect, Option, Path, String as Str, pipe } from "effect";
+import { Array as Arr, Console, Context, Effect, Option, Path, String as Str, pipe } from "effect";
 import type { FileSystem } from "effect";
 
 import { catalogOf, targetOf } from "./served-inputs.ts";
@@ -52,7 +52,15 @@ interface Entry {
 const cloneOf = Effect.fn(function* cloneOf(root: string) {
   const path = yield* Path.Path;
   return yield* localDirectory({ owner: TOOL_NAME, name: CLONE }).pipe(
+    Effect.tapError(({ message }) =>
+      Effect.logDebug(`the shared actions are cloned into the repository's own cache: ${message}`),
+    ),
     Effect.catch(() => localDirectory({ in: path.join(root, ...mschCache()), name: CLONE })),
+    Effect.tapError(({ message }) =>
+      Console.error(
+        `msch: no directory can hold the shared actions, so the inputs given to them are not checked: ${message}`,
+      ),
+    ),
     Effect.option,
   );
 });

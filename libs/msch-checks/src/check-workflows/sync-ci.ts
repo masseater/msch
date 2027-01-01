@@ -46,7 +46,8 @@ const entriesOf = (
   FileSystem.FileSystem.pipe(
     Effect.flatMap((fs) => fs.readDirectory(directory)),
     Effect.map((entries) => Arr.sort(entries, Str.Order)),
-    Effect.orElseSucceed((): readonly string[] => []),
+    Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed<readonly string[]>([])),
+    Effect.orDie,
   );
 
 const readSource = (
@@ -86,7 +87,11 @@ const actionFile = (
         ACTION_FILES,
         Arr.map((file) => path.join(directory, name, file)),
       ),
-      (candidate) => fs.exists(candidate).pipe(Effect.orElseSucceed(() => false)),
+      (candidate) =>
+        fs.exists(candidate).pipe(
+          Effect.catchReason("PlatformError", "BadResource", () => Effect.succeed(false)),
+          Effect.orDie,
+        ),
     );
     return yield* Option.match(found, {
       onNone: () => Effect.succeedNone,
@@ -125,9 +130,7 @@ const isHost = (root: string): Effect.Effect<boolean, never, Services> =>
   Effect.gen(function* findMaintainWorkflow() {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    return yield* fs
-      .exists(path.join(root, WORKFLOWS, MAINTAIN_WORKFLOW_FILE))
-      .pipe(Effect.orElseSucceed(() => false));
+    return yield* fs.exists(path.join(root, WORKFLOWS, MAINTAIN_WORKFLOW_FILE)).pipe(Effect.orDie);
   });
 
 const planRewrites = (
