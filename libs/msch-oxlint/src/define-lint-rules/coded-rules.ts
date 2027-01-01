@@ -6,8 +6,8 @@ import { getOrInsert } from "./get-or-insert.ts";
 import { IMPORT_RULES } from "./import-rules.ts";
 import { inlineExports } from "./inline-exports.ts";
 import { noBoilerplateRegex } from "./no-boilerplate-regex.ts";
-import { readonlyParameters } from "./readonly-parameters.ts";
 import { separateMinMax } from "./separate-min-max.ts";
+import { TYPED_RULES } from "./typed-rules.ts";
 
 /** @hime5 msch.coded-rules.registry */
 export const CODED_RULES: Readonly<Record<string, Rule>> = {
@@ -16,7 +16,7 @@ export const CODED_RULES: Readonly<Record<string, Rule>> = {
   "get-or-insert": getOrInsert,
   "inline-exports": inlineExports,
   "no-boilerplate-regex": noBoilerplateRegex,
-  "readonly-parameters": readonlyParameters,
   "separate-min-max": separateMinMax,
   ...IMPORT_RULES,
+  ...TYPED_RULES,
 };

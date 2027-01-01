@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, Record, pipe } from "effect";
 
 import { lint } from "./preset.ts";
 
@@ -73,6 +73,59 @@ oracleProperty({
       observations,
       checkpoint: "setting",
       law: "missing-pipeable-signature is off",
+      expected,
+    }),
+});
+
+/** @hime5 msch.test.preset.typed-rule-cases */
+const TYPED_RULE_CASES = [
+  { rule: "msch-lint/selective-error-recovery", inSources: "error", inTests: "error" },
+  { rule: "msch-lint/no-type-erasure", inSources: "error", inTests: "off" },
+  { rule: "effecttsgo/catch-to-ignore", inSources: "off", inTests: "off" },
+  { rule: "effecttsgo/catch-to-or-else-succeed", inSources: "off", inTests: "off" },
+];
+
+/** @hime5 msch.test.preset.rule-table */
+type RuleTable = Readonly<Record<string, unknown>>;
+
+const settingIn =
+  (rule: string) =>
+  (table: RuleTable): Option.Option<unknown> =>
+    Record.get(table, rule);
+
+const settingInTests = (rule: string): Option.Option<unknown> =>
+  pipe(
+    lint.overrides,
+    Arr.filter((entry) => Arr.contains(entry.files, "**/*.test.ts")),
+    Arr.map(({ rules }): RuleTable => rules),
+    Arr.prepend<RuleTable>(lint.rules),
+    Arr.findLast(settingIn(rule)),
+  );
+
+oracleProperty({
+  id: "msch.define-lint-preset.lint-error-recovery-and-types",
+  owns: ["src/define-lint-preset/preset.ts#lint"],
+  law: {
+    statement:
+      "The shared lint preset judges recoveries with msch-lint/selective-error-recovery instead of the two rules that recommend dropping every failure, and judges erased types everywhere except in tests, which write raw inputs on purpose.",
+    authority: "repository#2309",
+    limits: "Checks the static lint preset rules and override entries.",
+  },
+  histories: {
+    enumerated: TYPED_RULE_CASES,
+  },
+  model: ({ inSources, inTests }) => ({ inSources, inTests }),
+  driver: ({ rule }, observe) => {
+    observe("settings", {
+      inSources: Option.getOrNull(settingIn(rule)(lint.rules)),
+      inTests: Option.getOrNull(settingInTests(rule)),
+    });
+  },
+  check: (_plan, observations, expected) =>
+    checkField({
+      observations,
+      checkpoint: "settings",
+      law: "the rule has its setting in sources and in tests",
       expected,
     }),
 });

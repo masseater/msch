@@ -70,8 +70,10 @@ const rules = {
   "msch-lint/inline-exports": "error",
   "msch-lint/no-boilerplate-regex": "error",
   "msch-lint/no-hand-written-sql": "error",
+  "msch-lint/no-type-erasure": "error",
   "msch-lint/platform-node-by-module": "error",
   "msch-lint/readonly-parameters": "error",
+  "msch-lint/selective-error-recovery": "error",
   "msch-lint/separate-min-max": "error",
   "msch-lint/typed-calls-not-reflect": "error",
   "react/react-in-jsx-scope": "off",
@@ -92,6 +94,8 @@ const rules = {
   "eslint/id-length": ["error", { exceptions: ["x", "y"] }],
   ...jsdocRules,
   ...resourceRules,
+  "effecttsgo/catch-to-ignore": "off",
+  "effecttsgo/catch-to-or-else-succeed": "off",
   "effecttsgo/missing-pipeable-signature": "off",
   "effecttsgo/experimental-api-usage": "off",
   "effecttsgo/unstable-api-usage": "off",
@@ -154,6 +158,7 @@ const overrides = [
   {
     files: TESTS,
     rules: {
+      "msch-lint/no-type-erasure": "off",
       "eslint/max-lines": [
         "error",
         { max: TEST_MAX_LINES, skipComments: true, skipBlankLines: true },

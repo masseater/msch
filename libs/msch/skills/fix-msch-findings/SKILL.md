@@ -108,6 +108,42 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
 
+### Recover from the failure you expect
+
+`msch-lint/selective-error-recovery` reads the error type of an Effect and reports a recovery that drops several failures without a trace, such as `Effect.option`, `Effect.orElseSucceed`, `Effect.ignore`, or an `Effect.catch` whose handler does not read the error. A `PlatformError` counts as several failures, one for each reason.
+
+```ts
+const settings = pipe(
+  fs.readFileString(path),
+  Effect.orElseSucceed(() => "{}"),
+);
+```
+
+also answers `{}` when the file may not be read. Name the failure that means something, and let the others fail:
+
+```ts
+const settings = pipe(
+  fs.readFileString(path),
+  Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed("{}")),
+);
+```
+
+Use `Effect.catchTag` or `Effect.catchTags` for errors of the repository. Work that must go on whatever fails keeps the failure: `Effect.ignore({ log: "Warn" })`, or `Effect.tapError` before the recovery. A finalizer may drop its failures, because nobody can handle them there.
+
+The decision rule `stack/no-silent-fallback` asks the same about failures that a type does not separate, such as a rejected promise or a failed decode that becomes an empty list.
+
+### Keep the types you know
+
+`msch-lint/no-type-erasure` reports a value of a known type that an annotation turns into `unknown`, `object` or a dictionary, a value passed to a function that reads its fields by name through such a parameter, and an alias of `unknown`. Write the type the value has, derive it from its Schema, or leave the annotation out. `unknown` stays right for a value that nobody has read yet, and for a parameter that a Schema decodes. Tests are not checked, because they write raw inputs on purpose.
+
+### Keep one current form
+
+`stack/no-legacy-support` reports code that still accepts, converts or exports an older form of data or an API. Move the stored data and the callers to the current form, and delete the code for the old one. A format that somebody else owns and still sends is no older form.
+
+`stack/concept-value-misuse` reports a constant used as something else than the concept it names, such as a count that also serves as an index, only because the numbers are equal. Give each concept its own constant, or use a function that needs no number, such as `Arr.head`.
+
+Both rules ask a language model, which can be wrong. When the message does not hold for the code, report it instead of bending the code.
+
 ### Build Rust as every repository does
 
 A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free as long as `Cargo.lock` holds the package they name.
