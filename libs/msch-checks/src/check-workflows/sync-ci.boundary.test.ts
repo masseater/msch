@@ -249,6 +249,49 @@ const addsTheCallToTheCacheWorkflow = Effect.gen(function* addsTheCallToTheCache
   assertFalse(Str.includes(OLD_REF)(source));
 });
 
+/** @hime5 msch.test.sync-ci.cache-workflow-that-verifies */
+const CACHE_WORKFLOW_THAT_VERIFIES = lines(
+  "name: cache",
+  "on:",
+  "  schedule:",
+  '    - cron: "47 * * * *"',
+  "jobs:",
+  "  cache:",
+  "    runs-on: ubuntu-latest",
+  "    steps:",
+  `      - uses: ${SETUP}`,
+  `      - uses: ${actionPath("verify")}@${ACTIONS_REF}`,
+  "  caches:",
+  "    needs: [cache]",
+  `    uses: ${MAINTAIN_WORKFLOW}@${ACTIONS_REF}`,
+  "  finished:",
+  "    needs: [cache, caches]",
+  "    if: always()",
+  `    uses: ${workflowPath("finished.yml")}@${ACTIONS_REF}`,
+);
+
+/** @hime5 msch.test.sync-ci.removes-the-verify-job */
+const removesTheVerifyJobOfTheCacheWorkflow = Effect.gen(function* removesTheVerifyJob() {
+  const file = ".github/workflows/cache.yml";
+  const { read } = yield* repositoryWith({ [file]: CACHE_WORKFLOW_THAT_VERIFIES });
+  const source = yield* read(file);
+  assertTrue(Str.startsWith(CACHE_WORKFLOW_SOURCE)(source));
+  assertTrue(Str.includes("needs: [caches]")(source));
+  const again = yield* repositoryWith({ [file]: source });
+  const second = yield* again.read(file);
+  strictEqual(second, source);
+});
+
+/** @hime5 msch.test.sync-ci.keeps-other-cache-jobs */
+const keepsACacheWorkflowWithAnotherJob = Effect.gen(function* keepsACacheWorkflowWithAnotherJob() {
+  const file = ".github/workflows/cache.yml";
+  const { read } = yield* repositoryWith({
+    [file]: `${CACHE_WORKFLOW_THAT_VERIFIES}  warm:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./warm.sh\n`,
+  });
+  const source = yield* read(file);
+  assertTrue(Str.includes(actionPath("verify"))(source));
+});
+
 /** @hime5 msch.test.sync-ci.finds-local-wrappers */
 const findsLocalWrappersAcrossTheRepository = Effect.gen(function* findsLocalWrappers() {
   const { read } = yield* repositoryWith({
@@ -312,12 +355,24 @@ layer(fixtureLayer)("msch ci", (it) => {
     Effect.sync(addsSetupOnlyWhereVpRuns),
   );
 
+  it.effect(
+    "counts a local action that holds the shared setup",
+    () => findsLocalWrappersAcrossTheRepository,
+  );
+});
+
+layer(fixtureLayer)("the cache workflow of msch ci", (it) => {
   it.effect("creates the cache workflow that calls the shared one", () => createsTheCacheWorkflow);
 
   it.effect("adds the call to an existing cache workflow", () => addsTheCallToTheCacheWorkflow);
 
   it.effect(
-    "counts a local action that holds the shared setup",
-    () => findsLocalWrappersAcrossTheRepository,
+    "removes the verify job from the cache workflow, and changes nothing the second time",
+    () => removesTheVerifyJobOfTheCacheWorkflow,
+  );
+
+  it.effect(
+    "leaves a cache workflow that also runs a job of its own",
+    () => keepsACacheWorkflowWithAnotherJob,
   );
 });

@@ -57,7 +57,9 @@ const uses =
   (step: unknown): boolean =>
     pipe(usesOf(step), Str.startsWith(`${action}@`));
 
-const verifies = (job: YAMLMap): boolean => pipe(stepsOf(job), Arr.some(uses(VERIFY_ACTION)));
+/** @internal */
+export const verifies = (job: YAMLMap): boolean =>
+  pipe(stepsOf(job), Arr.some(uses(VERIFY_ACTION)));
 
 const replacedWith =
   ({ before, after }: Replacement) =>

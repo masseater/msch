@@ -12,7 +12,7 @@ import {
 import type { PlatformError } from "effect";
 
 import { addedFiles } from "./added-files.ts";
-import type { Change, Planned as PlannedFile } from "./added-files.ts";
+import type { Change } from "./added-files.ts";
 import { fromTemplate } from "./apply-template.ts";
 import { changeDrift, refDrift } from "./drift.ts";
 import type { CiDrift } from "./drift.ts";
@@ -20,8 +20,8 @@ import { filledWith, knownOf, writesOf } from "./fill-plan.ts";
 import type { Written } from "./fill-plan.ts";
 import { withFinishJob } from "./finish-jobs.ts";
 import type { PinnedServices } from "./pinned-catalog.ts";
-import { rewriteDocument, setupDefaultsOf } from "./rewrite-document.ts";
-import type { Rewritten } from "./rewrite-document.ts";
+import { finishedOnce, rewriterWith } from "./rewrite-sources.ts";
+import type { Source } from "./rewrite-sources.ts";
 import { ACTION_FILES, MAINTAIN_WORKFLOW_FILE, isYamlExtension } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 
@@ -33,16 +33,6 @@ const ACTIONS = ".github/actions";
 
 /** @hime5 msch.sync-ci.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
-
-/** @hime5 msch.sync-ci.source */
-type Source = Pick<PlannedFile, "file" | "source"> & {
-  readonly name: string;
-};
-
-/** @hime5 msch.sync-ci.result */
-interface Result extends Source {
-  readonly rewritten: Rewritten;
-}
 
 /**
  * @hime5 msch.sync-ci.services
@@ -113,42 +103,6 @@ const actionSources = (root: string): Effect.Effect<readonly Source[], never, Se
     return Arr.getSomes(found);
   });
 
-const settle = (actions: readonly Source[], known: ReadonlySet<string>): ReadonlySet<string> => {
-  const next = new Set(
-    pipe(
-      actions,
-      Arr.filter(({ source }) => rewriteDocument({ source, localSetups: known }).includesSetup),
-      Arr.map(({ name }) => name),
-    ),
-  );
-  if (next.size === known.size) {
-    return known;
-  }
-  return settle(actions, next);
-};
-
-const rewriteAll = (
-  sources: readonly Source[],
-  localSetups: ReadonlySet<string>,
-  setupDefaults: ReturnType<typeof setupDefaultsOf>,
-): readonly Result[] =>
-  pipe(
-    sources,
-    Arr.map((found) => ({
-      ...found,
-      rewritten: rewriteDocument({ source: found.source, localSetups, setupDefaults }),
-    })),
-  );
-
-const finishedOnce = (results: readonly Result[]): readonly Result[] =>
-  pipe(
-    results,
-    Arr.map((result) => ({
-      ...result,
-      rewritten: { ...result.rewritten, source: withFinishJob(result.rewritten.source) },
-    })),
-  );
-
 const write = (
   root: string,
   { file, source }: Written,
@@ -182,10 +136,9 @@ const planRewrites = (
   actions: readonly Source[],
 ): Effect.Effect<Pick<Planned, "changes">, never, FileSystem.FileSystem | Path.Path> =>
   Effect.gen(function* planChanges() {
-    const localSetups = settle(actions, new Set());
-    const setupDefaults = setupDefaultsOf(actions, localSetups);
-    const pinnedWorkflows = rewriteAll(workflows, localSetups, setupDefaults);
-    const rewrittenActions = rewriteAll(actions, localSetups, setupDefaults);
+    const { localSetups, rewritten: rewrittenOf } = rewriterWith(actions);
+    const pinnedWorkflows = rewrittenOf(workflows);
+    const rewrittenActions = rewrittenOf(actions);
     const usesSetup = pipe(
       [...rewrittenActions, ...pinnedWorkflows],
       Arr.some(({ rewritten }) => rewritten.includesSetup),

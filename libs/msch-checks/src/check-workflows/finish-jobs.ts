@@ -35,7 +35,8 @@ export const reportsFinish = (job: unknown): boolean =>
     Option.exists((map) => pipe(usesOf(map), Str.startsWith(FINISHED_CALL))),
   );
 
-const jobPairs = (source: string): readonly Pair[] =>
+/** @internal */
+export const jobPairs = (source: string): readonly Pair[] =>
   pipe(
     Option.liftPredicate(parseDocument(source).get("jobs", true), isMap),
     Option.map(({ items }): readonly Pair[] => items),
@@ -81,7 +82,8 @@ const finishedText = (jobs: readonly string[]): string =>
     uses: workflowPath(FINISHED_WORKFLOW),
   });
 
-const appendFinished = (source: string): string =>
+/** @internal */
+export const appendFinished = (source: string): string =>
   pipe(
     jobPairs(source),
     Arr.map(({ key }) => scalarText(key)),
