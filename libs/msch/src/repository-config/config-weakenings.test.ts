@@ -250,7 +250,7 @@ const mutateSection = (built: ReturnType<typeof configOf>, kind: string): typeof
     },
     "omit-fallow-skills": Struct.omit(built, ["fallow", "skills"]),
     "drop-dependencies": { ...built, dependencies: {} },
-    "loosen-comments": { ...built, msch: { workspaceGroups: ["songs"] } },
+    "loosen-comments": { ...built, msch: {} },
   };
   return Option.getOrElse(Rec.get(mutations, kind), () => built);
 };

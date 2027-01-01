@@ -90,32 +90,18 @@ const reportsCodeAtTheRoot = Effect.gen(function* reportsCodeAtTheRoot() {
   ]);
 });
 
-const configWith = (groups: string): string =>
-  `export default { msch: { workspaceGroups: [${groups}] } };\n`;
-
-/** @hime5 msch.test.workspace-groups.allows-added-groups */
-const allowsAddedGroups = Effect.gen(function* allowsAddedGroups() {
-  const contents = {
+/** @hime5 msch.test.workspace-groups.accepts-no-other-group */
+const acceptsNoOtherGroup = Effect.gen(function* acceptsNoOtherGroup() {
+  const found = yield* findingsIn("songs/*", {
     "songs/one/package.json": '{ "name": "one" }\n',
     "songs/one/src/index.ts": MODULE,
-  };
-  const used = yield* findingsIn("songs/*", {
-    ...contents,
     "bots/one/bot.ts": MODULE,
-    "vite.config.ts": configWith('"songs", "bots"'),
-  });
-  const idle = yield* findingsIn("songs/*", {
-    ...contents,
-    "serve.mjs": MODULE,
-    "vite.config.ts": configWith('"songs", "bots", "apps", "serve.mjs"'),
+    "vite.config.ts": 'export default { msch: { workspaceGroups: ["songs", "bots"] } };\n',
   });
 
-  expect(used).toStrictEqual([]);
-  expect(idle).toStrictEqual([
-    "root-code serve.mjs",
-    "unused-workspace-group vite.config.ts",
-    "unused-workspace-group vite.config.ts",
-    "unused-workspace-group vite.config.ts",
+  expect(found).toStrictEqual([
+    "root-code bots/one/bot.ts",
+    "workspace-placement songs/one/package.json",
   ]);
 });
 
@@ -133,7 +119,7 @@ layer(fixtureLayer)("workspace groups", (it) => {
   );
 
   it.effect(
-    "allows the groups the root config adds and reports the ones it does not need",
-    () => allowsAddedGroups,
+    "accepts no other group, even one that the root config names",
+    () => acceptsNoOtherGroup,
   );
 });

@@ -30,7 +30,7 @@ const ROOT_KEYS: readonly string[] = [
 ];
 
 /** @hime5 msch.misplaced-settings.root-msch-keys */
-const ROOT_MSCH_KEYS: readonly string[] = ["comments", "usage", "workspaceGroups"];
+const ROOT_MSCH_KEYS: readonly string[] = ["comments", "usage"];
 
 /** @hime5 msch.misplaced-settings.workspace-msch-keys */
 const WORKSPACE_MSCH_KEYS: readonly string[] = ["fallow", "lint", "oracles", "publish"];

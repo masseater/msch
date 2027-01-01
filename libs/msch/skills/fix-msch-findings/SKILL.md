@@ -263,7 +263,6 @@ Every workspace lives under `apps/`, `libs/`, `tools/`, `infra/` or `plugins/`, 
 
 - `workspace-placement` reports a workspace elsewhere. Move it to the group of its kind: what is deployed or started to `apps/`, what other workspaces import to `libs/`, commands and scripts of the repository to `tools/`, cloud resources to `infra/`, and agent plugins to `plugins/`. Then change the paths that name it and the `packages` of `pnpm-workspace.yaml`.
 - `root-code` reports a code file outside the groups, told by its extension, once for each top-level file or directory. Generated, vendored and hidden files, declarations and `*.config.*` files at the root pass. Move the code into a workspace that uses it, or make it a workspace of its own.
-- A repository made of many pieces of one kind that none of the groups describes, such as one directory for each song, names their top-level directory in the root config as `msch: { workspaceGroups: ["songs"] }`. Both rules then accept it. An entry that holds neither a workspace nor code, or that is already a standard group, is reported as `unused-workspace-group`.
 
 ### Keep only settings that change something
 
