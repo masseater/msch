@@ -19,25 +19,26 @@ const SCOPE = Option.getOrElse(scopeOfName(SELF_NAME), () => SELF_NAME);
 /** @hime5 msch.applied-packages.plugin-keywords */
 const PLUGIN_KEYWORDS = ["oxlint-plugin", "textlint-rule"] as const;
 
-/** @hime5 msch.applied-packages.consumer-libraries */
-const CONSUMER_LIBRARIES = ["@r_masseater/agent-effect-plugins"] as const;
+/** @hime5 msch.applied-packages.tool-keywords */
+const TOOL_KEYWORDS = ["lint", "vite-plus"] as const;
+
+const hasKeywordOf =
+  (known: readonly string[]) =>
+  (keywords: readonly string[]): boolean =>
+    Arr.isReadonlyArrayNonEmpty(Arr.intersection(keywords, known));
+
+const isPlugin = hasKeywordOf(PLUGIN_KEYWORDS);
+
+const isTool = hasKeywordOf(TOOL_KEYWORDS);
 
 /** @internal */
 export const isApplied = ({
-  name,
   bins,
   keywords,
 }: {
-  readonly name: string;
   readonly bins: readonly string[];
   readonly keywords: readonly string[];
-}): boolean =>
-  !Arr.contains(CONSUMER_LIBRARIES, name) &&
-  (Arr.isReadonlyArrayNonEmpty(bins) ||
-    pipe(
-      keywords,
-      Arr.some((keyword) => Arr.contains(PLUGIN_KEYWORDS, keyword)),
-    ));
+}): boolean => isPlugin(keywords) || (Arr.isReadonlyArrayNonEmpty(bins) && isTool(keywords));
 
 const declaredNames = (manifest: PackageJson): readonly string[] =>
   namesIn(manifest, DEPENDENCY_FIELDS);
