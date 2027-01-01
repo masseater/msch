@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Option, String as Str } from "effect";
 import { constantFrom, integer, record } from "fast-check";
 
-import { scopeOfName, withTrailingSlash } from "./index.ts";
+import { scopeOfName, withTrailingSlash } from "./registries.ts";
 
 /** @hime5 msch.test.registries.runs */
 const RUNS = 100;
@@ -49,7 +49,10 @@ const checkResult = (
 
 oracleProperty({
   id: "msch.registries.scope-and-trailing-slash",
-  owns: ["src/registries/index.ts#scopeOfName", "src/registries/index.ts#withTrailingSlash"],
+  owns: [
+    "src/registries/registries.ts#scopeOfName",
+    "src/registries/registries.ts#withTrailingSlash",
+  ],
   law: {
     statement:
       "scopeOfName extracts @scope/ iff a package name is scoped, and withTrailingSlash normalizes any number of trailing slashes to exactly one slash idempotently.",

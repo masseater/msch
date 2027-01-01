@@ -3,7 +3,10 @@ import { gitRepositoryWith, fixtureLayer } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { collectIgnoredDirectories, collectPlacedIgnoredDirectories } from "./index.ts";
+import {
+  collectIgnoredDirectories,
+  collectPlacedIgnoredDirectories,
+} from "./ignored-directories.ts";
 
 /** @hime5 msch.test.ignored-directories.excludes-ignored */
 const excludesIgnoredDirectories = Effect.gen(function* excludesIgnoredDirectories() {

@@ -18,7 +18,7 @@ import { expect } from "vite-plus/test";
 
 import { derivedConfig } from "#/repository-config/index.ts";
 
-import { configIn } from "./index.ts";
+import { configIn } from "./define-config.ts";
 
 /** @hime5 msch.test.config.timeout */
 const TIMEOUT = 60_000;

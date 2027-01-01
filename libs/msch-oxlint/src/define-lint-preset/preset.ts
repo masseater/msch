@@ -4,7 +4,12 @@ import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "@r_masseater/msc
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
 
-import { commandsOverride, resourceRules, sourcePolicyOverride } from "./lint-overrides.config.ts";
+import {
+  commandsOverride,
+  entriesOverride,
+  resourceRules,
+  sourcePolicyOverride,
+} from "./lint-overrides.config.ts";
 import {
   allRulesOf,
   decisionPluginName,
@@ -158,6 +163,7 @@ const overrides = [
     rules: { "import/no-default-export": "off" },
   },
   commandsOverride,
+  entriesOverride,
   {
     files: [...TESTS, "**/vite.config.ts"],
     rules: { "msch-lint/declared-arguments": "off", ...testHonestyRules },

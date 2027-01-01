@@ -6,7 +6,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { RENOVATE_PRESET_SETTINGS } from "./index.ts";
+import { RENOVATE_PRESET_SETTINGS } from "./config-self.ts";
 
 const checkCatalog = (root: string): ReturnType<typeof checkCatalogEntries> =>
   checkCatalogEntries(root, RENOVATE_PRESET_SETTINGS);

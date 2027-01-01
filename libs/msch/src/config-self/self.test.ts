@@ -6,7 +6,7 @@ import { Array as Arr, Option, Order, Record as Rec, Schema, String as Str, pipe
 
 import manifest from "#package.json" with { type: "json" };
 
-import { RENOVATE_PRESET_SETTINGS } from "./index.ts";
+import { RENOVATE_PRESET_SETTINGS } from "./config-self.ts";
 
 /** @hime5 msch.test.self.authority */
 const AUTHORITY = "libs/msch/src/config-self/index.ts and repository#2281";
@@ -74,7 +74,7 @@ const differenceSorted = (
 
 oracleProperty({
   id: "msch.config.renovate-preset-group-members",
-  owns: ["src/config-self/index.ts#RENOVATE_PRESET_SETTINGS"],
+  owns: ["src/config-self/config-self.ts#RENOVATE_PRESET_SETTINGS"],
   law: {
     statement:
       "The npm msch group of RENOVATE_PRESET_SETTINGS uses the own-scope glob pattern (@r_masseater/**), matching msch itself, every own-scope package in dependencies/devDependencies/peerDependencies, and platform packages, while excluding packages outside the own scope.",

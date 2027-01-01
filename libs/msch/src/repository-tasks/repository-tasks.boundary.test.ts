@@ -4,7 +4,7 @@ import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { MSCH_VERIFY_COMMANDS } from "./index.ts";
+import { MSCH_VERIFY_COMMANDS } from "./repository-tasks.ts";
 
 /** @hime5 msch.test.repository-tasks.passed */
 const PASSED = 0;

@@ -288,7 +288,7 @@ const anchorsGiven = (lint: NonNullable<DerivedOptions["given"]["lint"]>): reado
 
 oracleProperty({
   id: "msch.config-weakenings.lint-and-sections",
-  owns: ["src/config-weakenings/index.ts#weakeningsOf"],
+  owns: ["src/config-weakenings/config-weakenings.ts#weakeningsOf"],
   law: {
     statement:
       "weakeningsOf reports no weakenings on an unmodified defineConfig output that relaxes the rules of a mod, flags a missing defineConfig call, detects every lint, section, task, and gitHooks weakening and a rule that the given lint.rules turn off or loosen, and accepts additive test projects, untrackedEnv and a rule that msch leaves off.",

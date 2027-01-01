@@ -3,7 +3,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { TEXT_IGNORES, textlintGiven } from "#/repository-text/index.ts";
+import { TEXTLINT, textlintGiven } from "#/repository-text/index.ts";
 
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
@@ -22,7 +22,7 @@ const findsUnused = Effect.gen(function* findsUnused() {
   });
   const config = {
     textlint: textlintGiven({
-      ignores: TEXT_IGNORES,
+      ignores: TEXTLINT.ignores ?? [],
       filters: { allowlist: { allow: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"] } },
       sources: [{ files: ["src/**/*.ts"], plugins: {} }],
     }),

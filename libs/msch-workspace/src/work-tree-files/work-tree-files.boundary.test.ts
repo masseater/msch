@@ -9,7 +9,7 @@ import {
 import { Array as Arr, Effect, Layer, Option, Record as Rec, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { withWorkTreeFiles } from "./index.ts";
+import { withWorkTreeFiles } from "./work-tree-files.ts";
 
 /** @hime5 msch.test.work-tree-files.timeout */
 const TIMEOUT = 120_000;

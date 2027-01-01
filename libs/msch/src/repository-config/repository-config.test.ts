@@ -18,7 +18,7 @@ import { boolean, constantFrom, record } from "fast-check";
 import type { UserConfig } from "vite-plus";
 
 import type { CargoInputs } from "#/repository-tasks/index.ts";
-import { SECRETS, TEXT_IGNORES } from "#/repository-text/index.ts";
+import { SECRETS, TEXTLINT } from "#/repository-text/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
 
@@ -238,7 +238,7 @@ const textIgnoresOf = (config: UserConfig): readonly string[] =>
 const exemptionsAlignedFor = (config: UserConfig): boolean =>
   Arr.join(ignoresOf(config.lint), ",") === Arr.join(exempt, ",") &&
   Arr.join(ignoresOf(config.fmt), ",") === Arr.join(exempt, ",") &&
-  Arr.join(textIgnoresOf(config), ",") === Arr.join(TEXT_IGNORES, ",");
+  Arr.join(textIgnoresOf(config), ",") === Arr.join(TEXTLINT.ignores ?? [], ",");
 
 const h56mMatches = (config: UserConfig): boolean =>
   pipe(

@@ -10,10 +10,12 @@ import { checkIgnoredSources } from "./ignored-sources.ts";
 const flagsIgnoredSources = Effect.gen(function* flagsIgnoredSources() {
   const repositoryFiles = yield* RepositoryFiles;
   const root = yield* gitRepositoryWith({
-    ".gitignore": "build/\n*.log\n.vitest/\n",
+    ".gitignore": "/target/\nbuild/\n*.log\n.vitest/\n",
     "apps/web/src/build/entry.ts": "export const entry = 1;\n",
     "apps/web/src/app/main.ts": "export const main = 1;\n",
     "apps/web/build/out.js": "",
+    "target/CACHEDIR.TAG": "Signature: 8a477f597d28d172789f06886806bc55\n",
+    "target/debug/build/whisper-rs-sys/out/whisper.cpp/src/whisper.cpp": "",
     "apps/web/node_modules/pkg/src/debug.log": "",
     "apps/web/.vitest/attachments/src/app/main.test.ts/diff.png": "",
   });

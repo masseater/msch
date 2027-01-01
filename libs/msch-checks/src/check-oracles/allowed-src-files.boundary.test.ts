@@ -3,7 +3,7 @@ import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fi
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { checkOracles } from "./index.ts";
+import { checkOracles } from "./check-oracles.ts";
 
 /** @hime5 msch.test.allowed-src-files.workspace-yaml */
 const WORKSPACE_YAML = `packages:\n  - "libs/*"\n`;

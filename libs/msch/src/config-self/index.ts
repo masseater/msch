@@ -1,7 +1,1 @@
-import renovatePreset from "#renovate.json" with { type: "json" };
-
-/**
- * @hime5 msch.self.renovate-preset-settings
- * @internal
- */
-export const RENOVATE_PRESET_SETTINGS: typeof renovatePreset = renovatePreset;
+export { RENOVATE_PRESET_SETTINGS } from "./config-self.ts";

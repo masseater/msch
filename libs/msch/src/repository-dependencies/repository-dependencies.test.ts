@@ -5,7 +5,7 @@ import { Option, Record as Rec, pipe } from "effect";
 import type { Effect } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./index.ts";
+import { PLUGIN_DEPENDENCIES, dependencyRulesOf } from "./repository-dependencies.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
@@ -80,7 +80,7 @@ const pluginsFor = (withPlugin: boolean): readonly string[] => {
 
 oracleProperty({
   id: "msch.repository-dependencies.allowances-and-plugins",
-  owns: ["src/repository-dependencies/index.ts#dependencyRulesOf"],
+  owns: ["src/repository-dependencies/repository-dependencies.ts#dependencyRulesOf"],
   law: {
     statement:
       "dependencyRulesOf restricts devDependencies allowances to devDependencies, runtime allowances to dependencies/peerDependencies/optionalDependencies, and enforces exact versions on Claude Code plugins iff plugins are present.",

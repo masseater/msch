@@ -18,7 +18,7 @@ import {
 import { ChildProcess } from "effect/process";
 import { expect } from "vite-plus/test";
 
-import { tasksOf } from "./index.ts";
+import { tasksOf } from "./repository-tasks.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 

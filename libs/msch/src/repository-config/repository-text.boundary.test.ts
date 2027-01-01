@@ -1,5 +1,8 @@
 import { it } from "@effect/vitest";
-import { textlintFilters, textlintPresets } from "@r_masseater/msch-oxlint/define-lint-preset";
+import {
+  sharedTextlintFilters,
+  sharedTextlintPresets,
+} from "@r_masseater/msch-oxlint/define-lint-preset";
 import { TextlintKernelDescriptor } from "@textlint/kernel";
 import type { TextlintKernelRule } from "@textlint/kernel";
 import type { TextlintRuleModule } from "@textlint/types";
@@ -47,8 +50,14 @@ const messagesIn = Effect.fn(function* messagesIn(
     { textlint: TEXTLINT },
     { textlint: { filters: { [ALLOWLIST]: { allow: properNouns } } } },
   );
-  const { rules } = yield* Rec.get(textlintPresets(), PRESET).pipe(Effect.fromOption, Effect.orDie);
-  const filter = yield* Rec.get(textlintFilters(), ALLOWLIST).pipe(Effect.fromOption, Effect.orDie);
+  const { rules } = yield* Rec.get(sharedTextlintPresets(), PRESET).pipe(
+    Effect.fromOption,
+    Effect.orDie,
+  );
+  const filter = yield* Rec.get(sharedTextlintFilters(), ALLOWLIST).pipe(
+    Effect.fromOption,
+    Effect.orDie,
+  );
   const options = yield* pipe(
     Option.fromNullishOr(textlint.filters),
     Option.flatMap((filters) => Rec.get(filters, ALLOWLIST)),

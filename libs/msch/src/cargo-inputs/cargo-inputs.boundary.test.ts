@@ -4,7 +4,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect } from "effect";
 import { expect } from "vite-plus/test";
 
-import { cargoInputs } from "./index.ts";
+import { cargoInputs } from "./cargo-inputs.ts";
 
 /** @hime5 msch.test.cargo-inputs.awaited */
 const awaited = Effect.gen(function* awaited() {

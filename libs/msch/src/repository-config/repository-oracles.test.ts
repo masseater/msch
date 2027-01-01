@@ -108,7 +108,7 @@ const oraclesArb = uniqueArray(constantFrom(...WORKSPACES));
 
 oracleProperty({
   id: "msch.repository-oracles.per-workspace-overrides",
-  owns: ["src/repository-lint/index.ts#lintOf"],
+  owns: ["src/repository-lint/repository-lint.ts#lintOf"],
   law: {
     statement:
       "assembledFrom injects exactly four msch-oracle lint overrides per opted-in workspace (no-test-exports-or-imports, probe-form, 7 pure oracle rules including no-boundary-in-oracle-test on *.test.{ts,tsx}, and require-boundary-witness on *.boundary.test.{ts,tsx}) and zero when no workspace opts in.",
