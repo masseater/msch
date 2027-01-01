@@ -46,20 +46,29 @@ export type Plan = typeof PlanSchema.Type;
 const workspaceOf = (directory: string): Effect.Effect<string, never, Path.Path> =>
   Path.Path.pipe(Effect.map((path) => withoutTrailingSlash(path.normalize(directory))));
 
-const keepWhen =
-  (kept: boolean) =>
-  <Item>(items: readonly Item[]): readonly Item[] =>
-    pipe(
-      items,
-      Arr.filter(() => kept),
-    );
-
 const nativeOf = (manifest: VersionedPackageJson): readonly (typeof NativeTarget.Type)[] =>
   pipe(
     Option.fromUndefinedOr(manifest.native),
     Option.map(({ targets }) => nativeTargetsOf(targets)),
     Option.getOrElse((): readonly (typeof NativeTarget.Type)[] => []),
   );
+
+const publishedNative = (npm: boolean, manifest: VersionedPackageJson): Plan["native"] => {
+  if (npm) {
+    return nativeOf(manifest);
+  }
+  return [];
+};
+
+const runnersOf = (
+  runs: boolean,
+  buildable: readonly string[],
+): Pick<Plan, "builds" | "checks"> => {
+  if (runs) {
+    return { builds: buildsOf(buildable), checks: checksOf(buildable) };
+  }
+  return { builds: [], checks: [] };
+};
 
 const verifiedWork = Effect.fn(function* verifiedWork(graph: Tasks, own: Listed) {
   const commit = yield* checkedOutCommit;
@@ -91,8 +100,7 @@ export const planOf = Effect.fn(function* planOf(directory: string) {
   if (npm && isVersioned(manifest)) {
     yield* requireNames(manifest);
   }
-  const built = keepWhen(release || !isVersioned(manifest));
-  const buildable = Arr.difference(tasks, added);
+  const runners = runnersOf(release || !isVersioned(manifest), Arr.difference(tasks, added));
   return {
     directory: workspace,
     name: releaseName(manifest),
@@ -102,9 +110,8 @@ export const planOf = Effect.fn(function* planOf(directory: string) {
     tagged: !npm && !untagged,
     environment: environmentOf(manifest),
     npm,
-    native: keepWhen(npm)(nativeOf(manifest)),
-    builds: built(buildsOf(buildable)),
-    checks: built(checksOf(buildable)),
+    native: publishedNative(npm, manifest),
+    ...runners,
     release,
     hook: release && Arr.contains(tasks, HOOK),
   } satisfies Plan;

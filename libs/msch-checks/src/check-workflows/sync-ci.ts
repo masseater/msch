@@ -22,7 +22,7 @@ import { withFinishJob } from "./finish-jobs.ts";
 import type { PinnedServices } from "./pinned-catalog.ts";
 import { rewriteDocument, setupDefaultsOf } from "./rewrite-document.ts";
 import type { Rewritten } from "./rewrite-document.ts";
-import { MAINTAIN_WORKFLOW_FILE, isYamlExtension } from "./shared-actions.ts";
+import { ACTION_FILES, MAINTAIN_WORKFLOW_FILE, isYamlExtension } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 
 /** @hime5 msch.sync-ci.workflows */
@@ -30,9 +30,6 @@ const WORKFLOWS = ".github/workflows";
 
 /** @hime5 msch.sync-ci.actions */
 const ACTIONS = ".github/actions";
-
-/** @hime5 msch.sync-ci.action-files */
-const ACTION_FILES: readonly string[] = ["action.yml", "action.yaml"];
 
 /** @hime5 msch.sync-ci.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;

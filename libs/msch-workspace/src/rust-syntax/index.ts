@@ -1,5 +1,6 @@
 import { Array as Arr, Option, pipe } from "effect";
 
+import { namedChildrenOf } from "#/tree-sitter/index.ts";
 import type { readTree } from "#/tree-sitter/index.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
@@ -32,17 +33,11 @@ const ALLOCATOR = "global_allocator";
 const field = (node: SyntaxNode, name: string): Option.Option<SyntaxNode> =>
   Option.fromNullishOr(node.childForFieldName(name));
 
-const namedChildren = (node: SyntaxNode): readonly SyntaxNode[] =>
-  pipe(
-    node.namedChildren,
-    Arr.flatMap((child) => Option.toArray(Option.fromNullishOr(child))),
-  );
-
 const itemOf = (node: SyntaxNode): RustItem => ({
   kind: node.type,
   name: Option.map(field(node, "name"), (name) => name.text),
   inline: Option.isSome(field(node, "body")),
-  visible: Arr.some(namedChildren(node), (child) => child.type === "visibility_modifier"),
+  visible: Arr.some(namedChildrenOf(node), (child) => child.type === "visibility_modifier"),
   line: node.startPosition.row + NEXT,
   column: node.startPosition.column + NEXT,
 });
@@ -52,13 +47,13 @@ const replacesAllocator = (root: SyntaxNode): boolean =>
     root.descendantsOfType("attribute"),
     Arr.flatMap((node) => Option.toArray(Option.fromNullishOr(node))),
     Arr.some((attribute) =>
-      Option.exists(Arr.head(namedChildren(attribute)), (name) => name.text === ALLOCATOR),
+      Option.exists(Arr.head(namedChildrenOf(attribute)), (name) => name.text === ALLOCATOR),
     ),
   );
 
 export const readRustFile = (root: SyntaxNode): RustFile => ({
   items: pipe(
-    namedChildren(root),
+    namedChildrenOf(root),
     Arr.filter((node) => !Arr.contains(IGNORED_ITEMS, node.type)),
     Arr.map(itemOf),
   ),

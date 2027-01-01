@@ -4,6 +4,8 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { forEachChild } from "unbash";
 import type { Command, Redirection, SyntaxNode } from "unbash";
 
+import { charAtOrEmpty, isIdentChar } from "#/text-position/index.ts";
+
 import { createHeredocBodiesOfNode } from "./shell-heredocs.ts";
 import {
   commandWordsOf,
@@ -135,13 +137,7 @@ const isShellCommandFlag = (arg: string): boolean =>
   !Str.startsWith("--")(arg) &&
   shortShellFlagHasCommand(Str.slice(NEXT)(arg));
 
-const isAlpha = (ch: string): boolean => (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
-
-const isDigit = (ch: string): boolean => ch >= "0" && ch <= "9";
-
-const isNameStart = (ch: string): boolean => isAlpha(ch) || ch === "_";
-
-const isNameChar = (ch: string): boolean => isNameStart(ch) || isDigit(ch);
+const isDigit = (char: string): boolean => char >= "0" && char <= "9";
 
 const isAssignment = (word: string): boolean => {
   const eqAt = Str.indexOf("=")(word);
@@ -149,8 +145,7 @@ const isAssignment = (word: string): boolean => {
     return false;
   }
   const name = Str.slice(START, eqAt.value)(word);
-  const first = name[START] ?? "";
-  return isNameStart(first) && Arr.every(Arr.fromIterable(Str.slice(NEXT)(name)), isNameChar);
+  return !isDigit(charAtOrEmpty(name, START)) && Arr.every(Arr.fromIterable(name), isIdentChar);
 };
 
 const isAttachedLongOption = (word: string): boolean =>

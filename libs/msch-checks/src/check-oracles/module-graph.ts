@@ -1,6 +1,7 @@
+import { reachable } from "@r_masseater/msch-workspace/reachable";
 import { childrenOf } from "@r_masseater/msch-workspace/workspace";
 import { toPosix } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { dirname, extname, normalize } from "pathe";
 
 import { TS_EXTENSIONS, isAstNode, stringField } from "./oracle-workspaces.ts";
@@ -148,31 +149,7 @@ export const resolveSpecifier = ({
   );
 };
 
-const enqueueUnvisited = (
-  neighbors: readonly string[],
-  visited: ReadonlySet<string>,
-  queue: readonly string[],
-): readonly string[] => {
-  const fresh = pipe(
-    neighbors,
-    Arr.filter((next) => !visited.has(next)),
-  );
-  return [...queue, ...fresh];
-};
-
-export const computeReachable = (
+export const reachableModules = (
   entries: readonly string[],
-  graph: ReadonlyMap<string, readonly string[]>,
-): ReadonlySet<string> => {
-  const visited = new Set<string>();
-  let queue: readonly string[] = [...entries];
-  while (queue.length > START) {
-    const [current, ...rest] = queue;
-    queue = rest;
-    if (Predicate.isString(current) && !visited.has(current)) {
-      visited.add(current);
-      queue = enqueueUnvisited(graph.get(current) ?? [], visited, queue);
-    }
-  }
-  return visited;
-};
+  edges: readonly (readonly [string, readonly string[]])[],
+): ReadonlySet<string> => new Set(reachable(Rec.fromEntries(edges), entries));

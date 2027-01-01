@@ -3,6 +3,7 @@ export {
   decodeKey,
   decodeLocatedProperty,
   decodeObjectExpression,
+  isPropertyNamed,
   isWrapper,
   keyName,
   keySchema,
@@ -32,8 +33,9 @@ export {
 export { prefixed } from "./workspace-patterns.ts";
 export {
   definesTask,
-  hasCargoTask,
+  definesTestTask,
   hasVerifyTask,
+  lacksTestTask,
   tasksOf,
   testsItself,
 } from "./workspace-tasks.ts";

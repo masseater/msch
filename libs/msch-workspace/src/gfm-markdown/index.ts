@@ -2,6 +2,7 @@ import { SHELL_CODE_LANGUAGES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Predicate, pipe } from "effect";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
+import { toString } from "mdast-util-to-string";
 import { gfm } from "micromark-extension-gfm";
 
 /** @internal */
@@ -19,6 +20,9 @@ export const gfmDescendants = (node: unknown): readonly Readonly<Record<string, 
   }
   return [node, ...pipe(children, Arr.flatMap(gfmDescendants))];
 };
+
+/** @internal */
+export const gfmText = (node: unknown): string => toString(node, { includeImageAlt: false });
 
 /** @internal */
 export const isShellCodeLanguage = (language: string): boolean =>

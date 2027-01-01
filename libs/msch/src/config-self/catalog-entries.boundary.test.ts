@@ -3,7 +3,7 @@ import { checkCatalogEntries } from "@r_masseater/msch-checks/check-catalog-entr
 import { sortProblems } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
 import { RENOVATE_PRESET_SETTINGS } from "./index.ts";
@@ -137,11 +137,13 @@ const RAISED_AT_ONCE_LOCK = lines([
   "  zod@4.6.6: {}",
 ]);
 
-const ageMessagesWith = Effect.fn(function* ageMessagesWith(settings: readonly string[]) {
-  const root = yield* gitRepositoryWith({
+const ageRepositoryWith = (settings: readonly string[]): ReturnType<typeof gitRepositoryWith> =>
+  gitRepositoryWith({
     "pnpm-workspace.yaml": lines(["minimumReleaseAgeExcludePrune: true", ...settings]),
     "pnpm-lock.yaml": RAISED_AT_ONCE_LOCK,
   });
+
+const ageMessagesIn = Effect.fn(function* ageMessagesIn(root: string) {
   const problems = yield* checkCatalog(root);
   return pipe(
     problems,
@@ -149,13 +151,50 @@ const ageMessagesWith = Effect.fn(function* ageMessagesWith(settings: readonly s
   );
 });
 
-/** @hime5 msch.test.catalog-entries.flags-packages-pnpm-still-waits-for */
-const flagsPackagesPnpmStillWaitsFor = Effect.gen(function* flagsPackagesPnpmStillWaitsFor() {
-  const messages = yield* ageMessagesWith(["minimumReleaseAgeExclude:", '  - "@effect/*"']);
+const ageMessagesWith = Effect.fn(function* ageMessagesWith(settings: readonly string[]) {
+  const root = yield* ageRepositoryWith(settings);
+  return yield* ageMessagesIn(root);
+});
 
-  expect(messages).toStrictEqual([
-    expect.stringContaining("2 release-age-gap Add `effect`, `oxlint` to "),
+const settingsIn = Effect.fn(function* settingsIn(root: string) {
+  const files = yield* RepositoryFiles;
+  const text = yield* files.readFile(files.join(root, "pnpm-workspace.yaml"));
+  return Option.getOrElse(text, () => "");
+});
+
+/** @hime5 msch.test.catalog-entries.adds-packages-pnpm-still-waits-for */
+const addsPackagesPnpmStillWaitsFor = Effect.gen(function* addsPackagesPnpmStillWaitsFor() {
+  const root = yield* ageRepositoryWith([
+    "minimumReleaseAgeExclude:",
+    "  - own-tool # exit: never",
+    '  - "@other/*"',
+    "  - oxlint",
+    "overrides:",
+    "  glob: ^15.0.14 # exit: npm:textlint allows glob@>=15.0.14",
   ]);
+  const first = yield* ageMessagesIn(root);
+  const written = yield* settingsIn(root);
+  const second = yield* ageMessagesIn(root);
+
+  expect(first).toStrictEqual([
+    expect.stringContaining(
+      "2 release-age-gap `minimumReleaseAgeExclude` left out `@effect/**`, `effect`. ",
+    ),
+  ]);
+  expect(written).toBe(
+    lines([
+      "minimumReleaseAgeExcludePrune: true",
+      "minimumReleaseAgeExclude:",
+      "  - own-tool # exit: never",
+      '  - "@other/*"',
+      "  - oxlint",
+      "  - '@effect/**'",
+      "  - effect",
+      "overrides:",
+      "  glob: ^15.0.14 # exit: npm:textlint allows glob@>=15.0.14",
+    ]),
+  );
+  expect(second).toStrictEqual([]);
 });
 
 /** @hime5 msch.test.catalog-entries.accepts-excluded-packages */
@@ -217,8 +256,8 @@ layer(fixtureLayer)("catalog entries", (it) => {
   );
 
   it.effect(
-    "flags locked packages that Renovate raises at once and pnpm waits for",
-    () => flagsPackagesPnpmStillWaitsFor,
+    "adds the locked packages that Renovate raises at once and pnpm waits for, and keeps the other lines",
+    () => addsPackagesPnpmStillWaitsFor,
   );
 
   it.effect("accepts packages that pnpm does not wait for", () => acceptsExcludedPackages);

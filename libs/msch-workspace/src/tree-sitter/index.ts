@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import treeSitter from "@vscode/tree-sitter-wasm";
-import { Effect, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { startedOnce } from "#/started-once/index.ts";
 
@@ -49,6 +49,12 @@ export const loadLanguage = (grammar: string): Effect.Effect<Language, GrammarUn
     ),
   );
 };
+
+export const namedChildrenOf = (node: SyntaxNode): readonly SyntaxNode[] =>
+  pipe(
+    node.namedChildren,
+    Arr.flatMap((child) => Option.toArray(Option.fromNullishOr(child))),
+  );
 
 export const readTree = <Result>({
   language,

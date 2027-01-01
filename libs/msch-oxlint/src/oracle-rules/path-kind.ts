@@ -1,4 +1,4 @@
-import { isTestFile } from "@r_masseater/quinvaro";
+import { endsWithAny, isTestFile } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { normalize } from "pathe";
 
@@ -105,21 +105,14 @@ export const isTestFilename = (filename: string): boolean =>
 export const isTestFixtureFilename = (filename: string): boolean =>
   Str.endsWith(TEST_FIXTURE_FILE_SUFFIX)(normalize(filename));
 
-export const isTestSpecifier = (specifier: string): boolean => {
-  const cleaned = normalize(stripQueryAndHash(specifier));
-  return pipe(
-    TEST_SPECIFIER_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(cleaned)),
-  );
-};
+const specifierEndsWithAny =
+  (suffixes: readonly string[]) =>
+  (specifier: string): boolean =>
+    endsWithAny(suffixes)(normalize(stripQueryAndHash(specifier)));
 
-export const isTestFixtureSpecifier = (specifier: string): boolean => {
-  const cleaned = normalize(stripQueryAndHash(specifier));
-  return pipe(
-    TEST_FIXTURE_SPECIFIER_SUFFIXES,
-    Arr.some((suffix) => Str.endsWith(suffix)(cleaned)),
-  );
-};
+export const isTestSpecifier = specifierEndsWithAny(TEST_SPECIFIER_SUFFIXES);
+
+export const isTestFixtureSpecifier = specifierEndsWithAny(TEST_FIXTURE_SPECIFIER_SUFFIXES);
 
 export const isFoundationPackage = (specifier: string): boolean =>
   Arr.contains(FOUNDATION_EXACT, specifier) ||

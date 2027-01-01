@@ -1,16 +1,9 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Option, pipe } from "effect";
 import { isMap, parseDocument } from "yaml";
 
-import {
-  DEFAULT_BRANCH_ONLY,
-  MAINTAIN_WORKFLOW,
-  REGISTRY_ACCESS,
-  pinned,
-} from "./shared-actions.ts";
+import { reusableJobText } from "./job-text.ts";
+import { DEFAULT_BRANCH_ONLY, MAINTAIN_WORKFLOW, REGISTRY_ACCESS } from "./shared-actions.ts";
 import { applyEdits, endOf } from "./yaml-nodes.ts";
-
-/** @hime5 msch.cache-workflow.indent */
-const INDENT = "  ";
 
 /** @hime5 msch.cache-workflow.job-id */
 const CALL = "caches";
@@ -24,24 +17,6 @@ export interface Existing {
   readonly jobs: readonly string[];
 }
 
-const jobText = (jobs: readonly string[]): string =>
-  pipe(
-    [
-      "",
-      `${INDENT}${CALL}:`,
-      `${INDENT}${INDENT}needs: [${pipe(jobs, Arr.join(", "))}]`,
-      `${INDENT}${INDENT}if: always() && ${DEFAULT_BRANCH_ONLY}`,
-      `${INDENT}${INDENT}permissions:`,
-      `${INDENT}${INDENT}${INDENT}actions: write`,
-      `${INDENT}${INDENT}${INDENT}contents: read`,
-      `${INDENT}${INDENT}uses: ${pinned(MAINTAIN_WORKFLOW)}`,
-      `${INDENT}${INDENT}secrets:`,
-      `${INDENT}${INDENT}${INDENT}TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`,
-    ],
-    Arr.map((line) => `${line}\n`),
-    Arr.join(""),
-  );
-
 /** @internal */
 export const addMaintainJob = ({ source, jobs }: Existing): string =>
   pipe(
@@ -52,7 +27,20 @@ export const addMaintainJob = ({ source, jobs }: Existing): string =>
       onSome: (at) =>
         applyEdits({
           source,
-          edits: [{ start: at, end: at, text: jobText(jobs) }],
+          edits: [
+            {
+              start: at,
+              end: at,
+              text: reusableJobText({
+                name: CALL,
+                needs: jobs,
+                condition: `always() && ${DEFAULT_BRANCH_ONLY}`,
+                permissions: ["actions: write", "contents: read"],
+                uses: MAINTAIN_WORKFLOW,
+                secrets: [`TAKUMI_GUARD_TOKEN: ${REGISTRY_ACCESS}`],
+              }),
+            },
+          ],
         }),
     }),
   );

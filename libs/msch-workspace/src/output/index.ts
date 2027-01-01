@@ -1,4 +1,4 @@
-import { formatProblem, problemsCodec } from "@r_masseater/repo-kit/problem";
+import { formatProblem } from "@r_masseater/repo-kit/problem";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Runtime, Schema, Stdio, Stream, pipe } from "effect";
@@ -19,8 +19,7 @@ class ProblemsFound extends taggedError<ProblemsFound, { readonly brand: unique 
   public override readonly [Runtime.errorReported] = false;
 }
 
-/** @internal */
-export const writeStdout = Effect.fn(function* writeStdout(text: string) {
+const writeStdout = Effect.fn(function* writeStdout(text: string) {
   const stdio = yield* Stdio.Stdio;
   yield* Stream.make(text).pipe(Stream.run(stdio.stdout()), Effect.orDie);
 });
@@ -42,28 +41,9 @@ export const writeProblems =
     });
 
 /** @internal */
-export const writeJsonProblems = Effect.fn(function* writeJsonProblems(
-  problems: readonly Problem[],
-) {
-  const text = yield* Schema.encodeEffect(problemsCodec())(problems);
-  return yield* writeStdout(text);
-});
-
-/** @internal */
 export const failWhenAny = (count: number): Effect.Effect<void, ProblemsFound> => {
   if (count > NO_PROBLEMS) {
     return Effect.fail(ProblemsFound.make({ count }));
   }
   return Effect.void;
 };
-
-/** @internal */
-export const reportProblems = Effect.fn(function* reportProblems(
-  root: string,
-  { problems, json }: { readonly problems: readonly Problem[]; readonly json: boolean },
-) {
-  if (json) {
-    return yield* writeJsonProblems(problems);
-  }
-  return yield* writeProblems(root)(problems);
-});

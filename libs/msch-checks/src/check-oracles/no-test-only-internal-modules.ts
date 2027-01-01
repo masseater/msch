@@ -18,8 +18,8 @@ import { commandFilesIn } from "#/check-repository-layout/index.ts";
 
 import {
   collectImportSpecifiers,
-  computeReachable,
   matchProductionFile,
+  reachableModules,
   resolveSpecifier,
 } from "./module-graph.ts";
 import { isScriptFile, parseProgram, productionFilesOf } from "./oracle-workspaces.ts";
@@ -186,10 +186,7 @@ const reachableFilesOf = Effect.fn(function* reachableFilesOf(
     (relFile) => parseEdgesFor(edgeContext, relFile),
     { concurrency: READ_CONCURRENCY },
   );
-  return computeReachable(
-    Arr.dedupe([...inSrc, ...external]),
-    new Map<string, readonly string[]>(edges),
-  );
+  return reachableModules([...inSrc, ...external], edges);
 });
 
 export const checkNoTestOnlyInternalModules = Effect.fn(function* checkNoTestOnlyInternalModules(
@@ -198,10 +195,10 @@ export const checkNoTestOnlyInternalModules = Effect.fn(function* checkNoTestOnl
   const { root, workspace } = context;
   const files = yield* RepositoryFiles;
   const productionFiles = yield* productionFilesOf(root, workspace);
-  const reachable = yield* reachableFilesOf(context, productionFiles);
+  const reached = yield* reachableFilesOf(context, productionFiles);
   return pipe(
     productionFiles,
-    Arr.filter((relFile) => !reachable.has(relFile)),
+    Arr.filter((relFile) => !reached.has(relFile)),
     Arr.map((relFile): Problem =>
       problemInFile(RULE)(
         files.join(root, workspace.directory, relFile),

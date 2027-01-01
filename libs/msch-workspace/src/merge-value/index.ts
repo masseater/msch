@@ -1,7 +1,21 @@
-import { Array as Arr, Predicate, Record as Rec } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 
 export const isPlainRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   Predicate.isReadonlyObject(value) && !Arr.isArray(value);
+
+const isList = (value: unknown): value is readonly unknown[] => Arr.isArray(value);
+
+export const sectionOf = (value: unknown): Readonly<Record<string, unknown>> =>
+  pipe(
+    Option.liftPredicate(value, isPlainRecord),
+    Option.getOrElse((): Readonly<Record<string, unknown>> => ({})),
+  );
+
+export const listOf = (value: unknown): readonly unknown[] =>
+  pipe(
+    Option.liftPredicate(value, isList),
+    Option.getOrElse((): readonly unknown[] => []),
+  );
 
 /** @internal */
 export const mergeValue = (base: unknown, own: unknown): unknown => {

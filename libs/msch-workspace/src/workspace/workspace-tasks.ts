@@ -30,10 +30,17 @@ const Tasks = Schema.Struct({ verify: Schema.Unknown });
 
 const isVerified = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: Tasks }) }));
 
+/** @hime5 msch.workspace-tasks.tested */
+const Tested = Schema.Struct({ test: Schema.Unknown });
+
+const isTested = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: Tested }) }));
+
 export const definesTask =
   (path: readonly [string, string]) =>
   (program: unknown): boolean =>
     Arr.isReadonlyArrayNonEmpty(nestedValues(path)(program));
+
+export const definesTestTask = definesTask(TEST_TASK);
 
 /** @hime5 msch.workspace-tasks.depends-on */
 const DEPENDS_ON = "dependsOn";
@@ -47,21 +54,16 @@ const testsInVerify = (program: unknown): readonly FoundString[] =>
   );
 
 export const testsItself = (program: unknown): boolean =>
-  definesTask(TEST_TASK)(program) || Arr.isReadonlyArrayNonEmpty(testsInVerify(program));
-
-/** @hime5 msch.workspace-tasks.cargo-tasks */
-const CargoTasks = Schema.Struct({ cargo: Schema.Unknown });
-
-const checksCargo = Schema.is(Schema.Struct({ run: Schema.Struct({ tasks: CargoTasks }) }));
+  definesTestTask(program) || Arr.isReadonlyArrayNonEmpty(testsInVerify(program));
 
 export const hasVerifyTask = Effect.fn(function* hasVerifyTask(file: string) {
   const config = yield* viteConfigOf(file).pipe(Effect.option);
   return Option.exists(config, isVerified);
 });
 
-export const hasCargoTask = Effect.fn(function* hasCargoTask(file: string) {
+export const lacksTestTask = Effect.fn(function* lacksTestTask(file: string) {
   const config = yield* viteConfigOf(file).pipe(Effect.option);
-  return Option.exists(config, checksCargo);
+  return Option.exists(config, Predicate.not(isTested));
 });
 
 const shipsAddon = (manifest: Option.Option<PackageJson>): boolean =>
@@ -78,7 +80,7 @@ export const tasksOf =
         onSome: (name) => ({
           verify: Arr.filter([`${name}#verify`], () => definesTask(VERIFY_TASK)(program)),
           test: Arr.getSomes([
-            Option.liftPredicate(`${name}#test`, () => definesTask(TEST_TASK)(program)),
+            Option.liftPredicate(`${name}#test`, () => definesTestTask(program)),
             Option.liftPredicate(`${name}#cargo-test`, () => definesTask(CARGO_TEST_TASK)(program)),
           ]),
           native: Arr.filter(

@@ -1,14 +1,13 @@
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { problemsInFiles } from "@r_masseater/msch-workspace/scanned-files";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
-import { baseName, parent, segments } from "@r_masseater/quinvaro";
+import { baseName, segments } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
-import { extname } from "pathe";
 import { isScalar, parseDocument } from "yaml";
 import type { Document, Pair } from "yaml";
 
+import { ACTION_FILES, isWorkflowFile } from "./shared-actions.ts";
 import { isRequiredValue, pairsAt, scalarText } from "./yaml-nodes.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -17,19 +16,13 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.optional-inputs.rule */
 const RULE: RuleName = "optional-input";
 
-/** @hime5 msch.optional-inputs.action-file */
-const ACTION_FILE_NAMES = new Set(["action.yml", "action.yaml"]);
-
 /** @hime5 msch.optional-inputs.start */
 const START = 0;
 
 const isActionFile = (name: string): boolean => {
   const parts = segments(name);
-  return parts[START] === ".github" && ACTION_FILE_NAMES.has(baseName(name));
+  return parts[START] === ".github" && Arr.contains(ACTION_FILES, baseName(name));
 };
-
-const isWorkflowFile = (name: string): boolean =>
-  parent(name) === ".github/workflows" && Arr.contains(YAML_EXTENSIONS, extname(name));
 
 /** @hime5 msch.optional-inputs.declared */
 interface Declared {

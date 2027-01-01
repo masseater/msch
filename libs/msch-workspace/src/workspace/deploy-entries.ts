@@ -1,10 +1,11 @@
 import { declarationSuffixes as DECLARATION_EXTENSIONS } from "@r_masseater/hime5/declaration-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Schema, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
-import { parse } from "vite-plus";
 
-import { KeySchema, childrenOf, keyName, stringsIn } from "./config-literal.ts";
+import { parseScript } from "#/parse-script/index.ts";
+
+import { childrenOf, isPropertyNamed, stringsIn } from "./config-literal.ts";
 
 /** @hime5 msch.deploy-entries.main-key */
 const MAIN_KEY = "main";
@@ -35,8 +36,6 @@ export const isSkipped = (file: string): boolean =>
     Arr.some((extension) => Str.endsWith(extension)(file)),
   );
 
-const decodeKey = Schema.decodeUnknownOption(KeySchema);
-
 /** @hime5 msch.deploy-entries.site-namespace */
 const SiteNamespace = Schema.Struct({
   type: Schema.Literal("Identifier"),
@@ -57,12 +56,7 @@ const FrameworkSite = Schema.Struct({
 
 const decodeFrameworkSite = Schema.decodeUnknownOption(FrameworkSite);
 
-const isMainProperty = (node: Readonly<Record<string, unknown>>): boolean =>
-  node["type"] === "Property" &&
-  pipe(
-    decodeKey(node["key"]),
-    Option.exists((key) => keyName(key) === MAIN_KEY),
-  );
+const isMainProperty = isPropertyNamed([MAIN_KEY]);
 
 /** @hime5 msch.deploy-entries.skip */
 type Skip = (node: unknown) => boolean;
@@ -76,7 +70,7 @@ const mainTargetsIn = (skip: Skip): ((node: unknown) => readonly string[]) => {
     if (skip(node)) {
       return [];
     }
-    if (Predicate.isReadonlyObject(node) && isMainProperty(node)) {
+    if (isMainProperty(node)) {
       return pipe(
         stringsIn(node["value"]),
         Arr.head,
@@ -95,14 +89,6 @@ interface Declaring {
   readonly file: string;
   readonly skip: Skip;
 }
-
-/** @internal */
-export const parseScript = (file: string, source: string): ReturnType<typeof parse> => {
-  if (extname(file) === ".tsx") {
-    return parse(file, source, { lang: "tsx" });
-  }
-  return parse(file, source, { lang: "ts" });
-};
 
 const declaredIn = Effect.fn(function* declaredIn({ root, file, skip }: Declaring) {
   const files = yield* RepositoryFiles;

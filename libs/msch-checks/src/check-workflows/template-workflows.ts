@@ -1,6 +1,7 @@
 import { RUN_NAME_PREFIX } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Predicate, pipe } from "effect";
 
+import { jobSection } from "./job-text.ts";
 import { REGISTRY_ACCESS, pinned, workflowPath } from "./shared-actions.ts";
 
 /**
@@ -22,19 +23,6 @@ interface WorkflowTemplateSpec {
   readonly inputs?: readonly string[];
   readonly secrets?: readonly string[];
 }
-
-const sectionOf = (heading: string, lines: readonly string[] | undefined): readonly string[] => {
-  if (Predicate.isUndefined(lines) || Arr.isReadonlyArrayEmpty(lines)) {
-    return [];
-  }
-  return [
-    `    ${heading}:`,
-    ...pipe(
-      lines,
-      Arr.map((line) => `      ${line}`),
-    ),
-  ];
-};
 
 const runNameSection = (runName: string | undefined): readonly string[] => {
   if (Predicate.isUndefined(runName)) {
@@ -59,10 +47,10 @@ const workflowTemplateSource = (spec: WorkflowTemplateSpec): string =>
       "",
       "jobs:",
       `  ${spec.name}:`,
-      ...sectionOf("permissions", spec.permissions),
+      ...jobSection("permissions", spec.permissions),
       `    uses: ${pinned(workflowPath(spec.file))}`,
-      ...sectionOf("with", spec.inputs),
-      ...sectionOf("secrets", spec.secrets),
+      ...jobSection("with", spec.inputs),
+      ...jobSection("secrets", spec.secrets),
       "",
     ],
     "\n",

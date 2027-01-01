@@ -62,11 +62,7 @@ const workflowWith = (steps: readonly string[]): string =>
 const WORKFLOW_PATHS = `on:
   push:
     paths:
-      - "apps/web/**"
       - "apps/gone/**"
-      - "!docs/**"
-    paths-ignore:
-      - "*.md"
 defaults:
   run:
     working-directory: apps/web
@@ -205,14 +201,13 @@ const reportsMissingPaths = Effect.gen(function* reportsMissingPaths() {
   );
 
   expect(found).toStrictEqual([
-    ".github/workflows/ci.yml:5 workflow-path",
-    ".github/workflows/ci.yml:14 workflow-path",
-    ".github/workflows/ci.yml:19 workflow-path",
-    ".github/workflows/ci.yml:21 workflow-path",
-    ".github/workflows/ci.yml:24 workflow-path",
+    ".github/workflows/ci.yml:10 workflow-path",
+    ".github/workflows/ci.yml:15 workflow-path",
+    ".github/workflows/ci.yml:17 workflow-path",
+    ".github/workflows/ci.yml:20 workflow-path",
+    ".github/workflows/ci.yml:23 workflow-path",
     ".github/workflows/ci.yml:27 workflow-path",
-    ".github/workflows/ci.yml:31 workflow-path",
-    ".github/workflows/ci.yml:34 workflow-path",
+    ".github/workflows/ci.yml:30 workflow-path",
   ]);
 });
 
@@ -221,9 +216,7 @@ const acceptsExistingPaths = Effect.gen(function* acceptsExistingPaths() {
   const found = yield* findingsFor(
     {
       ".github/actions/setup/action.yml": COMPOSITE,
-      ".github/workflows/ci.yml": `on:
-  pull_request:
-    paths: ["apps/**"]
+      ".github/workflows/ci.yml": `on: pull_request
 jobs:
   test:
     runs-on: ubuntu-latest

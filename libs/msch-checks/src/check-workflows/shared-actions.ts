@@ -1,11 +1,18 @@
 import { SELF_REPOSITORY, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
+import { parent } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { extname } from "pathe";
 
 import sharedActions from "#shared-actions.json" with { type: "json" };
 
+export { ACTION_FILES } from "@r_masseater/msch-vocabulary";
+
 export const isYamlExtension = (extension: string): boolean =>
   Arr.contains(YAML_EXTENSIONS, extension);
+
+export const isWorkflowFile = (name: string): boolean =>
+  parent(name) === ".github/workflows" && isYamlExtension(extname(name));
 
 /** @hime5 msch.shared-actions.ref */
 export const ACTIONS_REF = sharedActions.ref;

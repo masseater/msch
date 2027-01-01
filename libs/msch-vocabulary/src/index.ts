@@ -26,6 +26,7 @@ export { TOOL_NAME } from "./tool-name.ts";
 export { WORKSPACE_GROUPS } from "./workspace-groups.ts";
 export { RUN_NAME_PREFIX } from "./workflow.ts";
 export {
+  ACTION_FILES,
   CARGO_DEPENDENCY_TABLES,
   CARGO_LOCK_FILE,
   CARGO_TOML_FILE,

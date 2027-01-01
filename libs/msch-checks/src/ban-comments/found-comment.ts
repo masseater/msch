@@ -78,19 +78,25 @@ const trimmed = (comment: FoundComment): FoundComment => ({
   text: Str.trimEnd(comment.text),
 });
 
-export const unplaced =
-  (read: (source: string) => readonly ReadComment[]) =>
+export const foundComments =
+  <Read extends ReadComment>(
+    read: (source: string) => readonly Read[],
+    detailsOf: (comment: Read) => Pick<FoundComment, "body" | "path" | "hashbang">,
+  ) =>
   (source: string): readonly FoundComment[] =>
     pipe(
       read(source),
-      Arr.map((comment): FoundComment => ({
-        ...comment,
-        body: bodyOf(comment.text),
-        places: [],
-        path: [],
-        hashbang: isHashbang(comment),
-      })),
+      Arr.map((comment): FoundComment => ({ ...comment, ...detailsOf(comment), places: [] })),
     );
+
+export const unplaced = (
+  read: (source: string) => readonly ReadComment[],
+): ((source: string) => readonly FoundComment[]) =>
+  foundComments(read, (comment) => ({
+    body: bodyOf(comment.text),
+    path: [],
+    hashbang: isHashbang(comment),
+  }));
 
 export const commentsFrom =
   (reader: string) =>

@@ -1,5 +1,6 @@
 import { defineRule } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4-rules/rules";
+import { ACTION_FILES } from "@r_masseater/msch-vocabulary";
 import { charAtOrEmpty, indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { namedWorkspaces, patternOf } from "@r_masseater/msch-workspace/workspace";
 import { segments } from "@r_masseater/quinvaro";
@@ -17,9 +18,6 @@ type Report = Parameters<Parameters<Parameters<typeof defineRule>[0]["check"]>[0
 type YamlNode = NonNullable<
   Parameters<Parameters<typeof defineRule>[0]["check"]>[0]["source"]["yaml"]
 >;
-
-/** @hime5 msch.workflow-package.action-files */
-const ACTION_FILES = new Set(["action.yml", "action.yaml"]);
 
 /** @hime5 msch.workflow-package.separator */
 const SEPARATOR = "/";
@@ -70,7 +68,7 @@ const actionNameOf = (filename: string): Option.Option<string> => {
     dir !== "actions" ||
     Predicate.isUndefined(name) ||
     Predicate.isUndefined(file) ||
-    !ACTION_FILES.has(file)
+    !Arr.contains(ACTION_FILES, file)
   ) {
     return Option.none();
   }

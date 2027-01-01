@@ -13,15 +13,22 @@ msch releases each workspace from its commits. A pull request changes code and n
 
 ## Setup
 
-A workspace is published when its `package.json` is not `private` and its `version` is not `0.0.0`. A package that has never been released starts at `0.0.0`, and the first version is the one change to `version` made by hand: `0.0.0` to, for example, `0.1.0`. The workspace's `vite.config.ts` sets the install size budget that msch measures before publishing:
+A workspace is published when its `package.json` is not `private` and its `version` is not `0.0.0`. A package that has never been released starts at `0.0.0`, and the first version is the one change to `version` made by hand: `0.0.0` to, for example, `0.1.0`. The workspace's `vite.config.ts` sets the install size budget that msch measures before publishing, and defines the `build` and `test` tasks that the publish workflow runs in the package. A released package without a `test` task is reported as `missing-test-task`:
 
 ```ts
 import { library } from "@r_masseater/msch/library";
+import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   msch: { publish: { installSize: "20 MB" } },
   pack: await library({ directory: import.meta.dirname }),
+  run: {
+    tasks: {
+      build: { command: "vp pack", cache: lockedCache() },
+      test: { command: "vp test run", cache: lockedCache() },
+    },
+  },
 });
 ```
 

@@ -1,4 +1,4 @@
-import { indexFrom } from "@r_masseater/msch-workspace/text-position";
+import { indexFrom, isIdentChar } from "@r_masseater/msch-workspace/text-position";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 msch.caller-context.contexts */
@@ -21,12 +21,6 @@ interface ExprSpan {
   readonly expr: string;
   readonly next: number;
 }
-
-const isIdentChar = (char: string): boolean =>
-  (char >= "a" && char <= "z") ||
-  (char >= "A" && char <= "Z") ||
-  (char >= "0" && char <= "9") ||
-  char === "_";
 
 const hasContextInExpr = (expr: string, ctx: string): boolean => {
   let cursor = START;

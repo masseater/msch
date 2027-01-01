@@ -1,9 +1,9 @@
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { listOf, sectionOf } from "./config-sections.ts";
 import type { Section } from "./config-sections.ts";
 
 export type GitHooksSection = NonNullable<UserConfig["gitHooks"]>;

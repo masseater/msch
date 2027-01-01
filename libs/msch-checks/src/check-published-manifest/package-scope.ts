@@ -1,6 +1,6 @@
 import type { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
 import { scopeOfName } from "@r_masseater/msch-workspace/registries";
-import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import { indexOrStart, problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from "effect";
 
@@ -25,12 +25,6 @@ const unscopedName =
       Option.fromUndefinedOr(manifest.name),
       Option.filter((name) => !Str.startsWith(scope)(name)),
     );
-
-const nameIndex = (source: string): number =>
-  pipe(
-    Str.indexOf(NAME_KEY)(source),
-    Option.getOrElse(() => START),
-  );
 
 const BY_COUNT = Order.mapInput(
   Order.Number,
@@ -70,7 +64,7 @@ export const scopeProblems =
       unscopedName(scope)(found),
       Option.map((name) =>
         problemAtIndex(RULE)(found.entry.file, found.source)(
-          nameIndex(found.source),
+          indexOrStart(found.source, NAME_KEY),
           messageFor(scope, name),
         ),
       ),

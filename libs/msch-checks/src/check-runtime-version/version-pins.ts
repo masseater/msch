@@ -11,21 +11,11 @@ import { isAlias, isPair, isScalar, isSeq, parseAllDocuments } from "yaml";
 import { collectYaml, yamlResolver } from "#/yaml-tree/index.ts";
 import type { YamlResolver } from "#/yaml-tree/index.ts";
 
-export { isContainerfileName as isDockerfile } from "@r_masseater/msch-workspace/scanned-files";
-
 export const isYamlPath = (name: string): boolean =>
   pipe(
     YAML_EXTENSIONS,
     Arr.some((extension) => Str.endsWith(extension)(name)),
   );
-
-/** @hime5 msch.node-version.action-files */
-export const ACTION_FILES = new Set(
-  pipe(
-    YAML_EXTENSIONS,
-    Arr.map((extension) => `action${extension}`),
-  ),
-);
 
 type TomlEntry = ReturnType<typeof tomlEntries>[number];
 

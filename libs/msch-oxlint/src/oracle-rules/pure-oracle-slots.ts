@@ -1,3 +1,4 @@
+import { stripLeadingGlobalThis } from "@r_masseater/msch-workspace/concrete-boundaries";
 import { Array as Arr, Option, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
 
@@ -15,9 +16,6 @@ const ZERO = 0;
 
 /** @hime5 msch.oracle-rules.pure-oracle-slots.one */
 const ONE = 1;
-
-/** @hime5 msch.oracle-rules.pure-oracle-slots.global-this */
-const GLOBAL_THIS = "globalThis";
 
 /** @hime5 msch.oracle-rules.pure-oracle-slots.date-name */
 const DATE_NAME = "Date";
@@ -46,14 +44,6 @@ const BANNED_MEMBER_CHAINS: readonly (readonly string[])[] = [
 const MESSAGE =
   "Oracle slots other than `driver` must be pure and deterministic: do not read clocks (Date.now, new Date(), Temporal.Now, performance.now), ambient randomness (Math.random, crypto.getRandomValues, crypto.randomUUID), timers, process.env, or fetch. Move ambient I/O into `driver` or supply deterministic values in the history.";
 
-const stripGlobalThis = (chain: readonly string[]): readonly string[] => {
-  const head = Arr.head(chain);
-  if (Option.isSome(head) && head.value === GLOBAL_THIS) {
-    return Arr.drop(chain, ONE);
-  }
-  return chain;
-};
-
 const matchesPrefix = (chain: readonly string[], prefix: readonly string[]): boolean => {
   if (chain.length < prefix.length) {
     return false;
@@ -72,7 +62,7 @@ const isImpureMember = (node: ESTree.MemberExpression, shadowed: ReadonlySet<str
   if (Option.isNone(head) || shadowed.has(head.value)) {
     return false;
   }
-  const chain = stripGlobalThis(rawChain);
+  const chain = stripLeadingGlobalThis(rawChain);
   const strippedHead = Arr.head(chain);
   if (
     rawChain.length !== chain.length &&

@@ -2,6 +2,7 @@ import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import { stripFrontmatter } from "@r_masseater/msch-workspace/frontmatter";
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { isIndexSkill } from "@r_masseater/msch-workspace/index-skill";
+import { isIdentChar } from "@r_masseater/msch-workspace/text-position";
 import { namesSkill, pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -49,9 +50,6 @@ const problem = problemInFile(RULE);
 
 const isLowerAlnum = (ch: string): boolean => (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9");
 
-const isWordChar = (ch: string): boolean =>
-  isLowerAlnum(ch) || (ch >= "A" && ch <= "Z") || ch === "_";
-
 const isKebabSkillName = (value: string): boolean =>
   pipe(
     Str.split("-")(value),
@@ -94,8 +92,8 @@ const containsWord = (text: string, word: string, from = START): boolean =>
     const index = from + relative;
     const before = charBefore(text, index);
     const after = Str.slice(index + word.length, index + word.length + PREVIOUS_OFFSET)(text);
-    const boundedBefore = Str.isEmpty(before) || !isWordChar(before);
-    const boundedAfter = Str.isEmpty(after) || !isWordChar(after);
+    const boundedBefore = Str.isEmpty(before) || !isIdentChar(before);
+    const boundedAfter = Str.isEmpty(after) || !isIdentChar(after);
     if (boundedBefore && boundedAfter) {
       return true;
     }

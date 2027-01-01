@@ -1,20 +1,10 @@
 import { Flag } from "effect/cli";
 
 /**
- * @hime5 msch.json-flag.json
- * @internal
- */
-export const jsonFlag = Flag.Boolean("json").pipe(
-  Flag.withDescription("Prints the result as JSON"),
-  Flag.withDefault(false),
-);
-
-/**
- * @hime5 msch.json-flag.root-flags
+ * @hime5 msch.root-flags.root-flags
  * @internal
  */
 export const rootFlags = {
-  json: jsonFlag,
   history: Flag.Boolean("history").pipe(
     Flag.withDescription("Compares the versions and the migrations with main too"),
     Flag.withDefault(true),

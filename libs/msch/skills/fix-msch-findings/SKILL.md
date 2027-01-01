@@ -30,7 +30,7 @@ Each check is a task of its own, so one check runs alone with `vp run <task>`:
 | `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds   |
 | `audit`, `deprecations`, `published` | Dependencies and versions on npm                               |
 
-Each finding shows its rule, its message, and the file, line and column it points at. A task exits non-zero when it found anything. `vp exec msch --json` prints the findings of the `msch` task as a JSON array of `{ file, line, column, rule, message }`.
+Each finding shows its rule, its message, and the file, line and column it points at. A task exits non-zero when it found anything.
 
 `vp exec msch audit` reports what changed outside the repository since the last commit: a patch or an override whose exit condition is met (`met-exit`), an upstream release that no verdict covers (`undecided-upstream`), a link to another repository or package that leads nowhere (`stale-reference`), a version that never reached npm (`unpublished-version`), an action with an advisory (`action-advisory`), and an input that every caller of a shared action or workflow passes alike (`same-input`). Name several checkouts, as in `vp exec msch audit . ../other`, to compare the callers across them. It runs in the daily task and never in `verify`, because a passing commit can fail it a day later.
 
@@ -53,6 +53,13 @@ The Markdown, workflow, concept and structure linters do the same when the task 
 ### Fix the finding the message describes
 
 Read the rule name and the whole message, change the file it names, and run the task that reported it again. When the message offers several fixes, pick the one that holds for the code, not the shortest. When a check reports something it should not, the check is wrong, and the fix belongs in msch, not in the repository.
+
+### Commit what msch writes
+
+Some findings say that msch already wrote the fix, and are gone on the next run once the result is committed:
+
+- `release-age-gap`: `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` left out a package that msch's Renovate preset raises as soon as it is published. msch adds the entry after the ones there and keeps the other lines and comments; run `vp fmt` for the quotes.
+- `readme-skills`: the skills table in the README of a plugin did not match its `SKILL.md` files.
 
 ### Say it with names instead of comments
 
@@ -100,6 +107,10 @@ A repository with crates holds msch's standard lint tables, `[profile.dev]` and 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
 `crate-tag-version` reports a crate of msch's scope whose Git tag in a `Cargo.toml`, such as `tag = "vpa-lintframe-v0.11.0"`, names another version than the npm package of the same name in `pnpm-workspace.yaml`. Raise the older of the two, then run `cargo update --workspace` for a raised tag or `vp install` for a raised package.
+
+### Let `msch ci` fill in the inputs of shared actions
+
+`actionlint/action` and `actionlint/workflow-call` report a call that leaves out an input or a secret which the pinned commit of the action or the workflow requires. For the shared actions that msch's workflows call, run `vp exec msch ci`: it writes each secret, and each input whose value the other calls of that commit agree on. Give the inputs that stay reported the value the job needs, and delete an input that is reported as not defined.
 
 ### Keep an entry to what runs
 

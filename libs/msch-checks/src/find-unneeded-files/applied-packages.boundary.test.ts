@@ -114,16 +114,12 @@ layer(fixtureLayer)("applied packages", (it) => {
 layer(fixtureLayer)("applied package names", (it) => {
   it.effect("applies what msch runs or hands to a linter, not a library consumers import", () =>
     Effect.sync(() => {
-      expect(isApplied({ name: "vpa", bins: ["vpa"], keywords: [] })).toBe(true);
-      expect(isApplied({ name: "plugin", bins: [], keywords: ["oxlint-plugin"] })).toBe(true);
-      expect(isApplied({ name: "rule", bins: [], keywords: ["textlint-rule"] })).toBe(true);
-      expect(isApplied({ name: "tracing", bins: [], keywords: ["effect", "tracing"] })).toBe(false);
+      expect(isApplied({ bins: ["vpa"], keywords: ["vite-plus"] })).toBe(true);
+      expect(isApplied({ bins: [], keywords: ["oxlint-plugin"] })).toBe(true);
+      expect(isApplied({ bins: [], keywords: ["textlint-rule"] })).toBe(true);
+      expect(isApplied({ bins: [], keywords: ["effect", "tracing"] })).toBe(false);
       expect(
-        isApplied({
-          name: "@r_masseater/agent-effect-plugins",
-          bins: ["agent-effect-plugins"],
-          keywords: [],
-        }),
+        isApplied({ bins: ["agent-effect-plugins"], keywords: ["claude-code", "hooks"] }),
       ).toBe(false);
     }),
   );

@@ -2,9 +2,8 @@ import { hasBraceWildcard as hasWildcard } from "@r_masseater/msch-workspace/pat
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import {
   childrenOf,
-  keyName,
   keyValues,
-  decodeKey,
+  isPropertyNamed,
   launchedEntries,
   stringsIn,
   workspaceDirectories,
@@ -12,7 +11,7 @@ import {
 import { parent } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { parse } from "vite-plus";
 
 import { isFallowConfig, isViteConfig } from "./config-names.ts";
@@ -47,15 +46,10 @@ interface Pattern {
   readonly start: number;
 }
 
-const isEntryProperty = (node: Readonly<Record<string, unknown>>): boolean =>
-  node["type"] === "Property" &&
-  pipe(
-    decodeKey(node["key"]),
-    Option.exists((key) => Arr.contains(ENTRY_KEYS, keyName(key))),
-  );
+const isEntryProperty = isPropertyNamed(ENTRY_KEYS);
 
 const entryPatternsIn = (node: unknown): readonly Pattern[] => {
-  if (Predicate.isReadonlyObject(node) && isEntryProperty(node)) {
+  if (isEntryProperty(node)) {
     return pipe(
       stringsIn(node["value"]),
       Arr.map(({ text, start }) => ({ text, start: start - WRAP_OFFSET })),

@@ -2,15 +2,14 @@ import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import {
   childrenOf,
   deployEntries,
-  keyName,
+  isPropertyNamed,
   keyValues,
-  decodeKey,
   stringsIn,
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { braceExpand } from "minimatch";
 import { parse } from "vite-plus";
 
@@ -91,19 +90,10 @@ const FALLOW_IN_VITE: ConfigKind = {
   bases: (directory, workspaces) => [directory, ...workspaces],
 };
 
-const isPatternProperty =
-  (keys: readonly string[]) =>
-  (node: Readonly<Record<string, unknown>>): boolean =>
-    node["type"] === "Property" &&
-    pipe(
-      decodeKey(node["key"]),
-      Option.exists((key) => Arr.contains(keys, keyName(key))),
-    );
-
 const patternsIn =
   (keys: readonly string[]) =>
   (node: unknown): readonly Pattern[] => {
-    if (Predicate.isReadonlyObject(node) && isPatternProperty(keys)(node)) {
+    if (isPropertyNamed(keys)(node)) {
       return stringsIn(node["value"]);
     }
     return pipe(childrenOf(node), Arr.flatMap(patternsIn(keys)));

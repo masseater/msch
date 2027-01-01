@@ -183,8 +183,7 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
       "src/copy.ts": "// textlint-disable prh\nconst T = 'a';\n// textlint-enable prh\n",
       "scripts/lint.sh": "# shellcheck disable=SC2086\necho $A\n",
       ".github/workflows/ci.yml":
-        "jobs:\n  a:\n    steps:\n      - run: echo # zizmor: ignore[template-injection]\n",
-      "src/key.ts": "const KEY = 'x'; // gitleaks:allow\n",
+        "jobs:\n  a:\n    steps:\n      - run: echo # actionlint:ignore\n",
     },
     [
       { files: ["**/*"], text: "oxlint-disable-next-line eslint/no-console -- prints the report" },
@@ -197,7 +196,6 @@ const flagsSuppressions = Effect.gen(function* flagsSuppressions() {
     "scripts/lint.sh:1:1 suppression",
     "src/copy.ts:1:1 suppression",
     "src/copy.ts:3:1 suppression",
-    "src/key.ts:1:18 suppression",
     "src/main.ts:1:1 suppression",
     "src/main.ts:3:1 suppression",
     "src/main.ts:4:1 suppression",

@@ -384,6 +384,9 @@ catalogs:
     mdast-util-gfm:
       specifier: 3.1.0
       version: 3.1.0
+    mdast-util-to-string:
+      specifier: 4.0.0
+      version: 4.0.0
     micromark-extension-frontmatter:
       specifier: 2.0.0
       version: 2.0.0
@@ -667,6 +670,9 @@ importers:
       mdast-util-gfm:
         specifier: 'catalog:'
         version: 3.1.0
+      mdast-util-to-string:
+        specifier: 'catalog:'
+        version: 4.0.0
       micromark-extension-frontmatter:
         specifier: 'catalog:'
         version: 2.0.0
@@ -1216,6 +1222,9 @@ importers:
       mdast-util-gfm:
         specifier: 'catalog:'
         version: 3.1.0
+      mdast-util-to-string:
+        specifier: 'catalog:'
+        version: 4.0.0
       micromark-extension-frontmatter:
         specifier: 'catalog:'
         version: 2.0.0

@@ -1,4 +1,5 @@
 import { RENOVATE_PRESET } from "@r_masseater/msch-vocabulary";
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import {
   decodeKey as decodeAstKey,
@@ -91,21 +92,6 @@ const MISSING_MESSAGE = `is missing, so Renovate does not run msch's preset \`${
 const Settings = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 
 const decodeSettings = Schema.decodeUnknownOption(Settings);
-
-const sectionOf = (value: unknown): Readonly<Record<string, unknown>> =>
-  pipe(
-    Option.some(value),
-    Option.filter(Predicate.isReadonlyObject),
-    Option.filter((found) => !Arr.isArray(found)),
-    Option.getOrElse((): Readonly<Record<string, unknown>> => ({})),
-  );
-
-const listOf = (value: unknown): readonly unknown[] =>
-  pipe(
-    Option.some(value),
-    Option.filter((found): found is readonly unknown[] => Arr.isArray(found)),
-    Option.getOrElse((): readonly unknown[] => []),
-  );
 
 const isSetting = (key: string): boolean =>
   !Arr.contains(OPEN_KEYS, key) &&

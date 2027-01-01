@@ -1,5 +1,6 @@
 import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
+import { matchesContainerKind } from "@r_masseater/msch-workspace/scanned-files";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -95,11 +96,6 @@ const bannedLaunch = (launch: Launch): Option.Option<string> => {
 const isBannedAction = (uses: string): boolean =>
   Str.startsWith("docker/")(uses) || Str.startsWith("docker://")(uses);
 
-const isDockerfile = (lower: string): boolean =>
-  lower === "dockerfile" ||
-  Str.startsWith("dockerfile.")(lower) ||
-  Str.endsWith(".dockerfile")(lower);
-
 const isComposeFile = (base: string): boolean =>
   pipe(
     YAML_EXTENSIONS,
@@ -112,7 +108,7 @@ const isComposeFile = (base: string): boolean =>
 
 const renameOf = ({ name }: { readonly name: string }): Option.Option<string> => {
   const base = baseName(name);
-  if (isDockerfile(Str.toLowerCase(base))) {
+  if (matchesContainerKind(Str.toLowerCase(base), "dockerfile")) {
     return Option.some("Containerfile");
   }
   if (Str.endsWith(".dockerignore")(base)) {

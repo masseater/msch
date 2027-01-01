@@ -8,7 +8,7 @@ import { DockerfileParser } from "dockerfile-ast";
 import { Array as Arr, Predicate, pipe } from "effect";
 import { parse as parseSql } from "sql-parser-cst";
 
-import { CONFIG_READER, commentsFrom, unplaced } from "./found-comment.ts";
+import { CONFIG_READER, commentsFrom, foundComments, unplaced } from "./found-comment.ts";
 import type { FoundComment } from "./found-comment.ts";
 
 type SourceComment = ReturnType<typeof tomlSourceComments>[number];
@@ -19,17 +19,22 @@ const START = 0;
 /** @hime5 msch.config-comments.next */
 const NEXT = 1;
 
-const keyed =
-  (read: (source: string) => readonly SourceComment[]) =>
-  (source: string): readonly FoundComment[] =>
-    pipe(
-      read(source),
-      Arr.map((comment): FoundComment => ({ ...comment, places: [], hashbang: false })),
-    );
+const keyed = ({
+  body,
+  path,
+}: SourceComment): Pick<FoundComment, "body" | "path" | "hashbang"> => ({
+  body,
+  path,
+  hashbang: false,
+});
 
-export const yamlComments = commentsFrom(CONFIG_READER.yaml)(keyed(yamlSourceComments));
+export const yamlComments = commentsFrom(CONFIG_READER.yaml)(
+  foundComments(yamlSourceComments, keyed),
+);
 
-export const tomlComments = commentsFrom(CONFIG_READER.toml)(keyed(tomlSourceComments));
+export const tomlComments = commentsFrom(CONFIG_READER.toml)(
+  foundComments(tomlSourceComments, keyed),
+);
 
 /** @hime5 msch.config-comments.sql-comment */
 interface SqlComment {

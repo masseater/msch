@@ -1,5 +1,6 @@
 import { JSON_EXTENSION, MARKDOWN_EXTENSION, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { JSONC_EXTENSION, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { isIdentChar } from "@r_masseater/msch-workspace/text-position";
 import {
   baseName,
   endsWithAny,
@@ -111,12 +112,7 @@ const ONE = 1;
 /** @hime5 msch.caller-texts.command-file */
 const COMMAND_FILE_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
 
-const isWordOrHyphen = (char: string): boolean =>
-  (char >= "a" && char <= "z") ||
-  (char >= "A" && char <= "Z") ||
-  (char >= "0" && char <= "9") ||
-  char === "_" ||
-  char === "-";
+const isWordOrHyphen = (char: string): boolean => isIdentChar(char) || char === "-";
 
 const isWordCharAt = (text: string, index: number): boolean =>
   Option.exists(Str.charAt(index)(text), isWordOrHyphen);
@@ -197,9 +193,6 @@ export const runsCommand =
 /** @internal */
 export const isSourceFile = ({ file }: TextFile): boolean =>
   new Set([".ts", ".tsx", ".mts", ".cts"]).has(extname(file));
-
-/** @internal */
-export const isTsx = ({ file }: TextFile): boolean => extname(file) === ".tsx";
 
 /** @internal */
 export const commandFileNameOf = (relative: string): Option.Option<string> => {

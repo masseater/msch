@@ -1,12 +1,13 @@
 import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { fieldsOf } from "@r_masseater/msch-workspace/package";
 import { workspaceManifest } from "@r_masseater/msch-workspace/workspace";
+import { updateWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 
 import { pinnedConfigDependencies } from "./pinned-config-dependencies.ts";
-import { releaseAgeGaps } from "./release-age-gaps.ts";
+import { ageExcludes, releaseAgeGaps } from "./release-age-gaps.ts";
 import { uncatalogedDependencies } from "./uncataloged-dependencies.ts";
 
 type Fields = ReturnType<typeof fieldsOf>;
@@ -72,25 +73,29 @@ const ageProblems = Effect.fn(function* ageProblems(
 ) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, PNPM_WORKSPACE_FILE);
-  const [read, gaps] = yield* Effect.all(
-    [files.readFile(file), releaseAgeGaps(root, settings, presetSettings)],
-    { concurrency: "unbounded" },
+  const gaps = yield* releaseAgeGaps(root, settings, presetSettings);
+  if (Arr.isReadonlyArrayEmpty(gaps)) {
+    return [];
+  }
+  yield* updateWorkspaceManifest(root, (current) => {
+    const completed = { ...current, [AGE_EXCLUDE]: [...ageExcludes(settings), ...gaps] };
+    return completed;
+  });
+  const written = yield* files.readFile(file);
+  const names = pipe(
+    gaps,
+    Arr.map((name) => `\`${name}\``),
+    Arr.join(", "),
   );
-  return pipe(
-    Option.liftPredicate(gaps, Arr.isReadonlyArrayNonEmpty),
-    Option.map((names): Problem => ({
+  return [
+    {
       file,
-      line: lineOf(Option.getOrElse(read, () => ""))(AGE_EXCLUDE),
+      line: lineOf(Option.getOrElse(written, () => ""))(AGE_EXCLUDE),
       column: FIRST_COLUMN,
       rule: AGE_RULE,
-      message: `Add ${pipe(
-        names,
-        Arr.map((name) => `\`${name}\``),
-        Arr.join(", "),
-      )} to \`${AGE_EXCLUDE}\`. msch's Renovate preset raises them as soon as they are published, and pnpm refuses a version until \`minimumReleaseAge\` has passed, so the install in CI fails.`,
-    })),
-    Option.toArray,
-  );
+      message: `\`${AGE_EXCLUDE}\` left out ${names}. msch's Renovate preset raises what they match as soon as it is published, and pnpm refuses a version until \`minimumReleaseAge\` has passed, so the install in CI fails. msch added them; run \`vp fmt\` and commit the result.`,
+    } satisfies Problem,
+  ];
 });
 
 const pinnedProblems = Effect.fn(function* pinnedProblems(file: string, settings: Fields) {

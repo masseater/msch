@@ -45,6 +45,52 @@ const rejectsUnknownSubpaths = Effect.gen(function* rejectsUnknownSubpaths() {
   expect(failure).toContain("It builds ., ./util.");
 });
 
+/** @hime5 msch.test.library.layers-settings */
+const layersSettings = Effect.gen(function* layersSettings() {
+  const directory = yield* directoryWith({
+    "package.json": MANIFEST,
+    "src/index.ts": "export const one = 1;\n",
+    "src/util.ts": "export const two = 2;\n",
+  });
+  const packs = yield* Effect.promise(() =>
+    library({
+      directory,
+      dts: true,
+      publint: { level: "error" },
+      outputOptions: { banner: "#!/usr/bin/env node" },
+      deps: { neverBundle: ["a"] },
+      groups: [
+        {
+          subpaths: ["./util"],
+          dts: false,
+          outputOptions: { comments: { legal: false } },
+          deps: { neverBundle: ["b"] },
+        },
+      ],
+    }),
+  );
+
+  expect(packs).toMatchObject([
+    {
+      platform: "node",
+      dts: { generator: "tsrs" },
+      publint: { strict: true, level: "error" },
+      outputOptions: { banner: "#!/usr/bin/env node", comments: { jsdoc: false } },
+      deps: { neverBundle: ["a"] },
+    },
+    {
+      platform: "node",
+      dts: false,
+      publint: false,
+      outputOptions: {
+        banner: "#!/usr/bin/env node",
+        comments: { jsdoc: false, legal: false },
+      },
+      deps: { neverBundle: ["a", "b"] },
+    },
+  ]);
+});
+
 /** @hime5 msch.test.library.shared-module-files */
 const SHARED_MODULE_FILES = {
   "package.json": `{
@@ -79,7 +125,6 @@ const keepsSharedChunksApart = Effect.gen(function* keepsSharedChunksApart() {
       directory,
       dts: false,
       publint: false,
-      hooks: {},
       groups: [{ subpaths: ["./c", "./d"], platform: "neutral" }],
     }),
   );
@@ -106,6 +151,11 @@ layer(fixtureLayer)("library", (it) => {
   it.effect(
     "keeps apart the chunks of two groups that use different parts of one module",
     () => keepsSharedChunksApart,
+  );
+
+  it.effect(
+    "layers the settings of the library and of a group over the defaults key by key, and takes true as the default",
+    () => layersSettings,
   );
 
   it.effect("rejects a group that names no export and no bin", () => rejectsUnknownSubpaths);

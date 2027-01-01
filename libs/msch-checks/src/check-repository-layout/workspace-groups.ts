@@ -1,6 +1,7 @@
 import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { WORKSPACE_GROUPS } from "@r_masseater/msch-vocabulary";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
+import { withinAny } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
@@ -27,14 +28,6 @@ const topOf = (file: string): string => Arr.headNonEmpty(Str.split(SEPARATOR)(fi
 const isInDirectory = Str.includes(SEPARATOR);
 
 const isStandard = (group: string): boolean => Arr.contains<string>(WORKSPACE_GROUPS, group);
-
-const isWithin =
-  (directories: readonly string[]) =>
-  (file: string): boolean =>
-    pipe(
-      directories,
-      Arr.some((directory) => Str.startsWith(`${directory}${SEPARATOR}`)(file)),
-    );
 
 /** @hime5 msch.workspace-groups.layout */
 interface Layout {
@@ -74,7 +67,7 @@ const codeMessage = (file: string): string => {
 
 const codeAtTheRoot = (layout: Layout): readonly Stray[] => {
   const isInGroup = isGroupOf(layout);
-  const isInWorkspace = isWithin(layout.directories);
+  const isInWorkspace = withinAny(layout.directories);
   return pipe(
     layout.listed,
     Arr.filter(isLooseCode),

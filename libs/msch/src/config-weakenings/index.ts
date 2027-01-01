@@ -4,10 +4,10 @@ import { lint as preset } from "@r_masseater/msch-oxlint/define-lint-preset";
 import type { repeatsOf } from "@r_masseater/msch-oxlint/define-lint-preset";
 import { canonicalRule, ruleNameOf } from "@r_masseater/msch-oxlint/oxlint-rule-name";
 import { TASK_NAMES } from "@r_masseater/msch-vocabulary";
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Equal, Option, Record as Rec, pipe } from "effect";
 
 import { builtWeakenings } from "./built-weakenings.ts";
-import { listOf, sectionOf } from "./config-sections.ts";
 import type { Expectations, FinalConfig, Weakening } from "./config-sections.ts";
 import { sectionWeakenings } from "./section-weakenings.ts";
 
@@ -129,6 +129,5 @@ export const weakeningsOf =
   ];
 export { recordBuilt } from "./built-config.ts";
 export { expectations, resolvedConfig } from "./check-expectations.ts";
-export { listOf, sectionOf } from "./config-sections.ts";
 export type { FinalConfig, Section } from "./config-sections.ts";
 export { gitHooksOf } from "./git-hooks.ts";

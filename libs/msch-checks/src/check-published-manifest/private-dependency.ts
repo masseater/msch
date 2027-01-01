@@ -1,9 +1,9 @@
 import { RUNTIME_SECTIONS } from "@r_masseater/glossary";
 import type { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
-import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
+import { indexOrStart, problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 
 type PublishedFile = Parameters<Parameters<typeof scanPublishedManifests>[1]>[0];
 
@@ -13,9 +13,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.private-dependency.rule */
 const RULE: RuleName = "private-workspace-dependency";
-
-/** @hime5 msch.private-dependency.start */
-const START = 0;
 
 type Section = (typeof RUNTIME_SECTIONS)[number];
 
@@ -45,10 +42,7 @@ const messageFor = ({ section, name }: Listed): string =>
 export const quotedNameIndex =
   (source: string) =>
   (name: string): number =>
-    pipe(
-      Str.indexOf(`"${name}"`)(source),
-      Option.getOrElse(() => START),
-    );
+    indexOrStart(source, `"${name}"`);
 
 /** @internal */
 export const privateDependencyProblems =

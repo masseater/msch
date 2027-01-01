@@ -1,6 +1,6 @@
 import { AGENTS_FILE, CLAUDE_FILE, MARKDOWN_EXTENSION, SKILL_FILE } from "@r_masseater/glossary";
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
-import { positionOf } from "@r_masseater/msch-workspace/text-position";
+import { isIdentChar, positionOf } from "@r_masseater/msch-workspace/text-position";
 import { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
@@ -58,14 +58,11 @@ interface TextSpan {
   readonly to: number;
 }
 
-const isWordChar = (ch: string): boolean =>
-  (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9") || ch === "_";
-
 const isBeforeBlocked = (ch: string): boolean =>
-  isWordChar(ch) || ch === "@" || ch === "/" || ch === "." || ch === "-";
+  isIdentChar(ch) || ch === "@" || ch === "/" || ch === "." || ch === "-";
 
 const isAfterBlocked = (ch: string): boolean =>
-  isWordChar(ch) || ch === "@" || ch === "." || ch === "-";
+  isIdentChar(ch) || ch === "@" || ch === "." || ch === "-";
 
 const numberField = (
   object: Readonly<Record<string, unknown>>,

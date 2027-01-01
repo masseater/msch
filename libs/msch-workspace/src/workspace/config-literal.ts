@@ -99,6 +99,14 @@ export const keyName = (key: typeof KeySchema.Type): string =>
     }),
   );
 
+/** @internal */
+export const isPropertyNamed =
+  (names: readonly string[]) =>
+  (node: unknown): node is Readonly<Record<string, unknown>> =>
+    Predicate.isReadonlyObject(node) &&
+    node["type"] === "Property" &&
+    Option.exists(decodeKey(node["key"]), (key) => Arr.contains(names, keyName(key)));
+
 export const isWrapper = (node: unknown): node is Wrapper =>
   Predicate.isReadonlyObject(node) && WRAPPER_TYPES.has(node["type"]);
 

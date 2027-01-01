@@ -4,7 +4,7 @@ import {
   SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
 } from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
-import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
+import { gfmDescendants, gfmText, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, withoutExtension } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -76,19 +76,6 @@ const REASON =
 
 const problem = problemInFile(RULE);
 
-const nodeTextOf = (node: unknown): string => {
-  if (!Predicate.isReadonlyObject(node)) {
-    return "";
-  }
-  if (Predicate.isString(node["value"])) {
-    return node["value"];
-  }
-  if (Arr.isArray(node["children"])) {
-    return pipe(node["children"], Arr.map(nodeTextOf), Arr.join(""));
-  }
-  return "";
-};
-
 const isMaintainerHeadingText = (headingText: string): boolean => {
   const lower = Str.toLowerCase(headingText);
   return pipe(
@@ -100,7 +87,7 @@ const isMaintainerHeadingText = (headingText: string): boolean => {
 const hasMaintainerHeading = (text: string): boolean =>
   pipe(
     gfmDescendants(readGfm(text)),
-    Arr.some((node) => node["type"] === "heading" && isMaintainerHeadingText(nodeTextOf(node))),
+    Arr.some((node) => node["type"] === "heading" && isMaintainerHeadingText(gfmText(node))),
   );
 
 const isProjectFile = (file: string): boolean => {
