@@ -28,7 +28,7 @@ const REF_MESSAGE =
 
 /** @hime5 msch.ci-drift.workflow-message */
 const WORKFLOW_MESSAGE =
-  "differs from the template's workflow, which Renovate does not update because it only moves the pinned commits. Run `msch ci`: it writes the template's triggers and jobs, which call the shared queue workflows, and keeps the inputs the repository gives them.";
+  "differs from the template's workflow, which Renovate does not update because it only moves the pinned commits. Run `msch ci`: it writes the template's triggers and jobs, which call the shared workflows, and keeps the inputs the repository gives them.";
 
 const setupProblem = problemInFile(SETUP_RULE);
 
