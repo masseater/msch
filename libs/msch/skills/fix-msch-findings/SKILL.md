@@ -132,6 +132,78 @@ Use `Effect.catchTag` or `Effect.catchTags` for errors of the repository. Work t
 
 The decision rule `stack/no-silent-fallback` asks the same about failures that a type does not separate, such as a rejected promise or a failed decode that becomes an empty list.
 
+### Let a plain function only compute
+
+`msch-lint/plain-function-is-pure` reads the types of every function at the top of a module, except in tests. A function whose type you decide either only computes or returns an Effect, a Stream or a Layer. Each message names what the function does instead:
+
+| The function                                                           | Fix                                                                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| throws or catches                                                      | `Effect.fn` that fails with a `Schema.TaggedError`; `Effect.try` for an exception of other code            |
+| returns no value or a `Promise`                                        | `Effect.fn`; `Effect.tryPromise` for the promise of other code                                             |
+| returns `null` or `undefined` for a missing value                      | An `Option`                                                                                                |
+| touches `document`, `window` or the like, or writes to `globalThis`    | `Effect.fn`                                                                                                |
+| changes a `let`, a `Map`, a `Set`, an array or an object of the module | A `Ref` or a `Cache` inside a `Context.Service`                                                            |
+| calls `Effect.run*` or `ManagedRuntime.make`                           | Return the Effect, and run it where a package decides the type or in the statement that starts the program |
+| tests an `unknown` value with a type predicate                         | `Schema.is`, or `Predicate.compose` and the other functions of `Predicate`                                 |
+
+A helper that reports as it goes, such as `check(node, report): void`, becomes a function that returns the list of what it found, and the caller reports it.
+
+A function whose type a package or the language decides, such as a Vite hook, a lint rule, an event listener or the handler of a Worker, may do all of this. Say so with the type on the variable:
+
+```ts
+export const onLoad: EventListener = () => {
+  document.title = "ready";
+};
+```
+
+An entry of a package that callers await is a composition, not a function of its own: `export const load = flow(loadAll, Effect.provide(layer), Effect.runPromise)`.
+
+Drawing code and ports of upstream code name their files in the workspace's `vite.config.ts`; <skill:@r_masseater/msch#configure-msch-workspace> shows how.
+
+### Write a function that returns `Effect.gen` with `Effect.fn`
+
+`msch-lint/effect-gen-in-fn` reports a function that only returns `Effect.gen(...)`, with or without `.pipe(...)` after it, because it records no span. `vp check --fix` rewrites it:
+
+```ts
+import { Effect, FileSystem } from "effect";
+import type { PlatformError } from "effect";
+
+export const sizeOf = (
+  file: string,
+): Effect.Effect<number, PlatformError.PlatformError, FileSystem.FileSystem> =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    return (yield* fs.readFileString(file)).length;
+  });
+```
+
+becomes
+
+```ts
+import { Effect, FileSystem } from "effect";
+import type { PlatformError } from "effect";
+
+export const sizeOf = Effect.fn(function* sizeOf(
+  file: string,
+): Effect.fn.Return<number, PlatformError.PlatformError, FileSystem.FileSystem> {
+  const fs = yield* FileSystem.FileSystem;
+  return (yield* fs.readFileString(file)).length;
+});
+```
+
+The steps of `.pipe(...)` move to the further arguments of `Effect.fn`, and `Effect.withSpan("name")` goes, because the span takes the name of the function. Use `Effect.fnUntraced` where a span of its own says nothing, such as a helper that runs for every file.
+
+The rule leaves these to you:
+
+- A declaration that the module calls above its definition. Move the definition up.
+- An overloaded function or a method. Write the overloads as the type of the variable.
+- A step that reads a parameter. `Effect.fn` passes the parameters to each step after the Effect: `(effect, file) => Effect.mapError(effect, () => Failed.make({ file }))`.
+- `Effect.withSpan` with attributes. Write them with `Effect.annotateCurrentSpan` in the generator.
+- A function that calls itself and whose generator has no name. Name the generator differently from the function and annotate its return with `Effect.fn.Return<A, E, R>`.
+- A return type under another name than `Effect.Effect`. Write `Effect.fn.Return<A, E, R>`.
+
+A function that returns such a function needs a return type of its own after the rewrite.
+
 ### Keep the types you know
 
 `msch-lint/no-type-erasure` reports a value of a known type that an annotation turns into `unknown`, `object` or a dictionary, a value passed to a function that reads its fields by name through such a parameter, and an alias of `unknown`. Write the type the value has, derive it from its Schema, or leave the annotation out. `unknown` stays right for a value that nobody has read yet, and for a parameter that a Schema decodes. Tests are not checked, because they write raw inputs on purpose.
@@ -208,12 +280,13 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
 | `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
 | `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
+| `impure-exception`              | Write the reason, correct the glob, or remove an exception that no file of `msch.lint.impure` needs.                     |
 | `own-peer-import`               | Use what our own package exports instead of the banned peer, or allow the peer with a reason.                            |
 
 ## Common Mistakes
 
 - **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
-- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports.
+- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports. `msch.lint.impure` is the one exception.
 - **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported as `disabled-rule`; delete it.
 - **A version raised by hand.** A changed `version` of a released package is reported as `hand-set-version`; restore it, because the release pull request raises versions.
 - **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the other checks run in `vp run verify`.

@@ -1,6 +1,6 @@
 ---
 name: configure-msch-workspace
-description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as an extra lint rule for its files, test rules for oracles, an allowed dependency that the stack otherwise bans, a fallow entry or ignore, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because an msch setting is not written with literal values, names an unknown dependency set or turns a rule off, or when msch reports unlocked-task. Not for the root vite.config.ts.
+description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as an extra lint rule for its files, files where plain functions may change things or throw, test rules for oracles, an allowed dependency that the stack otherwise bans, a fallow entry or ignore, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because an msch setting is not written with literal values, names an unknown dependency set or turns a rule off, or when msch reports unlocked-task. Not for the root vite.config.ts.
 ---
 
 # configure-msch-workspace
@@ -53,10 +53,33 @@ Every value under `msch` is written in place: strings, numbers, `true`, arrays a
 | Key                               | Value                                                                                                                                                                         |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `lint.overrides`                  | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one. |
+| `lint.impure`                     | Files that leave `msch-lint/plain-function-is-pure`, as globs relative to the workspace keyed by the reason.                                                                  |
 | `oracles`                         | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                   |
 | `devDependencies`, `dependencies` | Allowances keyed by the reason: `{ use?: ["instrumentation"], dependencies?: ["<package>"] }`.                                                                                |
 | `fallow`                          | `entry`, `dynamicallyLoaded`, `ignorePatterns`, `ignoreDependencies`, `ignoreExports`, `allowImports`, relative to the workspace.                                             |
 | `publish`                         | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm.                                                          |
+
+### Name the files that cannot be pure
+
+`msch-lint/plain-function-is-pure` is the only rule a workspace may leave, and only for whole files. Write the reason as the key and the globs as its value:
+
+```ts
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  msch: {
+    lint: {
+      impure: {
+        "the scene changes GPU objects within one frame": ["src/render/**/*.ts"],
+      },
+    },
+  },
+});
+```
+
+Two reasons hold: drawing code that changes GPU or 3D objects within one frame, and a port of code from upstream, which keeps its shape so that the two can be compared. Every other file is rewritten as the finding says. The scripts under `.github/shared-actions/` run without dependencies and are left out by msch itself.
+
+An exception is reported as `impure-exception` when its reason is empty, when a glob matches no file, or when none of the files it matches breaks the rule.
 
 ### Allow a dependency the stack bans
 
@@ -100,7 +123,7 @@ The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type e
 ## Common Mistakes
 
 - **Building settings in code.** `const rules = { ... }; msch: { lint: { overrides: [{ files, rules }] } }` fails to load with `literal values`. Write the object in place.
-- **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code.
+- **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code. Only `msch-lint/plain-function-is-pure` has an exception, `lint.impure`.
 - **`oracles: false`.** Only `true` is accepted; leave the key out to keep the oracle rules off.
 - **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace. A pattern that matches nothing is reported as `unmatched-files`.
 - **A root key in a workspace.** `fallow`, `textlint`, `skills`, `msch.usage` and the other keys that only the root config reads are reported as `misplaced-setting`.

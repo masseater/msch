@@ -1,6 +1,6 @@
-import { MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
+import { MSCH_ORACLES, PLAIN_FUNCTION_RULE } from "@r_masseater/msch-vocabulary";
 import { literalSettings, prefixed, settingsInvalid } from "@r_masseater/msch-workspace/workspace";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 import type { DummyRuleMap, OxlintOverride } from "vite-plus/lint";
 
 type WorkspaceSource = Parameters<typeof literalSettings>[0]["source"];
@@ -40,6 +40,7 @@ const WorkspaceOverride = Schema.Struct({
 /** @hime5 msch.workspace-settings.workspace-lint-settings */
 const WorkspaceLintSettings = Schema.Struct({
   overrides: WorkspaceOverride.pipe(Schema.Array, Schema.optional),
+  impure: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(Schema.optional),
 });
 
 const decodeRules = Schema.decodeUnknownEffect(AddedRules);
@@ -66,6 +67,15 @@ const overrideOf = Effect.fn(function* overrideOf(
   );
 });
 
+const exceptionsFor = (directory: string, globs: readonly string[]): readonly OxlintOverride[] =>
+  pipe(
+    globs,
+    Arr.map((glob): OxlintOverride => ({
+      files: [prefixed(directory)(glob)],
+      rules: { [PLAIN_FUNCTION_RULE]: "off" },
+    })),
+  );
+
 /** @internal */
 export const lintOf = Effect.fn(function* lintOf(source: WorkspaceSource) {
   const settings = yield* literalSettings({
@@ -74,11 +84,16 @@ export const lintOf = Effect.fn(function* lintOf(source: WorkspaceSource) {
     decode: Schema.decodeUnknownEffect(WorkspaceLintSettings, { onExcessProperty: "error" }),
   });
   const lint = Option.getOrElse(settings, (): typeof WorkspaceLintSettings.Type => ({}));
-  const overrides: readonly OxlintOverride[] = yield* Effect.forEach(
+  const impure = pipe(Rec.values(lint.impure ?? {}), Arr.flatten);
+  const added = yield* Effect.forEach(
     lint.overrides ?? [],
     (override) => overrideOf(source, override),
     { concurrency: 1 },
   );
+  const overrides: readonly OxlintOverride[] = [
+    ...added,
+    ...exceptionsFor(source.directory, impure),
+  ];
   return { overrides };
 });
 

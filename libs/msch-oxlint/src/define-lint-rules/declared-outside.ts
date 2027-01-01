@@ -25,7 +25,7 @@ const fileOrigin = (project: Project, handle: NodeHandle): Option.Option<Origin>
     }),
   );
 
-const declarationOrigin =
+export const declarationOrigin =
   (project: Project) =>
   (handle: NodeHandle): Origin =>
     pipe(

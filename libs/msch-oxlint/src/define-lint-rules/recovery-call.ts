@@ -1,5 +1,5 @@
 import { memberSegmentOf } from "@r_masseater/msch-workspace/read-estree";
-import { Array as Arr, Option, Predicate, pipe } from "effect";
+import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 /** @hime5 msch.recovery-call.effect-namespace */
@@ -112,3 +112,10 @@ export const recoveredTag = ({ name, given }: Recovery): Option.Option<string> =
       return Option.none();
     }),
   );
+
+/** @hime5 msch.recovery-call.effect-runner */
+const EFFECT_RUNNER = "run";
+
+export const isEffectRun = (node: ESTree.Node): boolean =>
+  pipe(memberOf(["Effect"])(node), Option.exists(Str.startsWith(EFFECT_RUNNER))) ||
+  pipe(memberOf(["ManagedRuntime"])(node), Option.contains("make"));

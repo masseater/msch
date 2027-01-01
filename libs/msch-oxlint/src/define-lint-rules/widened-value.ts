@@ -1,10 +1,11 @@
 import { Array as Arr, Option, pipe } from "effect";
-import { isExpression, isTypeNode } from "tsrs/ast/is";
+import { isTypeNode } from "tsrs/ast/is";
 import type { Project, Type } from "tsrs/sync";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 import { membersOf, returnedType } from "./effect-types.ts";
 import { erasedForm, losesType, successOf } from "./type-erasure.ts";
+import { contextualType } from "./type-owner.ts";
 import type { ParserServices } from "./typed-rule.ts";
 
 /** @hime5 msch.widened-value.annotated-function */
@@ -47,10 +48,7 @@ const erases = (services: ParserServices, type: Type): boolean =>
 
 export const isDemanded = (services: ParserServices, node: AnnotatedFunction): boolean =>
   pipe(
-    Option.liftPredicate(services.esTreeNodeToTSNodeMap.get(node), isExpression),
-    Option.flatMap((found) =>
-      Option.fromNullishOr(services.program.native.checker.getContextualType(found)),
-    ),
+    contextualType(services, node),
     Option.flatMap(returnedType),
     Option.exists((returned) => erases(services, returned)),
   );
