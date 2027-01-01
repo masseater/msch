@@ -24,7 +24,7 @@ import {
 } from "./module-graph.ts";
 import { isScriptFile, parseProgram, productionFilesOf } from "./oracle-workspaces.ts";
 import type { OracleWorkspace } from "./oracle-workspaces.ts";
-import { readSubpathImports, stripLeadingDotSlash } from "./subpath-imports.ts";
+import { filesOfEntry, readSubpathImports, stripLeadingDotSlash } from "./subpath-imports.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -167,11 +167,12 @@ const reachableFilesOf = Effect.fn(function* reachableFilesOf(
     root,
     workspace.directory,
   );
+  const matching = filesOfEntry(productionFiles);
   const { inSrc, external } = yield* declaredEntriesOf({
     root,
     workspace,
     started,
-    extraEntries,
+    extraEntries: pipe(extraEntries, Arr.flatMap(matching)),
     productionSet,
   });
   const edgeContext: EdgeContext = {

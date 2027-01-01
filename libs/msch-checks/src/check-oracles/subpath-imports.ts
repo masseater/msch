@@ -1,6 +1,6 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
-import { toPosix } from "@r_masseater/quinvaro";
+import { stringsIn, toPosix } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
@@ -15,8 +15,11 @@ import {
 /** @hime5 msch.subpath-imports.start */
 const START = 0;
 
+/** @hime5 msch.subpath-imports.wildcard */
+const WILDCARD = "*";
+
 /** @hime5 msch.subpath-imports.wildcard-length */
-const WILDCARD_LENGTH = 1;
+const WILDCARD_LENGTH = WILDCARD.length;
 
 /** @hime5 msch.subpath-imports.dot-slash */
 const DOT_SLASH = "./";
@@ -41,10 +44,36 @@ export const stripLeadingDotSlash = (value: string): string => {
   return posix;
 };
 
+const entryPatternsIn = (exportsField: unknown): readonly string[] =>
+  pipe(stringsIn(exportsField), Arr.filter(Str.includes(WILDCARD)), Arr.map(stripLeadingDotSlash));
+
+export const filesOfEntry =
+  (productionFiles: readonly string[]) =>
+  (entry: string): readonly string[] => {
+    const [before, ...rest] = Str.split(WILDCARD)(entry);
+    if (Arr.isReadonlyArrayEmpty(rest)) {
+      return [entry];
+    }
+    const after = Arr.join(rest, WILDCARD);
+    return pipe(
+      productionFiles,
+      Arr.filter(
+        (file) =>
+          file.length > before.length + after.length &&
+          Str.startsWith(before)(file) &&
+          Str.endsWith(after)(file),
+      ),
+    );
+  };
+
 const parseWildcardImport = ([pattern, target]: readonly [string, unknown]): Option.Option<
   readonly [string, string]
 > => {
-  if (!Predicate.isString(target) || !Str.endsWith("*")(pattern) || !Str.endsWith("*")(target)) {
+  if (
+    !Predicate.isString(target) ||
+    !Str.endsWith(WILDCARD)(pattern) ||
+    !Str.endsWith(WILDCARD)(target)
+  ) {
     return Option.none();
   }
   const keyPrefix = Str.slice(START, pattern.length - WILDCARD_LENGTH)(pattern);
@@ -71,12 +100,15 @@ export const readSubpathImports = Effect.fn(function* readSubpathImports(
   if (Option.isNone(parsed)) {
     return EMPTY_MANIFEST;
   }
-  const { main, imports: rawImports } = parsed.value;
-  const extraEntries = pipe(
+  const { main, exports: exported, imports: rawImports } = parsed.value;
+  const mainEntry = pipe(
     Option.fromNullishOr(main),
     Option.filter(Predicate.isString),
     Option.map(stripLeadingDotSlash),
     Option.toArray,
   );
-  return { imports: parseSubpathMap(rawImports), extraEntries };
+  return {
+    imports: parseSubpathMap(rawImports),
+    extraEntries: [...mainEntry, ...entryPatternsIn(exported)],
+  };
 });

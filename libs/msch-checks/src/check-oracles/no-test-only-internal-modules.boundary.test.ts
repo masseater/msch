@@ -78,7 +78,27 @@ const acceptsReachable = Effect.gen(function* acceptsReachable() {
   expect(found).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.no-test-only-internal-modules.reads-entry-patterns */
+const readsEntryPatterns = Effect.gen(function* readsEntryPatterns() {
+  const found = yield* unreachableFiles({
+    "libs/kit/package.json": `{ "name": "kit", "private": true, "exports": { "./*": "./src/*/index.ts" } }`,
+    "libs/kit/vite.config.ts": ORACLE_CONFIG,
+    "libs/kit/src/parse/index.ts": `export { parse } from "./parse.ts";\n`,
+    "libs/kit/src/parse/parse.ts": `export const parse = () => 1;\n`,
+    "libs/kit/src/io/disk/index.ts": `export const disk = () => 2;\n`,
+    "libs/kit/src/index.ts": `export const outside = 3;\n`,
+    "libs/kit/src/parse/unused.ts": `export const unused = 4;\n`,
+  });
+
+  expect(found).toStrictEqual(["libs/kit/src/index.ts", "libs/kit/src/parse/unused.ts"]);
+});
+
 layer(fixtureLayer)("no-test-only-internal-modules", (it) => {
+  it.effect(
+    "takes every module that a pattern of the exports names as an entry",
+    () => readsEntryPatterns,
+  );
+
   it.effect(
     "rejects the former entry of a worker, although the entries recorded before still name it",
     () => judgesByTheCurrentEntries,
