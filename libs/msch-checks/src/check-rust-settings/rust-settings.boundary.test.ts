@@ -55,6 +55,32 @@ const findingsFor = Effect.fn(function* findingsFor(contents: Readonly<Record<st
   );
 });
 
+const memberOf = (name: string, dependencies: string): string =>
+  `[package]\nname = "${name}"\nversion = "0.0.0"\nedition = "2024"\n\n${INHERITS}\n${dependencies}`;
+
+/** @hime5 msch.test.rust-settings.reports-repeated-versions */
+const reportsRepeatedVersions = Effect.gen(function* reportsRepeatedVersions() {
+  const found = yield* findingsFor({
+    "Cargo.toml": `[workspace]\nmembers = ["a", "b"]\nresolver = "3"\n\n[workspace.dependencies]\nlog = "0.4"\nitoa = "1"\n\n${STANDARD}\n`,
+    "a/Cargo.toml": memberOf(
+      "a",
+      '[dependencies]\nserde = { version = "1", features = ["derive"] }\nlog = "0.4"\nitoa = { workspace = true }\nonly = "2"\n',
+    ),
+    "a/src/lib.rs": "",
+    "b/Cargo.toml": memberOf(
+      "b",
+      '[dependencies]\na = { path = "../a", version = "0.0.0" }\nitoa.workspace = true\n\n[target.\'cfg(unix)\'.dev-dependencies]\nserial = { package = "serde", version = "1.0" }\n',
+    ),
+    "b/src/lib.rs": "",
+  });
+
+  expect(found).toStrictEqual([
+    "repeated-crate-version a/Cargo.toml The version of serde (1) is",
+    "repeated-crate-version a/Cargo.toml The version of log (0.4) is",
+    "repeated-crate-version b/Cargo.toml The version of serde (1.0) is",
+  ]);
+});
+
 /** @hime5 msch.test.rust-settings.accepts-the-standard */
 const acceptsTheStandard = Effect.gen(function* acceptsTheStandard() {
   const program = yield* findingsFor({
@@ -162,6 +188,11 @@ const requiresAnAllocator = Effect.gen(function* requiresAnAllocator() {
 });
 
 layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("Rust settings", (it) => {
+  it.effect(
+    "reports an external crate whose version two Cargo.toml files of the workspace write",
+    () => reportsRepeatedVersions,
+  );
+
   it.effect(
     "accepts the standard tables, a library without an allocator and a repository without Rust",
     () => acceptsTheStandard,

@@ -231,6 +231,8 @@ This rule and `stack/no-silent-fallback` ask a language model, which can be wron
 
 A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free as long as `Cargo.lock` holds the package they name.
 
+`repeated-crate-version` reports an external crate whose version more than one `Cargo.toml` of the Cargo workspace writes. Write the version once under `[workspace.dependencies]` of the root `Cargo.toml`, and take it in each crate with `workspace = true`; features stay in the crate that needs them.
+
 The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNINGS=deny`, which fails on every warning of rustc and Clippy. Cargo only prints its own warnings, such as an unused manifest key, so the task reads them and fails on them too. It leaves out the report on code of dependencies that a later Rust will reject.
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
