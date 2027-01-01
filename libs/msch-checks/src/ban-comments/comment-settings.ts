@@ -34,7 +34,7 @@ const taggedError = Schema.TaggedError;
 class CommentConfigUnreadable extends taggedError<
   CommentConfigUnreadable,
   { readonly brand: unique symbol }
->()("CommentConfigUnreadable", { file: Schema.String }) {}
+>()("CommentConfigUnreadable", { file: Schema.String, message: Schema.String }) {}
 
 const settingsOf = ({ msch }: RootConfigType): RootSettings =>
   pipe(
@@ -105,14 +105,15 @@ const allowElementStarts = (program: ESTree.Program): readonly number[] =>
     Arr.getSomes,
   );
 
-const writtenStarts = (source: string): Effect.Effect<readonly number[]> =>
+const writtenStarts = (source: string): Effect.Effect<readonly number[], CommentConfigUnreadable> =>
   Effect.tryPromise({
     try: () => parse(VITE_CONFIG_FILE, source, { lang: "ts" }),
-    catch: () => CommentConfigUnreadable.make({ file: VITE_CONFIG_FILE }),
-  }).pipe(
-    Effect.map(({ program }) => allowElementStarts(program)),
-    Effect.orElseSucceed(() => []),
-  );
+    catch: (cause) =>
+      CommentConfigUnreadable.make({
+        file: VITE_CONFIG_FILE,
+        message: `${VITE_CONFIG_FILE} does not parse: ${String(cause)}`,
+      }),
+  }).pipe(Effect.map(({ program }) => allowElementStarts(program)));
 
 export const unusedAllowances = Effect.fn(function* unusedAllowances(
   root: string,

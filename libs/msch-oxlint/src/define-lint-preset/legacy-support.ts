@@ -45,4 +45,7 @@ const readsAnotherName = (node: ESTree.Node): boolean =>
 
 const readsOldForm = (node: ESTree.Node): boolean => isNamedOld(node) || readsAnotherName(node);
 
-export const maySupportLegacyIn = (root: object): boolean => someNodeIn(root, readsOldForm);
+const isImport = (root: object): boolean => "type" in root && root.type === "ImportDeclaration";
+
+export const maySupportLegacyIn = (root: object): boolean =>
+  !isImport(root) && someNodeIn(root, readsOldForm);

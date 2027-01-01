@@ -72,6 +72,7 @@ tester.run("no-silent-fallback select", statementProbe(mayFallBackSilentlyIn), {
 tester.run("no-legacy-support select", statementProbe(maySupportLegacyIn), {
   valid: [
     "export const a = (input) => input.name ?? fallback.name;\n",
+    'import { migrateSettings } from "./legacy-settings.ts";\n',
     "export const household = (folder) => folder.gold && folder.silver;\n",
   ],
   invalid: asked([

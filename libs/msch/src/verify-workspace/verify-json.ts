@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect";
+import { Console, Effect, Option, Schema } from "effect";
 
 /** @hime5 msch.verify-json.json */
 const Json = Schema.fromJsonString(Schema.Unknown);
@@ -29,8 +29,15 @@ export const parsedJson = (text: string): Option.Option<unknown> => Schema.decod
 export const jsonText = (value: unknown): string =>
   Option.getOrElse(Schema.encodeOption(Json)(value), () => NULL_TEXT);
 
-export const numbersFromText = (text: string): NumberRecord =>
-  Option.getOrElse(Schema.decodeOption(Numbers)(text), (): NumberRecord => ({}));
+export const numbersFromText =
+  (file: string) =>
+  (text: string): Effect.Effect<NumberRecord> =>
+    Schema.decodeEffect(Numbers)(text).pipe(
+      Effect.tapError(({ message }) =>
+        Console.error(`msch verify: ${file} holds no numbers, so it is not used: ${message}`),
+      ),
+      Effect.orElseSucceed((): NumberRecord => ({})),
+    );
 
 export const numbersText = (numbers: NumberRecord): string =>
   Option.getOrElse(Schema.encodeOption(Numbers)(numbers), () => EMPTY_OBJECT_TEXT);

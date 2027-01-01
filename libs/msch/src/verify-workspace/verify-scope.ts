@@ -79,7 +79,10 @@ const lastDurations = (plan: Plan, slice: Option.Option<Slice>): Durations => {
 const durationsIn = Effect.fn(function* durationsIn(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.resolve(file));
-  return Option.match(text, { onNone: (): Durations => ({}), onSome: numbersFromText });
+  return yield* Option.match(text, {
+    onNone: () => Effect.succeed<Durations>({}),
+    onSome: numbersFromText(file),
+  });
 });
 
 export const peaksFile = Effect.fn(function* peaksFile() {
@@ -90,7 +93,10 @@ export const peaksFile = Effect.fn(function* peaksFile() {
 export const savedPeaks = Effect.fn(function* savedPeaks(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
-  return Option.match(text, { onNone: (): Peaks => ({}), onSome: numbersFromText });
+  return yield* Option.match(text, {
+    onNone: () => Effect.succeed<Peaks>({}),
+    onSome: numbersFromText(file),
+  });
 });
 
 const durationOf = (plan: Plan, task: string): readonly [string, number] => [
