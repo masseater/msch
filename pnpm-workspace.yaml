@@ -44,7 +44,7 @@ catalog:
   "@r_masseater/wism-rules": 0.9.2
   "@r_masseater/workers-otel": 0.23.2
   "@r_masseater/y8": 0.37.1
-  "@r_masseater/y8-rules": 0.8.3
+  "@r_masseater/y8-rules": 0.8.4
   "@r_masseater/vpa-attw": 0.5.5
   "@r_masseater/vpa-commitlint": 0.5.5
   "@r_masseater/vpa-dependencies": 0.6.5
@@ -95,7 +95,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
   yaml: 2.9.1
-  "@r_masseater/msch": 0.216.14
+  "@r_masseater/msch": 0.216.15
   "@r_masseater/repo-kit": 0.7.2
 catalogs:
   stack:
