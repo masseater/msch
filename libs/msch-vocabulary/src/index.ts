@@ -57,5 +57,4 @@ export {
   WORKSPACE_SECTION,
   WORKSPACE_SECTIONS,
   YAML_EXTENSIONS,
-  ZIZMOR_ONLINE,
 } from "./shared.ts";

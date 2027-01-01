@@ -1,13 +1,14 @@
+import { fu4 } from "@r_masseater/fu4";
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { SELF_NAME, SHELL_INTERPRETER, ZIZMOR_ONLINE } from "@r_masseater/msch-vocabulary";
+import { onlineAuditsOf } from "@r_masseater/msch-checks/guard-workflows";
+import { SELF_NAME } from "@r_masseater/msch-vocabulary";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
-import { problemInFile } from "@r_masseater/repo-kit/problem";
+import { problemAtPosition, problemInFile } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Console, Effect, Option, Record as Rec, Stream, String as Str, pipe } from "effect";
-import { ChildProcess } from "effect/process";
+import { checkSettings } from "@r_masseater/vpa/run";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
 import { derivedWorkflows } from "#/repository-config/index.ts";
-import { MSCH_VERIFY_COMMANDS } from "#/repository-tasks/index.ts";
 
 /** @hime5 msch.check-actions.rule */
 const RULE: Parameters<typeof problemInFile>[0] = "action-advisory";
@@ -15,8 +16,11 @@ const RULE: Parameters<typeof problemInFile>[0] = "action-advisory";
 /** @hime5 msch.check-actions.not-run */
 const NOT_RUN: Parameters<typeof problemInFile>[0] = "failed-lookup";
 
-/** @hime5 msch.check-actions.passed */
-const PASSED = 0;
+/** @hime5 msch.check-actions.first-position */
+const FIRST = 1;
+
+type Finding = Effect.Success<ReturnType<typeof checkSettings>>["findings"][number];
+type Problem = ReturnType<ReturnType<typeof problemInFile>>;
 
 const installsMsch = Effect.fn(function* installsMsch(root: string) {
   const files = yield* RepositoryFiles;
@@ -30,40 +34,14 @@ const installsMsch = Effect.fn(function* installsMsch(root: string) {
   );
 });
 
-const textOf = <Failure>(
-  bytes: Stream.Stream<Uint8Array, Failure>,
-): Effect.Effect<string, Failure> =>
-  bytes.pipe(Stream.decodeText(), Stream.mkString, Effect.map(Str.trim));
-
-const runOnline = Effect.fn(function* runOnline(root: string) {
-  const handle = yield* ChildProcess.make(SHELL_INTERPRETER.sh, ["-c", MSCH_VERIFY_COMMANDS.fu4], {
-    cwd: root,
-    env: { [ZIZMOR_ONLINE]: "true" },
-    extendEnv: true,
-    stdin: "ignore",
-  });
-  return yield* Effect.all(
-    {
-      findings: textOf(handle.stdout),
-      reason: textOf(handle.stderr),
-      code: handle.exitCode,
-    },
-    { concurrency: "unbounded" },
-  );
-}, Effect.scoped);
-
-const problemFor = (
-  directory: string,
-  { findings, reason }: { readonly findings: string; readonly reason: string },
-): ReturnType<ReturnType<typeof problemInFile>> => {
-  if (Str.isEmpty(findings)) {
-    return problemInFile(NOT_RUN)(directory, `fu4 could not check the actions: ${reason}`);
-  }
-  return problemInFile(RULE)(
-    directory,
-    "fu4 did not pass with the lookups of GitHub advisories on. Its findings are above: move each reported action to a version that fixes it.",
-  );
-};
+const problemOf =
+  (join: (file: string) => string) =>
+  ({ rule, file, line = FIRST, column = FIRST, message }: Finding): Problem =>
+    problemAtPosition(RULE)(
+      join(file),
+      { line, column },
+      `${rule}: ${message}. Move a reported action to a version of its own repository without the report. When GitHub did not answer, run the audit again with GH_TOKEN set.`,
+    );
 
 /** @internal */
 export const checkActions = Effect.fn(function* checkActions(root: string) {
@@ -73,10 +51,16 @@ export const checkActions = Effect.fn(function* checkActions(root: string) {
   if (!workflows || !checked) {
     return [];
   }
-  const { code, ...output } = yield* runOnline(root);
-  if (code === PASSED) {
-    return [];
-  }
-  yield* Console.log(output.findings);
-  return [problemFor(files.join(root, ".github"), output)];
+  return yield* checkSettings(fu4(), { root, settings: onlineAuditsOf() }).pipe(
+    Effect.match({
+      onFailure: (failure) => [
+        problemInFile(NOT_RUN)(
+          files.join(root, ".github"),
+          `fu4 could not ask GitHub about the actions: ${String(failure)}`,
+        ),
+      ],
+      onSuccess: ({ findings }) =>
+        pipe(findings, Arr.map(problemOf((file) => files.join(root, file)))),
+    }),
+  );
 });

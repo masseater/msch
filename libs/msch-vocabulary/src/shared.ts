@@ -100,9 +100,6 @@ export const WORKSPACE_SECTIONS = [
   WORKSPACE_SECTION.packageExtensions,
 ] as const;
 
-/** @hime5 msch.guard-workflows.zizmor-online-variable */
-export const ZIZMOR_ONLINE = "MSCH_ZIZMOR_ONLINE";
-
 /** @hime5 msch.yaml.extensions */
 export const YAML_EXTENSIONS = [".yml", ".yaml"] as const;
 

@@ -44,14 +44,14 @@ interface Assembled {
 
 /** @internal */
 export const assembledFrom = (options: DerivedOptions): Assembled => {
-  const { given, workspace, zizmorOnline = false } = options;
+  const { given, workspace } = options;
   const derivedFallow = [
     boundariesOf([...workspace.members, ...workspace.plugins]),
     { entry: [...workspace.lint.deployEntries, ...workspace.lint.launchedEntries] },
   ];
   const run = runOf(options);
   const base = withStableShards({
-    ...distributedConfig(workspace, options.cargo, zizmorOnline),
+    ...distributedConfig(workspace, options.cargo),
     fallow: fallowOf([...derivedFallow, ...workspace.fallow]),
     run,
   });

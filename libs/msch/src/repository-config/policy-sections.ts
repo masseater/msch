@@ -20,12 +20,9 @@ const FORMAT = {
 };
 
 /** @internal */
-export const policySections = (
-  workspace: WorkspaceSettings,
-  zizmorOnline: boolean,
-): Partial<UserConfig> => ({
+export const policySections = (workspace: WorkspaceSettings): Partial<UserConfig> => ({
   y8: markdownOf(workspace.indexSkill),
-  fu4: fu4Of(zizmorOnline),
+  fu4: fu4Of(),
   wism: structureOf({
     members: workspace.members,
     plugins: workspace.plugins,

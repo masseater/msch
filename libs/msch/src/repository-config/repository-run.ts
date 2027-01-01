@@ -17,7 +17,6 @@ type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettin
 export interface DerivedOptions extends Omit<TaskOptions, "added" | "usage" | "rootTests"> {
   readonly given: UserConfig;
   readonly workspace: WorkspaceSettings;
-  readonly zizmorOnline?: boolean;
 }
 
 /** @internal */
