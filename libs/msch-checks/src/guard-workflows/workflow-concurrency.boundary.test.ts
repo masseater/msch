@@ -90,6 +90,28 @@ const ACCEPTED: readonly (readonly [string, string])[] = [
     ),
   ],
   [
+    "a job that only plans what compat checks",
+    workflow(
+      BOTH_EVENTS,
+      "jobs:",
+      "  plan:",
+      ...concurrency(BY_EVENT, CANCEL),
+      "    steps:",
+      "      - run: vp exec msch publish compat-plan",
+    ),
+  ],
+  [
+    "a verify job of a pull request that other workflows call",
+    workflow(
+      "on: [pull_request, workflow_call]",
+      "jobs:",
+      "  verify:",
+      ...concurrency("checks", CANCEL),
+      "    steps:",
+      VERIFY_STEP,
+    ),
+  ],
+  [
     "jobs of an unknown kind and calls of a shared workflow",
     workflow(
       "on: pull_request",
@@ -144,6 +166,18 @@ const REPORTED: readonly (readonly [string, string, string])[] = [
       ...concurrency("deploy", CANCEL),
       "    steps:",
       "      - run: vp exec alchemy deploy",
+    ),
+    "msch/workflow-concurrency:3",
+  ],
+  [
+    "a job that publishes a package and that a later run cancels",
+    workflow(
+      "on: workflow_dispatch",
+      "jobs:",
+      "  package:",
+      ...concurrency("package", CANCEL),
+      "    steps:",
+      "      - run: vp exec msch publish npm libs/acme",
     ),
     "msch/workflow-concurrency:3",
   ],
