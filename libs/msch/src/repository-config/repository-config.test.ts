@@ -17,7 +17,7 @@ import {
 import { boolean, constantFrom, record } from "fast-check";
 import type { UserConfig } from "vite-plus";
 
-import type { CargoInputs } from "#/repository-tasks/index.ts";
+import type { CargoOptions } from "#/repository-tasks/index.ts";
 import { SECRETS, TEXTLINT } from "#/repository-text/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
@@ -93,7 +93,7 @@ const builtWith = (
   configOf({
     ...options,
     workspace: { ...WORKSPACE, tasks: { ...WORKSPACE.tasks, native: nativeTasks } },
-    cargo: Option.none<CargoInputs>(),
+    cargo: Option.none<CargoOptions>(),
     units: [{ name: ".", paths: ["README.md"] }],
     compat: { workspaces: [], inCi: false },
     treeShaking: [],

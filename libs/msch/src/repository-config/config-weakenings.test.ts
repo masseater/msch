@@ -9,7 +9,7 @@ import type { UserConfig } from "vite-plus";
 
 import { expectations, weakeningsOf } from "#/config-weakenings/index.ts";
 import type { FinalConfig } from "#/config-weakenings/index.ts";
-import type { CargoInputs } from "#/repository-tasks/index.ts";
+import type { CargoOptions } from "#/repository-tasks/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-run.ts";
@@ -151,7 +151,7 @@ const WORKSPACE: WorkspaceSettings = {
 
 /** @hime5 msch.test.config-weakenings.derived */
 const DERIVED: DerivedOptions = {
-  cargo: Option.none<CargoInputs>(),
+  cargo: Option.none<CargoOptions>(),
   units: [{ name: ".", paths: ["README.md"] }],
   compat: { workspaces: [], inCi: false },
   treeShaking: [],

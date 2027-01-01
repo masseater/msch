@@ -7,7 +7,7 @@ import { constantFrom, record, uniqueArray } from "fast-check";
 import type { UserConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
-import type { CargoInputs } from "#/repository-tasks/index.ts";
+import type { CargoOptions } from "#/repository-tasks/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
 
@@ -82,7 +82,7 @@ const hasOracleRule = (rules: unknown): boolean =>
 const oracleOverridesOf = (oracles: readonly string[]): readonly OxlintOverride[] => {
   const built = configOf({
     workspace: { ...WORKSPACE, lint: { ...WORKSPACE.lint, oracles } },
-    cargo: Option.none<CargoInputs>(),
+    cargo: Option.none<CargoOptions>(),
     units: [{ name: ".", paths: ["README.md"] }],
     given: {},
     compat: { workspaces: [], inCi: false },

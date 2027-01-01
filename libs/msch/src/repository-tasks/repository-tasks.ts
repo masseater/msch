@@ -18,8 +18,8 @@ import { exclusionsOf, keyedCommand } from "#/workspace-manifests/index.ts";
 import type { WorkspaceManifests } from "#/workspace-manifests/index.ts";
 
 import { checkInputsOf, testInputsOf } from "./check-inputs.ts";
-import { cargoTasks, commandOf, usageTasks } from "./optional-tasks.ts";
-import type { CargoInputs, UsageOptions } from "./optional-tasks.ts";
+import { cargoTasks, cargoTestTasks, commandOf, usageTasks } from "./optional-tasks.ts";
+import type { CargoOptions, UsageOptions } from "./optional-tasks.ts";
 import { TOOL_COMMANDS } from "./tool-commands.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
@@ -29,7 +29,7 @@ export interface TaskOptions {
   readonly workspace: WorkspaceSettings;
   readonly added: readonly string[];
   readonly usage: Option.Option<UsageOptions>;
-  readonly cargo: Option.Option<CargoInputs>;
+  readonly cargo: Option.Option<CargoOptions>;
   readonly units: readonly UnitPaths[];
   readonly compat: CompatUnits;
   readonly treeShaking: readonly PackageUnit[];
@@ -204,10 +204,12 @@ export const tasksOf = ({
     ...cargoTasks(cargo),
     ...usageTasks(usage),
   };
+  const cargoTests = cargoTestTasks(cargo);
   return {
     [ENTRIES_TASK]: entriesTaskOf(inputs),
     ...unitTasks.units,
     ...checks,
+    ...cargoTests,
     test: testTaskOf(rootTests, native, testInputsOf(workspace.ignoredDirectories)),
     daily: {
       command: AUDIT_REPOSITORY,
@@ -215,6 +217,6 @@ export const tasksOf = ({
       cache: false,
     },
     verify: { command: [], dependsOn: [...workspace.tasks.verify, ...added, ...Rec.keys(checks)] },
-    ci: { command: [], dependsOn: [...CI_TASKS, ...workspace.tasks.test] },
+    ci: { command: [], dependsOn: [...CI_TASKS, ...Rec.keys(cargoTests), ...workspace.tasks.test] },
   };
 };

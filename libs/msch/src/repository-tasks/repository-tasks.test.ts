@@ -1,16 +1,17 @@
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { INSTALLED_LOCK_FILE, USAGE_SPOOL } from "@r_masseater/msch-vocabulary";
+import { listOf } from "@r_masseater/msch-workspace/merge-value";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { Effect } from "effect";
-import { boolean, constantFrom, record, uniqueArray } from "fast-check";
+import { boolean, constantFrom, record, subarray, uniqueArray } from "fast-check";
 
 import { SKILL_LINKS, UNTRACKED_ENV } from "#/unit-tasks/index.ts";
 import type { Tasks } from "#/unit-tasks/index.ts";
 
-import type { CargoInputs } from "./optional-tasks.ts";
+import type { CargoOptions } from "./optional-tasks.ts";
 import { tasksOf } from "./repository-tasks.ts";
 import type { TaskOptions } from "./repository-tasks.ts";
 
@@ -271,15 +272,19 @@ const buildTasksForPlan = (plan: {
   readonly workflows: boolean;
   readonly rootTests: boolean;
   readonly ignored?: readonly string[];
+  readonly untested?: readonly string[];
 }): Tasks => {
-  const cargoInputs: CargoInputs = [{ pattern: "libs/**", base: "workspace" }];
+  const cargoOptions: CargoOptions = {
+    inputs: [{ pattern: "libs/**", base: "workspace" }],
+    untested: plan.untested ?? [],
+  };
   const packageUnits = packageUnitsFor(plan.packages);
   const units = pipe(plan.nonEmptyUnits, Arr.map(unitOf));
   if (plan.includeEmptyUnit) {
     units.push({ name: "empty", paths: [] });
   }
   const usage = Option.liftPredicate({ endpoint: "https://usage.example" }, () => plan.hasUsage);
-  const cargo = Option.liftPredicate(cargoInputs, () => plan.hasCargo);
+  const cargo = Option.liftPredicate(cargoOptions, () => plan.hasCargo);
   return tasksOf({
     workspace: workspaceFixture(optionalList(plan.hasExtraVerify, ["custom-verify"]), plan.ignored),
     added: [],
@@ -312,6 +317,14 @@ const judgingByEntriesIn = (units: readonly string[]): readonly string[] =>
     Order.String,
   );
 
+const commandsOf = (tasks: Tasks, name: string): readonly unknown[] => {
+  const task = tasks[name];
+  if (Predicate.isObject(task) && "command" in task) {
+    return listOf(task.command);
+  }
+  return [];
+};
+
 const waitingFor = (tasks: Tasks, awaited: string): readonly string[] =>
   Arr.sort(
     pipe(
@@ -326,7 +339,7 @@ oracleProperty({
   owns: ["src/repository-tasks/repository-tasks.ts#tasksOf"],
   law: {
     statement:
-      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units, the entries task, attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, the entries task before fallow, msch and every check unit, which judge by the entries that it records, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes.",
+      "The exact set of tasks topologically reachable from root verify equals verify plus core checks, non-empty check units, the entries task, attw reaching the build of every published package, compat units outside CI, tree-shaking units each reaching only the build of its own package, optional cargo/usage, and custom workspace verify tasks, with zero cycles, no empty unit task, the entries task before fallow, msch and every check unit, which judge by the entries that it records, test waiting for no check, so that CI can run the tests beside the checks instead of after them, msch metered iff usage is configured, and the root test task runs Vitest iff some project is tested from the root, so that a repository whose every workspace tests itself still has a root test task that passes, and ci, but not verify, runs the tests of each crate workspace that has no cargo-test task of its own.",
     authority: AUTHORITY,
     limits: "Evaluated on generated workspace unit, package, cargo, usage, and CI combinations.",
   },
@@ -337,6 +350,7 @@ oracleProperty({
       packages: packagesArb,
       inCi: boolean(),
       hasCargo: boolean(),
+      untested: subarray(["libs/core", "libs/gpu"]),
       hasUsage: boolean(),
       hasExtraVerify: boolean(),
       workflows: boolean(),
@@ -349,6 +363,15 @@ oracleProperty({
     hasCycle: false,
     reachable: expectedReachableOf(plan),
     cargoDefined: plan.hasCargo,
+    cargoTests: pipe(
+      plan.untested,
+      Arr.filter(() => plan.hasCargo),
+      Arr.map(
+        (directory) =>
+          `cargo nextest run --manifest-path ${directory}/Cargo.toml --locked --no-tests=pass`,
+      ),
+    ),
+    ciTestsCargo: plan.hasCargo && plan.untested.length > ZERO,
     usageDefined: plan.hasUsage,
     mschMetered: plan.hasUsage,
     testWaitsForChecks: false,
@@ -363,6 +386,8 @@ oracleProperty({
       hasCycle: dag.hasCycle,
       reachable: dag.reachable,
       cargoDefined: Rec.has(tasks, "cargo"),
+      cargoTests: commandsOf(tasks, "cargo-test"),
+      ciTestsCargo: Arr.contains(dependsOnOf(tasks, "ci"), "cargo-test"),
       usageDefined: Rec.has(tasks, "usage"),
       mschMetered: Str.includes("USAGE_METER_SPOOL=")(commandOfTask(tasks, "msch")),
       testWaitsForChecks: pipe(

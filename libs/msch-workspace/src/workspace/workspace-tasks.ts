@@ -42,6 +42,9 @@ export const definesTask =
 
 export const definesTestTask = definesTask(TEST_TASK);
 
+/** @internal */
+export const definesCargoTest = definesTask(CARGO_TEST_TASK);
+
 /** @hime5 msch.workspace-tasks.depends-on */
 const DEPENDS_ON = "dependsOn";
 
@@ -81,7 +84,7 @@ export const tasksOf =
           verify: Arr.filter([`${name}#verify`], () => definesTask(VERIFY_TASK)(program)),
           test: Arr.getSomes([
             Option.liftPredicate(`${name}#test`, () => definesTestTask(program)),
-            Option.liftPredicate(`${name}#cargo-test`, () => definesTask(CARGO_TEST_TASK)(program)),
+            Option.liftPredicate(`${name}#cargo-test`, () => definesCargoTest(program)),
           ]),
           native: Arr.filter(
             [`${name}#native`],
