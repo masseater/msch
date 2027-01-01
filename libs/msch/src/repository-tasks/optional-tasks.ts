@@ -16,8 +16,7 @@ export interface UsageOptions {
 }
 
 /** @hime5 msch.optional-tasks.cargo-command */
-const CARGO =
-  "cargo fmt --all --check && CARGO_BUILD_WARNINGS=deny cargo clippy --workspace --all-targets --locked";
+const CARGO = "cargo fmt --all --check && msch task clippy";
 
 /** @hime5 msch.optional-tasks.metered-tasks */
 const METERED_TASKS: readonly string[] = [
