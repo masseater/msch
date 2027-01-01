@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
 import { array, boolean, constantFrom, record } from "fast-check";
 
-import { bundleErrorDetail } from "./index.ts";
+import { bundleErrorDetail } from "./bundle-error.ts";
 
 /** @hime5 msch.test.bundle-error.runs */
 const RUNS = 100;
@@ -73,7 +73,7 @@ const checkDetail = (observations: readonly Observation[], detail: string): Verd
 
 oracleProperty({
   id: "msch.bundle-error.detail",
-  owns: ["src/bundle-error/index.ts#bundleErrorDetail"],
+  owns: ["src/bundle-error/bundle-error.ts#bundleErrorDetail"],
   law: {
     statement:
       "bundleErrorDetail shows the first three lines that carry an error code without colors, or the first line after the header when none does.",

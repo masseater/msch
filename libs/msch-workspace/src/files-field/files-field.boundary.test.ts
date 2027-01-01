@@ -14,7 +14,7 @@ import {
 } from "effect";
 import { expect } from "vite-plus/test";
 
-import { shippedBy } from "./index.ts";
+import { shippedBy } from "./files-field.ts";
 
 /** @hime5 msch.test.files-field.timeout */
 const TIMEOUT = 120_000;

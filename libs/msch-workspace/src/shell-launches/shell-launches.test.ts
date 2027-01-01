@@ -1,7 +1,7 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
 
-import { launchesIn } from "./index.ts";
+import { launchesIn } from "./shell-launches.ts";
 
 /** @hime5 msch.test.shell-launches.cases */
 const CASES = [
@@ -224,7 +224,7 @@ const CASES = [
 
 oracleProperty({
   id: "msch.shell-launches.launches-in",
-  owns: ["src/shell-launches/index.ts#launchesIn"],
+  owns: ["src/shell-launches/shell-launches.ts#launchesIn"],
   law: {
     statement:
       "launchesIn lists the program, arguments and written files of every command of a shell text in order, behind assignments and wrappers and inside substitutions and scripts given to a shell, and takes no here-document text for a command.",

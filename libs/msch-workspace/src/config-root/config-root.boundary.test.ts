@@ -4,7 +4,7 @@ import { loadConfig } from "@r_masseater/vpa";
 import { Effect, FileSystem, Path } from "effect";
 import { expect } from "vite-plus/test";
 
-import { callerDirectory } from "./index.ts";
+import { callerDirectory } from "./config-root.ts";
 
 /** @hime5 msch.test.config-root.entry-file */
 const ENTRY_FILE = "index.ts";

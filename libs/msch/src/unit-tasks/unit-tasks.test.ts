@@ -3,8 +3,8 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Order, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { boolean, constantFrom, record, uniqueArray } from "fast-check";
 
-import { unitTasksOf } from "./index.ts";
-import type { Tasks } from "./index.ts";
+import { unitTasksOf } from "./unit-tasks.ts";
+import type { Tasks } from "./unit-tasks.ts";
 
 /** @hime5 msch.test.unit-tasks.runs */
 const RUNS = 100;
@@ -333,7 +333,7 @@ const DIST_INPUTS = [
 
 oracleProperty({
   id: "msch.unit-tasks.chain-dag-and-cache-exclusion",
-  owns: ["src/unit-tasks/index.ts#unitTasksOf"],
+  owns: ["src/unit-tasks/unit-tasks.ts#unitTasksOf"],
   law: {
     statement:
       "unitTasksOf makes every compat task depend on msch and the builds of its own dependency closure and on no other compat task, runs it from the existing builds outside CI and builds in the task in CI, lets a compat task read built outputs outside node_modules while a tree-shaking task keeps the repository-wide exclusion of them, makes every tree-shaking task depend on the build of its own package alone, sets each task's string cache inputs to the exact union of skill-link exclusions, unrelated workspace exclusions (never excluding itself), and root manifest files for compat, archives empty outputs, and omits compat units from compat.dependsOn in CI.",
@@ -453,7 +453,7 @@ const checkedUnitsOver = (
 
 oracleProperty({
   id: "msch.unit-tasks.check-ignores-other-workspace-configs",
-  owns: ["src/unit-tasks/index.ts#unitTasksOf"],
+  owns: ["src/unit-tasks/unit-tasks.ts#unitTasksOf"],
   law: {
     statement:
       "unitTasksOf keeps the vite.config.ts of every other workspace out of a check unit's cache inputs and keeps its own, so that changing one workspace's vite.config.ts leaves the checks of the other workspaces cached, and passes the switch of the decision rules on as a part of the key, so that a pass made without asking a model is not taken for one that asked.",

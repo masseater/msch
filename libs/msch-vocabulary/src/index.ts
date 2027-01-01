@@ -1,18 +1,10 @@
-/** @hime5 msch.config.japanese-letter */
-export const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
-
-/** @hime5 msch.config.decision-model */
-export const DECISION_MODEL = "cloudflare/@cf/cloudflare/clef-flash";
-
-/** @hime5 msch.config.decision-timeout */
-export const DECISION_TIMEOUT_MS = 50_000;
-
-/** @hime5 msch.config.usage-spool */
-export const USAGE_SPOOL = "node_modules/.cache/usage-meter.sqlite";
-
-/** @hime5 msch.config.usage-task */
-export const USAGE_TASK = "usage";
-
+export {
+  DECISION_MODEL,
+  DECISION_TIMEOUT_MS,
+  JAPANESE,
+  USAGE_SPOOL,
+  USAGE_TASK,
+} from "./msch-vocabulary.ts";
 export { RENOVATE_PRESET, SELF_HOMEPAGE, SELF_NAME, SELF_REPOSITORY } from "./self.ts";
 export { checkerInputs, exempt, generated, modTypes, vendored } from "./exempt.ts";
 export { INSTRUMENTATION, requiredStack } from "./required-stack.ts";

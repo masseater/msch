@@ -4,7 +4,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect, Layer } from "effect";
 import { expect } from "vite-plus/test";
 
-import { packageUnitsOf } from "./index.ts";
+import { packageUnitsOf } from "./package-units.ts";
 
 /** @hime5 msch.test.package-units.repository */
 const REPOSITORY = {

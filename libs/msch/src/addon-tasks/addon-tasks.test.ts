@@ -4,7 +4,7 @@ import { Option, Record as Rec, Schema } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { addonTasksOf } from "./addon-tasks-of.ts";
-import { addonTest } from "./index.ts";
+import { addonTest } from "./addon-tasks.ts";
 
 /** @hime5 msch.test.addon-tasks.runs */
 const RUNS = 100;

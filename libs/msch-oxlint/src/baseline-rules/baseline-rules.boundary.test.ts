@@ -9,7 +9,7 @@ import { ChildProcess } from "effect/process";
 import { dirname, join } from "pathe";
 import { expect } from "vite-plus/test";
 
-import { lint } from "#/define-lint-preset/index.ts";
+import { sharedLint } from "#/define-lint-preset/index.ts";
 
 /** @hime5 msch.test.baseline-rules.oxlint */
 const OXLINT = pipe(
@@ -31,7 +31,7 @@ const findingsIn = Effect.fn(function* findingsIn(source: string) {
   const config = yield* Schema.encodeEffect(Config)({
     plugins: [],
     jsPlugins: [{ name: "baseline-js", specifier: PLUGIN }],
-    rules: { [RULE]: lint().rules[RULE] },
+    rules: { [RULE]: sharedLint().rules[RULE] },
   });
   const root = yield* directoryWith({ ".oxlintrc.json": config, "entry.ts": source });
   const handle = yield* ChildProcess.make(

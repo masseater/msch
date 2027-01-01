@@ -1,7 +1,7 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation } from "@tanstack/oracles";
 
-import { withDifferingLines } from "./index.ts";
+import { withDifferingLines } from "./differing-lines.ts";
 
 /** @hime5 msch.test.differing-lines.authority */
 const AUTHORITY = "node:util diff and libs/msch/src/differing-lines.ts";
@@ -17,7 +17,7 @@ const observedAt = (observations: readonly Observation[], checkpoint: string): u
 
 oracleProperty({
   id: "msch.differing-lines.marks-each-side",
-  owns: ["src/differing-lines/index.ts#withDifferingLines"],
+  owns: ["src/differing-lines/differing-lines.ts#withDifferingLines"],
   law: {
     statement:
       "withDifferingLines appends lines only the repository has marked with + and lines only msch expects marked with -, and leaves a message alone when nothing differs.",
