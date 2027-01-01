@@ -36,16 +36,20 @@ const flagsSettingsOfReplacedTools = Effect.gen(function* flagsSettingsOfReplace
     "infra/main.tf": "\n",
     ".claude/rules/style.md": "# style\n",
     "skills-lock.json": "{}\n",
+    "fallow-plugin-site.jsonc": "{}\n",
+    ".fallow/plugins/site.toml": "\n",
   });
 
   expect(findings).toStrictEqual([
     ".claude/rules/style.md:1 replaced-tool",
     ".eslintrc.cjs:1 replaced-tool",
+    ".fallow/plugins/site.toml:1 replaced-tool",
     ".husky/pre-commit:1 replaced-tool",
     ".jscpd.json:1 replaced-tool",
     ".prettierrc:1 replaced-tool",
     "apps/web/eslint.config.ts:1 replaced-tool",
     "apps/web/wrangler.jsonc:1 replaced-tool",
+    "fallow-plugin-site.jsonc:1 replaced-tool",
     "infra/main.tf:1 replaced-tool",
     "jest.config.ts:1 replaced-tool",
     "knip.json:1 replaced-tool",
