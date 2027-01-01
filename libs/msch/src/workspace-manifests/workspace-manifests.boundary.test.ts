@@ -9,7 +9,7 @@ import {
 import { Cause, ConfigProvider, Effect, Exit, Layer, Option, String as Str } from "effect";
 import { expect } from "vite-plus/test";
 
-import { plannedManifests, workspaceManifests } from "./index.ts";
+import { plannedManifests, workspaceManifests } from "./workspace-manifests.ts";
 
 /** @hime5 msch.test.workspace-manifests.kit-file */
 const KIT_FILE = "libs/kit/package.json";

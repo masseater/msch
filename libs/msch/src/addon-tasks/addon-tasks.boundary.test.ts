@@ -4,7 +4,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Effect, Record as Rec } from "effect";
 import { expect } from "vite-plus/test";
 
-import { addonTasks, addonTest } from "./index.ts";
+import { addonTasks, addonTest } from "./addon-tasks.ts";
 
 /** @hime5 msch.test.addon-tasks-boundary.workspace */
 const WORKSPACE = `[workspace]

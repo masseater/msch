@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { SECRETS, textlintGiven } from "./index.ts";
+import { SECRETS, textlintGiven } from "./repository-text.ts";
 
 /** @hime5 msch.test.repository-text.runs */
 const RUNS = 100;
@@ -87,7 +87,10 @@ const preferInBodyOf = (config: ReturnType<typeof textlintGiven>): string =>
 
 oracleProperty({
   id: "msch.repository-text.config-and-secrets",
-  owns: ["src/repository-text/index.ts#textlintGiven", "src/repository-text/index.ts#SECRETS"],
+  owns: [
+    "src/repository-text/repository-text.ts#textlintGiven",
+    "src/repository-text/repository-text.ts#SECRETS",
+  ],
   law: {
     statement:
       "textlintGiven isolates each configured source into ignores and lays its rules over those of msch, so that a source without a style keeps である and the other settings of the preset stay, and SECRETS exempts only fixtures, upstream, hooks/vendor, and patches/crates.",

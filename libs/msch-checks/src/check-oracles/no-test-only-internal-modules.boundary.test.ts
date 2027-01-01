@@ -9,7 +9,7 @@ import {
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { checkOracles } from "./index.ts";
+import { checkOracles } from "./check-oracles.ts";
 
 /** @hime5 msch.test.no-test-only-internal-modules.workspace-yaml */
 const WORKSPACE_YAML = `packages:\n  - "libs/*"\n`;

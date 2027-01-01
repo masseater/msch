@@ -4,7 +4,7 @@ import { directoryWith, fixtureLayer } from "@r_masseater/repo-kit/repository-fi
 import { Effect, FileSystem, Layer, Path } from "effect";
 import { expect } from "vite-plus/test";
 
-import { viteConfigOf } from "./index.ts";
+import { viteConfigOf } from "./vite-config.ts";
 
 /** @hime5 msch.test.vite-config.file */
 const FILE = "vite.config.ts";

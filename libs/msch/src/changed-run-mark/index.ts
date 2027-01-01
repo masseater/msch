@@ -1,2 +1,1 @@
-/** @hime5 msch.changed-run-mark.mark-value */
-export const CHANGED_RUN_MARK = "node_modules/.msch/changed-run";
+export { CHANGED_RUN_MARK } from "./changed-run-mark.ts";

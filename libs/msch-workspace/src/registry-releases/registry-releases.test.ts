@@ -5,7 +5,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 import { boolean, constantFrom, record } from "fast-check";
 
-import { registryRelease } from "./index.ts";
+import { registryRelease } from "./registry-releases.ts";
 
 /** @hime5 msch.test.registry-releases.runs */
 const RUNS = 100;
@@ -137,7 +137,7 @@ const planArb = record({
 
 oracleProperty({
   id: "msch.registry-releases.npm-versions-and-prerelease-filtering",
-  owns: ["src/registry-releases/index.ts#registryRelease"],
+  owns: ["src/registry-releases/registry-releases.ts#registryRelease"],
   law: {
     statement:
       "registryRelease answers empty release metadata on HTTP 404, fails on non-404 errors, and for published npm packuments keeps every stable version plus only prereleases pointed to by standard dist-tags (latest/next/alpha/beta/rc), ignoring canary or untagged prerelease builds while reading latestDependencies from dist-tags.latest.",

@@ -3,7 +3,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Option } from "effect";
 import { constantFrom, record } from "fast-check";
 
-import { originOf } from "./index.ts";
+import { originOf } from "./repository-origin.ts";
 
 /** @hime5 msch.test.repository-origin.runs */
 const RUNS = 100;
@@ -45,7 +45,7 @@ const unwrapOrigin = (
 
 oracleProperty({
   id: "msch.repository-origin.remote-url-forms",
-  owns: ["src/repository-origin/index.ts#originOf"],
+  owns: ["src/repository-origin/repository-origin.ts#originOf"],
   law: {
     statement:
       "originOf extracts { owner, name } consistently across HTTPS, HTTPS+.git, SSH, and local proxy remote URLs, and returns Option.none when no owner segment exists.",

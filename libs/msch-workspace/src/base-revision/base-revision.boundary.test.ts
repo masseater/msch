@@ -8,7 +8,7 @@ import {
 import { Array as Arr, ConfigProvider, Effect, Option, Result, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { baseRevision, comparedBase } from "./index.ts";
+import { baseRevision, comparedBase } from "./base-revision.ts";
 
 /** @hime5 msch.test.base-revision.unknown-commit */
 const UNKNOWN_COMMIT = "0123456789012345678901234567890123456789";

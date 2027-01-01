@@ -2,7 +2,7 @@ import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import { Array as Arr, pipe } from "effect";
 import { constantFrom, record, subarray } from "fast-check";
 
-import { isShipped } from "./index.ts";
+import { isShipped } from "./shipped-files.ts";
 
 /** @hime5 msch.test.shipped-files.runs */
 const RUNS = 200;
@@ -31,7 +31,7 @@ const NAMES = [
 
 oracleProperty({
   id: "msch.shipped-files.is-shipped",
-  owns: ["src/shipped-files/index.ts#isShipped"],
+  owns: ["src/shipped-files/shipped-files.ts#isShipped"],
   law: {
     statement:
       "isShipped leaves out tests, agent and change documents, and every file below a test or fixture directory, and keeps names and directories that only resemble those.",

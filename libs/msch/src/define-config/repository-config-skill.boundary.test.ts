@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { expectations, weakeningsOf } from "#/config-weakenings/index.ts";
 
-import { configIn } from "./index.ts";
+import { configIn } from "./define-config.ts";
 
 /** @hime5 msch.test.repository-config-skill.repository */
 const REPOSITORY: Readonly<Record<string, string>> = {
