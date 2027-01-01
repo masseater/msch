@@ -314,7 +314,7 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
 | `vitest-config`                 | Move the settings of `vitest.config.*` to the `test` key of `vite.config.ts`, and delete the file.                       |
 | `inline-plugin`                 | Move a plugin with hooks out of `vite.config.ts` into a module with a test.                                              |
-| `own-peer-import`               | Use what our own package exports instead of the banned peer.                                                             |
+| `own-peer-import`               | Import the replacement the message names, or use what our own package exports instead of the banned peer.                |
 
 ## Common Mistakes
 

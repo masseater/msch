@@ -1,8 +1,8 @@
-import { requiredStack } from "@r_masseater/msch-vocabulary";
+import { requiredStack, stackReplacements } from "@r_masseater/msch-vocabulary";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
 import {
   bannedDependencies,
@@ -35,6 +35,15 @@ const bannedPeers = Effect.fn(function* bannedPeers(root: string) {
   );
 });
 
+const fixFor = (name: string): string =>
+  pipe(
+    Rec.get(stackReplacements, name),
+    Option.match({
+      onNone: () => "Use what that package exports, or add what is missing to that package.",
+      onSome: (replacement) => `Import ${replacement} instead.`,
+    }),
+  );
+
 const problemsOf =
   (dependency: Dependency) =>
   (imports: readonly WrittenImport[]): readonly Problem[] =>
@@ -43,7 +52,7 @@ const problemsOf =
       Arr.map(({ file, source, start }) =>
         problemAtIndex(RULE)(file, source)(
           start,
-          `${dependency.name} is banned by the stack, and ${dependency.manifest} may list it only because one of our own packages asks for it as a peer. Importing it here builds on it directly. Use what that package exports, or add what is missing to that package.`,
+          `${dependency.name} is banned by the stack, and ${dependency.manifest} may list it only because one of our own packages asks for it as a peer. Importing it here builds on it directly. ${fixFor(dependency.name)}`,
         ),
       ),
     );
