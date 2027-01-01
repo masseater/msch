@@ -11,7 +11,7 @@ const AUTHORITY = "libs/msch/src/define-lint-preset/decision-rules.ts and reposi
 
 /** @hime5 msch.test.decision-rules.plans */
 const PLANS = pipe(
-  ["read-structure-not-pattern", "no-silent-fallback", "no-legacy-support", "concept-value-misuse"],
+  ["read-structure-not-pattern", "no-silent-fallback", "no-legacy-support"],
   Arr.map((ruleId) => ({
     pluginName: "stack",
     ruleId,
@@ -58,7 +58,7 @@ oracleProperty({
   ],
   law: {
     statement:
-      "The stack decision plugin registers read-structure-not-pattern, no-silent-fallback, no-legacy-support and concept-value-misuse, enables each as error on production files only (excluding **/*.test.ts in the lint preset override), and enables msch-lint/no-boilerplate-regex as error by default.",
+      "The stack decision plugin registers read-structure-not-pattern, no-silent-fallback and no-legacy-support, enables each as error on production files only (excluding **/*.test.ts in the lint preset override), and enables msch-lint/no-boilerplate-regex as error by default.",
     authority: AUTHORITY,
     limits: "Evaluated against the exported stack decision plugin, decisionRules, and lint preset.",
   },

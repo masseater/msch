@@ -13,7 +13,7 @@ export const someNodeIn = (root: object, matches: (node: ESTree.Node) => boolean
   return false;
 };
 
-export const nodesIn = (root: object): readonly ESTree.Node[] => {
+const nodesIn = (root: object): readonly ESTree.Node[] => {
   const found: ESTree.Node[] = [];
   someNodeIn(root, (node) => {
     found.push(node);

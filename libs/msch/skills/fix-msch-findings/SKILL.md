@@ -226,9 +226,7 @@ A function that returns such a function needs a return type of its own after the
 
 `stack/no-legacy-support` reports code that still accepts, converts or exports an older form of data or an API. Move the stored data and the callers to the current form, and delete the code for the old one. A format that somebody else owns and still sends is no older form.
 
-`stack/concept-value-misuse` reports a constant used as something else than the concept it names, such as a count that also serves as an index, only because the numbers are equal. Give each concept its own constant, or use a function that needs no number, such as `Arr.head`.
-
-Both rules ask a language model, which can be wrong. When the message does not hold for the code, report it instead of bending the code.
+This rule and `stack/no-silent-fallback` ask a language model, which can be wrong. When the message does not hold for the code, report it instead of bending the code.
 
 ### Build Rust as every repository does
 

@@ -3,7 +3,6 @@ import type { Rule } from "vite-plus/lint/plugins";
 import { RuleTester } from "vite-plus/lint/plugins-dev";
 import { describe, it } from "vite-plus/test";
 
-import { mayMisuseConstantIn } from "./constant-roles.ts";
 import { maySupportLegacyIn } from "./legacy-support.ts";
 import { mayFallBackSilentlyIn } from "./silent-fallback.ts";
 
@@ -32,17 +31,6 @@ const statementProbe = (select: (root: object) => boolean): Rule => ({
         if (select(statement)) {
           context.report({ node: statement, message: "asked" });
         }
-      }
-    },
-  }),
-});
-
-const programProbe = (select: (root: object) => boolean): Rule => ({
-  meta: { type: "problem" },
-  create: (context) => ({
-    Program: (node): void => {
-      if (select(node)) {
-        context.report({ node, message: "asked" });
       }
     },
   }),
@@ -80,17 +68,5 @@ tester.run("no-legacy-support select", statementProbe(maySupportLegacyIn), {
     "export const migrateSettings = (input) => input;\n",
     "export const a = (input) => decode(input, LegacySettings);\n",
     "export const a = (oldName) => rename(oldName);\n",
-  ]),
-});
-
-tester.run("concept-value-misuse select", programProbe(mayMisuseConstantIn), {
-  valid: [
-    "const FIRST = 0;\nexport const a = (items) => items[FIRST];\n",
-    "const LIMIT = 3;\nexport const a = (items) => items.length > LIMIT && take(items, LIMIT);\n",
-    'const NAME = "a";\nexport const a = (items) => items[NAME] + NAME;\n',
-  ],
-  invalid: asked([
-    "const SINGLE = 1;\nexport const a = (items) => items.length === SINGLE && items[SINGLE];\n",
-    "const SINGLE = 1;\nexport const a = (items) => items.length > SINGLE && items.slice(items.length - SINGLE);\n",
   ]),
 });

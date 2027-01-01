@@ -3,7 +3,6 @@ import { exclusiveStatus } from "@r_masseater/oxlint-plugin-decision-preset";
 import { Array as Arr } from "effect";
 
 import { mayHoldUiStateIn, showsBrowserIn } from "./browser-ui.ts";
-import { mayMisuseConstantIn } from "./constant-roles.ts";
 import { maySupportLegacyIn } from "./legacy-support.ts";
 import { appliesRegExpIn } from "./regexp-use.ts";
 import { mayFallBackSilentlyIn } from "./silent-fallback.ts";
@@ -90,22 +89,6 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
         "自分が管理するデータや設定の旧形式を、恒久コードで受け入れ続けない。変更するときに保存済みの側を一括で変換か削除し、互換の分岐や廃止した名前の一覧を消す。",
       location: {
         question: "Select the code that reads, converts, lists or accepts the old form.",
-      },
-    }),
-    defineDecisionRule({
-      id: "concept-value-misuse",
-      target: "file",
-      letTheModelReadTheWholeFile: true,
-      select: mayMisuseConstantIn,
-      question: Arr.join(" ")([
-        "Does this file use one named number constant for two unrelated meanings only because the number is the same, for example a limit of 1 shard that is also the index in parts[SHARD_LIMIT] or the step in index + SHARD_LIMIT?",
-        "Judge how each constant is used, not how it is named: a name that only reads the number aloud, such as ONE or NEXT, is checked elsewhere and is not a reason to answer yes.",
-        "Answer no when every use of each constant is about the same thing, such as comparing a length with MAX_BYTES and cutting the text at MAX_BYTES, or skipping the length of a prefix after finding it.",
-      ]),
-      message:
-        "値が同じだけの別の意味に定数を使い回さない。片方の意味が変わると、もう片方も一緒に変わる。意味ごとに定数を分ける。",
-      location: {
-        question: "Select the line that uses a constant for a meaning unrelated to its other uses.",
       },
     }),
   ],
