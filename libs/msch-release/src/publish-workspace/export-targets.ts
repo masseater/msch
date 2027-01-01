@@ -1,4 +1,4 @@
-import { DECLARATION_EXTENSION_BY_BUILT } from "@r_masseater/msch-vocabulary";
+import { declarationBeside } from "@r_masseater/msch-workspace/package";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { readPackageJson } from "@r_masseater/pnpm-files/npm";
 import {
@@ -13,15 +13,11 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { extname } from "pathe";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.export-targets.pattern */
 const PATTERN = "*";
-
-/** @hime5 msch.export-targets.start */
-const START = 0;
 
 const taggedError = Schema.TaggedError;
 
@@ -69,24 +65,13 @@ export const exportTargetsOf = (exports: unknown): readonly string[] =>
     other: () => [],
   })(exports);
 
-const declarationBeside = (target: string): readonly string[] => {
-  const extension = extname(target);
-  const stem = Str.slice(START, target.length - extension.length)(target);
-  return pipe(
-    Rec.toEntries(DECLARATION_EXTENSION_BY_BUILT),
-    Arr.findFirst(([key]) => key === extension),
-    Option.map(([, declaration]) => `${stem}${declaration}`),
-    Option.toArray,
-  );
-};
-
 /** @internal */
 export const declarationTargetsOf = (exports: unknown): readonly string[] =>
   foldExports<readonly string[]>({
     string: (target) =>
       pipe(
         singleTarget(target),
-        Arr.flatMap((file) => declarationBeside(file)),
+        Arr.flatMap((file) => Option.toArray(declarationBeside(file))),
       ),
     array: Arr.flatMap(declarationTargetsOf),
     object: (record) => {

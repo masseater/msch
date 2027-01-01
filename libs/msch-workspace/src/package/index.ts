@@ -1,3 +1,4 @@
+export { declarationBeside } from "./declaration-beside.ts";
 export { entryNameOf, isBinEntry, publicEntriesOf } from "./public-entries.ts";
 export {
   decodePackEntry,

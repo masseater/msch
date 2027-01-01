@@ -1,3 +1,4 @@
+import { scriptLanguage } from "@r_masseater/fu4";
 import { SCRIPT_LANGUAGE, TREE_SITTER_GRAMMAR } from "@r_masseater/msch-vocabulary";
 import { loadLanguage, readTree } from "@r_masseater/msch-workspace/tree-sitter";
 import { isComment, isTag, isText } from "domhandler";
@@ -21,12 +22,15 @@ import type { Script } from "./script-comments.ts";
 
 type Language = Effect.Success<ReturnType<typeof loadLanguage>>;
 
+/** @hime5 msch.comment-readers.shell-grammar */
+export const SHELL_GRAMMAR = scriptLanguage();
+
 const GRAMMARS = [
-  TREE_SITTER_GRAMMAR.bash,
+  SHELL_GRAMMAR.bash,
   TREE_SITTER_GRAMMAR["c-sharp"],
   TREE_SITTER_GRAMMAR.cpp,
   TREE_SITTER_GRAMMAR.css,
-  TREE_SITTER_GRAMMAR.powershell,
+  SHELL_GRAMMAR.powershell,
   TREE_SITTER_GRAMMAR.rust,
 ] as const;
 

@@ -1,4 +1,5 @@
-import { DECLARATION_EXTENSIONS, exempt } from "@r_masseater/msch-vocabulary";
+import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import { exempt } from "@r_masseater/msch-vocabulary";
 import { endsWithAny } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { String as Str } from "effect";
@@ -27,5 +28,5 @@ export const isLooseCode = (file: string): boolean =>
   isCode(file) &&
   !Str.startsWith(HIDDEN)(file) &&
   !isRootConfig(file) &&
-  !endsWithAny(DECLARATION_EXTENSIONS)(file) &&
+  !endsWithAny(declarationSuffixes())(file) &&
   !isExempt(file);

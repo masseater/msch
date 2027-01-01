@@ -142,22 +142,6 @@ export const SHELL_CODE_LANGUAGES: readonly string[] = [
 /** @hime5 msch.scripts.jsx-module-extensions */
 export const JSX_MODULE_EXTENSIONS = [".mjsx", ".cjsx", ".mtsx", ".ctsx"] as const;
 
-/**
- * @hime5 msch.typescript.declaration-extension-by-built
- * @hime5-distinct built-entry declaration mapping owned by zero-dependency msch-vocabulary, independent of hime5
- */
-export const DECLARATION_EXTENSION_BY_BUILT = {
-  ".cjs": ".d.cts",
-  ".js": ".d.ts",
-  ".mjs": ".d.mts",
-} as const;
-
-export const DECLARATION_EXTENSIONS = [
-  DECLARATION_EXTENSION_BY_BUILT[".cjs"],
-  DECLARATION_EXTENSION_BY_BUILT[".js"],
-  DECLARATION_EXTENSION_BY_BUILT[".mjs"],
-] as const;
-
 /** @hime5 msch.json.jsonc-extension */
 export const JSONC_EXTENSION = ".jsonc";
 
@@ -170,12 +154,8 @@ export const GIT_ATTR_EXCLUDED = [
 /** @hime5 msch.upstream.registry-package-pattern */
 export const REGISTRY_PACKAGE_PATTERN = String.raw`(?:@[^\s/@]+\/)?[^\s/@]+`;
 
-/**
- * @hime5 msch.tree-sitter.grammar-by-name
- * @hime5-distinct Tree-sitter grammar names are independent of workflow step shell languages
- */
+/** @hime5 msch.tree-sitter.grammar-by-name */
 export const TREE_SITTER_GRAMMAR = {
-  bash: "bash",
   "c-sharp": "c-sharp",
   cpp: "cpp",
   css: "css",
@@ -183,7 +163,6 @@ export const TREE_SITTER_GRAMMAR = {
   java: "java",
   javascript: "javascript",
   php: "php",
-  powershell: "powershell",
   python: "python",
   ruby: "ruby",
   rust: "rust",
