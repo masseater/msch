@@ -24,8 +24,11 @@ export interface BannedMatcher {
 /** @hime5 msch.banned-matchers.start */
 const START = 0;
 
-/** @hime5 msch.banned-matchers.next */
-const NEXT = 1;
+/** @hime5 msch.banned-matchers.alone */
+const ALONE = 1;
+
+/** @hime5 msch.banned-matchers.step */
+const STEP = 1;
 
 /** @hime5 msch.banned-matchers.placeholder */
 const PLACEHOLDER = "_";
@@ -143,16 +146,16 @@ export type RunArrayItem =
   | { readonly kind: "other"; readonly matches: readonly CommandMatch[] };
 
 const isSingleBareCommandWord = (text: string): boolean => {
-  if (shellStatements(text).length !== NEXT) {
+  if (shellStatements(text).length !== ALONE) {
     return false;
   }
   const launches = launchesIn(text);
-  if (launches.length !== NEXT) {
+  if (launches.length !== ALONE) {
     return false;
   }
   return Option.exists(
     Arr.head(launches),
-    ({ words, redirects }) => words.length === NEXT && Arr.isReadonlyArrayEmpty(redirects),
+    ({ words, redirects }) => words.length === ALONE && Arr.isReadonlyArrayEmpty(redirects),
   );
 };
 
@@ -258,7 +261,7 @@ export const toolVersionsMatches = (
         found.push({ index: offset, command: tool.value });
       }
     }
-    offset += line.length + NEXT;
+    offset += line.length + STEP;
   }
   return found;
 };

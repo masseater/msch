@@ -19,8 +19,8 @@ const FIRST_LINE = 1;
 /** @hime5 msch.baseline-rules.first-index */
 const FIRST_INDEX = 0;
 
-/** @hime5 msch.baseline-rules.next */
-const NEXT = 1;
+/** @hime5 msch.baseline-rules.step */
+const STEP = 1;
 
 type RuleModule = typeof useBaseline;
 
@@ -106,7 +106,7 @@ const covers =
   ({ line, column }: Position) =>
   (member: string): boolean =>
     pipe(
-      Arr.range(Math.max(FIRST_INDEX, column - member.length + NEXT), column),
+      Arr.range(Math.max(FIRST_INDEX, column - member.length + STEP), column),
       Arr.some((index) => Str.startsWith(member, index)(line)),
     );
 

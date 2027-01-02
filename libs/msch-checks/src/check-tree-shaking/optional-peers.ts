@@ -51,7 +51,7 @@ const requiredPeerAdvice = (fromStack: boolean): string => {
   if (fromStack) {
     return "Make it a required peer by removing it from peerDependenciesMeta; it comes from the stack catalog, so every project that installs this package already has it.";
   }
-  return "Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward msch.publish.installSize.";
+  return "Make it a required peer by removing it from peerDependenciesMeta when every project that installs this package already has it, or move it to dependencies, which count toward the installSize of the published-library preset.";
 };
 
 const librariesIn = (used: readonly Used[]): readonly Used[] =>

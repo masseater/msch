@@ -84,7 +84,7 @@ const listed = ({ largest, entryCount }: Overrun): string =>
 const budgetProblem = (overrun: Overrun): ReturnType<typeof budgetProblemAt> =>
   budgetProblemAt({
     configFile: overrun.workspace.configFile,
-    message: `installing this package adds ${megabytes(overrun.total)} of dependencies besides its peers, over the ${overrun.workspace.installLimits.total.text} in msch.publish.installSize. Largest: ${listed(overrun)}. Make a dependency imported only from some library entries an optional peer, make one that a bin needs at startup a required peer, move one that the installing project already has to peerDependencies, or replace a heavy one. Raise installSize only when none of these applies.`,
+    message: `installing this package adds ${megabytes(overrun.total)} of dependencies besides its peers, over the ${overrun.workspace.installLimits.total.text} in the installSize of the published-library preset. Largest: ${listed(overrun)}. Make a dependency imported only from some library entries an optional peer, make one that a bin needs at startup a required peer, move one that the installing project already has to peerDependencies, or replace a heavy one. Raise installSize only when none of these applies.`,
   });
 
 const measure = Effect.fn(function* measure(

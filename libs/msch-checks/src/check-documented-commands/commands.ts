@@ -1,3 +1,4 @@
+import { AGENTS_FILE, CLAUDE_FILE } from "@r_masseater/glossary";
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
 import { firstLines } from "@r_masseater/msch-workspace/first-lines";
 import {
@@ -7,7 +8,6 @@ import {
 } from "@r_masseater/msch-workspace/gfm-markdown";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf, startOffsetOf } from "@r_masseater/msch-workspace/text-position";
-import { ancestors } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -21,7 +21,7 @@ import {
   pipe,
 } from "effect";
 
-import { GivenTaskGraph, hasTask, listedTasks } from "./task-graph.ts";
+import { GivenTaskGraph, hasTask, listedTasks, packageHolding, ROOT } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -34,7 +34,7 @@ const RULE: RuleName = "documented-commands";
 const DOCUMENTS = ["*AGENTS.md", "*CLAUDE.md"];
 
 /** @hime5 msch.commands.document-names */
-const DOCUMENT_NAMES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
+const DOCUMENT_NAMES: ReadonlySet<string> = new Set([AGENTS_FILE, CLAUDE_FILE]);
 
 /** @hime5 msch.commands.vp-program */
 const VP_PROGRAM = "vp";
@@ -53,9 +53,6 @@ const hasPlaceholder = (token: string): boolean =>
     PLACEHOLDER_CHARACTERS,
     Arr.some((character) => Str.includes(character)(token)),
   );
-
-/** @hime5 msch.commands.root */
-const ROOT = ".";
 
 /** @hime5 msch.commands.separator */
 const SEPARATOR = "/";
@@ -81,8 +78,14 @@ const RECURSIVE_FLAGS: ReadonlySet<string> = new Set(["-r", "--recursive"]);
 /** @hime5 msch.commands.root-flags */
 const ROOT_FLAGS: ReadonlySet<string> = new Set(["-w", "--workspace-root"]);
 
-/** @hime5 msch.commands.one */
-const ONE = 1;
+/** @hime5 msch.commands.step */
+const STEP = 1;
+
+/** @hime5 msch.commands.head */
+const HEAD = 1;
+
+/** @hime5 msch.commands.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.commands.scope */
 type Scope =
@@ -113,7 +116,7 @@ const filterOf = (tokens: readonly string[]): Option.Option<string> =>
   pipe(
     tokens,
     Arr.findFirstIndex((token) => FILTER_FLAGS.has(token)),
-    Option.flatMap((index) => Arr.get(tokens, index + ONE)),
+    Option.flatMap((index) => Arr.get(tokens, index + STEP)),
     Option.orElse(() =>
       pipe(
         tokens,
@@ -168,11 +171,6 @@ const parsed = (args: readonly string[]): Option.Option<Invocation> => {
   );
 };
 
-const ancestorsOf = (file: string): readonly string[] => [
-  ...Arr.dropRight(ancestors(file), ONE),
-  ROOT,
-];
-
 const named =
   (graph: TaskGraph, name: string) =>
   (directory: string): boolean =>
@@ -195,11 +193,7 @@ const packagesOf =
     if (scope.kind === "package") {
       return pipe(directories, Arr.filter(named(graph, scope.name)));
     }
-    return pipe(
-      ancestorsOf(file),
-      Arr.findFirst((directory) => Rec.has(graph.packages, directory)),
-      Option.toArray,
-    );
+    return Option.toArray(packageHolding(graph, file));
   };
 
 const whereOf = (scope: Scope, file: string): string => {
@@ -275,7 +269,7 @@ const commandsInSnippet = (snippet: string, offset: number): readonly FoundComma
   );
   const [, found] = Arr.mapAccum(launches, START, (cursor, launch) => {
     const [nextCursor, relative] = commandOffsetIn(snippet, cursor);
-    const args = Arr.drop(launch.args, ONE);
+    const args = Arr.drop(launch.args, HEAD);
     return [
       nextCursor,
       {
@@ -366,8 +360,8 @@ export const checkDocumentedCommands = Effect.fn(function* checkDocumentedComman
     onFailure: (reason): readonly Problem[] => [
       {
         file: absolute(Arr.headNonEmpty(commanded).file),
-        line: ONE,
-        column: ONE,
+        line: FILE_START,
+        column: FILE_START,
         rule: RULE,
         message: `msch could not list the tasks. ${firstLines(reason)}`,
       },

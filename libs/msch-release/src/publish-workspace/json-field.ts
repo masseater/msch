@@ -7,7 +7,6 @@ const START = 0;
 /** @hime5 msch.json-field.version-key */
 const VERSION_KEY = "version";
 
-/** @hime5 msch.json-field.encode-string */
 const encodeJsonString = Schema.encodeOption(Schema.fromJsonString(Schema.String));
 
 /** @internal */

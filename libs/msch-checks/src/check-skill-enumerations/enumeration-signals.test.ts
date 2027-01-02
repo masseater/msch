@@ -10,29 +10,35 @@ import type { Signal } from "./enumeration-signals.ts";
 /** @hime5 msch.test.enumeration-signals.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.enumeration-signals.zero */
-const ZERO = 0;
+/** @hime5 msch.test.enumeration-signals.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.enumeration-signals.one */
-const ONE = 1;
+/** @hime5 msch.test.enumeration-signals.head-index */
+const HEAD_INDEX = 0;
 
-/** @hime5 msch.test.enumeration-signals.two */
-const TWO = 2;
+/** @hime5 msch.test.enumeration-signals.replay-seed */
+const REPLAY_SEED = 1;
 
-/** @hime5 msch.test.enumeration-signals.three */
-const THREE = 3;
+/** @hime5 msch.test.enumeration-signals.at-least */
+const AT_LEAST = 1;
 
-/** @hime5 msch.test.enumeration-signals.four */
-const FOUR = 4;
+/** @hime5 msch.test.enumeration-signals.most-distinct-unflagged */
+const MOST_DISTINCT_UNFLAGGED = 2;
 
-/** @hime5 msch.test.enumeration-signals.five */
-const FIVE = 5;
+/** @hime5 msch.test.enumeration-signals.most-unflagged-rows */
+const MOST_UNFLAGGED_ROWS = 3;
 
-/** @hime5 msch.test.enumeration-signals.six */
-const SIX = 6;
+/** @hime5 msch.test.enumeration-signals.most-distinct */
+const MOST_DISTINCT = 4;
+
+/** @hime5 msch.test.enumeration-signals.fewest-flagged-links */
+const FEWEST_FLAGGED_LINKS = 5;
+
+/** @hime5 msch.test.enumeration-signals.most-rows */
+const MOST_ROWS = 6;
 
 /** @hime5 msch.test.enumeration-signals.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.enumeration-signals.authority */
 const AUTHORITY =
@@ -49,8 +55,8 @@ const ENTITIES: readonly string[] = [
   "house-skills",
 ];
 
-/** @hime5 msch.test.enumeration-signals.flag-values */
-const FLAG_VALUES: readonly string[] = ["one", "two", "three", "four"];
+/** @hime5 msch.test.enumeration-signals.mode-options */
+const MODE_OPTIONS: readonly string[] = ["one", "two", "three", "four"];
 
 /** @hime5 msch.test.enumeration-signals.newline */
 const NEWLINE = "\n";
@@ -82,7 +88,7 @@ const observeFlagged = (
   signals.pipe(
     Effect.flatMap((found) =>
       Effect.sync(() => {
-        observe("flagged", found.length > ZERO);
+        observe("flagged", found.length > VACANT);
       }),
     ),
     Effect.runPromise,
@@ -164,7 +170,7 @@ oracleProperty({
   histories: {
     arbitrary: record({
       mode: constantFrom("inline", "table", "list"),
-      count: integer({ min: ONE, max: SIX }),
+      count: integer({ min: AT_LEAST, max: MOST_ROWS }),
       fenced: boolean(),
       generated: boolean(),
     }),
@@ -173,9 +179,9 @@ oracleProperty({
   },
   model: (plan) => {
     if (plan.mode === "inline") {
-      return { flagged: !plan.fenced && !plan.generated && plan.count > THREE };
+      return { flagged: !plan.fenced && !plan.generated && plan.count > MOST_UNFLAGGED_ROWS };
     }
-    return { flagged: !plan.fenced && !plan.generated && plan.count >= FIVE };
+    return { flagged: !plan.fenced && !plan.generated && plan.count >= FEWEST_FLAGGED_LINKS };
   },
   driver: (plan, observe) => {
     let lines = proseBodyLines(plan.mode, Arr.take(ENTITIES, plan.count));
@@ -210,7 +216,7 @@ oracleProperty({
   },
   histories: {
     arbitrary: record({
-      distinctCount: integer({ min: ONE, max: FOUR }),
+      distinctCount: integer({ min: AT_LEAST, max: MOST_DISTINCT }),
       repeatFirst: boolean(),
       fenced: boolean(),
       file: constantFrom("usecase.md", "script.ts"),
@@ -219,13 +225,13 @@ oracleProperty({
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
-    flagged: plan.distinctCount > TWO,
+    flagged: plan.distinctCount > MOST_DISTINCT_UNFLAGGED,
   }),
   driver: (plan, observe) => {
-    const values = Arr.take(FLAG_VALUES, plan.distinctCount);
+    const values = Arr.take(MODE_OPTIONS, plan.distinctCount);
     const allValues = [...values];
-    if (plan.repeatFirst && values.length > ZERO) {
-      allValues.push(values[ZERO] ?? "one");
+    if (plan.repeatFirst && values.length > VACANT) {
+      allValues.push(values[HEAD_INDEX] ?? "one");
     }
     const args = pipe(
       allValues,
@@ -256,13 +262,13 @@ oracleProperty({
   histories: {
     arbitrary: record({
       shape: constantFrom("strings", "paths", "objects"),
-      count: integer({ min: ONE, max: SIX }),
+      count: integer({ min: AT_LEAST, max: MOST_ROWS }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
   },
   model: (plan) => ({
-    flagged: plan.shape !== "objects" && plan.count > THREE,
+    flagged: plan.shape !== "objects" && plan.count > MOST_UNFLAGGED_ROWS,
   }),
   driver: (plan, observe) => {
     const code = codeArraySnippet(plan.shape, Arr.take(ENTITIES, plan.count));

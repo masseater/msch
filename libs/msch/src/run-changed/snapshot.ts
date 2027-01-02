@@ -1,3 +1,4 @@
+import { JSON_EXTENSION } from "@r_masseater/glossary";
 import { workspaceDirectories, writeLockedClosures } from "@r_masseater/msch-workspace/workspace";
 import { withinAny } from "@r_masseater/quinvaro";
 import { workspaceClosure } from "@r_masseater/repo-kit/project";
@@ -103,7 +104,7 @@ const isSharedConfig = (file: string): boolean => {
   if (Str.includes(SEPARATOR)(file)) {
     return false;
   }
-  if (Str.startsWith("tsconfig.")(file) && Str.endsWith(".json")(file)) {
+  if (Str.startsWith("tsconfig.")(file) && Str.endsWith(JSON_EXTENSION)(file)) {
     return true;
   }
   return isNamedConfigScript(file);

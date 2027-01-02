@@ -21,7 +21,7 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: { publish: { installSize: "20 MB" } },
+  presets: { "published-library": { installSize: "20 MB" } },
   pack: await library({ directory: import.meta.dirname }),
   run: {
     tasks: {
@@ -46,7 +46,7 @@ export default defineConfig({
 
 ### Raise the version through the commit message
 
-For each released workspace, `msch publish propose` reads the full messages of the commits since its release tag that touch files it ships, including files of the workspace packages that its bundle takes in. A bundle also follows the npm packages it takes in: the commits that change a version or a patch of one of them in the root `pnpm-lock.yaml`. A package with `native` also follows the crates that its binary is compiled from: the commits that change one of them in the root `Cargo.lock`, and those that change a crate it takes in from another directory of the repository. Changes only under `test/`, `tests/`, `fixtures/` or `__tests__/`, to `*.test.*` files, or to `AGENTS.md`, `CLAUDE.md` or `CHANGELOG.md` raise nothing. Neither does a `vite.config.ts` that differs from the released one only in its `msch`, `test`, `lint`, `fmt` or `staged` section or in the `cache` of its tasks, nor a `package.json` that differs only in `bugs`. The strongest commit decides the raise:
+For each released workspace, `msch publish propose` reads the full messages of the commits since its release tag that touch files it ships, including files of the workspace packages that its bundle takes in. A bundle also follows the npm packages it takes in: the commits that change a version or a patch of one of them in the root `pnpm-lock.yaml`. A package with `native` also follows the crates that its binary is compiled from: the commits that change one of them in the root `Cargo.lock`, and those that change a crate it takes in from another directory of the repository. Changes only under `test/`, `tests/`, `fixtures/` or `__tests__/`, to `*.test.*` files, or to `AGENTS.md`, `CLAUDE.md` or `CHANGELOG.md` raise nothing. Neither does a `vite.config.ts` that differs from the released one only in its `presets`, `test`, `lint`, `fmt` or `staged` section or in the `cache` of its tasks, nor a `package.json` that differs only in `bugs`. The strongest commit decides the raise:
 
 | Commit message                                     | Raise                                     |
 | -------------------------------------------------- | ----------------------------------------- |
@@ -102,7 +102,7 @@ The compatibility check requires the add-on of its own machine from an installed
 - **Expecting `feat!` to publish 1.0.0.** While the major version is 0, a breaking change raises the minor version, so `0.4.2` becomes `0.5.0`.
 - **A version left at `0.0.0`.** Such a package is never proposed or published. Set the first version by hand.
 - **Squashing with a message nobody linted.** The hooks lint the commits of the branch, not the message given to the squash merge. The `verify` workflow lints it only on the default branch, where it cannot be rewritten, and a body line over 100 characters fails there and holds back the release pull request. Write the message to a file and run `vp exec msch --commit-msg <file>` on it before merging.
-- **Raising `installSize` first.** When installing the package adds more than `msch.publish.installSize`, msch reports `install-size` with the largest dependencies. Make a dependency imported from only some entries an optional peer, make one the installing project already has a peer, or replace a heavy one; raise the budget only when none applies. With `installSize: { total: "20 MB", perEntry: "2 MB", entries: { "./cli": "12 MB" } }`, each subpath of `exports` has its own limit, and msch reports the dependencies that a subpath reaches beyond it as `entry-install-size`. Make a heavy one an optional peer and load it with `import()`.
+- **Raising `installSize` first.** When installing the package adds more than `installSize` of the preset `published-library`, msch reports `install-size` with the largest dependencies. Make a dependency imported from only some entries an optional peer, make one the installing project already has a peer, or replace a heavy one; raise the budget only when none applies. With `installSize: { total: "20 MB", perEntry: "2 MB", entries: { "./cli": "12 MB" } }`, each subpath of `exports` has its own limit, and msch reports the dependencies that a subpath reaches beyond it as `entry-install-size`. Make a heavy one an optional peer and load it with `import()`.
 
 ## Completion
 

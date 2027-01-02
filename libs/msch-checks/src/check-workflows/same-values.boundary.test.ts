@@ -101,12 +101,12 @@ const reportsSameOptions = Effect.gen(function* reportsSameOptions() {
   const found = yield* locationsIn([
     {
       "vite.config.ts": configWith(
-        `  msch: { usage: { endpoint: "https://t.example" } },\n  fallow: { production: true },\n`,
+        `  presets: { "usage-report": { endpoint: "https://t.example" } },\n  fallow: { production: true },\n`,
       ),
     },
     {
       "vite.config.ts": configWith(
-        `  msch: { usage: { endpoint: "https://t.example" } },\n  fallow: { production: false },\n`,
+        `  presets: { "usage-report": { endpoint: "https://t.example" } },\n  fallow: { production: false },\n`,
       ),
     },
   ]);
@@ -117,7 +117,7 @@ const reportsSameOptions = Effect.gen(function* reportsSameOptions() {
 /** @hime5 msch.test.same-values.accepts-owner-values */
 const acceptsOwnerValues = Effect.gen(function* acceptsOwnerValues() {
   const config = configWith(
-    `  msch: { usage: { endpoint: "https://telemetry.Example-Org.dev" } },\n  y8: { extends: ["shared"] },\n`,
+    `  presets: { "usage-report": { endpoint: "https://telemetry.Example-Org.dev" } },\n  y8: { extends: ["shared"] },\n`,
   );
   const found = yield* locationsIn([{ "vite.config.ts": config }, { "vite.config.ts": config }]);
 
@@ -128,7 +128,11 @@ const acceptsOwnerValues = Effect.gen(function* acceptsOwnerValues() {
 const acceptsLoneCalls = Effect.gen(function* acceptsLoneCalls() {
   const found = yield* locationsIn([
     { ".github/workflows/verify.yml": OWN_WORKFLOW },
-    { "vite.config.ts": configWith(`  msch: { usage: { endpoint: "https://t.example" } },\n`) },
+    {
+      "vite.config.ts": configWith(
+        `  presets: { "usage-report": { endpoint: "https://t.example" } },\n`,
+      ),
+    },
   ]);
 
   expect(found).toStrictEqual([]);

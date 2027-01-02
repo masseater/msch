@@ -1,4 +1,5 @@
 import { PACKAGE_JSON_FILE, DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import type { mergeOutcomes } from "@r_masseater/vpa";
 import {
   Array as Arr,
@@ -19,8 +20,8 @@ type Finding = ReturnType<typeof mergeOutcomes>["findings"][number];
 /** @hime5 msch.dependency-rules.data-first-arity */
 const DATA_FIRST_ARITY = 2;
 
-/** @hime5 msch.dependency-rules.single */
-const SINGLE = 1;
+/** @hime5 msch.dependency-rules.alone */
+const ALONE = 1;
 
 const bannedBy =
   (dependencies: readonly Dependency[]) =>
@@ -161,7 +162,7 @@ const mismatchProblems = (dependencies: readonly Dependency[]): readonly Finding
             group,
             Arr.map(({ specifier }) => specifier),
           ),
-        ).size > SINGLE,
+        ).size > ALONE,
     ),
     Arr.flatMap(groupFindings("same-specifier", "other workspaces give another specifier")),
   );
@@ -190,7 +191,7 @@ const disjointRangeProblems = (peers: readonly Dependency[]): readonly Finding[]
     Arr.flatMap(groupFindings("peer-ranges", "the peer ranges do not intersect with")),
   );
 
-const isPeer = ({ field }: Dependency): boolean => field === "peerDependencies";
+const isPeer = ({ field }: Dependency): boolean => field === DEPENDENCY_SECTION.peerDependencies;
 
 const versionProblems = (pinned: readonly Dependency[]): readonly Finding[] => {
   const others = pipe(pinned, Arr.filter(Predicate.not(isPeer)));
@@ -205,7 +206,7 @@ const comparedDependencies = (
   const isExact = inWorkspaces(exactGlobs(rules));
   return pipe(
     dependencies,
-    Arr.filter(({ specifier }) => !Str.startsWith("workspace:")(specifier)),
+    Arr.filter(({ specifier }) => !Str.startsWith(SPECIFIER_PROTOCOL.workspace)(specifier)),
     Arr.filter(Predicate.not(isExact)),
   );
 };

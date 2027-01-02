@@ -3,20 +3,36 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
 import { array, boolean, constant, constantFrom, integer, oneof, record } from "fast-check";
 
-import { bumpOf, isRelease, nextVersion, raiseBase, releaseBefore, strongestOf } from "./bump.ts";
+import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import type { Bump } from "./bump.ts";
+import { isRelease, raiseBase, releaseBefore } from "./release-range.ts";
 
 /** @hime5 msch.test.bump.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.bump.zero */
-const ZERO = 0;
+/** @hime5 msch.test.bump.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.bump.one */
-const ONE = 1;
+/** @hime5 msch.test.bump.placeholder-part */
+const PLACEHOLDER_PART = 0;
+
+/** @hime5 msch.test.bump.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.test.bump.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.bump.near-part */
+const NEAR_PART = 1;
+
+/** @hime5 msch.test.bump.step */
+const STEP = 1;
+
+/** @hime5 msch.test.bump.stable-major */
+const STABLE_MAJOR = 1;
 
 /** @hime5 msch.test.bump.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.bump.max-bumps */
 const MAX_BUMPS = 8;
@@ -80,15 +96,15 @@ const commitPlanArb = record({
 
 /** @hime5 msch.test.bump.strongest-plan-arb */
 const strongestPlanArb = record({
-  bumps: array(bumpArb, { minLength: ZERO, maxLength: MAX_BUMPS }),
+  bumps: array(bumpArb, { minLength: LOWEST, maxLength: MAX_BUMPS }),
 });
 
 /** @hime5 msch.test.bump.version-plan-arb */
 const versionPlanArb = record({
   kind: constantFrom<VersionKind>("stable", "prerelease", "invalid"),
-  major: integer({ min: ZERO, max: MAX_MAJOR }),
-  minor: integer({ min: ZERO, max: MAX_MINOR }),
-  patch: integer({ min: ZERO, max: MAX_PATCH }),
+  major: integer({ min: LOWEST, max: MAX_MAJOR }),
+  minor: integer({ min: LOWEST, max: MAX_MINOR }),
+  patch: integer({ min: LOWEST, max: MAX_PATCH }),
   bump: bumpArb,
 });
 
@@ -98,7 +114,7 @@ const MAX_PUBLISHED = 6;
 /** @hime5 msch.test.bump.base-plan-arb */
 const basePlanArb = record({
   version: versionPlanArb,
-  published: array(versionPlanArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
+  published: array(versionPlanArb, { minLength: LOWEST, maxLength: MAX_PUBLISHED }),
 });
 
 /** @hime5 msch.test.bump.max-near */
@@ -107,31 +123,31 @@ const MAX_NEAR = 2;
 /** @hime5 msch.test.bump.near-version-arb */
 const nearVersionArb = record({
   kind: constantFrom<VersionKind>("stable", "prerelease", "invalid"),
-  major: integer({ min: ZERO, max: ONE }),
-  minor: integer({ min: ZERO, max: ONE }),
-  patch: integer({ min: ZERO, max: MAX_NEAR }),
+  major: integer({ min: LOWEST, max: NEAR_PART }),
+  minor: integer({ min: LOWEST, max: NEAR_PART }),
+  patch: integer({ min: LOWEST, max: MAX_NEAR }),
   bump: bumpArb,
 });
 
 /** @hime5 msch.test.bump.near-plan-arb */
 const nearPlanArb = record({
   version: nearVersionArb,
-  published: array(nearVersionArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
+  published: array(nearVersionArb, { minLength: LOWEST, maxLength: MAX_PUBLISHED }),
 });
 
 /** @hime5 msch.test.bump.placeholder-arb */
 const placeholderArb = record({
   kind: constantFrom<VersionKind>("stable", "prerelease"),
-  major: constant(ZERO),
-  minor: constant(ZERO),
-  patch: constant(ZERO),
+  major: constant(PLACEHOLDER_PART),
+  minor: constant(PLACEHOLDER_PART),
+  patch: constant(PLACEHOLDER_PART),
   bump: bumpArb,
 });
 
 /** @hime5 msch.test.bump.placeholder-plan-arb */
 const placeholderPlanArb = record({
   version: placeholderArb,
-  published: array(placeholderArb, { minLength: ZERO, maxLength: MAX_PUBLISHED }),
+  published: array(placeholderArb, { minLength: LOWEST, maxLength: MAX_PUBLISHED }),
 });
 
 /** @hime5 msch.test.bump.base-plan */
@@ -151,7 +167,7 @@ interface CommitPlan {
 }
 
 const scopePartOf = (scope: string): string => {
-  if (scope.length > ZERO) {
+  if (scope.length > VACANT) {
     return `(${scope})`;
   }
   return "";
@@ -241,7 +257,7 @@ const isAbove = (left: VersionPlan, right: VersionPlan): boolean => {
 };
 
 const isPlaceholder = ({ major, minor, patch }: VersionPlan): boolean =>
-  major === ZERO && minor === ZERO && patch === ZERO;
+  major === PLACEHOLDER_PART && minor === PLACEHOLDER_PART && patch === PLACEHOLDER_PART;
 
 const isReleasePlan = (plan: VersionPlan): boolean =>
   plan.kind === "stable" && !isPlaceholder(plan);
@@ -287,12 +303,12 @@ const expectedNextVersion = ({ kind, major, minor, patch, bump }: VersionPlan): 
     return "none";
   }
   if (bump === "patch") {
-    return `${String(major)}.${String(minor)}.${String(patch + ONE)}`;
+    return `${String(major)}.${String(minor)}.${String(patch + STEP)}`;
   }
-  if (bump === "major" && major >= ONE) {
-    return `${String(major + ONE)}.0.0`;
+  if (bump === "major" && major >= STABLE_MAJOR) {
+    return `${String(major + STEP)}.0.0`;
   }
-  return `${String(major)}.${String(minor + ONE)}.0`;
+  return `${String(major)}.${String(minor + STEP)}.0`;
 };
 
 oracleProperty({
@@ -382,7 +398,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.publish-workspace.raise-base",
-  owns: ["src/publish-workspace/bump.ts#raiseBase"],
+  owns: ["src/publish-workspace/release-range.ts#raiseBase"],
   law: {
     statement:
       "raiseBase returns the highest of the manifest version and the stable versions already on npm, ignoring prereleases and invalid strings, and returns an invalid manifest version unchanged, so a release never proposes a version that npm already holds.",
@@ -411,7 +427,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.publish-workspace.is-release",
-  owns: ["src/publish-workspace/bump.ts#isRelease"],
+  owns: ["src/publish-workspace/release-range.ts#isRelease"],
   law: {
     statement:
       "isRelease holds for every stable version above 0.0.0 and for nothing else, so the placeholder 0.0.0 that reserves a name on npm, a prerelease and an invalid string never count as a release.",
@@ -438,7 +454,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.publish-workspace.release-before",
-  owns: ["src/publish-workspace/bump.ts#releaseBefore"],
+  owns: ["src/publish-workspace/release-range.ts#releaseBefore"],
   law: {
     statement:
       "releaseBefore returns the highest release on npm below the given release, and none when there is none or the given version is not a release itself, so the changes of a version start where the version before it ended.",

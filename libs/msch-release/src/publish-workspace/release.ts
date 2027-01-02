@@ -13,10 +13,9 @@ import {
   pipe,
 } from "effect";
 
-import { repositoryOf } from "./existence.ts";
 import { released, uploadedAssets } from "./github-releases.ts";
 import { isRoot, isVersioned, releaseName, tagOf } from "./manifest.ts";
-import { untilShown } from "./provenance.ts";
+import { repositoryOf, untilShown } from "./read-registry/index.ts";
 import { createTag, currentRevision, olderRevisions, repositoryTags, tagCommit } from "./tags.ts";
 import type { Tags, Workspace } from "./tags.ts";
 

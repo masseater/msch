@@ -5,7 +5,7 @@ import { Command } from "effect/cli";
 
 const compare = Effect.fn(function* compare() {
   const files = yield* RepositoryFiles;
-  const { historyOutcome } = yield* Effect.promise(() => import("#/outcome/index.ts"));
+  const { historyOutcome } = yield* Effect.promise(() => import("./outcome/index.ts"));
   const outcome = yield* historyOutcome(files.resolve("."));
   return yield* reportFindings(outcome);
 });

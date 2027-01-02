@@ -17,8 +17,11 @@ const WORKSPACE = "workspace";
 /** @hime5 msch.repeated-versions.version-key */
 const VERSION = "version";
 
-/** @hime5 msch.repeated-versions.single */
-const SINGLE = 1;
+/** @hime5 msch.repeated-versions.tail */
+const TAIL = 1;
+
+/** @hime5 msch.repeated-versions.alone */
+const ALONE = 1;
 
 /** @hime5 msch.repeated-versions.start */
 const START = 0;
@@ -66,14 +69,14 @@ const isDependencyTable = (path: readonly string[]): boolean =>
   );
 
 const dependencyPathOf = (path: readonly string[]): Option.Option<readonly string[]> => {
-  if (isDependencyTable(Arr.dropRight(path, SINGLE))) {
+  if (isDependencyTable(Arr.dropRight(path, TAIL))) {
     return Option.some(path);
   }
-  const owner = Arr.dropRight(path, SINGLE);
+  const owner = Arr.dropRight(path, TAIL);
   return Option.liftPredicate(
     owner,
     (found) =>
-      Option.contains(Arr.last(path), VERSION) && isDependencyTable(Arr.dropRight(found, SINGLE)),
+      Option.contains(Arr.last(path), VERSION) && isDependencyTable(Arr.dropRight(found, TAIL)),
   );
 };
 
@@ -130,7 +133,7 @@ export const repeatedVersionProblems = (
     );
   return pipe(
     written,
-    Arr.filter(({ crate, shared }) => !shared && filesNaming(crate).length > SINGLE),
+    Arr.filter(({ crate, shared }) => !shared && filesNaming(crate).length > ALONE),
     Arr.map((found) => problemOf(found, filesNaming(found.crate).length)),
   );
 };

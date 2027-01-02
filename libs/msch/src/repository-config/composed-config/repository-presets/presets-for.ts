@@ -1,0 +1,46 @@
+import { definePreset } from "@r_masseater/vpa-presets";
+import { Option } from "effect";
+
+import { agentDocs } from "./agent-docs.ts";
+import { dotnetStyle } from "./dotnet-style.ts";
+import { moduleTree } from "./module-tree.ts";
+import type { RepositoryFacts } from "./repository-facts.ts";
+import { rustTests } from "./rust-tests.ts";
+import { uncountedFiles } from "./uncounted-files.ts";
+import { workspaces } from "./workspaces.ts";
+
+type LocalPreset = ReturnType<typeof definePreset>;
+
+/** @hime5 msch.repository-presets.local-presets */
+type LocalPresets = Readonly<Record<`local/${string}`, LocalPreset>>;
+
+const tasksPreset = (run: Option.Option.Value<RepositoryFacts["run"]>): LocalPreset =>
+  definePreset({
+    reason: "検査とテストのタスクは、どのリポジトリでも同じ名前と中身で流す",
+    parts: { run },
+  });
+
+/** @internal */
+export const presetsFor = ({ workspace, usesCargo, run }: RepositoryFacts): LocalPresets => ({
+  ...Option.match(workspace, {
+    onNone: (): LocalPresets => ({}),
+    onSome: (settings) => ({
+      "local/agent-docs": agentDocs(settings),
+      "local/dotnet-style": dotnetStyle(settings),
+      "local/module-tree": moduleTree(settings),
+      "local/uncounted-files": uncountedFiles(settings),
+      "local/workspaces": workspaces(settings),
+    }),
+  }),
+  ...Option.match(run, {
+    onNone: (): LocalPresets => ({}),
+    onSome: (tasks) => ({ "local/tasks": tasksPreset(tasks) }),
+  }),
+  ...Option.match(
+    Option.liftPredicate(rustTests, () => usesCargo),
+    {
+      onNone: (): LocalPresets => ({}),
+      onSome: (preset) => ({ "local/rust-tests": preset }),
+    },
+  ),
+});

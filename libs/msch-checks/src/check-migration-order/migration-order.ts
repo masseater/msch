@@ -18,8 +18,8 @@ const MIGRATION = "migration.sql";
 /** @hime5 msch.migration-order.snapshots */
 const SNAPSHOTS: readonly string[] = [`*/${SNAPSHOT}`];
 
-/** @hime5 msch.migration-order.first */
-const FIRST = 1;
+/** @hime5 msch.migration-order.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.migration-order.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -92,8 +92,8 @@ const outOfOrder =
           Arr.filter(isBefore(latest)),
           Arr.map(({ file, folder }): Problem => ({
             file: join(root, file),
-            line: FIRST,
-            column: FIRST,
+            line: FILE_START,
+            column: FILE_START,
             rule: RULE,
             message: `${folder} is new, but it sorts before ${latest.folder}, which ${base} already has. A database that has applied ${latest.folder} rejects an earlier migration, so delete ${folder} and generate it again after ${latest.folder}.`,
           })),

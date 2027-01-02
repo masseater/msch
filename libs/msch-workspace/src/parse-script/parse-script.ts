@@ -1,9 +1,10 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS, SCRIPT_LANGUAGE } from "@r_masseater/msch-vocabulary";
 import { hasExtension } from "@r_masseater/quinvaro";
 import { Effect, Schema } from "effect";
 import { parse } from "vite-plus";
 
-const isJsx = hasExtension([".tsx", ".jsx", ...JSX_MODULE_EXTENSIONS]);
+const isJsx = hasExtension([SCRIPT_EXTENSION.tsx, SCRIPT_EXTENSION.jsx, ...JSX_MODULE_EXTENSIONS]);
 
 const languageOf = (
   file: string,

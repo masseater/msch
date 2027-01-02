@@ -15,8 +15,8 @@ const RELEASE_PLEASE_FILES = new Set([
   ".release-please-manifest.json",
 ]);
 
-/** @hime5 msch.release-please.first */
-const FIRST = 1;
+/** @hime5 msch.release-please.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.release-please.message */
 const MESSAGE =
@@ -31,8 +31,8 @@ export const checkReleasePlease = Effect.fn(function* checkReleasePlease(root: s
     Arr.filter((name) => RELEASE_PLEASE_FILES.has(baseName(name))),
     Arr.map((name): Problem => ({
       file: files.join(root, name),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: RULE,
       message: MESSAGE,
     })),

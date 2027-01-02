@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { PACKAGE_JSON_FILE, SCRIPT_EXTENSION, TEST_FILE_MARKER } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { baseName } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -28,9 +28,6 @@ const PLOVER_SUFFIX = "/plover";
 
 /** @hime5 msch.allowed-src-files.boundary-test-suffix */
 const BOUNDARY_TEST_SUFFIX = ".boundary.test";
-
-/** @hime5 msch.allowed-src-files.test-suffix */
-const TEST_SUFFIX = ".test";
 
 /** @hime5 msch.allowed-src-files.test-fixture-suffix */
 const TEST_FIXTURE_SUFFIX = ".test.fixture";
@@ -95,11 +92,11 @@ const isTestStem = (stem: string, extension: string): Option.Option<boolean> => 
   if (Str.endsWith(BOUNDARY_TEST_SUFFIX)(stem)) {
     return Option.some(isModuleStem(stripSuffix(stem, BOUNDARY_TEST_SUFFIX)));
   }
-  if (extension === ".ts" && Str.endsWith(TEST_FIXTURE_SUFFIX)(stem)) {
+  if (extension === SCRIPT_EXTENSION.ts && Str.endsWith(TEST_FIXTURE_SUFFIX)(stem)) {
     return Option.some(isModuleStem(stripSuffix(stem, TEST_FIXTURE_SUFFIX)));
   }
-  if (Str.endsWith(TEST_SUFFIX)(stem)) {
-    return Option.some(isModuleStem(stripSuffix(stem, TEST_SUFFIX)));
+  if (Str.endsWith(TEST_FILE_MARKER)(stem)) {
+    return Option.some(isModuleStem(stripSuffix(stem, TEST_FILE_MARKER)));
   }
   return Option.none();
 };
@@ -112,7 +109,7 @@ const isAllowedStem = (stem: string, extension: string, allowsServer: boolean): 
   if (Str.endsWith(SERVER_SUFFIX)(stem)) {
     return allowsServer && isSimpleName(stripSuffix(stem, SERVER_SUFFIX));
   }
-  if (extension === ".ts" && Str.endsWith(DECLARATION_SUFFIX)(stem)) {
+  if (extension === SCRIPT_EXTENSION.ts && Str.endsWith(DECLARATION_SUFFIX)(stem)) {
     return isSimpleName(stripSuffix(stem, DECLARATION_SUFFIX));
   }
   return isModuleStem(stem);

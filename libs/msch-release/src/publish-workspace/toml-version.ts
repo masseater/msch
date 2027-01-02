@@ -17,7 +17,6 @@ const START = 0;
 /** @hime5 msch.toml-version.single-key */
 const SINGLE_KEY = 1;
 
-/** @hime5 msch.toml-version.encode-string */
 const encodeJsonString = Schema.encodeOption(Schema.fromJsonString(Schema.String));
 
 const keyNameOf = (node: AST.TOMLKeyValue): Option.Option<string> => {

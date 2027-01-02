@@ -19,8 +19,8 @@ const SOURCES = [
   ":(exclude,glob)**/.*/**",
 ];
 
-/** @hime5 msch.ignored-sources.first */
-const FIRST = 1;
+/** @hime5 msch.ignored-sources.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.ignored-sources.message */
 const MESSAGE =
@@ -48,8 +48,8 @@ export const checkIgnoredSources = Effect.fn(function* checkIgnoredSources(root:
     withoutCaches(ignored),
     Arr.map((file): Problem => ({
       file: files.join(root, file),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: RULE,
       message: MESSAGE,
     })),

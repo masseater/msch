@@ -1,3 +1,4 @@
+import { MARKDOWN_EXTENSION, SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { cachedPerFile } from "@r_masseater/msch-workspace/file-results";
 import { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { problemAtPosition, problemsCodec } from "@r_masseater/repo-kit/problem";
@@ -15,14 +16,18 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.skill-enumerations.rule */
 const RULE: RuleName = "skill-enumeration";
 
-/** @hime5 msch.skill-enumerations.first */
-const FIRST = 1;
+/** @hime5 msch.skill-enumerations.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.skill-enumerations.entities-json */
 const EntitiesJson = Schema.String.pipe(Schema.Array, Schema.fromJsonString);
 
 /** @hime5 msch.skill-enumerations.document-extensions */
-const DOCUMENT_EXTENSIONS = new Set([".md", ".ts", ".tsx"]);
+const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([
+  MARKDOWN_EXTENSION,
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+]);
 
 const position = problemAtPosition(RULE);
 
@@ -40,7 +45,7 @@ const problemsIn = Effect.fn(function* problemsIn(
   });
   return pipe(
     signals,
-    Arr.map(({ line, reason }): Problem => position(file, { line, column: FIRST }, reason)),
+    Arr.map(({ line, reason }): Problem => position(file, { line, column: FILE_START }, reason)),
   );
 });
 

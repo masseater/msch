@@ -55,12 +55,14 @@ const decodeDeclarator = Schema.decodeUnknownOption(
 /** @hime5 msch.config-objects.program */
 const Program = Schema.Struct({ body: Schema.Array(Schema.Unknown) });
 
-const statementsOf = (program: unknown): readonly unknown[] =>
-  pipe(
-    Schema.decodeUnknownOption(Program)(program),
-    Option.map(({ body }) => body),
-    Option.getOrElse((): readonly unknown[] => []),
-  );
+const isProgram = Schema.is(Program);
+
+const statementsOf = (program: unknown): readonly unknown[] => {
+  if (isProgram(program)) {
+    return program.body;
+  }
+  return [];
+};
 
 const constantsOf = (statements: readonly unknown[]): ReadonlyMap<string, unknown> =>
   new Map(

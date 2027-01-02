@@ -21,7 +21,5 @@ export const fu4Of = (): Fu4Config => ({
 
 /** @internal */
 export const onlineAuditsOf = (): Fu4Config => ({
-  ...zizmor({ online: true }),
-  ignores: checkerInputs,
-  rules: ONLINE_AUDITS,
+  extends: [{ ...zizmor({ online: true }), ignores: checkerInputs, rules: ONLINE_AUDITS }],
 });

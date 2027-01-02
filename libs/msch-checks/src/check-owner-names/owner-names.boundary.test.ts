@@ -16,10 +16,10 @@ const ORIGIN = "https://github.com/example-org/tools.git";
 
 /** @hime5 msch.test.owner-names.any-owner-config */
 const ANY_OWNER =
-  'export default { msch: { publish: { installSize: "1 MB", anyOwner: true } } };\n';
+  'export default { presets: { "published-library": { installSize: "1 MB" }, "any-owner": true } };\n';
 
 /** @hime5 msch.test.owner-names.owned-config */
-const OWNED = 'export default { msch: { publish: { installSize: "1 MB" } } };\n';
+const OWNED = 'export default { presets: { "published-library": { installSize: "1 MB" } } };\n';
 
 /** @hime5 msch.test.owner-names.manifest */
 const MANIFEST = `{
@@ -102,7 +102,7 @@ layer(fixtureLayer)("a package for any owner does not name its repository's owne
   it.effect("flags the owner's name in the description", () => flagsTheOwnerInTheDescription);
 
   it.effect(
-    "checks nothing in a package without msch.publish.anyOwner",
+    "checks nothing in a package without the any-owner preset",
     () => leavesPackagesOfTheOwnerAlone,
   );
 });

@@ -5,7 +5,7 @@
     {
       "description": "msch が配る道具の版。nextest のリリースは cargo-nextest-<版> のタグで出る。",
       "customType": "regex",
-      "managerFilePatterns": ["/(^|/)tool-dependencies\\.ts$/"],
+      "managerFilePatterns": ["/(^|/)(effect-tracing|rust-tests)\\.ts$/"],
       "matchStrings": [
         "\"(?<depName>[\\w.-]+/[\\w.-]+)\": \\{\\s*version: \"(?<currentValue>[0-9][^\"]*)\""
       ],

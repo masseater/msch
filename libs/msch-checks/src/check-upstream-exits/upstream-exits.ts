@@ -1,4 +1,4 @@
-import { CARGO_LOCK_FILE, CARGO_TOML_FILE, WORKSPACE_SECTION } from "@r_masseater/msch-vocabulary";
+import { CARGO_LOCK_FILE, WORKSPACE_SECTION } from "@r_masseater/msch-vocabulary";
 import { lockedPackages } from "@r_masseater/msch-workspace/locked-packages";
 import type { registryRelease } from "@r_masseater/msch-workspace/registry-releases";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
@@ -6,12 +6,7 @@ import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/p
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, HashMap, HashSet, Option, Record as Rec, pipe } from "effect";
 
-import {
-  cargoDeviations,
-  commentsByLine,
-  lockedCratePairs,
-  workspaceDeviations,
-} from "./deviation-entries.ts";
+import { commentsByLine, DEVIATION_FILES, lockedCratePairs } from "./deviation-entries.ts";
 import type { DeviationEntry, Deviations } from "./deviation-entries.ts";
 import {
   GRAMMAR,
@@ -34,12 +29,6 @@ const RULE: RuleName = "upstream-exit";
 
 /** @hime5 msch.upstream-exits.cargo-lock */
 const CARGO_LOCK = CARGO_LOCK_FILE;
-
-/** @hime5 msch.upstream-exits.root-files */
-const ROOT_FILES = [
-  { name: "pnpm-workspace.yaml", deviationsOf: workspaceDeviations },
-  { name: CARGO_TOML_FILE, deviationsOf: cargoDeviations },
-] as const;
 
 /** @hime5 msch.upstream-exits.reason */
 const REASON =
@@ -190,7 +179,7 @@ const strayProblems = (read: ReadFile): readonly Problem[] => {
 const readRootFiles = Effect.fn(function* readRootFiles(root: string) {
   const files = yield* RepositoryFiles;
   const read = yield* Effect.forEach(
-    ROOT_FILES,
+    DEVIATION_FILES,
     ({ name, deviationsOf }) => {
       const file = files.join(root, name);
       return Effect.map(

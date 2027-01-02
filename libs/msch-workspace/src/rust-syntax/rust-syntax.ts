@@ -3,6 +3,9 @@ import { Array as Arr, Option, pipe } from "effect";
 import { namedChildrenOf } from "#/tree-sitter/index.ts";
 import type { readTree } from "#/tree-sitter/index.ts";
 
+import { lintRelaxations } from "./lint-relaxations.ts";
+import type { LintRelaxation } from "./lint-relaxations.ts";
+
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
 /** @hime5 msch.rust-syntax.rust-item */
@@ -19,13 +22,14 @@ export interface RustItem {
 export interface RustFile {
   readonly items: readonly RustItem[];
   readonly replacesAllocator: boolean;
+  readonly relaxations: readonly LintRelaxation[];
 }
 
 /** @hime5 msch.rust-syntax.ignored-items */
 const IGNORED_ITEMS: readonly string[] = ["line_comment", "block_comment"];
 
-/** @hime5 msch.rust-syntax.next */
-const NEXT = 1;
+/** @hime5 msch.rust-syntax.count-start */
+const COUNT_START = 1;
 
 /** @hime5 msch.rust-syntax.allocator */
 const ALLOCATOR = "global_allocator";
@@ -38,8 +42,8 @@ const itemOf = (node: SyntaxNode): RustItem => ({
   name: Option.map(field(node, "name"), (name) => name.text),
   inline: Option.isSome(field(node, "body")),
   visible: Arr.some(namedChildrenOf(node), (child) => child.type === "visibility_modifier"),
-  line: node.startPosition.row + NEXT,
-  column: node.startPosition.column + NEXT,
+  line: node.startPosition.row + COUNT_START,
+  column: node.startPosition.column + COUNT_START,
 });
 
 const replacesAllocator = (root: SyntaxNode): boolean =>
@@ -58,4 +62,5 @@ export const readRustFile = (root: SyntaxNode): RustFile => ({
     Arr.map(itemOf),
   ),
   replacesAllocator: replacesAllocator(root),
+  relaxations: lintRelaxations(root),
 });

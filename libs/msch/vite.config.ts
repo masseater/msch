@@ -13,9 +13,9 @@ const inputs = [
 
 /** @hime5 msch.vite-config.cached-run-tests */
 const CACHED_RUN_TESTS = [
-  "src/repository-tasks/cached-tasks.boundary.test.ts",
-  "src/verify-workspace/verify-locked-cache.boundary.test.ts",
-  "src/workspace-manifests/raised-version.boundary.test.ts",
+  "src/repository-config/repository-tasks/cached-tasks.boundary.test.ts",
+  "src/cli/verify-workspace/verify-locked-cache.boundary.test.ts",
+  "src/repository-config/workspace-manifests/raised-version.boundary.test.ts",
 ];
 
 export default defineConfig({

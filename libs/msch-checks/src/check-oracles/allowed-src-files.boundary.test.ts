@@ -9,7 +9,7 @@ import { checkOracles } from "./check-oracles.ts";
 const WORKSPACE_YAML = `packages:\n  - "libs/*"\n`;
 
 /** @hime5 msch.test.allowed-src-files.oracle-config */
-const ORACLE_CONFIG = `export default { msch: { oracles: true } };\n`;
+const ORACLE_CONFIG = `export default { presets: { oracles: true } };\n`;
 
 /** @hime5 msch.test.allowed-src-files.slash-offset */
 const SLASH_OFFSET = 1;

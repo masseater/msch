@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 
+import { JSON_EXTENSION } from "@r_masseater/glossary";
 import { literalOf } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
@@ -10,9 +11,6 @@ import { firstObject } from "./tsconfig-paths.ts";
 
 /** @hime5 msch.tsconfig-extends.relative-prefix */
 const RELATIVE = ".";
-
-/** @hime5 msch.tsconfig-extends.json-extension */
-const JSON_EXTENSION = ".json";
 
 /** @hime5 msch.tsconfig-extends.compiler-options */
 const CompilerOptions = Schema.Record(Schema.String, Schema.Unknown);

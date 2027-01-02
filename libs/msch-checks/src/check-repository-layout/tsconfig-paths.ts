@@ -1,3 +1,4 @@
+import { JSON_EXTENSION } from "@r_masseater/glossary";
 import { hasBraceWildcard as hasWildcard } from "@r_masseater/msch-workspace/path-existence";
 import { childrenOf, propertyValue, stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
@@ -15,9 +16,6 @@ const SEPARATOR = "/";
 
 /** @hime5 msch.tsconfig-paths.relative-prefix */
 const RELATIVE = ".";
-
-/** @hime5 msch.tsconfig-paths.json-extension */
-const JSON_EXTENSION = ".json";
 
 const isObject = (node: unknown): boolean =>
   Predicate.isReadonlyObject(node) && node["type"] === "ObjectExpression";

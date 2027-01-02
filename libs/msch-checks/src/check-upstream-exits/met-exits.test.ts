@@ -12,11 +12,23 @@ type Release = Effect.Success<ReturnType<typeof registryRelease>>;
 /** @hime5 msch.test.met-exits.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.met-exits.zero */
-const ZERO = 0;
+/** @hime5 msch.test.met-exits.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.met-exits.one */
-const ONE = 1;
+/** @hime5 msch.test.met-exits.same-version */
+const SAME_VERSION = 0;
+
+/** @hime5 msch.test.met-exits.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.met-exits.step */
+const STEP = 1;
+
+/** @hime5 msch.test.met-exits.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.met-exits.closed-issue */
+const CLOSED_ISSUE = 1;
 
 /** @hime5 msch.test.met-exits.max-version-part */
 const MAX_VERSION_PART = 5;
@@ -25,7 +37,7 @@ const MAX_VERSION_PART = 5;
 const MAX_PRERELEASE_NUM = 9;
 
 /** @hime5 msch.test.met-exits.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.met-exits.authority */
 const AUTHORITY = "libs/msch/AGENTS.md, repository#2281 Section 4, and repository#2342";
@@ -71,7 +83,7 @@ const compareTuple = (
 };
 
 /** @hime5 msch.test.met-exits.version-part-arb */
-const versionPartArb = integer({ min: ZERO, max: MAX_VERSION_PART });
+const versionPartArb = integer({ min: LOWEST, max: MAX_VERSION_PART });
 
 const publishedCondition = (range: string): ExitCondition => ({
   kind: "published",
@@ -111,17 +123,17 @@ oracleProperty({
       compareTuple(
         [plan.major, plan.minor, plan.patch],
         [plan.targetMajor, plan.targetMinor, plan.targetPatch],
-      ) >= ZERO;
+      ) >= SAME_VERSION;
     const bumpedMet =
       compareTuple(
-        [plan.major, plan.minor, plan.patch + ONE],
+        [plan.major, plan.minor, plan.patch + STEP],
         [plan.targetMajor, plan.targetMinor, plan.targetPatch],
-      ) >= ZERO;
+      ) >= SAME_VERSION;
     return { met, bumpedMet, monotonic: !met || bumpedMet };
   },
   driver: (plan, observe) => {
     const version = `${String(plan.major)}.${String(plan.minor)}.${String(plan.patch)}`;
-    const bumped = `${String(plan.major)}.${String(plan.minor)}.${String(plan.patch + ONE)}`;
+    const bumped = `${String(plan.major)}.${String(plan.minor)}.${String(plan.patch + STEP)}`;
     const condition = publishedCondition(
       `>=${String(plan.targetMajor)}.${String(plan.targetMinor)}.${String(plan.targetPatch)}`,
     );
@@ -148,11 +160,11 @@ oracleProperty({
   },
   histories: {
     arbitrary: record({
-      major: integer({ min: ONE, max: MAX_VERSION_PART }),
+      major: integer({ min: AT_LEAST, max: MAX_VERSION_PART }),
       minor: versionPartArb,
       patch: versionPartArb,
       channel: constantFrom(...STANDARD_CHANNELS),
-      ordinal: integer({ min: ZERO, max: MAX_PRERELEASE_NUM }),
+      ordinal: integer({ min: LOWEST, max: MAX_PRERELEASE_NUM }),
       canaryTag: constantFrom(...CANARY_TAGS),
     }),
     runs: RUNS,
@@ -179,7 +191,7 @@ oracleProperty({
     const ranges = {
       stable: publishedCondition(`>=${base}`),
       lowerStable: publishedCondition(
-        `>${String(plan.major - ONE)}.${String(plan.minor)}.${String(plan.patch)}`,
+        `>${String(plan.major - STEP)}.${String(plan.minor)}.${String(plan.patch)}`,
       ),
       zero: publishedCondition(`>=${base}-0`),
       beta: publishedCondition(`>=${base}-beta.0`),
@@ -189,7 +201,7 @@ oracleProperty({
     const canary = isMet(releaseWith([canaryVersion]));
     const standard = isMet(releaseWith([`${base}-${plan.channel}.${String(plan.ordinal)}`]));
     const nextStandard = isMet(
-      releaseWith([`${base}-${plan.channel}.${String(plan.ordinal + ONE)}`]),
+      releaseWith([`${base}-${plan.channel}.${String(plan.ordinal + STEP)}`]),
     );
     const stable = isMet(releaseWith([base]));
     observe("result", {
@@ -229,8 +241,8 @@ oracleProperty({
   },
   histories: {
     arbitrary: record({
-      declaredMajor: integer({ min: ONE, max: MAX_VERSION_PART }),
-      requiredMajor: integer({ min: ONE, max: MAX_VERSION_PART }),
+      declaredMajor: integer({ min: AT_LEAST, max: MAX_VERSION_PART }),
+      requiredMajor: integer({ min: AT_LEAST, max: MAX_VERSION_PART }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -286,7 +298,7 @@ oracleProperty({
         range,
       }),
       unusedMet: check({ kind: "unused" }),
-      closedMet: check({ kind: "closed", owner: "owner", repo: "repo", number: ONE }),
+      closedMet: check({ kind: "closed", owner: "owner", repo: "repo", number: CLOSED_ISSUE }),
     });
   },
   check: (_plan, observations, expected) =>

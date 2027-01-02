@@ -1,6 +1,6 @@
 import { TS_WRAPPER_TYPES } from "@r_masseater/msch-vocabulary";
 import { childNodesOf, unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
-import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Option, pipe, String as Str } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 import { nodeOf } from "./autofix.ts";
@@ -82,34 +82,3 @@ const exported = (statement: ESTree.Program["body"][number]): Option.Option<ESTr
 
 export const moduleFunctions = ({ body }: ESTree.Program): readonly NamedFunction[] =>
   pipe(body, Arr.map(exported), Arr.getSomes, Arr.flatMap(declaredFunctions));
-
-const isInsideArgument = ({ type }: ESTree.Node): boolean =>
-  type === "ArrayExpression" ||
-  type === "ConditionalExpression" ||
-  type === "LogicalExpression" ||
-  type === "ObjectExpression" ||
-  type === "Property" ||
-  type === "SpreadElement" ||
-  pipe(
-    TS_WRAPPER_TYPES,
-    Arr.some((wrapper) => wrapper === type),
-  );
-
-export const callTaking = (
-  node: ESTree.Node,
-): Option.Option<ESTree.CallExpression | ESTree.NewExpression> => {
-  const { parent } = node;
-  if (Predicate.isNullish(parent)) {
-    return Option.none();
-  }
-  if (parent.type === "CallExpression" || parent.type === "NewExpression") {
-    return pipe(
-      Option.some(parent),
-      Option.filter(({ callee }) => callee !== node),
-    );
-  }
-  if (isInsideArgument(parent)) {
-    return callTaking(parent);
-  }
-  return Option.none();
-};

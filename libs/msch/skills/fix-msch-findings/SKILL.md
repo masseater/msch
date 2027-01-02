@@ -27,6 +27,7 @@ Each check is a task of its own, so one check runs alone with `vp run <task>`:
 | `y8`, `textlint`                     | Markdown and Japanese prose                                    |
 | `wism`, `dependencyRules`, `fallow`  | Structure and imports, declared dependencies, and dead code    |
 | `fu4`, `h56m`, `commitlint`          | GitHub Actions, secrets, and commit messages                   |
+| `bannedFiles`                        | Files of tools and languages that msch replaced                |
 | `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds   |
 | `audit`, `deprecations`, `published` | Dependencies and versions on npm                               |
 
@@ -105,11 +106,13 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 `shared-tsconfig` reports a root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
 
-A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
+When the root `vite.config.ts` does not load and the message starts with `プリセットから設定を組み立てられない`, a line in it contradicts or repeats what a preset of msch sets. The message numbers each of them and gives the key, both values, who asked for them and the line to delete or to write. `unreadable-config` carries the same message when `vp exec msch` runs alone.
+
+A file that `bannedFiles` reports has no exception. Move what is still needed to where the reason in the message says, and delete the file.
 
 ### Patch effect, and key patches by a range
 
-The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. Copy `patches/effect.patch` from the repository of `@r_masseater/msch` and list it:
+The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. It asks the installed effect whether it records such a span, so it stops reporting by itself once a release of effect does. Copy `patches/effect.patch` from the repository of `@r_masseater/msch` and list it:
 
 ```yaml
 patchedDependencies:
@@ -248,6 +251,8 @@ The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNIN
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
+`rust-lint-attribute` reports `#[allow(...)]`, `#![allow(...)]`, `#[expect(...)]` and `#![expect(...)]`, also inside `cfg_attr` and in the body of a macro. Delete the attribute, run `vp run cargo`, and change the code that rustc or Clippy reports. A `reason` changes nothing. Files that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, and the code under `generated/`, `fixtures/`, `upstream/` and `patches/crates/` are not read. The standard lint table leaves out `clippy::allow_attributes`, whose advice to write `expect` would fail here.
+
 `crate-tag-version` reports a crate of msch's scope whose Git tag in a `Cargo.toml`, such as `tag = "vpa-lintframe-v0.11.0"`, names another version than the npm package of the same name in `pnpm-workspace.yaml`. Raise the older of the two, then run `cargo update --workspace` for a raised tag or `vp install` for a raised package.
 
 ### Let `msch ci` fill in the inputs of shared actions
@@ -277,6 +282,10 @@ A derived type needs no `@hime5` tag. For a generic function, give the type argu
 
 Keep a constant, a Schema, an error class or any other value inside the package, and export a function that does the work the caller did with it: one that decodes, matches the error or builds the object.
 
+### Give every public export a type
+
+`vp pack` of a package that `library()` configures reads the declarations it built and stops when they have a type error, or when an entry exports a name whose type is `any`. Both mean that callers get no type check, often because the declaration could not name a type of the source. Annotate the export with a type that its callers can name, such as `ReturnType` of an exported function, or export the function that builds the value, and build again.
+
 ### Keep an index file to re-exports
 
 `msch-lint/re-export-only-entries` reports an `index.ts`, or an `index` file of another script extension, that holds anything but `export { name } from "./file.ts"`. An import, a declaration, a default export of a value and a call each count, and the finding points at the first of them. Move them into a file of the same directory named after what it does, and leave in the index the names that other modules use:
@@ -287,6 +296,22 @@ export type { Parsed } from "./parse.ts";
 ```
 
 Move the tests along, and change `src/parse/index.ts#parse` in the `owns` of an oracle to `src/parse/parse.ts#parse`.
+
+### Put each file where its users are
+
+`vp run wism` follows who imports what. These rules ask for a move, and each message names the directory to move to:
+
+| Rule                       | Fix                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `module-lca`               | Move the whole module into the only module that uses it.                                                         |
+| `symbol-lca`               | Move the declaration into the only directory that uses it.                                                       |
+| `colocated-test`           | Move the test to the directory that holds everything it imports.                                                 |
+| `cohesive-exports`         | Give each group of declarations that no file uses together a file of its own.                                    |
+| `crowded-module`           | Group the files of a module that holds more than 20 of them into modules inside it, each with an `index.ts`.     |
+| `no-ancestor-entry-import` | Import the file that declares the name, not the entry of a module around the importing file.                     |
+| `entry-reexport-only`      | Leave in a `mod.rs` only the names that it passes on. For TypeScript, `re-export-only-entries` reports the same. |
+
+After a move, run `vp run wism` again: what the moved file alone used may have to follow it.
 
 ### Keep only agent plugins in `plugins/`
 
@@ -309,7 +334,8 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `empty-setting`, `empty-config` | Remove the empty key, or delete the `vite.config.ts` of a private workspace that holds no setting.                       |
 | `misplaced-setting`             | Move the key to the root or to a workspace, whichever reads it.                                                          |
 | `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
-| `removed-setting`               | Delete the setting, and fix what it let through: the comment, or the use of the banned package.                          |
+| `removed-setting`               | Write what the message names under `presets`, or delete the setting and fix what it let through.                         |
+| `config-export`                 | Export the call of `defineConfig` from `@r_masseater/msch` itself, with every change inside its argument.                |
 | `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
 | `empty-wait`                    | Point `from` at the section that lists the workspace whose task must run first, or remove the entry.                     |
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
@@ -320,8 +346,8 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 ## Common Mistakes
 
 - **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
-- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports.
-- **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported as `disabled-rule`; delete it.
+- **A rule turned off in config.** A lint rule set to `"off"` or `"warn"`, or a rule of fallow turned off, keeps the root `vite.config.ts` from loading. Fix the code the rule reports.
+- **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported by `bannedFiles`; delete it.
 - **A version raised by hand.** A changed `version` of a released package is reported as `hand-set-version`; restore it, because the release pull request raises versions.
 - **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the other checks run in `vp run verify`.
 

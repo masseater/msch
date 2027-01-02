@@ -20,7 +20,7 @@ import type { Scope, Stdio } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { GivenPinnedFiles } from "./pinned-catalog.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import { rewriterWith } from "./rewrite-jobs/index.ts";
 import {
   SETUP_ACTION,
   ACTIONS_REF,
@@ -81,14 +81,18 @@ const directoryWith = Effect.fn(function* directoryWith(
 
 const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;
 
+const rewrittenSource = (source: string): string =>
+  pipe(
+    rewriterWith([]).rewritten([{ file: "verify.yml", name: "verify", source }]),
+    Arr.map(({ rewritten }) => rewritten.source),
+    Arr.join(""),
+  );
+
 /** @hime5 msch.test.shared-copies.setup-reference */
 const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 
 /** @hime5 msch.test.shared-copies.old-ref */
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
-
-/** @hime5 msch.test.shared-copies.no-local-setups */
-const NONE: ReadonlySet<string> = new Set();
 
 /** @hime5 msch.test.shared-copies.cache-workflow */
 const CACHE_WORKFLOW = lines(
@@ -153,9 +157,8 @@ const TOKEN_INPUTS = lines(
 );
 
 const dropsTheTokenInput = (): void => {
-  const { source } = rewriteDocument({ source: TOKEN_INPUTS, localSetups: NONE });
   deepStrictEqual(
-    source,
+    rewrittenSource(TOKEN_INPUTS),
     lines(
       "jobs:",
       "  verify:",

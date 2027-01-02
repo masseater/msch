@@ -8,8 +8,8 @@ import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
 import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
 
-import { foundOutcome } from "#/outcome/index.ts";
-import { checkWorkTree } from "#/work-tree-checks/index.ts";
+import { foundOutcome } from "./outcome/index.ts";
+import { checkWorkTree } from "./work-tree-checks/index.ts";
 
 type Outcome = ReturnType<typeof mergeOutcomes>;
 

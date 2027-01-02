@@ -1,4 +1,5 @@
-import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
+import { CLAUDE_FILE, MARKDOWN_EXTENSION } from "@r_masseater/glossary";
+import { CHANGELOG_FILE } from "@r_masseater/msch-vocabulary";
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { problemAtIndex, startOffsetOf } from "@r_masseater/msch-workspace/text-position";
@@ -23,7 +24,7 @@ const START = 0;
 const SKIPPED_DIRECTORIES = [".agents/skills/", "/fixtures/", "/upstream/"];
 
 /** @hime5 msch.directives.skipped-files */
-const SKIPPED_FILES = ["CHANGELOG.md", "CLAUDE.md"];
+const SKIPPED_FILES: readonly string[] = [CHANGELOG_FILE, CLAUDE_FILE];
 
 /** @hime5 msch.directives.linter-directives */
 const LINTER_DIRECTIVES = pipe(

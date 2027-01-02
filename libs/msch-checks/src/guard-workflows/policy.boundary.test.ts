@@ -369,9 +369,9 @@ const reportsGitWrites = Effect.gen(function* reportsGitWrites() {
 const RULES_OF_OTHER_FILES = ["msch/workflow-package", "msch/workflow-path"];
 
 const reportedIn = Effect.fn(function* reportedIn(root: string) {
-  const [command, ...args] = Str.split(fu4().task.command, " ");
-  const handle = yield* ChildProcess.make(command, args, {
+  const handle = yield* ChildProcess.make(fu4().task.command, [], {
     cwd: root,
+    shell: true,
     extendEnv: true,
     stdin: "ignore",
     stderr: "ignore",

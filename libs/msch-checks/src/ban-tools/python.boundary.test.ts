@@ -41,28 +41,6 @@ const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<strin
   );
 });
 
-/** @hime5 msch.test.python.flags-python-files */
-const flagsPythonFiles = Effect.gen(function* flagsPythonFiles() {
-  const findings = yield* findingsFor({
-    "tools/plot/main.py": "print(1)\n",
-    "tools/plot/pyproject.toml": "[project]\n",
-    "tools/plot/uv.lock": "version = 1\n",
-    "tools/plot/requirements-dev.txt": "numpy\n",
-    "notes/analysis.ipynb": "{}\n",
-    ".python-version": "3.15\n",
-    "src/copy.ts": "export const answer = 42;\n",
-  });
-
-  expect(findings).toStrictEqual([
-    ".python-version:1 python-file",
-    "notes/analysis.ipynb:1 python-file",
-    "tools/plot/main.py:1 python-file",
-    "tools/plot/pyproject.toml:1 python-file",
-    "tools/plot/requirements-dev.txt:1 python-file",
-    "tools/plot/uv.lock:1 python-file",
-  ]);
-});
-
 /** @hime5 msch.test.python.flags-commands-in-workflows-and-scripts */
 const flagsCommandsInWorkflowsAndScripts = Effect.gen(
   function* flagsCommandsInWorkflowsAndScripts() {
@@ -153,8 +131,6 @@ const flagsGlobalOptionAndToolSubtable = Effect.gen(function* flagsGlobalOptionA
 });
 
 layer(fixtureLayer)("Python is not used", (it) => {
-  it.effect("flags Python sources, manifests and lockfiles", () => flagsPythonFiles);
-
   it.effect(
     "flags Python commands and setup actions in workflows, hooks, scripts and tasks",
     () => flagsCommandsInWorkflowsAndScripts,

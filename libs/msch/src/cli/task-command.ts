@@ -2,13 +2,13 @@ import { treeShakingCommand } from "@r_masseater/msch-checks/check-tree-shaking"
 import { entriesCommand } from "@r_masseater/msch-workspace/record-entries";
 import { Command } from "effect/cli";
 
-import { clippyCommand } from "#/check-cargo/index.ts";
 import { changedCommand } from "#/run-changed/index.ts";
-import { usageCommand } from "#/usage/index.ts";
 
+import { clippyCommand } from "./check-cargo/index.ts";
 import { dependencyRulesCommand } from "./dependency-rules-command.ts";
 import { historyCommand } from "./history-command.ts";
 import { publishedCommand } from "./published-command.ts";
+import { usageCommand } from "./usage/index.ts";
 
 /**
  * @hime5 msch.task-command.command

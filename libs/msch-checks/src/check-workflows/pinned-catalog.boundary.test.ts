@@ -8,7 +8,7 @@ import { Array as Arr, Effect, Layer, Option, Record as Rec, pipe } from "effect
 import { afterEach, expect, vi } from "vite-plus/test";
 
 import { pinnedCatalog } from "./pinned-catalog.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import { rewriterWith } from "./rewrite-jobs/index.ts";
 import { callsIn, missingOf } from "./served-inputs.ts";
 import { CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
@@ -18,16 +18,20 @@ const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;
 
-/** @hime5 msch.test.pinned-catalog.none */
-const NONE: ReadonlySet<string> = new Set();
+const rewrittenSource = (source: string): string =>
+  pipe(
+    rewriterWith([]).rewritten([{ file: "verify.yml", name: "verify", source }]),
+    Arr.map(({ rewritten }) => rewritten.source),
+    Arr.join(""),
+  );
+
 /** @hime5 msch.test.pinned-catalog.nothing */
 const NOTHING = 0;
 
 /** @hime5 msch.test.pinned-catalog.setup-source */
-const setupSource = rewriteDocument({
-  source: lines("jobs:", "  verify:", "    steps:", "      - run: vp run ci"),
-  localSetups: NONE,
-}).source;
+const setupSource = rewrittenSource(
+  lines("jobs:", "  verify:", "    steps:", "      - run: vp run ci"),
+);
 
 /** @hime5 msch.test.pinned-catalog.written-by-msch */
 const writtenByMsch = [

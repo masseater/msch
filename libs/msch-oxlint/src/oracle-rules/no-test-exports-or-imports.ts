@@ -8,7 +8,7 @@ import {
   isTestFixtureSpecifier,
   isTestSpecifier,
 } from "./path-kind.ts";
-import { staticStringOf } from "./static-values.ts";
+import { staticStringOf } from "./static-strings.ts";
 
 /** @hime5 msch.oracle-rules.no-test-exports-or-imports.require-name */
 const REQUIRE_NAME = "require";

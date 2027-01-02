@@ -1,4 +1,7 @@
-import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import {
+  SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+  TEST_FILE_MARKER,
+} from "@r_masseater/glossary";
 import { GIT_ATTR_EXCLUDED, JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { baseName, segments } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
@@ -26,8 +29,8 @@ const PURE_FIXTURE_RULE: RuleName = "pure-test-fixture";
 /** @hime5 msch.test-fixtures.start */
 const START = 0;
 
-/** @hime5 msch.test-fixtures.last */
-const LAST = -1;
+/** @hime5 msch.test-fixtures.before-tail */
+const BEFORE_TAIL = -1;
 
 /** @hime5 msch.test-fixtures.step */
 const STEP = 1;
@@ -47,7 +50,7 @@ const SUPPORT_INFIXES: readonly string[] = [".test.support.", ".spec.support."];
 const TEST_INFIXES: readonly string[] = [".test.", ".spec."];
 
 /** @hime5 msch.test-fixtures.test-stem-suffixes */
-const TEST_STEM_SUFFIXES: readonly string[] = [".test", ".spec"];
+const TEST_STEM_SUFFIXES: readonly string[] = [TEST_FILE_MARKER, ".spec"];
 
 /** @hime5 msch.test-fixtures.fixture-infix */
 const FIXTURE_INFIX = ".test.fixture.";
@@ -116,7 +119,7 @@ const isSupportFile = (base: string): boolean =>
   ) || isSeparatedTestScript(base);
 
 const fixturesSubtreeDirs = (repoRel: string): readonly string[] => {
-  const dirSegments = segments(repoRel).slice(START, LAST);
+  const dirSegments = segments(repoRel).slice(START, BEFORE_TAIL);
   const fixturesIndex = Arr.findFirstIndex(dirSegments, (segment) => segment === FIXTURES_SEGMENT);
   if (Option.isNone(fixturesIndex)) {
     return [];

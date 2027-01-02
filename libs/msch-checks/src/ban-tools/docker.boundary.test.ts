@@ -13,9 +13,6 @@ const CLI = "docker";
 /** @hime5 msch.test.docker.compose */
 const COMPOSE = `${CLI}-compose`;
 
-/** @hime5 msch.test.docker.build-file */
-const BUILD_FILE = "Dockerfile";
-
 /** @hime5 msch.test.docker.build-action */
 const BUILD_ACTION = `${CLI}/build-push-action@v7`;
 
@@ -30,26 +27,6 @@ const findingsFor = Effect.fn(function* findingsFor(files: Readonly<Record<strin
         `${repositoryFiles.relative(root, problem.file)}:${String(problem.line)} ${problem.rule}`,
     ),
   );
-});
-
-/** @hime5 msch.test.docker.flags-docker-files */
-const flagsDockerFiles = Effect.gen(function* flagsDockerFiles() {
-  const findings = yield* findingsFor({
-    [`apps/server/${BUILD_FILE}`]: "FROM node:26\n",
-    [`apps/server/${BUILD_FILE}.dev`]: "FROM node:26\n",
-    [`apps/server/.${CLI}ignore`]: "node_modules\n",
-    [`${COMPOSE}.yml`]: "services: {}\n",
-    "apps/player/Containerfile": "FROM node:26\n",
-    "apps/player/.containerignore": "node_modules\n",
-    "compose.yaml": "services: {}\n",
-  });
-
-  expect(findings).toStrictEqual([
-    `apps/server/.${CLI}ignore:1 docker-file`,
-    `apps/server/${BUILD_FILE}:1 docker-file`,
-    `apps/server/${BUILD_FILE}.dev:1 docker-file`,
-    `${COMPOSE}.yml:1 docker-file`,
-  ]);
 });
 
 /** @hime5 msch.test.docker.flags-docker-commands */
@@ -357,8 +334,6 @@ const flagsIterationFourteenDockerForms = Effect.gen(function* flagsIterationFou
 });
 
 layer(fixtureLayer)("Docker is not used", (it) => {
-  it.effect("flags files named for Docker", () => flagsDockerFiles);
-
   it.effect(
     "flags Docker commands and actions in workflows, tasks and spawned processes",
     () => flagsDockerCommands,

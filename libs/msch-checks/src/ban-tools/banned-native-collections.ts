@@ -23,8 +23,8 @@ type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 /** @hime5 msch.banned-native-collections.start */
 const START = 0;
 
-/** @hime5 msch.banned-native-collections.next */
-const NEXT = 1;
+/** @hime5 msch.banned-native-collections.step */
+const STEP = 1;
 
 /** @hime5 msch.banned-native-collections.double-width */
 const DOUBLE_WIDTH = 2;
@@ -98,7 +98,7 @@ const insertKeyedSlot = (
   }
   const value = Option.getOrElse(directStringArg(child), () => PLACEHOLDER);
   const nextSlots = new Map([...state.slots, [slot.value, value]]);
-  const nextIndex = slot.value + NEXT;
+  const nextIndex = slot.value + STEP;
   return Option.some({ slots: nextSlots, nextIndex, length: Math.max(state.length, nextIndex) });
 };
 

@@ -1,8 +1,6 @@
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
-import { matchesContainerKind } from "@r_masseater/msch-workspace/scanned-files";
 import { baseName } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Option, String as Str } from "effect";
 
 import { checkBannedTool, shownLaunch } from "./banned-tool.ts";
 import type { BannedTool, Launch } from "./banned-tool.ts";
@@ -96,41 +94,13 @@ const bannedLaunch = (launch: Launch): Option.Option<string> => {
 const isBannedAction = (uses: string): boolean =>
   Str.startsWith("docker/")(uses) || Str.startsWith("docker://")(uses);
 
-const isComposeFile = (base: string): boolean =>
-  pipe(
-    YAML_EXTENSIONS,
-    Arr.some(
-      (extension) =>
-        base === `docker-compose${extension}` ||
-        (Str.startsWith("docker-compose.")(base) && Str.endsWith(extension)(base)),
-    ),
-  );
-
-const renameOf = ({ name }: { readonly name: string }): Option.Option<string> => {
-  const base = baseName(name);
-  if (matchesContainerKind(Str.toLowerCase(base), "dockerfile")) {
-    return Option.some("Containerfile");
-  }
-  if (Str.endsWith(".dockerignore")(base)) {
-    return Option.some(".containerignore");
-  }
-  if (isComposeFile(base)) {
-    return Option.some("compose.yaml");
-  }
-  return Option.none();
-};
-
 /** @hime5 msch.ban-tools.docker.banned-tool */
 const DOCKER: BannedTool = {
-  fileRule: "docker-file",
   commandRule: "docker-command",
-  isFile: (entry) => Option.isSome(renameOf(entry)),
   isBannedProgram,
   bannedLaunch,
   isBannedAction,
   isBannedToolName: (tool) => DOCKER_PROGRAMS.has(tool),
-  fileMessage: (entry) =>
-    `Docker is not used in this repository: podman builds and runs containers. Name this file ${Option.getOrElse(renameOf(entry), () => "for podman")}, the name podman reads.`,
   commandMessage: (command) =>
     `Docker is not used in this repository. Replace \`${command}\` with podman, which takes the same arguments.`,
 };

@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { PACKAGE_JSON_FILE, SCRIPT_EXTENSION, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { baseName } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -25,8 +25,13 @@ const SEPARATOR = "/";
 /** @hime5 msch.published.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published.source-extension */
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+/** @hime5 msch.published.source-extensions */
+const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 /** @hime5 msch.published.pack-entry */
 const PackEntry = Schema.Union([
@@ -66,7 +71,7 @@ const PackConfig = Schema.Struct({ pack: Schema.optional(PackList) });
 
 /** @hime5 msch.published.budget-config */
 const BudgetConfig = Schema.Struct({
-  msch: Schema.Struct({ publish: Schema.Struct({ installSize: InstallSize }) }),
+  presets: Schema.Struct({ "published-library": Schema.Struct({ installSize: InstallSize }) }),
 });
 
 /** @hime5 msch.published.pack-entry-source */
@@ -276,7 +281,7 @@ export const publishedWorkspaces = Effect.fn(function* publishedWorkspaces(root:
         Schema.decodeUnknownOption(BudgetConfig)(config),
         Option.map((budget): PublishedWorkspace => ({
           ...workspace,
-          installLimits: limitsOf(budget.msch.publish.installSize),
+          installLimits: limitsOf(budget.presets["published-library"].installSize),
         })),
         Option.toArray,
       ),

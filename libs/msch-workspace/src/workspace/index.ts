@@ -41,16 +41,19 @@ export {
   testsItself,
 } from "./workspace-tasks.ts";
 export { namedWorkspaces, patternOf } from "./workspace-names.ts";
-export { bundledEntries, deployEntries } from "./deploy-entries.ts";
-export { siteEntries } from "./site-entries.ts";
-export { recordedEntries, writeEntries } from "./recorded-entries.ts";
-export { alchemyRuntimeClasses } from "./alchemy-runtime-classes.ts";
-export { launchedEntries } from "./launched-entries.ts";
-export { writeLockedClosures } from "./locked-closure-files.ts";
-export { workspaceLinks } from "./locked-links.ts";
+export {
+  alchemyRuntimeClasses,
+  bundledEntries,
+  deployEntries,
+  launchedEntries,
+  recordedEntries,
+  siteEntries,
+  writeEntries,
+} from "./find-entries/index.ts";
+export { workspaceLinks, writeLockedClosures } from "./lock-closures/index.ts";
 export { cratesIn, owningWorkspace } from "./cargo-crates.ts";
 export { crateWorkspaces } from "./crate-workspaces.ts";
 export { namesSkill, pluginsIn } from "./plugins.ts";
 export { indexSkillIn } from "./index-skill.ts";
-export { modDirectories, modRules } from "./mod-directories.ts";
+export { modDirectories } from "./mod-directories.ts";
 export { typeAwareProjects } from "./type-aware-projects.ts";

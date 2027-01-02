@@ -1,11 +1,11 @@
 import { Array as Arr, Effect } from "effect";
 
+import { checkTasks } from "./check-tasks/index.ts";
 import { checkCommandEntries } from "./command-entries.ts";
 import { checkConfigPaths } from "./config-paths.ts";
 import { checkCrates } from "./crates.ts";
 import { checkDeployEntryPatterns } from "./deploy-entry-patterns.ts";
 import { checkRootWorkspacePaths } from "./root-workspace-paths.ts";
-import { checkTasks } from "./task-checks.ts";
 import { checkTsconfigs } from "./tsconfig-checks.ts";
 import { checkWorkspaceGroups } from "./workspace-groups.ts";
 import { checkWorkspaceNames } from "./workspace-names.ts";

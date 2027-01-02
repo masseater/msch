@@ -4,7 +4,7 @@ import { crateWorkspaces } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option } from "effect";
 
-import type { CargoOptions } from "#/repository-tasks/index.ts";
+import type { CargoOptions } from "./repository-tasks/index.ts";
 
 /** @hime5 msch.derived-cargo.cargo-manifest */
 const CARGO_MANIFEST = CARGO_TOML_FILE;

@@ -87,9 +87,6 @@ export const testProjectOf = Effect.fn(function* testProjectOf(
   });
 });
 
-/** @hime5 msch.test-project.vitest-project */
-export type VitestProject = TestProjectInlineConfiguration;
-
 const excludeCopy = (exclude: readonly string[] | undefined): { exclude?: string[] } =>
   pipe(
     Option.fromUndefinedOr(exclude),
@@ -97,7 +94,7 @@ const excludeCopy = (exclude: readonly string[] | undefined): { exclude?: string
   );
 
 /** @internal */
-export const vitestProjectOf = (project: TestProject): VitestProject => {
+export const vitestProjectOf = (project: TestProject): TestProjectInlineConfiguration => {
   const { name, isolate, exclude } = project.test;
   return {
     extends: project.extends,

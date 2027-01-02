@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION, TEST_FILE_MARKER } from "@r_masseater/glossary";
 import { RUN_TASKS } from "@r_masseater/msch-vocabulary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import {
@@ -8,7 +9,7 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import { binEntriesOf, publicEntriesOf } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
-import { withoutPrefix } from "@r_masseater/quinvaro";
+import { hasExtension, withoutExtension, withoutPrefix } from "@r_masseater/quinvaro";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -21,7 +22,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { extname } from "pathe";
 
 type FoundString = ReturnType<typeof stringsIn>[number];
 
@@ -59,18 +59,21 @@ const CURRENT = "./";
 /** @hime5 msch.command-entries.read-concurrency */
 const READ_CONCURRENCY = 8;
 
-/** @hime5 msch.command-entries.first */
-const FIRST = 1;
+/** @hime5 msch.command-entries.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.command-entries.run-file */
 const RUN_FILE =
   /(?:^|[\s;&|(])(?:node|vpx|tsx|bun|deno)\s+(?:-\S+\s+)*(?<file>[^\s;&|)]+\.[cm]?[jt]s)\b/gu;
 
-/** @hime5 msch.command-entries.command-extensions */
-const COMMAND_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
+const isCommandScript = hasExtension([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 /** @hime5 msch.command-entries.not-command-suffixes */
-const NOT_COMMAND_SUFFIXES = [".test", ".d", ".test.fixture"];
+const NOT_COMMAND_SUFFIXES: readonly string[] = [TEST_FILE_MARKER, ".d", ".test.fixture"];
 
 /** @hime5 msch.command-entries.command-run */
 interface CommandRun {
@@ -87,9 +90,6 @@ interface Entries {
 /** @hime5 msch.command-entries.no-entries */
 const NO_ENTRIES: Entries = { all: [], bins: [] };
 
-/** @hime5 msch.command-entries.start */
-const START = 0;
-
 /** @hime5 msch.command-entries.command-path-parts */
 const COMMAND_PATH_PARTS = 2;
 
@@ -104,15 +104,13 @@ const isCommandFilePath = (path: string): boolean => {
   );
 };
 
-const isCommandPath = (path: string): boolean =>
-  isCommandFilePath(path) && COMMAND_EXTENSIONS.has(extname(path));
+const isCommandPath = (path: string): boolean => isCommandFilePath(path) && isCommandScript(path);
 
 const isNotCommand = (path: string): boolean => {
-  const extension = extname(path);
-  if (!COMMAND_EXTENSIONS.has(extension)) {
+  if (!isCommandScript(path)) {
     return false;
   }
-  const stem = Str.slice(START, -extension.length)(path);
+  const stem = withoutExtension(path);
   return pipe(
     NOT_COMMAND_SUFFIXES,
     Arr.some((suffix) => Str.endsWith(suffix)(stem)),
@@ -239,8 +237,8 @@ const problemsIn = Effect.fn(function* problemsIn(
     Arr.filter((path) => !isRun(path)),
     Arr.map((path): Problem => ({
       file: files.join(root, directory, path),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: UNRUN,
       message: `No task, package.json bin or workflow runs ${workspacePath(directory, path)}. Files in ${BIN}/ are entry points for fallow, so an unused one is never reported. Run it from a task or delete it.`,
     })),
@@ -257,8 +255,8 @@ const scriptsProblem = Effect.fn(function* scriptsProblem(root: string, director
     Option.filter(Boolean),
     Option.map((): Problem => ({
       file,
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: SCRIPTS,
       message: `${workspacePath(directory, SCRIPTS_DIRECTORY)} is a scripts directory. Put each command at ${BIN}/<name>.ts of the workspace it belongs to and the code that it shares in that workspace's own source, so that every workspace runs its commands the same way.`,
     })),
@@ -278,8 +276,8 @@ const codeInBinProblems = Effect.fn(function* codeInBinProblems(root: string, di
     Arr.filter((file) => !isCommandFile(`${BIN}${SEPARATOR}${Str.slice(prefix.length)(file)}`)),
     Arr.map((file): Problem => ({
       file: files.join(root, file),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: CODE_IN_BIN,
       message: `${file} is in ${BIN}/ but is not a command. Put only commands at ${BIN}/<name>.ts and the code that they share in the package own source, in a slice under src/, so that fallow judges it as ordinary code instead of as an entry point that is never reported unused.`,
     })),

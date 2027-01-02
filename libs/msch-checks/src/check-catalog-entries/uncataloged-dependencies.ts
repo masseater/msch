@@ -1,4 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import type { specifiedIn } from "@r_masseater/msch-workspace/package";
 import { manifestOffsetIn, manifestSpecifiers } from "@r_masseater/msch-workspace/package";
 import { scanText } from "@r_masseater/msch-workspace/scanned-files";
@@ -18,7 +19,12 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 const RULE: RuleName = "uncataloged-dependency";
 
 /** @hime5 msch.uncataloged-dependencies.owned-elsewhere */
-const OWNED_ELSEWHERE: readonly string[] = ["catalog:", "workspace:", "link:", "file:"];
+const OWNED_ELSEWHERE: readonly string[] = [
+  SPECIFIER_PROTOCOL.catalog,
+  SPECIFIER_PROTOCOL.workspace,
+  SPECIFIER_PROTOCOL.link,
+  SPECIFIER_PROTOCOL.file,
+];
 
 /** @hime5 msch.uncataloged-dependencies.root-directory */
 const ROOT_DIRECTORY = ".";

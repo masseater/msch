@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.index.value */
-export const value = 1;
+/** @hime5 msch.test.explicit-import-path.index.sample */
+export const sample = 1;

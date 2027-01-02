@@ -1,4 +1,4 @@
-import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import { DECLARATION_EXTENSIONS, SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { binEntriesOf, publicEntriesOf as exportedEntriesOf } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { segments, withoutPrefix } from "@r_masseater/quinvaro";
@@ -12,11 +12,23 @@ const SEPARATOR = "/";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
-/** @hime5 msch.public-entries.source */
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+/** @hime5 msch.public-entries.source-extensions */
+const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 /** @hime5 msch.public-entries.built-script-extensions */
-const BUILT_SCRIPT_EXTENSIONS = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
+const BUILT_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+  SCRIPT_EXTENSION.js,
+  SCRIPT_EXTENSION.mjs,
+  SCRIPT_EXTENSION.cjs,
+]);
 
 /** @hime5 msch.public-entries.start */
 const START = 0;
@@ -84,7 +96,7 @@ const withoutOutDirectory = (target: string): string => {
 
 const withoutBuiltExtension = (target: string): string => {
   const declaration = pipe(
-    declarationSuffixes(),
+    DECLARATION_EXTENSIONS,
     Arr.findFirst((extension) => Str.endsWith(extension)(target)),
   );
   if (Option.isSome(declaration)) {

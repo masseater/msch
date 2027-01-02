@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { binEntriesOf, publicEntriesOf } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { Array as Arr, Match, Predicate, String as Str, pipe } from "effect";
@@ -19,8 +20,13 @@ export interface LibraryEntry {
   readonly source: string;
 }
 
-/** @hime5 msch.entries.source */
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+/** @hime5 msch.define-library.entries.source-extensions */
+const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 /** @hime5 msch.entries.declaration */
 const DECLARATION = ".d.";

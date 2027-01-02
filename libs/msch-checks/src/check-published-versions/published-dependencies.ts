@@ -9,17 +9,11 @@ import semver from "semver";
 import { versionsOnNpm } from "./npm-versions.ts";
 import type { LookedUp } from "./npm-versions.ts";
 import { heldAt, settledRevision } from "./overdue.ts";
-import { packageAt } from "./package-entry.ts";
+import { isSiblingSpecifier, packageAt, rangeOf } from "./package-entry.ts";
 import type { PackageEntry as Package } from "./package-entry.ts";
 
 type Specified = ReturnType<typeof specifiedIn>[number];
 type PackageRoutes = Effect.Success<ReturnType<typeof packageRoutes>>;
-
-/** @hime5 msch.published-dependencies.workspace-protocol */
-const WORKSPACE_PROTOCOL = "workspace:";
-
-/** @hime5 msch.published-dependencies.catalog-protocol */
-const CATALOG_PROTOCOL = "catalog:";
 
 /** @hime5 msch.published-dependencies.first-line */
 const FIRST_LINE = 1;
@@ -73,16 +67,6 @@ interface Wanted {
   readonly sibling: Option.Option<Package>;
 }
 
-const rangeOf = (
-  catalog: HashMap.HashMap<string, string>,
-  { name, specifier }: Specified,
-): Option.Option<string> => {
-  if (Str.startsWith(CATALOG_PROTOCOL)(specifier)) {
-    return HashMap.get(catalog, name);
-  }
-  return Option.some(specifier);
-};
-
 const siblingWanted =
   (siblings: HashMap.HashMap<string, Package>, owner: Package) =>
   ({ name }: Specified): readonly Wanted[] =>
@@ -128,7 +112,7 @@ const wantedBy =
     pipe(
       owner.specified,
       Arr.flatMap((specified) => {
-        if (Str.startsWith(WORKSPACE_PROTOCOL)(specified.specifier)) {
+        if (isSiblingSpecifier(specified)) {
           return siblingWanted(sources.siblings, owner)(specified);
         }
         return registryWanted(sources, owner)(specified);

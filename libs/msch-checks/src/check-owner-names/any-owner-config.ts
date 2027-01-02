@@ -1,17 +1,20 @@
 import {
+  JSON_EXTENSION,
   MARKDOWN_EXTENSION,
   PACKAGE_JSON_FILE,
   SCRIPT_EXTENSIONS,
   VITE_CONFIG_FILE,
 } from "@r_masseater/glossary";
 import {
-  JSX_MODULE_EXTENSIONS,
   JSONC_EXTENSION,
+  JSX_MODULE_EXTENSIONS,
+  TOML_EXTENSION,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
 import { workspaceConfigs } from "@r_masseater/msch-workspace/package";
+import { literalOf, nestedValues } from "@r_masseater/msch-workspace/workspace";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import { extname } from "pathe";
 import { parse } from "vite-plus";
 
@@ -22,43 +25,28 @@ const SKIPPED_FILES = new Set([PACKAGE_JSON_FILE, VITE_CONFIG_FILE, "renovate.js
 const TEXT_EXTENSIONS = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,
-  ".json",
+  JSON_EXTENSION,
   JSONC_EXTENSION,
   MARKDOWN_EXTENSION,
   ...YAML_EXTENSIONS,
-  ".toml",
+  TOML_EXTENSION,
 ]);
 
 /** @internal */
 export const isCheckedOwnerFile = (base: string): boolean =>
   TEXT_EXTENSIONS.has(extname(base)) && !SKIPPED_FILES.has(base);
 
-/** @hime5 msch.any-owner-config.any-owner-key */
-const ANY_OWNER_KEY = "anyOwner";
+/** @hime5 msch.any-owner-config.preset */
+const ANY_OWNER_PRESET: readonly [string, string] = ["presets", "any-owner"];
 
 /** @hime5 msch.any-owner-config.single-concurrency */
 const SINGLE_CONCURRENCY = 1;
 
-const isAnyOwnerKey = (key: unknown): boolean =>
-  Predicate.isReadonlyObject(key) &&
-  ((key["type"] === "Identifier" && key["name"] === ANY_OWNER_KEY) ||
-    (key["type"] === "Literal" && key["value"] === ANY_OWNER_KEY));
-
-const isTrueLiteral = (value: unknown): boolean =>
-  Predicate.isReadonlyObject(value) && value["type"] === "Literal" && value["value"] === true;
-
-const hasAnyOwnerTrue = (node: unknown): boolean => {
-  if (Arr.isArray(node)) {
-    return pipe(node, Arr.some(hasAnyOwnerTrue));
-  }
-  if (!Predicate.isReadonlyObject(node)) {
-    return false;
-  }
-  if (node["type"] === "Property" && isAnyOwnerKey(node["key"]) && isTrueLiteral(node["value"])) {
-    return true;
-  }
-  return pipe(Rec.values(node), Arr.some(hasAnyOwnerTrue));
-};
+const isAnyOwner = (program: unknown): boolean =>
+  pipe(
+    nestedValues(ANY_OWNER_PRESET)(program),
+    Arr.some((value) => Option.contains(literalOf(value), true)),
+  );
 
 /** @internal */
 export const anyOwnerDirectories = Effect.fn(function* anyOwnerDirectories(root: string) {
@@ -73,7 +61,7 @@ export const anyOwnerDirectories = Effect.fn(function* anyOwnerDirectories(root:
         return Option.none<string>();
       }
       const parsed = yield* Effect.promise(() => parse(file, source.value, { lang: "ts" }));
-      return Option.liftPredicate(files.dirname(file), () => hasAnyOwnerTrue(parsed.program));
+      return Option.liftPredicate(files.dirname(file), () => isAnyOwner(parsed.program));
     }),
     { concurrency: SINGLE_CONCURRENCY },
   );

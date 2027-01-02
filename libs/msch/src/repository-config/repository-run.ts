@@ -1,14 +1,16 @@
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
-import { projectsOf } from "@r_masseater/msch-checks/test-projects";
-import { Array as Arr, Option, Record as Rec, pipe } from "effect";
-import type { Effect } from "effect";
+import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
+import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { tasksOf } from "#/repository-tasks/index.ts";
-import type { TaskOptions } from "#/repository-tasks/index.ts";
-import type { Tasks } from "#/unit-tasks/index.ts";
+import { ownSections } from "./composed-config/index.ts";
+import { usageIn } from "./presets/index.ts";
+import { tasksOf } from "./repository-tasks/index.ts";
+import type { TaskOptions } from "./repository-tasks/index.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
+
+type Section = ReturnType<typeof sectionOf>;
 
 /**
  * @hime5 msch.repository-run.derived-options
@@ -19,23 +21,10 @@ export interface DerivedOptions extends Omit<TaskOptions, "added" | "usage" | "r
   readonly workspace: WorkspaceSettings;
 }
 
-/** @internal */
-export const runTasksOf = ({ run }: UserConfig): Tasks =>
+const bringsPlugins = (lint: readonly Section[]): boolean =>
   pipe(
-    Option.fromUndefinedOr(run),
-    Option.flatMap(({ tasks }) => Option.fromUndefinedOr(tasks)),
-    Option.getOrElse((): Tasks => ({})),
-  );
-
-const usageOf = ({ msch }: UserConfig): TaskOptions["usage"] =>
-  pipe(
-    Option.fromUndefinedOr(msch),
-    Option.flatMap(({ usage }) => Option.fromUndefinedOr(usage)),
-  );
-
-const bringsPlugins = ({ lint = {} }: UserConfig): boolean =>
-  pipe(
-    [lint, ...(lint.overrides ?? [])],
+    lint,
+    Arr.flatMap((section) => [section, ...pipe(listOf(section["overrides"]), Arr.map(sectionOf))]),
     Arr.some((section) => "jsPlugins" in section || "extends" in section),
   );
 
@@ -43,30 +32,42 @@ const bringsPlugins = ({ lint = {} }: UserConfig): boolean =>
 const CACHE = { scripts: true, tasks: true };
 
 /** @internal */
-export const runOf = ({
+export const runOf = Effect.fn(function* runOf({
   given,
   workspace,
   manifests,
   ...options
-}: DerivedOptions): NonNullable<UserConfig["run"]> => {
-  const judgedManifests = pipe(
-    manifests,
-    Option.filter(() => !bringsPlugins(given)),
+}: DerivedOptions) {
+  const [lint, run, test] = yield* Effect.all(
+    [ownSections(given, "lint"), ownSections(given, "run"), ownSections(given, "test")],
+    { concurrency: "unbounded" },
   );
-  const projects = [...workspace.testProjects, ...projectsOf(given)];
-  const tasksWith = (added: readonly string[]): Tasks =>
+  const projects = [
+    ...workspace.testProjects,
+    ...pipe(
+      test,
+      Arr.flatMap((section) => listOf(section["projects"])),
+    ),
+  ];
+  const tasksWith = (added: readonly string[]): ReturnType<typeof tasksOf> =>
     tasksOf({
       ...options,
       workspace,
       added,
-      usage: usageOf(given),
-      manifests: judgedManifests,
+      usage: usageIn(given),
+      manifests: pipe(
+        manifests,
+        Option.filter(() => !bringsPlugins(lint)),
+      ),
       rootTests: Arr.isReadonlyArrayNonEmpty(projects),
     });
   const built = tasksWith([]);
   const added = pipe(
-    Rec.keys(runTasksOf(given)),
+    run,
+    Arr.flatMap((section) => Rec.keys(sectionOf(section["tasks"]))),
     Arr.filter((name) => !Rec.has(built, name)),
+    Arr.dedupe,
   );
-  return { cache: CACHE, tasks: tasksWith(added) };
-};
+  const tasks: NonNullable<UserConfig["run"]> = { cache: CACHE, tasks: tasksWith(added) };
+  return tasks;
+});

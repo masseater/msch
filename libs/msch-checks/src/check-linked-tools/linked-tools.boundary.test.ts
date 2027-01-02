@@ -22,7 +22,7 @@ const linkTool = Effect.fn(function* linkTool(root: string, { tool, version, bin
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const directory = path.join(root, "node_modules/.bin");
-  const release = path.join(root, `tools/${tool}/${version}-${process.platform}-${process.arch}-0`);
+  const release = path.join(root, `tools/${tool}/${version}-${process.platform}-${process.arch}`);
   yield* fs.makeDirectory(directory, { recursive: true });
   yield* fs.makeDirectory(release, { recursive: true });
   yield* fs.writeFileString(path.join(release, bin), "");

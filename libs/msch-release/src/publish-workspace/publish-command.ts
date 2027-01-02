@@ -1,7 +1,7 @@
 import { Boolean as Bool, Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import type { Outputs } from "./compat-native.ts";
+import type { Outputs } from "./check-compat/index.ts";
 
 /** @hime5 msch.publish-command.directory-argument */
 const directory = Argument.String("directory").pipe(
@@ -10,7 +10,7 @@ const directory = Argument.String("directory").pipe(
 
 /** @hime5 msch.publish-command.plan */
 const plan = Command.make("plan", { directory }, (input) =>
-  Effect.promise(() => import("./plan.ts")).pipe(
+  Effect.promise(() => import("./dispatch-publish/index.ts")).pipe(
     Effect.flatMap((loaded) =>
       loaded.planOf(input.directory).pipe(Effect.flatMap(loaded.writePlan)),
     ),
@@ -19,7 +19,7 @@ const plan = Command.make("plan", { directory }, (input) =>
 
 /** @hime5 msch.publish-command.npm */
 const npm = Command.make("npm", { directory }, (input) =>
-  Effect.promise(() => import("./npm.ts")).pipe(
+  Effect.promise(() => import("./publish-npm/index.ts")).pipe(
     Effect.flatMap((loaded) => loaded.publishToNpm(input.directory)),
   ),
 ).pipe(Command.withDescription("Publishes the workspace to npm"));
@@ -49,14 +49,14 @@ const compat = Command.make(
     ),
   },
   (input) =>
-    Effect.promise(() => import("./compat.ts")).pipe(
+    Effect.promise(() => import("./check-compat/index.ts")).pipe(
       Effect.flatMap((loaded) => loaded.checkCompat(input.directory, outputsOf(input.built))),
     ),
 ).pipe(Command.withDescription("Checks the packed workspace against what it says it supports"));
 
 /** @hime5 msch.publish-command.compat-plan */
 const compatPlan = Command.make("compat-plan", {}, () =>
-  Effect.promise(() => import("./compat-plan.ts")).pipe(
+  Effect.promise(() => import("./check-compat/index.ts")).pipe(
     Effect.flatMap((loaded) => loaded.writeCompatPlan()),
   ),
 ).pipe(Command.withDescription("Lists the workspaces whose compatibility is checked"));
@@ -66,7 +66,7 @@ const dispatch = Command.make(
   "dispatch",
   { ref: Argument.String("ref").pipe(Argument.withDescription("The ref to publish from")) },
   (input) =>
-    Effect.promise(() => import("./dispatch.ts")).pipe(
+    Effect.promise(() => import("./dispatch-publish/index.ts")).pipe(
       Effect.flatMap((loaded) => loaded.dispatchPending(input.ref)),
     ),
 ).pipe(
@@ -80,7 +80,7 @@ const propose = Command.make(
   "propose",
   { ref: Argument.String("ref").pipe(Argument.withDescription("The branch to raise versions on")) },
   (input) =>
-    Effect.promise(() => import("./propose.ts")).pipe(
+    Effect.promise(() => import("./propose-release/index.ts")).pipe(
       Effect.flatMap((loaded) => loaded.proposeRelease(input.ref)),
     ),
 ).pipe(

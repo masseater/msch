@@ -9,8 +9,8 @@ import type { EscapeText } from "./containerfile-shell.ts";
 /** @hime5 msch.banned-containerfile.start */
 const START = 0;
 
-/** @hime5 msch.banned-containerfile.next */
-const NEXT = 1;
+/** @hime5 msch.banned-containerfile.step */
+const STEP = 1;
 
 /** @hime5 msch.banned-containerfile.double-quote-width */
 const DOUBLE_QUOTE_WIDTH = 2;
@@ -28,7 +28,7 @@ const decodeExecForm = Schema.decodeUnknownOption(
 const lineOffsetOf = (source: string, lineStart: number): number => {
   let offset = START;
   for (const line of Arr.take(Str.split("\n")(source), lineStart)) {
-    offset += line.length + NEXT;
+    offset += line.length + STEP;
   }
   return offset;
 };
@@ -37,10 +37,10 @@ const continuationWidthAt = ({ text, escapeChar }: EscapeText, cursor: number): 
   if (text[cursor] !== escapeChar) {
     return START;
   }
-  if (text[cursor + NEXT] === "\n") {
+  if (text[cursor + STEP] === "\n") {
     return DOUBLE_QUOTE_WIDTH;
   }
-  if (text[cursor + NEXT] === "\r" && text[cursor + DOUBLE_QUOTE_WIDTH] === "\n") {
+  if (text[cursor + STEP] === "\r" && text[cursor + DOUBLE_QUOTE_WIDTH] === "\n") {
     return TRIPLE_WIDTH;
   }
   return START;
@@ -49,21 +49,21 @@ const continuationWidthAt = ({ text, escapeChar }: EscapeText, cursor: number): 
 const commentLineEnd = (text: string, from: number): number => {
   let index = from;
   while (index < text.length && text[index] !== "\n") {
-    index += NEXT;
+    index += STEP;
   }
   if (text[index] === "\n") {
-    return index + NEXT;
+    return index + STEP;
   }
   return index;
 };
 
 const dockerfileCommentLineWidth = (text: string, cursor: number): number => {
-  if (cursor !== START && text[cursor - NEXT] !== "\n") {
+  if (cursor !== START && text[cursor - STEP] !== "\n") {
     return START;
   }
   let index = cursor;
   while (text[index] === " " || text[index] === "\t") {
-    index += NEXT;
+    index += STEP;
   }
   if (text[index] !== "#") {
     return START;
@@ -81,7 +81,7 @@ const skipWhitespace = (input: EscapeText, from: number): number => {
     } else if (comment > START) {
       cursor += comment;
     } else if (WHITESPACE.has(input.text[cursor] ?? "")) {
-      cursor += NEXT;
+      cursor += STEP;
     } else {
       break;
     }
@@ -89,10 +89,13 @@ const skipWhitespace = (input: EscapeText, from: number): number => {
   return cursor;
 };
 
+/** @hime5 msch.banned-containerfile.open-quote */
+type OpenQuote = "" | "'" | '"';
+
 /** @hime5 msch.banned-containerfile.flag-scan-state */
 interface FlagScanState {
   readonly cursor: number;
-  readonly quote: "" | "'" | '"';
+  readonly quote: OpenQuote;
   readonly done: boolean;
 }
 
@@ -110,9 +113,9 @@ const quotedFlagState = (input: EscapeText, state: FlagScanState): FlagScanState
     return { ...state, cursor: state.cursor + escapeAdvanceWidth(input, state.cursor) };
   }
   if (ch === state.quote) {
-    return { ...state, cursor: state.cursor + NEXT, quote: "" };
+    return { ...state, cursor: state.cursor + STEP, quote: "" };
   }
-  return { ...state, cursor: state.cursor + NEXT };
+  return { ...state, cursor: state.cursor + STEP };
 };
 
 const unquotedFlagState = (input: EscapeText, state: FlagScanState): FlagScanState => {
@@ -121,12 +124,12 @@ const unquotedFlagState = (input: EscapeText, state: FlagScanState): FlagScanSta
     return { ...state, cursor: state.cursor + escapeAdvanceWidth(input, state.cursor) };
   }
   if (ch === "'" || ch === '"') {
-    return { ...state, cursor: state.cursor + NEXT, quote: ch };
+    return { ...state, cursor: state.cursor + STEP, quote: ch };
   }
   if (WHITESPACE.has(ch)) {
     return { ...state, done: true };
   }
-  return { ...state, cursor: state.cursor + NEXT };
+  return { ...state, cursor: state.cursor + STEP };
 };
 
 const nextFlagScanState = (input: EscapeText, state: FlagScanState): FlagScanState => {

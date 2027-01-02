@@ -10,8 +10,8 @@ export const hasBraceWildcard = (segment: string): boolean =>
 /** @hime5 msch.path-existence.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.path-existence.first */
-const FIRST = 0;
+/** @hime5 msch.path-existence.start */
+const START = 0;
 
 /** @internal */
 export const existsAt = Effect.fn(function* existsAt(root: string, path: string) {
@@ -38,10 +38,10 @@ export const staticPrefix = (path: string): string => {
   );
   const prefix = Option.match(wildcardIndex, {
     onNone: () => path,
-    onSome: (index) => Str.slice(FIRST, index)(path),
+    onSome: (index) => Str.slice(START, index)(path),
   });
   if (Str.endsWith(SEPARATOR)(prefix)) {
-    return Str.slice(FIRST, -SEPARATOR.length)(prefix);
+    return Str.slice(START, -SEPARATOR.length)(prefix);
   }
   return prefix;
 };

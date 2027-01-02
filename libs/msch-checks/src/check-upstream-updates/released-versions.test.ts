@@ -8,11 +8,11 @@ import { versionOfTag } from "./released-versions.ts";
 /** @hime5 msch.test.released-versions.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.released-versions.zero */
-const ZERO = 0;
+/** @hime5 msch.test.released-versions.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.released-versions.one */
-const ONE = 1;
+/** @hime5 msch.test.released-versions.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.released-versions.max-part */
 const MAX_PART = 99;
@@ -21,7 +21,7 @@ const MAX_PART = 99;
 const MAX_PRE = 20;
 
 /** @hime5 msch.test.released-versions.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.released-versions.authority */
 const AUTHORITY = "libs/msch/src/check-upstream-updates/released-versions.ts and repository#2281";
@@ -56,7 +56,7 @@ const preSuffixArb = oneof(
   constant(""),
   record({
     label: constantFrom(...PRE_LABELS),
-    num: integer({ min: ZERO, max: MAX_PRE }),
+    num: integer({ min: LOWEST, max: MAX_PRE }),
   }).map(({ label, num }) => `-${label}.${String(num)}`),
 );
 
@@ -64,9 +64,9 @@ const preSuffixArb = oneof(
 const taggedVersionArb = record({
   kind: constant("version"),
   prefix: constantFrom(...PREFIXES),
-  major: integer({ min: ZERO, max: MAX_PART }),
-  minor: integer({ min: ZERO, max: MAX_PART }),
-  patch: integer({ min: ZERO, max: MAX_PART }),
+  major: integer({ min: LOWEST, max: MAX_PART }),
+  minor: integer({ min: LOWEST, max: MAX_PART }),
+  patch: integer({ min: LOWEST, max: MAX_PART }),
   preSuffix: preSuffixArb,
 });
 

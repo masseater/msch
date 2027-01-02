@@ -24,7 +24,6 @@ const FRAGMENT = "#";
 /** @hime5 msch.skill-links.query */
 const QUERY = "?";
 
-/** @hime5 msch.skill-links.problem */
 const problem = problemInFile(RULE);
 
 const targetOf = (destination: string): Option.Option<string> => {

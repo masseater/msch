@@ -14,8 +14,20 @@ export {
   INSTALLED_LOCK_FILE,
   INSTALL_STATE_FILE,
 } from "./locked-closure-paths.ts";
-export { TOOL_NAME } from "./tool-name.ts";
-export { WORKSPACE_GROUPS } from "./workspace-groups.ts";
+export {
+  ARCHITECTURE_FILE,
+  CHANGELOG_FILE,
+  FOUNDATION_PACKAGE,
+  NPMRC_FILE,
+  PATCHES_DIRECTORY,
+  PNPM_LOCK_FILE,
+  README_FILE,
+  SPECIFIER_PROTOCOL,
+  TOML_EXTENSION,
+  VP_SUBCOMMAND,
+} from "./package-files.ts";
+export { LINTER_KEYS, TOOL_NAME } from "./tool-name.ts";
+export { WORKSPACE_GROUP, WORKSPACE_GROUPS } from "./workspace-groups.ts";
 export { RUN_NAME_PREFIX } from "./workflow.ts";
 export {
   ACTION_FILES,
@@ -30,7 +42,8 @@ export {
   INSTALL_REGISTRY,
   JSONC_EXTENSION,
   JSX_MODULE_EXTENSIONS,
-  MSCH_ORACLES,
+  ORACLES_PRESET,
+  NETWORK_ENV,
   NO_TASKS,
   PLUGIN_DEFINITION_FILE,
   PLUGIN_FILE,

@@ -1,3 +1,3 @@
 # @r_masseater/msch-oxlint
 
-Defines the shared Oxlint preset plus the lint, oracle, baseline, and decision rule plugins bundled into the published msch package.
+Holds the lint, oracle, baseline and decision rule plugins bundled into the published msch package, and what fallow and textlint get from msch. The presets in `libs/msch/src/repository-config/presets/` turn the rules on.

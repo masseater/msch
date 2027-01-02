@@ -17,8 +17,8 @@ const NUL = "\0";
 /** @hime5 msch.hidden-unicode.start */
 const START = 0;
 
-/** @hime5 msch.hidden-unicode.hex-radix */
-const HEX = 16;
+/** @hime5 msch.hidden-unicode.code-point-radix */
+const CODE_POINT_RADIX = 16;
 
 /** @hime5 msch.hidden-unicode.short-escape-width */
 const SHORT_ESCAPE_WIDTH = 4;
@@ -30,7 +30,7 @@ const hexOf = (character: string): string =>
   pipe(
     Str.codePointAt(START)(character),
     Option.getOrElse(() => START),
-    (code) => code.toString(HEX),
+    (code) => code.toString(CODE_POINT_RADIX),
     Str.toUpperCase,
     Str.padStart(SHORT_ESCAPE_WIDTH, "0"),
   );

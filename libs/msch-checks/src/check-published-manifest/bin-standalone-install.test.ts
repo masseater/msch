@@ -4,26 +4,26 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Boolean as Bool, Option, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
-import {
-  hasPublishedBin,
-  normalizeSpecifier,
-  standaloneConflictsOf,
-} from "./bin-standalone-install.ts";
-import type { StandaloneConstraint } from "./bin-standalone-install.ts";
+import { hasPublishedBin, standaloneConflictsOf } from "./bin-standalone-install.ts";
+import { normalizeSpecifier } from "./specifier-ranges.ts";
+import type { StandaloneConstraint } from "./specifier-ranges.ts";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
 /** @hime5 msch.test.bin-standalone-install.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.bin-standalone-install.zero */
-const ZERO = 0;
+/** @hime5 msch.test.bin-standalone-install.supplied */
+const SUPPLIED = 0;
 
-/** @hime5 msch.test.bin-standalone-install.one */
-const ONE = 1;
+/** @hime5 msch.test.bin-standalone-install.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.bin-standalone-install.reported-once */
+const REPORTED_ONCE = 1;
 
 /** @hime5 msch.test.bin-standalone-install.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.bin-standalone-install.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -208,8 +208,8 @@ oracleProperty({
   histories: { arbitrary: conflictPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => ({
     conflictCount: Bool.match(plan.sameTarget && DISJOINT_PAIRS.has(`${plan.left}:${plan.right}`), {
-      onTrue: () => ONE,
-      onFalse: () => ZERO,
+      onTrue: () => REPORTED_ONCE,
+      onFalse: () => SUPPLIED,
     }),
   }),
   driver: (plan, observe) => {
@@ -235,7 +235,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.check-published-manifest.normalize-specifier",
-  owns: ["src/check-published-manifest/bin-standalone-install.ts#normalizeSpecifier"],
+  owns: ["src/check-published-manifest/specifier-ranges.ts#normalizeSpecifier"],
   law: {
     statement:
       "normalizeSpecifier resolves workspace:^, workspace:~, workspace:*, and catalog: using the installed version when present, writes workspace:* and, for a target of the requirer's own scope, catalog: as ~ as msch publish does, strips workspace: from explicit ranges, and returns plain specifiers unchanged.",

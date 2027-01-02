@@ -15,16 +15,37 @@ import {
 
 /** @hime5 msch.test.override-resolution.runs */
 const RUNS = 100;
-/** @hime5 msch.test.override-resolution.zero */
-const ZERO = 0;
-/** @hime5 msch.test.override-resolution.one */
-const ONE = 1;
-/** @hime5 msch.test.override-resolution.three */
-const THREE = 3;
+/** @hime5 msch.test.override-resolution.head-index */
+const HEAD_INDEX = 0;
+
+/** @hime5 msch.test.override-resolution.unchanged */
+const UNCHANGED = 0;
+
+/** @hime5 msch.test.override-resolution.lowest */
+const LOWEST = 0;
+/** @hime5 msch.test.override-resolution.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.override-resolution.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.override-resolution.after-head */
+const AFTER_HEAD = 1;
+
+/** @hime5 msch.test.override-resolution.step */
+const STEP = 1;
+
+/** @hime5 msch.test.override-resolution.changed-once */
+const CHANGED_ONCE = 1;
+/** @hime5 msch.test.override-resolution.most-entries */
+const MOST_ENTRIES = 3;
+
+/** @hime5 msch.test.override-resolution.probe-column */
+const PROBE_COLUMN = 3;
 /** @hime5 msch.test.override-resolution.lines-around-catalog */
 const LINES_AROUND_CATALOG = 5;
 /** @hime5 msch.test.override-resolution.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 /** @hime5 msch.test.override-resolution.authority */
 const AUTHORITY = "libs/msch/src/check-overrides/override-resolution.ts and repository#2281";
 /** @hime5 msch.test.override-resolution.empty-strings */
@@ -153,8 +174,8 @@ oracleProperty({
   },
   histories: {
     arbitrary: record({
-      entries: array(entryArb, { minLength: ONE, maxLength: THREE }),
-      removeIndex: constantFrom(ZERO, ONE),
+      entries: array(entryArb, { minLength: AT_LEAST, maxLength: MOST_ENTRIES }),
+      removeIndex: constantFrom(HEAD_INDEX, AFTER_HEAD),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -167,7 +188,7 @@ oracleProperty({
       Arr.map((entry, index) => ({
         key: entry.key,
         line: index + unique.length + LINES_AROUND_CATALOG,
-        column: THREE,
+        column: PROBE_COLUMN,
       })),
     );
     const remaining = entriesRecord(
@@ -176,7 +197,7 @@ oracleProperty({
         Arr.filter((entry) => entry.key !== target),
       ),
     );
-    return { positions, remaining, hasProbe: true, probePreservesCount: unique.length + ONE };
+    return { positions, remaining, hasProbe: true, probePreservesCount: unique.length + STEP };
   },
   driver: (plan, observe) => {
     const unique = dedupeEntries(plan.entries);
@@ -289,17 +310,21 @@ const judgeOutcome = (outcome: JudgeOutcome): Readonly<Record<string, unknown>> 
 
 /** @hime5 msch.test.override-resolution.judge-outcomes */
 const JUDGE_OUTCOMES: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
-  unused: judgeOutcome({ verdict: "unused", peerContextsChanged: false, changeCount: ZERO }),
-  advisory: judgeOutcome({ verdict: "keep", peerContextsChanged: true, changeCount: ONE }),
-  growth: judgeOutcome({ verdict: "keep", peerContextsChanged: true, changeCount: ONE }),
-  "peer-context": judgeOutcome({ verdict: "verify", peerContextsChanged: true, changeCount: ZERO }),
+  unused: judgeOutcome({ verdict: "unused", peerContextsChanged: false, changeCount: UNCHANGED }),
+  advisory: judgeOutcome({ verdict: "keep", peerContextsChanged: true, changeCount: CHANGED_ONCE }),
+  growth: judgeOutcome({ verdict: "keep", peerContextsChanged: true, changeCount: CHANGED_ONCE }),
+  "peer-context": judgeOutcome({
+    verdict: "verify",
+    peerContextsChanged: true,
+    changeCount: UNCHANGED,
+  }),
   split: judgeOutcome({
     verdict: "keep",
     peerContextsChanged: false,
-    changeCount: ZERO,
+    changeCount: UNCHANGED,
     splits: ["eden@1.0.0 -> zod@3.25.0"],
   }),
-  relink: judgeOutcome({ verdict: "verify", peerContextsChanged: false, changeCount: ZERO }),
+  relink: judgeOutcome({ verdict: "verify", peerContextsChanged: false, changeCount: UNCHANGED }),
 };
 
 oracleProperty({
@@ -358,10 +383,10 @@ oracleProperty({
     arbitrary: record({
       project: constantFrom(...PROJECTS),
       peer: constantFrom(...PEERS),
-      parents: array(parentArb, { minLength: ONE, maxLength: THREE }),
+      parents: array(parentArb, { minLength: AT_LEAST, maxLength: MOST_ENTRIES }),
       noise: constantFrom(...NOISE_LINES),
       validAudit: boolean(),
-      advisories: array(advisoryArb, { minLength: ZERO, maxLength: THREE }),
+      advisories: array(advisoryArb, { minLength: LOWEST, maxLength: MOST_ENTRIES }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,

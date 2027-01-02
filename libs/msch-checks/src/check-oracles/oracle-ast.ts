@@ -7,8 +7,8 @@ import type { AstNode } from "./oracle-workspaces.ts";
 /** @hime5 msch.oracle-ast.start */
 const START = 0;
 
-/** @hime5 msch.oracle-ast.first */
-const FIRST = 0;
+/** @hime5 msch.oracle-ast.head-index */
+const HEAD_INDEX = 0;
 
 /** @hime5 msch.oracle-ast.oracle-call */
 export interface OracleCall {
@@ -264,7 +264,7 @@ const oracleCallFromNode = (
     return Option.none();
   }
   return pipe(
-    Arr.get(args, FIRST),
+    Arr.get(args, HEAD_INDEX),
     Option.flatMap((firstArg) => {
       const owns = extractOwnsStrings(firstArg);
       const modelProp = propertyValue("model")(firstArg);

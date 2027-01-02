@@ -2,7 +2,7 @@ import { memberSegmentOf, unwrapExpression } from "@r_masseater/msch-workspace/r
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { staticStringOf } from "./static-values.ts";
+import { staticStringOf } from "./static-strings.ts";
 
 export type IdentifierNode = Extract<ESTree.Node, { readonly type: "Identifier" }>;
 
@@ -23,8 +23,8 @@ type ArrayPatternNode = Extract<ESTree.Node, { readonly type: "ArrayPattern" }>;
 
 type ObjectPatternNode = Extract<ESTree.Node, { readonly type: "ObjectPattern" }>;
 
-/** @hime5 msch.oracle-rules.ast-walk.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.ast-walk.vacant */
+const VACANT = 0;
 
 /** @hime5 msch.oracle-rules.ast-walk.oracle-property-name */
 export const ORACLE_PROPERTY_NAME = "oracleProperty";
@@ -57,7 +57,7 @@ const appendMemberSegment = (
   node: ESTree.MemberExpression,
 ): readonly string[] => {
   const segment = memberSegmentOf(node);
-  if (Option.isNone(segment) || prefix.length === ZERO) {
+  if (Option.isNone(segment) || prefix.length === VACANT) {
     return [];
   }
   return [...prefix, segment.value];

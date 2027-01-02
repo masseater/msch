@@ -1,4 +1,9 @@
-import { DEVIATION_SECTION as SECTION, WORKSPACE_SECTIONS } from "@r_masseater/msch-vocabulary";
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
+import {
+  CARGO_TOML_FILE,
+  DEVIATION_SECTION as SECTION,
+  WORKSPACE_SECTIONS,
+} from "@r_masseater/msch-vocabulary";
 import {
   tomlSourceComments,
   yamlSourceComments,
@@ -57,8 +62,8 @@ export interface Deviations {
   readonly comments: readonly LineComment[];
 }
 
-/** @hime5 msch.deviation-entries.none */
-const NONE: Deviations = { entries: [], comments: [] };
+/** @hime5 msch.deviation-entries.no-deviations */
+const NO_DEVIATIONS: Deviations = { entries: [], comments: [] };
 
 /** @hime5 msch.deviation-entries.key-value */
 const KeyValue = Schema.Union([Schema.String, Schema.Finite]);
@@ -74,8 +79,8 @@ const YamlMap = Schema.Struct({ items: Schema.Array(Schema.Struct({ key: YamlKey
 
 const decodeYamlMap = Schema.decodeUnknownOption(YamlMap);
 
-/** @hime5 msch.deviation-entries.first */
-const FIRST = 0;
+/** @hime5 msch.deviation-entries.head-index */
+const HEAD_INDEX = 0;
 
 const lineComments = (source: string, comments: readonly SourceComment[]): readonly LineComment[] =>
   pipe(
@@ -84,7 +89,7 @@ const lineComments = (source: string, comments: readonly SourceComment[]): reado
   );
 
 const startOf = (range: readonly number[]): number =>
-  Option.getOrElse(Arr.get(range, FIRST), () => FIRST);
+  Option.getOrElse(Arr.get(range, HEAD_INDEX), () => HEAD_INDEX);
 
 const sectionEntries =
   (source: string, sectionNode: (section: string) => unknown) =>
@@ -112,7 +117,7 @@ const sectionEntries =
 export const workspaceDeviations = (source: string): Deviations => {
   const document = parseDocument(source);
   if (Arr.isReadonlyArrayNonEmpty(document.errors)) {
-    return NONE;
+    return NO_DEVIATIONS;
   }
   const sectionNode = (section: string): unknown => document.get(section, true);
   return {
@@ -122,7 +127,7 @@ export const workspaceDeviations = (source: string): Deviations => {
 };
 
 const entryPatchKey = (path: readonly string[]): Option.Option<readonly string[]> => {
-  if (!Option.exists(Arr.get(path, FIRST), (part) => part === SECTION.patch)) {
+  if (!Option.exists(Arr.get(path, HEAD_INDEX), (part) => part === SECTION.patch)) {
     return Option.none();
   }
   if (path.length <= PATCH_SOURCE_DEPTH) {
@@ -134,7 +139,7 @@ const entryPatchKey = (path: readonly string[]): Option.Option<readonly string[]
 const tablePatchEntry = (table: AST.TOMLTable): Option.Option<DeviationEntry> => {
   const tableKey = pipe(table.resolvedKey, Arr.map(String));
   if (
-    !Option.exists(Arr.get(tableKey, FIRST), (part) => part === SECTION.patch) ||
+    !Option.exists(Arr.get(tableKey, HEAD_INDEX), (part) => part === SECTION.patch) ||
     tableKey.length <= PATCH_SOURCE_DEPTH
   ) {
     return Option.none();
@@ -183,7 +188,7 @@ export const cargoDeviations = (source: string): Deviations =>
   pipe(
     readTomlProgram(source),
     Option.match({
-      onNone: () => NONE,
+      onNone: () => NO_DEVIATIONS,
       onSome: (program) => ({
         entries: patchEntriesOfProgram(program),
         comments: lineComments(source, tomlSourceComments(source)),
@@ -195,7 +200,7 @@ const singleKeyName = (node: AST.TOMLKeyValue): Option.Option<string> => {
   if (node.key.keys.length !== SINGLE_KEY) {
     return Option.none();
   }
-  return pipe(Arr.get(node.key.keys, FIRST), Option.map(keyName));
+  return pipe(Arr.get(node.key.keys, HEAD_INDEX), Option.map(keyName));
 };
 
 const stringValueOf = (node: AST.TOMLKeyValue): Option.Option<string> => {
@@ -213,7 +218,7 @@ const stringFieldOf = (table: AST.TOMLTable, field: string): Option.Option<strin
   );
 
 const lockedCratePairOf = (table: AST.TOMLTable): Option.Option<readonly [string, string]> => {
-  if (table.resolvedKey[FIRST] !== PACKAGE_SECTION) {
+  if (table.resolvedKey[HEAD_INDEX] !== PACKAGE_SECTION) {
     return Option.none();
   }
   return Option.all([stringFieldOf(table, NAME_KEY), stringFieldOf(table, VERSION_KEY)]);
@@ -237,3 +242,12 @@ export const commentsByLine = (
       Arr.map((comment) => [comment.line, comment] as const),
     ),
   );
+
+/**
+ * @hime5 msch.deviation-entries.deviation-files
+ * @internal
+ */
+export const DEVIATION_FILES = [
+  { name: PNPM_WORKSPACE_FILE, deviationsOf: workspaceDeviations },
+  { name: CARGO_TOML_FILE, deviationsOf: cargoDeviations },
+] as const;

@@ -3,7 +3,7 @@ import { publicEntriesOf } from "@r_masseater/msch-workspace/package";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { isPublicEntry, moduleTree } from "@r_masseater/wism-rules";
+import { isPublicEntry } from "@r_masseater/wism-rules";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
 import { fileProblem as problemAt, memberWorkspaces } from "./member-sources.ts";
@@ -19,9 +19,6 @@ const ENTRY_RULE: RuleName = "public-entry";
 const ENTRY_MESSAGE =
   "is a package entry that points inside a module. Point exports and bin at bin/<name>.ts, a file directly in src/ or a module's src/<module>/index.ts.";
 
-/** @hime5 msch.check-public-entries.is-entry */
-const isEntry = isPublicEntry(moduleTree());
-
 const entryProblems = Effect.fn(function* entryProblems(root: string, workspace: string) {
   const files = yield* RepositoryFiles;
   const directory = files.join(root, workspace);
@@ -32,7 +29,7 @@ const entryProblems = Effect.fn(function* entryProblems(root: string, workspace:
     Option.flatMap(decodePackageJson),
     Option.map((manifest) => publicEntriesOf({ manifest, join, packEntries: [] })),
     Option.getOrElse((): readonly PublicEntry[] => []),
-    Arr.filter(({ source }) => !isEntry(files.relative(directory, source))),
+    Arr.filter(({ source }) => !isPublicEntry(files.relative(directory, source))),
     Arr.map(({ label, source }) =>
       problemAt({ file: source, rule: ENTRY_RULE, message: `${label} ${ENTRY_MESSAGE}` }),
     ),

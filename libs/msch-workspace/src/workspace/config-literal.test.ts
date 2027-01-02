@@ -11,8 +11,14 @@ import type { Literal } from "./config-literal.ts";
 /** @hime5 msch.test.config-literal.runs */
 const RUNS = 400;
 
-/** @hime5 msch.test.config-literal.one */
-const ONE = 1;
+/** @hime5 msch.test.config-literal.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.config-literal.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.config-literal.scalar-number */
+const SCALAR_NUMBER = 1;
 
 /** @hime5 msch.test.config-literal.most-children */
 const MOST_CHILDREN = 3;
@@ -27,7 +33,7 @@ const OBJECT_WEIGHT = 6;
 const WRAPPED_WEIGHT = 3;
 
 /** @hime5 msch.test.config-literal.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.config-literal.outer */
 const OUTER = "run";
@@ -64,7 +70,7 @@ const entriesOf = (value: Arbitrary<Tree>): Arbitrary<Entry[]> => {
     value,
   });
   return uniqueArray(entry, {
-    minLength: ONE,
+    minLength: AT_LEAST,
     maxLength: MOST_CHILDREN,
     selector: ({ name }) => name,
   });
@@ -80,7 +86,7 @@ const treeOf = (inner: Arbitrary<Tree>): Arbitrary<Tree> => {
   const wrapped = record({ kind: kindOf("wrapped"), wrapper, inner });
   return oneof(
     { maxDepth: DEEPEST },
-    record({ kind: kindOf("scalar"), value: constantFrom(true, false, ONE) }),
+    record({ kind: kindOf("scalar"), value: constantFrom(true, false, SCALAR_NUMBER) }),
     record({ kind: kindOf("text"), text: constantFrom("", "a", "表 b"), quote }),
     { weight: OBJECT_WEIGHT, arbitrary: object },
     { weight: WRAPPED_WEIGHT, arbitrary: wrapped },

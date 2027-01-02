@@ -9,10 +9,10 @@ import { ACTIONS_REF, actionPath, pinned, workflowPath } from "./shared-actions.
 
 /** @hime5 msch.test.fill-inputs.runs */
 const RUNS = 100;
-/** @hime5 msch.test.fill-inputs.one */
-const ONE = 1;
+/** @hime5 msch.test.fill-inputs.replay-seed */
+const REPLAY_SEED = 1;
 /** @hime5 msch.test.fill-inputs.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 /** @hime5 msch.test.fill-inputs.authority */
 const AUTHORITY = "libs/msch/src/check-workflows/fill-inputs.ts and repository#2281";
 /** @hime5 msch.test.fill-inputs.task-names */

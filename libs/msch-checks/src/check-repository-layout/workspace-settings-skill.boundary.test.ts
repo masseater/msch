@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { collectWorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
-import { checkUnlockedTasks } from "./unlocked-tasks.ts";
+import { checkTasks } from "./check-tasks/index.ts";
 
 /** @hime5 msch.test.workspace-settings-skill.workspace */
 const WORKSPACE = "packages:\n  - libs/*\n";
@@ -19,12 +19,9 @@ const LITERAL_CONFIG = `import { lockedCache } from "@r_masseater/msch/locked-in
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: {
+  presets: {
     oracles: true,
-    publish: { installSize: "20 MB" },
-    lint: {
-      overrides: [{ files: ["src/**/*.ts"], rules: { "eslint/no-console": "error" } }],
-    },
+    "published-library": { installSize: "20 MB" },
   },
   run: {
     tasks: {
@@ -57,28 +54,23 @@ const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
   const root = yield* repositoryWith(LITERAL_CONFIG);
   const settings = yield* collectWorkspaceSettings({ root });
 
-  expect(settings.lint.overrides).toStrictEqual([
-    { files: ["libs/core/src/**/*.ts"], rules: { "eslint/no-console": "error" } },
-  ]);
   expect(settings.lint.oracles).toStrictEqual(["libs/core"]);
   expect(settings.tasks.test).toStrictEqual(["@acme/core#test"]);
 });
 
-/** @hime5 msch.test.workspace-settings-skill.rejects-computed-rules */
-const rejectsComputedRules = Effect.gen(function* rejectsComputedRules() {
-  const failure = yield* failureOf(`const rules = { "eslint/no-console": "error" } as const;
+/** @hime5 msch.test.workspace-settings-skill.rejects-computed-presets */
+const rejectsComputedPresets = Effect.gen(function* rejectsComputedPresets() {
+  const failure = yield* failureOf(`const presets = { oracles: true } as const;
 
-export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } };
+export default { presets };
 `);
 
   expect(failure).toContain("literal values");
 });
 
-/** @hime5 msch.test.workspace-settings-skill.rejects-rules-turned-off */
-const rejectsRulesTurnedOff = Effect.gen(function* rejectsRulesTurnedOff() {
-  const failure = yield* failureOf(
-    `export default { msch: { lint: { overrides: [{ files: ["src/**"], rules: { "eslint/no-console": "off" } }] } } };\n`,
-  );
+/** @hime5 msch.test.workspace-settings-skill.rejects-presets-turned-off */
+const rejectsPresetsTurnedOff = Effect.gen(function* rejectsPresetsTurnedOff() {
+  const failure = yield* failureOf("export default { presets: { oracles: false } };\n");
 
   expect(failure).toContain("libs/core/vite.config.ts");
 });
@@ -86,7 +78,7 @@ const rejectsRulesTurnedOff = Effect.gen(function* rejectsRulesTurnedOff() {
 const unlockedIn = Effect.fn(function* unlockedIn(config: string) {
   const files = yield* RepositoryFiles;
   const root = yield* repositoryWith(config);
-  const problems = yield* checkUnlockedTasks(root);
+  const problems = yield* checkTasks(root);
   return pipe(
     problems,
     Arr.map(({ file, rule }) => `${rule} ${files.relative(root, file)}`),
@@ -107,13 +99,13 @@ const flagsHandWrittenInputs = Effect.gen(function* flagsHandWrittenInputs() {
 
 layer(fixtureLayer)("skill task: configure-msch-workspace", (it) => {
   it.effect(
-    "reads literal settings and prefixes their files with the workspace",
+    "reads the presets and tasks of a workspace without running its config",
     () => readsLiteralSettings,
   );
 
-  it.effect("rejects rules held in a variable", () => rejectsComputedRules);
+  it.effect("rejects presets held in a variable", () => rejectsComputedPresets);
 
-  it.effect("rejects an override that turns a rule off", () => rejectsRulesTurnedOff);
+  it.effect("rejects a preset turned off", () => rejectsPresetsTurnedOff);
 
   it.effect(
     "flags a test task whose cache inputs are written by hand",

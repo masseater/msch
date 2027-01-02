@@ -51,14 +51,20 @@ const TOOL_PATH_LENGTH = 2;
 /** @hime5 msch.version-pins.tool-version-path-length */
 const TOOL_VERSION_PATH_LENGTH = 3;
 
-/** @hime5 msch.version-pins.first */
-const FIRST = 0;
+/** @hime5 msch.version-pins.head-index */
+const HEAD_INDEX = 0;
 
-/** @hime5 msch.version-pins.second */
-const SECOND = 1;
+/** @hime5 msch.version-pins.step */
+const STEP = 1;
 
-/** @hime5 msch.version-pins.third */
-const THIRD = 2;
+/** @hime5 msch.version-pins.head */
+const HEAD = 1;
+
+/** @hime5 msch.version-pins.tool-key */
+const TOOL_KEY = 1;
+
+/** @hime5 msch.version-pins.tool-option-key */
+const TOOL_OPTION_KEY = 2;
 
 /** @hime5 msch.version-pins.first-column */
 const FIRST_COLUMN = 1;
@@ -75,7 +81,7 @@ const dockerfilePinOf = (
     Str.split(TAG_SEPARATOR)(imageTag),
     Arr.head,
     Option.map((version): Pin => ({
-      line: instruction.getRange().start.line + SECOND,
+      line: instruction.getRange().start.line + STEP,
       column: FIRST_COLUMN,
       text: Str.trim(instruction.getTextContent()),
       version,
@@ -195,14 +201,14 @@ const toolVersionsPin = (line: string, index: number): readonly Pin[] =>
     Option.flatMap(({ words }) =>
       Arr.head(words).pipe(
         Option.filter((tool) => Arr.contains(NODE_TOOLS, tool)),
-        Option.map((tool) => ({ tool, versions: Arr.drop(words, SECOND) })),
+        Option.map((tool) => ({ tool, versions: Arr.drop(words, HEAD) })),
       ),
     ),
     Option.map(({ tool, versions }) =>
       pipe(
         versions,
         Arr.map((version): Pin => ({
-          line: index + SECOND,
+          line: index + STEP,
           column: FIRST_COLUMN,
           text: `${tool} ${version}`,
           version,
@@ -217,7 +223,7 @@ export const toolVersionsPins = (source: string): readonly Pin[] =>
 
 const pinAtPair = (source: string, pair: AST.TOMLKeyValue, version: string): Pin => ({
   line: pair.loc.start.line,
-  column: pair.loc.start.column + SECOND,
+  column: pair.loc.start.column + STEP,
   text: Str.slice(...pair.range)(source),
   version,
 });
@@ -238,8 +244,8 @@ const pinsInContent =
   };
 
 const isToolsTableNode = (path: readonly string[]): boolean =>
-  Option.exists(Arr.get(path, FIRST), (table) => table === TOOLS_TABLE) &&
-  Option.exists(Arr.get(path, SECOND), (tool) => Arr.contains(NODE_TOOLS, tool));
+  Option.exists(Arr.get(path, HEAD_INDEX), (table) => table === TOOLS_TABLE) &&
+  Option.exists(Arr.get(path, TOOL_KEY), (tool) => Arr.contains(NODE_TOOLS, tool));
 
 const isDirectNodeTool = ({ path }: TomlEntry): boolean =>
   path.length === TOOL_PATH_LENGTH && isToolsTableNode(path);
@@ -247,7 +253,7 @@ const isDirectNodeTool = ({ path }: TomlEntry): boolean =>
 const isNodeToolVersion = ({ path }: TomlEntry): boolean =>
   path.length === TOOL_VERSION_PATH_LENGTH &&
   isToolsTableNode(path) &&
-  Option.exists(Arr.get(path, THIRD), (key) => key === VERSION_KEY);
+  Option.exists(Arr.get(path, TOOL_OPTION_KEY), (key) => key === VERSION_KEY);
 
 const misePinsIn = (source: string, entries: readonly TomlEntry[]): readonly Pin[] =>
   pipe(

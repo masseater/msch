@@ -11,14 +11,14 @@ type PackageJson = Parameters<typeof optionalPeerNames>[0];
 /** @hime5 msch.test.entries.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.entries.zero */
-const ZERO = 0;
+/** @hime5 msch.test.entries.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.entries.one */
-const ONE = 1;
+/** @hime5 msch.test.entries.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.entries.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.entries.authority */
 const AUTHORITY = "libs/msch/src/define-library/entries.ts and repository#2281";
@@ -154,7 +154,7 @@ const buildBinMap = (plan: EntriesPlan): Record<string, string> => {
 const buildManifest = (plan: EntriesPlan): PackageJson => {
   const exportsMap = buildExportsMap(plan);
   const binMap = buildBinMap(plan);
-  if (Rec.keys(binMap).length > ZERO) {
+  if (Rec.keys(binMap).length > VACANT) {
     return { exports: exportsMap, bin: binMap };
   }
   return { exports: exportsMap };

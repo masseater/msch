@@ -119,22 +119,74 @@ const reportsADefinitionItCannotLoad = Effect.gen(function* reportsADefinitionIt
 /** @hime5 msch.test.plugin-definition.antigravity-manifest */
 const ANTIGRAVITY_MANIFEST = "plugins/guard/.antigravity-plugin/plugin.json";
 
-/** @hime5 msch.test.plugin-definition.reports-a-leftover-antigravity-manifest */
-const reportsALeftoverAntigravityManifest = Effect.gen(
-  function* reportsALeftoverAntigravityManifest() {
-    const files = yield* RepositoryFiles;
-    const root = yield* directoryWith({ ...REPOSITORY, [ANTIGRAVITY_MANIFEST]: PLUGIN_JSON });
-    yield* writePluginDefinitions(root);
-    const problems = yield* writePluginDefinitions(root);
+/** @hime5 msch.test.plugin-definition.hookless-definition */
+const HOOKLESS_DEFINITION = `export const plugin = {
+  entry: import.meta.url,
+  hooks: [],
+  manifest: { license: "MIT" },
+};
+`;
 
-    expect(
-      pipe(
-        problems,
-        Arr.map(({ file }) => files.relative(root, file)),
-      ),
-    ).toStrictEqual([ANTIGRAVITY_MANIFEST]);
-  },
-);
+/** @hime5 msch.test.plugin-definition.generated-antigravity-manifest */
+const GENERATED_ANTIGRAVITY_MANIFEST = `{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "guard",
+  "description": "Guards an older session.",
+  "license": "MIT"
+}
+`;
+
+/** @hime5 msch.test.plugin-definition.hand-written-hooks */
+const HAND_WRITTEN_HOOKS = '{ "hooks": { "Stop": [{ "command": "make check" }] } }\n';
+
+/** @hime5 msch.test.plugin-definition.deletes-what-it-no-longer-generates */
+const deletesWhatItNoLongerGenerates = Effect.gen(function* deletesWhatItNoLongerGenerates() {
+  const files = yield* RepositoryFiles;
+  const orphaned = [
+    "plugins/guard/hooks.json",
+    ANTIGRAVITY_MANIFEST,
+    "plugins/guard/hooks/hooks.json",
+  ];
+  const root = yield* directoryWith({
+    ...REPOSITORY,
+    "plugins/guard/plugin.ts": HOOKLESS_DEFINITION,
+    "plugins/guard/hooks.json": PORTABLE_HOOKS_JSON,
+    "plugins/guard/hooks/hooks.json": HOOKS_JSON,
+    [ANTIGRAVITY_MANIFEST]: GENERATED_ANTIGRAVITY_MANIFEST,
+  });
+  const first = yield* writePluginDefinitions(root);
+  const second = yield* writePluginDefinitions(root);
+  const left = yield* Effect.forEach(orphaned, (path) => files.exists(files.join(root, path)), {
+    concurrency: "unbounded",
+  });
+
+  expect(
+    pipe(
+      first,
+      Arr.map(({ file }) => files.relative(root, file)),
+    ),
+  ).toStrictEqual([
+    ...orphaned,
+    "plugins/guard/.claude-plugin/plugin.json",
+    "plugins/guard/plugin.json",
+  ]);
+  expect(second).toStrictEqual([]);
+  expect(left).toStrictEqual([false, false, false]);
+});
+
+/** @hime5 msch.test.plugin-definition.keeps-hand-written-hooks */
+const keepsHandWrittenHooks = Effect.gen(function* keepsHandWrittenHooks() {
+  const files = yield* RepositoryFiles;
+  const root = yield* directoryWith({
+    ...REPOSITORY,
+    "plugins/guard/plugin.ts": HOOKLESS_DEFINITION,
+    "plugins/guard/hooks.json": HAND_WRITTEN_HOOKS,
+  });
+  yield* writePluginDefinitions(root);
+  const kept = yield* files.readFile(files.join(root, "plugins/guard/hooks.json"));
+
+  expect(Option.getOrNull(kept)).toBe(HAND_WRITTEN_HOOKS);
+});
 
 /** @hime5 msch.test.plugin-definition.keeps-an-antigravity-manifest-that-is-asked-for */
 const keepsAnAntigravityManifestThatIsAskedFor = Effect.gen(
@@ -186,9 +238,11 @@ layer(fixtureLayer)("plugin.json and the hooks file follow plugin.ts", (it) => {
   it.effect("reports a definition it cannot load", () => reportsADefinitionItCannotLoad);
 
   it.effect(
-    "reports an Antigravity manifest that plugin.ts no longer asks for",
-    () => reportsALeftoverAntigravityManifest,
+    "deletes the generated files that plugin.ts no longer asks for",
+    () => deletesWhatItNoLongerGenerates,
   );
+
+  it.effect("keeps a hooks file that someone wrote by hand", () => keepsHandWrittenHooks);
 
   it.effect(
     "keeps an Antigravity manifest that plugin.ts asks for",

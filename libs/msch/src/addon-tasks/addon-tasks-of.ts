@@ -1,4 +1,4 @@
-import { TASK_NAMES } from "@r_masseater/msch-vocabulary";
+import { NETWORK_ENV, TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { derivationReads } from "@r_masseater/msch-workspace/derive-cargo-inputs";
 import { Array as Arr, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
@@ -14,7 +14,6 @@ export interface AddonTaskOptions {
   readonly directory: string;
   readonly release?: boolean;
   readonly command: string;
-  readonly untrackedEnv?: readonly string[];
 }
 
 /** @hime5 msch.addon-tasks.addon-task-source */
@@ -63,18 +62,17 @@ export const addonTasksOf = ({
   inputs,
   release = false,
   command,
-  untrackedEnv = [],
 }: AddonTaskSource): AddonTasks => ({
   [TASK_NAMES.cargoTest]: {
     command: cargoTestCommand(crates, release),
-    cache: { input: [...inputs], output: [], untrackedEnv: [...untrackedEnv] },
+    cache: { input: [...inputs], output: [], untrackedEnv: [...NETWORK_ENV] },
   },
   [NATIVE_TASK]: {
     command: `${command} --profile dev`,
     cache: {
       input: [...inputs],
       output: [NATIVE_OUTPUT],
-      untrackedEnv: [...untrackedEnv],
+      untrackedEnv: [...NETWORK_ENV],
     },
   },
   "native:release": {
@@ -82,7 +80,7 @@ export const addonTasksOf = ({
     cache: {
       input: [...inputs],
       output: [RELEASE_OUTPUT],
-      untrackedEnv: [...untrackedEnv],
+      untrackedEnv: [...NETWORK_ENV],
     },
   },
   build: {

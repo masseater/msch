@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.build-site-model.value */
-export const value = 1;
+/** @hime5 msch.test.explicit-import-path.build-site-model.sample */
+export const sample = 1;

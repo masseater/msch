@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { RENOVATE_PRESET } from "@r_masseater/msch-vocabulary";
+import { LINTER_KEYS, RENOVATE_PRESET } from "@r_masseater/msch-vocabulary";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
@@ -52,7 +52,7 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
   const tsconfig = yield* encodeJson({
     extends: "@r_masseater/msch/tsconfig",
     compilerOptions: { types: [] },
-    include: ["libs/fixture/src"],
+    include: ["libs/fixture/src", "*.ts"],
   });
   const renovate = yield* encodeJson({ extends: [RENOVATE_PRESET] });
   return {
@@ -66,9 +66,6 @@ const fixtureFiles = Effect.gen(function* fixtureFiles() {
 
 /** @hime5 msch.test.cli.linked-packages */
 const LINKED_PACKAGES = ["vite-plus", "typescript"];
-
-/** @hime5 msch.test.cli.linked-tools */
-const LINKED_TOOLS = ["otelcol", "weaver"];
 
 const linkPackages = Effect.fn(function* linkPackages(root: string) {
   const fs = yield* FileSystem.FileSystem;
@@ -97,14 +94,6 @@ const installMsch = Effect.fn(function* installMsch(root: string) {
     `#!/bin/sh\nexec '${process.execPath}' '${path.join(msch, "bin", "msch.ts")}' "$@"\n`,
   );
   yield* fs.chmod(shim, EXECUTABLE_MODE);
-  yield* Effect.forEach(
-    LINKED_TOOLS,
-    (name) =>
-      fs
-        .readLink(path.join(msch, "../../node_modules/.bin", name))
-        .pipe(Effect.flatMap((tool) => fs.symlink(tool, path.join(path.dirname(shim), name)))),
-    { concurrency: 1, discard: true },
-  );
 });
 
 /** @hime5 msch.test.cli.commented-sources */
@@ -180,10 +169,13 @@ const mschIn = Effect.fn(function* mschIn(
 /** @hime5 msch.test.cli.no-finding */
 const NO_FINDING = "指摘は無い";
 
+/** @hime5 msch.test.cli.no-tools */
+const NO_TOOLS = { VPA_TOOLS: "0" };
+
 /** @hime5 msch.test.cli.passes-clean-repository */
 const passesARepositoryWithoutProblems = Effect.gen(function* passesARepositoryWithoutProblems() {
   const root = yield* repositoryWith(CLEAN_SOURCE);
-  const run = yield* mschIn(root, []);
+  const run = yield* mschIn(root, [], NO_TOOLS);
 
   expect(run.stderr).toBe("");
   expect(run.stdout).toContain(NO_FINDING);
@@ -198,14 +190,11 @@ const LINTED_SOURCE: Readonly<Record<string, string>> = {
     "name: verify\non: push\npermissions: {}\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node --version\n",
 };
 
-/** @hime5 msch.test.cli.linters */
-const LINTERS = ["y8", "fu4", "wism", "h56m", "hime5"] as const;
-
 /** @hime5 msch.test.cli.inspected */
 const INSPECTED = "個のルールで検査して";
 
 const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
-  linter: (typeof LINTERS)[number],
+  linter: (typeof LINTER_KEYS)[number],
 ) {
   const path = yield* Path.Path;
   const root = yield* repositoryWith(LINTED_SOURCE);
@@ -328,9 +317,6 @@ const tracesVerifyTasks = Effect.gen(function* tracesVerifyTasks() {
 /** @hime5 msch.test.cli.prepare-flag */
 const PREPARE_FLAG = "--prepare";
 
-/** @hime5 msch.test.cli.no-tools */
-const NO_TOOLS = { VPA_TOOLS: "0" };
-
 /** @hime5 msch.test.cli.own-skills */
 const OWN_SKILLS: Readonly<Record<string, string>> = {
   "docs/skills/release-notes/SKILL.md":
@@ -401,7 +387,7 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
     CLI_TIMEOUT,
   );
 
-  it.effect.each(LINTERS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
+  it.effect.each(LINTER_KEYS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
 
   it.effect("explains each setting that msch no longer reads", () => explainsRemovedSettings);
 

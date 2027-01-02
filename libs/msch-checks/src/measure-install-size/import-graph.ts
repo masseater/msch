@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { PACKAGE_JSON_FILE, SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { packageNameOf } from "@r_masseater/msch-workspace/package-name";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -32,7 +32,12 @@ const SUBPATH_IMPORT = "#";
 const WILDCARD = "*";
 
 /** @hime5 msch.import-graph.source-suffixes */
-const SOURCE_SUFFIXES: readonly string[] = ["", ".ts", ".tsx", "/index.ts"];
+const SOURCE_SUFFIXES: readonly string[] = [
+  "",
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+  "/index.ts",
+];
 
 const isImportMap = Schema.is(Schema.Record(Schema.String, Schema.String));
 

@@ -8,11 +8,14 @@ import { newerVersions } from "./newer-versions.ts";
 /** @hime5 msch.test.newer-versions.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.newer-versions.zero */
-const ZERO = 0;
+/** @hime5 msch.test.newer-versions.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.newer-versions.one */
-const ONE = 1;
+/** @hime5 msch.test.newer-versions.nothing */
+const NOTHING = 0;
+
+/** @hime5 msch.test.newer-versions.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.newer-versions.max-part */
 const MAX_PART = 5;
@@ -27,7 +30,7 @@ const STABLE_RANK = 999;
 const MAX_CANDIDATES = 12;
 
 /** @hime5 msch.test.newer-versions.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.newer-versions.authority */
 const AUTHORITY = "libs/msch/src/check-upstream-updates/newer-versions.ts and repository#2281";
@@ -62,14 +65,14 @@ interface InvalidSpec {
 type CandidateSpec = SemverSpec | InvalidSpec;
 
 /** @hime5 msch.test.newer-versions.pre-rank-arb */
-const preRankArb = oneof(constant(STABLE_RANK), integer({ min: ZERO, max: MAX_PRE }));
+const preRankArb = oneof(constant(STABLE_RANK), integer({ min: LOWEST, max: MAX_PRE }));
 
 /** @hime5 msch.test.newer-versions.semver-arb */
 const semverArb = record({
   kind: constant("semver"),
-  major: integer({ min: ZERO, max: MAX_PART }),
-  minor: integer({ min: ZERO, max: MAX_PART }),
-  patch: integer({ min: ZERO, max: MAX_PART }),
+  major: integer({ min: LOWEST, max: MAX_PART }),
+  minor: integer({ min: LOWEST, max: MAX_PART }),
+  patch: integer({ min: LOWEST, max: MAX_PART }),
   preRank: preRankArb,
 });
 
@@ -104,7 +107,6 @@ const onlySemver = (spec: CandidateSpec): readonly SemverSpec[] => {
   return [];
 };
 
-/** @hime5 msch.test.newer-versions.semver-order */
 const semverOrder = Order.combineAll<SemverSpec>([
   Order.mapInput(Order.Number, (spec) => spec.major),
   Order.mapInput(Order.Number, (spec) => spec.minor),
@@ -137,7 +139,7 @@ oracleProperty({
   histories: {
     arbitrary: record({
       reviewed: semverArb,
-      candidates: array(candidateArb, { minLength: ZERO, maxLength: MAX_CANDIDATES }),
+      candidates: array(candidateArb, { minLength: LOWEST, maxLength: MAX_CANDIDATES }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -149,7 +151,7 @@ oracleProperty({
       Arr.flatMap(onlySemver),
       Arr.filter(
         (item) =>
-          semverOrder(item, plan.reviewed) > ZERO && (allowPre || item.preRank === STABLE_RANK),
+          semverOrder(item, plan.reviewed) > NOTHING && (allowPre || item.preRank === STABLE_RANK),
       ),
       Arr.sortWith((item) => item, semverOrder),
       Arr.map(formatSemver),

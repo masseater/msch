@@ -69,8 +69,11 @@ type Segment =
 /** @hime5 msch.missing-hooks.start */
 const START = 0;
 
-/** @hime5 msch.missing-hooks.next */
-const NEXT = 1;
+/** @hime5 msch.missing-hooks.step */
+const STEP = 1;
+
+/** @hime5 msch.missing-hooks.head */
+const HEAD = 1;
 
 /** @hime5 msch.missing-hooks.path-separator */
 const PATH_SEPARATOR = "/";
@@ -158,7 +161,7 @@ const literalSuffixAt = (
   if (segment.value.kind === "dynamic") {
     return Option.none();
   }
-  return literalSuffixAt(segments, cursor + NEXT, `${suffix}${segment.value.text}`);
+  return literalSuffixAt(segments, cursor + STEP, `${suffix}${segment.value.text}`);
 };
 
 const trailingLiteralPath = (
@@ -184,7 +187,7 @@ const pathsFromWord = (variable: string, word: Word): readonly string[] => {
     segments,
     Arr.flatMap((segment, index) => {
       if (segment.kind === "target") {
-        return Option.toArray(trailingLiteralPath(segments, index + NEXT));
+        return Option.toArray(trailingLiteralPath(segments, index + STEP));
       }
       return [];
     }),
@@ -199,17 +202,17 @@ const unescapeStep = (
   cursor: number,
 ): { readonly emitted: string; readonly next: number } => {
   const ch = inner[cursor] ?? "";
-  const after = inner[cursor + NEXT];
+  const after = inner[cursor + STEP];
   if (ch === "\\" && after === "\n") {
-    return { emitted: "", next: cursor + NEXT + NEXT };
+    return { emitted: "", next: cursor + STEP + STEP };
   }
   if (
     ch === "\\" &&
     Option.exists(Option.fromUndefinedOr(after), (char) => ESCAPED_DOUBLE_QUOTE_CHARS.has(char))
   ) {
-    return { emitted: after ?? "", next: cursor + NEXT + NEXT };
+    return { emitted: after ?? "", next: cursor + STEP + STEP };
   }
-  return { emitted: ch, next: cursor + NEXT };
+  return { emitted: ch, next: cursor + STEP };
 };
 
 const unescapeDoubleQuoted = (inner: string): string => {
@@ -286,7 +289,7 @@ type DelegatedScript =
 
 const dropLeadingEndOfOptions = (args: readonly Word[]): readonly Word[] => {
   if (Option.exists(Arr.head(args), (word) => word.value === "--")) {
-    return Arr.drop(args, NEXT);
+    return Arr.drop(args, HEAD);
   }
   return args;
 };
@@ -347,7 +350,7 @@ const delegatedScriptOf = (command: Command, variable: string): Option.Option<De
   if (Option.isNone(head)) {
     return Option.none();
   }
-  return delegatedFromShell(head.value, Arr.drop(unwrapped, NEXT), variable);
+  return delegatedFromShell(head.value, Arr.drop(unwrapped, HEAD), variable);
 };
 
 /** @hime5 msch.missing-hooks.scan-context */

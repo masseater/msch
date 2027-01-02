@@ -1,5 +1,15 @@
 import { run } from "@r_masseater/node-repo/process";
+import { ancestors } from "@r_masseater/quinvaro";
 import { Array as Arr, Context, Effect, Option, Record as Rec, Schema, Struct, pipe } from "effect";
+
+/**
+ * @hime5 msch.task-graph.root
+ * @internal
+ */
+export const ROOT = ".";
+
+/** @hime5 msch.task-graph.repository-ancestor */
+const REPOSITORY_ANCESTOR = 1;
 
 /** @hime5 msch.task-graph.package-schema */
 const PackageSchema = Schema.Struct({ name: Schema.optional(Schema.String) });
@@ -23,6 +33,18 @@ export const hasTask =
       Rec.values(tasks),
       Arr.some((task) => task.package === directory && task.name === name),
     );
+
+const ancestorsOf = (file: string): readonly string[] => [
+  ...Arr.dropRight(ancestors(file), REPOSITORY_ANCESTOR),
+  ROOT,
+];
+
+/** @internal */
+export const packageHolding = ({ packages }: TaskGraph, file: string): Option.Option<string> =>
+  pipe(
+    ancestorsOf(file),
+    Arr.findFirst((directory) => Rec.has(packages, directory)),
+  );
 
 const decodeGraph = Schema.decodeEffect(Schema.fromJsonString(TaskGraphSchema));
 

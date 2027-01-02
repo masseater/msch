@@ -1,4 +1,4 @@
-import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import { DECLARATION_EXTENSIONS } from "@r_masseater/glossary";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 /** @hime5 msch.declaration-beside.start */
@@ -13,7 +13,7 @@ const builtExtensionOf = (declaration: string): string =>
 /** @internal */
 export const declarationBeside = (built: string): Option.Option<string> =>
   pipe(
-    declarationSuffixes(),
+    DECLARATION_EXTENSIONS,
     Arr.findFirst((declaration) => Str.endsWith(builtExtensionOf(declaration))(built)),
     Option.map((declaration) => {
       const end = built.length - builtExtensionOf(declaration).length;

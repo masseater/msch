@@ -1,4 +1,4 @@
-import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
+import { JSON_EXTENSION, PNPM_WORKSPACE_FILE, TSCONFIG_FILE } from "@r_masseater/glossary";
 import { existsAt, isIgnored } from "@r_masseater/msch-workspace/path-existence";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
 import { unmatchedWorkspacePatterns } from "@r_masseater/msch-workspace/workspace";
@@ -26,13 +26,13 @@ const READ_CONCURRENCY = 8;
 /** @internal */
 export const isTsconfig = (file: string): boolean => {
   const base = baseName(file);
-  if (base === "tsconfig.json") {
+  if (base === TSCONFIG_FILE) {
     return true;
   }
-  if (!Str.startsWith("tsconfig.")(base) || !Str.endsWith(".json")(base)) {
+  if (!Str.startsWith("tsconfig.")(base) || !Str.endsWith(JSON_EXTENSION)(base)) {
     return false;
   }
-  const middle = Str.slice("tsconfig.".length, -".json".length)(base);
+  const middle = Str.slice("tsconfig.".length, -JSON_EXTENSION.length)(base);
   return Str.isNonEmpty(middle) && !Str.includes(".")(middle);
 };
 

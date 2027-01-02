@@ -37,11 +37,11 @@ const TYPE_FIELD = "type";
 /** @hime5 msch.declared-symbols.separator */
 const SEPARATOR = ".";
 
-/** @hime5 msch.declared-symbols.first */
-const FIRST = 0;
+/** @hime5 msch.declared-symbols.start */
+const START = 0;
 
-/** @hime5 msch.declared-symbols.one */
-const ONE = 1;
+/** @hime5 msch.declared-symbols.tail */
+const TAIL = 1;
 
 /** @hime5 msch.declared-symbols.supported-extensions */
 export const supportedExtensions: readonly string[] = Rec.keys(GRAMMAR_OF);
@@ -70,7 +70,7 @@ const nameNodeOf = (node: SyntaxNode): Option.Option<SyntaxNode> =>
 
 const suffixesOf = (chain: readonly string[]): readonly string[] =>
   pipe(
-    Arr.range(FIRST, chain.length - ONE),
+    Arr.range(START, chain.length - TAIL),
     Arr.map((from) => Arr.join(Arr.drop(chain, from), SEPARATOR)),
   );
 

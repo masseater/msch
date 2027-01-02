@@ -9,7 +9,7 @@ const unpublished = Effect.fn(function* unpublished() {
   const [{ checkUnpublished }, { foundOutcome }] = yield* Effect.promise(() =>
     Promise.all([
       import("@r_masseater/msch-checks/check-published-versions"),
-      import("#/outcome/index.ts"),
+      import("./outcome/index.ts"),
     ]),
   );
   const found = yield* checkUnpublished(root, "change");

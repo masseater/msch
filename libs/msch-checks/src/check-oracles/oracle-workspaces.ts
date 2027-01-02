@@ -1,6 +1,9 @@
-import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
-import { JSX_MODULE_EXTENSIONS, MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
+import {
+  DECLARATION_EXTENSIONS,
+  SCRIPT_EXTENSION,
+  SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+} from "@r_masseater/glossary";
+import { JSX_MODULE_EXTENSIONS, ORACLES_PRESET } from "@r_masseater/msch-vocabulary";
 import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import {
   literalSettings,
@@ -32,7 +35,7 @@ const SRC_DIR = "src";
 const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.oracle-workspaces.ts-extensions */
-export const TS_EXTENSIONS: readonly string[] = [".ts", ".tsx"];
+export const TS_EXTENSIONS: readonly string[] = [SCRIPT_EXTENSION.ts, SCRIPT_EXTENSION.tsx];
 
 /** @hime5 msch.oracle-workspaces.ts-extension-set */
 export const TS_EXTENSION_SET = new Set(TS_EXTENSIONS);
@@ -76,7 +79,7 @@ export const isScriptFile = (filePath: string): boolean =>
   hasExtension(SCRIPT_EXTENSIONS)(filePath);
 
 const isDeclarationFile = (filePath: string): boolean =>
-  endsWithAny(declarationSuffixes())(baseName(filePath));
+  endsWithAny(DECLARATION_EXTENSIONS)(baseName(filePath));
 
 export const isBoundaryTestFile = (filePath: string): boolean =>
   endsWithAny(BOUNDARY_SUFFIXES)(baseName(filePath));
@@ -133,7 +136,7 @@ const oracleWorkspaceIn = Effect.fn(function* oracleWorkspaceIn(root: string, di
   const { file, program } = config.value;
   const enabled = yield* literalSettings({
     source: { file, directory, program },
-    path: MSCH_ORACLES,
+    path: ORACLES_PRESET,
     decode: Schema.decodeUnknownEffect(Schema.Literal(true)),
   });
   if (Option.isNone(enabled)) {

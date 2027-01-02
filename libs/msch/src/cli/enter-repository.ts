@@ -1,7 +1,5 @@
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { Array as Arr, Effect, FileSystem, Option, Path } from "effect";
-
-/** @hime5 msch.enter-repository.root-file */
-const ROOT_FILE = "pnpm-workspace.yaml";
 
 const upwardFrom = (path: Path.Path, directory: string): readonly string[] => {
   const above = path.dirname(directory);
@@ -21,7 +19,7 @@ export const enterRepository = Effect.gen(function* enterRepository() {
   const directories = upwardFrom(path, path.resolve("."));
   const held = yield* Effect.filter(
     directories,
-    (directory) => fs.exists(path.join(directory, ROOT_FILE)),
+    (directory) => fs.exists(path.join(directory, PNPM_WORKSPACE_FILE)),
     { concurrency: 1 },
   );
   yield* Option.match(Arr.head(held), {

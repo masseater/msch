@@ -8,14 +8,17 @@ import { describeCondition, exitTextOf, parseCondition } from "./exit-condition.
 /** @hime5 msch.test.exit-condition.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.exit-condition.one */
-const ONE = 1;
+/** @hime5 msch.test.exit-condition.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.exit-condition.at-least */
+const AT_LEAST = 1;
 
 /** @hime5 msch.test.exit-condition.max-issue */
 const MAX_ISSUE = 999;
 
 /** @hime5 msch.test.exit-condition.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.exit-condition.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -77,7 +80,7 @@ oracleProperty({
   histories: {
     arbitrary: record({
       pkg: constantFrom(...PACKAGES),
-      issue: integer({ min: ONE, max: MAX_ISSUE }),
+      issue: integer({ min: AT_LEAST, max: MAX_ISSUE }),
       invalid: constantFrom(...INVALID_INPUTS),
       withHash: boolean(),
     }),

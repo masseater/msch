@@ -7,7 +7,6 @@ import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/p
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
   Array as Arr,
-  Boolean as Bool,
   Effect,
   Option,
   Predicate,
@@ -15,7 +14,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import semver from "semver";
 
 import {
   nearDirectories,
@@ -26,6 +24,8 @@ import {
 } from "./installed-manifests.ts";
 import type { InstalledManifest, PublishedEntry } from "./installed-manifests.ts";
 import { quotedNameIndex } from "./private-dependency.ts";
+import { isConflictingPair, normalizeSpecifier } from "./specifier-ranges.ts";
+import type { StandaloneConstraint } from "./specifier-ranges.ts";
 
 type PublishedFile = Parameters<Parameters<typeof scanPublishedManifests>[1]>[0];
 
@@ -36,34 +36,11 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.bin-standalone-install.rule */
 const RULE: RuleName = "bin-standalone-install";
 
-/** @hime5 msch.bin-standalone-install.workspace-prefix */
-const WORKSPACE_PREFIX = "workspace:";
-
-/** @hime5 msch.bin-standalone-install.own-scope-sign */
-const OWN_SCOPE_SIGN = "~";
-
-/** @hime5 msch.bin-standalone-install.other-scope-sign */
-const OTHER_SCOPE_SIGN = "^";
-
-/** @hime5 msch.bin-standalone-install.catalog-prefix */
-const CATALOG_PREFIX = "catalog:";
-
 /** @hime5 msch.bin-standalone-install.concurrency */
 const READ_CONCURRENCY = 4;
 
 /** @hime5 msch.bin-standalone-install.step */
 const STEP = 1;
-
-/**
- * @hime5 msch.bin-standalone-install.constraint
- * @internal
- */
-export interface StandaloneConstraint {
-  readonly requirer: string;
-  readonly listed: string;
-  readonly target: string;
-  readonly range: string;
-}
 
 /**
  * @hime5 msch.bin-standalone-install.conflict
@@ -89,57 +66,6 @@ const hasBinEntries = (bin: PackageJson["bin"]): boolean => {
 export const hasPublishedBin = (manifest: PackageJson): boolean =>
   hasBinEntries(manifest.bin) ||
   Option.exists(Option.fromUndefinedOr(manifest.publishConfig), ({ bin }) => hasBinEntries(bin));
-
-const normalizeWorkspace = (
-  rest: string,
-  installedVersion: Option.Option<string>,
-): Option.Option<string> => {
-  if (rest === "^" || rest === "~") {
-    return pipe(
-      installedVersion,
-      Option.map((version) => `${rest}${version}`),
-    );
-  }
-  if (rest === "*") {
-    return pipe(
-      installedVersion,
-      Option.map((version) => `${OWN_SCOPE_SIGN}${version}`),
-    );
-  }
-  return Option.some(rest);
-};
-
-/** @internal */
-export const normalizeSpecifier = (
-  specifier: string,
-  installedVersion: Option.Option<string>,
-  ownScope: boolean,
-): Option.Option<string> => {
-  if (Str.startsWith(WORKSPACE_PREFIX)(specifier)) {
-    return normalizeWorkspace(Str.slice(WORKSPACE_PREFIX.length)(specifier), installedVersion);
-  }
-  if (!Str.startsWith(CATALOG_PREFIX)(specifier)) {
-    return Option.some(specifier);
-  }
-  const sign = Bool.match(ownScope, {
-    onTrue: () => OWN_SCOPE_SIGN,
-    onFalse: () => OTHER_SCOPE_SIGN,
-  });
-  return pipe(
-    installedVersion,
-    Option.map((version) => `${sign}${version}`),
-  );
-};
-
-const isConflictingPair = (left: StandaloneConstraint, right: StandaloneConstraint): boolean => {
-  if (left.requirer === right.requirer && left.range === right.range) {
-    return false;
-  }
-  if (semver.validRange(left.range) === null || semver.validRange(right.range) === null) {
-    return false;
-  }
-  return !semver.intersects(left.range, right.range);
-};
 
 const conflictsWithLeft = (
   left: StandaloneConstraint,

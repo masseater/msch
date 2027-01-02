@@ -8,11 +8,11 @@ import { originOf } from "./repository-origin.ts";
 /** @hime5 msch.test.repository-origin.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.repository-origin.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-origin.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.repository-origin.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.repository-origin.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";

@@ -1,3 +1,4 @@
+import { AGENTS_FILE, CLAUDE_FILE } from "@r_masseater/glossary";
 import { baseName } from "@r_masseater/quinvaro";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -6,7 +7,7 @@ import { Array as Arr, Effect, Option, pipe } from "effect";
 type Problem = Parameters<typeof describeFinding>[0];
 
 /** @hime5 msch.agent-docs.agent-doc */
-const AGENT_DOCS = new Set(["AGENTS.md", "CLAUDE.md"]);
+const AGENT_DOCS: ReadonlySet<string> = new Set([AGENTS_FILE, CLAUDE_FILE]);
 
 /** @hime5 msch.agent-docs.read-concurrency */
 const READ_CONCURRENCY = 16;

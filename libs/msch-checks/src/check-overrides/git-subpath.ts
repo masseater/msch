@@ -7,8 +7,8 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.git-subpath.rule */
 const RULE: RuleName = "git-subpath-dependency";
 
-/** @hime5 msch.git-subpath.one */
-const ONE = 1;
+/** @hime5 msch.git-subpath.step */
+const STEP = 1;
 
 /** @hime5 msch.git-subpath.path-param */
 const PATH_PARAM = "path:";
@@ -18,7 +18,7 @@ const isGitSubpath = (specifier: string): boolean => {
   if (Option.isNone(hash)) {
     return false;
   }
-  const fragment = Str.slice(hash.value + ONE)(specifier);
+  const fragment = Str.slice(hash.value + STEP)(specifier);
   return pipe(Str.split("&")(fragment), Arr.some(Str.startsWith(PATH_PARAM)));
 };
 

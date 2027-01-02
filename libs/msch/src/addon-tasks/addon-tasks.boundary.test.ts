@@ -1,4 +1,5 @@
 import { layer } from "@effect/vitest";
+import { NETWORK_ENV } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
 import { Effect, Record as Rec } from "effect";
@@ -60,7 +61,6 @@ const buildsDevAndReleaseTasks = Effect.gen(function* buildsDevAndReleaseTasks()
     addonTasks({
       directory,
       command: "node bin/build-native.ts",
-      untrackedEnv: ["HTTPS_PROXY"],
     }),
   );
   const releaseTasks = yield* Effect.promise(() =>
@@ -74,19 +74,19 @@ const buildsDevAndReleaseTasks = Effect.gen(function* buildsDevAndReleaseTasks()
   expect(Rec.has(devTasks, "cargo")).toBe(false);
   expect(devTasks["cargo-test"]).toMatchObject({
     command: "cargo nextest run -p sample -p sample-core --locked --no-tests=pass",
-    cache: { output: [], untrackedEnv: ["HTTPS_PROXY"] },
+    cache: { output: [], untrackedEnv: NETWORK_ENV },
   });
   expect(releaseTasks["cargo-test"]).toMatchObject({
     command: "cargo nextest run -p sample -p sample-core --release --locked --no-tests=pass",
-    cache: { output: [], untrackedEnv: [] },
+    cache: { output: [], untrackedEnv: NETWORK_ENV },
   });
   expect(devTasks["native"]).toMatchObject({
     command: "node bin/build-native.ts --profile dev",
-    cache: { output: ["native/*.node"], untrackedEnv: ["HTTPS_PROXY"] },
+    cache: { output: ["native/*.node"], untrackedEnv: NETWORK_ENV },
   });
   expect(devTasks["native:release"]).toMatchObject({
     command: "node bin/build-native.ts --profile release",
-    cache: { output: ["native/release/*.node"], untrackedEnv: ["HTTPS_PROXY"] },
+    cache: { output: ["native/release/*.node"], untrackedEnv: NETWORK_ENV },
   });
   expect(devTasks["build"]).toMatchObject({
     command: "vp pack",

@@ -12,10 +12,10 @@ import { extname } from "pathe";
 /** @hime5 msch.units.path-separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.units.source-file */
+/** @hime5 msch.units.source-extensions */
 const SOURCE_EXTENSIONS = new Set<string>(SCRIPT_EXTENSIONS);
 
-/** @hime5 msch.snapshot.config-extensions */
+/** @hime5 msch.units.config-extensions */
 export const CONFIG_EXTENSIONS: ReadonlySet<string> = new Set(
   pipe(
     SCRIPT_EXTENSIONS,

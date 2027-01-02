@@ -25,8 +25,17 @@ type LoadedLanguage = Effect.Success<ReturnType<typeof loadLanguage>>;
 /** @hime5 msch.banned-native.start */
 const START = 0;
 
-/** @hime5 msch.banned-native.next */
-const NEXT = 1;
+/** @hime5 msch.banned-native.after-context */
+const AFTER_CONTEXT = 1;
+
+/** @hime5 msch.banned-native.step */
+const STEP = 1;
+
+/** @hime5 msch.banned-native.quote-width */
+const QUOTE_WIDTH = 1;
+
+/** @hime5 msch.banned-native.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 msch.banned-native.min-macro-body-width */
 const MIN_MACRO_BODY_WIDTH = 2;
@@ -45,7 +54,7 @@ const RUST_CALLEE = "Command::new";
 /** @hime5 msch.banned-native.go-callees */
 const GO_CALLEE_ARG_INDEX = new Map<string, number>([
   ["exec.Command", START],
-  ["exec.CommandContext", NEXT],
+  ["exec.CommandContext", AFTER_CONTEXT],
 ]);
 
 /** @hime5 msch.banned-native.cs-callees */
@@ -119,7 +128,7 @@ const goCommandMatches = (
   if (Option.isNone(prog)) {
     return [];
   }
-  const rest = pipe(Arr.drop(args, argIndex + NEXT), Arr.flatMap(goArgStrings));
+  const rest = pipe(Arr.drop(args, argIndex + STEP), Arr.flatMap(goArgStrings));
   return argvMatchesAt([prog.value, ...rest], node.startIndex, matcher);
 };
 
@@ -138,7 +147,7 @@ const vecMacroInnerSource = (node: SyntaxNode): Option.Option<string> => {
     Arr.findFirst(({ type }) => type === "token_tree"),
     Option.map(({ text }) => text),
     Option.filter((raw) => raw.length >= MIN_MACRO_BODY_WIDTH),
-    Option.map((raw) => Str.slice(NEXT, raw.length - NEXT)(raw)),
+    Option.map((raw) => Str.slice(QUOTE_WIDTH, raw.length - QUOTE_WIDTH)(raw)),
   );
 };
 
@@ -321,7 +330,7 @@ const csharpPositionalMatches = (
   node: SyntaxNode,
   matcher: BannedMatcher,
 ): readonly CommandMatch[] => {
-  const second = Arr.get(argsNodeChildren(node), NEXT);
+  const second = Arr.get(argsNodeChildren(node), AFTER_HEAD);
   if (Option.isNone(second)) {
     return [];
   }

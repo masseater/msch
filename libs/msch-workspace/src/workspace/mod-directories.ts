@@ -15,11 +15,6 @@ const decodeHooks = Schema.decodeUnknownOption(HooksFile);
 /** @hime5 msch.mod-directories.parent */
 const PARENT = 1;
 
-/** @hime5 msch.mod-directories.rules */
-const MOD_RULES = { "msch-lint/get-or-insert": "off" } as const;
-
-export const modRules = (): typeof MOD_RULES => MOD_RULES;
-
 const directoryOf = (module: string): string => {
   const parts = pipe(
     Str.split(`hooks/${module}`, "/"),

@@ -8,8 +8,17 @@ import { isInShard } from "./shard.ts";
 /** @hime5 msch.test.stable-shards.runs */
 const RUNS = 200;
 
-/** @hime5 msch.test.stable-shards.one */
-const ONE = 1;
+/** @hime5 msch.test.stable-shards.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.stable-shards.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.stable-shards.count-start */
+const COUNT_START = 1;
+
+/** @hime5 msch.test.stable-shards.equal-weight */
+const EQUAL_WEIGHT = 1;
 
 /** @hime5 msch.test.stable-shards.most-shards */
 const MOST_SHARDS = 9;
@@ -21,7 +30,7 @@ const MOST_FILES = 40;
 const LONGEST_PATH = 6;
 
 /** @hime5 msch.test.stable-shards.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 const observedAt = (observations: readonly Observation[], checkpoint: string): unknown => {
   for (const entry of observations) {
@@ -34,13 +43,13 @@ const observedAt = (observations: readonly Observation[], checkpoint: string): u
 
 /** @hime5 msch.test.stable-shards.path */
 const path = array(constantFrom("libs", "apps", "src", "a", "b", "表", "x-y", "1"), {
-  minLength: ONE,
+  minLength: AT_LEAST,
   maxLength: LONGEST_PATH,
 }).map((segments) => `${Arr.join(segments, "/")}.test.ts`);
 
 const holdersOf = (file: string, count: number): number =>
   pipe(
-    Arr.range(ONE, count),
+    Arr.range(COUNT_START, count),
     Arr.filter((index) => isInShard({ index, count }, file)),
   ).length;
 
@@ -56,8 +65,8 @@ oracleProperty({
   },
   histories: {
     arbitrary: record({
-      files: uniqueArray(path, { minLength: ONE, maxLength: MOST_FILES }),
-      count: integer({ min: ONE, max: MOST_SHARDS }),
+      files: uniqueArray(path, { minLength: AT_LEAST, maxLength: MOST_FILES }),
+      count: integer({ min: AT_LEAST, max: MOST_SHARDS }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -65,7 +74,7 @@ oracleProperty({
   model: ({ files }) =>
     pipe(
       files,
-      Arr.map(() => ONE),
+      Arr.map(() => EQUAL_WEIGHT),
     ),
   driver: ({ files, count }, observe) => {
     observe(

@@ -21,7 +21,7 @@ const EXTRA_PEER =
   '"peerDependencies": { "dep-extra": "1.0.0" },\n  "peerDependenciesMeta": { "dep-extra": { "optional": true } }';
 
 const config = (entry: string, extra = ""): string =>
-  `export default { msch: { publish: { installSize: "1 MB" } }, pack: { entry: ${entry}${extra} } };\n`;
+  `export default { presets: { "published-library": { installSize: "1 MB" } }, pack: { entry: ${entry}${extra} } };\n`;
 
 const manifest = (fields: readonly string[]): string => {
   const lines = ['"name": "pkg"', '"private": false', ...fields];

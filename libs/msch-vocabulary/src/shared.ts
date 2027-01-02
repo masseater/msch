@@ -54,7 +54,7 @@ export const PLUGIN_DEFINITION_FILE = "plugin.ts";
 /** @hime5 msch.workspace-tasks.task-names */
 export const TASK_NAMES = { verify: "verify", test: "test", cargoTest: "cargo-test" } as const;
 
-/** @hime5 msch.workspace-tasks.test-task-names */
+/** @hime5 msch.shared.test-task-names */
 export const TEST_TASK_NAMES: readonly string[] = [TASK_NAMES.test, TASK_NAMES.cargoTest];
 
 /** @hime5 msch.workspace-tasks.verify-task */
@@ -78,7 +78,7 @@ export const SCRIPT_LANGUAGE = {
 } as const;
 
 /** @hime5 msch.workspace-settings.oracles-path */
-export const MSCH_ORACLES: readonly [string, string] = ["msch", "oracles"];
+export const ORACLES_PRESET: readonly [string, string] = ["presets", "oracles"];
 
 /** @hime5 msch.deviation-entries.section-by-name */
 export const DEVIATION_SECTION = {
@@ -133,7 +133,7 @@ export const SHELL_INTERPRETERS = [
 /** @hime5 msch.markdown.shell-labels */
 const SHELL_MARKDOWN_LABELS = ["shell", "console"] as const;
 
-/** @hime5 msch.markdown.shell-languages */
+/** @hime5 msch.shared.shell-code-languages */
 export const SHELL_CODE_LANGUAGES: readonly string[] = [
   ...SHELL_INTERPRETERS,
   ...SHELL_MARKDOWN_LABELS,
@@ -190,3 +190,18 @@ export const TS_WRAPPER_TYPES = [
   TS_WRAPPER_TYPE.chainExpression,
   TS_WRAPPER_TYPE.parenthesizedExpression,
 ] as const;
+
+/** @hime5 msch.shared.network-env */
+export const NETWORK_ENV: readonly string[] = [
+  "HTTPS_PROXY",
+  "https_proxy",
+  "HTTP_PROXY",
+  "http_proxy",
+  "ALL_PROXY",
+  "all_proxy",
+  "NO_PROXY",
+  "no_proxy",
+  "SSL_CERT_FILE",
+  "NODE_EXTRA_CA_CERTS",
+  "NODE_USE_ENV_PROXY",
+];

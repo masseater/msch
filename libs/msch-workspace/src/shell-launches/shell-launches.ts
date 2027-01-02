@@ -14,8 +14,20 @@ import {
   stripTrailingShellComment,
 } from "./shell-syntax.ts";
 
-/** @hime5 msch.shell-launches.next */
-const NEXT = 1;
+/** @hime5 msch.shell-launches.duration-operands */
+const DURATION_OPERANDS = 1;
+
+/** @hime5 msch.shell-launches.head */
+const HEAD = 1;
+
+/** @hime5 msch.shell-launches.option-mark-width */
+const OPTION_MARK_WIDTH = 1;
+
+/** @hime5 msch.shell-launches.step */
+const STEP = 1;
+
+/** @hime5 msch.shell-launches.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 msch.shell-launches.after-value */
 const AFTER_VALUE = 2;
@@ -84,7 +96,7 @@ const WRAPPERS: ReadonlyMap<string, Wrapper> = new Map([
     ]),
   ],
   ["time", wrapper(["-f", "--format", "-o", "--output"])],
-  ["timeout", wrapper(["-k", "--kill-after", "-s", "--signal"], NEXT)],
+  ["timeout", wrapper(["-k", "--kill-after", "-s", "--signal"], DURATION_OPERANDS)],
   [
     "xargs",
     wrapper([
@@ -127,13 +139,13 @@ const shortShellFlagHasCommand = (chars: string): boolean => {
   if (first === "c") {
     return true;
   }
-  return shortShellFlagHasCommand(Str.slice(NEXT)(chars));
+  return shortShellFlagHasCommand(Str.slice(HEAD)(chars));
 };
 
 const isShellCommandFlag = (arg: string): boolean =>
   Str.startsWith("-")(arg) &&
   !Str.startsWith("--")(arg) &&
-  shortShellFlagHasCommand(Str.slice(NEXT)(arg));
+  shortShellFlagHasCommand(Str.slice(OPTION_MARK_WIDTH)(arg));
 
 const isDigit = (char: string): boolean => char >= "0" && char <= "9";
 
@@ -150,7 +162,7 @@ const isAttachedLongOption = (word: string): boolean =>
   Str.startsWith("--")(word) && Str.includes("=")(word);
 
 const isShortFlagGroup = (word: string): boolean =>
-  Str.startsWith("-")(word) && !Str.startsWith("--")(word) && word.length > NEXT;
+  Str.startsWith("-")(word) && !Str.startsWith("--")(word) && word.length > OPTION_MARK_WIDTH;
 
 /** @hime5 msch.shell-launches.split-spec */
 interface EnvSplitSpec {
@@ -166,9 +178,9 @@ type ShortFlagScan =
 
 const envSplitShortScan = (words: readonly string[], at: number, rest: string): ShortFlagScan => {
   if (Str.isNonEmpty(rest)) {
-    return { kind: "split", spec: { split: rest, restIndex: at + NEXT } };
+    return { kind: "split", spec: { split: rest, restIndex: at + STEP } };
   }
-  return Option.match(Arr.get(words, at + NEXT), {
+  return Option.match(Arr.get(words, at + STEP), {
     onNone: (): ShortFlagScan => ({ kind: "consumes-next" }),
     onSome: (split): ShortFlagScan => ({
       kind: "split",
@@ -189,7 +201,7 @@ const scanEnvShortFlags = (words: readonly string[], at: number, chars: string):
   if (Str.isEmpty(first)) {
     return { kind: "none" };
   }
-  const rest = Str.slice(NEXT)(chars);
+  const rest = Str.slice(HEAD)(chars);
   if (first === "u" || first === "C") {
     return envValuedShortScan(rest);
   }
@@ -200,14 +212,14 @@ const scanEnvShortFlags = (words: readonly string[], at: number, chars: string):
 };
 
 const isShortValuedFlag = (flag: string, ch: string): boolean =>
-  flag.length === AFTER_VALUE && Str.startsWith("-")(flag) && flag[NEXT] === ch;
+  flag.length === AFTER_VALUE && Str.startsWith("-")(flag) && flag[AFTER_HEAD] === ch;
 
 const shortGroupConsumesNext = (chars: string, valued: readonly string[]): boolean => {
   const first = chars[START] ?? "";
   if (Str.isEmpty(first)) {
     return false;
   }
-  const rest = Str.slice(NEXT)(chars);
+  const rest = Str.slice(HEAD)(chars);
   if (
     pipe(
       valued,
@@ -229,7 +241,7 @@ const optionConsumesNext = (
     return true;
   }
   if (isShortFlagGroup(word)) {
-    return shortGroupConsumesNext(Str.slice(NEXT)(word), valued);
+    return shortGroupConsumesNext(Str.slice(OPTION_MARK_WIDTH)(word), valued);
   }
   return false;
 };
@@ -237,18 +249,18 @@ const optionConsumesNext = (
 const afterOptions = (words: readonly string[], at: number, valued: readonly string[]): number => {
   const word = words[at] ?? "";
   if (word === "--") {
-    return at + NEXT;
+    return at + STEP;
   }
   if (!isOption(word)) {
     return at;
   }
   if (isAttachedLongOption(word)) {
-    return afterOptions(words, at + NEXT, valued);
+    return afterOptions(words, at + STEP, valued);
   }
   if (optionConsumesNext(words, at, valued)) {
     return afterOptions(words, at + AFTER_VALUE, valued);
   }
-  return afterOptions(words, at + NEXT, valued);
+  return afterOptions(words, at + STEP, valued);
 };
 
 const splitSpecForWord = (
@@ -257,10 +269,10 @@ const splitSpecForWord = (
   word: string,
 ): Option.Option<EnvSplitSpec> => {
   if (Str.startsWith("--split-string=")(word)) {
-    return Option.some({ split: Str.slice("--split-string=".length)(word), restIndex: at + NEXT });
+    return Option.some({ split: Str.slice("--split-string=".length)(word), restIndex: at + STEP });
   }
   if (Arr.contains(ENV_SPLIT_OPTIONS, word)) {
-    return Option.map(Arr.get(words, at + NEXT), (split) => ({
+    return Option.map(Arr.get(words, at + STEP), (split) => ({
       split,
       restIndex: at + AFTER_VALUE,
     }));
@@ -268,7 +280,7 @@ const splitSpecForWord = (
   if (!isShortFlagGroup(word)) {
     return Option.none();
   }
-  const scan = scanEnvShortFlags(words, at, Str.slice(NEXT)(word));
+  const scan = scanEnvShortFlags(words, at, Str.slice(OPTION_MARK_WIDTH)(word));
   if (scan.kind === "split") {
     return Option.some(scan.spec);
   }
@@ -279,7 +291,7 @@ const nextSplitOffset = (words: readonly string[], at: number): number => {
   if (optionConsumesNext(words, at, ENV_VALUED_OPTIONS)) {
     return AFTER_VALUE;
   }
-  return NEXT;
+  return STEP;
 };
 
 const envSplitSpecAt = (words: readonly string[], at: number): Option.Option<EnvSplitSpec> => {
@@ -324,9 +336,9 @@ const envSplitFrom = (
   baseOffset: number,
 ): Option.Option<ResolvedSplit> => {
   if (program === "env") {
-    return Option.map(envSplitSpecAt(started, NEXT), (spec) => ({
+    return Option.map(envSplitSpecAt(started, AFTER_HEAD), (spec) => ({
       text: withEnvPrefixIfFlagged(joinedSplitText(spec, started)),
-      argIndex: baseOffset + spec.restIndex - NEXT,
+      argIndex: baseOffset + spec.restIndex - STEP,
     }));
   }
   return Option.none();
@@ -351,7 +363,7 @@ const envSplitEntriesIn = (
             Option.match(Option.fromNullishOr(WRAPPERS.get(program)), {
               onNone: (): readonly ResolvedSplit[] => [],
               onSome: ({ valued, operands }) => {
-                const advance = afterOptions(started, NEXT, valued) + operands;
+                const advance = afterOptions(started, AFTER_HEAD, valued) + operands;
                 return envSplitEntriesIn(Arr.drop(started, advance), startOffset + advance);
               },
             }),
@@ -363,7 +375,7 @@ const envSplitEntriesIn = (
 
 const wrapperFor = (started: readonly string[], first: string): Option.Option<Wrapper> => {
   const program = baseName(first);
-  if (program === "env" && Option.isSome(envSplitSpecAt(started, NEXT))) {
+  if (program === "env" && Option.isSome(envSplitSpecAt(started, AFTER_HEAD))) {
     return Option.none();
   }
   return Option.fromNullishOr(WRAPPERS.get(program));
@@ -377,7 +389,7 @@ const withoutWrappers = (words: readonly string[]): readonly string[] => {
     Option.match({
       onNone: () => started,
       onSome: ({ valued, operands }) =>
-        withoutWrappers(Arr.drop(started, afterOptions(started, NEXT, valued) + operands)),
+        withoutWrappers(Arr.drop(started, afterOptions(started, AFTER_HEAD, valued) + operands)),
     }),
   );
 };
@@ -395,14 +407,14 @@ const isShellOption = (word: string): boolean => isOption(word) || Str.startsWit
 const isShortShellFlagGroup = (word: string): boolean =>
   (Str.startsWith("-")(word) || Str.startsWith("+")(word)) &&
   !Str.startsWith("--")(word) &&
-  word.length > NEXT;
+  word.length > OPTION_MARK_WIDTH;
 
 const shortShellFlagConsumesNext = (chars: string): boolean => {
   const first = chars[START] ?? "";
   if (Str.isEmpty(first)) {
     return false;
   }
-  const rest = Str.slice(NEXT)(chars);
+  const rest = Str.slice(HEAD)(chars);
   if (first === "o" || first === "O") {
     return Str.isEmpty(rest);
   }
@@ -412,7 +424,7 @@ const shortShellFlagConsumesNext = (chars: string): boolean => {
 const shellOptionConsumesNext = (word: string): boolean =>
   SHELL_VALUED_OPTIONS.has(word) ||
   SHELL_LONG_VALUED_OPTIONS.has(word) ||
-  (isShortShellFlagGroup(word) && shortShellFlagConsumesNext(Str.slice(NEXT)(word)));
+  (isShortShellFlagGroup(word) && shortShellFlagConsumesNext(Str.slice(OPTION_MARK_WIDTH)(word)));
 
 const shellCommandFlagAt = (args: readonly string[], at: number): Option.Option<number> => {
   const arg = args[at] ?? "";
@@ -425,13 +437,13 @@ const shellCommandFlagAt = (args: readonly string[], at: number): Option.Option<
   if (shellOptionConsumesNext(arg)) {
     return shellCommandFlagAt(args, at + AFTER_VALUE);
   }
-  return shellCommandFlagAt(args, at + NEXT);
+  return shellCommandFlagAt(args, at + STEP);
 };
 
 const afterShellOpts = (words: readonly string[], at: number): number => {
   const word = words[at] ?? "";
   if (word === "--") {
-    return at + NEXT;
+    return at + STEP;
   }
   if (!isShellOption(word)) {
     return at;
@@ -439,7 +451,7 @@ const afterShellOpts = (words: readonly string[], at: number): number => {
   if (shellOptionConsumesNext(word)) {
     return afterShellOpts(words, at + AFTER_VALUE);
   }
-  return afterShellOpts(words, at + NEXT);
+  return afterShellOpts(words, at + STEP);
 };
 
 export const shellCommandArgIndex = (args: readonly string[]): Option.Option<number> =>
@@ -448,7 +460,7 @@ export const shellCommandArgIndex = (args: readonly string[]): Option.Option<num
     if (shellOptionConsumesNext(flag)) {
       return afterShellOpts(args, flagAt + AFTER_VALUE);
     }
-    return afterShellOpts(args, flagAt + NEXT);
+    return afterShellOpts(args, flagAt + STEP);
   });
 
 const writtenBy = (redirects: readonly Redirection[]): readonly string[] =>
@@ -468,7 +480,7 @@ const writtenBy = (redirects: readonly Redirection[]): readonly string[] =>
 
 const dropLeadingDoubleDash = (args: readonly string[]): readonly string[] => {
   if (Option.contains(Arr.head(args), "--")) {
-    return Arr.drop(args, NEXT);
+    return Arr.drop(args, HEAD);
   }
   return args;
 };
@@ -544,6 +556,6 @@ export const nestedShellScriptsOfWords = (words: readonly string[]): readonly st
         Option.map(({ text }) => text),
       ),
     ),
-    ...Option.toArray(shellScriptOf(program, Arr.drop(after, NEXT))),
+    ...Option.toArray(shellScriptOf(program, Arr.drop(after, HEAD))),
   ];
 };

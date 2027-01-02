@@ -1,7 +1,6 @@
 import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str } from "effect";
-import { extname } from "pathe";
 
 import { checkBannedTool, shownLaunch } from "./banned-tool.ts";
 import type { BannedTool, Launch } from "./banned-tool.ts";
@@ -20,23 +19,6 @@ const PYTHON_VALUE_FLAGS = new Set([
   "--extra-index-url",
   "--target",
   "-t",
-]);
-
-/** @hime5 msch.ban-tools.python.file-extensions */
-const PYTHON_EXTENSIONS = new Set([".py", ".pyi", ".pyw", ".pyx", ".ipynb"]);
-
-/** @hime5 msch.ban-tools.python.file-names */
-const PYTHON_NAMES = new Set([
-  "pyproject.toml",
-  "uv.lock",
-  "uv.toml",
-  "poetry.lock",
-  "Pipfile",
-  "Pipfile.lock",
-  "setup.cfg",
-  "tox.ini",
-  "pytest.ini",
-  ".python-version",
 ]);
 
 /** @hime5 msch.ban-tools.python.programs */
@@ -159,26 +141,13 @@ const bannedLaunch = (launch: Launch): Option.Option<string> => {
   return Option.none();
 };
 
-const isPythonFile = (name: string): boolean => {
-  const base = baseName(name);
-  return (
-    PYTHON_EXTENSIONS.has(extname(base)) ||
-    PYTHON_NAMES.has(base) ||
-    (Str.startsWith("requirements")(base) && Str.endsWith(".txt")(base))
-  );
-};
-
 /** @hime5 msch.ban-tools.python.banned-tool */
 const PYTHON: BannedTool = {
-  fileRule: "python-file",
   commandRule: "python-command",
-  isFile: ({ name }) => isPythonFile(name),
   isBannedProgram,
   bannedLaunch,
   isBannedAction,
   isBannedToolName,
-  fileMessage: () =>
-    "Python is not used in this repository. Replace this file with TypeScript or Rust.",
   commandMessage: (command) =>
     `Python is not used in this repository. Remove \`${command}\` and do the work in TypeScript or Rust.`,
 };

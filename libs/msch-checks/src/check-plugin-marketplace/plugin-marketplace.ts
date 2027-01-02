@@ -135,21 +135,24 @@ type Owner = typeof OwnerSchema.Type;
 /** @hime5 msch.plugin-marketplace.start */
 const START = 0;
 
-/** @hime5 msch.plugin-marketplace.one */
-const ONE = 1;
+/** @hime5 msch.plugin-marketplace.head */
+const HEAD = 1;
 
-/** @hime5 msch.plugin-marketplace.last */
-const LAST = -1;
+/** @hime5 msch.plugin-marketplace.after-mark */
+const AFTER_MARK = 1;
+
+/** @hime5 msch.plugin-marketplace.before-tail */
+const BEFORE_TAIL = -1;
 
 const stripLeadingAt = withoutPrefix("@");
 
 const trimDashes = (text: string): string => {
   let result = text;
   while (Str.startsWith("-")(result)) {
-    result = Str.slice(ONE)(result);
+    result = Str.slice(HEAD)(result);
   }
   while (Str.endsWith("-")(result)) {
-    result = Str.slice(START, LAST)(result);
+    result = Str.slice(START, BEFORE_TAIL)(result);
   }
   return result;
 };
@@ -181,7 +184,7 @@ const sourceOf = (project: WorkspaceProject): Plugin["source"] =>
 
 const marketplaceOf = (dependency: typeof Dependency.Type): Option.Option<string> => {
   if (Predicate.isString(dependency)) {
-    return pipe(dependency, Str.split("@"), Arr.get(ONE));
+    return pipe(dependency, Str.split("@"), Arr.get(AFTER_MARK));
   }
   return Option.fromUndefinedOr(dependency.marketplace);
 };

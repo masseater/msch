@@ -19,8 +19,8 @@ const ALLOWED_UNARY_OPERATORS = new Set(["-", "+", "!"]);
 /** @hime5 msch.test-fixture-ast.allowed-type-declarations */
 const ALLOWED_TYPE_DECLARATIONS = new Set(["TSTypeAliasDeclaration", "TSInterfaceDeclaration"]);
 
-/** @hime5 msch.test-fixture-ast.empty-result */
-const EMPTY_RESULT: StatementResult = { reasons: [], declared: [] };
+/** @hime5 msch.test-fixture-ast.nothing-to-report */
+const NOTHING_TO_REPORT: StatementResult = { reasons: [], declared: [] };
 
 const reasonOnly = (reasons: readonly string[]): StatementResult => ({ reasons, declared: [] });
 
@@ -307,7 +307,7 @@ const checkExportDeclaration = (
 ): StatementResult => {
   const declKind = nodeTypeOf(declaration);
   if (ALLOWED_TYPE_DECLARATIONS.has(declKind)) {
-    return EMPTY_RESULT;
+    return NOTHING_TO_REPORT;
   }
   if (declKind === "VariableDeclaration") {
     return checkVariableDeclaration(declaration, localConsts);
@@ -320,7 +320,7 @@ const checkExportNamedDeclaration = (
   localConsts: ReadonlySet<string>,
 ): StatementResult => {
   if (node["exportKind"] === "type") {
-    return EMPTY_RESULT;
+    return NOTHING_TO_REPORT;
   }
   if (Predicate.isReadonlyObject(node["declaration"])) {
     return checkExportDeclaration(node["declaration"], localConsts);
@@ -340,7 +340,7 @@ const checkExportNamedDeclaration = (
 
 const checkImportDeclaration = (statement: AstNode): StatementResult => {
   if (statement["importKind"] === "type") {
-    return EMPTY_RESULT;
+    return NOTHING_TO_REPORT;
   }
   return reasonOnly(["non-type ImportDeclaration is not allowed in a pure test fixture"]);
 };
@@ -354,7 +354,7 @@ const checkStatementNode = (
     return checkImportDeclaration(statement);
   }
   if (ALLOWED_TYPE_DECLARATIONS.has(kind)) {
-    return EMPTY_RESULT;
+    return NOTHING_TO_REPORT;
   }
   if (kind === "VariableDeclaration") {
     return checkVariableDeclaration(statement, localConsts);

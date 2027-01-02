@@ -9,7 +9,7 @@ const NAME = "dependency-rules";
 
 const check = Effect.fn(function* check() {
   const files = yield* RepositoryFiles;
-  const { dependencyRules } = yield* Effect.promise(() => import("#/dependency-rules/index.ts"));
+  const { dependencyRules } = yield* Effect.promise(() => import("./dependency-rules/index.ts"));
   return yield* reportTool(dependencyRules(), files.resolve("."));
 });
 

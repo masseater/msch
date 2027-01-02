@@ -8,17 +8,17 @@ import { scopeOfName, withTrailingSlash } from "./registries.ts";
 /** @hime5 msch.test.registries.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.registries.zero */
-const ZERO = 0;
+/** @hime5 msch.test.registries.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.registries.one */
-const ONE = 1;
+/** @hime5 msch.test.registries.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.registries.max-slashes */
 const MAX_SLASHES = 4;
 
 /** @hime5 msch.test.registries.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.registries.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -65,7 +65,7 @@ oracleProperty({
       scope: constantFrom(...SCOPES),
       name: constantFrom(...NAMES),
       base: constantFrom(...BASES),
-      slashes: integer({ min: ZERO, max: MAX_SLASHES }),
+      slashes: integer({ min: LOWEST, max: MAX_SLASHES }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,

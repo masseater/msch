@@ -17,8 +17,8 @@ interface DfsFrame {
   readonly shadowed: ReadonlySet<string>;
 }
 
-/** @hime5 msch.oracle-rules.file-graph.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.file-graph.vacant */
+const VACANT = 0;
 
 const variableEntriesOf = (decl: ESTree.VariableDeclaration): readonly DeclarationEntry[] =>
   pipe(
@@ -207,7 +207,7 @@ const extendedShadowed = (
   shadowed: ReadonlySet<string>,
 ): ReadonlySet<string> => {
   const added = newBindingsInScope(node);
-  if (added.length === ZERO) {
+  if (added.length === VACANT) {
     return shadowed;
   }
   return new Set([...shadowed, ...added]);
@@ -310,7 +310,7 @@ export const foundReachableFrom = <Found>(
   const collected: Found[] = [];
   const stack: DfsFrame[] = [{ node: root, shadowed: new Set<string>() }];
   let visitedDecls: ReadonlySet<string> = new Set();
-  while (stack.length > ZERO) {
+  while (stack.length > VACANT) {
     for (const frame of Option.toArray(Option.fromUndefinedOr(stack.pop()))) {
       const step = stepInto(declarations, visit)(frame, visitedDecls);
       ({ visitedDecls } = step);

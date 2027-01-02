@@ -50,8 +50,8 @@ const seqStrings = (
   );
 };
 
-/** @hime5 msch.banned-yaml.pair-info */
-interface PairInfo {
+/** @hime5 msch.banned-yaml.scalar-entry */
+interface ScalarEntry {
   readonly key: string;
   readonly value: Option.Option<string>;
   readonly keyAt: number;
@@ -60,7 +60,7 @@ interface PairInfo {
 }
 
 const commandNodeMatches = (
-  { value, keyAt, valueAt, rawValue }: PairInfo,
+  { value, keyAt, valueAt, rawValue }: ScalarEntry,
   context: YamlContext,
   ancestors: ReadonlySet<object>,
 ): readonly CommandMatch[] => {
@@ -82,7 +82,7 @@ const commandNodeMatches = (
 const pairInfoOf = (
   resolve: YamlResolver,
   node: { readonly key: unknown; readonly value: unknown },
-): PairInfo => {
+): ScalarEntry => {
   const keyText = Option.orElse(scalarText(node.key), () => scalarText(resolve(node.key)));
   const resolvedValue = resolve(node.value);
   const valText = scalarText(resolvedValue);
@@ -112,7 +112,7 @@ const mapSiblingArgs = (
     Option.getOrElse((): readonly string[] => []),
   );
 
-const usesOwnMatches = (info: PairInfo, matcher: BannedMatcher): readonly CommandMatch[] => {
+const usesOwnMatches = (info: ScalarEntry, matcher: BannedMatcher): readonly CommandMatch[] => {
   if (Option.isSome(info.value) && matcher.isBannedAction(info.value.value)) {
     return [{ index: info.keyAt, command: info.value.value }];
   }
@@ -199,7 +199,7 @@ const yamlRunValueMatches = (
 };
 
 const visitYamlPair = (
-  info: PairInfo,
+  info: ScalarEntry,
   context: YamlContext,
   ancestors: ReadonlySet<object>,
 ): readonly CommandMatch[] => {

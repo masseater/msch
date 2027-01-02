@@ -8,11 +8,14 @@ import { modDirectoriesOf } from "./mod-directories.ts";
 /** @hime5 msch.test.mod-directories.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.mod-directories.zero */
-const ZERO = 0;
+/** @hime5 msch.test.mod-directories.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.mod-directories.one */
-const ONE = 1;
+/** @hime5 msch.test.mod-directories.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.test.mod-directories.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.mod-directories.max-dirs */
 const MAX_DIRS = 2;
@@ -21,7 +24,7 @@ const MAX_DIRS = 2;
 const MAX_MODULES = 5;
 
 /** @hime5 msch.test.mod-directories.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.mod-directories.authority */
 const AUTHORITY = "libs/msch/src/workspace/mod-directories.ts and repository#2281";
@@ -60,7 +63,7 @@ interface ModuleSpec {
 /** @hime5 msch.test.mod-directories.module-spec-arb */
 const moduleSpecArb = record({
   dotPrefix: boolean(),
-  dirs: array(constantFrom(...DIR_NAMES), { minLength: ZERO, maxLength: MAX_DIRS }),
+  dirs: array(constantFrom(...DIR_NAMES), { minLength: LOWEST, maxLength: MAX_DIRS }),
   file: constantFrom(...FILE_NAMES),
 });
 
@@ -77,7 +80,7 @@ const checkField = ({ observations, checkpoint, law, expected }: FieldCheck): Ve
   differs(checkpoint, law, observedAt(observations, checkpoint), expected) ?? pass;
 
 const expectedDirOf = (dirs: readonly string[]): string => {
-  if (dirs.length === ZERO) {
+  if (dirs.length === VACANT) {
     return "hooks/";
   }
   return `hooks/${Arr.join(dirs, "/")}/`;
@@ -89,7 +92,7 @@ const modulePathOf = (spec: ModuleSpec): string => {
     prefix = "./";
   }
   let dirPart = "";
-  if (spec.dirs.length > ZERO) {
+  if (spec.dirs.length > VACANT) {
     dirPart = `${Arr.join(spec.dirs, "/")}/`;
   }
   return `${prefix}${dirPart}${spec.file}`;
@@ -107,7 +110,7 @@ oracleProperty({
   },
   histories: {
     arbitrary: record({
-      modules: array(moduleSpecArb, { minLength: ZERO, maxLength: MAX_MODULES }),
+      modules: array(moduleSpecArb, { minLength: LOWEST, maxLength: MAX_MODULES }),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,

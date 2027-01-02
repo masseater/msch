@@ -11,11 +11,11 @@ type PackageJson = Parameters<typeof optionalPeerNames>[0];
 /** @hime5 msch.test.platform-node-dependency.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.platform-node-dependency.one */
-const ONE = 1;
+/** @hime5 msch.test.platform-node-dependency.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.platform-node-dependency.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.platform-node-dependency.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";

@@ -8,7 +8,8 @@ import {
 import { Array as Arr, Effect, FileSystem, Layer, Option, Path, String as Str, pipe } from "effect";
 
 import { GivenPinnedFiles } from "./pinned-catalog.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import { rewriterWith } from "./rewrite-jobs/index.ts";
+import type { Source } from "./rewrite-jobs/index.ts";
 import {
   CACHE_WORKFLOW_SOURCE,
   MAINTAIN_WORKFLOW,
@@ -28,6 +29,33 @@ const fixtureLayer = Layer.mergeAll(
 
 const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;
 
+/** @hime5 msch.test.sync-ci.rewritten-workflow */
+interface RewrittenWorkflow {
+  readonly source: string;
+  readonly includesSetup: boolean;
+}
+
+const rewrittenWorkflow = (source: string, actions: readonly Source[] = []): RewrittenWorkflow => {
+  const found = rewriterWith(actions).rewritten([{ file: "verify.yml", name: "verify", source }]);
+  return {
+    source: pipe(
+      found,
+      Arr.map(({ rewritten }) => rewritten.source),
+      Arr.join(""),
+    ),
+    includesSetup: pipe(
+      found,
+      Arr.every(({ rewritten }) => rewritten.includesSetup),
+    ),
+  };
+};
+
+const setupAction = (source: string): Source => ({
+  file: ".github/actions/setup/action.yml",
+  name: "setup",
+  source,
+});
+
 /** @hime5 msch.test.sync-ci.split-around-two-setups */
 const SPLIT_AROUND_TWO_SETUPS = 3;
 
@@ -39,12 +67,6 @@ const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 
 /** @hime5 msch.test.sync-ci.old-ref */
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
-
-/** @hime5 msch.test.sync-ci.no-local-setups */
-const NONE: ReadonlySet<string> = new Set();
-
-/** @hime5 msch.test.sync-ci.local-setups */
-const LOCAL: ReadonlySet<string> = new Set(["setup"]);
 
 /** @hime5 msch.test.sync-ci.hand-written */
 const HAND_WRITTEN = lines(
@@ -77,7 +99,7 @@ const HAND_WRITTEN = lines(
 );
 
 const replacesHandWrittenCaches = (): void => {
-  const { source, includesSetup } = rewriteDocument({ source: HAND_WRITTEN, localSetups: NONE });
+  const { source, includesSetup } = rewrittenWorkflow(HAND_WRITTEN);
   assertTrue(includesSetup);
   deepStrictEqual(
     source,
@@ -104,8 +126,8 @@ const replacesHandWrittenCaches = (): void => {
 };
 
 const stableWhenRepeated = (): void => {
-  const once = rewriteDocument({ source: HAND_WRITTEN, localSetups: NONE }).source;
-  strictEqual(rewriteDocument({ source: once, localSetups: NONE }).source, once);
+  const once = rewrittenWorkflow(HAND_WRITTEN).source;
+  strictEqual(rewrittenWorkflow(once).source, once);
 };
 
 /** @hime5 msch.test.sync-ci.wrapper */
@@ -128,7 +150,7 @@ const WRAPPER = lines(
 );
 
 const forwardsMatchingInputsOfAWrapper = (): void => {
-  const { source, includesSetup } = rewriteDocument({ source: WRAPPER, localSetups: NONE });
+  const { source, includesSetup } = rewrittenWorkflow(WRAPPER);
   assertTrue(includesSetup);
   deepStrictEqual(
     source,
@@ -171,7 +193,7 @@ const JOBS = lines(
 );
 
 const addsSetupOnlyWhereVpRuns = (): void => {
-  const { source } = rewriteDocument({ source: JOBS, localSetups: LOCAL });
+  const { source } = rewrittenWorkflow(JOBS, [setupAction(WRAPPER)]);
   deepStrictEqual(
     source,
     lines(
@@ -313,11 +335,7 @@ const NATIVE_WRAPPER = Str.replace(
 )(WRAPPER);
 
 const takesTheDefaultsOfTheWrapper = (): void => {
-  const { source } = rewriteDocument({
-    source: JOBS,
-    localSetups: LOCAL,
-    setupDefaults: new Map([["setup", new Map([["toolchain", '"native"']])]]),
-  });
+  const { source } = rewrittenWorkflow(JOBS, [setupAction(NATIVE_WRAPPER)]);
   strictEqual(pipe(source, Str.split('toolchain: "native"')).length, SPLIT_AROUND_ONE_NATIVE);
 };
 

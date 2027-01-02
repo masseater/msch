@@ -66,11 +66,11 @@ const COMMENT_NODES = ["comment", "line_comment", "block_comment", "multiline_co
 /** @hime5 msch.comment-readers.start */
 const START = 0;
 
-/** @hime5 msch.comment-readers.next */
-const NEXT = 1;
+/** @hime5 msch.comment-readers.step */
+const STEP = 1;
 
-/** @hime5 msch.comment-readers.none */
-const NONE: readonly ReadComment[] = [];
+/** @hime5 msch.comment-readers.no-comments */
+const NO_COMMENTS: readonly ReadComment[] = [];
 
 const loadGrammar = (
   grammar: Grammar,
@@ -105,7 +105,7 @@ const commentNodesIn =
             Arr.map((node) => ({ index: node.startIndex, text: node.text })),
           ),
       }),
-      Option.getOrElse(() => NONE),
+      Option.getOrElse(() => NO_COMMENTS),
     );
 
 const syntaxComments =
@@ -185,7 +185,7 @@ const markupComment =
     return [
       {
         index: node.startIndex,
-        text: Str.slice(node.startIndex, node.endIndex + NEXT)(source),
+        text: Str.slice(node.startIndex, node.endIndex + STEP)(source),
         body: node.data,
         places: [],
         path: [],

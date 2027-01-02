@@ -12,16 +12,24 @@ const MSCH_KEY = "msch";
 
 /** @hime5 msch.removed-settings.banned-dependency */
 const BANNED_DEPENDENCY =
-  "A package that the stack bans is not used: move the code to what the message of the dependencyRules task names and remove the package. A peer that one of our own packages asks for needs no setting.";
+  "Nothing turns this check off. A package that the stack bans is not used: move the code to what the message of the dependencyRules task names and remove the package. A peer that one of our own packages asks for needs no setting.";
+
+/** @hime5 msch.removed-settings.no-such-setting */
+const NO_SUCH_SETTING = "Remove it.";
 
 /** @hime5 msch.removed-settings.fixes */
 const FIXES: Readonly<Record<string, string>> = {
+  lint: 'Rules of this repository live in a preset of the root vite.config.ts: presets: { "local/<name>": definePreset({ reason, parts: { lint: { overrides } } }) }, with definePreset from @r_masseater/msch and files that start with the directory of the workspace.',
+  oracles: "Write presets: { oracles: true } in the same file.",
+  publish:
+    'Write presets: { "published-library": { installSize } } in the same file, and "any-owner": true beside it for a package that works for any owner.',
+  usage: 'Write presets: { "usage-report": { endpoint } } in the root vite.config.ts.',
   comments:
-    "No comment is allowed beyond the forms msch names: move what a tool or a program reads from a comment into the config of the tool or into a data file, and delete the comment.",
+    "Nothing turns this check off. No comment is allowed beyond the forms msch names: move what a tool or a program reads from a comment into the config of the tool or into a data file, and delete the comment.",
   dependencies: BANNED_DEPENDENCY,
   devDependencies: BANNED_DEPENDENCY,
   fallow:
-    "fallow finds a file through what names it: a static import, new URL(path, import.meta.url), import.meta.resolve, package.json bin and exports, or the config of the tool that loads it. Make one of them name the file or the dependency, and delete what nothing uses. Code of two workspaces that both need belongs in libs/.",
+    "Nothing turns this check off. fallow finds a file through what names it: a static import, new URL(path, import.meta.url), import.meta.resolve, package.json bin and exports, or the config of the tool that loads it. Make one of them name the file or the dependency, and delete what nothing uses. Code of two workspaces that both need belongs in libs/.",
 };
 
 /** @internal */
@@ -32,12 +40,13 @@ export const removedSettingProblems = (config: ConfigFile): readonly Problem[] =
     Arr.flatMap(({ settings }) => settings),
     Arr.filter(({ name }) => name === MSCH_KEY),
     Arr.flatMap(({ value }) => settingsIn(value)),
-    Arr.flatMap(({ name, start }) =>
-      pipe(
-        Option.toArray(Rec.get(FIXES, name)),
-        Arr.map((fix) =>
-          problemAt(start, `msch reads no msch.${name}, and nothing turns this check off. ${fix}`),
-        ),
+    Arr.map(({ name, start }) =>
+      problemAt(
+        start,
+        `msch reads no msch.${name}. ${pipe(
+          Rec.get(FIXES, name),
+          Option.getOrElse(() => NO_SUCH_SETTING),
+        )}`,
       ),
     ),
   );

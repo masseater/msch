@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.utils-client.value */
-export const value = 1;
+/** @hime5 msch.test.explicit-import-path.utils-client.sample */
+export const sample = 1;
