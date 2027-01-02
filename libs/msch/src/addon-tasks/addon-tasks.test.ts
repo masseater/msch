@@ -1,6 +1,6 @@
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import { Option, Record as Rec, Schema } from "effect";
+import { Array as Arr, Option, Record as Rec, Schema, pipe } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 
 import { addonTasksOf } from "./addon-tasks-of.ts";
@@ -50,13 +50,6 @@ const cargoTestCommandFor = (flags: string, release: boolean): string => {
   return `cargo nextest run ${flags} --locked --no-tests=pass`;
 };
 
-const envListFor = (withEnv: boolean): readonly string[] => {
-  if (withEnv) {
-    return ["HTTPS_PROXY"];
-  }
-  return [];
-};
-
 /** @hime5 msch.test.addon-tasks.fields */
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
@@ -79,6 +72,18 @@ const taskField = (
   );
 };
 
+/** @hime5 msch.test.addon-tasks.downloading-tasks */
+const DOWNLOADING_TASKS = ["cargo-test", "native", "native:release"] as const;
+
+const passesProxyTo = (tasks: ReturnType<typeof addonTasksOf>): boolean =>
+  pipe(
+    DOWNLOADING_TASKS,
+    Arr.every((name) => {
+      const passed = taskField(tasks[name], "untrackedEnv");
+      return Arr.isArray(passed) && Arr.contains(passed, "HTTPS_PROXY");
+    }),
+  );
+
 oracleProperty({
   id: "msch.addon-tasks.dev-release-and-dag",
   owns: [
@@ -87,15 +92,14 @@ oracleProperty({
   ],
   law: {
     statement:
-      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects release and untrackedEnv options, gives native and native:release exactly the inputs of cargo-test so that a change outside the crates, such as the package.json, keeps them cached, and ADDON_TEST depends on native and cargo-test. cargo-test runs the tests of every crate it is given, and of the whole cargo workspace when it is given none because cargo could not be asked.",
+      "addonTasksOf defines cargo-test, native (dev), native:release, and build depending on native without defining a cargo lint task, respects the release option, passes the proxy and certificate variables to every task that may download without keying its cache by them, gives native and native:release exactly the inputs of cargo-test so that a change outside the crates, such as the package.json, keeps them cached, and ADDON_TEST depends on native and cargo-test. cargo-test runs the tests of every crate it is given, and of the whole cargo workspace when it is given none because cargo could not be asked.",
     authority: AUTHORITY,
-    limits: "Evaluated over enumerated crate lists, release flags, and untracked env toggles.",
+    limits: "Evaluated over enumerated crate lists and release flags.",
   },
   histories: {
     arbitrary: record({
       crates: constantFrom(...CRATES),
       release: boolean(),
-      withEnv: boolean(),
     }),
     runs: RUNS,
     fixedSeeds: FIXED_SEEDS,
@@ -110,7 +114,7 @@ oracleProperty({
     nativeReleaseInputs: CRATE_INPUTS,
     nativeOutputs: ["native/*.node"],
     nativeReleaseOutputs: ["native/release/*.node"],
-    untrackedEnv: envListFor(plan.withEnv),
+    passesProxy: true,
     addonTestDependsOn: ["native", "cargo-test"],
   }),
   driver: (plan, observe) => {
@@ -119,7 +123,6 @@ oracleProperty({
       command: "node bin/build-native.ts",
       inputs: CRATE_INPUTS,
       release: plan.release,
-      untrackedEnv: envListFor(plan.withEnv),
     });
     observe("result", {
       hasCargo: Rec.has(tasks, "cargo"),
@@ -131,7 +134,7 @@ oracleProperty({
       nativeReleaseInputs: taskField(tasks["native:release"], "input"),
       nativeOutputs: taskField(tasks["native"], "output"),
       nativeReleaseOutputs: taskField(tasks["native:release"], "output"),
-      untrackedEnv: taskField(tasks["cargo-test"], "untrackedEnv"),
+      passesProxy: passesProxyTo(tasks),
       addonTestDependsOn: addonTest().dependsOn,
     });
   },

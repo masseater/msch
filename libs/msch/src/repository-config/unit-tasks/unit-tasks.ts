@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
-import { NPMRC_FILE, PNPM_LOCK_FILE } from "@r_masseater/msch-vocabulary";
+import { NETWORK_ENV, NPMRC_FILE, PNPM_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { Option } from "effect";
 import type { UserConfig } from "vite-plus";
@@ -41,14 +41,8 @@ export const UNTRACKED_ENV = [
   "CLAUDECODE",
   "CLAUDE_CODE_REMOTE",
   "GITHUB_ACTIONS",
-  "HTTPS_PROXY",
-  "https_proxy",
-  "NO_PROXY",
-  "no_proxy",
-  "SSL_CERT_FILE",
-  "NODE_EXTRA_CA_CERTS",
+  ...NETWORK_ENV,
   "NODE_COMPILE_CACHE",
-  "NODE_USE_ENV_PROXY",
   "OTEL_*",
   "TRACEPARENT",
 ];

@@ -190,3 +190,18 @@ export const TS_WRAPPER_TYPES = [
   TS_WRAPPER_TYPE.chainExpression,
   TS_WRAPPER_TYPE.parenthesizedExpression,
 ] as const;
+
+/** @hime5 msch.shared.network-env */
+export const NETWORK_ENV: readonly string[] = [
+  "HTTPS_PROXY",
+  "https_proxy",
+  "HTTP_PROXY",
+  "http_proxy",
+  "ALL_PROXY",
+  "all_proxy",
+  "NO_PROXY",
+  "no_proxy",
+  "SSL_CERT_FILE",
+  "NODE_EXTRA_CA_CERTS",
+  "NODE_USE_ENV_PROXY",
+];
