@@ -45,7 +45,6 @@ export const RUST_TABLES: readonly RustTable[] = [
     entries: {
       pedantic: GROUP,
       nursery: GROUP,
-      allow_attributes: DENY,
       clone_on_ref_ptr: DENY,
       dbg_macro: DENY,
       get_unwrap: DENY,
