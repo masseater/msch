@@ -8,6 +8,7 @@ import { checkRootWorkspacePaths } from "./root-workspace-paths.ts";
 import { checkTasks } from "./task-checks.ts";
 import { checkTsconfigs } from "./tsconfig-checks.ts";
 import { checkWorkspaceGroups } from "./workspace-groups.ts";
+import { checkWorkspaceNames } from "./workspace-names.ts";
 
 /** @internal */
 export const checkWorkspaces = Effect.fn(function* checkWorkspaces(root: string) {
@@ -21,6 +22,7 @@ export const checkWorkspaces = Effect.fn(function* checkWorkspaces(root: string)
       checkTasks(root),
       checkTsconfigs(root),
       checkWorkspaceGroups(root),
+      checkWorkspaceNames(root),
     ],
     {
       concurrency: "unbounded",
