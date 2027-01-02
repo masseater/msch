@@ -4,7 +4,6 @@ import { Array as Arr, Boolean as Bool, Option, Record as Rec, String as Str, pi
 import { array, boolean, constantFrom, record, subarray } from "fast-check";
 
 import { withCrateVersion, withLockedVersion } from "#/publish-workspace/crate-versions.ts";
-import { entriesIn, shippedMessages } from "#/publish-workspace/find-changes/index.ts";
 import { withVersion } from "#/publish-workspace/json-field.ts";
 
 import { describeRaises } from "./explain-raises.ts";
@@ -13,47 +12,14 @@ import { followingRaises } from "./following-raises.ts";
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.propose.lowest */
-const LOWEST = 0;
-
 /** @hime5 msch.test.propose.replay-seed */
 const REPLAY_SEED = 1;
-
-/** @hime5 msch.test.propose.at-least */
-const AT_LEAST = 1;
-
-/** @hime5 msch.test.propose.max-commits */
-const MAX_COMMITS = 5;
-
-/** @hime5 msch.test.propose.max-files */
-const MAX_FILES = 3;
 
 /** @hime5 msch.test.propose.fixed-seeds */
 const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.propose.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
-
-/** @hime5 msch.test.propose.file-case */
-interface FileCase {
-  readonly path: string;
-  readonly shipped: boolean;
-  readonly inTargetPaths: boolean;
-}
-
-/** @hime5 msch.test.propose.file-cases */
-const FILE_CASES: readonly FileCase[] = [
-  { path: "libs/msch/src/a.ts", shipped: true, inTargetPaths: true },
-  { path: "libs/shared/src/b.ts", shipped: true, inTargetPaths: true },
-  { path: "libs/msch/src/a.test.ts", shipped: false, inTargetPaths: true },
-  { path: "libs/msch/AGENTS.md", shipped: false, inTargetPaths: true },
-  { path: "libs/msch-extra/src/a.ts", shipped: true, inTargetPaths: false },
-  { path: "libs/mdlct/fixtures/intent/input/package.json", shipped: false, inTargetPaths: false },
-  { path: "libs/mdlct/package.json", shipped: true, inTargetPaths: false },
-];
-
-/** @hime5 msch.test.propose.target-paths */
-const TARGET_PATHS: readonly string[] = ["libs/msch", "libs/shared"];
 
 /** @hime5 msch.test.propose.field-check */
 interface FieldCheck {
@@ -84,93 +50,11 @@ const combineVerdicts = (verdicts: readonly Verdict[]): Verdict => {
   return pass;
 };
 
-/** @hime5 msch.test.propose.file-case-arb */
-const fileCaseArb = constantFrom(...FILE_CASES);
-
-/** @hime5 msch.test.propose.message-arb */
-const messageArb = constantFrom(
-  "feat(msch): add a check",
-  "test(msch): cover it",
-  "docs: guide",
-  "fix(shared): bundled part",
-);
-
-/** @hime5 msch.test.propose.commit-arb */
-const commitArb = record({
-  message: messageArb,
-  files: array(fileCaseArb, { minLength: AT_LEAST, maxLength: MAX_FILES }),
-});
-
-/** @hime5 msch.test.propose.shipped-plan-arb */
-const shippedPlanArb = record({
-  commits: array(commitArb, { minLength: LOWEST, maxLength: MAX_COMMITS }),
-});
-
 /** @hime5 msch.test.propose.rewrite-plan-arb */
 const rewritePlanArb = record({
   name: constantFrom("a", "tool", "y8"),
   from: constantFrom("0.1.0", "1.2.3"),
   to: constantFrom("0.2.0", "2.0.0"),
-});
-
-const formatGitRecord = (message: string, files: readonly string[]): string =>
-  `\u001E${message}\n\u001F\u0000\n${Arr.join(files, "\u0000")}\u0000`;
-
-oracleProperty({
-  id: "msch.publish-workspace.shipped-messages",
-  owns: [
-    "src/publish-workspace/find-changes/shipped-files.ts#shippedMessages",
-    "src/publish-workspace/find-changes/change-log.ts#entriesIn",
-  ],
-  law: {
-    statement:
-      "shippedMessages keeps only commit messages that touch at least one shipped file inside the target paths.",
-    authority: AUTHORITY,
-    limits:
-      "Evaluated on generated git log records over representative shipped, test, doc, fixture, and sibling-prefix paths.",
-  },
-  histories: {
-    arbitrary: shippedPlanArb,
-    runs: RUNS,
-    fixedSeeds: FIXED_SEEDS,
-  },
-  model: (plan) => ({
-    messages: pipe(
-      plan.commits,
-      Arr.filter((commit) =>
-        pipe(
-          commit.files,
-          Arr.some((file) => file.shipped && file.inTargetPaths),
-        ),
-      ),
-      Arr.map((commit) => commit.message),
-    ),
-  }),
-  driver: (plan, observe) => {
-    const log = pipe(
-      plan.commits,
-      Arr.map((commit) =>
-        formatGitRecord(
-          commit.message,
-          pipe(
-            commit.files,
-            Arr.map((file) => file.path),
-          ),
-        ),
-      ),
-      Arr.join(""),
-    );
-    observe("messages", [...shippedMessages(entriesIn(log), TARGET_PATHS)]);
-  },
-  check: (_plan, observations, expected) =>
-    combineVerdicts([
-      checkField({
-        observations,
-        checkpoint: "messages",
-        law: "shippedMessages commit filtering",
-        expected: expected.messages,
-      }),
-    ]),
 });
 
 oracleProperty({

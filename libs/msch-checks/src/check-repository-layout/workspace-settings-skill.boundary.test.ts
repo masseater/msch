@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { collectWorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
-import { checkUnlockedTasks } from "./check-tasks/index.ts";
+import { checkTasks } from "./check-tasks/index.ts";
 
 /** @hime5 msch.test.workspace-settings-skill.workspace */
 const WORKSPACE = "packages:\n  - libs/*\n";
@@ -86,7 +86,7 @@ const rejectsRulesTurnedOff = Effect.gen(function* rejectsRulesTurnedOff() {
 const unlockedIn = Effect.fn(function* unlockedIn(config: string) {
   const files = yield* RepositoryFiles;
   const root = yield* repositoryWith(config);
-  const problems = yield* checkUnlockedTasks(root);
+  const problems = yield* checkTasks(root);
   return pipe(
     problems,
     Arr.map(({ file, rule }) => `${rule} ${files.relative(root, file)}`),
