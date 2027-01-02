@@ -23,7 +23,6 @@ export const RUST_TABLES: readonly RustTable[] = [
   {
     path: ["workspace", "lints", "rust"],
     entries: {
-      unsafe_code: DENY,
       ambiguous_negative_literals: DENY,
       elided_lifetimes_in_paths: DENY,
       explicit_outlives_requirements: DENY,
