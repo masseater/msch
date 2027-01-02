@@ -48,11 +48,16 @@ tester.run("no-silent-fallback select", statementProbe(mayFallBackSilentlyIn), {
     "export const a = Effect.tryPromise({ try: load, catch: (cause) => new Broken({ cause }) });\n",
     "export const a = pipe(Effect.tryPromise(load), Effect.catch((error) => Effect.fail(error)));\n",
     "const load = Effect.tryPromise(fetchAll);\nexport const a = pipe(other, Effect.orElseSucceed(() => []));\n",
+    "export const a = Effect.tryPromise({ try: load, catch: toError }).pipe(Effect.map(({ items }) => pipe(Option.fromUndefinedOr(items), Option.getOrElse(() => []))));\n",
+    "const load = Effect.tryPromise(fetchAll);\nexport const a = pipe(load, Effect.map((found) => Option.getOrElse(Arr.head(found), () => null)));\n",
   ],
   invalid: asked([
     "export const a = pipe(Effect.tryPromise(load), Effect.orElseSucceed(() => []));\n",
     "export const a = pipe(Effect.try(load), Effect.option);\n",
     "export const a = pipe(value, Schema.decodeUnknownOption(User), Option.getOrElse(() => null));\n",
+    "const decode = Schema.decodeUnknownOption(User);\nexport const a = (text) => Option.getOrElse(decode(text), () => ({}));\n",
+    "export const a = pipe(Effect.fromOption(Schema.decodeOption(User)(text)), Effect.orElseSucceed(() => []));\n",
+    "export const a = pipe(Effect.tryPromise(load), Effect.result, Effect.map((found) => Option.getOrElse(Result.getSuccess(found), () => [])));\n",
     "const load = Effect.tryPromise(fetchAll);\nexport const a = pipe(load, Effect.catch(() => Effect.succeedNone));\n",
   ]),
 });

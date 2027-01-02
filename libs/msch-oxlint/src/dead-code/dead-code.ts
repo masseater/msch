@@ -183,7 +183,7 @@ const REACHED_BY =
 
 /** @hime5 msch.dead-code.used-by */
 const USED_BY =
-  "Import the package, resolve it with import.meta.resolve, or run its command from a task or a script of the package that declares it, and msch counts it as used. Remove the dependency when none of them fits.";
+  "Import the package, resolve it with import.meta.resolve, run its command from a task or a script of the package that declares it, or start its file from a skill by its path in the node_modules of the plugin, and msch counts it as used. Remove the dependency when none of them fits.";
 
 /** @hime5 msch.dead-code.decided */
 const DECIDED = "msch decides it for every repository, so delete it here; change it in msch.";

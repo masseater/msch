@@ -7,7 +7,7 @@ import { workspaceDirectories } from "#/workspace/workspace-projects.ts";
 import { workspaceAt } from "./declared-dependencies.ts";
 import type { DeclaringWorkspace, UsedDependencies } from "./declared-dependencies.ts";
 import { launchedIn } from "./launched-dependencies.ts";
-import { upstreamDependencies } from "./upstream-dependencies.ts";
+import { namedDependencies } from "./named-dependencies.ts";
 
 /** @hime5 msch.used-dependencies.root */
 const ROOT = "";
@@ -68,6 +68,6 @@ export const usedDependencies = Effect.fn(function* usedDependencies(root: strin
       ),
       Option.getOrElse(() => top),
     );
-  const upstream = yield* upstreamDependencies(root, ownerOf);
-  return mergedUses([...Arr.flatten(launched), ...upstream]);
+  const named = yield* namedDependencies({ root, ownerOf }, directories);
+  return mergedUses([...Arr.flatten(launched), ...named]);
 });

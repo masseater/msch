@@ -4,13 +4,15 @@ import type { ESTree } from "vite-plus/lint/plugins";
 
 import { nodesAround, someNodeIn } from "./node-search.ts";
 
+/** @hime5 msch.silent-fallback.decoding-calls */
+const DECODING: readonly string[] = ["Schema.decodeOption", "Schema.decodeUnknownOption"];
+
 /** @hime5 msch.silent-fallback.flattening-calls */
 const FLATTENING: readonly string[] = [
   "Effect.mapError",
   "Effect.try",
   "Effect.tryPromise",
-  "Schema.decodeOption",
-  "Schema.decodeUnknownOption",
+  ...DECODING,
 ];
 
 /** @hime5 msch.silent-fallback.recovering-calls */
@@ -20,8 +22,13 @@ const RECOVERING: readonly string[] = [
   "Effect.catchTag",
   "Effect.catchTags",
   "Effect.orElseSucceed",
-  "Option.getOrElse",
 ];
+
+/** @hime5 msch.silent-fallback.unwrapping-calls */
+const UNWRAPPING: readonly string[] = ["Option.getOrElse"];
+
+/** @hime5 msch.silent-fallback.holding-calls */
+const HOLDING: readonly string[] = [...DECODING, "Effect.exit", "Effect.option", "Effect.result"];
 
 /** @hime5 msch.silent-fallback.absent-values */
 const ABSENT: readonly string[] = ["Effect.succeedNone", "Option.none"];
@@ -73,18 +80,23 @@ const isEmptyValue = (node: ESTree.Node): boolean => {
 const answersEmpty = (node: ESTree.Node): boolean =>
   node.type === "ArrowFunctionExpression" && isEmptyValue(node.body);
 
-const fallsBack = (node: ESTree.Node): boolean =>
-  isNamed(OPTIONAL)(node) ||
-  (node.type === "CallExpression" &&
-    isNamed(RECOVERING)(node.callee) &&
+const answersEmptyIn =
+  (calls: readonly string[]) =>
+  (node: ESTree.Node): boolean =>
+    node.type === "CallExpression" &&
+    isNamed(calls)(node.callee) &&
     pipe(
       node.arguments,
       Arr.some((argument) => someNodeIn(argument, answersEmpty)),
-    ));
+    );
 
-const flattens = isNamed(FLATTENING);
+const dropsFailure = (node: ESTree.Node): boolean =>
+  isNamed(OPTIONAL)(node) || answersEmptyIn(RECOVERING)(node);
 
-const flatteningNames = (root: object): readonly string[] =>
+const variablesHolding = (
+  root: object,
+  matches: (node: ESTree.Node) => boolean,
+): readonly string[] =>
   pipe(
     nodesAround(root),
     Arr.flatMap((node): readonly string[] => {
@@ -92,7 +104,7 @@ const flatteningNames = (root: object): readonly string[] =>
         node.type === "VariableDeclarator" &&
         node.id.type === "Identifier" &&
         Predicate.isNotNull(node.init) &&
-        someNodeIn(node.init, flattens)
+        someNodeIn(node.init, matches)
       ) {
         return [node.id.name];
       }
@@ -100,13 +112,16 @@ const flatteningNames = (root: object): readonly string[] =>
     }),
   );
 
-export const mayFallBackSilentlyIn = (root: object): boolean => {
-  if (!someNodeIn(root, fallsBack)) {
-    return false;
-  }
-  const names = flatteningNames(root);
+const reaches = (root: object, calls: readonly string[]): boolean => {
+  const isCall = isNamed(calls);
+  const names = variablesHolding(root, isCall);
   return someNodeIn(
     root,
-    (node) => flattens(node) || (node.type === "Identifier" && Arr.contains(names, node.name)),
+    (node) => isCall(node) || (node.type === "Identifier" && Arr.contains(names, node.name)),
   );
 };
+
+export const mayFallBackSilentlyIn = (root: object): boolean =>
+  (someNodeIn(root, dropsFailure) ||
+    (someNodeIn(root, answersEmptyIn(UNWRAPPING)) && reaches(root, HOLDING))) &&
+  reaches(root, FLATTENING);

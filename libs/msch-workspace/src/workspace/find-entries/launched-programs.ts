@@ -38,7 +38,8 @@ const commandsIn = (program: unknown): readonly string[] => [
   ...pipe(textsIn(program), Arr.filter(Str.includes(" "))),
 ];
 
-const launchesOf = (program: unknown): readonly Launch[] =>
+/** @internal */
+export const launchesOf = (program: unknown): readonly Launch[] =>
   pipe(commandsIn(program), Arr.dedupe, Arr.flatMap(launchesIn));
 
 /** @internal */
