@@ -1,8 +1,9 @@
 import { rustFileIn } from "@r_masseater/msch-workspace/rust-file";
 import type { cratesIn } from "@r_masseater/msch-workspace/workspace";
+import { stringsIn } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Predicate, Record as Rec, pipe } from "effect";
 
 import { tableAt } from "./manifest-tables.ts";
 import type { Table } from "./manifest-tables.ts";
@@ -39,16 +40,12 @@ const LOADED_FEATURE = "local_dynamic_tls";
 /** @hime5 msch.rust-allocator.features-with-an-allocator */
 const FEATURES_WITH_AN_ALLOCATOR = ["assert_process_allocs"];
 
-const decodeFeatures = Schema.decodeUnknownOption(
-  Schema.Struct({ features: Schema.Array(Schema.String) }),
-);
-
-const featuresOf = (dependency: unknown): readonly string[] =>
-  pipe(
-    decodeFeatures(dependency),
-    Option.map(({ features }) => features),
-    Option.getOrElse((): readonly string[] => []),
-  );
+const featuresOf = (dependency: unknown): readonly string[] => {
+  if (!Predicate.hasProperty(dependency, "features")) {
+    return [];
+  }
+  return stringsIn(dependency.features);
+};
 
 /** @hime5 msch.rust-allocator.crate-manifest */
 interface CrateManifest {
