@@ -8,10 +8,10 @@ import type { Effect } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 import type { UserConfig } from "vite-plus";
 
-import type { CargoOptions } from "#/repository-tasks/index.ts";
 import { SECRETS, TEXTLINT } from "#/repository-text/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
+import type { CargoOptions } from "./repository-tasks/index.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 

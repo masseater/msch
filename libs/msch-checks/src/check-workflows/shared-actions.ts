@@ -1,7 +1,7 @@
 import { SELF_REPOSITORY, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { indexFrom } from "@r_masseater/msch-workspace/text-position";
 import { parent } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, pipe, String as Str } from "effect";
 import { extname } from "pathe";
 
 import sharedActions from "#shared-actions.json" with { type: "json" };
@@ -67,12 +67,6 @@ export const isActionsUse = (value: string): boolean =>
   );
 
 export const pinned = (path: string): string => `${path}@${ACTIONS_REF}`;
-
-/** @hime5 msch.shared-actions.cache-workflow */
-export const CACHE_WORKFLOW = "cache.yml";
-
-/** @hime5 msch.shared-actions.finished-workflow */
-export const FINISHED_WORKFLOW = "finished.yml";
 
 /** @hime5 msch.shared-actions.default-branch-only */
 export const DEFAULT_BRANCH_ONLY =

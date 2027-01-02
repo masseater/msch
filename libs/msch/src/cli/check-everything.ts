@@ -7,7 +7,7 @@ import { reportTool } from "./report-tool.ts";
 import { msch } from "./tool.ts";
 
 const comparedHistory = Effect.fn(function* comparedHistory(root: string) {
-  const { historyOutcome } = yield* Effect.promise(() => import("#/outcome/index.ts"));
+  const { historyOutcome } = yield* Effect.promise(() => import("./outcome/index.ts"));
   return yield* historyOutcome(root);
 });
 

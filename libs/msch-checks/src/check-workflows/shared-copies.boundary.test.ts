@@ -20,7 +20,7 @@ import type { Scope, Stdio } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { GivenPinnedFiles } from "./pinned-catalog.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import { rewriteDocument } from "./rewrite-jobs/index.ts";
 import {
   SETUP_ACTION,
   ACTIONS_REF,

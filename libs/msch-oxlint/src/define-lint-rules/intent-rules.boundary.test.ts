@@ -3,8 +3,8 @@ import type { Rule } from "vite-plus/lint/plugins";
 import { RuleTester } from "vite-plus/lint/plugins-dev";
 import { describe, it } from "vite-plus/test";
 
-import { INTENTS } from "./intents.ts";
 import { mschLintPlugin } from "./plugin.ts";
+import { INTENTS } from "./state-intents/index.ts";
 
 const ruleNamed = (name: string): Rule =>
   pipe(

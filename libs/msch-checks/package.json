@@ -28,7 +28,7 @@
     "./check-repository-layout": "./src/check-repository-layout/index.ts",
     "./check-rust-settings": "./src/check-rust-settings/index.ts",
     "./check-skills": "./src/check-skills/index.ts",
-    "./check-sources": "./src/check-sources/index.ts",
+    "./check-sources": "./src/check-sources.ts",
     "./check-tree-shaking": "./src/check-tree-shaking/index.ts",
     "./check-typescript-generation": "./src/check-typescript-generation/index.ts",
     "./check-upstream-exits": "./src/check-upstream-exits/index.ts",
@@ -37,14 +37,14 @@
     "./check-worker-bundles": "./src/check-worker-bundles/index.ts",
     "./check-workflows": "./src/check-workflows/index.ts",
     "./guard-workflows": "./src/guard-workflows/index.ts",
-    "./history-checks": "./src/history-checks/index.ts",
+    "./history-checks": "./src/history-checks.ts",
     "./literal-strings": "./src/literal-strings/index.ts",
     "./measure-install-size": "./src/measure-install-size/index.ts",
     "./patch-effect-lint": "./src/patch-effect-lint/index.ts",
     "./repository-commit": "./src/repository-commit/index.ts",
     "./test-projects": "./src/test-projects/index.ts",
-    "./tool-use": "./src/tool-use/index.ts",
-    "./tracked-text": "./src/tracked-text/index.ts"
+    "./tool-use": "./src/tool-use.ts",
+    "./tracked-text": "./src/tracked-text.ts"
   },
   "dependencies": {
     "@commitlint/config-conventional": "catalog:",

@@ -1,4 +1,4 @@
-import { Option, Record as Rec, String as Str, pipe } from "effect";
+import { Option, pipe, Record as Rec, String as Str } from "effect";
 import semver from "semver";
 import type { ReleaseType } from "semver";
 
@@ -24,12 +24,6 @@ const FIRST_MAJOR = 1;
 
 /** @hime5 msch.bump.no-prerelease */
 const NO_PRERELEASE = 0;
-
-/** @hime5 msch.bump.stable */
-const STABLE = "*";
-
-/** @hime5 msch.bump.releases */
-const RELEASES = ">0.0.0";
 
 const groupsOf = (message: string): Readonly<Record<string, string | undefined>> => {
   const header = HEADER.exec(Str.trim(message));
@@ -88,32 +82,3 @@ export const nextVersion = (version: string, bump: Bump): Option.Option<string> 
       Option.fromNullishOr(semver.inc(version, settled(parsed.major, bump))),
     ),
   );
-
-/** @internal */
-export const isRelease = (version: string): boolean => semver.satisfies(version, RELEASES);
-
-const greatestIn = (published: readonly string[], range: string): Option.Option<string> =>
-  Option.fromNullishOr(semver.maxSatisfying(published, range));
-
-/** @internal */
-export const raiseBase = (version: string, published: readonly string[]): string => {
-  if (semver.valid(version) === null) {
-    return version;
-  }
-  return pipe(
-    greatestIn(published, STABLE),
-    Option.filter((found) => semver.gt(found, version)),
-    Option.getOrElse(() => version),
-  );
-};
-
-/** @internal */
-export const releaseBefore = (
-  version: string,
-  published: readonly string[],
-): Option.Option<string> => {
-  if (!isRelease(version)) {
-    return Option.none();
-  }
-  return greatestIn(published, `${RELEASES} <${version}`);
-};

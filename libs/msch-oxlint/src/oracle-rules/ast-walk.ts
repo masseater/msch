@@ -2,7 +2,7 @@ import { memberSegmentOf, unwrapExpression } from "@r_masseater/msch-workspace/r
 import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { staticStringOf } from "./static-values.ts";
+import { staticStringOf } from "./static-strings.ts";
 
 export type IdentifierNode = Extract<ESTree.Node, { readonly type: "Identifier" }>;
 

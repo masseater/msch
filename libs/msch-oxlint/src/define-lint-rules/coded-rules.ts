@@ -1,14 +1,13 @@
 import type { Rule } from "vite-plus/lint/plugins";
 
-import { arrayFromAsync } from "./array-from-async.ts";
 import { ecosystemReaders } from "./ecosystem-readers.ts";
-import { effectGenInFn } from "./effect-gen-in-fn.ts";
-import { getOrInsert } from "./get-or-insert.ts";
-import { IMPORT_RULES } from "./import-rules.ts";
-import { inlineExports } from "./inline-exports.ts";
-import { noBoilerplateRegex } from "./no-boilerplate-regex.ts";
+import { inlineExports } from "./export-inline/index.ts";
+import { IMPORT_RULES } from "./import-modules/index.ts";
+import { arrayFromAsync, getOrInsert } from "./modernize-collections/index.ts";
+import { TYPED_RULES } from "./read-types/index.ts";
+import { effectGenInFn } from "./repair-gen/index.ts";
 import { separateMinMax } from "./separate-min-max.ts";
-import { TYPED_RULES } from "./typed-rules.ts";
+import { noBoilerplateRegex } from "./simplify-regex/index.ts";
 
 /** @hime5 msch.coded-rules.registry */
 export const CODED_RULES: Readonly<Record<string, Rule>> = {

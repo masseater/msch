@@ -20,7 +20,7 @@ import {
 import type { DerivedInputs } from "./cargo-inputs.ts";
 import { LOCK_FILE } from "./cargo-metadata.ts";
 import type { CargoWorkspace } from "./cargo-metadata.ts";
-import { quietWhileUnwritten } from "./read-metadata.ts";
+import { quietWhileUnwritten } from "./quiet-while-unwritten.ts";
 
 /** @hime5 msch.derive.node-layer */
 const nodeLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);

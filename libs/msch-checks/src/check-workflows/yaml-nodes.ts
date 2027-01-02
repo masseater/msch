@@ -1,5 +1,5 @@
 import type { defineRule } from "@r_masseater/fu4";
-import { Array as Arr, Number as Num, Option, Order, Predicate, String as Str, pipe } from "effect";
+import { Array as Arr, Number as Num, Option, Order, pipe, Predicate, String as Str } from "effect";
 import { isMap, isScalar, isSeq } from "yaml";
 import type { Document, Pair } from "yaml";
 
@@ -20,9 +20,6 @@ const FIRST = 0;
 
 /** @hime5 msch.yaml-nodes.next */
 const NEXT = 1;
-
-/** @hime5 msch.yaml-nodes.range-end */
-const RANGE_END = 2;
 
 /**
  * @internal
@@ -68,26 +65,6 @@ export const lineStart = ({ source, offset }: SourceOffset): number =>
     Str.lastIndexOf(NEWLINE),
     Option.map((index) => index + NEXT),
     Option.getOrElse(() => FIRST),
-  );
-
-const rangeOf = (node: unknown): Option.Option<readonly [number, number, number]> =>
-  pipe(
-    Option.liftPredicate(node, isMap),
-    Option.flatMapNullishOr(({ range }) => range),
-  );
-
-/** @internal */
-export const startOf = (node: unknown): Option.Option<number> =>
-  pipe(
-    rangeOf(node),
-    Option.map(([start]) => start),
-  );
-
-/** @internal */
-export const endOf = (node: unknown): Option.Option<number> =>
-  pipe(
-    rangeOf(node),
-    Option.map((range) => range[RANGE_END]),
   );
 
 /**

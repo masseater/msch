@@ -3,8 +3,9 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, pipe } from "effect";
 import { array, boolean, constant, constantFrom, integer, oneof, record } from "fast-check";
 
-import { bumpOf, isRelease, nextVersion, raiseBase, releaseBefore, strongestOf } from "./bump.ts";
+import { bumpOf, nextVersion, strongestOf } from "./bump.ts";
 import type { Bump } from "./bump.ts";
+import { isRelease, raiseBase, releaseBefore } from "./release-range.ts";
 
 /** @hime5 msch.test.bump.runs */
 const RUNS = 100;
@@ -382,7 +383,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.publish-workspace.raise-base",
-  owns: ["src/publish-workspace/bump.ts#raiseBase"],
+  owns: ["src/publish-workspace/release-range.ts#raiseBase"],
   law: {
     statement:
       "raiseBase returns the highest of the manifest version and the stable versions already on npm, ignoring prereleases and invalid strings, and returns an invalid manifest version unchanged, so a release never proposes a version that npm already holds.",
@@ -411,7 +412,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.publish-workspace.is-release",
-  owns: ["src/publish-workspace/bump.ts#isRelease"],
+  owns: ["src/publish-workspace/release-range.ts#isRelease"],
   law: {
     statement:
       "isRelease holds for every stable version above 0.0.0 and for nothing else, so the placeholder 0.0.0 that reserves a name on npm, a prerelease and an invalid string never count as a release.",
@@ -438,7 +439,7 @@ oracleProperty({
 
 oracleProperty({
   id: "msch.publish-workspace.release-before",
-  owns: ["src/publish-workspace/bump.ts#releaseBefore"],
+  owns: ["src/publish-workspace/release-range.ts#releaseBefore"],
   law: {
     statement:
       "releaseBefore returns the highest release on npm below the given release, and none when there is none or the given version is not a release itself, so the changes of a version start where the version before it ended.",

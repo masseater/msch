@@ -122,7 +122,7 @@ tester.run("explicit-import-path with every kind of module reference", rule, {
     accepted("import '#/features/build-site/index.ts';"),
     accepted("import './a.ts?raw';"),
     accepted("import 'node:path';"),
-    accepted('const load = (name: string) => import("./" + name);'),
+    accepted('const load = (name: string) => import("./." + name);'),
   ],
   invalid: [
     rejected("import type { Value } from './a';", "import type { Value } from './a.ts';", {

@@ -1,8 +1,8 @@
 import { Array as Arr, Effect } from "effect";
 
+import { checkDocPlacement } from "./check-documents/index.ts";
 import { checkColocatedGitPatterns } from "./colocated-git-patterns.ts";
 import { checkColocatedTests } from "./colocated-tests.ts";
-import { checkDocPlacement } from "./doc-placement.ts";
 import { checkDocsMirror } from "./docs-mirror.ts";
 import { checkIgnoredSources } from "./ignored-sources.ts";
 import { checkPublicEntries } from "./public-entries.ts";

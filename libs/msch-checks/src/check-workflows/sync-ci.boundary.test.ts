@@ -8,7 +8,7 @@ import {
 import { Array as Arr, Effect, FileSystem, Layer, Option, Path, String as Str, pipe } from "effect";
 
 import { GivenPinnedFiles } from "./pinned-catalog.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import { rewriteDocument } from "./rewrite-jobs/index.ts";
 import {
   CACHE_WORKFLOW_SOURCE,
   MAINTAIN_WORKFLOW,

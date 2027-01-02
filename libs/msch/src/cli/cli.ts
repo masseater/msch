@@ -3,11 +3,10 @@ import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect } from "effect";
 import { Command } from "effect/cli";
 
-import type { HookInput } from "#/run-hooks/index.ts";
-
 import { checkEverything } from "./check-everything.ts";
 import { enterRepository } from "./enter-repository.ts";
 import { rootFlags } from "./root-flags.ts";
+import type { HookInput } from "./run-hooks/index.ts";
 import { SUBCOMMANDS } from "./subcommands.ts";
 
 /** @hime5 msch.cli.input */
@@ -18,7 +17,7 @@ interface Input extends HookInput {
 const checks = Effect.fn(function* checks(input: Input) {
   const files = yield* RepositoryFiles;
   const root = files.resolve(".");
-  const { chosenHooks } = yield* Effect.promise(() => import("#/run-hooks/index.ts"));
+  const { chosenHooks } = yield* Effect.promise(() => import("./run-hooks/index.ts"));
   const chosen = chosenHooks(input, root);
   if (Arr.isReadonlyArrayNonEmpty(chosen)) {
     return yield* Effect.all(chosen, { discard: true, concurrency: 1 });

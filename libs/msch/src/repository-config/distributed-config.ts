@@ -1,11 +1,11 @@
 import { defaultSkills } from "@r_masseater/msch-checks/check-skills";
 import type { UserConfig } from "vite-plus";
 
-import { dependencyRulesOf } from "#/repository-dependencies/index.ts";
-import { lintOf } from "#/repository-lint/index.ts";
 import { SECRETS, TEXTLINT } from "#/repository-text/index.ts";
 
 import { policySections } from "./policy-sections.ts";
+import { dependencyRulesOf } from "./repository-dependencies/index.ts";
+import { lintOf } from "./repository-lint.ts";
 import { dependenciesFor } from "./tool-dependencies.ts";
 
 type WorkspaceSettings = Parameters<typeof lintOf>[0];

@@ -1,0 +1,210 @@
+import { run } from "@r_masseater/node-repo/process";
+import { Array as Arr, Config, Effect, Option, String as Str, pipe } from "effect";
+
+import type { Edit } from "#/publish-workspace/crate-versions.ts";
+import { crateEdits } from "#/publish-workspace/crate-versions.ts";
+import type { Raise } from "#/publish-workspace/raise.ts";
+
+import { describeRaises, explainRaises } from "./explain-raises.ts";
+import { raisesAt } from "./following-raises.ts";
+import { pluginEdits } from "./plugin-versions.ts";
+
+/** @hime5 msch.propose.release-branch */
+const RELEASE_BRANCH = "msch/release";
+
+/** @hime5 msch.propose.title */
+const TITLE = "chore(release): 公開する版を上げる";
+
+/** @hime5 msch.propose.file-mode */
+const FILE_MODE = "100644";
+
+/** @hime5 msch.propose.owner-end */
+const OWNER_END = "/";
+
+/** @hime5 msch.propose.introduction */
+const INTRODUCTION =
+  "Merging this publishes each workspace whose shipped files changed since its last release, raised by the largest Conventional Commit change among those commits:";
+
+/** @hime5 msch.propose.target */
+interface Target {
+  readonly repository: string;
+  readonly base: string;
+  readonly head: string;
+}
+
+const git = (args: readonly string[]): ReturnType<typeof run> => run("git", args);
+
+const gh = (args: readonly string[]): ReturnType<typeof run> => run("gh", ["api", ...args]);
+
+const treeFields = (edits: readonly Edit[]): readonly string[] =>
+  pipe(
+    edits,
+    Arr.flatMap(({ path, text }) => [
+      "-f",
+      `tree[][path]=${path}`,
+      "-f",
+      `tree[][mode]=${FILE_MODE}`,
+      "-f",
+      "tree[][type]=blob",
+      "-f",
+      `tree[][content]=${text}`,
+    ]),
+  );
+
+const ownerOf = (repository: string): string =>
+  pipe(
+    Str.split(repository, OWNER_END),
+    Arr.head,
+    Option.getOrElse(() => repository),
+  );
+
+const openPull = Effect.fn(function* openPull(repository: string) {
+  const query = `state=open&head=${ownerOf(repository)}:${RELEASE_BRANCH}`;
+  const number = yield* gh([`repos/${repository}/pulls?${query}`, "--jq", ".[0].number // empty"]);
+  return Option.liftPredicate(number, Str.isNonEmpty);
+});
+
+const branchState = Effect.fn(function* branchState(repository: string) {
+  return yield* gh([
+    `repos/${repository}/commits/${RELEASE_BRANCH}`,
+    "--jq",
+    '[.commit.tree.sha, .parents[0].sha] | join(" ")',
+  ]).pipe(
+    Effect.asSome,
+    Effect.orElseSucceed(() => Option.none<string>()),
+  );
+});
+
+const moveBranch = Effect.fn(function* moveBranch(repository: string, commit: string) {
+  const ref = `repos/${repository}/git/refs`;
+  const moved = yield* run("gh", [
+    "api",
+    "-X",
+    "PATCH",
+    `${ref}/heads/${RELEASE_BRANCH}`,
+    "-f",
+    `sha=${commit}`,
+    "-F",
+    "force=true",
+  ]).pipe(Effect.isSuccess);
+  if (!moved) {
+    yield* gh(["-X", "POST", ref, "-f", `ref=refs/heads/${RELEASE_BRANCH}`, "-f", `sha=${commit}`]);
+  }
+});
+
+const offerPull = Effect.fn(function* offerPull(target: Target, raises: readonly Raise[]) {
+  const { repository, base } = target;
+  const body = `${INTRODUCTION}\n\n${explainRaises(raises)}`;
+  const open = yield* openPull(repository);
+  if (Option.isSome(open)) {
+    yield* gh([
+      "-X",
+      "PATCH",
+      `repos/${repository}/pulls/${open.value}`,
+      "-f",
+      `title=${TITLE}`,
+      "-f",
+      `body=${body}`,
+    ]);
+    return;
+  }
+  const url = yield* gh([
+    "-X",
+    "POST",
+    `repos/${repository}/pulls`,
+    "-f",
+    `title=${TITLE}`,
+    "-f",
+    `head=${RELEASE_BRANCH}`,
+    "-f",
+    `base=${base}`,
+    "-f",
+    `body=${body}`,
+    "--jq",
+    ".html_url",
+  ]);
+  yield* Effect.logInfo(`opened the release pull request ${url}`);
+});
+
+const withdraw = Effect.fn(function* withdraw(repository: string) {
+  const open = yield* openPull(repository);
+  if (Option.isNone(open)) {
+    return;
+  }
+  yield* gh(["-X", "PATCH", `repos/${repository}/pulls/${open.value}`, "-f", "state=closed"]);
+  yield* Effect.logInfo("closed the release pull request: no workspace waits for a new version");
+});
+
+const treeOf = Effect.fn(function* treeOf(target: Target, edits: readonly Edit[]) {
+  const baseTree = yield* git(["rev-parse", `${target.head}^{tree}`]);
+  return yield* gh([
+    "-X",
+    "POST",
+    `repos/${target.repository}/git/trees`,
+    "-f",
+    `base_tree=${baseTree}`,
+    ...treeFields(edits),
+    "--jq",
+    ".sha",
+  ]);
+});
+
+const commitOf = Effect.fn(function* commitOf(target: Target, tree: string, listed: string) {
+  return yield* gh([
+    "-X",
+    "POST",
+    `repos/${target.repository}/git/commits`,
+    "-f",
+    `message=${TITLE}\n\n${listed}`,
+    "-f",
+    `tree=${tree}`,
+    "-f",
+    `parents[]=${target.head}`,
+    "--jq",
+    ".sha",
+  ]);
+});
+
+const editsOf = Effect.fn(function* editsOf(raises: readonly Raise[]) {
+  const crates = yield* crateEdits(raises);
+  const plugins = yield* pluginEdits(raises);
+  return [
+    ...pipe(
+      raises,
+      Arr.map(({ manifest }) => manifest),
+    ),
+    ...crates,
+    ...plugins,
+  ];
+});
+
+const propose = Effect.fn(function* propose(target: Target, raises: readonly Raise[]) {
+  const listed = describeRaises(raises);
+  const edits = yield* editsOf(raises);
+  const tree = yield* treeOf(target, edits);
+  const current = yield* branchState(target.repository);
+  if (Option.exists(current, (state) => state === `${tree} ${target.head}`)) {
+    yield* Effect.logInfo(`the release branch already raises:\n${listed}`);
+    return yield* offerPull(target, raises);
+  }
+  const commit = yield* commitOf(target, tree, listed);
+  yield* moveBranch(target.repository, commit);
+  return yield* offerPull(target, raises);
+});
+
+/** @internal */
+export const proposeRelease = Effect.fn(function* proposeRelease(ref: string) {
+  const repository = yield* Config.String("GITHUB_REPOSITORY");
+  const head = yield* git(["rev-parse", `${ref}^{commit}`]);
+  const latest = yield* gh([`repos/${repository}/commits/${ref}`, "--jq", ".sha"]);
+  if (latest !== head) {
+    return yield* Effect.logInfo(
+      `${ref} moved on from ${head} to ${latest}, whose own release run raises the versions`,
+    );
+  }
+  const raises = yield* raisesAt(head);
+  if (Arr.isReadonlyArrayEmpty(raises)) {
+    return yield* withdraw(repository);
+  }
+  return yield* propose({ repository, base: ref, head }, raises);
+});

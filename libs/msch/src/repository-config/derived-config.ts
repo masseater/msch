@@ -2,14 +2,14 @@ import { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspa
 import { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { packageUnitsOf } from "#/package-units/index.ts";
 import { unitPathsOf } from "#/run-changed/index.ts";
-import { plannedManifests } from "#/workspace-manifests/index.ts";
 
 import { derivedCargo } from "./derived-cargo.ts";
 import { derivedWorkflows } from "./derived-workflows.ts";
+import { packageUnitsOf } from "./package-units/index.ts";
 import { assembledFrom } from "./repository-config.ts";
 import { withRemoteCache } from "./shared-cache.ts";
+import { plannedManifests } from "./workspace-manifests/index.ts";
 
 /** @internal */
 export const derivedConfig = Effect.fn(function* derivedConfig(root: string, given: UserConfig) {

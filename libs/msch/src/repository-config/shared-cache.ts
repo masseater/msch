@@ -1,7 +1,7 @@
 import { Effect, Option, Predicate, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { remoteCacheOf } from "#/remote-cache/index.ts";
+import { remoteCacheOf } from "./remote-cache.ts";
 
 type Cache = NonNullable<NonNullable<UserConfig["run"]>["cache"]>;
 

@@ -11,17 +11,14 @@ import {
 } from "effect";
 import type { PlatformError } from "effect";
 
-import { addedFiles } from "./added-files.ts";
-import type { Change } from "./added-files.ts";
 import { fromTemplate } from "./apply-template.ts";
 import { changeDrift, refDrift } from "./drift.ts";
 import type { CiDrift } from "./drift.ts";
 import { filledWith, knownOf, writesOf } from "./fill-plan.ts";
 import type { Written } from "./fill-plan.ts";
-import { withFinishJob } from "./finish-jobs.ts";
 import type { PinnedServices } from "./pinned-catalog.ts";
-import { finishedOnce, rewriterWith } from "./rewrite-sources.ts";
-import type { Source } from "./rewrite-sources.ts";
+import { addedFiles, finishedOnce, rewriterWith, withFinishJob } from "./rewrite-jobs/index.ts";
+import type { Change, Source } from "./rewrite-jobs/index.ts";
 import { ACTION_FILES, MAINTAIN_WORKFLOW_FILE, isYamlExtension } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";
 

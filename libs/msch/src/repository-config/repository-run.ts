@@ -4,9 +4,9 @@ import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import type { Effect } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { tasksOf } from "#/repository-tasks/index.ts";
-import type { TaskOptions } from "#/repository-tasks/index.ts";
-import type { Tasks } from "#/unit-tasks/index.ts";
+import { tasksOf } from "./repository-tasks/index.ts";
+import type { TaskOptions } from "./repository-tasks/index.ts";
+import type { Tasks } from "./unit-tasks/index.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 

@@ -1,6 +1,5 @@
 import { run } from "@r_masseater/node-repo/process";
-import type { Option } from "effect";
-import { Array as Arr, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { unwrittenIncludes } from "./cargo-config.ts";
 import { CargoMetadataSchema } from "./cargo-metadata.ts";
@@ -19,20 +18,6 @@ class MetadataFailed extends taggedError<MetadataFailed, { readonly brand: uniqu
   "MetadataFailed",
   { output: Schema.String, unwritten: Schema.Array(Schema.String) },
 ) {}
-
-/** @internal */
-export const quietWhileUnwritten = ({
-  output,
-  unwritten,
-}: {
-  readonly output: string;
-  readonly unwritten: readonly string[];
-}): Effect.Effect<Option.Option<never>, string> => {
-  if (Arr.isReadonlyArrayNonEmpty(unwritten)) {
-    return Effect.succeedNone;
-  }
-  return Effect.fail(output);
-};
 
 /** @internal */
 export const metadataIn = Effect.fn(function* metadataIn(root: string) {

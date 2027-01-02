@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
-import { ghApiExists, ghApiLookup, repositoryOf } from "./existence.ts";
 import { isRoot } from "./manifest.ts";
+import { ghApiExists, ghApiLookup, repositoryOf } from "./read-registry/index.ts";
 
 /** @hime5 msch.github-releases.uploaded-state */
 const UPLOADED = "uploaded";

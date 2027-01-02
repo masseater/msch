@@ -6,7 +6,7 @@ import { expect } from "vite-plus/test";
 
 import { collectWorkspaceSettings } from "#/build-workspace-settings/index.ts";
 
-import { checkUnlockedTasks } from "./unlocked-tasks.ts";
+import { checkUnlockedTasks } from "./check-tasks/index.ts";
 
 /** @hime5 msch.test.workspace-settings-skill.workspace */
 const WORKSPACE = "packages:\n  - libs/*\n";

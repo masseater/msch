@@ -1,5 +1,5 @@
-import decisionPlugin from "./decision-rules.ts";
-import { alchemyRuntimeClassRules } from "./lint-overrides.config.ts";
+import { alchemyRuntimeClassRules } from "./alchemy-runtime.config.ts";
+import decisionPlugin from "./decision-questions/index.ts";
 import { lint } from "./preset.ts";
 import { textlintFilters } from "./textlint-filters.config.ts";
 import { textlintPresets } from "./textlint-presets.config.ts";

@@ -9,10 +9,10 @@ import type { UserConfig } from "vite-plus";
 
 import { expectations, weakeningsOf } from "#/config-weakenings/index.ts";
 import type { FinalConfig } from "#/config-weakenings/index.ts";
-import type { CargoOptions } from "#/repository-tasks/index.ts";
 
 import { assembledFrom } from "./repository-config.ts";
 import type { DerivedOptions } from "./repository-run.ts";
+import type { CargoOptions } from "./repository-tasks/index.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 

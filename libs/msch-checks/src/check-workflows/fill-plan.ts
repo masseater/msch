@@ -1,10 +1,10 @@
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import type { Change } from "./added-files.ts";
 import { fillInputs } from "./fill-inputs.ts";
 import type { Known } from "./fill-inputs.ts";
 import { pinnedCatalog } from "./pinned-catalog.ts";
 import type { PinnedServices } from "./pinned-catalog.ts";
+import type { Change } from "./rewrite-jobs/index.ts";
 import { agreedValues, callsIn } from "./served-inputs.ts";
 import type { Catalog } from "./served-inputs.ts";
 

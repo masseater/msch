@@ -49,10 +49,3 @@ export const entriesOverride: {
     "msch-lint/re-export-only-entries": "error",
   },
 };
-
-/** @hime5 msch.lint-overrides.alchemy-runtime-class-rules */
-export const alchemyRuntimeClassRules = {
-  "import/no-default-export": "off",
-  "effecttsgo/api-stability-leak": "off",
-  "effecttsgo/strict-effect-provide": "off",
-} as const;

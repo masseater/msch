@@ -5,7 +5,7 @@ import { markdownOf, structureOf } from "@r_masseater/msch-oxlint/define-lint-pr
 import { exempt } from "@r_masseater/msch-vocabulary";
 import type { UserConfig } from "vite-plus";
 
-import type { lintOf } from "#/repository-lint/index.ts";
+import type { lintOf } from "./repository-lint.ts";
 
 type WorkspaceSettings = Parameters<typeof lintOf>[0];
 

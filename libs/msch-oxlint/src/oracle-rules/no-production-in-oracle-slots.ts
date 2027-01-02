@@ -18,7 +18,7 @@ import {
 import type { Visited } from "./file-graph.ts";
 import { optionsRuleOf } from "./options-rule.ts";
 import { isFoundationPackage, isTestFixtureSpecifier, isValidOwnsEntry } from "./path-kind.ts";
-import { staticStringOf } from "./static-values.ts";
+import { staticStringOf } from "./static-strings.ts";
 
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.zero */
 const ZERO = 0;

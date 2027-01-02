@@ -16,7 +16,7 @@ import {
   isReferenceIdentifier,
 } from "./file-graph.ts";
 import type { Visited } from "./file-graph.ts";
-import { staticStringOf } from "./static-values.ts";
+import { staticStringOf } from "./static-strings.ts";
 
 /** @hime5 msch.oracle-rules.no-boundary-in-oracle-test.require-name */
 const REQUIRE_NAME = "require";

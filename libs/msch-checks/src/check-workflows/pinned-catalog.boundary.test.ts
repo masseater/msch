@@ -8,7 +8,7 @@ import { Array as Arr, Effect, Layer, Option, Record as Rec, pipe } from "effect
 import { afterEach, expect, vi } from "vite-plus/test";
 
 import { pinnedCatalog } from "./pinned-catalog.ts";
-import { rewriteDocument } from "./rewrite-document.ts";
+import { rewriteDocument } from "./rewrite-jobs/index.ts";
 import { callsIn, missingOf } from "./served-inputs.ts";
 import { CACHE_WORKFLOW_SOURCE } from "./shared-actions.ts";
 import { TEMPLATE_WORKFLOWS } from "./template-workflows.ts";

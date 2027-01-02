@@ -5,7 +5,7 @@ import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 
-import { scriptFilesIn } from "./deploy-entries.ts";
+import { scriptFilesIn } from "./find-entries/index.ts";
 import { workspaceConfigOf } from "./workspace-config-source.ts";
 import { workspaceDirectories } from "./workspace-projects.ts";
 import { definesCargoTest } from "./workspace-tasks.ts";

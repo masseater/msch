@@ -13,7 +13,7 @@ import {
   isLocal,
 } from "./cargo-metadata.ts";
 import type { CargoMetadata, CargoPackage, CargoWorkspace } from "./cargo-metadata.ts";
-import { manifestFor } from "./root-manifest.ts";
+import { manifestFor } from "./manifest-for.ts";
 
 /** @hime5 msch.cargo-inputs.separator */
 const SEPARATOR = "/";

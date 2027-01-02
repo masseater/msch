@@ -42,7 +42,7 @@
     "./registries": "./src/registries/index.ts",
     "./registry-releases": "./src/registry-releases/index.ts",
     "./repository-origin": "./src/repository-origin/index.ts",
-    "./rust-file": "./src/rust-file/index.ts",
+    "./rust-file": "./src/rust-file.ts",
     "./scanned-files": "./src/scanned-files/index.ts",
     "./shell-launches": "./src/shell-launches/index.ts",
     "./shipped-files": "./src/shipped-files/index.ts",

@@ -24,8 +24,8 @@ import { TestClock } from "effect/testing";
 import { constantFrom, integer, record, subarray } from "fast-check";
 
 import { released, uploadedAssets } from "./github-releases.ts";
-import { onNpm } from "./npm-lookup.ts";
-import { untilVisible } from "./npm.ts";
+import { untilVisible } from "./publish-npm/index.ts";
+import { onNpm } from "./read-registry/index.ts";
 import { olderRevisions, repositoryTags, tagCommit } from "./tags.ts";
 import type { Tags } from "./tags.ts";
 
@@ -554,7 +554,7 @@ const repoConfig = ConfigProvider.fromEnvRecord({ GITHUB_REPOSITORY: REPOSITORY 
 
 oracleProperty({
   id: "msch.publish-workspace.on-npm-existence",
-  owns: ["src/publish-workspace/npm-lookup.ts#onNpm"],
+  owns: ["src/publish-workspace/read-registry/npm-lookup.ts#onNpm"],
   law: {
     statement:
       "onNpm asks the registry for the one version, answers true when it returns the manifest and false only when it answers 404, asks again up to three times when the answer may pass (429, 5xx or no connection), and fails on every other answer, so a version is neither taken for missing nor published twice because npm could not be read.",
@@ -878,7 +878,7 @@ const hidingRegistry = (checks: Ref.Ref<number>, hidden: number): HttpClient.Htt
 
 oracleProperty({
   id: "msch.publish-workspace.until-visible",
-  owns: ["src/publish-workspace/npm.ts#untilVisible"],
+  owns: ["src/publish-workspace/publish-npm/npm.ts#untilVisible"],
   law: {
     statement:
       "untilVisible asks npm for the version every 5 seconds until it shows and succeeds then, and fails when npm still does not show it after 30 minutes, so a publish run ends only once its version can be read.",

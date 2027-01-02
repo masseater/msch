@@ -12,13 +12,17 @@ import {
   pipe,
 } from "effect";
 
-import { isRelease } from "./bump.ts";
-import { repositoryOf } from "./existence.ts";
+import { checkedOutCommit } from "./checked-out-commit.ts";
 import type { VersionedPackageJson } from "./manifest.ts";
 import { goesToNpm, tagOf } from "./manifest.ts";
-import { claimsRepository, publishedManifests } from "./npm-lookup.ts";
-import { builtCommit, provenanceCommit } from "./provenance.ts";
-import { checkedOutCommit } from "./verified.ts";
+import {
+  builtCommit,
+  claimsRepository,
+  provenanceCommit,
+  publishedManifests,
+  repositoryOf,
+} from "./read-registry/index.ts";
+import { isRelease } from "./release-range.ts";
 
 /** @hime5 msch.tags.lookup-concurrency */
 const LOOKUP_CONCURRENCY = 8;

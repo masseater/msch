@@ -26,10 +26,9 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import type { HttpClientRequest } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { dispatchPending } from "./dispatch.ts";
-import { raisesAt } from "./following-raises.ts";
-import { publishToNpm } from "./npm.ts";
-import { planOf } from "./plan.ts";
+import { dispatchPending, planOf } from "./dispatch-publish/index.ts";
+import { raisesAt } from "./propose-release/index.ts";
+import { publishToNpm } from "./publish-npm/index.ts";
 import { publishRelease } from "./release.ts";
 
 /** @hime5 msch.test.publish-flow.repository */

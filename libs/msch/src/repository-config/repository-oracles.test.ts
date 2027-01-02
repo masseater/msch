@@ -7,9 +7,8 @@ import { constantFrom, record, uniqueArray } from "fast-check";
 import type { UserConfig } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
-import type { CargoOptions } from "#/repository-tasks/index.ts";
-
 import { assembledFrom } from "./repository-config.ts";
+import type { CargoOptions } from "./repository-tasks/index.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
 
@@ -106,7 +105,7 @@ const oraclesArb = uniqueArray(constantFrom(...WORKSPACES));
 
 oracleProperty({
   id: "msch.repository-oracles.per-workspace-overrides",
-  owns: ["src/repository-lint/repository-lint.ts#lintOf"],
+  owns: ["src/repository-config/repository-lint.ts#lintOf"],
   law: {
     statement:
       "assembledFrom injects exactly four msch-oracle lint overrides per opted-in workspace (no-test-exports-or-imports, probe-form, 7 pure oracle rules including no-boundary-in-oracle-test on *.test.{ts,tsx}, and require-boundary-witness on *.boundary.test.{ts,tsx}) and zero when no workspace opts in.",

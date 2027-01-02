@@ -1,3 +1,2 @@
-export { compatBuildsOf } from "./compat-builds.ts";
-export { isChecked } from "./compat-plan.ts";
+export { compatBuildsOf, isChecked } from "./check-compat/index.ts";
 export { publishCommand } from "./publish-command.ts";
