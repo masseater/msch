@@ -26,7 +26,7 @@ import type { UnitPaths } from "#/run-changed/index.ts";
 
 import { checkInputsOf, testInputsOf } from "./check-inputs.ts";
 import { cargoTasks, cargoTestTasks, commandOf, usageTasks } from "./optional-tasks.ts";
-import type { CargoOptions, UsageOptions } from "./optional-tasks.ts";
+import type { CargoOptions } from "./optional-tasks.ts";
 import { TOOL_COMMANDS } from "./tool-commands.ts";
 
 type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettings>>;
@@ -35,7 +35,7 @@ type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettin
 export interface TaskOptions {
   readonly workspace: WorkspaceSettings;
   readonly added: readonly string[];
-  readonly usage: Option.Option<UsageOptions>;
+  readonly usage: Parameters<typeof usageTasks>[0];
   readonly cargo: Option.Option<CargoOptions>;
   readonly units: readonly UnitPaths[];
   readonly compat: CompatUnits;
@@ -139,6 +139,7 @@ const toolChecksOf = ({ run, native, inputs }: Omit<CheckOptions, "manifests">):
   dependencyRules: lintTaskOf(TOOL_COMMANDS.dependencyRules, native, inputs),
   textlint: lintTaskOf(TOOL_COMMANDS.textlint, native, inputs),
   fallow: lintTaskOf(TOOL_COMMANDS.fallow, [...native, ENTRIES_TASK], inputs),
+  bannedFiles: lintTaskOf(TOOL_COMMANDS.bannedFiles, native, inputs),
   commitlint: { command: TOOL_COMMANDS.commitlint, dependsOn: [...native], cache: false },
 });
 

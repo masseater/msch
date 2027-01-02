@@ -1,8 +1,8 @@
+import { LINTER_KEYS } from "@r_masseater/msch-vocabulary";
 import {
   elementsOf,
   literalOf,
   nestedValues,
-  prefixed,
   propertyValue,
   stringsIn,
 } from "@r_masseater/msch-workspace/workspace";
@@ -19,23 +19,16 @@ type Problem = Parameters<typeof describeFinding>[0];
 const OVERRIDES_KEY = "overrides";
 
 /** @hime5 msch.unmatched-files.linter-keys */
-const LINTER_KEYS: readonly string[] = ["lint", "y8", "fu4", "wism", "h56m", "hime5"];
+const LINTED_KEYS: readonly string[] = ["lint", ...LINTER_KEYS];
 
 /** @hime5 msch.unmatched-files.negation */
 const NEGATION = "!";
 
-const overridesIn = ({ isRoot, program }: ConfigFile): readonly unknown[] => {
-  if (isRoot) {
-    return pipe(
-      LINTER_KEYS,
-      Arr.flatMap((key) => nestedValues([key, OVERRIDES_KEY])(program)),
-    );
-  }
-  return pipe(
-    nestedValues(["msch", "lint"])(program),
-    Arr.flatMap((lint) => Option.toArray(propertyValue(OVERRIDES_KEY)(lint))),
+const overridesIn = (program: unknown): readonly unknown[] =>
+  pipe(
+    LINTED_KEYS,
+    Arr.flatMap((key) => nestedValues([key, OVERRIDES_KEY])(program)),
   );
-};
 
 const patternsIn = (overrides: unknown): ReturnType<typeof stringsIn> =>
   pipe(
@@ -54,24 +47,19 @@ const anyDepth = (pattern: string): string => {
   return `**/${pattern}`;
 };
 
-const matchedFrom = ({ isRoot, directory }: ConfigFile): ((pattern: string) => string) => {
-  if (isRoot) {
-    return anyDepth;
-  }
-  return (pattern) => prefixed(directory)(anyDepth(pattern));
-};
-
 /** @internal */
 export const unmatchedFilesProblems =
   (listed: readonly string[]) =>
   (config: ConfigFile): readonly Problem[] => {
     const problemAt = problemIn("unmatched-files")(config);
-    const patternOf = matchedFrom(config);
+    if (!config.isRoot) {
+      return [];
+    }
     return pipe(
-      overridesIn(config),
+      overridesIn(config.program),
       Arr.flatMap(patternsIn),
       Arr.filter(({ text }) => {
-        const matches = matcher([patternOf(text)]);
+        const matches = matcher([anyDepth(text)]);
         return !pipe(listed, Arr.some(matches));
       }),
       Arr.map(({ text, start }) =>

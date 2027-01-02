@@ -20,7 +20,7 @@ const REPOSITORY: Files = {
 };
 
 const configOf = (body: string): string =>
-  `import { defineConfig } from "vite-plus";\n\nexport default defineConfig(${body});\n`;
+  `import { defineConfig } from "@r_masseater/msch";\n\nexport default defineConfig(${body});\n`;
 
 const findingsOf = Effect.fn(function* findingsOf(contents: Files, installed: Files = {}) {
   const files = yield* RepositoryFiles;
@@ -50,7 +50,7 @@ const findingsOf = Effect.fn(function* findingsOf(contents: Files, installed: Fi
 const findsEmptySettings = Effect.gen(function* findsEmptySettings() {
   const found = yield* findingsOf({
     "vite.config.ts": configOf(
-      "{\n  staged: {},\n  pack: {},\n  msch: {\n    usage: {},\n  },\n  run: { cache: {}, tasks: { idle: { command: [] } } },\n  test: { browser: {} },\n}",
+      '{\n  staged: {},\n  pack: {},\n  presets: {\n    "usage-report": {},\n  },\n  run: { cache: {}, tasks: { idle: { command: [] } } },\n  test: { browser: {} },\n}',
     ),
     "libs/kit/vite.config.ts": configOf("{ test: {} }"),
     "libs/open/package.json": '{ "name": "@acme/open" }\n',
@@ -69,17 +69,42 @@ const findsEmptySettings = Effect.gen(function* findsEmptySettings() {
 const findsMisplacedSettings = Effect.gen(function* findsMisplacedSettings() {
   const found = yield* findingsOf({
     "vite.config.ts":
-      'const shared = {\n  msch: {\n    oracles: true,\n    usage: { endpoint: "https://a.example" },\n  },\n};\n\nexport default shared;\n',
+      'const shared = {\n  presets: {\n    oracles: true,\n    "usage-report": { endpoint: "https://a.example" },\n    effect: true,\n    "local/own": own,\n  },\n};\n\nexport default defineConfig(shared);\nimport { defineConfig } from "@r_masseater/msch";\n',
     "libs/kit/vite.config.ts": configOf(
-      '(() => {\n  return {\n    fallow: { production: true },\n    msch: {\n      oracles: true,\n      usage: { endpoint: "https://a.example" },\n    },\n  };\n})',
+      '(() => {\n  return {\n    fallow: { rules: {} },\n    presets: {\n      oracles: true,\n      "usage-report": { endpoint: "https://a.example" },\n      "local/own": own,\n    },\n  };\n})',
     ),
   });
 
   expect(found).toStrictEqual([
     "misplaced-setting libs/kit/vite.config.ts:5",
     "misplaced-setting libs/kit/vite.config.ts:8",
+    "misplaced-setting libs/kit/vite.config.ts:9",
     "misplaced-setting vite.config.ts:3",
+    "misplaced-setting vite.config.ts:5",
   ]);
+});
+
+const exportFindings = Effect.fn(function* exportFindings(source: string) {
+  return yield* findingsOf({ "vite.config.ts": source });
+});
+
+/** @hime5 msch.test.config-checks.finds-config-exports */
+const findsConfigExports = Effect.gen(function* findsConfigExports() {
+  const own = yield* exportFindings(
+    'import { defineConfig as build } from "@r_masseater/msch";\nimport { withOtelEnv } from "acme";\n\nexport default build(withOtelEnv({ base: "/" }));\n',
+  );
+  const changed = yield* exportFindings(
+    'import { defineConfig } from "@r_masseater/msch";\n\nexport default { ...(await defineConfig({ base: "/" })), base: "./" };\n',
+  );
+  const other = yield* exportFindings(
+    'import { defineConfig } from "vite-plus";\n\nexport default defineConfig({ base: "/" });\n',
+  );
+
+  expect({ own, changed, other }).toStrictEqual({
+    own: [],
+    changed: ["config-export vite.config.ts:1"],
+    other: ["config-export vite.config.ts:1"],
+  });
 });
 
 /** @hime5 msch.test.config-checks.finds-removed */
@@ -94,6 +119,7 @@ const findsRemovedSettings = Effect.gen(function* findsRemovedSettings() {
   });
 
   expect(found).toStrictEqual([
+    "removed-setting libs/kit/vite.config.ts:5",
     "removed-setting libs/kit/vite.config.ts:6",
     "removed-setting libs/kit/vite.config.ts:7",
     "removed-setting vite.config.ts:5",
@@ -130,15 +156,12 @@ const findsUnmatchedFiles = Effect.gen(function* findsUnmatchedFiles() {
   const found = yield* findingsOf({
     "docs/guide.md": "# Guide\n",
     "vite.config.ts": configOf(
-      '{\n  y8: {\n    overrides: [\n      { files: ["[cd]ocs/**/*.md", "*.md"], rules: {} },\n      { files: ["notes/**/*.md"], rules: {} },\n    ],\n  },\n}',
-    ),
-    "libs/kit/vite.config.ts": configOf(
-      '{\n  msch: {\n    lint: {\n      overrides: [\n        {\n          files: [\n            "src/**/*.{ts,tsx}",\n            "bin/**/*.ts",\n          ],\n          rules: { "no-console": "error" },\n        },\n      ],\n    },\n  },\n}',
+      '{\n  y8: {\n    overrides: [\n      { files: ["[cd]ocs/**/*.md", "*.md"], rules: {} },\n      { files: ["notes/**/*.md"], rules: {} },\n    ],\n  },\n  presets: {\n    "local/own": definePreset({\n      parts: { lint: { overrides: [{ files: ["libs/*/src/**/*.ts"] }, { files: ["bin/**/*.ts"] }] } },\n    }),\n  },\n}',
     ),
   });
 
   expect(found).toStrictEqual([
-    "unmatched-files libs/kit/vite.config.ts:10",
+    "unmatched-files vite.config.ts:12",
     "unmatched-files vite.config.ts:7",
   ]);
 });
@@ -171,6 +194,11 @@ layer(Layer.mergeAll(fixtureLayer, nodeServicesLayer))("checkConfigSettings", (i
   it.effect(
     "finds a root key in a workspace, and a workspace key in the root",
     () => findsMisplacedSettings,
+  );
+
+  it.effect(
+    "finds a root config that exports anything but what defineConfig of msch returns",
+    () => findsConfigExports,
   );
 
   it.effect(

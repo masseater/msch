@@ -60,7 +60,7 @@ const problemsIn =
         file,
         ...positionOf(source)(found.start),
         rule: RULE,
-        message: `${directory} is a workspace. The root ${VITE_CONFIG_FILE} holds what applies to every workspace, so move what only ${directory} needs into ${directory}/${VITE_CONFIG_FILE}: msch.lint, msch.devDependencies or its verify task.`,
+        message: `${directory} is a workspace. The root ${VITE_CONFIG_FILE} holds what applies to every workspace, so move what only ${directory} needs into ${directory}/${VITE_CONFIG_FILE}: its presets, its pack or its tasks. Lint rules stay in the root one, in a preset whose overrides name files by what they are.`,
       })),
     );
 

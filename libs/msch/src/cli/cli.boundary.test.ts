@@ -1,5 +1,5 @@
 import { layer } from "@effect/vitest";
-import { RENOVATE_PRESET } from "@r_masseater/msch-vocabulary";
+import { LINTER_KEYS, RENOVATE_PRESET } from "@r_masseater/msch-vocabulary";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { fixtureLayer } from "@r_masseater/repo-kit/repository-fixtures";
 import { waitForSpans } from "@r_masseater/workers-otel/vitest-otlp";
@@ -190,14 +190,11 @@ const LINTED_SOURCE: Readonly<Record<string, string>> = {
     "name: verify\non: push\npermissions: {}\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node --version\n",
 };
 
-/** @hime5 msch.test.cli.linters */
-const LINTERS = ["y8", "fu4", "wism", "h56m", "hime5"] as const;
-
 /** @hime5 msch.test.cli.inspected */
 const INSPECTED = "個のルールで検査して";
 
 const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
-  linter: (typeof LINTERS)[number],
+  linter: (typeof LINTER_KEYS)[number],
 ) {
   const path = yield* Path.Path;
   const root = yield* repositoryWith(LINTED_SOURCE);
@@ -390,7 +387,7 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("msch CLI", (it) => {
     CLI_TIMEOUT,
   );
 
-  it.effect.each(LINTERS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
+  it.effect.each(LINTER_KEYS)("writes settings that %s accepts", acceptsItsSettings, CLI_TIMEOUT);
 
   it.effect("explains each setting that msch no longer reads", () => explainsRemovedSettings);
 

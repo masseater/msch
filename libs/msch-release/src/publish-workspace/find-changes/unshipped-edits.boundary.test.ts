@@ -37,7 +37,7 @@ const banner = "kit";
 
 export default defineConfig(
   withOtelEnv({
-    msch: { publish: { installSize: "0 B" } },
+    presets: { "published-library": { installSize: "0 B" } },
     pack: await library({ directory: import.meta.dirname, banner }),
     run: {
       tasks: {

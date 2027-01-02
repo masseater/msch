@@ -50,6 +50,7 @@ catalog:
   "@r_masseater/vpa-dependencies": 0.7.4
   "@r_masseater/vpa-fallow": 0.8.2
   "@r_masseater/vpa-git-hooks": 0.6.2
+  "@r_masseater/vpa-presets": 0.3.1
   "@r_masseater/vpa-skills": 0.7.3
   "@r_masseater/vpa-textlint": 0.8.1
   "@r_masseater/h56m-rules": 0.5.5
@@ -156,6 +157,8 @@ permissions:
   "@r_masseater/vpa-fallow":
     skills: true
   "@r_masseater/vpa-git-hooks":
+    skills: true
+  "@r_masseater/vpa-presets":
     skills: true
   "@r_masseater/vpa-skills":
     skills: true

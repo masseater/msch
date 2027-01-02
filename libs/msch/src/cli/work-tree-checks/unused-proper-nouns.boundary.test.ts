@@ -3,7 +3,7 @@ import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repositor
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { TEXTLINT, textlintGiven } from "#/repository-text/index.ts";
+import { TEXTLINT } from "#/repository-text/index.ts";
 
 import { unusedProperNouns } from "./unused-proper-nouns.ts";
 
@@ -13,6 +13,11 @@ const QUOTED = 1;
 /** @hime5 msch.test.unused-proper-nouns.source */
 const SOURCE = 'allow: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"]';
 
+/** @hime5 msch.test.unused-proper-nouns.filters */
+const FILTERS = {
+  allowlist: { allow: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"] },
+};
+
 /** @hime5 msch.test.unused-proper-nouns.finds-unused */
 const findsUnused = Effect.gen(function* findsUnused() {
   const root = yield* gitRepositoryWith({
@@ -21,11 +26,11 @@ const findsUnused = Effect.gen(function* findsUnused() {
     "src/song.ts": 'export const title = "超かぐや姫!";\n',
   });
   const config = {
-    textlint: textlintGiven({
-      ignores: TEXTLINT.ignores ?? [],
-      filters: { allowlist: { allow: ["超かぐや姫!", "個人情報保護法", "国立情報学研究所"] } },
-      sources: [{ files: ["src/**/*.ts"], plugins: {} }],
-    }),
+    textlint: {
+      ignores: [...(TEXTLINT.ignores ?? []), "src/**/*.ts"],
+      filters: FILTERS,
+      sources: [{ files: ["src/**/*.ts"], plugins: {}, filters: FILTERS }],
+    },
   };
   const problems = yield* unusedProperNouns({
     root,

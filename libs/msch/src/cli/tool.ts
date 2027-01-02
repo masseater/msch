@@ -1,11 +1,9 @@
 import { TOOL_NAME } from "@r_masseater/msch-vocabulary";
 import { defineTool, toolFailed } from "@r_masseater/vpa";
 import type { installAll, mergeOutcomes } from "@r_masseater/vpa";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import manifest from "#package.json" with { type: "json" };
-
-import { SettingsSchema } from "./tool-settings.ts";
 
 type Outcome = ReturnType<typeof mergeOutcomes>;
 
@@ -22,7 +20,7 @@ const MSCH = defineTool({
   key: "msch",
   manifest,
   module: import.meta.url,
-  settings: SettingsSchema,
+  settings: Schema.Struct({}),
   takes: "nothing",
   fixes: false,
   check,

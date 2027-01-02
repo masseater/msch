@@ -15,7 +15,7 @@ import { checkOracles } from "./check-oracles.ts";
 const WORKSPACE_YAML = `packages:\n  - "libs/*"\n`;
 
 /** @hime5 msch.test.no-test-only-internal-modules.oracle-config */
-const ORACLE_CONFIG = `export default { msch: { oracles: true } };\n`;
+const ORACLE_CONFIG = `export default { presets: { oracles: true } };\n`;
 
 /** @hime5 msch.test.no-test-only-internal-modules.slash-offset */
 const SLASH_OFFSET = 1;
@@ -144,7 +144,7 @@ layer(fixtureLayer)("the commands of a workspace", (it) => {
     Effect.gen(function* acceptsCommandModules() {
       const found = yield* unreachableFiles({
         "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts" } }`,
-        "libs/kit/vite.config.ts": `export default { msch: { oracles: true }, run: { tasks: { generate: "node bin/generate.ts" } } };\n`,
+        "libs/kit/vite.config.ts": `export default { presets: { oracles: true }, run: { tasks: { generate: "node bin/generate.ts" } } };\n`,
         "libs/kit/bin/generate.ts": `import { generate } from "../src/generate.ts";\n\ngenerate();\n`,
         "libs/kit/src/index.ts": `export const value = 1;\n`,
         "libs/kit/src/generate.ts": `export const generate = () => 2;\n`,

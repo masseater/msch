@@ -1,17 +1,9 @@
 import { AGENTS_FILE, CLAUDE_FILE } from "@r_masseater/glossary";
-import { recommended } from "@r_masseater/h56m-rules";
-import {
-  sharedTextlintFilters,
-  sharedTextlintPresets,
-} from "@r_masseater/msch-oxlint/define-lint-preset";
+import { textModules } from "@r_masseater/msch-oxlint/japanese-text";
 import { CHANGELOG_FILE, exempt } from "@r_masseater/msch-vocabulary";
-import { mergeValue } from "@r_masseater/msch-workspace/merge-value";
-import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-export type TextlintSection = NonNullable<UserConfig["textlint"]>;
-
-type Source = NonNullable<TextlintSection["sources"]>[number];
+type TextlintSection = NonNullable<UserConfig["textlint"]>;
 
 /** @hime5 msch.repository-text.text-ignores */
 const TEXT_IGNORES: readonly string[] = [
@@ -49,15 +41,6 @@ const SENTENCE_LENGTH = 120;
 /** @hime5 msch.repository-text.kanji-run */
 const KANJI_RUN = 6;
 
-/** @hime5 msch.repository-text.public-lines */
-const PUBLIC_LINES = [
-  String.raw`\b\w*DISCORD_\w*ID = "[0-9]{17,20}"`,
-  String.raw`untrusted comment: minisign public key: [0-9A-F]{16}`,
-];
-
-/** @hime5 msch.repository-text.exempt-paths */
-const EXEMPT_PATHS = [String.raw`(?:^|/)(?:fixtures|upstream|hooks/vendor|patches/crates)/`];
-
 /** @hime5 msch.repository-text.style */
 const STYLE = "である";
 
@@ -77,66 +60,7 @@ const RULES: NonNullable<TextlintSection["rules"]> = {
 /** @internal */
 export const TEXTLINT: TextlintSection = {
   ignores: TEXT_IGNORES,
-  presets: sharedTextlintPresets(),
-  filterModules: sharedTextlintFilters(),
+  ...textModules(),
   filters: FILTERS,
   rules: RULES,
-};
-
-type Rules = NonNullable<TextlintSection["rules"]>;
-
-const merged =
-  (own: Rules = {}) =>
-  (base: Rules): Rules =>
-    pipe(
-      Option.some(mergeValue(base, own)),
-      Option.filter((value): value is Rules => Predicate.isObject(value)),
-      Option.getOrElse(() => base),
-    );
-
-const settingsFor =
-  (given: TextlintSection) =>
-  (source: Source): Source => ({
-    ...source,
-    rules: pipe(RULES, merged(given.rules), merged(source.rules)),
-    filters: pipe(FILTERS, merged(given.filters), merged(source.filters)),
-  });
-
-/** @internal */
-export const textlintGiven = (given: TextlintSection): TextlintSection => {
-  const { sources = [], ignores = [] } = given;
-  return {
-    ...given,
-    ignores: [
-      ...ignores,
-      ...pipe(
-        sources,
-        Arr.flatMap(({ files }) => files),
-      ),
-    ],
-    sources: pipe(sources, Arr.map(settingsFor(given))),
-  };
-};
-
-const anyOf =
-  (subject: string) =>
-  (patterns: readonly string[]): readonly string[] => {
-    if (Arr.isReadonlyArrayEmpty(patterns)) {
-      return [];
-    }
-    const listed = pipe(
-      patterns,
-      Arr.map((pattern) => `\`${pattern}\``),
-      Arr.join(", "),
-    );
-    return [`matchesAny(${subject}, [${listed}])`];
-  };
-
-/** @internal */
-export const SECRETS: NonNullable<UserConfig["h56m"]> = {
-  extends: [recommended()],
-  filter: pipe(
-    [...anyOf("finding.line")(PUBLIC_LINES), ...anyOf(`attributes["path"]`)(EXEMPT_PATHS)],
-    Arr.join(" || "),
-  ),
 };

@@ -10,25 +10,25 @@
     "#/*": "./src/*"
   },
   "exports": {
+    "./agent-docs": "./src/agent-docs/index.ts",
     "./baseline-rules": "./src/baseline-rules/index.ts",
+    "./dead-code": "./src/dead-code/index.ts",
     "./decision-rules": "./src/decision-rules.ts",
-    "./define-lint-preset": "./src/define-lint-preset/index.ts",
     "./define-lint-rules": "./src/define-lint-rules/index.ts",
-    "./oracle-rules": "./src/oracle-rules/index.ts",
-    "./oxlint-rule-name": "./src/oxlint-rule-name/index.ts"
+    "./japanese-text": "./src/japanese-text/index.ts",
+    "./module-tree": "./src/module-tree/index.ts",
+    "./oracle-rules": "./src/oracle-rules/index.ts"
   },
   "dependencies": {
     "@effect/tsgo": "catalog:stack",
     "@eslint-community/regexpp": "catalog:",
     "@r_masseater/agent-md-rules": "catalog:",
     "@r_masseater/glossary": "catalog:",
-    "@r_masseater/hime5": "catalog:",
     "@r_masseater/msch-vocabulary": "workspace:*",
     "@r_masseater/msch-workspace": "workspace:*",
     "@r_masseater/oxlint-plugin-decision": "catalog:",
     "@r_masseater/oxlint-plugin-decision-preset": "catalog:",
     "@r_masseater/oxlint-typed-rules": "catalog:",
-    "@r_masseater/oxlint-typed-rules-drizzle": "catalog:",
     "@r_masseater/quinvaro": "catalog:",
     "@r_masseater/textlint-rule-preset-ja": "catalog:",
     "@r_masseater/wism-rules": "catalog:",

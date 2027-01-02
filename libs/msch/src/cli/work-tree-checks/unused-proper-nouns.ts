@@ -4,8 +4,8 @@ import { matcher } from "@r_masseater/quinvaro/glob";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 
-import type { FinalConfig } from "#/config-weakenings/index.ts";
 import { BUILT_ALLOWANCES } from "#/repository-text/index.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -28,7 +28,7 @@ export interface ConfigFile {
   readonly root: string;
   readonly file: string;
   readonly source: string;
-  readonly config: Pick<FinalConfig, "textlint">;
+  readonly config: Pick<UserConfig, "textlint">;
 }
 
 const properNounsOf = (textlint: unknown): readonly string[] => {

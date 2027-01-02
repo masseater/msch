@@ -3,7 +3,7 @@ import {
   SCRIPT_EXTENSION,
   SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
 } from "@r_masseater/glossary";
-import { JSX_MODULE_EXTENSIONS, MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
+import { JSX_MODULE_EXTENSIONS, ORACLES_PRESET } from "@r_masseater/msch-vocabulary";
 import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import {
   literalSettings,
@@ -136,7 +136,7 @@ const oracleWorkspaceIn = Effect.fn(function* oracleWorkspaceIn(root: string, di
   const { file, program } = config.value;
   const enabled = yield* literalSettings({
     source: { file, directory, program },
-    path: MSCH_ORACLES,
+    path: ORACLES_PRESET,
     decode: Schema.decodeUnknownEffect(Schema.Literal(true)),
   });
   if (Option.isNone(enabled)) {

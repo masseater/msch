@@ -14,7 +14,7 @@ const CONFIG = `const page = "https://a.example";
 const vitals = \`flow \${page} --report-dir report || echo "missed"\`;
 
 export default library({
-  msch: { publish: { installSize: "1 MB" } },
+  presets: { "published-library": { installSize: "1 MB" } },
   run: {
     tasks: {
       grammar: "langium",

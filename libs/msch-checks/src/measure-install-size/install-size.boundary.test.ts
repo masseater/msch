@@ -26,16 +26,16 @@ const EXPECTED_FINDINGS = 2;
 const STACK_RULE = 1;
 
 const configWith = (installSize: string): string =>
-  `export default { msch: { publish: { installSize: "${installSize}" } } };\n`;
+  `export default { presets: { "published-library": { installSize: "${installSize}" } } };\n`;
 
 /** @hime5 msch.test.install-size.limits-by-entry */
-const limitsByEntry = `export default { msch: { publish: { installSize: {
+const limitsByEntry = `export default { presets: { "published-library": { installSize: {
   total: "1 MB", perEntry: "20 kB", entries: { "./missing": "1 MB" },
 } } } };
 `;
 
 /** @hime5 msch.test.install-size.raised-entry */
-const raisedEntry = `export default { msch: { publish: { installSize: {
+const raisedEntry = `export default { presets: { "published-library": { installSize: {
   total: "1 MB", perEntry: "20 kB", entries: { "./extra": "300 kB" },
 } } } };
 `;
@@ -103,7 +103,7 @@ const flagsOverBudget = Effect.gen(function* flagsOverBudget() {
     )(stack ?? ""),
   ).toBe(true);
   expect(size).toContain(
-    "libs/published/vite.config.ts:1 install-size installing this package adds 0.3 MB of dependencies besides its peers, over the 100 kB in msch.publish.installSize. Largest: heavy 0.3 MB (imported only from ./extra), light 0.0 MB (imported only from .), shared 0.0 MB.",
+    "libs/published/vite.config.ts:1 install-size installing this package adds 0.3 MB of dependencies besides its peers, over the 100 kB in the installSize of the published-library preset. Largest: heavy 0.3 MB (imported only from ./extra), light 0.0 MB (imported only from .), shared 0.0 MB.",
   );
 });
 
@@ -149,8 +149,8 @@ const flagsHeavyEntry = Effect.gen(function* flagsHeavyEntry() {
   const findings = yield* entryFindings(limitsByEntry);
 
   expect(findings).toStrictEqual([
-    "libs/published/vite.config.ts:1 entry-install-size ./extra brings in 0.3 MB of dependencies besides the peers, over its limit of 20 kB in msch.publish.installSize: heavy. Make a heavy one an optional peer and load it with import() where it is used, or move the code that needs it to another subpath.",
-    "libs/published/vite.config.ts:1 entry-install-size msch.publish.installSize gives a limit to ./missing, which package.json does not export. Name a subpath of exports, or delete the limit.",
+    "libs/published/vite.config.ts:1 entry-install-size ./extra brings in 0.3 MB of dependencies besides the peers, over its limit of 20 kB in the published-library preset: heavy. Make a heavy one an optional peer and load it with import() where it is used, or move the code that needs it to another subpath.",
+    "libs/published/vite.config.ts:1 entry-install-size The published-library preset gives a limit to ./missing, which package.json does not export. Name a subpath of exports, or delete the limit.",
   ]);
 });
 
@@ -163,7 +163,7 @@ const passesRaisedEntry = Effect.gen(function* passesRaisedEntry() {
 
 layer(fixtureLayer)("install size", (it) => {
   it.effect(
-    "flags a published package whose dependencies exceed msch.publish.installSize, leaving out its peers and optional peers",
+    "flags a published package whose dependencies exceed its installSize, leaving out its peers and optional peers",
     () => flagsOverBudget,
   );
 

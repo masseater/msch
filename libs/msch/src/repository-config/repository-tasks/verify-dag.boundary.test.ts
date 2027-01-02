@@ -58,7 +58,6 @@ const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
 const workspaceFixture = (): WorkspaceSettings => ({
   lint: {
-    overrides: [],
     oracles: [],
     publicEntries: [],
     deployEntries: [],

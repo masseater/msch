@@ -19,7 +19,7 @@ const rejectsRunningCode = Effect.gen(function* rejectsRunningCode() {
     "libs/core/package.json": `{ "name": "core" }`,
     "libs/core/vite.config.ts": `import { rules } from "./rules.ts";
 
-export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } };
+export default { presets: { oracles: rules } };
 `,
   }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
 
@@ -28,11 +28,11 @@ export default { msch: { lint: { overrides: [{ files: ["src/**"], rules }] } } }
 
 /** @hime5 msch.workspace-settings.test.moved-settings */
 const MOVED_SETTINGS = [
-  ["a variable", "const kept = { oracles: true };\nexport default { msch: kept };\n"],
-  ["a shorthand", "const msch = { oracles: true };\nexport default { msch };\n"],
-  ["an import", 'import { kept } from "./kept.ts";\nexport default { msch: kept as object };\n'],
-  ["a call", "export default defineConfig({ msch: keptIn(import.meta.dirname) });\n"],
-  ["a spread", "export default { msch: { oracles: true, ...kept } };\n"],
+  ["a variable", "const kept = { oracles: true };\nexport default { presets: kept };\n"],
+  ["a shorthand", "const presets = { oracles: true };\nexport default { presets };\n"],
+  ["an import", 'import { kept } from "./kept.ts";\nexport default { presets: kept as object };\n'],
+  ["a call", "export default defineConfig({ presets: keptIn(import.meta.dirname) });\n"],
+  ["a spread", "export default { presets: { oracles: true, ...kept } };\n"],
 ] as const;
 
 const rejectsMovedSettings = Effect.fn(function* rejectsMovedSettings(source: string) {
@@ -41,57 +41,32 @@ const rejectsMovedSettings = Effect.fn(function* rejectsMovedSettings(source: st
     "libs/core/vite.config.ts": source,
   }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
 
-  expect(String(failure)).toContain("vite.config.ts: msch must be written with literal values");
-});
-
-const rejectsWeakening = Effect.fn(function* rejectsWeakening(lint: string) {
-  const failure = yield* settingsOf({
-    "libs/core/package.json": `{ "name": "core" }`,
-    "libs/core/vite.config.ts": `export default { msch: { lint: ${lint} } };\n`,
-  }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
-
-  expect(String(failure)).toContain("libs/core/vite.config.ts");
+  expect(String(failure)).toContain("vite.config.ts: presets must be written with literal values");
 });
 
 layer(fixtureLayer)("workspace settings refusals", (it) => {
-  it.effect("rejects msch settings that need the file to run", () => rejectsRunningCode);
+  it.effect("rejects presets that need the file to run", () => rejectsRunningCode);
 
-  it.effect.each(MOVED_SETTINGS)("rejects msch settings taken from %s", ([, source]) =>
+  it.effect.each(MOVED_SETTINGS)("rejects presets taken from %s", ([, source]) =>
     rejectsMovedSettings(source),
   );
 
-  it.effect("rejects an override that turns a rule off", () =>
-    rejectsWeakening(
-      `{ overrides: [{ files: ["src/**"], rules: { "eslint/no-console": "off" } }] }`,
-    ),
-  );
-
-  it.effect("rejects an override that lowers a rule to a warning", () =>
-    rejectsWeakening(
-      `{ overrides: [{ files: ["src/**"], rules: { "eslint/no-console": ["warn"] } }] }`,
-    ),
-  );
-
-  it.effect("rejects files taken out of lint", () =>
-    rejectsWeakening(`{ ignorePatterns: ["src/old/**"] }`),
-  );
-
-  it.effect("rejects msch.oracles set to false", () =>
+  it.effect("rejects the oracles preset set to false", () =>
     Effect.gen(function* rejectsOraclesFalse() {
       const failure = yield* settingsOf({
         "libs/core/package.json": `{ "name": "core" }`,
-        "libs/core/vite.config.ts": `export default { msch: { oracles: false } };\n`,
+        "libs/core/vite.config.ts": `export default { presets: { oracles: false } };\n`,
       }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
 
       expect(String(failure)).toContain("libs/core/vite.config.ts");
     }),
   );
 
-  it.effect("rejects non-literal msch.oracles", () =>
+  it.effect("rejects a computed oracles preset", () =>
     Effect.gen(function* rejectsNonLiteralOracles() {
       const failure = yield* settingsOf({
         "libs/core/package.json": `{ "name": "core" }`,
-        "libs/core/vite.config.ts": `const enabled = true;\nexport default { msch: { oracles: enabled } };\n`,
+        "libs/core/vite.config.ts": `const enabled = true;\nexport default { presets: { oracles: enabled } };\n`,
       }).pipe(Effect.flip, Effect.catchDefect(Effect.succeed));
 
       expect(String(failure)).toContain("literal values");

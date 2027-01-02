@@ -22,7 +22,7 @@ const findingsFor = Effect.fn(function* findingsFor(host: string) {
   const root = yield* gitRepositoryWith({
     ".gitignore": "node_modules\n",
     "libs/pkg/vite.config.ts":
-      'export default { msch: { publish: { installSize: "1 MB" } }, pack: { entry: { index: "src/index.ts" } } };\n',
+      'export default { presets: { "published-library": { installSize: "1 MB" } }, pack: { entry: { index: "src/index.ts" } } };\n',
     "libs/pkg/package.json": PACKAGE,
     "libs/pkg/src/index.ts":
       'import { section } from "../../host/src/index.ts";\nexport const used = (): string => section();\n',

@@ -4,14 +4,7 @@ import { callerDirectory } from "@r_masseater/msch-workspace/config-root";
 import { Effect, Option, flow } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import type { MschConfig } from "#/vite.d.ts";
-
 import { savedRun, savingRun, snapshotDirectory } from "./run-snapshot.ts";
-
-/** @hime5 msch.define-config.repository-settings */
-interface RepositorySettings extends UserConfig {
-  readonly msch?: MschConfig;
-}
 
 const derived = Effect.fnUntraced(function* derived(root: string, given: UserConfig) {
   const { fullConfig } = yield* Effect.promise(() => import("./full-config.ts"));
@@ -52,6 +45,6 @@ export const configIn = (
   configFor(root, given).pipe(Effect.provide([fileSystemLayer, pathLayer]));
 
 export const defineConfig = flow(
-  (given: RepositorySettings = {}) => configIn(callerDirectory([import.meta.filename]), given),
+  (given: UserConfig = {}) => configIn(callerDirectory([import.meta.filename]), given),
   Effect.runPromise,
 );

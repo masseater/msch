@@ -7,7 +7,7 @@ import { checkTrackedText } from "@r_masseater/msch-checks/tracked-text";
 import { Array as Arr, Effect } from "effect";
 
 import { RENOVATE_PRESET_SETTINGS } from "./config-self/index.ts";
-import { checkDisabledRules } from "./disabled-rules.ts";
+import { checkRootConfig } from "./root-config.ts";
 
 /** @internal */
 export const checkBuilds = Effect.fn(function* checkBuilds(root: string) {
@@ -16,7 +16,7 @@ export const checkBuilds = Effect.fn(function* checkBuilds(root: string) {
       checkTypescriptGeneration(root),
       checkWorkerBundles(root),
       checkPluginDependencies(root),
-      checkDisabledRules(root),
+      checkRootConfig(root),
       checkRustSettings(root),
       checkCrateTags(root),
       checkTrackedText(root, RENOVATE_PRESET_SETTINGS),

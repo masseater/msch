@@ -1,4 +1,4 @@
-import { Array as Arr, Equal, Option, Predicate, Record as Rec, pipe } from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, pipe } from "effect";
 
 export const isPlainRecord = Predicate.compose(
   Predicate.isReadonlyObject,
@@ -27,22 +27,3 @@ export const mergeValue = (base: unknown, own: unknown): unknown => {
   }
   return own;
 };
-
-const distinct = (value: unknown): unknown => {
-  if (Arr.isArray(value)) {
-    return Arr.dedupe(value);
-  }
-  return value;
-};
-
-/** @internal */
-export const mergeDistinct = (base: unknown, own: unknown): unknown => {
-  if (isPlainRecord(base) && isPlainRecord(own)) {
-    return Rec.union(base, own, mergeDistinct);
-  }
-  return distinct(mergeValue(base, own));
-};
-
-/** @internal */
-export const addsNothing = (base: unknown, own: unknown): boolean =>
-  Equal.equals(mergeDistinct(base, own), base);

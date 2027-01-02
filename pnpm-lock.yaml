@@ -306,6 +306,9 @@ catalogs:
     '@r_masseater/vpa-lintframe':
       specifier: 0.17.1
       version: 0.17.1
+    '@r_masseater/vpa-presets':
+      specifier: 0.3.1
+      version: 0.3.1
     '@r_masseater/vpa-skills':
       specifier: 0.7.3
       version: 0.7.3
@@ -616,6 +619,9 @@ importers:
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
         version: 0.17.1(a7fa3a1d72fad8908b3e0181672e01f9)
+      '@r_masseater/vpa-presets':
+        specifier: 'catalog:'
+        version: 0.3.1(c8950e7507c62412fa837cb1bd030907)
       '@r_masseater/vpa-skills':
         specifier: 'catalog:'
         version: 0.7.3(34c33967d81f59ec4318982e0fbf542c)
@@ -791,6 +797,9 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 4.11.1
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.100.0(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
       playwright:
         specifier: 'catalog:'
         version: 1.66.1
@@ -972,9 +981,6 @@ importers:
       '@r_masseater/glossary':
         specifier: 'catalog:'
         version: 0.3.1
-      '@r_masseater/hime5':
-        specifier: 'catalog:'
-        version: 0.33.6(7958e94f6044741b61c75441b591d28a)
       '@r_masseater/msch-vocabulary':
         specifier: workspace:*
         version: link:../msch-vocabulary
@@ -990,9 +996,6 @@ importers:
       '@r_masseater/oxlint-typed-rules':
         specifier: 'catalog:'
         version: 0.20.8(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(tsrs@7.1.0)
-      '@r_masseater/oxlint-typed-rules-drizzle':
-        specifier: 'catalog:'
-        version: 0.3.8(@r_masseater/oxlint-typed-rules@0.20.8(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(tsrs@7.1.0))(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(tsrs@7.1.0)
       '@r_masseater/quinvaro':
         specifier: 'catalog:'
         version: 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.31)
@@ -2913,6 +2916,29 @@ packages:
       string-width: ^9.0.0
       vite: '*'
       vite-plus: '>=1.10.0'
+
+  '@r_masseater/vpa-presets@0.3.1':
+    resolution: {integrity: sha512-DEZLpOBsZesJi8TBfQsd+EFghC+Kfljyi5RqFA1hKDFsx08wIRJa0In/N6WvmB4J7FkEZriw/dmdf0YTRC7Urw==}
+    engines: {node: '>=26.13.1'}
+    hasBin: true
+    peerDependencies:
+      '@effect/platform-node-shared': ^4.1.0
+      '@effect/sql-sqlite-node': '>=4.1.5'
+      '@r_masseater/glossary': ~0.3.1
+      '@r_masseater/node-repo': ~0.21.4
+      '@r_masseater/quinvaro': ~0.5.6
+      '@r_masseater/vpa': ~0.11.3
+      '@r_masseater/vpa-fallow': ~0.8.2
+      '@r_masseater/vpa-git-hooks': ~0.6.2
+      effect: ^4.1.0
+      string-width: ^9.0.0
+      vite: '*'
+      vite-plus: '>=1.10.0'
+    peerDependenciesMeta:
+      '@r_masseater/vpa-fallow':
+        optional: true
+      '@r_masseater/vpa-git-hooks':
+        optional: true
 
   '@r_masseater/vpa-skills@0.6.5':
     resolution: {integrity: sha512-IEYFXH5mxqFRrYRfq3eKwmYiLU+Y7Dy5OvjeGdO76PE1Wd0BHcGecwYHOVx+vBUOQCyUvXmggRkveZbJuaKKGw==}
@@ -6600,7 +6626,7 @@ snapshots:
     dependencies:
       '@eslint/object-schema': 3.0.5
       debug: 4.4.3
-      minimatch: 11.0.31
+      minimatch: 11.0.33
     transitivePeerDependencies:
       - supports-color
 
@@ -7964,6 +7990,22 @@ snapshots:
       string-width: 9.0.0
       vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
       vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+
+  '@r_masseater/vpa-presets@0.3.1(c8950e7507c62412fa837cb1bd030907)':
+    dependencies:
+      '@effect/platform-node-shared': 4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
+      '@effect/sql-sqlite-node': 4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
+      '@r_masseater/glossary': 0.3.1
+      '@r_masseater/node-repo': 0.21.4(@effect/platform-node-shared@4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@effect/sql-sqlite-node@4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(@r_masseater/quinvaro@0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.31))(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(string-width@9.0.0)
+      '@r_masseater/quinvaro': 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.31)
+      '@r_masseater/vpa': 0.11.3(2149efa270e7dd6536c79cd7538f5442)
+      effect: 4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)
+      string-width: 9.0.0
+      vite: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
+      vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
+    optionalDependencies:
+      '@r_masseater/vpa-fallow': 0.8.2(34c33967d81f59ec4318982e0fbf542c)
+      '@r_masseater/vpa-git-hooks': 0.6.2(697b234c2dc7ff2f10730e18864e3e8c)
 
   '@r_masseater/vpa-skills@0.6.5(48a4b319cc560eb047ccc8cf5cdf3fb3)':
     dependencies:
@@ -9446,7 +9488,7 @@ snapshots:
       imurmurhash: 0.1.4
       is-glob: 4.0.3
       json-stable-stringify-without-jsonify: 1.0.1
-      minimatch: 11.0.31
+      minimatch: 11.0.33
       natural-compare: 1.4.0
       optionator: 0.9.4
     optionalDependencies:

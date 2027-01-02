@@ -50,13 +50,13 @@ const overLimit =
       Option.filter(({ bytes }) => size > bytes),
       Option.map(
         ({ text }) =>
-          `${subpath} brings in ${megabytes(size)} of dependencies besides the peers, over its limit of ${text} in msch.publish.installSize: ${names}. Make a heavy one an optional peer and load it with import() where it is used, or move the code that needs it to another subpath.`,
+          `${subpath} brings in ${megabytes(size)} of dependencies besides the peers, over its limit of ${text} in the published-library preset: ${names}. Make a heavy one an optional peer and load it with import() where it is used, or move the code that needs it to another subpath.`,
       ),
     );
   };
 
 const unknownSubpath = (subpath: string): string =>
-  `msch.publish.installSize gives a limit to ${subpath}, which package.json does not export. Name a subpath of exports, or delete the limit.`;
+  `The published-library preset gives a limit to ${subpath}, which package.json does not export. Name a subpath of exports, or delete the limit.`;
 
 export const entryProblems = Effect.fn(function* entryProblems(given: Given) {
   const { installLimits, configFile } = given.workspace;

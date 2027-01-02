@@ -78,7 +78,7 @@ export const SCRIPT_LANGUAGE = {
 } as const;
 
 /** @hime5 msch.workspace-settings.oracles-path */
-export const MSCH_ORACLES: readonly [string, string] = ["msch", "oracles"];
+export const ORACLES_PRESET: readonly [string, string] = ["presets", "oracles"];
 
 /** @hime5 msch.deviation-entries.section-by-name */
 export const DEVIATION_SECTION = {

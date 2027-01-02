@@ -4,6 +4,7 @@ import { hime5 } from "@r_masseater/hime5";
 import { attw } from "@r_masseater/vpa-attw";
 import { commitlint } from "@r_masseater/vpa-commitlint";
 import { fallow } from "@r_masseater/vpa-fallow";
+import { bannedFiles } from "@r_masseater/vpa-presets";
 import { textlint } from "@r_masseater/vpa-textlint";
 import { wism } from "@r_masseater/wism";
 import { y8 } from "@r_masseater/y8";
@@ -23,4 +24,5 @@ export const TOOL_COMMANDS = {
   textlint: textlint().task.command,
   fallow: `FALLOW_TYPE_AWARE_BACKEND=tsrs ${fallow().task.command}`,
   attw: attw().task.command,
+  bannedFiles: bannedFiles().task.command,
 } as const;

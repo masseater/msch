@@ -71,7 +71,7 @@ const PackConfig = Schema.Struct({ pack: Schema.optional(PackList) });
 
 /** @hime5 msch.published.budget-config */
 const BudgetConfig = Schema.Struct({
-  msch: Schema.Struct({ publish: Schema.Struct({ installSize: InstallSize }) }),
+  presets: Schema.Struct({ "published-library": Schema.Struct({ installSize: InstallSize }) }),
 });
 
 /** @hime5 msch.published.pack-entry-source */
@@ -281,7 +281,7 @@ export const publishedWorkspaces = Effect.fn(function* publishedWorkspaces(root:
         Schema.decodeUnknownOption(BudgetConfig)(config),
         Option.map((budget): PublishedWorkspace => ({
           ...workspace,
-          installLimits: limitsOf(budget.msch.publish.installSize),
+          installLimits: limitsOf(budget.presets["published-library"].installSize),
         })),
         Option.toArray,
       ),

@@ -26,7 +26,7 @@ export {
   TOML_EXTENSION,
   VP_SUBCOMMAND,
 } from "./package-files.ts";
-export { TOOL_NAME } from "./tool-name.ts";
+export { LINTER_KEYS, TOOL_NAME } from "./tool-name.ts";
 export { WORKSPACE_GROUP, WORKSPACE_GROUPS } from "./workspace-groups.ts";
 export { RUN_NAME_PREFIX } from "./workflow.ts";
 export {
@@ -42,7 +42,7 @@ export {
   INSTALL_REGISTRY,
   JSONC_EXTENSION,
   JSX_MODULE_EXTENSIONS,
-  MSCH_ORACLES,
+  ORACLES_PRESET,
   NO_TASKS,
   PLUGIN_DEFINITION_FILE,
   PLUGIN_FILE,

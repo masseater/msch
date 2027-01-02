@@ -60,6 +60,7 @@ const CORE_CHECKS: readonly string[] = [
   "audit",
   "deprecations",
   "y8",
+  "bannedFiles",
   "wism",
   "fu4",
   "published",
@@ -126,7 +127,6 @@ const workspaceFixture = (
   ignored: readonly string[] = [],
 ): WorkspaceSettings => ({
   lint: {
-    overrides: [],
     oracles: [],
     publicEntries: [],
     deployEntries: [],

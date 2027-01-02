@@ -2,7 +2,7 @@ import { childrenOf, keyName, keySchema } from "@r_masseater/msch-workspace/work
 import { Array as Arr, Option, Predicate, Record as Rec, Schema, pipe } from "effect";
 
 /** @hime5 msch.shipped-config.unshipped-sections */
-const UNSHIPPED_SECTIONS = new Set(["fmt", "lint", "msch", "staged", "test"]);
+const UNSHIPPED_SECTIONS = new Set(["fmt", "lint", "msch", "presets", "staged", "test"]);
 
 /** @hime5 msch.shipped-config.tasks-section */
 const TASKS_SECTION = new Set(["run"]);

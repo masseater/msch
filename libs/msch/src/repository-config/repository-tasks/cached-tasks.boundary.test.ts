@@ -46,7 +46,6 @@ const checksWith = (
     tasksOf({
       workspace: {
         lint: {
-          overrides: [],
           oracles: [],
           publicEntries: [],
           deployEntries: [],

@@ -18,11 +18,11 @@ type Problem = Parameters<typeof describeFinding>[0];
 /** @hime5 msch.empty-settings.start */
 const START = 0;
 
-/** @hime5 msch.empty-settings.msch-key */
-const MSCH_KEY = "msch";
+/** @hime5 msch.empty-settings.presets-key */
+const PRESETS_KEY = "presets";
 
 /** @hime5 msch.empty-settings.read-keys */
-const READ_KEYS: readonly string[] = [MSCH_KEY, "run"];
+const READ_KEYS: readonly string[] = [PRESETS_KEY, "run"];
 
 /** @hime5 msch.empty-settings.setting-path */
 interface SettingPath {
@@ -51,7 +51,7 @@ const nestedSettings = ({ path, value }: SettingPath): readonly SettingPath[] =>
 
 const emptySettings = (setting: SettingPath): readonly SettingPath[] => {
   const [section] = setting.path;
-  if (isEmptyObject(setting.value) || (section === MSCH_KEY && isEmptyList(setting.value))) {
+  if (isEmptyObject(setting.value) || (section === PRESETS_KEY && isEmptyList(setting.value))) {
     return [setting];
   }
   if (!Arr.contains(READ_KEYS, section)) {

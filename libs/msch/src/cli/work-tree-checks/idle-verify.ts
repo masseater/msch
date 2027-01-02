@@ -12,8 +12,9 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Predicate, String as Str, pipe } from "effect";
+import type { UserConfig } from "vite-plus";
 
-import type { FinalConfig, Section } from "#/config-weakenings/index.ts";
+type Section = ReturnType<typeof sectionOf>;
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
@@ -80,7 +81,7 @@ const entriesOf = (verify: unknown): ReturnType<typeof stringsIn> =>
 /** @internal */
 export const idleVerifyEntries = Effect.fn(function* idleVerifyEntries(
   root: string,
-  { run }: Pick<FinalConfig, "run">,
+  { run }: Pick<UserConfig, "run">,
 ) {
   const waited = waitedByRoot(run);
   const projects = yield* workspaceProjects(root);

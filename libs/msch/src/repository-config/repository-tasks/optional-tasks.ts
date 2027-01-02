@@ -2,6 +2,7 @@ import { CARGO_TOML_FILE, TASK_NAMES, USAGE_SPOOL, USAGE_TASK } from "@r_masseat
 import type { derivationReads } from "@r_masseater/msch-workspace/derive-cargo-inputs";
 import { Array as Arr, Option, pipe } from "effect";
 
+import type { UsageOptions } from "#/repository-config/presets/index.ts";
 import { UNTRACKED_ENV } from "#/repository-config/unit-tasks/index.ts";
 import type { Tasks } from "#/repository-config/unit-tasks/index.ts";
 
@@ -11,11 +12,6 @@ type CargoInput = ReturnType<typeof derivationReads>[number];
 export interface CargoOptions {
   readonly inputs: readonly CargoInput[];
   readonly untested: readonly string[];
-}
-
-/** @hime5 msch.optional-tasks.usage-options */
-export interface UsageOptions {
-  readonly endpoint: string;
 }
 
 /** @hime5 msch.optional-tasks.cargo-command */
@@ -65,11 +61,11 @@ const meteredCommand = (command: string): string =>
   `USAGE_METER_SPOOL="$PWD/${USAGE_SPOOL}" ${command}`;
 
 export const commandOf =
-  (usage: Option.Option<UsageOptions>) =>
+  (usage: Option.Option<typeof UsageOptions.Type>) =>
   (command: string): string =>
     Option.match(usage, { onNone: () => command, onSome: () => meteredCommand(command) });
 
-export const usageTasks = (usage: Option.Option<UsageOptions>): Tasks =>
+export const usageTasks = (usage: Option.Option<typeof UsageOptions.Type>): Tasks =>
   Option.match(usage, {
     onNone: (): Tasks => ({}),
     onSome: ({ endpoint }): Tasks => ({

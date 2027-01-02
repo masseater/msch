@@ -1,40 +1,79 @@
 import { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
-import { Effect } from "effect";
+import { Array as Arr, Effect, Option, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
-import { unitPathsOf } from "#/run-changed/index.ts";
-
+import { composedConfig } from "./composed-config/index.ts";
 import { derivedCargo } from "./derived-cargo.ts";
-import { derivedWorkflows } from "./derived-workflows.ts";
-import { packageUnitsOf } from "./package-units/index.ts";
-import { assembledFrom } from "./repository-config.ts";
+import { runOf } from "./repository-run.ts";
 import { withRemoteCache } from "./shared-cache.ts";
-import { plannedManifests } from "./workspace-manifests/index.ts";
+import { collectTaskFacts } from "./task-facts.ts";
+
+/** @hime5 msch.derived-config.keys */
+type Keys = Option.Option<readonly string[]>;
+
+/** @hime5 msch.derived-config.workspace-keys */
+const WORKSPACE_KEYS = ["dependencyRules", "fallow", "lint", "run", "test", "wism", "y8"];
+
+/** @hime5 msch.derived-config.cargo-keys */
+const CARGO_KEYS = ["dependencies", "run"];
+
+const isAsked =
+  (keys: Keys) =>
+  (names: readonly string[]): boolean =>
+    Option.match(keys, {
+      onNone: () => true,
+      onSome: (asked) => Arr.isReadonlyArrayNonEmpty(Arr.intersection(asked, names)),
+    });
+
+const withTasksForHooks = (keys: Keys, given: UserConfig): Keys =>
+  pipe(
+    keys,
+    Option.map((asked) => {
+      if (Arr.contains(asked, "gitHooks") && "gitHooks" in given) {
+        return Arr.append(asked, "run");
+      }
+      return asked;
+    }),
+  );
+
+const collected = <Value, Failure, Services>(
+  isNeeded: boolean,
+  collecting: Effect.Effect<Value, Failure, Services>,
+): Effect.Effect<Option.Option<Value>, Failure, Services> => {
+  if (isNeeded) {
+    return Effect.asSome(collecting);
+  }
+  return Effect.succeedNone;
+};
 
 /** @internal */
-export const derivedConfig = Effect.fn(function* derivedConfig(root: string, given: UserConfig) {
-  const [workspace, cargo, prepared, units, workflows, manifests] = yield* Effect.all(
+export const derivedConfig = Effect.fn(function* derivedConfig(
+  root: string,
+  given: UserConfig,
+  asked: Keys = Option.none(),
+) {
+  const keys = withTasksForHooks(asked, given);
+  const needs = isAsked(keys);
+  const [workspace, cargo, prepared, tasks] = yield* Effect.all(
     [
-      collectWorkspaceSettings({ root }),
-      derivedCargo(root),
+      collected(needs(WORKSPACE_KEYS), collectWorkspaceSettings({ root })),
+      collected(needs(CARGO_KEYS), derivedCargo(root)),
       withRemoteCache(root, given),
-      unitPathsOf(root),
-      derivedWorkflows(root),
-      plannedManifests(root),
+      collected(needs(["run"]), collectTaskFacts(root)),
     ],
     { concurrency: "unbounded" },
   );
-  const { compat, treeShaking } = yield* packageUnitsOf(root, units);
-  const { config, recorded } = assembledFrom({
-    given: prepared,
-    workspace,
-    cargo,
-    units,
-    compat,
-    treeShaking,
-    manifests,
-    ...workflows,
+  const taskFacts = Option.all({ workspace, cargo, tasks });
+  const run = yield* Option.match(taskFacts, {
+    onNone: () => Effect.succeedNone,
+    onSome: ({ tasks: found, ...facts }) =>
+      Effect.asSome(runOf({ given: prepared, ...facts, ...found })),
   });
-  yield* recorded;
-  return config;
+  return yield* composedConfig({
+    given: prepared,
+    keys,
+    workspace,
+    usesCargo: pipe(cargo, Option.flatten, Option.isSome),
+    run,
+  });
 });

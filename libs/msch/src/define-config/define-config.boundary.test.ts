@@ -3,6 +3,7 @@ import { layer } from "@effect/vitest";
 import { INSTALLED_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
+import { definePreset } from "@r_masseater/vpa-presets";
 import {
   Deferred,
   Duration,
@@ -120,7 +121,9 @@ const keysTasksWithoutPlugins = Effect.gen(function* keysTasksWithoutPlugins() {
     { concurrency: 1, discard: true },
   );
   const shared = yield* configIn(root);
-  const plugged = yield* configIn(root, { lint: { jsPlugins: ["./rules.ts"] } });
+  const parts = { lint: { jsPlugins: ["./rules.ts"] } };
+  const rules = definePreset({ reason: "this repository has its own rules", parts });
+  const plugged = yield* configIn(root, { presets: { "local/rules": rules } });
   const command = ["run", "tasks", "fmt", "command"];
 
   expect(shared).toHaveProperty(command, expect.stringContaining("MSCH_WORKSPACE_MANIFESTS="));

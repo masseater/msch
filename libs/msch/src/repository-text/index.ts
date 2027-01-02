@@ -1,1 +1,1 @@
-export { BUILT_ALLOWANCES, SECRETS, TEXTLINT, textlintGiven } from "./repository-text.ts";
+export { BUILT_ALLOWANCES, TEXTLINT } from "./repository-text.ts";

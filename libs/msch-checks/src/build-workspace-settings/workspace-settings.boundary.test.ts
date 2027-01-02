@@ -26,14 +26,7 @@ const settingsOf = Effect.fn(function* settingsOf(files: Readonly<Record<string,
 const WEB_CONFIG = `import { defineConfig } from "vite-plus";
 
 export default defineConfig(({ mode }) => ({
-  msch: {
-    lint: {
-      overrides: [
-        { files: ["worker/**/*.ts"], excludeFiles: ["**/*.test.ts"], rules: { "eslint/no-console": ["error", { allow: ["warn"] }] } },
-        { files: ["src/serve.ts"], rules: { "import/no-nodejs-modules": ["error", { allow: [\`node:http\`] }] } },
-      ],
-    },
-  },
+  presets: { oracles: true },
   mode,
 }));
 `;
@@ -46,18 +39,7 @@ const LITERAL_SETTINGS = {
   crates: [],
   ignoredDirectories: VITE_CACHES,
   lint: {
-    overrides: [
-      {
-        files: ["apps/web/worker/**/*.ts"],
-        excludeFiles: ["apps/web/**/*.test.ts"],
-        rules: { "eslint/no-console": ["error", { allow: ["warn"] }] },
-      },
-      {
-        files: ["apps/web/src/serve.ts"],
-        rules: { "import/no-nodejs-modules": ["error", { allow: ["node:http"] }] },
-      },
-    ],
-    oracles: [],
+    oracles: ["apps/web"],
     publicEntries: [],
     deployEntries: [],
     siteEntries: [],
@@ -92,7 +74,7 @@ const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
     "apps/web/package.json": MANIFEST,
     "libs/own/package.json": `{ "name": "own" }`,
     "libs/own/vite.config.ts": `export default { run: { tasks: { test: "vp test run" } } };\n`,
-    "libs/fixture/nested/vite.config.ts": `export default { msch: { lint: { overrides: [] } } };\n`,
+    "libs/fixture/nested/vite.config.ts": `export default { presets: { oracles: true } };\n`,
   });
 
   expect(settings).toStrictEqual(LITERAL_SETTINGS);
@@ -230,7 +212,7 @@ const leavesOutClaudeCodePlugins = Effect.gen(function* leavesOutClaudeCodePlugi
 const listsOracleWorkspaces = Effect.gen(function* listsOracleWorkspaces() {
   const settings = yield* settingsOf({
     "libs/kit/package.json": `{ "name": "kit" }`,
-    "libs/kit/vite.config.ts": `export default { msch: { oracles: true } };\n`,
+    "libs/kit/vite.config.ts": `export default { presets: { oracles: true } };\n`,
     "libs/plain/package.json": `{ "name": "plain" }`,
     "libs/plain/vite.config.ts": `export default {};\n`,
   });
