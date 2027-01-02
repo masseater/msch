@@ -27,7 +27,7 @@ catalog:
   "@r_masseater/fu4": 0.37.2
   "@r_masseater/fu4-rules": 0.14.2
   "@r_masseater/h56m": 0.31.1
-  "@r_masseater/hime5": 0.35.5
+  "@r_masseater/hime5": 0.35.6
   "@r_masseater/pnpm-files": 0.1.4
   "@r_masseater/agent-md-rules": 0.7.0
   "@r_masseater/glossary": 0.3.1
@@ -54,7 +54,7 @@ catalog:
   "@r_masseater/vpa-skills": 0.7.4
   "@r_masseater/vpa-textlint": 0.8.2
   "@r_masseater/h56m-rules": 0.6.0
-  "@r_masseater/hime5-rules": 0.12.0
+  "@r_masseater/hime5-rules": 0.12.1
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.11
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.4
@@ -96,7 +96,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
   yaml: 2.9.1
-  "@r_masseater/msch": 0.227.1
+  "@r_masseater/msch": 0.228.0
   "@r_masseater/repo-kit": 0.7.5
 catalogs:
   stack:
