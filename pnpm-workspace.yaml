@@ -24,35 +24,35 @@ catalog:
   "@pnpm/workspace.workspace-manifest-reader": 1100.3.4
   "@pnpm/workspace.workspace-manifest-writer": 1100.2.13
   "@r_masseater/agent-effect-plugins": 0.29.0
-  "@r_masseater/fu4": 0.37.4
-  "@r_masseater/fu4-rules": 0.14.4
-  "@r_masseater/h56m": 0.31.2
-  "@r_masseater/hime5": 0.35.8
+  "@r_masseater/fu4": 0.37.5
+  "@r_masseater/fu4-rules": 0.14.5
+  "@r_masseater/h56m": 0.31.3
+  "@r_masseater/hime5": 0.35.10
   "@r_masseater/pnpm-files": 0.1.4
   "@r_masseater/agent-md-rules": 0.8.0
   "@r_masseater/glossary": 0.3.1
   "@r_masseater/node-repo": 0.21.5
-  "@r_masseater/oxlint-plugin-decision": 0.31.2
-  "@r_masseater/oxlint-plugin-decision-preset": 0.5.17
-  "@r_masseater/oxlint-typed-rules": 0.21.0
-  "@r_masseater/oxlint-typed-rules-drizzle": 0.4.0
+  "@r_masseater/oxlint-plugin-decision": 0.31.3
+  "@r_masseater/oxlint-plugin-decision-preset": 0.5.18
+  "@r_masseater/oxlint-typed-rules": 0.21.1
+  "@r_masseater/oxlint-typed-rules-drizzle": 0.4.1
   "@r_masseater/quinvaro": 0.5.7
   "@r_masseater/textlint-rule-preset-ja": 0.22.5
-  "@r_masseater/vpa": 0.11.4
-  "@r_masseater/vpa-lintframe": 0.18.5
+  "@r_masseater/vpa": 0.11.5
+  "@r_masseater/vpa-lintframe": 0.18.6
   "@r_masseater/wism": 0.35.3
   "@r_masseater/wism-rules": 0.14.1
   "@r_masseater/workers-otel": 0.25.2
-  "@r_masseater/y8": 0.42.0
-  "@r_masseater/y8-rules": 0.12.1
-  "@r_masseater/vpa-attw": 0.7.3
-  "@r_masseater/vpa-commitlint": 0.7.2
-  "@r_masseater/vpa-dependencies": 0.7.6
-  "@r_masseater/vpa-fallow": 0.8.4
+  "@r_masseater/y8": 0.42.1
+  "@r_masseater/y8-rules": 0.12.2
+  "@r_masseater/vpa-attw": 0.7.4
+  "@r_masseater/vpa-commitlint": 0.7.3
+  "@r_masseater/vpa-dependencies": 0.7.7
+  "@r_masseater/vpa-fallow": 0.8.5
   "@r_masseater/vpa-git-hooks": 0.6.3
   "@r_masseater/vpa-presets": 0.3.3
-  "@r_masseater/vpa-skills": 0.7.4
-  "@r_masseater/vpa-textlint": 0.8.2
+  "@r_masseater/vpa-skills": 0.7.5
+  "@r_masseater/vpa-textlint": 0.8.3
   "@r_masseater/h56m-rules": 0.6.0
   "@r_masseater/hime5-rules": 0.12.1
   "@tanstack/intent": 0.5.7
@@ -96,8 +96,8 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest: 5.1.2
   yaml: 2.9.1
-  "@r_masseater/msch": 0.229.0
-  "@r_masseater/repo-kit": 0.7.6
+  "@r_masseater/msch": 0.230.0
+  "@r_masseater/repo-kit": 0.7.7
 catalogs:
   stack:
     "@effect/tsgo": 0.81.1
