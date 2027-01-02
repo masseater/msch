@@ -23,6 +23,8 @@ const MSCH = defineTool({
   manifest,
   module: import.meta.url,
   settings: SettingsSchema,
+  takes: "nothing",
+  fixes: false,
   check,
 });
 

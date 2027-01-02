@@ -1,4 +1,4 @@
-import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import { DECLARATION_EXTENSIONS } from "@r_masseater/glossary";
 import { binEntriesOf, publicEntriesOf as exportedEntriesOf } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { segments, withoutPrefix } from "@r_masseater/quinvaro";
@@ -84,7 +84,7 @@ const withoutOutDirectory = (target: string): string => {
 
 const withoutBuiltExtension = (target: string): string => {
   const declaration = pipe(
-    declarationSuffixes(),
+    DECLARATION_EXTENSIONS,
     Arr.findFirst((extension) => Str.endsWith(extension)(target)),
   );
   if (Option.isSome(declaration)) {

@@ -17,6 +17,8 @@ const DEPENDENCY_RULES = defineTool({
   manifest,
   module: import.meta.url,
   settings: dependencySettingsSchema(),
+  takes: "nothing",
+  fixes: false,
   check: Effect.fn(function* check({ root, settings }) {
     const dependencies = yield* listDependencies(root);
     const peers = yield* ownPeers(root);

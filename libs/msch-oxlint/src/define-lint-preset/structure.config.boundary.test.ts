@@ -67,8 +67,8 @@ const checksToolCrate = Effect.gen(function* toolCrate() {
   );
 
   expect(found).toStrictEqual([
-    "structure/layered-tree apps/plugin/src/features",
-    "structure/layered-tree tools/cli/src/app",
+    "structure/layered-tree apps/plugin/src/features/run/index.ts",
+    "structure/layered-tree tools/cli/src/app/mod.rs",
   ]);
 });
 
@@ -111,8 +111,8 @@ const checksPackagedPlugin = Effect.gen(function* packagedPlugin() {
   );
 
   expect(found).toStrictEqual([
-    "structure/placement libs/recorder/setup.ts",
     "structure/public-api libs/recorder/plugin.ts",
+    "structure/placement libs/recorder/setup.ts",
   ]);
 });
 

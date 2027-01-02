@@ -1,4 +1,4 @@
-import { definePlugin, defineRule, directoryOf, isPublished, sectionsOf } from "@r_masseater/y8";
+import { definePlugin, defineRule, isPublished, ownPackage, sectionsOf } from "@r_masseater/y8";
 import type { y8 } from "@r_masseater/y8";
 import { Array as Arr, Option, pipe } from "effect";
 
@@ -22,10 +22,8 @@ const RULE_ID = "msch/readme-core-concepts";
 
 const describesPublished = (context: RuleContext): boolean =>
   pipe(
-    Option.fromNullishOr(context.manifest),
-    Option.exists(
-      ({ directory, data }) => directory === directoryOf(context.filename) && isPublished(data),
-    ),
+    ownPackage(context),
+    Option.exists(({ data }) => isPublished(data)),
   );
 
 const explainsConcepts = (context: RuleContext): boolean =>

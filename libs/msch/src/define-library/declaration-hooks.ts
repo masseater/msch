@@ -1,4 +1,4 @@
-import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import { DECLARATION_EXTENSIONS } from "@r_masseater/glossary";
 import { nodeRepositoryFiles } from "@r_masseater/repo-kit/node-repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
 import type { PackUserConfig } from "vite-plus/pack";
@@ -9,7 +9,7 @@ type Built = Parameters<NonNullable<Hooks["build:done"]>>[0];
 
 export const isDeclaration = (file: string): boolean =>
   pipe(
-    declarationSuffixes(),
+    DECLARATION_EXTENSIONS,
     Arr.some((extension) => Str.endsWith(extension)(file)),
   );
 

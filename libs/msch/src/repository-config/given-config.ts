@@ -39,10 +39,20 @@ const mergedKey =
     return mergeValue(base[key], own);
   };
 
+const builtKey = (value: unknown, key: string): unknown => {
+  if (Arr.contains(LINTER_KEYS, key)) {
+    return { [EXTENDS]: [value] };
+  }
+  return value;
+};
+
 /** @internal */
 export const mergeConfig = (base: UserConfig, given: UserConfig): UserConfig => {
   const built = sectionOf(base);
-  const merged: unknown = { ...built, ...pipe(sectionOf(given), Rec.map(mergedKey(built))) };
+  const merged: unknown = {
+    ...pipe(built, Rec.map(builtKey)),
+    ...pipe(sectionOf(given), Rec.map(mergedKey(built))),
+  };
   return pipe(
     Option.liftPredicate(merged, (value): value is UserConfig => Predicate.isObject(value)),
     Option.getOrElse(() => base),

@@ -1,19 +1,10 @@
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
 import { exempt } from "@r_masseater/msch-vocabulary";
-import type { defineRule } from "@r_masseater/wism";
+import { sectionOf } from "@r_masseater/msch-workspace/merge-value";
 import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
-import {
-  Array as Arr,
-  Cause,
-  Effect,
-  Exit,
-  Option,
-  Predicate,
-  Record as Rec,
-  String as Str,
-  pipe,
-} from "effect";
+import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
+import type { Effect } from "effect";
 import { boolean, constantFrom, record } from "fast-check";
 import type { UserConfig } from "vite-plus";
 
@@ -28,7 +19,6 @@ const configOf = (options: Parameters<typeof assembledFrom>[0]): UserConfig =>
   assembledFrom(options).config;
 
 type DerivedOptions = Parameters<typeof assembledFrom>[0];
-type Rule = Parameters<typeof defineRule>[0];
 
 /** @hime5 msch.test.repository-config.runs */
 const RUNS = 100;
@@ -101,49 +91,19 @@ const builtWith = (
     manifests: Option.none(),
   });
 
-const reportedByPlacement = (config: UserConfig, files: readonly string[]): readonly string[] => {
-  const settings = pipe(
-    Option.fromNullishOr(config.wism),
-    Option.flatMap((wism) => Option.fromNullishOr(wism.settings)),
-    Option.getOrElse(() => ({})),
+const stringsOf = (value: unknown): readonly string[] =>
+  pipe(Arr.ensure(value), Arr.filter(Predicate.isString));
+
+const moduleTreePaths = ({ wism = {} }: UserConfig): readonly string[] =>
+  pipe(
+    wism.extends ?? [],
+    Arr.flatMap((built) => built.extends ?? []),
+    Arr.flatMap(({ settings = {} }) => Option.toArray(Rec.get(settings, "structure"))),
+    Arr.filter(Predicate.hasProperty("kinds")),
+    Arr.flatMap(({ kinds }) => Rec.values(sectionOf(kinds))),
+    Arr.filter(Predicate.hasProperty("tree")),
+    Arr.flatMap((kind) => stringsOf(sectionOf(kind)["paths"])),
   );
-  const rule = pipe(
-    Option.fromNullishOr(config.wism),
-    Option.flatMap(({ plugins }) => Option.fromNullishOr(plugins)),
-    Option.flatMap(Rec.get("structure")),
-    Option.filter((plugin) => "rules" in plugin),
-    Option.flatMap(({ rules }) => Rec.get(rules, "placement")),
-  );
-  const runRule = ({ check }: Rule): readonly string[] => {
-    const found: string[] = [];
-    const checked = check({
-      root: "/repo",
-      files,
-      edges: [],
-      modules: {},
-      options: {},
-      settings,
-      report: ({ path }) => {
-        found.push(path);
-      },
-    });
-    if (!Effect.isEffect(checked)) {
-      return found;
-    }
-    return checked.pipe(
-      Effect.runSyncExit,
-      Exit.match({
-        onFailure: (cause) => [Cause.pretty(cause)],
-        onSuccess: (): readonly string[] => found,
-      }),
-    );
-  };
-  return pipe(
-    rule,
-    Option.map(runRule),
-    Option.getOrElse((): readonly string[] => []),
-  );
-};
 
 const filesWithout = (config: UserConfig, rule: string): readonly string[] =>
   pipe(
@@ -240,9 +200,9 @@ const exemptionsAlignedFor = (config: UserConfig): boolean =>
 
 const h56mMatches = (config: UserConfig): boolean =>
   pipe(
-    Option.fromNullishOr(config.h56m),
-    Option.flatMap(({ filter }) => Option.fromNullishOr(filter)),
-    Option.exists((filter) => Str.includes("fixtures")(filter) && filter === SECRETS.filter),
+    config.h56m?.extends ?? [],
+    Arr.flatMap(({ filter }) => Arr.fromNullishOr(filter)),
+    Arr.some((filter) => Str.includes("fixtures")(filter) && filter === SECRETS.filter),
   );
 
 const testProjectsOf = (config: UserConfig): readonly unknown[] =>
@@ -289,7 +249,7 @@ oracleProperty({
   owns: ["src/repository-config/index.ts#assembledFrom"],
   law: {
     statement:
-      "assembledFrom configures local/remote task cache, wires verify/ci/daily task dependencies, enforces wism placement on member workspaces, preserves msch exemptions/h56m/default-export entries/proper nouns, turns get-or-insert off in the modules of Claude Code plugins, whose types lack getOrInsertComputed, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
+      "assembledFrom configures local/remote task cache, wires verify/ci/daily task dependencies, lays out each member workspace as a module tree of wism, preserves msch exemptions/h56m/default-export entries/proper nouns, turns get-or-insert off in the modules of Claude Code plugins, whose types lack getOrInsertComputed, lets a written task or textlint rule win over the built one while the other built rules stay, and runs each test project, the repository's own after the workspaces, in a Vitest group of its own.",
     authority: AUTHORITY,
     limits: "Evaluated over remoteCache, native task, and proper noun toggles.",
   },
@@ -305,7 +265,7 @@ oracleProperty({
   model: (plan) => ({
     remoteCacheSet: plan.withRemoteCache,
     dailyDependsOnNative: plan.withNative,
-    placementReportsMemberStrayOnly: true,
+    moduleTreePaths: ["apps/web", "libs/kit"],
     properNounAllowed: true,
     exemptionsAligned: true,
     h56mMatchesSecrets: true,
@@ -320,18 +280,10 @@ oracleProperty({
   driver: (plan, observe) => {
     const config = buildConfigForPlan(plan);
     const allowedDefaults = filesWithout(config, "import/no-default-export");
-    const placement = reportedByPlacement(config, [
-      "apps/web/package.json",
-      "apps/web/stray.ts",
-      "libs/kit/package.json",
-      "tools/x/package.json",
-      "tools/x/stray.ts",
-    ]);
     observe("result", {
       remoteCacheSet: hasRemoteCacheUrl(config, "https://cache.example/projects/demo"),
       dailyDependsOnNative: dailyHasDep(config, "@r_masseater/y8#native"),
-      placementReportsMemberStrayOnly:
-        placement.length === ONE && Arr.contains(placement, "apps/web/stray.ts"),
+      moduleTreePaths: moduleTreePaths(config),
       properNounAllowed: Arr.contains(allowlistOf(config), plan.properNoun),
       exemptionsAligned: exemptionsAlignedFor(config),
       h56mMatchesSecrets: h56mMatches(config),

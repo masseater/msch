@@ -13,6 +13,6 @@ export const fullConfig = (
   given: UserConfig,
 ): Effect.Effect<UserConfig, Effect.Error<ReturnType<typeof derivedConfig>>> =>
   derivedConfig(root, given).pipe(
-    Effect.map((config) => defineConfig(config)),
+    Effect.flatMap((config) => Effect.promise(() => defineConfig(config))),
     Effect.provide([nodeRepositoryFiles, fileSystemLayer, pathLayer]),
   );

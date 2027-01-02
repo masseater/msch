@@ -1,5 +1,7 @@
-import { SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
-import { declarationSuffixes } from "@r_masseater/hime5/declaration-files";
+import {
+  DECLARATION_EXTENSIONS,
+  SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+} from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS, MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
 import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import {
@@ -76,7 +78,7 @@ export const isScriptFile = (filePath: string): boolean =>
   hasExtension(SCRIPT_EXTENSIONS)(filePath);
 
 const isDeclarationFile = (filePath: string): boolean =>
-  endsWithAny(declarationSuffixes())(baseName(filePath));
+  endsWithAny(DECLARATION_EXTENSIONS)(baseName(filePath));
 
 export const isBoundaryTestFile = (filePath: string): boolean =>
   endsWithAny(BOUNDARY_SUFFIXES)(baseName(filePath));
