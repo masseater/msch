@@ -27,7 +27,7 @@ catalog:
   "@r_masseater/fu4": 0.36.2
   "@r_masseater/fu4-rules": 0.13.1
   "@r_masseater/h56m": 0.30.2
-  "@r_masseater/hime5": 0.33.6
+  "@r_masseater/hime5": 0.33.12
   "@r_masseater/pnpm-files": 0.1.4
   "@r_masseater/agent-md-rules": 0.6.0
   "@r_masseater/glossary": 0.3.1
@@ -41,7 +41,7 @@ catalog:
   "@r_masseater/vpa": 0.11.3
   "@r_masseater/vpa-lintframe": 0.17.1
   "@r_masseater/wism": 0.34.0
-  "@r_masseater/wism-rules": 0.13.0
+  "@r_masseater/wism-rules": 0.13.1
   "@r_masseater/workers-otel": 0.25.0
   "@r_masseater/y8": 0.41.1
   "@r_masseater/y8-rules": 0.11.1
@@ -54,7 +54,7 @@ catalog:
   "@r_masseater/vpa-skills": 0.7.3
   "@r_masseater/vpa-textlint": 0.8.1
   "@r_masseater/h56m-rules": 0.5.5
-  "@r_masseater/hime5-rules": 0.10.0
+  "@r_masseater/hime5-rules": 0.10.2
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.11
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.3
