@@ -1,3 +1,4 @@
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { SELF_NAME } from "@r_masseater/msch-vocabulary";
 import { definePreset } from "@r_masseater/vpa-presets";
 
@@ -51,6 +52,7 @@ export const entryPoints = definePreset({
         {
           name: "modern-web-guidance",
           enablers: ["modern-web-guidance"],
+          alwaysUsed: [PNPM_WORKSPACE_FILE],
           toolingDependencies: ["modern-web-guidance"],
         },
       ],
