@@ -288,6 +288,22 @@ export type { Parsed } from "./parse.ts";
 
 Move the tests along, and change `src/parse/index.ts#parse` in the `owns` of an oracle to `src/parse/parse.ts#parse`.
 
+### Put each file where its users are
+
+`vp run wism` follows who imports what. These rules ask for a move, and each message names the directory to move to:
+
+| Rule                       | Fix                                                                                                              |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `module-lca`               | Move the whole module into the only module that uses it.                                                         |
+| `symbol-lca`               | Move the declaration into the only directory that uses it.                                                       |
+| `colocated-test`           | Move the test to the directory that holds everything it imports.                                                 |
+| `cohesive-exports`         | Give each group of declarations that no file uses together a file of its own.                                    |
+| `crowded-module`           | Group the files of a module that holds more than 20 of them into modules inside it, each with an `index.ts`.     |
+| `no-ancestor-entry-import` | Import the file that declares the name, not the entry of a module around the importing file.                     |
+| `entry-reexport-only`      | Leave in a `mod.rs` only the names that it passes on. For TypeScript, `re-export-only-entries` reports the same. |
+
+After a move, run `vp run wism` again: what the moved file alone used may have to follow it.
+
 ### Keep only agent plugins in `plugins/`
 
 `plugin-layout` reports a file or directory under the root `plugins/` that is no agent plugin. Each `plugins/<name>/` is a pnpm workspace with a `.claude-plugin/plugin.json` that names the plugin, and holds at least one component that Claude Code loads, such as a skill, `hooks/hooks.json`, a command, an agent or an MCP server. Code that plugins share belongs in `libs/`.

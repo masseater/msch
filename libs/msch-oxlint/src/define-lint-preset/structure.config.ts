@@ -1,4 +1,4 @@
-import { moduleTree, skill, structure } from "@r_masseater/wism-rules";
+import { colocation, moduleTree, skill, structure } from "@r_masseater/wism-rules";
 import { Array as Arr, Predicate, String as Str, pipe } from "effect";
 
 type WismSettings = ReturnType<typeof structure>;
@@ -27,6 +27,24 @@ const optionalTree = (
   return [];
 };
 
+/** @hime5 msch.structure-config.without-crates */
+const WITHOUT_CRATES: NonNullable<WismSettings["rules"]> = {
+  "structure/entry-reexport-only": "off",
+};
+
+const colocationOf = (
+  trees: readonly unknown[],
+  crates: readonly string[],
+): readonly WismSettings[] => {
+  if (Arr.isReadonlyArrayEmpty(trees)) {
+    return [];
+  }
+  if (Arr.isReadonlyArrayEmpty(crates)) {
+    return [{ extends: [colocation()], rules: WITHOUT_CRATES }];
+  }
+  return [colocation()];
+};
+
 export const structureOf = ({
   members,
   plugins,
@@ -40,7 +58,7 @@ export const structureOf = ({
     ...optionalTree(crates, { language: "rust" }),
   ];
   return {
-    extends: [structure({ kinds: [...trees, skill()] })],
+    extends: [structure({ kinds: [...trees, skill()] }), ...colocationOf(trees, crates)],
     ignores: pipe(ignorePatterns, Arr.filter(isIgnore)),
   };
 };

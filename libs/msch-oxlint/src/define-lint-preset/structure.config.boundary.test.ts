@@ -141,6 +141,44 @@ const checksSkillEvals = Effect.gen(function* skillEvals() {
   ]);
 });
 
+/** @hime5 msch.test.structure-config.checks-colocation */
+const checksColocation = Effect.gen(function* colocated() {
+  const found = yield* lintTree(
+    {
+      "libs/kit/package.json": `{ "name": "kit", "imports": { "#/*": "./src/*" }, "exports": { "./run": "./src/run/index.ts" } }`,
+      "libs/kit/src/parse/index.ts": `export { parse } from "./parse.ts";\n`,
+      "libs/kit/src/parse/parse.ts": "export const parse = (): string => 'parsed';\n",
+      "libs/kit/src/run/index.ts": `export { run } from "./run.ts";\n`,
+      "libs/kit/src/run/run.ts": `import { parse } from "#/parse/index.ts";\nexport const run = (): string => parse();\n`,
+    },
+    structureOf({
+      members: ["libs/kit"],
+      plugins: [],
+      packagedPlugins: [],
+      crates: [],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual(["structure/module-lca libs/kit/src/parse/index.ts"]);
+});
+
+/** @hime5 msch.test.structure-config.checks-skills-only */
+const checksSkillsOnly = Effect.gen(function* skillsOnly() {
+  const found = yield* lintTree(
+    { "skills/run-checks/SKILL.md": "# run-checks\n" },
+    structureOf({
+      members: [],
+      plugins: [],
+      packagedPlugins: [],
+      crates: [],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([]);
+});
+
 layer(nodeServices)("structureOf", (it) => {
   it.effect("lays out an app and the crate inside it as module trees", () => checksAppCrate);
 
@@ -152,6 +190,10 @@ layer(nodeServices)("structureOf", (it) => {
     "lays out a plugin published to npm like a package that keeps plugin.ts at its root",
     () => checksPackagedPlugin,
   );
+
+  it.effect("reports a module that only one other module uses", () => checksColocation);
+
+  it.effect("places nothing in a repository without a module tree", () => checksSkillsOnly);
 
   it.effect("lets a skill keep its evals and the files they hand out", () => checksSkillEvals);
 });
