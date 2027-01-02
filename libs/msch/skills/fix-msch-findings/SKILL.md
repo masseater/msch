@@ -81,6 +81,7 @@ A comment in any other file, such as JSONC or a Makefile, passes because nothing
 - `# v<version>` after a `uses:` pinned to a commit in `.github/**/*.yml`
 - `# exit: <condition>` on an entry of `overrides`, `patchedDependencies` or `packageExtensions` in `pnpm-workspace.yaml`, and of `[patch]` in `Cargo.toml`
 - `--> statement-breakpoint`, which drizzle-kit writes between the statements of a migration, in SQL
+- the two lines that pnpm writes around its block in `.cargo/config.toml`
 
 The tags share one JSDoc block, one per line. The block has no description. Move what a comment explained into a name, and the reason for a change into the commit message:
 

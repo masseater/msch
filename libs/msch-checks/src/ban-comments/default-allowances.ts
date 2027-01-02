@@ -3,6 +3,7 @@ import { conceptTag } from "@r_masseater/hime5/tool-name";
 import {
   CARGO_TOML_FILE,
   DEVIATION_SECTION,
+  PNPM_CARGO_MARK,
   WORKSPACE_SECTIONS,
 } from "@r_masseater/msch-vocabulary";
 
@@ -17,6 +18,9 @@ const STABILITY_LEVELS = ["experimental", "unstable"];
 
 /** @hime5 msch.default-allowances.exit-field */
 const EXIT_FIELD = "exit";
+
+/** @hime5 msch.default-allowances.cargo-config */
+const CARGO_CONFIG = ["**/.cargo/config.toml"];
 
 /** @hime5 msch.default-allowances.allow */
 export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
@@ -43,5 +47,7 @@ export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
   { files: [".github/**/*.{yml,yaml}"], after: "uses", version: true },
   { files: [PNPM_WORKSPACE_FILE], within: WORKSPACE_SECTIONS, field: EXIT_FIELD },
   { files: ["**/*.sql"], text: "> statement-breakpoint" },
+  { files: CARGO_CONFIG, text: PNPM_CARGO_MARK.start },
+  { files: CARGO_CONFIG, text: PNPM_CARGO_MARK.end },
   { files: [CARGO_TOML_FILE], within: [DEVIATION_SECTION.patch], field: EXIT_FIELD },
 ];

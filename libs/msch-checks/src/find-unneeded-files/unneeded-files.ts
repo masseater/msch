@@ -2,6 +2,7 @@ import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import {
   CARGO_LOCK_FILE as LOCK_FILE,
   CARGO_TOML_FILE as MANIFEST_FILE,
+  PNPM_CARGO_MARK,
 } from "@r_masseater/msch-vocabulary";
 import {
   isScannedText,
@@ -27,10 +28,10 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 const PNPM_DIRECTORY = ".pnpm/";
 
 /** @hime5 msch.unneeded-files.pnpm-cargo-start */
-const PNPM_CARGO_START = "# >>> pnpm-managed cargo sources >>>";
+const PNPM_CARGO_START = `# ${PNPM_CARGO_MARK.start}`;
 
 /** @hime5 msch.unneeded-files.pnpm-cargo-end */
-const PNPM_CARGO_END = "# <<< pnpm-managed cargo sources <<<";
+const PNPM_CARGO_END = `# ${PNPM_CARGO_MARK.end}`;
 
 /** @hime5 msch.unneeded-files.start */
 const START = 0;

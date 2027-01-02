@@ -126,9 +126,12 @@ const appliesDefaultsWithoutSettings = Effect.gen(function* appliesDefaultsWitho
     "scripts/lint.sh": "# shellcheck source=./env.sh\necho $A\n",
     "drizzle-guild/0001_init/migration.sql":
       "CREATE TABLE t (id integer);\n--> statement-breakpoint\n-- statement-breakpoint\nCREATE INDEX i ON t (id);--> statement-breakpoint\n",
+    ".cargo/config.toml":
+      "# >>> pnpm-managed cargo sources >>>\n[[include]]\n# <<< pnpm-managed cargo sources <<<\n# the linker\n",
   });
 
   expect(findings).toStrictEqual([
+    ".cargo/config.toml:4:1 comment",
     "drizzle-guild/0001_init/migration.sql:3:1 comment",
     "scripts/lint.sh:1:1 comment",
     "src/distinct.ts:1:1 comment",
