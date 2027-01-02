@@ -41,6 +41,7 @@ const settingsWith = (files: readonly string[], workspaces: Workspaces): Workspa
   ignoredDirectories: [],
   testProjects: [],
   tasks: { verify: [], test: [], native: [] },
+  ploverPlugin: Option.none(),
   indexSkill: Option.none(),
   files,
   fallow: [],

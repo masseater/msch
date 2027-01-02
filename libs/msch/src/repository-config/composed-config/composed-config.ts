@@ -9,7 +9,7 @@ import { CATALOG, SWITCHED_ON } from "#/repository-config/presets/index.ts";
 import { composablePart, withOwnLayers } from "./own-layers.ts";
 import { ownSections } from "./own-sections.ts";
 import { fallowRefusals, lintRefusals, runRefusals } from "./refusals.ts";
-import { presetsFor } from "./repository-presets/index.ts";
+import { ploverSources, presetsFor } from "./repository-presets/index.ts";
 import type { RepositoryFacts } from "./repository-presets/index.ts";
 
 type Source = Parameters<ReturnType<typeof composeWith>>[0][number];
@@ -76,12 +76,17 @@ export const composedConfig = Effect.fn(function* composedConfig({
   ...facts
 }: ConfigRequest) {
   yield* refuseExclusions({ given, keys });
+  const plover = yield* pipe(
+    facts.workspace,
+    Option.filter(() => isComposed({ keys }, "lint")),
+    ploverSources,
+  );
   const composed = yield* composing(
     [
       {
         name: SELF_NAME,
         isDistributor: true,
-        config: { presets: { ...SWITCHED_ON, ...presetsFor(facts) } },
+        config: { presets: { ...SWITCHED_ON, ...presetsFor(facts), ...plover } },
       },
       ...oracleSources(facts),
       { name: VITE_CONFIG_FILE, config: composablePart(given) },

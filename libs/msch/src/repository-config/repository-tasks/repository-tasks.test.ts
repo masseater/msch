@@ -145,6 +145,7 @@ const workspaceFixture = (
   ),
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: verifyTasks, test: [], native: [] },
+  ploverPlugin: Option.none(),
   indexSkill: Option.none(),
   files: [],
   fallow: [],

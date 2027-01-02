@@ -4,6 +4,7 @@ import {
   crateMembers,
   indexSkillIn,
   modDirectories,
+  ploverPluginIn,
   programOf,
   splitPlugins,
   structureMembers,
@@ -65,6 +66,7 @@ export interface WorkspaceSettings {
   readonly ignoredDirectories: readonly IgnoredDirectory[];
   readonly testProjects: readonly TestProjectInlineConfiguration[];
   readonly tasks: WorkspaceTasks;
+  readonly ploverPlugin: Option.Option<string>;
   readonly indexSkill: Option.Option<string>;
   readonly files: readonly string[];
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
@@ -242,6 +244,7 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
       Arr.map(({ testProject }) => vitestProjectOf(testProject)),
     ),
     tasks: mergedTasks(found),
+    ploverPlugin: yield* ploverPluginIn(options.root, directories),
     indexSkill: yield* indexSkillIn(options.root),
     fallow: [...fallowUses(entries.used), ...(yield* typeAwareProjects(options.root, directories))],
   };
