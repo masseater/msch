@@ -23,20 +23,20 @@ catalog:
   "@pnpm/workspace.projects-reader": 1101.1.10
   "@pnpm/workspace.workspace-manifest-reader": 1100.3.4
   "@pnpm/workspace.workspace-manifest-writer": 1100.2.13
-  "@r_masseater/agent-effect-plugins": 0.28.1
+  "@r_masseater/agent-effect-plugins": 0.29.0
   "@r_masseater/fu4": 0.37.4
   "@r_masseater/fu4-rules": 0.14.4
   "@r_masseater/h56m": 0.31.2
-  "@r_masseater/hime5": 0.35.7
+  "@r_masseater/hime5": 0.35.8
   "@r_masseater/pnpm-files": 0.1.4
-  "@r_masseater/agent-md-rules": 0.7.1
+  "@r_masseater/agent-md-rules": 0.8.0
   "@r_masseater/glossary": 0.3.1
   "@r_masseater/node-repo": 0.21.4
-  "@r_masseater/oxlint-plugin-decision": 0.31.1
+  "@r_masseater/oxlint-plugin-decision": 0.31.2
   "@r_masseater/oxlint-plugin-decision-preset": 0.5.16
   "@r_masseater/oxlint-typed-rules": 0.21.0
   "@r_masseater/oxlint-typed-rules-drizzle": 0.4.0
-  "@r_masseater/quinvaro": 0.5.6
+  "@r_masseater/quinvaro": 0.5.7
   "@r_masseater/textlint-rule-preset-ja": 0.22.4
   "@r_masseater/vpa": 0.11.4
   "@r_masseater/vpa-lintframe": 0.18.4
