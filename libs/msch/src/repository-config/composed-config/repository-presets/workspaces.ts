@@ -12,10 +12,6 @@ type Lint = NonNullable<UserConfig["lint"]>;
 
 type Override = NonNullable<Lint["overrides"]>[number];
 
-/** @hime5 msch.repository-presets.plugin-dependencies */
-export const PLUGIN_DEPENDENCIES =
-  "Claude Code installs a plugin's dependencies from its own package.json and lockfile, where only exact registry versions install";
-
 const overriding = (
   files: readonly string[],
   rules: NonNullable<Override["rules"]>,
@@ -33,12 +29,11 @@ const lintFor = (
 
 export const workspaces = ({
   lint: { publicEntries, deployEntries, siteEntries, launchedEntries, alchemyRuntimeClasses, mods },
-  plugins,
   testProjects,
   fallow,
 }: WorkspaceSettings): ReturnType<typeof definePreset> =>
   definePreset({
-    reason: "ワークスペースの入口、テスト、依存は、package.json と設定から見つける",
+    reason: "ワークスペースの入口とテストは、package.json と設定から見つける",
     parts: {
       ...lintFor([...deployEntries, ...siteEntries], { "msch-lint/traced-effect-run": "error" }),
       test: { projects: [...testProjects] },
@@ -47,7 +42,6 @@ export const workspaces = ({
         { entry: [...deployEntries, ...launchedEntries] },
         (merged, own) => Rec.union(merged, own, mergeValue),
       ),
-      dependencyRules: { exactDependencies: { [PLUGIN_DEPENDENCIES]: plugins } },
     },
     except: {
       "named-exports": lintFor(

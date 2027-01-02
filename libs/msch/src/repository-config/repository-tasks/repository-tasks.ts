@@ -136,7 +136,7 @@ const toolChecksOf = ({ run, native, inputs }: Omit<CheckOptions, "manifests">):
   wism: lintTaskOf(run(TOOL_COMMANDS.wism), native, inputs),
   hime5: lintTaskOf(run(TOOL_COMMANDS.hime5), native, inputs),
   h56m: lintTaskOf(TOOL_COMMANDS.h56m, native, inputs),
-  dependencyRules: lintTaskOf(TOOL_COMMANDS.dependencyRules, native, inputs),
+  treelint: lintTaskOf(run(TOOL_COMMANDS.treelint), native, inputs),
   textlint: lintTaskOf(TOOL_COMMANDS.textlint, native, inputs),
   fallow: lintTaskOf(TOOL_COMMANDS.fallow, [...native, ENTRIES_TASK], inputs),
   bannedFiles: lintTaskOf(TOOL_COMMANDS.bannedFiles, native, inputs),

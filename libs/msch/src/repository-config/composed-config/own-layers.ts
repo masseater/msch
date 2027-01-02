@@ -13,7 +13,6 @@ const COMPOSED = [
   "bannedFiles",
   "commitlint",
   "dependencies",
-  "dependencyRules",
   "fallow",
   "fmt",
   "lint",

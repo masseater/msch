@@ -89,6 +89,7 @@ const writeConfig = Effect.fn(function* writeConfig(root: string, workspaces: Wo
     given: {},
     keys: Option.some(["fallow"]),
     workspace: Option.some(settingsWith(files, workspaces)),
+    peers: Option.none(),
     usesCargo: false,
     run: Option.none(),
   });

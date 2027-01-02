@@ -1,6 +1,7 @@
 import { refusalsOf } from "@r_masseater/msch-oxlint/dead-code";
 import { TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { listOf, sectionOf } from "@r_masseater/msch-workspace/merge-value";
+import { matcher } from "@r_masseater/quinvaro/glob";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
@@ -49,6 +50,44 @@ export const lintRefusals = ({ lint }: UserConfig, own: readonly Section[]): rea
         `The lint configuration changes the options of ${rule}, which msch already turns on with its category. Options of preset rules are not changed: fix what the rule reports, or change the rule in msch.`,
     ),
   );
+};
+
+/** @hime5 msch.refusals.dependency-plugin */
+const DEPENDENCY_PLUGIN = "dependencies";
+
+/** @internal */
+export const treelintRefusals = (
+  own: readonly Section[],
+  manifests: readonly string[],
+): readonly string[] => {
+  const changed = pipe(
+    own,
+    Arr.flatMap(rulesOf),
+    Arr.map(([rule]) => rule),
+    Arr.filter((rule) => pluginOf(rule) === DEPENDENCY_PLUGIN),
+  );
+  const ignored = pipe(
+    own,
+    Arr.flatMap(({ ignores }) => listOf(ignores)),
+    Arr.filter(Predicate.isString),
+    Arr.filter((glob) => pipe(manifests, Arr.some(matcher([glob])))),
+  );
+  return [
+    ...pipe(
+      changed,
+      Arr.map(
+        (rule) =>
+          `treelint changes ${rule}. Nothing in a repository changes which packages it may depend on: remove the package that the rule names, or change the rule in msch.`,
+      ),
+    ),
+    ...pipe(
+      ignored,
+      Arr.map(
+        (glob) =>
+          `treelint ignores ${glob}, which leaves a package.json out of the dependency rules. Remove it.`,
+      ),
+    ),
+  ];
 };
 
 /** @internal */

@@ -12,7 +12,7 @@ const MSCH_KEY = "msch";
 
 /** @hime5 msch.removed-settings.banned-dependency */
 const BANNED_DEPENDENCY =
-  "Nothing turns this check off. A package that the stack bans is not used: move the code to what the message of the dependencyRules task names and remove the package. A peer that one of our own packages asks for needs no setting.";
+  "Nothing turns this check off. A package that the stack bans is not used: move the code to what the message of the treelint task names and remove the package. A peer that one of our own packages asks for needs no setting.";
 
 /** @hime5 msch.removed-settings.no-such-setting */
 const NO_SUCH_SETTING = "Remove it.";

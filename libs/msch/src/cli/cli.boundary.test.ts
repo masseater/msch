@@ -193,13 +193,16 @@ const LINTED_SOURCE: Readonly<Record<string, string>> = {
 /** @hime5 msch.test.cli.inspected */
 const INSPECTED = "個のルールで検査して";
 
+/** @hime5 msch.test.cli.linter-commands */
+const LINTER_COMMANDS: Readonly<Record<string, string>> = { treelint: "vpa-lintframe" };
+
 const acceptsItsSettings = Effect.fn(function* acceptsItsSettings(
   linter: (typeof LINTER_KEYS)[number],
 ) {
   const path = yield* Path.Path;
   const root = yield* repositoryWith(LINTED_SOURCE);
   const bins = path.join(import.meta.dirname, "..", "..", "node_modules", ".bin");
-  const run = yield* runIn(root, [path.join(bins, linter)]);
+  const run = yield* runIn(root, [path.join(bins, LINTER_COMMANDS[linter] ?? linter)]);
 
   expect(run.stderr).toBe("");
   expect(run.stdout).toContain(INSPECTED);

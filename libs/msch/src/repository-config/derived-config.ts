@@ -1,4 +1,5 @@
 import { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
+import { ownPeers } from "@r_masseater/msch-checks/check-dependencies";
 import { Array as Arr, Effect, Option, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 
@@ -12,16 +13,10 @@ import { collectTaskFacts } from "./task-facts.ts";
 type Keys = Option.Option<readonly string[]>;
 
 /** @hime5 msch.derived-config.workspace-keys */
-const WORKSPACE_KEYS = [
-  "bannedFiles",
-  "dependencyRules",
-  "fallow",
-  "lint",
-  "run",
-  "test",
-  "wism",
-  "y8",
-];
+const WORKSPACE_KEYS = ["bannedFiles", "fallow", "lint", "run", "test", "treelint", "wism", "y8"];
+
+/** @hime5 msch.derived-config.peer-keys */
+const PEER_KEYS = ["treelint"];
 
 /** @hime5 msch.derived-config.cargo-keys */
 const CARGO_KEYS = ["dependencies", "run"];
@@ -63,9 +58,10 @@ export const derivedConfig = Effect.fn(function* derivedConfig(
 ) {
   const keys = withTasksForHooks(asked, given);
   const needs = isAsked(keys);
-  const [workspace, cargo, prepared, tasks] = yield* Effect.all(
+  const [workspace, peers, cargo, prepared, tasks] = yield* Effect.all(
     [
       collected(needs(WORKSPACE_KEYS), collectWorkspaceSettings({ root })),
+      collected(needs(PEER_KEYS), ownPeers(root)),
       collected(needs(CARGO_KEYS), derivedCargo(root)),
       withRemoteCache(root, given),
       collected(needs(["run"]), collectTaskFacts(root)),
@@ -82,6 +78,7 @@ export const derivedConfig = Effect.fn(function* derivedConfig(
     given: prepared,
     keys,
     workspace,
+    peers,
     usesCargo: pipe(cargo, Option.flatten, Option.isSome),
     run,
   });

@@ -1,4 +1,4 @@
-import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { SELF_NAME } from "@r_masseater/msch-vocabulary";
 import { composeWith } from "@r_masseater/vpa-presets";
 import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
@@ -8,7 +8,7 @@ import { CATALOG, SWITCHED_ON } from "#/repository-config/presets/index.ts";
 
 import { composablePart, withOwnLayers } from "./own-layers.ts";
 import { ownSections } from "./own-sections.ts";
-import { fallowRefusals, lintRefusals, runRefusals } from "./refusals.ts";
+import { fallowRefusals, lintRefusals, runRefusals, treelintRefusals } from "./refusals.ts";
 import { ploverSources, presetsFor } from "./repository-presets/index.ts";
 import type { RepositoryFacts } from "./repository-presets/index.ts";
 
@@ -52,12 +52,25 @@ const refusing = (refusals: readonly string[]): Effect.Effect<void, SettingsRefu
   return Effect.void;
 };
 
+const manifestsOf = ({ workspace }: Pick<ConfigRequest, "workspace">): readonly string[] =>
+  pipe(
+    workspace,
+    Option.map(({ members, plugins }) => [...members, ...plugins]),
+    Option.getOrElse((): readonly string[] => []),
+    Arr.map((directory) => `${directory}/${PACKAGE_JSON_FILE}`),
+    Arr.prepend(PACKAGE_JSON_FILE),
+  );
+
 const refuseExclusions = Effect.fn(function* refuseExclusions(
-  request: Pick<ConfigRequest, "given" | "keys">,
+  request: Pick<ConfigRequest, "given" | "keys" | "workspace">,
 ) {
   if (isComposed(request, "fallow")) {
     const own = yield* ownSections(request.given, "fallow");
     yield* refusing(fallowRefusals(own));
+  }
+  if (isComposed(request, "treelint")) {
+    const own = yield* ownSections(request.given, "treelint");
+    yield* refusing(treelintRefusals(own, manifestsOf(request)));
   }
 });
 
@@ -75,7 +88,7 @@ export const composedConfig = Effect.fn(function* composedConfig({
   keys,
   ...facts
 }: ConfigRequest) {
-  yield* refuseExclusions({ given, keys });
+  yield* refuseExclusions({ given, keys, workspace: facts.workspace });
   const plover = yield* pipe(
     facts.workspace,
     Option.filter(() => isComposed({ keys }, "lint")),
