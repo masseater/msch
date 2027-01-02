@@ -97,7 +97,7 @@ export const packagedSkillProblems = Effect.fn(function* packagedSkillProblems(
           Option.map((shipper): Problem =>
             problemAt(
               start,
-              `skills installs ${skill} from GitHub, while the installed package ${shipper} ships a skill of that name at the version this repository runs. Two copies drift apart. Remove it from skills, and set permissions["${shipper}"].skills to true in pnpm-workspace.yaml, so that pnpm links the one in the package.`,
+              `skills installs ${skill} from GitHub, while the installed package ${shipper} ships a skill of that name at the version this repository runs. Two copies drift apart. Remove it from skills, add ${shipper} to the dependencies of the repository when no package.json names it, and set permissions["${shipper}"].skills to true in pnpm-workspace.yaml, so that pnpm links the one in the package.`,
             ),
           ),
         ),

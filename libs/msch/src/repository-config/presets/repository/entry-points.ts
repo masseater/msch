@@ -48,6 +48,11 @@ export const entryPoints = definePreset({
           configPatterns: [".intent/hooks/*.mjs"],
           toolingDependencies: ["@tanstack/intent"],
         },
+        {
+          name: "modern-web-guidance",
+          enablers: ["modern-web-guidance"],
+          toolingDependencies: ["modern-web-guidance"],
+        },
       ],
     },
     bannedFiles: {

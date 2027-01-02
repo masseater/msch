@@ -142,7 +142,7 @@ Unless a rule is named, each of these stops the root `vite.config.ts` from loadi
 - **Leaving an unused allowance.** A `textlint.filters.allowlist.allow` entry that no checked text contains is reported as `unused-proper-noun`. Remove it.
 - **Writing the `msch` key.** msch reads no `msch` key. Each setting under it is reported as `removed-setting` with what takes its place; a comment and a banned package have no setting that allows them.
 - **Leaving a setting that does nothing.** An empty key is reported as `empty-setting`, a preset of a workspace such as `oracles` in the root as `misplaced-setting`, and a `files` pattern that matches no file as `unmatched-files`.
-- **Installing a skill that a package ships.** A name in `skills` that an installed package also ships, such as `modern-web-guidance`, is reported as `packaged-skill`. Remove it and set `skills: true` for that package under `permissions` in `pnpm-workspace.yaml`.
+- **Installing a skill that a package ships.** A name in `skills` that an installed package also ships, such as `modern-web-guidance`, is reported as `packaged-skill`. Remove it and set `skills: true` for that package under `permissions` in `pnpm-workspace.yaml`. Only the skills of packages that a `package.json` of the repository names are linked, so add the package to `devDependencies` when it is there only through another package.
 - **Keeping a verify job in the cache workflow.** `msch ci` removes it from `.github/workflows/cache.yml`, because the verify run of `main` saves the same caches when its `save-caches` is `"true"`.
 
 ## Completion
