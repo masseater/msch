@@ -27,6 +27,7 @@ Each check is a task of its own, so one check runs alone with `vp run <task>`:
 | `y8`, `textlint`                     | Markdown and Japanese prose                                    |
 | `wism`, `dependencyRules`, `fallow`  | Structure and imports, declared dependencies, and dead code    |
 | `fu4`, `h56m`, `commitlint`          | GitHub Actions, secrets, and commit messages                   |
+| `bannedFiles`                        | Files of tools and languages that msch replaced                |
 | `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds   |
 | `audit`, `deprecations`, `published` | Dependencies and versions on npm                               |
 
@@ -105,7 +106,9 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 `shared-tsconfig` reports a root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
 
-A `disabled-rule` finding on the root `vite.config.ts` that says `which msch already hands out` names a value that msch sets itself. Delete that value, or the whole source for an entry of `skills` or `dependencies`.
+When the root `vite.config.ts` does not load and the message starts with `プリセットから設定を組み立てられない`, a line in it contradicts or repeats what a preset of msch sets. The message numbers each of them and gives the key, both values, who asked for them and the line to delete or to write. `unreadable-config` carries the same message when `vp exec msch` runs alone.
+
+A file that `bannedFiles` reports has no exception. Move what is still needed to where the reason in the message says, and delete the file.
 
 ### Patch effect, and key patches by a range
 
@@ -324,7 +327,8 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 | `empty-setting`, `empty-config` | Remove the empty key, or delete the `vite.config.ts` of a private workspace that holds no setting.                       |
 | `misplaced-setting`             | Move the key to the root or to a workspace, whichever reads it.                                                          |
 | `unmatched-files`               | Correct or remove the `files` pattern of an override that matches no file.                                               |
-| `removed-setting`               | Delete the setting, and fix what it let through: the comment, or the use of the banned package.                          |
+| `removed-setting`               | Write what the message names under `presets`, or delete the setting and fix what it let through.                         |
+| `config-export`                 | Export the call of `defineConfig` from `@r_masseater/msch` itself, with every change inside its argument.                |
 | `idle-verify`                   | Remove from a workspace `verify` what the root `verify` already waits for, such as the `build` of a published package.   |
 | `empty-wait`                    | Point `from` at the section that lists the workspace whose task must run first, or remove the entry.                     |
 | `packaged-skill`                | Remove the skill from `skills`, and allow the one in the installed package under `permissions` in `pnpm-workspace.yaml`. |
@@ -335,8 +339,8 @@ msch reads every `vite.config.ts` and reports what has no effect there:
 ## Common Mistakes
 
 - **A directive that turns a check off.** `// oxlint-disable-next-line`, `// eslint-disable`, `// @ts-expect-error`, `# noqa`, `# shellcheck disable=` and similar comments are reported as `suppression`. Rewrite the code so the check passes.
-- **A rule turned off in config.** An override that sets a rule to `"off"` or `"warn"` is reported as `disabled-rule` at the root, and fails to load in a workspace `vite.config.ts`. Fix the code the rule reports.
-- **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported as `disabled-rule`; delete it.
+- **A rule turned off in config.** A lint rule set to `"off"` or `"warn"`, or a rule of fallow turned off, keeps the root `vite.config.ts` from loading. Fix the code the rule reports.
+- **A side config file.** Adding `.oxlintrc.json`, `eslint.config.js`, `.textlintrc` or `knip.json` to tune a check is reported by `bannedFiles`; delete it.
 - **A version raised by hand.** A changed `version` of a released package is reported as `hand-set-version`; restore it, because the release pull request raises versions.
 - **Stopping at `vp check`.** `vp check` covers formatting, lint and types only; the other checks run in `vp run verify`.
 

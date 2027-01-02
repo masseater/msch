@@ -1,11 +1,11 @@
 ---
 name: configure-msch-workspace
-description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as an extra lint rule for its files, test rules for oracles, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because an msch setting is not written with literal values or turns a rule off, or when msch reports unlocked-task. Not for the root vite.config.ts.
+description: Use when one workspace of a repository that uses @r_masseater/msch needs its own settings in its vite.config.ts, such as the test rules for oracles, an install size limit for publishing, a test or build task, or a pack setup for an npm library. Also use when loading the config fails because a preset is not written with literal values, or when msch reports unlocked-task. Not for the root vite.config.ts, which also holds the lint rules of one workspace.
 ---
 
 # configure-msch-workspace
 
-A workspace's `vite.config.ts` holds an `msch` block that `defineConfig` in the root config reads and merges into the repository's lint settings. The root config reads that block by parsing the file, without running it, so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
+A workspace chooses presets of msch under the `presets` key of its `vite.config.ts`. The root config reads them by parsing the file, without running it, so a mistake there makes the root `vite.config.ts` fail to load and every `vp` command in the repository stops with the workspace file's path.
 
 ## 前提
 
@@ -22,12 +22,9 @@ import { lockedCache } from "@r_masseater/msch/locked-inputs";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  msch: {
+  presets: {
     oracles: true,
-    publish: { installSize: "20 MB" },
-    lint: {
-      overrides: [{ files: ["src/**/*.ts"], rules: { "eslint/no-console": "error" } }],
-    },
+    "published-library": { installSize: "20 MB" },
   },
   pack: await library({ directory: import.meta.dirname }),
   run: {
@@ -42,19 +39,21 @@ export default defineConfig({
 });
 ```
 
-The `msch` key type-checks when the `types` of the tsconfig that includes this file list `@r_masseater/msch/vite`, the export that declares `msch` on Vite's `UserConfig`.
+The `presets` key type-checks when the `types` of the tsconfig that includes this file list `@r_masseater/msch/vite`, the export that declares the names of these presets.
 
 ## Core Patterns
 
-### Write the msch block with literal values
+### Write the presets with literal values
 
-Every value under `msch` is written in place: strings, numbers, `true`, arrays and object literals. A variable, an import, a spread or a function call there fails with `must be written with literal values, because the root vite.config.ts reads it without running this file`.
+Every value under `presets` is written in place: strings, numbers, `true`, arrays and object literals. A variable, an import, a spread or a function call there fails with `must be written with literal values, because the root vite.config.ts reads it without running this file`.
 
-| Key              | Value                                                                                                                                                                                                                                                       |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lint.overrides` | `{ files, excludeFiles?, rules }`; paths are relative to the workspace, and msch prefixes them with its directory. A rule is `"error"`, `"deny"` or a list starting with one.                                                                               |
-| `oracles`        | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                                                                                                 |
-| `publish`        | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB", anyOwner?: true }` for a workspace published to npm. `installSize` also takes `{ total, perEntry?, entries? }`, where `entries` names subpaths of `exports` and `perEntry` limits the rest. |
+| Preset              | Value                                                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `oracles`           | Only `true`. Turns on the oracle test rules for `src/**` of this workspace.                                                                                                                                                                |
+| `published-library` | `{ installSize: "<number> B" \| "<number> kB" \| "<number> MB" }` for a workspace published to npm. `installSize` also takes `{ total, perEntry?, entries? }`, where `entries` names subpaths of `exports` and `perEntry` limits the rest. |
+| `any-owner`         | Only `true`. For a package that works for any owner, so its code names no owner.                                                                                                                                                           |
+
+A lint rule for the files of one workspace goes in a `local/` preset of the root `vite.config.ts`, which <skill:@r_masseater/msch#set-up-msch-repository> shows, with `files` that start with the directory of the workspace.
 
 ### Leave out what the stack bans
 
@@ -88,17 +87,15 @@ The build fails with `BrokenDeclarations` when a built `.d.ts` file has a type e
 
 ## Common Mistakes
 
-- **Building settings in code.** `const rules = { ... }; msch: { lint: { overrides: [{ files, rules }] } }` fails to load with `literal values`. Write the object in place.
-- **Turning a rule off for some files.** `rules: { "eslint/no-console": "off" }` or `["warn"]` fails with the workspace file in the message, and so does `lint.ignorePatterns`. Fix what the rule reports, in code.
+- **Building settings in code.** `const size = "20 MB"; presets: { "published-library": { installSize: size } }` fails to load with `literal values`. Write the value in place.
+- **Turning a rule off for some files.** No key of a workspace changes a lint rule. Fix what the rule reports, in code.
 - **`oracles: false`.** Only `true` is accepted; leave the key out to keep the oracle rules off.
-- **Paths from the repository root.** `files: ["libs/kit/src/**"]` becomes `libs/kit/libs/kit/src/**` and matches nothing. Write paths from the workspace. A pattern that matches nothing is reported as `unmatched-files`.
-- **Letting a banned package in.** `msch.dependencies` and `msch.devDependencies` are reported as `removed-setting`.
-- **Excluding code from fallow.** `msch.fallow` is reported as `removed-setting`. Make what loads the file or the package name it, or delete it.
-- **A root key in a workspace.** `fallow`, `textlint`, `skills`, `msch.usage` and the other keys that only the root config reads are reported as `misplaced-setting`.
+- **Writing the `msch` key.** msch reads no `msch` key. Each setting under it is reported as `removed-setting` with what takes its place.
+- **A root key in a workspace.** `fallow`, `textlint`, `skills`, the preset `usage-report`, a `local/` preset and the other keys that only the root config reads are reported as `misplaced-setting`.
 - **A `vite.config.ts` with nothing in it.** `defineConfig({})` in a private workspace is reported as `empty-config`; delete the file.
 - **A `vitest.config.ts`.** It is reported as `vitest-config`. Write the `test` key in `vite.config.ts`, and several projects as `test.projects`.
 - **A task without a locked cache.** `test: "vp test run"` or `cache: { input: ["src/**"] }` is reported as `unlocked-task`; use `lockedCache()`.
 
 ## Completion
 
-Run any `vp` command, such as `vp run verify`, from the repository root: it loads the root config and with it every workspace block. Then run `vp exec msch` and confirm no finding names this workspace's `vite.config.ts`.
+Run any `vp` command, such as `vp run verify`, from the repository root: it loads the root config and with it the presets of every workspace. Then run `vp exec msch` and confirm no finding names this workspace's `vite.config.ts`.
