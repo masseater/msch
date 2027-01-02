@@ -203,3 +203,9 @@ export const NETWORK_ENV: readonly string[] = [
   "NODE_EXTRA_CA_CERTS",
   "NODE_USE_ENV_PROXY",
 ];
+
+/** @hime5 msch.shared.pnpm-cargo-mark */
+export const PNPM_CARGO_MARK = {
+  start: ">>> pnpm-managed cargo sources >>>",
+  end: "<<< pnpm-managed cargo sources <<<",
+} as const;
