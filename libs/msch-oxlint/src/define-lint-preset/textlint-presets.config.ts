@@ -30,15 +30,15 @@ const CONTEXT = 0;
 /** @hime5 msch.textlint-presets.latin-words */
 const LATIN_WORDS = /\p{Script=Latin}+/gv;
 
-/** @hime5 msch.textlint-presets.none */
-const NONE = 0;
+/** @hime5 msch.textlint-presets.no-letters */
+const NO_LETTERS = 0;
 
 const countOf = (text: string, pattern: RegExp): number =>
   Arr.length(Str.match(text, pattern).pipe(Option.getOrElse(() => [])));
 
 const writtenInJapanese = (text: string): boolean => {
   const letters = japaneseLetterCount(text);
-  return letters > NONE && letters >= countOf(text, LATIN_WORDS);
+  return letters > NO_LETTERS && letters >= countOf(text, LATIN_WORDS);
 };
 
 const isPreset = Schema.is(

@@ -1,6 +1,6 @@
 import { launchedScripts } from "@r_masseater/agent-effect-plugins";
 import { scriptMentions } from "@r_masseater/agent-md-rules/skill-scripts";
-import { SKILL_FILE } from "@r_masseater/glossary";
+import { SCRIPT_EXTENSION, SKILL_FILE } from "@r_masseater/glossary";
 import { PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
@@ -10,9 +10,6 @@ const HOOKS_FILE = "hooks/hooks.json";
 
 /** @hime5 msch.launched-entries.skill-directory */
 const SKILL_DIRECTORY = `\${CLAUDE_SKILL_DIR}/`;
-
-/** @hime5 msch.launched-entries.script-extension */
-const SCRIPT_EXTENSION = ".ts";
 
 /** @hime5 msch.launched-entries.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -62,16 +59,13 @@ const skillEntries = Effect.fn(function* skillEntries(root: string, skill: strin
       }
       return Option.toArray(skillPathOf(mention.text));
     }),
-    Arr.filter(Str.endsWith(SCRIPT_EXTENSION)),
+    Arr.filter(Str.endsWith(SCRIPT_EXTENSION.ts)),
     Arr.map((path) => files.join(directory, path)),
     Arr.filter(Str.startsWith(`${directory}/`)),
   );
 });
 
-/**
- * @hime5 msch.workspace.launched-entry-map
- * @internal
- */
+/** @internal */
 export const launchedEntries = Effect.fn(function* launchedEntries(root: string) {
   const files = yield* RepositoryFiles;
   const listed = yield* files.listedFiles(root);

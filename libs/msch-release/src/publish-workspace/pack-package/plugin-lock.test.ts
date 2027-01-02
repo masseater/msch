@@ -8,17 +8,20 @@ import { agedFlags } from "./plugin-lock.ts";
 /** @hime5 msch.test.plugin-lock.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.plugin-lock.zero */
-const ZERO = 0;
+/** @hime5 msch.test.plugin-lock.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.plugin-lock.one */
-const ONE = 1;
+/** @hime5 msch.test.plugin-lock.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.test.plugin-lock.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.plugin-lock.max-direct */
 const MAX_DIRECT = 5;
 
 /** @hime5 msch.test.plugin-lock.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.plugin-lock.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -48,20 +51,20 @@ const planArb = record({
   scope: constantFrom("", "@owner", "@acme", "@scope"),
   pkg: constantFrom("plugin", "tool", "addon"),
   direct: array(constantFrom("@owner/lib", "native", "effect", "@scope/core", "semver"), {
-    minLength: ZERO,
+    minLength: LOWEST,
     maxLength: MAX_DIRECT,
   }),
 });
 
 const packageNameOf = (scope: string, pkg: string): string => {
-  if (scope.length === ZERO) {
+  if (scope.length === VACANT) {
     return pkg;
   }
   return `${scope}/${pkg}`;
 };
 
 const scopeFlagOf = (scope: string): readonly string[] => {
-  if (scope.length === ZERO) {
+  if (scope.length === VACANT) {
     return [];
   }
   return [`--min-release-age-exclude=${scope}/*`];

@@ -9,8 +9,8 @@ type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 /** @hime5 msch.banned-native-strings.start */
 const START = 0;
 
-/** @hime5 msch.banned-native-strings.next */
-const NEXT = 1;
+/** @hime5 msch.banned-native-strings.alone */
+const ALONE = 1;
 
 /** @hime5 msch.banned-native-strings.unary-token-count */
 const UNARY_TOKEN_COUNT = 2;
@@ -87,7 +87,7 @@ export const unwrapCallee = (callee: SyntaxNode): SyntaxNode => {
   }
   if (CALLEE_WRAPPER_TYPES.has(callee.type)) {
     const inner = nonNullChildren(callee);
-    if (inner.length === NEXT) {
+    if (inner.length === ALONE) {
       return Option.match(Option.fromUndefinedOr(inner[START]), {
         onNone: () => callee,
         onSome: unwrapCallee,
@@ -226,7 +226,7 @@ export const unwrapGoTypeConversion = (
   return pipe(
     Option.fromNullishOr(node.childForFieldName("arguments")),
     Option.map(nonNullChildren),
-    Option.filter((items) => items.length === NEXT),
+    Option.filter((items) => items.length === ALONE),
     Option.flatMap(Arr.head),
   );
 };
@@ -254,7 +254,7 @@ export const unterminatedBlockInStatement = (node: SyntaxNode): Option.Option<Sy
     return Option.none();
   }
   const tokens = nonCommentTokens(node);
-  if (tokens.length !== NEXT) {
+  if (tokens.length !== ALONE) {
     return Option.none();
   }
   return pipe(

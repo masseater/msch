@@ -23,8 +23,8 @@ const CARGO_FILE = CARGO_TOML_FILE;
 /** @hime5 msch.crates.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.crates.first */
-const FIRST = 1;
+/** @hime5 msch.crates.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.crates.read-concurrency */
 const READ_CONCURRENCY = 8;
@@ -62,8 +62,8 @@ const problemIn = Effect.fn(function* problemIn(
   }
   return Option.some<Problem>({
     file: crate.manifest,
-    line: FIRST,
-    column: FIRST,
+    line: FILE_START,
+    column: FILE_START,
     rule: RULE,
     message: `crate ${crate.name} is version ${crate.version} but ${workspace.value}/${PACKAGE_JSON_FILE} is ${version.value}. msch publish releases the version in package.json, and \`msch publish propose\` raises both together.`,
   });

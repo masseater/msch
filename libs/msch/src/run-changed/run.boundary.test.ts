@@ -213,7 +213,6 @@ const installed = (changed: Partial<Installation>): Change => {
   );
 };
 
-/** @hime5 msch.test.run.first-install */
 const firstInstall = inOrder(
   linked("libs/shared", "apps/a/node_modules/shared"),
   linked("libs/lint", "node_modules/lint"),
@@ -530,7 +529,6 @@ const NESTED_IMPORTERS = `
   apps/b/examples/nested: {}
 `;
 
-/** @hime5 msch.test.run.nested-workspace */
 const nestedWorkspace = inOrder(
   edited({
     "pnpm-workspace.yaml": "packages:\n  - apps/*\n  - apps/b/examples/*\n  - libs/*\n",
@@ -564,7 +562,6 @@ const ROOT_IMPORTERS = `
         version: link:../..
 `;
 
-/** @hime5 msch.test.run.workspace-that-uses-the-root-package */
 const workspaceThatUsesTheRootPackage = inOrder(
   edited({ "apps/a/package.json": '{"name":"a","dependencies":{"root":"workspace:*"}}' }),
   linked(".", "apps/a/node_modules/root"),

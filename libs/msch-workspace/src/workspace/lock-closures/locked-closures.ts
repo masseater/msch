@@ -1,5 +1,6 @@
 import { NODE_MODULES_DIRECTORY, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import type { DEPENDENCY_SECTIONS } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { depPathsOf } from "@r_masseater/pnpm-files/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -28,9 +29,6 @@ type Project = Importers[keyof Importers];
 
 /** @hime5 msch.locked-closures.importer */
 type Importer = readonly [id: string, project: Project];
-
-/** @hime5 msch.locked-closures.workspace */
-const WORKSPACE = "workspace:";
 
 /** @hime5 msch.locked-closures.linked */
 const LINKED = "linked:";
@@ -111,7 +109,7 @@ const importerNodes = Effect.fn(function* importerNodes(root: string, [id, proje
   });
   const { dependencies, optionalDependencies, devDependencies } = project;
   return [
-    nodeOf(WORKSPACE, { dependencies, optionalDependencies, devDependencies }),
+    nodeOf(SPECIFIER_PROTOCOL.workspace, { dependencies, optionalDependencies, devDependencies }),
     nodeOf(LINKED, { dependencies, optionalDependencies }),
   ];
 });
@@ -138,11 +136,13 @@ const closureAmong = (nodes: readonly LockedNode[], missing: readonly Importer[]
   const edges = Rec.fromIterableWith(nodes, ({ id, next }) => [id, next]);
   const absent = pipe(
     missing,
-    Arr.flatMap(([id]) => [`${WORKSPACE}${id}`, `${LINKED}${id}`]),
+    Arr.flatMap(([id]) => [`${SPECIFIER_PROTOCOL.workspace}${id}`, `${LINKED}${id}`]),
     HashSet.fromIterable,
   );
   return (id: string): Option.Option<string> => {
-    const reached = HashSet.fromIterable(reachable(edges, [`${WORKSPACE}${id}`]));
+    const reached = HashSet.fromIterable(
+      reachable(edges, [`${SPECIFIER_PROTOCOL.workspace}${id}`]),
+    );
     const isWhole = pipe(reached, HashSet.intersection(absent), HashSet.isEmpty);
     const lines = pipe(
       ordered,

@@ -9,11 +9,11 @@ import { addonTest } from "./addon-tasks.ts";
 /** @hime5 msch.test.addon-tasks.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.addon-tasks.one */
-const ONE = 1;
+/** @hime5 msch.test.addon-tasks.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.addon-tasks.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.addon-tasks.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";

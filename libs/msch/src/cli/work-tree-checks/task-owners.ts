@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { RUN_TASKS } from "@r_masseater/msch-vocabulary";
+import { RUN_TASKS, SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import {
   configObjectsIn,
   decodeLocatedProperty,
@@ -22,10 +22,7 @@ type Config = Effect.Success<ReturnType<typeof workspaceConfigOf>>;
 /** @hime5 msch.task-owners.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.task-owners.workspace-protocol */
-const WORKSPACE_PROTOCOL = "workspace:";
-
-const isLinked = Str.startsWith(WORKSPACE_PROTOCOL);
+const isLinked = Str.startsWith(SPECIFIER_PROTOCOL.workspace);
 
 /** @hime5 msch.task-owners.task-owner */
 export interface TaskOwner {

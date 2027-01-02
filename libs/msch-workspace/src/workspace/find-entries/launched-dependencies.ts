@@ -1,3 +1,4 @@
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { binEntriesOf } from "@r_masseater/pnpm-files";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -28,7 +29,7 @@ const launchedBy = Effect.fn(function* launchedBy(
   const files = yield* RepositoryFiles;
   return yield* Effect.filter(
     declared,
-    (name) => runsOneOf(files.join(root, directory, "node_modules", name), programs),
+    (name) => runsOneOf(files.join(root, directory, NODE_MODULES_DIRECTORY, name), programs),
     { concurrency: READ_CONCURRENCY },
   );
 });

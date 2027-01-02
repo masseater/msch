@@ -20,11 +20,14 @@ const PATH_CHARACTER = /[\w.@/-]/u;
 /** @hime5 msch.root-workspace-paths.name-character */
 const NAME_CHARACTER = /[\w.@-]/u;
 
-/** @hime5 msch.root-workspace-paths.first */
-const FIRST = 0;
+/** @hime5 msch.root-workspace-paths.start */
+const START = 0;
 
-/** @hime5 msch.root-workspace-paths.next */
-const NEXT = 1;
+/** @hime5 msch.root-workspace-paths.head */
+const HEAD = 1;
+
+/** @hime5 msch.root-workspace-paths.character-width */
+const CHARACTER_WIDTH = 1;
 
 const isBoundary = (character: string, allowed: RegExp): boolean =>
   character === "" || !allowed.test(character);
@@ -34,11 +37,11 @@ const mentions =
   (text: string): boolean => {
     const parts = Str.split(text, directory);
     return pipe(
-      Arr.drop(parts, NEXT),
+      Arr.drop(parts, HEAD),
       Arr.some((after, index) => {
         const before = parts[index] ?? "";
-        const previous = Str.slice(before.length - NEXT)(before);
-        const following = Str.slice(FIRST, NEXT)(after);
+        const previous = Str.slice(before.length - CHARACTER_WIDTH)(before);
+        const following = Str.slice(START, CHARACTER_WIDTH)(after);
         return (
           isBoundary(previous, PATH_CHARACTER) &&
           (following === "/" || isBoundary(following, NAME_CHARACTER))

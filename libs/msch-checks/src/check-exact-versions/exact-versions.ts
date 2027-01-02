@@ -1,4 +1,5 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import type { specifiedIn } from "@r_masseater/msch-workspace/package";
 import { scanDependencySpecifiers } from "@r_masseater/msch-workspace/package";
 import { isOwnPackage, packageRoutes } from "@r_masseater/msch-workspace/package-routes";
@@ -22,11 +23,8 @@ const PATH_LIKE = "/";
 /** @hime5 msch.exact-versions.start */
 const START = 0;
 
-/** @hime5 msch.exact-versions.one */
-const ONE = 1;
-
-/** @hime5 msch.exact-versions.workspace-prefix */
-const WORKSPACE_PREFIX = "workspace:";
+/** @hime5 msch.exact-versions.step */
+const STEP = 1;
 
 /** @hime5 msch.exact-versions.current-workspace */
 const CURRENT_WORKSPACE = "*";
@@ -55,7 +53,7 @@ const versionOf = (specifier: string): string => {
   if (Option.isNone(separator) || separator.value === START) {
     return specifier;
   }
-  const version = Str.slice(separator.value + ONE)(rest);
+  const version = Str.slice(separator.value + STEP)(rest);
   if (Str.isNonEmpty(version)) {
     return version;
   }
@@ -86,10 +84,10 @@ export const isRange = (specifier: string): boolean => {
 };
 
 const isWorkspaceRange = (specifier: string): boolean => {
-  if (!Str.startsWith(WORKSPACE_PREFIX)(specifier)) {
+  if (!Str.startsWith(SPECIFIER_PROTOCOL.workspace)(specifier)) {
     return false;
   }
-  const version = Str.slice(WORKSPACE_PREFIX.length)(specifier);
+  const version = Str.slice(SPECIFIER_PROTOCOL.workspace.length)(specifier);
   return version !== CURRENT_WORKSPACE && semver.valid(version) === null;
 };
 

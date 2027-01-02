@@ -3,6 +3,9 @@ import { Array as Arr, Predicate, String as Str, pipe } from "effect";
 
 type WismSettings = ReturnType<typeof structure>;
 
+/** @hime5 msch.structure-config.rust-tree */
+const RUST_TREE = { language: "rust" } as const;
+
 /** @hime5 msch.structure-config.negation */
 const NEGATION = "!";
 
@@ -55,7 +58,7 @@ export const structureOf = ({
   const trees = [
     ...optionalTree([...members, ...packagedPlugins]),
     ...optionalTree(plugins, { dir: "" }),
-    ...optionalTree(crates, { language: "rust" }),
+    ...optionalTree(crates, RUST_TREE),
   ];
   return {
     extends: [structure({ kinds: [...trees, skill()] }), ...colocationOf(trees, crates)],

@@ -1,4 +1,4 @@
-import { SKILLS_END, SKILLS_START } from "@r_masseater/msch-vocabulary";
+import { README_FILE, SKILLS_END, SKILLS_START } from "@r_masseater/msch-vocabulary";
 import { readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { pluginsIn } from "@r_masseater/msch-workspace/workspace";
 import { markdownTable, toJson } from "@r_masseater/quinvaro";
@@ -19,9 +19,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.readme-skills.rule */
 const RULE: RuleName = "readme-skills";
 
-/** @hime5 msch.readme-skills.readme-file */
-const README_FILE = "README.md";
-
 /** @hime5 msch.readme-skills.skill-link */
 const SKILL_LINK = "skill:";
 
@@ -31,14 +28,14 @@ const LINK_QUALIFIER = "#";
 /** @hime5 msch.readme-skills.command-qualifier */
 const COMMAND_QUALIFIER = ":";
 
-/** @hime5 msch.readme-skills.empty */
-const EMPTY = "";
+/** @hime5 msch.readme-skills.no-text */
+const NO_TEXT = "";
 
 /** @hime5 msch.readme-skills.start */
 const START = 0;
 
-/** @hime5 msch.readme-skills.next */
-const NEXT = 1;
+/** @hime5 msch.readme-skills.step */
+const STEP = 1;
 
 /** @hime5 msch.readme-skills.labels */
 type Labels = Readonly<{ heading: string; call: string; scene: string; target: string }>;
@@ -88,7 +85,7 @@ const targetOf = (fields: typeof SkillFields.Type, body: string): string =>
       (link) =>
         `\`${pipe(link, Str.slice(SKILL_LINK.length), Str.replace(LINK_QUALIFIER, COMMAND_QUALIFIER))}\``,
     ),
-    Option.getOrElse(() => EMPTY),
+    Option.getOrElse(() => NO_TEXT),
   );
 
 const rowOf =
@@ -106,7 +103,7 @@ const rowOf =
             onSome: (text) => `/${plugin}:${name} ${text}`,
           }),
         );
-        const scene = sceneOf(Str.trim(fields.description ?? EMPTY));
+        const scene = sceneOf(Str.trim(fields.description ?? NO_TEXT));
         return {
           [labels.call]: `\`${call}\``,
           [labels.scene]: scene,
@@ -222,7 +219,7 @@ const closingOffsetOf = (
     Option.orElse(() =>
       pipe(
         all,
-        Arr.drop(opening + NEXT),
+        Arr.drop(opening + STEP),
         Arr.map(offsetOfMarker(SKILLS_END)),
         Arr.getSomes,
         Arr.head,
@@ -251,14 +248,14 @@ const textBetween = (readme: string, first: Node, last: Node): string =>
   pipe(
     Option.all({ from: startOf(first), to: endOf(last) }),
     Option.map(({ from, to }) => Str.slice(from, to)(readme)),
-    Option.getOrElse(() => EMPTY),
+    Option.getOrElse(() => NO_TEXT),
   );
 
 const cellText = (readme: string, tableCell: { readonly children: readonly Node[] }): string =>
   pipe(
     Option.all({ first: Arr.head(tableCell.children), last: Arr.last(tableCell.children) }),
     Option.map(({ first, last }) => textBetween(readme, first, last)),
-    Option.getOrElse(() => EMPTY),
+    Option.getOrElse(() => NO_TEXT),
   );
 
 const canonicalNode = (readme: string, node: Node): string => {
@@ -289,7 +286,7 @@ const canonical = (readme: string): string =>
         ),
       ),
     ),
-    Option.getOrElse(() => EMPTY),
+    Option.getOrElse(() => NO_TEXT),
   );
 
 /** @hime5 msch.readme-skills.section */
@@ -310,7 +307,7 @@ const syncReadme = Effect.fn(function* syncReadme({ directory, skills }: Plugin,
   const files = yield* RepositoryFiles;
   const file = files.join(directory, README_FILE);
   const text = yield* files.readFile(file);
-  const current = Option.getOrElse(text, () => EMPTY);
+  const current = Option.getOrElse(text, () => NO_TEXT);
   const expected = withSkillsTable({
     readme: current,
     table: skillsTable(skills, labels),

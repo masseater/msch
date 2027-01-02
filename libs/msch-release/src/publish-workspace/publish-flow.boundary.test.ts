@@ -82,8 +82,8 @@ const SUCCESS = 0;
 /** @hime5 msch.test.publish-flow.failure */
 const FAILURE = 1;
 
-/** @hime5 msch.test.publish-flow.first */
-const FIRST = 0;
+/** @hime5 msch.test.publish-flow.head-index */
+const HEAD_INDEX = 0;
 
 /** @hime5 msch.test.publish-flow.last-attempt */
 const LAST_ATTEMPT = 20;
@@ -289,7 +289,7 @@ const uploadedOf = (names: readonly string[], uploads: World["uploads"]): Assets
   pipe(
     names,
     Arr.map((name, index): readonly [string, Assets[string]] => {
-      if (uploads === "one" && index > FIRST) {
+      if (uploads === "one" && index > HEAD_INDEX) {
         return [name, "starter"];
       }
       return [name, "uploaded"];
@@ -468,7 +468,7 @@ const fakeOf = (
 
 const spawnerOf = (fakes: Fakes): ChildProcessSpawner.ChildProcessSpawner["Service"] =>
   ChildProcessSpawner.make((command) => {
-    if (isStandard(command) && command.command === "vp" && command.args[FIRST] === "pm") {
+    if (isStandard(command) && command.command === "vp" && command.args[HEAD_INDEX] === "pm") {
       return fakes.real.spawn(packing(wordsOf(command), command.options.cwd ?? "."));
     }
     return Option.match(fakeOf(fakes, command), {

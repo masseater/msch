@@ -1,3 +1,4 @@
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { readVersionedPackageJson } from "@r_masseater/pnpm-files/npm";
 import { Array as Arr, Console, Effect, Option, Path, Record as Rec, pipe } from "effect";
 
@@ -56,7 +57,10 @@ const smoke = Effect.fn(function* smoke({ manifest, compat, installed }: Smoke) 
     Arr.flatMap((file) =>
       pipe(
         BIN_ARGUMENTS,
-        Arr.map((args) => [path.join(consumer, "node_modules", manifest.name, file), ...args]),
+        Arr.map((args) => [
+          path.join(consumer, NODE_MODULES_DIRECTORY, manifest.name, file),
+          ...args,
+        ]),
       ),
     ),
   );

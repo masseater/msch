@@ -1,3 +1,4 @@
+import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, String as Str, pipe } from "effect";
@@ -12,11 +13,11 @@ const RULE: RuleName = "root-docs";
 /** @hime5 msch.root-docs.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.root-docs.first */
-const FIRST = 1;
+/** @hime5 msch.root-docs.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.root-docs.markdown-extensions */
-const MARKDOWN_EXTENSIONS = new Set([".md", ".mdx", ".markdown"]);
+const MARKDOWN_EXTENSIONS: ReadonlySet<string> = new Set([MARKDOWN_EXTENSION, ".mdx", ".markdown"]);
 
 /** @hime5 msch.root-docs.allowed-stems */
 const ALLOWED_STEMS = new Set([
@@ -59,8 +60,8 @@ export const checkRootDocs = Effect.fn(function* checkRootDocs(root: string) {
     Arr.filter(isStrayRootDoc),
     Arr.map((name): Problem => ({
       file: files.join(root, name),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: RULE,
       message: `${name} ${MESSAGE}`,
     })),

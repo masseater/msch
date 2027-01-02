@@ -10,11 +10,14 @@ import type { AllowedDependencies, DependencyRules } from "./settings.ts";
 /** @hime5 msch.test.dependency-rules.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.dependency-rules.one */
-const ONE = 1;
+/** @hime5 msch.test.dependency-rules.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.dependency-rules.alone */
+const ALONE = 1;
 
 /** @hime5 msch.test.dependency-rules.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.dependency-rules.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -100,7 +103,7 @@ const expectedMismatchRules = (plan: VersionPlan): readonly string[] => {
   if (plan.otherSpec !== "workspace:*") {
     compared.push(plan.otherSpec);
   }
-  if (new Set(compared).size > ONE) {
+  if (new Set(compared).size > ALONE) {
     return ["same-specifier", "same-specifier"];
   }
   return [];

@@ -9,7 +9,6 @@ import { packExportsOf } from "./published-exports.ts";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
-/** @hime5 msch.test.pack-exports.pack-exports-with */
 const packExportsWith = Effect.fn(function* packExportsWith(manifest: PackageJson) {
   const files = yield* RepositoryFiles;
   return packExportsOf({ root: import.meta.dirname, manifest, files });

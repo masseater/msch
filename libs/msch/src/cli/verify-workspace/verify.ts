@@ -12,8 +12,8 @@ import type { Outcome } from "./verify-run.ts";
 import { peaksFile, reported, savedPeaks, scopeFor } from "./verify-scope.ts";
 import type { Launch, VerifyInput } from "./verify-scope.ts";
 
-/** @hime5 msch.verify.none */
-const NONE = 0;
+/** @hime5 msch.verify.vacant */
+const VACANT = 0;
 
 const peaksLoaded = Effect.fn(function* peaksLoaded() {
   const file = yield* peaksFile();
@@ -29,10 +29,10 @@ const notRunIn = ({ board }: Outcome): readonly string[] => [
 const concluded = Effect.fn(function* concluded(outcome: Outcome) {
   const failed = idsIn(outcome.board, "failed");
   const notRun = notRunIn(outcome);
-  if (failed.length > NONE) {
+  if (failed.length > VACANT) {
     yield* Console.error(`msch verify: failed ${pipe(failed, Arr.join(", "))}`);
   }
-  if (notRun.length > NONE) {
+  if (notRun.length > VACANT) {
     yield* Console.error(
       `msch verify: not run because a task they depend on failed: ${pipe(notRun, Arr.join(", "))}`,
     );

@@ -15,17 +15,26 @@ import {
 } from "./verify-memory.ts";
 import type { ProcessRow } from "./verify-memory.ts";
 
-/** @hime5 msch.test.verify-memory.zero */
-const ZERO = 0;
+/** @hime5 msch.test.verify-memory.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.verify-memory.one */
-const ONE = 1;
+/** @hime5 msch.test.verify-memory.no-bytes */
+const NO_BYTES = 0;
+
+/** @hime5 msch.test.verify-memory.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.verify-memory.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.verify-memory.rounding-kib */
+const ROUNDING_KIB = 1;
 
 /** @hime5 msch.test.verify-memory.runs */
 const RUNS = 100;
 
 /** @hime5 msch.test.verify-memory.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.verify-memory.authority */
 const AUTHORITY =
@@ -110,15 +119,15 @@ const proportionalEntry = (
 
 const bytesArb: Arbitrary<Readonly<Record<string, number>>> = dictionary(
   constantFrom(...TASKS),
-  integer({ min: ZERO, max: MAX_BYTES }),
+  integer({ min: LOWEST, max: MAX_BYTES }),
 );
 
 const specEntry = (index: number): readonly [string, Arbitrary<RowSpec>] => [
   String(index),
   record({
-    parentIndex: integer({ min: ZERO, max: index }),
-    kib: integer({ min: ONE, max: MAX_KIB }),
-    pss: integer({ min: ZERO, max: MAX_KIB }),
+    parentIndex: integer({ min: LOWEST, max: index }),
+    kib: integer({ min: AT_LEAST, max: MAX_KIB }),
+    pss: integer({ min: LOWEST, max: MAX_KIB }),
     measured: boolean(),
   }),
 ];
@@ -127,15 +136,15 @@ const specEntry = (index: number): readonly [string, Arbitrary<RowSpec>] => [
 const specsArb = record(Rec.fromEntries(Arr.makeBy(MAX_ROWS, specEntry)));
 
 /** @hime5 msch.test.verify-memory.memory-arb */
-const memoryArb: Arbitrary<MemoryCase> = integer({ min: ONE, max: MAX_ROWS }).chain((count) =>
+const memoryArb: Arbitrary<MemoryCase> = integer({ min: AT_LEAST, max: MAX_ROWS }).chain((count) =>
   record({
     specs: specsArb,
-    pick: integer({ min: ZERO, max: MAX_ROWS }),
+    pick: integer({ min: LOWEST, max: MAX_ROWS }),
     current: bytesArb,
     peaks: bytesArb,
     observed: bytesArb,
-    share: integer({ min: ONE, max: MAX_BYTES }),
-    limit: integer({ min: ONE, max: MAX_LIMIT }),
+    share: integer({ min: AT_LEAST, max: MAX_BYTES }),
+    limit: integer({ min: AT_LEAST, max: MAX_LIMIT }),
   }).map(({ specs, pick, current, peaks, observed, share, limit }) => {
     const taken = pipe(Rec.values(specs), Arr.take(count));
     const rows = pipe(
@@ -184,7 +193,7 @@ const reservedIn = (
 ): number =>
   pipe(
     Rec.toEntries(current),
-    Arr.map(([task, bytes]) => Math.max(ZERO, expectedFor(peaks, task, share) - bytes)),
+    Arr.map(([task, bytes]) => Math.max(NO_BYTES, expectedFor(peaks, task, share) - bytes)),
     Num.sumAll,
   );
 
@@ -198,8 +207,8 @@ const mergedIn = (
     Arr.map((key): readonly [string, number] => [
       key,
       Math.max(
-        Option.getOrElse(Rec.get(peaks, key), () => ZERO),
-        Option.getOrElse(Rec.get(observed, key), () => ZERO),
+        Option.getOrElse(Rec.get(peaks, key), () => NO_BYTES),
+        Option.getOrElse(Rec.get(observed, key), () => NO_BYTES),
       ),
     ]),
     Rec.fromEntries,
@@ -221,9 +230,9 @@ const rollupText = (row: ProcessRow, bytes: number): string =>
     [
       "55d1c0000000-7ffc9a5f2000 ---p 00000000 00:00 0                          [rollup]",
       `Rss:            ${padded(row.bytes / KIBIBYTE)} kB`,
-      `Pss_Anon:       ${padded(bytes / KIBIBYTE + ONE)} kB`,
+      `Pss_Anon:       ${padded(bytes / KIBIBYTE + ROUNDING_KIB)} kB`,
       `Pss:            ${padded(bytes / KIBIBYTE)} kB`,
-      `Pss_File:       ${padded(ZERO)} kB`,
+      `Pss_File:       ${padded(NO_BYTES)} kB`,
       "",
     ],
     Arr.join("\n"),

@@ -12,11 +12,11 @@ import type { Outcome } from "./resolve-reference.ts";
 /** @hime5 msch.test.resolve-reference.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.resolve-reference.one */
-const ONE = 1;
+/** @hime5 msch.test.resolve-reference.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.resolve-reference.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.resolve-reference.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2373";

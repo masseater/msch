@@ -12,8 +12,14 @@ type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 /** @hime5 msch.banned-native-literals.start */
 const START = 0;
 
-/** @hime5 msch.banned-native-literals.next */
-const NEXT = 1;
+/** @hime5 msch.banned-native-literals.step */
+const STEP = 1;
+
+/** @hime5 msch.banned-native-literals.character-width */
+const CHARACTER_WIDTH = 1;
+
+/** @hime5 msch.banned-native-literals.head */
+const HEAD = 1;
 
 /** @hime5 msch.banned-native-literals.quote-width */
 const QUOTE_WIDTH = 1;
@@ -79,7 +85,7 @@ const decodeJsonString = Schema.decodeUnknownOption(Schema.fromJsonString(Schema
 const leadingCount = (raw: string, start: number, char: string): number => {
   let count = START;
   while (raw[start + count] === char) {
-    count += NEXT;
+    count += STEP;
   }
   return count;
 };
@@ -106,7 +112,7 @@ const unquoteCsharpRaw = (raw: string): Option.Option<string> => {
 
 const rustRawPrefixStart = (raw: string): Option.Option<number> => {
   if (Str.startsWith("r")(raw)) {
-    return Option.some(NEXT);
+    return Option.some(CHARACTER_WIDTH);
   }
   if (Str.startsWith("br")(raw) || Str.startsWith("cr")(raw)) {
     return Option.some(DOUBLE_QUOTE_WIDTH);
@@ -125,7 +131,7 @@ const unquoteRustRaw = (raw: string): Option.Option<string> => {
   if (raw[quoteAt] !== '"' || !Str.endsWith(tail)(raw)) {
     return Option.none();
   }
-  return Option.some(Str.slice(quoteAt + NEXT, raw.length - NEXT - hashes)(raw));
+  return Option.some(Str.slice(quoteAt + QUOTE_WIDTH, raw.length - QUOTE_WIDTH - hashes)(raw));
 };
 
 const verbatimPrefixWidth = (raw: string): number => {
@@ -160,7 +166,7 @@ const decodeGoOctalEscape = (raw: string): Option.Option<string> => {
   if (raw.length !== OCTAL_ESCAPE_WIDTH || !Str.startsWith("\\")(raw)) {
     return Option.none();
   }
-  const digits = Str.slice(NEXT)(raw);
+  const digits = Str.slice(HEAD)(raw);
   for (const char of digits) {
     if (!isOctalDigit(char)) {
       return Option.none();
@@ -175,7 +181,7 @@ const decodeGoOctalEscape = (raw: string): Option.Option<string> => {
 
 const decodeBracedBody = (body: string): string => {
   if (Str.startsWith("{")(body) && Str.endsWith("}")(body)) {
-    const inner = Str.slice(NEXT, body.length - NEXT)(body);
+    const inner = Str.slice(QUOTE_WIDTH, body.length - QUOTE_WIDTH)(body);
     return Option.getOrElse(normalizeBracedUnicodeBody(inner), () => inner);
   }
   return pipe(body, Str.replaceAll("{", ""), Str.replaceAll("}", ""));
@@ -206,7 +212,7 @@ const decodeEscapeSequence = (raw: string, isGo: boolean): string =>
     decodeJsonString(`"${raw}"`),
     Option.orElse(() => Option.fromNullishOr(SIMPLE_ESCAPES.get(raw))),
     Option.orElse(() => decodeNonJsonEscape(raw, isGo)),
-    Option.getOrElse(() => Str.slice(NEXT)(raw)),
+    Option.getOrElse(() => Str.slice(HEAD)(raw)),
   );
 
 const unquotePrefixedRustString = (raw: string): Option.Option<string> => {
@@ -215,7 +221,7 @@ const unquotePrefixedRustString = (raw: string): Option.Option<string> => {
     raw.length >= TRIPLE_QUOTE_WIDTH &&
     Str.endsWith('"')(raw)
   ) {
-    const quoted = Str.slice(NEXT)(raw);
+    const quoted = Str.slice(HEAD)(raw);
     return Option.some(
       decodeJsonString(quoted).pipe(
         Option.getOrElse(() => Str.slice(QUOTE_WIDTH, quoted.length - QUOTE_WIDTH)(quoted)),
@@ -299,7 +305,7 @@ const trimLeadingContinuationSpace = (text: string): string => {
     index < text.length &&
     Option.exists(Str.charAt(index)(text), (ch) => RUST_CONTINUATION_WHITESPACE.has(ch))
   ) {
-    index += NEXT;
+    index += STEP;
   }
   return Str.slice(index)(text);
 };

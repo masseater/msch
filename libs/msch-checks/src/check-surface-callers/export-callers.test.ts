@@ -9,11 +9,11 @@ import { exportProblems } from "./export-callers.ts";
 /** @hime5 msch.test.export-callers.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.export-callers.one */
-const ONE = 1;
+/** @hime5 msch.test.export-callers.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.export-callers.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.export-callers.authority */
 const AUTHORITY = "libs/msch/src/check-surface-callers/export-callers.ts and repository#2281";

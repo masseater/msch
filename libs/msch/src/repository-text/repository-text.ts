@@ -1,9 +1,10 @@
+import { AGENTS_FILE, CLAUDE_FILE } from "@r_masseater/glossary";
 import { recommended } from "@r_masseater/h56m-rules";
 import {
   sharedTextlintFilters,
   sharedTextlintPresets,
 } from "@r_masseater/msch-oxlint/define-lint-preset";
-import { exempt } from "@r_masseater/msch-vocabulary";
+import { CHANGELOG_FILE, exempt } from "@r_masseater/msch-vocabulary";
 import { mergeValue } from "@r_masseater/msch-workspace/merge-value";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
@@ -13,7 +14,13 @@ export type TextlintSection = NonNullable<UserConfig["textlint"]>;
 type Source = NonNullable<TextlintSection["sources"]>[number];
 
 /** @hime5 msch.repository-text.text-ignores */
-const TEXT_IGNORES = ["AGENTS.md", "CLAUDE.md", ".agents/skills/**", "CHANGELOG.md", ...exempt];
+const TEXT_IGNORES: readonly string[] = [
+  AGENTS_FILE,
+  CLAUDE_FILE,
+  ".agents/skills/**",
+  CHANGELOG_FILE,
+  ...exempt,
+];
 
 /** @hime5 msch.repository-text.quotation */
 const QUOTATION = String.raw`/「(?:[^「」]|「[^「」]*」)*」|『(?:[^『』]|『[^『』]*』)*』/`;

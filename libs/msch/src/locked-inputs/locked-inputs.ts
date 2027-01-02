@@ -4,13 +4,11 @@ import {
   FINGERPRINT_FILE,
   INSTALLED_LOCK_FILE,
   INSTALL_STATE_FILE,
+  PNPM_LOCK_FILE,
 } from "@r_masseater/msch-vocabulary";
 
 /** @hime5 msch.locked-inputs.negation */
 const NEGATION = "!";
-
-/** @hime5 msch.locked-inputs.lock-file */
-const LOCK_FILE = "pnpm-lock.yaml";
 
 /** @hime5 msch.locked-inputs.locked-input */
 type LockedInput =
@@ -33,7 +31,7 @@ const LOCKED: readonly LockedInput[] = [
   { auto: true },
   CLOSURE_FILE,
   notInput(FINGERPRINT_FILE),
-  notInput(LOCK_FILE),
+  notInput(PNPM_LOCK_FILE),
   notInput(INSTALLED_LOCK_FILE),
   notInput(INSTALL_STATE_FILE),
   notInput(PNPM_WORKSPACE_FILE),

@@ -10,11 +10,14 @@ const UNCHECKED = ["any", "error"] as const;
 /** @hime5 msch.type-erasure.widest-types */
 const WIDEST = ["unknown"] as const;
 
-/** @hime5 msch.type-erasure.valueless-types */
-const VALUELESS = ["never", "null", "undefined"] as const;
+/** @hime5 msch.type-erasure.bottom-type */
+const BOTTOM = ["never"] as const;
 
-/** @hime5 msch.type-erasure.object-type */
-const OBJECT = ["object"] as const;
+/** @hime5 msch.type-erasure.nullish-types */
+const NULLISH = ["null", "undefined"] as const;
+
+/** @hime5 msch.type-erasure.non-primitive */
+const NON_PRIMITIVE = ["object"] as const;
 
 /** @hime5 msch.type-erasure.global-object */
 const GLOBAL_OBJECT = "globalThis";
@@ -43,14 +46,14 @@ const isOpenDictionary = (type: Type): boolean =>
   isDictionary(type) &&
   pipe(
     type.getIndexInfos(),
-    Arr.every(({ valueType }) => isIntrinsicNamed([...WIDEST, ...OBJECT])(valueType)),
+    Arr.every(({ valueType }) => isIntrinsicNamed([...WIDEST, ...NON_PRIMITIVE])(valueType)),
   );
 
 const formOf = (project: Project, type: Type): Option.Option<ErasedForm> => {
   if (isIntrinsicNamed(WIDEST)(type)) {
     return Option.some("unknown");
   }
-  if (isIntrinsicNamed(OBJECT)(type)) {
+  if (isIntrinsicNamed(NON_PRIMITIVE)(type)) {
     return Option.some("object");
   }
   if (isOpenDictionary(type) && isOwnAlias(project, type)) {
@@ -117,7 +120,7 @@ const isGlobalObject = (type: Type): boolean =>
 const isOpen =
   (project: Project) =>
   (type: Type): boolean =>
-    isIntrinsicNamed([...UNCHECKED, ...WIDEST, ...OBJECT])(type) ||
+    isIntrinsicNamed([...UNCHECKED, ...WIDEST, ...NON_PRIMITIVE])(type) ||
     type.isTypeParameter() ||
     isDictionary(type) ||
     isGlobalObject(type) ||
@@ -126,7 +129,7 @@ const isOpen =
 const valuesIn = (type: Type): readonly Type[] =>
   pipe(
     membersOf(type),
-    Arr.filter((member) => !isIntrinsicNamed(VALUELESS)(member)),
+    Arr.filter((member) => !isIntrinsicNamed([...BOTTOM, ...NULLISH])(member)),
   );
 
 export const losesType =

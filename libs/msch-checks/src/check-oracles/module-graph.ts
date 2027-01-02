@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { reachable } from "@r_masseater/msch-workspace/reachable";
 import { childrenOf } from "@r_masseater/msch-workspace/workspace";
 import { toPosix } from "@r_masseater/quinvaro";
@@ -10,8 +11,8 @@ import type { AstNode } from "./oracle-workspaces.ts";
 /** @hime5 msch.module-graph.start */
 const START = 0;
 
-/** @hime5 msch.module-graph.first */
-const FIRST = 0;
+/** @hime5 msch.module-graph.head-index */
+const HEAD_INDEX = 0;
 
 /** @hime5 msch.module-graph.candidate-extensions */
 const CANDIDATE_EXTENSIONS: readonly string[] = [
@@ -23,7 +24,10 @@ const CANDIDATE_EXTENSIONS: readonly string[] = [
 ];
 
 const isJsExtension = (ext: string): boolean =>
-  ext === ".js" || ext === ".mjs" || ext === ".cjs" || ext === ".jsx";
+  ext === SCRIPT_EXTENSION.js ||
+  ext === SCRIPT_EXTENSION.mjs ||
+  ext === SCRIPT_EXTENSION.cjs ||
+  ext === SCRIPT_EXTENSION.jsx;
 
 /** @hime5 msch.module-graph.subpath-prefix */
 const SUBPATH_PREFIX = "#/";
@@ -67,7 +71,7 @@ const requireSpecifier = (node: AstNode): Option.Option<string> => {
   ) {
     return Option.none();
   }
-  return pipe(Arr.get(args, FIRST), Option.flatMap(literalString));
+  return pipe(Arr.get(args, HEAD_INDEX), Option.flatMap(literalString));
 };
 
 const ownSpecifierOf = (node: AstNode): Option.Option<string> => {

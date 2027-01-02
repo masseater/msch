@@ -1,11 +1,14 @@
 import { CONCRETE_BOUNDARY_GLOBALS, FILE_READ_EXACT_MODULES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
-/** @hime5 msch.concrete-boundaries.zero */
-const ZERO = 0;
+/** @hime5 msch.concrete-boundaries.head-index */
+const HEAD_INDEX = 0;
 
-/** @hime5 msch.concrete-boundaries.one */
-const ONE = 1;
+/** @hime5 msch.concrete-boundaries.alone */
+const ALONE = 1;
+
+/** @hime5 msch.concrete-boundaries.head */
+const HEAD = 1;
 
 /** @hime5 msch.concrete-boundaries.global-this */
 const GLOBAL_THIS = "globalThis";
@@ -117,8 +120,8 @@ export const isConcreteBoundaryModule = (specifier: string): boolean =>
   Arr.contains(FILE_READ_EXACT_MODULES, specifier) || isNonFileConcreteBoundaryModule(specifier);
 
 export const stripLeadingGlobalThis = (chain: readonly string[]): readonly string[] => {
-  if (chain.length > ONE && Option.contains(Arr.get(chain, ZERO), GLOBAL_THIS)) {
-    return Arr.drop(chain, ONE);
+  if (chain.length > ALONE && Option.contains(Arr.get(chain, HEAD_INDEX), GLOBAL_THIS)) {
+    return Arr.drop(chain, HEAD);
   }
   return chain;
 };
@@ -127,7 +130,7 @@ export const isConcreteBoundaryMemberChain = (chain: readonly string[]): boolean
   const normalized = stripLeadingGlobalThis(chain);
   if (
     chain.length !== normalized.length &&
-    normalized.length === ONE &&
+    normalized.length === ALONE &&
     Option.exists(Arr.head(normalized), (name) => Arr.contains(CONCRETE_BOUNDARY_GLOBALS, name))
   ) {
     return true;

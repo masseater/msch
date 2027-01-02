@@ -1,3 +1,4 @@
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { CARGO_LOCK_FILE, CARGO_TOML_FILE, WORKSPACE_SECTION } from "@r_masseater/msch-vocabulary";
 import { lockedPackages } from "@r_masseater/msch-workspace/locked-packages";
 import type { registryRelease } from "@r_masseater/msch-workspace/registry-releases";
@@ -37,7 +38,7 @@ const CARGO_LOCK = CARGO_LOCK_FILE;
 
 /** @hime5 msch.upstream-exits.root-files */
 const ROOT_FILES = [
-  { name: "pnpm-workspace.yaml", deviationsOf: workspaceDeviations },
+  { name: PNPM_WORKSPACE_FILE, deviationsOf: workspaceDeviations },
   { name: CARGO_TOML_FILE, deviationsOf: cargoDeviations },
 ] as const;
 

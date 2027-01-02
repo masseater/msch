@@ -2,8 +2,11 @@ import { Array as Arr, Number as Num, Option, Record as Rec, Schema, pipe } from
 
 import type { Plan, PlannedTask } from "./verify-plan.ts";
 
-/** @hime5 msch.run-plan.none */
-const NONE = 0;
+/** @hime5 msch.run-plan.nothing */
+const NOTHING = 0;
+
+/** @hime5 msch.run-plan.vacant */
+const VACANT = 0;
 
 /** @hime5 msch.run-plan.version */
 const VERSION = 1;
@@ -32,13 +35,13 @@ const durationOf = (step: typeof Step.Type): number =>
   pipe(
     Option.fromUndefinedOr(step.cache),
     Option.flatMap(({ baseline }) => Option.fromUndefinedOr(baseline)),
-    Option.match({ onNone: () => NONE, onSome: ({ durationMs }) => durationMs }),
+    Option.match({ onNone: () => NOTHING, onSome: ({ durationMs }) => durationMs }),
   );
 
 const plannedTaskOf = ({ dependsOn, steps }: typeof Task.Type): PlannedTask => ({
   dependsOn: dependsOn ?? [],
   durationMs: Num.sumAll(pipe(steps, Arr.map(durationOf))),
-  runs: steps.length > NONE,
+  runs: steps.length > VACANT,
 });
 
 export const planOf = (text: string): Option.Option<Plan> =>

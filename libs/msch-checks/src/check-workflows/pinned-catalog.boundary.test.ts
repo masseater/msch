@@ -18,15 +18,15 @@ const fixtureLayer = Layer.provideMerge(nodeRepositoryFiles, nodeServicesLayer);
 
 const lines = (...rows: readonly string[]): string => `${Arr.join(rows, "\n")}\n`;
 
-/** @hime5 msch.test.pinned-catalog.none */
-const NONE: ReadonlySet<string> = new Set();
+/** @hime5 msch.test.pinned-catalog.no-local-setups */
+const NO_LOCAL_SETUPS: ReadonlySet<string> = new Set();
 /** @hime5 msch.test.pinned-catalog.nothing */
 const NOTHING = 0;
 
 /** @hime5 msch.test.pinned-catalog.setup-source */
 const setupSource = rewriteDocument({
   source: lines("jobs:", "  verify:", "    steps:", "      - run: vp run ci"),
-  localSetups: NONE,
+  localSetups: NO_LOCAL_SETUPS,
 }).source;
 
 /** @hime5 msch.test.pinned-catalog.written-by-msch */

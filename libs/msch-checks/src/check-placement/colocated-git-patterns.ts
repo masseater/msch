@@ -36,8 +36,14 @@ const FLOATING_PREFIX = `${ANY_DEPTH}${SEPARATOR}`;
 /** @hime5 msch.colocated-git-patterns.spaces */
 const SPACES = /\s+/u;
 
-/** @hime5 msch.colocated-git-patterns.first */
-const FIRST = 1;
+/** @hime5 msch.colocated-git-patterns.step */
+const STEP = 1;
+
+/** @hime5 msch.colocated-git-patterns.file-start */
+const FILE_START = 1;
+
+/** @hime5 msch.colocated-git-patterns.alone */
+const ALONE = 1;
 
 /** @hime5 msch.colocated-git-patterns.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -84,7 +90,7 @@ const entryOf =
       file,
       kind,
       directory,
-      line: index + FIRST,
+      line: index + STEP,
       pattern,
       values: Arr.join(values, " "),
     });
@@ -104,10 +110,10 @@ const entriesIn = Effect.fn(function* entriesIn(root: string, file: string) {
 });
 
 const patternProblem = (entry: PatternEntry, message: string): Problem =>
-  problemAtPosition(RULE)(entry.file, { line: entry.line, column: FIRST }, message);
+  problemAtPosition(RULE)(entry.file, { line: entry.line, column: FILE_START }, message);
 
 const misplacedMessage = (kind: string, workspaces: readonly string[]): string => {
-  if (workspaces.length === FIRST) {
+  if (workspaces.length === ALONE) {
     const workspace = Arr.join(workspaces, "");
     return `matches only paths inside the workspace ${workspace}. Move it to ${workspace}/${kind} and write it relative to that directory.`;
   }

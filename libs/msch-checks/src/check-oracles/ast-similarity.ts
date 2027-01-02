@@ -7,14 +7,26 @@ import type { AstNode } from "./oracle-workspaces.ts";
 /** @hime5 msch.ast-similarity.shingle-size */
 const SHINGLE_SIZE = 3;
 
-/** @hime5 msch.ast-similarity.zero */
-const ZERO = 0;
+/** @hime5 msch.ast-similarity.unrelated */
+const UNRELATED = 0;
 
-/** @hime5 msch.ast-similarity.one */
-const ONE = 1;
+/** @hime5 msch.ast-similarity.start */
+const START = 0;
 
-/** @hime5 msch.ast-similarity.two */
-const TWO = 2;
+/** @hime5 msch.ast-similarity.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.ast-similarity.nothing */
+const NOTHING = 0;
+
+/** @hime5 msch.ast-similarity.same */
+const SAME = 1;
+
+/** @hime5 msch.ast-similarity.step */
+const STEP = 1;
+
+/** @hime5 msch.ast-similarity.shingle-reach */
+const SHINGLE_REACH = 2;
 
 /** @hime5 msch.ast-similarity.branch-loop-types */
 const BRANCH_LOOP_TYPES = new Set([
@@ -38,7 +50,6 @@ const OPERATOR_TYPES = new Set([
   "UpdateExpression",
 ]);
 
-/** @hime5 msch.ast-similarity.wrapper-types */
 const WRAPPER_TYPES: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 /** @hime5 msch.ast-similarity.skipped-types */
@@ -99,9 +110,9 @@ const astChildren = (node: AstNode): readonly unknown[] =>
 
 const ownBranchWeight = (node: AstNode, kind: Option.Option<string>): number => {
   if (Option.isSome(kind) && (BRANCH_LOOP_TYPES.has(kind.value) || isMatchCall(node))) {
-    return ONE;
+    return SAME;
   }
-  return ZERO;
+  return UNRELATED;
 };
 
 export const countBranchAndLoopNodes = (node: unknown): number => {
@@ -109,11 +120,11 @@ export const countBranchAndLoopNodes = (node: unknown): number => {
     return Num.sumAll(pipe(node, Arr.map(countBranchAndLoopNodes)));
   }
   if (!isAstNode(node)) {
-    return ZERO;
+    return UNRELATED;
   }
   const kind = stringField(node, "type");
   if (Option.isSome(kind) && SKIPPED_TYPES.has(kind.value)) {
-    return ZERO;
+    return UNRELATED;
   }
   const childCount = Num.sumAll(pipe(astChildren(node), Arr.map(countBranchAndLoopNodes)));
   return ownBranchWeight(node, kind) + childCount;
@@ -171,8 +182,8 @@ export const normalizedTokens = (node: unknown): readonly string[] => {
 
 const shingleAt = (tokens: readonly string[], idx: number): Option.Option<string> => {
   const first = Arr.get(tokens, idx);
-  const second = Arr.get(tokens, idx + ONE);
-  const third = Arr.get(tokens, idx + TWO);
+  const second = Arr.get(tokens, idx + STEP);
+  const third = Arr.get(tokens, idx + SHINGLE_REACH);
   if (Option.isSome(first) && Option.isSome(second) && Option.isSome(third)) {
     return Option.some(`${first.value}|${second.value}|${third.value}`);
   }
@@ -183,7 +194,7 @@ export const shinglesOf = (tokens: readonly string[]): ReadonlySet<string> => {
   if (tokens.length < SHINGLE_SIZE) {
     return new Set(tokens);
   }
-  const indices = Arr.range(ZERO, tokens.length - SHINGLE_SIZE);
+  const indices = Arr.range(START, tokens.length - SHINGLE_SIZE);
   return new Set(
     pipe(
       indices,
@@ -197,16 +208,16 @@ export const jaccardSimilarity = (
   left: ReadonlySet<string>,
   right: ReadonlySet<string>,
 ): number => {
-  if (left.size === ZERO && right.size === ZERO) {
-    return ZERO;
+  if (left.size === VACANT && right.size === VACANT) {
+    return UNRELATED;
   }
   const intersection = pipe(
     Arr.fromIterable(left),
     Arr.filter((item) => right.has(item)),
   ).length;
   const union = left.size + right.size - intersection;
-  if (union === ZERO) {
-    return ZERO;
+  if (union === NOTHING) {
+    return UNRELATED;
   }
   return intersection / union;
 };

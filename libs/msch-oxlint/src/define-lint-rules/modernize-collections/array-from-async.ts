@@ -10,8 +10,8 @@ import { expressionOf, onlyStatement } from "./get-or-insert-ast.ts";
 const MESSAGE =
   "Collect an async iterable with Array.fromAsync, passing the mapping as its second argument. Do not push each item from a for await loop.";
 
-/** @hime5 msch.array-from-async.one */
-const ONE = 1;
+/** @hime5 msch.array-from-async.alone */
+const ALONE = 1;
 
 /** @hime5 msch.array-from-async.declaration-schema */
 const DeclarationSchema = Schema.Struct({
@@ -58,7 +58,7 @@ const pushesOne = (statement: unknown): boolean =>
     Option.flatMap(decodePush),
     Option.exists(
       (call) =>
-        call.arguments.length === ONE &&
+        call.arguments.length === ALONE &&
         !pipe(
           call.arguments,
           Arr.some((argument) => argument.type === "SpreadElement"),
@@ -69,7 +69,7 @@ const pushesOne = (statement: unknown): boolean =>
 const collectsByHand = (node: unknown): boolean =>
   pipe(
     decodeLoop(node),
-    Option.filter((loop) => loop.left.declarations.length === ONE),
+    Option.filter((loop) => loop.left.declarations.length === ALONE),
     Option.flatMap((loop) => onlyStatement(loop.body)),
     Option.exists(pushesOne),
   );

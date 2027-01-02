@@ -7,15 +7,15 @@ import { expect } from "vite-plus/test";
 import { limitBytes, processRows, rowsOf, treeBytes, usedBytes } from "./verify-memory.ts";
 import type { ProcessRow } from "./verify-memory.ts";
 
-/** @hime5 msch.test.verify-memory-boundary.none */
-const NONE = 0;
+/** @hime5 msch.test.verify-memory-boundary.no-bytes */
+const NO_BYTES = 0;
 
 const ownBytes = (rows: readonly ProcessRow[]): number =>
   pipe(
     rows,
     Arr.findFirst((row) => row.pid === process.pid),
     Option.map((row) => row.bytes),
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => NO_BYTES),
   );
 
 layer(nodeServicesLayer)("the process table of this machine", (it) => {
@@ -29,7 +29,7 @@ layer(nodeServicesLayer)("the process table of this machine", (it) => {
       );
 
       expect(found).toBe(true);
-      expect(treeBytes(rows, process.pid)).toBeGreaterThan(NONE);
+      expect(treeBytes(rows, process.pid)).toBeGreaterThan(NO_BYTES);
       expect(usedBytes(rows)).toBeGreaterThanOrEqual(treeBytes(rows, process.pid));
       expect(usedBytes(rows)).toBeLessThan(limitBytes());
     }),
@@ -43,7 +43,7 @@ layer(nodeServicesLayer)("the process table of this machine", (it) => {
         const resident = rowsOf(residentText);
         const weighed = yield* processRows;
 
-        expect(ownBytes(weighed)).toBeGreaterThan(NONE);
+        expect(ownBytes(weighed)).toBeGreaterThan(NO_BYTES);
         expect(ownBytes(weighed)).toBeLessThan(ownBytes(resident));
       }),
   );

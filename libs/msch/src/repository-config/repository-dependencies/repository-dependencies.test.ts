@@ -12,11 +12,11 @@ type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettin
 /** @hime5 msch.test.repository-dependencies.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.repository-dependencies.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-dependencies.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.repository-dependencies.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.repository-dependencies.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";

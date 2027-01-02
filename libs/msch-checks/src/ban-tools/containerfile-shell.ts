@@ -6,8 +6,11 @@ import type { SyntaxNode as ShellNode } from "unbash";
 /** @hime5 msch.containerfile-shell.start */
 const START = 0;
 
-/** @hime5 msch.containerfile-shell.next */
-const NEXT = 1;
+/** @hime5 msch.containerfile-shell.step */
+const STEP = 1;
+
+/** @hime5 msch.containerfile-shell.head */
+const HEAD = 1;
 
 /** @hime5 msch.containerfile-shell.escape-input */
 export interface EscapeText {
@@ -41,13 +44,13 @@ const rawLineAt = (text: string, cursor: number): RawLine => {
   }
   const end = cursor + nl.value;
   let bodyEnd = end;
-  if (end > cursor && text[end - NEXT] === "\r") {
-    bodyEnd = end - NEXT;
+  if (end > cursor && text[end - STEP] === "\r") {
+    bodyEnd = end - STEP;
   }
   return {
     start: cursor,
     body: Str.slice(cursor, bodyEnd)(text),
-    eol: Str.slice(bodyEnd, end + NEXT)(text),
+    eol: Str.slice(bodyEnd, end + STEP)(text),
   };
 };
 
@@ -65,7 +68,7 @@ const splitRawLines = (text: string): readonly RawLine[] => {
 const trimLeadingTabs = (line: string): string => {
   let cursor = START;
   while (line[cursor] === "\t") {
-    cursor += NEXT;
+    cursor += STEP;
   }
   return Str.slice(cursor)(line);
 };
@@ -128,7 +131,7 @@ const appendLine = (
 const stepHeredocLine = (state: StepState, line: RawLine, front: HeredocMarker): StepState => {
   let nextPending = state.pending;
   if (matchesClosingDelimiter(line.body, front)) {
-    nextPending = Arr.drop(state.pending, NEXT);
+    nextPending = Arr.drop(state.pending, HEAD);
   }
   return appendLine(state, line, nextPending);
 };

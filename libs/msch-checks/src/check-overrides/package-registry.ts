@@ -1,5 +1,5 @@
 import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
-import { INSTALL_REGISTRY, PUBLIC_REGISTRY } from "@r_masseater/msch-vocabulary";
+import { INSTALL_REGISTRY, NPMRC_FILE, PUBLIC_REGISTRY } from "@r_masseater/msch-vocabulary";
 import { withTrailingSlash } from "@r_masseater/msch-workspace/registries";
 import { listedFiles, scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
@@ -17,17 +17,14 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.package-registry.rule */
 const RULE: RuleName = "package-registry";
 
-/** @hime5 msch.package-registry.npmrc */
-const NPMRC = ".npmrc";
-
 /** @hime5 msch.package-registry.registry-key */
 const REGISTRY_KEY = "registry";
 
 /** @hime5 msch.package-registry.start */
 const START = 0;
 
-/** @hime5 msch.package-registry.one */
-const ONE = 1;
+/** @hime5 msch.package-registry.step */
+const STEP = 1;
 
 /** @hime5 msch.package-registry.reason */
 const REASON = `Installs go through Takumi Guard (${INSTALL_REGISTRY}), which blocks known-malicious packages before they are installed.`;
@@ -84,7 +81,7 @@ const npmrcRegistryValue = (trimmed: string): Option.Option<string> => {
   if (key !== REGISTRY_KEY) {
     return Option.none();
   }
-  const value = Str.trim(Str.slice(equals.value + ONE)(trimmed));
+  const value = Str.trim(Str.slice(equals.value + STEP)(trimmed));
   return Option.some(Arr.headNonEmpty(Str.split(" ")(value)));
 };
 
@@ -114,12 +111,13 @@ const npmrcProblems = (entry: Listed, source: string): readonly Problem[] => {
   let offset = START;
   while (offset < source.length) {
     problems.push(...Option.toArray(npmrcProblemAt(entry, source, offset)));
-    offset = lineEndOf(source, offset) + ONE;
+    offset = lineEndOf(source, offset) + STEP;
   }
   return problems;
 };
 
-const isNpmrc = (name: string): boolean => name === NPMRC || Str.endsWith(`/${NPMRC}`)(name);
+const isNpmrc = (name: string): boolean =>
+  name === NPMRC_FILE || Str.endsWith(`/${NPMRC_FILE}`)(name);
 
 const checkWorkspace = Effect.fn(function* checkWorkspace(root: string) {
   const files = yield* RepositoryFiles;

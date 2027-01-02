@@ -20,8 +20,8 @@ import { optionsRuleOf } from "./options-rule.ts";
 import { isFoundationPackage, isTestFixtureSpecifier, isValidOwnsEntry } from "./path-kind.ts";
 import { staticStringOf } from "./static-strings.ts";
 
-/** @hime5 msch.oracle-rules.no-production-in-oracle-slots.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.no-production-in-oracle-slots.vacant */
+const VACANT = 0;
 
 /** @hime5 msch.oracle-rules.no-production-in-oracle-slots.owns-slot */
 const OWNS_SLOT = "owns";
@@ -106,7 +106,7 @@ const isValidOwnsProperty = (options: ESTree.ObjectExpression): boolean =>
     Option.exists(
       (value) =>
         value.type === "ArrayExpression" &&
-        value.elements.length > ZERO &&
+        value.elements.length > VACANT &&
         pipe(value.elements, Arr.every(isValidOwnsElement)),
     ),
   );

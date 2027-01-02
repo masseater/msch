@@ -11,8 +11,8 @@ import { Array as Arr, Effect, HashSet, Number as Num, Option, String as Str, pi
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
-/** @hime5 msch.installed-closure.empty */
-const EMPTY = 0;
+/** @hime5 msch.installed-closure.no-bytes */
+const NO_BYTES = 0;
 
 /** @hime5 msch.installed-closure.pending */
 type Pending = readonly (readonly [string, string])[];
@@ -109,7 +109,7 @@ const directorySize = Effect.fnUntraced(function* sizeOfDirectory(
       files.isDirectory(entry).pipe(
         Effect.flatMap((kind) => {
           if (Option.isNone(kind)) {
-            return Effect.succeed(EMPTY);
+            return Effect.succeed(NO_BYTES);
           }
           if (kind.value) {
             return directorySize(entry);
@@ -140,5 +140,5 @@ export const installedSize = (directory: string): Effect.Effect<number, never, R
   if (Str.includes(`/${NODE_MODULES_DIRECTORY}/`)(directory)) {
     return directorySize(directory);
   }
-  return Effect.succeed(EMPTY);
+  return Effect.succeed(NO_BYTES);
 };

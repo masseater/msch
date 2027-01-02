@@ -8,17 +8,17 @@ import { staleProblem } from "./installed-version.ts";
 /** @hime5 msch.test.installed-version.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.installed-version.zero */
-const ZERO = 0;
+/** @hime5 msch.test.installed-version.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.installed-version.one */
-const ONE = 1;
+/** @hime5 msch.test.installed-version.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.installed-version.max-part */
 const MAX_PART = 25;
 
 /** @hime5 msch.test.installed-version.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.installed-version.authority */
 const AUTHORITY = "libs/msch/src/check-workflows/installed-version.ts and repository#2281";
@@ -36,9 +36,9 @@ interface FieldCheck {
 
 /** @hime5 msch.test.installed-version.version-arb */
 const versionArb = record({
-  major: integer({ min: ZERO, max: MAX_PART }),
-  minor: integer({ min: ZERO, max: MAX_PART }),
-  patch: integer({ min: ZERO, max: MAX_PART }),
+  major: integer({ min: LOWEST, max: MAX_PART }),
+  minor: integer({ min: LOWEST, max: MAX_PART }),
+  patch: integer({ min: LOWEST, max: MAX_PART }),
 }).map(({ major, minor, patch }) => `${String(major)}.${String(minor)}.${String(patch)}`);
 
 /** @hime5 msch.test.installed-version.declared-arb */

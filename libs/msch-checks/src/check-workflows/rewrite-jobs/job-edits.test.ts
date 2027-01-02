@@ -9,8 +9,11 @@ import { rewriteDocument } from "./rewrite-document.ts";
 /** @hime5 msch.test.job-edits.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.job-edits.one */
-const ONE = 1;
+/** @hime5 msch.test.job-edits.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.job-edits.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.job-edits.most-jobs */
 const MOST_JOBS = 4;
@@ -198,7 +201,7 @@ const workflowArb = array(
     grants: constantFrom(...GRANTS),
     checkout: constantFrom(...CHECKOUTS),
   }),
-  { minLength: ONE, maxLength: MOST_JOBS },
+  { minLength: AT_LEAST, maxLength: MOST_JOBS },
 );
 
 oracleProperty({
@@ -211,7 +214,7 @@ oracleProperty({
     limits:
       "Permissions that a job does not list line by line stay as they are, because the verify action then says what it cannot read, and so does a checkout without inputs, because the daily task then says what it cannot tell.",
   },
-  histories: { arbitrary: workflowArb, runs: RUNS, fixedSeeds: [ONE] },
+  histories: { arbitrary: workflowArb, runs: RUNS, fixedSeeds: [REPLAY_SEED] },
   model: (jobs) => {
     const expected = pipe(jobs, Arr.map(expectedOf), workflowOf);
     return { once: expected, twice: expected };

@@ -1,4 +1,10 @@
-import { CARGO_LOCK_FILE, CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
+import {
+  JSON_EXTENSION,
+  PACKAGE_JSON_FILE,
+  PNPM_WORKSPACE_FILE,
+  TSCONFIG_FILE,
+} from "@r_masseater/glossary";
+import { CARGO_LOCK_FILE, CARGO_TOML_FILE, PNPM_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Predicate, Record as Rec, String as Str, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
@@ -28,12 +34,13 @@ const isViteConfigName = (name: string): boolean => {
 };
 
 const isTsconfigName = (name: string): boolean =>
-  name === "tsconfig.json" || (Str.startsWith("tsconfig.")(name) && Str.endsWith(".json")(name));
+  name === TSCONFIG_FILE ||
+  (Str.startsWith("tsconfig.")(name) && Str.endsWith(JSON_EXTENSION)(name));
 
 /** @hime5 msch.ecosystem-readers.files */
 const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
   {
-    matches: (name) => name === "pnpm-workspace.yaml",
+    matches: (name) => name === PNPM_WORKSPACE_FILE,
     format: "yaml",
     officialModules: [
       "@r_masseater/pnpm-files/pnpm",
@@ -45,7 +52,7 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
       "readWorkspaceManifest, findWorkspaceProjects or updateWorkspaceManifest from @r_masseater/pnpm-files/pnpm, which run the @pnpm readers",
   },
   {
-    matches: (name) => name === "pnpm-lock.yaml",
+    matches: (name) => name === PNPM_LOCK_FILE,
     format: "yaml",
     officialModules: ["@r_masseater/pnpm-files/pnpm", "@pnpm/lockfile.fs"],
     reader:
@@ -71,7 +78,7 @@ const ECOSYSTEM_FILES: readonly EcosystemFile[] = [
       "resolveConfigFromFile from vite-plus, or parse from vite-plus for a read that must not run the file",
   },
   {
-    matches: (name) => name === "package.json",
+    matches: (name) => name === PACKAGE_JSON_FILE,
     format: "json",
     officialModules: [
       "@r_masseater/pnpm-files/npm",

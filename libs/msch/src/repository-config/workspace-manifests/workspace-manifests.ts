@@ -1,5 +1,5 @@
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
-import { INSTALLED_LOCK_FILE } from "@r_masseater/msch-vocabulary";
+import { INSTALLED_LOCK_FILE, SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -9,9 +9,6 @@ type WorkspaceProject = Effect.Success<ReturnType<typeof workspaceProjects>>[num
 
 /** @hime5 msch.workspace-manifests.variable */
 const KEY = "MSCH_WORKSPACE_MANIFESTS";
-
-/** @hime5 msch.workspace-manifests.local-copy */
-const LOCAL_COPY = "file:";
 
 /** @hime5 msch.workspace-manifests.no-version */
 const NO_VERSION = "";
@@ -53,7 +50,7 @@ const withoutVersion = (text: string, version: string): Option.Option<string> =>
 
 const isInstalled = (locked: string, name: string, version: string): boolean =>
   pipe(
-    [version, LOCAL_COPY],
+    [version, SPECIFIER_PROTOCOL.file],
     Arr.some((found) => Str.includes(`${name}@${found}`)(locked)),
   );
 

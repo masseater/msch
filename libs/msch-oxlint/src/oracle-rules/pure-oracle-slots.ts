@@ -13,11 +13,14 @@ import {
 import type { Visited } from "./file-graph.ts";
 import { optionsRuleOf } from "./options-rule.ts";
 
-/** @hime5 msch.oracle-rules.pure-oracle-slots.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.pure-oracle-slots.start */
+const START = 0;
 
-/** @hime5 msch.oracle-rules.pure-oracle-slots.one */
-const ONE = 1;
+/** @hime5 msch.oracle-rules.pure-oracle-slots.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.oracle-rules.pure-oracle-slots.step */
+const STEP = 1;
 
 /** @hime5 msch.oracle-rules.pure-oracle-slots.date-name */
 const DATE_NAME = "Date";
@@ -50,7 +53,7 @@ const matchesPrefix = (chain: readonly string[], prefix: readonly string[]): boo
   if (chain.length < prefix.length) {
     return false;
   }
-  for (let index = ZERO; index < prefix.length; index += ONE) {
+  for (let index = START; index < prefix.length; index += STEP) {
     if (chain[index] !== prefix[index]) {
       return false;
     }
@@ -80,7 +83,7 @@ const isImpureMember = (node: ESTree.MemberExpression, shadowed: ReadonlySet<str
 
 const isZeroArgNewDate = (node: ESTree.Node, shadowed: ReadonlySet<string>): boolean =>
   node.type === "NewExpression" &&
-  node.arguments.length === ZERO &&
+  node.arguments.length === VACANT &&
   node.callee.type === "Identifier" &&
   node.callee.name === DATE_NAME &&
   !shadowed.has(DATE_NAME);

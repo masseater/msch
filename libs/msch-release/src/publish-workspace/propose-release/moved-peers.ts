@@ -1,12 +1,10 @@
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { afterPrefix } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, Record as Rec, pipe } from "effect";
 import semver from "semver";
 
 import type { Shipped } from "./shipped-pins.ts";
-
-/** @hime5 msch.moved-peers.workspace-protocol */
-const WORKSPACE_PROTOCOL = "workspace:";
 
 const packedRange =
   (version: string) =>
@@ -31,7 +29,7 @@ const nextRanges = (
     Rec.map((specifier, name) =>
       Option.zipWith(
         Option.fromUndefinedOr(targets.get(name)),
-        afterPrefix(WORKSPACE_PROTOCOL)(specifier),
+        afterPrefix(SPECIFIER_PROTOCOL.workspace)(specifier),
         (version, written) => packedRange(version)(written),
       ),
     ),

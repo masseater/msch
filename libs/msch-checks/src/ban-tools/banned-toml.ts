@@ -1,3 +1,4 @@
+import { TOML_EXTENSION } from "@r_masseater/msch-vocabulary";
 import { isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
 import { keyName as tomlKeyName, readTomlProgram } from "@r_masseater/msch-workspace/toml-entries";
 import type { tomlEntries } from "@r_masseater/msch-workspace/toml-entries";
@@ -13,13 +14,19 @@ import {
 } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch, RunArrayItem } from "./banned-matchers.ts";
 
-export const isTomlFile = (name: string): boolean => extname(name) === ".toml";
+export const isTomlFile = (name: string): boolean => extname(name) === TOML_EXTENSION;
 
 /** @hime5 msch.banned-toml.start */
 const START = 0;
 
-/** @hime5 msch.banned-toml.next */
-const NEXT = 1;
+/** @hime5 msch.banned-toml.tail */
+const TAIL = 1;
+
+/** @hime5 msch.banned-toml.step */
+const STEP = 1;
+
+/** @hime5 msch.banned-toml.tool-key */
+const TOOL_KEY = 1;
 
 /** @hime5 msch.banned-toml.key-sep */
 const KEY_SEP = "\0";
@@ -92,7 +99,7 @@ interface TomlWalkContext {
 }
 
 const keyPrefix = (parts: readonly string[]): string =>
-  Arr.join(Arr.dropRight(parts, NEXT), KEY_SEP);
+  Arr.join(Arr.dropRight(parts, TAIL), KEY_SEP);
 
 const tomlArgsByPrefix = (
   pairs: readonly TomlKeyValueNode[],
@@ -131,11 +138,11 @@ const recordToolMatch = (
   index: number,
   context: TomlWalkContext,
 ): readonly CommandMatch[] => {
-  if (!context.toolFile || !Option.contains(Arr.head(path), "tools") || path.length < NEXT + NEXT) {
+  if (!context.toolFile || !Option.contains(Arr.head(path), "tools") || path.length < STEP + STEP) {
     return [];
   }
   return pipe(
-    Arr.get(path, NEXT),
+    Arr.get(path, TOOL_KEY),
     Option.filter((name) => context.matcher.isBannedToolName(name) && context.recordTool(name)),
     Option.map((command): CommandMatch => ({ index, command })),
     Option.toArray,

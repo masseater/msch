@@ -3,14 +3,26 @@ import { Array as Arr, Option, Predicate, String as Str, pipe } from "effect";
 
 import { expandElements, singleSequenceOf } from "./regex-pattern-expand.ts";
 
-/** @hime5 msch.boilerplate-regex-matchers.zero */
-const ZERO = 0;
+/** @hime5 msch.boilerplate-regex-matchers.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.boilerplate-regex-matchers.one */
-const ONE = 1;
+/** @hime5 msch.boilerplate-regex-matchers.head-index */
+const HEAD_INDEX = 0;
 
-/** @hime5 msch.boilerplate-regex-matchers.two */
-const TWO = 2;
+/** @hime5 msch.boilerplate-regex-matchers.head */
+const HEAD = 1;
+
+/** @hime5 msch.boilerplate-regex-matchers.step */
+const STEP = 1;
+
+/** @hime5 msch.boilerplate-regex-matchers.alone */
+const ALONE = 1;
+
+/** @hime5 msch.boilerplate-regex-matchers.tail */
+const TAIL = 1;
+
+/** @hime5 msch.boilerplate-regex-matchers.second-slash */
+const SECOND_SLASH = 2;
 
 /** @hime5 msch.boilerplate-regex-matchers.max-expansion */
 const MAX_EXPANSION = 32;
@@ -118,7 +130,7 @@ const matchesKnownSchemes = (
   schemes: readonly string[],
 ): boolean =>
   Option.isSome(expanded) &&
-  expanded.value.length > ZERO &&
+  expanded.value.length > VACANT &&
   pipe(
     expanded.value,
     Arr.every((scheme) => Arr.contains(schemes, Str.toLowerCase(scheme))),
@@ -139,14 +151,14 @@ const schemeSequenceMatches = (items: readonly AST.Element[]): boolean => {
   if (!Option.exists(Arr.head(items), isStartAnchor)) {
     return false;
   }
-  const rest = Arr.drop(items, ONE);
+  const rest = Arr.drop(items, HEAD);
   const colonIndex = Arr.findFirstIndex(rest, (item) => isLiteralChar(item, ":"));
-  if (Option.isNone(colonIndex) || colonIndex.value === ZERO) {
+  if (Option.isNone(colonIndex) || colonIndex.value === HEAD_INDEX) {
     return false;
   }
   const hasSlashes =
-    isLiteralChar(rest[colonIndex.value + ONE], "/") &&
-    isLiteralChar(rest[colonIndex.value + TWO], "/");
+    isLiteralChar(rest[colonIndex.value + STEP], "/") &&
+    isLiteralChar(rest[colonIndex.value + SECOND_SLASH], "/");
   return isSchemeListMatch(Arr.take(rest, colonIndex.value), hasSlashes);
 };
 
@@ -160,14 +172,14 @@ const isKnownExtension = (value: string): boolean => {
   }
   const parts = Str.split(lower, ".");
   const last = Arr.last(parts);
-  return parts.length > ONE && Option.isSome(last) && Arr.contains(KNOWN_EXTENSIONS, last.value);
+  return parts.length > ALONE && Option.isSome(last) && Arr.contains(KNOWN_EXTENSIONS, last.value);
 };
 
 const isExtensionChar = (ch: string): boolean =>
   (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9") || ch === ".";
 
 const isExtensionLike = (value: string): boolean =>
-  value.length > ZERO && pipe(Str.split(value, ""), Arr.every(isExtensionChar));
+  value.length > VACANT && pipe(Str.split(value, ""), Arr.every(isExtensionChar));
 
 const isEndAnchored = (items: readonly AST.Element[]): boolean => {
   const first = Arr.head(items);
@@ -185,12 +197,12 @@ const extractExtensionItems = (pattern: AST.Pattern): Option.Option<readonly AST
     singleSequenceOf(pattern),
     Option.filter(isEndAnchored),
     Option.flatMap((items) => {
-      const body = Arr.dropRight(items, ONE);
+      const body = Arr.dropRight(items, TAIL);
       const dot = Arr.head(body);
       if (Option.isNone(dot) || !isLiteralChar(dot.value, ".")) {
         return Option.none();
       }
-      return Option.some(Arr.drop(body, ONE));
+      return Option.some(Arr.drop(body, HEAD));
     }),
   );
 
@@ -199,13 +211,13 @@ export const isPathExtensionPattern = (pattern: AST.Pattern, flags: string): boo
     return false;
   }
   const extItems = extractExtensionItems(pattern);
-  if (Option.isNone(extItems) || extItems.value.length === ZERO) {
+  if (Option.isNone(extItems) || extItems.value.length === VACANT) {
     return false;
   }
   const expanded = expandElements(extItems.value, MAX_EXPANSION);
   return (
     Option.isSome(expanded) &&
-    expanded.value.length > ZERO &&
+    expanded.value.length > VACANT &&
     pipe(expanded.value, Arr.every(isExtensionLike)) &&
     pipe(expanded.value, Arr.some(isKnownExtension))
   );

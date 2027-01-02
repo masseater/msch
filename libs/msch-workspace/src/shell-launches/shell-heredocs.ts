@@ -11,8 +11,14 @@ const START = 0;
 /** @hime5 msch.shell-heredocs.stdin-fd */
 const STDIN_FD = 0;
 
-/** @hime5 msch.shell-heredocs.next */
-const NEXT = 1;
+/** @hime5 msch.shell-heredocs.tail */
+const TAIL = 1;
+
+/** @hime5 msch.shell-heredocs.head */
+const HEAD = 1;
+
+/** @hime5 msch.shell-heredocs.step */
+const STEP = 1;
 
 /** @hime5 msch.shell-heredocs.stdin-redirect-operators */
 const STDIN_REDIRECT_OPERATORS = new Set(["<", "<>", "<&"]);
@@ -51,7 +57,7 @@ const targetsStdin = (redirect: Redirection): boolean => {
 const isStdinSelfDupWord = (value: string): boolean => {
   let body = value;
   if (Str.endsWith("-")(body)) {
-    body = Str.slice(START, body.length - NEXT)(body);
+    body = Str.slice(START, body.length - TAIL)(body);
   }
   if (body.length === START) {
     return false;
@@ -231,7 +237,7 @@ const commandSatisfies = (scan: HeredocScan, command: Command, mode: CommandStdi
   }
   const after = Arr.drop(words, offset);
   const program = Option.match(Arr.head(after), { onNone: () => "", onSome: baseName });
-  return programScriptSatisfies(scan, { program, args: Arr.drop(after, NEXT) }, mode);
+  return programScriptSatisfies(scan, { program, args: Arr.drop(after, HEAD) }, mode);
 };
 
 const commandReadsOwnStdinAsShell = (
@@ -305,7 +311,7 @@ const stageHasDownstreamShell = (
   commands: readonly SyntaxNode[],
   index: number,
 ): boolean =>
-  pipelineReadsPipeStdinAsShell(scan, Arr.drop(commands, index + NEXT), (candidate) =>
+  pipelineReadsPipeStdinAsShell(scan, Arr.drop(commands, index + STEP), (candidate) =>
     nodeReadsPipeStdinAsShell(scan, candidate),
   );
 
@@ -315,7 +321,7 @@ const tailForwardsAll = (
   index: number,
 ): boolean =>
   pipe(
-    Arr.drop(commands, index + NEXT),
+    Arr.drop(commands, index + STEP),
     Arr.every((candidate) => stageForwardsStdin(scan, candidate)),
   );
 

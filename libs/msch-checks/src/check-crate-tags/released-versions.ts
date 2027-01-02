@@ -36,11 +36,11 @@ const TARGET_DEPTH = 5;
 /** @hime5 msch.crate-tags.start */
 const START = 0;
 
-/** @hime5 msch.crate-tags.second */
-const SECOND = 1;
+/** @hime5 msch.crate-tags.shared-table-key */
+const SHARED_TABLE_KEY = 1;
 
-/** @hime5 msch.crate-tags.third */
-const THIRD = 2;
+/** @hime5 msch.crate-tags.target-table-key */
+const TARGET_TABLE_KEY = 2;
 
 /** @hime5 msch.crate-tags.tag-segment */
 const TAG_SEGMENT = 1;
@@ -76,11 +76,13 @@ const isDependencyTablePath = (path: readonly string[]): boolean => {
   if (path.length === NESTED_DEPTH) {
     return (
       root === DEVIATION_SECTION.patch ||
-      (root === WORKSPACE_KEY && path[SECOND] === DEPENDENCY_SECTION.dependencies)
+      (root === WORKSPACE_KEY && path[SHARED_TABLE_KEY] === DEPENDENCY_SECTION.dependencies)
     );
   }
   if (path.length === TARGET_DEPTH) {
-    return root === TARGET_KEY && Arr.contains(CARGO_DEPENDENCY_TABLES, path[THIRD] ?? "");
+    return (
+      root === TARGET_KEY && Arr.contains(CARGO_DEPENDENCY_TABLES, path[TARGET_TABLE_KEY] ?? "")
+    );
   }
   return false;
 };

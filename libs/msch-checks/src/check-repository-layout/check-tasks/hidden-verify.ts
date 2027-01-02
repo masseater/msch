@@ -15,8 +15,8 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.hidden-verify.rule */
 const RULE: RuleName = "hidden-verify";
 
-/** @hime5 msch.hidden-verify.first */
-const FIRST = 1;
+/** @hime5 msch.hidden-verify.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.hidden-verify.read-concurrency */
 const READ_CONCURRENCY = 8;
@@ -33,8 +33,8 @@ const problemIn = Effect.fn(function* problemIn(root: string, directory: string)
   const verified = yield* hasVerifyTask(file);
   return Option.some<Problem>({
     file,
-    line: FIRST,
-    column: FIRST,
+    line: FILE_START,
+    column: FILE_START,
     rule: RULE,
     message: `${directory} gets its verify task from code outside ${VITE_CONFIG_FILE}. The root verify reads ${VITE_CONFIG_FILE} without running it, so it never runs this verify. Write run.tasks.verify in ${directory}/${VITE_CONFIG_FILE}.`,
   }).pipe(Option.filter(() => verified));

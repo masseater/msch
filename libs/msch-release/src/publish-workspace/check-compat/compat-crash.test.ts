@@ -7,11 +7,14 @@ import { CRASH, LOAD_FAILURE } from "./compat-start.ts";
 /** @hime5 msch.test.compat-crash.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.compat-crash.one */
-const ONE = 1;
+/** @hime5 msch.test.compat-crash.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.compat-crash.at-least */
+const AT_LEAST = 1;
 
 /** @hime5 msch.test.compat-crash.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.compat-crash.max-position */
 const MAX_POSITION = 99;
@@ -53,8 +56,8 @@ interface CrashPlan {
 const crashPlanArb = record({
   kind: constantFrom<CrashStderrKind>("stack", "module-error", "syntax-error", "usage"),
   tool: constantFrom("tool", "msch", "y8", "pkg"),
-  line: integer({ min: ONE, max: MAX_POSITION }),
-  column: integer({ min: ONE, max: MAX_POSITION }),
+  line: integer({ min: AT_LEAST, max: MAX_POSITION }),
+  column: integer({ min: AT_LEAST, max: MAX_POSITION }),
 });
 
 const formatCrashStderr = ({ kind, tool, line, column }: CrashPlan): string => {

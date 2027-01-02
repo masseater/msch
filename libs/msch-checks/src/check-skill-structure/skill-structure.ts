@@ -1,7 +1,10 @@
 import {
+  JSON_EXTENSION,
   MARKDOWN_EXTENSION,
   PACKAGE_JSON_FILE,
+  SCRIPT_EXTENSION,
   SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+  TEST_FILE_MARKER,
 } from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import { gfmDescendants, gfmText, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
@@ -31,10 +34,15 @@ const RULE: RuleName = "skill-maintainer-context";
 /** @hime5 msch.skill-structure.concurrency */
 const CONCURRENCY = 16;
 
-/** @hime5 msch.skill-structure.script-extensions */
-const SCRIPT_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"]);
+const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.js,
+  SCRIPT_EXTENSION.mjs,
+  SCRIPT_EXTENSION.cjs,
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
-/** @hime5 msch.skill-structure.test-extensions */
 const TEST_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.skill-structure.binary-extensions */
@@ -93,13 +101,13 @@ const hasMaintainerHeading = (text: string): boolean =>
 const isProjectFile = (file: string): boolean => {
   const base = baseName(file);
   const extension = extname(base);
-  if (extension === ".tsx" || extension === ".jsx") {
+  if (extension === SCRIPT_EXTENSION.tsx || extension === SCRIPT_EXTENSION.jsx) {
     return true;
   }
   if (base === PACKAGE_JSON_FILE) {
     return true;
   }
-  if (Str.startsWith("tsconfig")(base) && Str.endsWith(".json")(base)) {
+  if (Str.startsWith("tsconfig")(base) && Str.endsWith(JSON_EXTENSION)(base)) {
     return true;
   }
   return (
@@ -111,7 +119,8 @@ const isProjectFile = (file: string): boolean => {
 const isScriptFile = (file: string): boolean => hasExtension(SCRIPT_EXTENSIONS)(file);
 
 const isTestFile = (file: string): boolean =>
-  hasExtension(TEST_EXTENSIONS)(file) && endsWithAny([".test", ".spec"])(withoutExtension(file));
+  hasExtension(TEST_EXTENSIONS)(file) &&
+  endsWithAny([TEST_FILE_MARKER, ".spec"])(withoutExtension(file));
 
 const isBinaryFile = (file: string): boolean => BINARY_EXTENSIONS.has(extname(file));
 

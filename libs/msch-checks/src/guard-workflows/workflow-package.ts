@@ -1,4 +1,4 @@
-import { defineRule } from "@r_masseater/fu4";
+import { defineRule, inputKind } from "@r_masseater/fu4";
 import { pairsOf } from "@r_masseater/fu4-rules/rules";
 import { ACTION_FILES } from "@r_masseater/msch-vocabulary";
 import { charAtOrEmpty, indexFrom } from "@r_masseater/msch-workspace/text-position";
@@ -279,7 +279,7 @@ const workflowFindings = (
 export const workflowPackage = defineRule({
   meta: {
     description: "Reports workflows, jobs, actions and paths that are made for one workspace",
-    kinds: ["workflow", "action"],
+    kinds: [inputKind().workflow, inputKind().action],
     readsOtherFiles: true,
   },
   check: Effect.fn(

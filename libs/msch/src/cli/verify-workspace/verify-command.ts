@@ -3,11 +3,11 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import { verify } from "./verify.ts";
 
-/** @hime5 msch.verify-command.one */
-const ONE = 1;
+/** @hime5 msch.verify-command.unsharded */
+const UNSHARDED = 1;
 
 /** @hime5 msch.verify-command.at-least-one */
-const atLeastOne = Schema.isGreaterThanOrEqualTo(ONE);
+const atLeastOne = Schema.isGreaterThanOrEqualTo(UNSHARDED);
 
 /** @hime5 msch.verify-command.count */
 const Count = Schema.Int.check(atLeastOne);
@@ -29,7 +29,7 @@ export const verifyCommand = Command.make(
     shards: Flag.Int("shards").pipe(
       Flag.withDescription("The number of shards the task is split into"),
       Flag.withSchema(Count),
-      Flag.withDefault(ONE),
+      Flag.withDefault(UNSHARDED),
     ),
     durations: Flag.String("durations").pipe(
       Flag.withDescription(

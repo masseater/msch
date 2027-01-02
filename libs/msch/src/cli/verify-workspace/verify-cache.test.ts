@@ -9,14 +9,14 @@ import type { CacheReport } from "./verify-cache.ts";
 /** @hime5 msch.test.verify-cache.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.verify-cache.one */
-const ONE = 1;
+/** @hime5 msch.test.verify-cache.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.verify-cache.json */
 const Json = Schema.fromJsonString(Schema.Unknown);
 
 /** @hime5 msch.test.verify-cache.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.verify-cache.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and the output of vp run --dry-run --json";

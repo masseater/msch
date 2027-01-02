@@ -10,8 +10,8 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.workspace-descriptions.rule */
 const RULE: RuleName = "workspace-description";
 
-/** @hime5 msch.workspace-descriptions.first-line */
-const FIRST = 1;
+/** @hime5 msch.workspace-descriptions.file-start */
+const FILE_START = 1;
 
 /** @internal */
 export const checkWorkspaceDescriptions = Effect.fn(function* checkWorkspaceDescriptions(
@@ -24,8 +24,8 @@ export const checkWorkspaceDescriptions = Effect.fn(function* checkWorkspaceDesc
     Arr.filter(({ description }) => Option.isNone(description)),
     Arr.map(({ directory }): Problem => ({
       file: files.join(root, directory, PACKAGE_JSON_FILE),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: RULE,
       message:
         'Add a one-line "description" that says what this workspace is for. Agents find existing tools by these descriptions, so a workspace without one is invisible to them.',

@@ -15,11 +15,11 @@ import { TEXTLINT } from "#/repository-text/index.ts";
 
 import { mergeConfig } from "./given-config.ts";
 
-/** @hime5 msch.test.repository-text-boundary.zero */
-const ZERO = 0;
+/** @hime5 msch.test.repository-text-boundary.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.repository-text-boundary.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-text-boundary.alone */
+const ALONE = 1;
 
 /** @hime5 msch.test.repository-text-boundary.preset */
 const PRESET = "preset-ja-technical-writing";
@@ -90,15 +90,15 @@ it.effect(
       );
       const speakerMessages = yield* messagesIn(":::speaker\nこれは何？\n:::\n\n本文は何？\n");
 
-      expect(quoteMessages).toHaveLength(ONE);
+      expect(quoteMessages).toHaveLength(ALONE);
       expect(pipe(quoteMessages, Arr.every(hasQuestion))).toBe(true);
-      expect(speakerMessages).toHaveLength(ONE);
+      expect(speakerMessages).toHaveLength(ALONE);
       expect(pipe(speakerMessages, Arr.every(hasQuestion))).toBe(true);
 
       for (const noun of PROPER_NOUNS) {
         const nounMessages = yield* messagesIn(`担当は ${noun} の人だ。\n`, [noun]);
 
-        expect(nounMessages).toHaveLength(ZERO);
+        expect(nounMessages).toHaveLength(VACANT);
       }
     }),
 );

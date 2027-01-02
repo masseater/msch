@@ -1,11 +1,14 @@
 import type { AST } from "@eslint-community/regexpp";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
-/** @hime5 msch.regex-pattern-expand.zero */
-const ZERO = 0;
+/** @hime5 msch.regex-pattern-expand.nothing */
+const NOTHING = 0;
 
-/** @hime5 msch.regex-pattern-expand.one */
-const ONE = 1;
+/** @hime5 msch.regex-pattern-expand.alone */
+const ALONE = 1;
+
+/** @hime5 msch.regex-pattern-expand.step */
+const STEP = 1;
 
 /** @hime5 msch.regex-pattern-expand.max-finite-repeat */
 const MAX_FINITE_REPEAT = 3;
@@ -14,7 +17,7 @@ const MAX_FINITE_REPEAT = 3;
 type ElementExpander = (node: AST.Element, limit: number) => Option.Option<readonly string[]>;
 
 export const singleSequenceOf = (pattern: AST.Pattern): Option.Option<readonly AST.Element[]> => {
-  if (pattern.alternatives.length !== ONE) {
+  if (pattern.alternatives.length !== ALONE) {
     return Option.none();
   }
   return pipe(
@@ -68,7 +71,7 @@ const stepQuantifier = (
     return Option.some(results);
   }
   return Option.flatMap(combineProducts(state.current, params.unit, params.limit), (next) =>
-    stepQuantifier({ count: state.count + ONE, current: next, results }, params),
+    stepQuantifier({ count: state.count + STEP, current: next, results }, params),
   );
 };
 
@@ -82,7 +85,7 @@ const expandQuantifier = (
   }
   return Option.flatMap(expand(node.element, limit), (unit) =>
     stepQuantifier(
-      { count: ZERO, current: [""], results: [] },
+      { count: NOTHING, current: [""], results: [] },
       { unit, min: node.min, max: node.max, limit },
     ),
   );

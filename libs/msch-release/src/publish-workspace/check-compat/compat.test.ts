@@ -13,11 +13,11 @@ import type { LocalPackage } from "./compat-workspace.ts";
 /** @hime5 msch.test.compat.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.compat.one */
-const ONE = 1;
+/** @hime5 msch.test.compat.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.compat.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.compat.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";

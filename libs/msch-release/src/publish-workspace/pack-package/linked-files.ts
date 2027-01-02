@@ -1,4 +1,5 @@
 import { MARKDOWN_EXTENSION } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { linksIn } from "@r_masseater/y8";
 import { Array as Arr, Effect, FileSystem, Option, Path, String as Str, pipe } from "effect";
 
@@ -9,9 +10,6 @@ const READ_CONCURRENCY = 16;
 
 /** @hime5 msch.linked-files.unpacked-to */
 const UNPACKED_TO = "linked";
-
-/** @hime5 msch.linked-files.file-protocol */
-const FILE_PROTOCOL = "file:";
 
 /** @hime5 msch.linked-files.above */
 const ABOVE = "../";
@@ -44,7 +42,7 @@ const fileUrlOf = (destination: string, from: URL): Option.Option<URL> =>
   pipe(
     Option.liftPredicate(destination, (text) => URL.canParse(text, from)),
     Option.map((text) => new URL(text, from)),
-    Option.filter(({ protocol }) => protocol === FILE_PROTOCOL),
+    Option.filter(({ protocol }) => protocol === SPECIFIER_PROTOCOL.file),
   );
 
 const targetOf = Effect.fn(function* targetOf(root: string, { path: from, destination }: Link) {

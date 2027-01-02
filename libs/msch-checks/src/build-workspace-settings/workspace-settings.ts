@@ -18,10 +18,11 @@ import {
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
+import type { TestProjectInlineConfiguration } from "vite-plus";
 
 import { lintOf, oraclesOf } from "./added-rules.ts";
 import { testProjectAt, testProjectOf, vitestProjectOf } from "./test-project.ts";
-import type { TestProject, VitestProject } from "./test-project.ts";
+import type { TestProject } from "./test-project.ts";
 import { publicEntryFiles } from "./workspace-public-entries.ts";
 
 type IgnoredDirectory = Effect.Success<ReturnType<typeof collectIgnoredDirectories>>[number];
@@ -60,7 +61,7 @@ export interface WorkspaceSettings {
   readonly packagedPlugins: readonly string[];
   readonly crates: readonly string[];
   readonly ignoredDirectories: readonly IgnoredDirectory[];
-  readonly testProjects: readonly VitestProject[];
+  readonly testProjects: readonly TestProjectInlineConfiguration[];
   readonly tasks: WorkspaceTasks;
   readonly indexSkill: Option.Option<string>;
   readonly fallow: readonly Readonly<Record<string, unknown>>[];

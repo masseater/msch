@@ -1,4 +1,5 @@
-import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { NPMRC_FILE, PNPM_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Record as Rec, String as Str, pipe } from "effect";
 import type { Option } from "effect";
 import type { UserConfig } from "vite-plus";
@@ -90,7 +91,12 @@ const DIST_EXCLUSIONS = ["!**/dist", "!**/dist/**"];
 const INSTALLED_DIST_EXCLUSIONS = ["!**/node_modules/**/dist", "!**/node_modules/**/dist/**"];
 
 /** @hime5 msch.unit-tasks.compat-root-inputs */
-const COMPAT_ROOT_INPUTS = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
+const COMPAT_ROOT_INPUTS: readonly string[] = [
+  PACKAGE_JSON_FILE,
+  PNPM_WORKSPACE_FILE,
+  PNPM_LOCK_FILE,
+  NPMRC_FILE,
+];
 
 /** @hime5 msch.unit-tasks.quote */
 const QUOTE = "'";

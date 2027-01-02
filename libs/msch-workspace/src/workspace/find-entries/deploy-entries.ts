@@ -1,4 +1,4 @@
-import { DECLARATION_EXTENSIONS } from "@r_masseater/glossary";
+import { DECLARATION_EXTENSIONS, SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Schema, String as Str, pipe } from "effect";
 import { extname } from "pathe";
@@ -15,8 +15,12 @@ const FRAMEWORK_SITES = "Website";
 /** @hime5 msch.deploy-entries.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.deploy-entries.script */
-const SCRIPT_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 /** @hime5 msch.deploy-entries.alchemy-import */
 const ALCHEMY_PACKAGES: readonly string[] = ["alchemy", "@alchemy.run"];

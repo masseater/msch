@@ -8,14 +8,14 @@ import { commitOf } from "./provenance.ts";
 /** @hime5 msch.test.provenance.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.provenance.one */
-const ONE = 1;
+/** @hime5 msch.test.provenance.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.provenance.sha-length */
 const SHA_LENGTH = 40;
 
 /** @hime5 msch.test.provenance.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.provenance.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";

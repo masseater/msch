@@ -1,5 +1,5 @@
 import { agentMdRules } from "@r_masseater/agent-md-rules/y8";
-import { exempt } from "@r_masseater/msch-vocabulary";
+import { CHANGELOG_FILE, exempt } from "@r_masseater/msch-vocabulary";
 import type { y8 } from "@r_masseater/y8";
 import { recommended } from "@r_masseater/y8-rules";
 import { Option, pipe } from "effect";
@@ -17,7 +17,7 @@ const indexSkillOf = (indexSkill: Option.Option<string>): IndexSkill =>
   });
 
 /** @hime5 msch.markdown-config.ignores */
-export const MARKDOWN_IGNORES = [".agents/skills/**", "CHANGELOG.md", "**/CLAUDE.md", ...exempt];
+export const MARKDOWN_IGNORES = [".agents/skills/**", CHANGELOG_FILE, "**/CLAUDE.md", ...exempt];
 
 /** @hime5 msch.markdown-config.eval-files */
 export const EVAL_FILES = ["**/evals/*/prompt.md", "**/evals/*/graders/*.md"];

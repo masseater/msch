@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import {
   childrenOf,
@@ -50,8 +51,11 @@ const ADDRESS_KEYS = ["domain", "domains", "routes", "hostname"];
 /** @hime5 msch.deployed-readme.url-key */
 const URL_KEY = "url";
 
-/** @hime5 msch.deployed-readme.stack-extensions */
-const STACK_EXTENSIONS = new Set([".ts", ".mts", ".cts"]);
+const STACK_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 const isStackFile = (file: string): boolean => {
   const base = baseName(file);

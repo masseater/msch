@@ -1,5 +1,14 @@
-import { NODE_MODULES_DIRECTORY, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
-import { SHELL_INTERPRETER } from "@r_masseater/msch-vocabulary";
+import {
+  NODE_MODULES_DIRECTORY,
+  PACKAGE_JSON_FILE,
+  PNPM_WORKSPACE_FILE,
+} from "@r_masseater/glossary";
+import {
+  NPMRC_FILE,
+  PATCHES_DIRECTORY,
+  PNPM_LOCK_FILE,
+  SHELL_INTERPRETER,
+} from "@r_masseater/msch-vocabulary";
 import { run } from "@r_masseater/node-repo/process";
 import { lockedGraph, updateWorkspaceManifest } from "@r_masseater/pnpm-files/pnpm";
 import type { describeFinding } from "@r_masseater/repo-kit/problem";
@@ -39,11 +48,17 @@ type LockedNode = Option.Option.Value<Effect.Success<ReturnType<typeof lockedGra
 
 type Problem = Parameters<typeof describeFinding>[0];
 
-/** @hime5 msch.overrides.lockfile */
-const LOCKFILE = "pnpm-lock.yaml";
+/** @hime5 msch.overrides.manifest-pathspec */
+const MANIFEST_PATHSPEC = `*${PACKAGE_JSON_FILE}`;
 
 /** @hime5 msch.overrides.resolution-files */
-const RESOLUTION_FILES = ["*package.json", PNPM_WORKSPACE_FILE, LOCKFILE, ".npmrc", "patches/*"];
+const RESOLUTION_FILES = [
+  MANIFEST_PATHSPEC,
+  PNPM_WORKSPACE_FILE,
+  PNPM_LOCK_FILE,
+  NPMRC_FILE,
+  PATCHES_DIRECTORY,
+];
 
 /** @hime5 msch.overrides.list-files */
 const LIST_FILES = [

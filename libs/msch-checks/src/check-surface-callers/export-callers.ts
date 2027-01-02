@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { MARKDOWN_EXTENSION, PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { publicEntriesOf } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
 import { baseName } from "@r_masseater/quinvaro";
@@ -31,7 +31,7 @@ const JSX_RUNTIME_SUFFIXES = ["/jsx-runtime", "/jsx-dev-runtime"] as const;
 const JSX_IMPORT_SOURCE = "jsxImportSource";
 
 /** @hime5 msch.export-callers.document */
-const DOCUMENT_EXTENSIONS = new Set([".md", ".mdx"]);
+const DOCUMENT_EXTENSIONS: ReadonlySet<string> = new Set([MARKDOWN_EXTENSION, ".mdx"]);
 
 /** @hime5 msch.export-callers.export-message */
 const EXPORT_MESSAGE =

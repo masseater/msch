@@ -1,4 +1,4 @@
-import { defineRule } from "@r_masseater/fu4";
+import { defineRule, inputKind } from "@r_masseater/fu4";
 import { ACTION_FILES } from "@r_masseater/msch-vocabulary";
 import {
   existsAt,
@@ -94,7 +94,7 @@ const isMissing = Effect.fn(function* isMissing(
 export const workflowPath = defineRule({
   meta: {
     description: "Reports a path that a workflow names and the repository does not have",
-    kinds: ["workflow", "action"],
+    kinds: [inputKind().workflow, inputKind().action],
     readsOtherFiles: true,
   },
   check: Effect.fn(

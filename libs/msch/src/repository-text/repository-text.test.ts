@@ -8,11 +8,11 @@ import { SECRETS, textlintGiven } from "./repository-text.ts";
 /** @hime5 msch.test.repository-text.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.repository-text.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-text.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.repository-text.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.repository-text.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2373";

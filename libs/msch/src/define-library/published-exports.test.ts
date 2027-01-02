@@ -12,11 +12,11 @@ const RUNS = 100;
 /** @hime5 msch.test.published-exports.start */
 const START = 0;
 
-/** @hime5 msch.test.published-exports.one */
-const ONE = 1;
+/** @hime5 msch.test.published-exports.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.published-exports.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.published-exports.authority */
 const AUTHORITY = "libs/msch/src/define-library/published-exports.ts and repository#2281";

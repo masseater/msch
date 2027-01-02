@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { publicEntriesOf } from "@r_masseater/pnpm-files";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import {
@@ -27,8 +28,11 @@ const VITE = "vite";
  */
 export const VITE_PLUS = "vite-plus";
 
-/** @hime5 msch.compat-manifest.module-extensions */
-const MODULE_EXTENSIONS = [".js", ".mjs", ".cjs"];
+const MODULE_EXTENSIONS: readonly string[] = [
+  SCRIPT_EXTENSION.js,
+  SCRIPT_EXTENSION.mjs,
+  SCRIPT_EXTENSION.cjs,
+];
 
 const taggedError = Schema.TaggedError;
 
@@ -57,8 +61,8 @@ export interface SmokeTargets {
   readonly bins: readonly string[];
 }
 
-/** @hime5 msch.compat-manifest.pair */
-type Pair = readonly [string, string];
+/** @hime5 msch.compat-manifest.peer-range */
+type PeerRange = readonly [string, string];
 
 const lowestOf = (range: string): Option.Option<string> =>
   pipe(
@@ -82,10 +86,10 @@ const floorOf = unlessPrerelease(
 
 const peerFloorOf = unlessPrerelease((version) => `~${version}`);
 
-const pinnedPeer = ([name, range]: Pair): readonly Pair[] =>
+const pinnedPeer = ([name, range]: PeerRange): readonly PeerRange[] =>
   Option.match(lowestOf(range), {
-    onNone: (): readonly Pair[] => [],
-    onSome: (version): readonly Pair[] => {
+    onNone: (): readonly PeerRange[] => [],
+    onSome: (version): readonly PeerRange[] => {
       if (version === UNVERSIONED) {
         return [[name, range]];
       }

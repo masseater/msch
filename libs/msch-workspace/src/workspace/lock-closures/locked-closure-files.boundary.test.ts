@@ -65,8 +65,8 @@ const BASE: Installed = {
   testerLeaf: "2.0.0",
 };
 
-/** @hime5 msch.test.locked-closure-files.empty-object */
-const EMPTY_OBJECT = "{}";
+/** @hime5 msch.test.locked-closure-files.bare-manifest */
+const BARE_MANIFEST = "{}";
 
 /** @hime5 msch.test.locked-closure-files.closure-line */
 const CLOSURE_LINE = "\n";
@@ -83,15 +83,15 @@ const WORKSPACE_FILE = { "pnpm-workspace.yaml": "packages:\n  - libs/*\n" } as c
 /** @hime5 msch.test.locked-closure-files.installed-files */
 const INSTALLED_FILES = {
   ...WORKSPACE_FILE,
-  "package.json": EMPTY_OBJECT,
+  "package.json": BARE_MANIFEST,
   "node_modules/tool": "",
-  "libs/app/package.json": EMPTY_OBJECT,
+  "libs/app/package.json": BARE_MANIFEST,
   "libs/app/node_modules/@fixture/shared": "",
   "libs/app/node_modules/left": "",
   "libs/app/node_modules/tester": "",
-  [OTHER_MANIFEST]: EMPTY_OBJECT,
+  [OTHER_MANIFEST]: BARE_MANIFEST,
   "libs/other/node_modules/right": "",
-  "libs/shared/package.json": EMPTY_OBJECT,
+  "libs/shared/package.json": BARE_MANIFEST,
   "libs/shared/node_modules/builder": "",
   [DEEP_PACKAGE]: "",
 };
@@ -253,7 +253,7 @@ const installed = Effect.fn(function* installed(packages: Installed) {
   const root = yield* directoryWith({
     ...INSTALLED_FILES,
     [INSTALLED_LOCK_FILE]: lockfileWith(packages),
-    [INSTALL_STATE_FILE]: EMPTY_OBJECT,
+    [INSTALL_STATE_FILE]: BARE_MANIFEST,
   });
   yield* writeLockedClosures(root);
   return { root, before: yield* closuresIn(root) };
@@ -360,7 +360,7 @@ const writesAgainOverAnOlderOne = Effect.gen(function* writesAgainOverAnOlderOne
 const leavesNoneWhenNothingIsInstalled = Effect.gen(function* leavesNoneWhenNothingIsInstalled() {
   const root = yield* directoryWith({
     ...WORKSPACE_FILE,
-    "libs/app/package.json": EMPTY_OBJECT,
+    "libs/app/package.json": BARE_MANIFEST,
     [closureFileOf(APP)]: "written before node_modules was removed at the root",
   });
   const { digests, closures } = yield* writtenAgain(root);

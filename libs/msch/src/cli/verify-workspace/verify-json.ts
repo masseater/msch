@@ -9,8 +9,8 @@ const Numbers = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Finite
 /** @hime5 msch.verify-json.fields */
 const Fields = Schema.Record(Schema.String, Schema.Unknown);
 
-/** @hime5 msch.verify-json.items */
-const Items = Schema.Array(Schema.Unknown);
+/** @hime5 msch.verify-json.unknown-list */
+const UnknownList = Schema.Array(Schema.Unknown);
 
 /** @hime5 msch.verify-json.null-text */
 const NULL_TEXT = "null";
@@ -46,4 +46,4 @@ export const fieldsOf = (value: unknown): Option.Option<FieldRecord> =>
   Schema.decodeUnknownOption(Fields)(value);
 
 export const itemsOf = (value: unknown): Option.Option<readonly unknown[]> =>
-  Schema.decodeUnknownOption(Items)(value);
+  Schema.decodeUnknownOption(UnknownList)(value);

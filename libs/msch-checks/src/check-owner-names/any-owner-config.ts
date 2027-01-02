@@ -1,12 +1,14 @@
 import {
+  JSON_EXTENSION,
   MARKDOWN_EXTENSION,
   PACKAGE_JSON_FILE,
   SCRIPT_EXTENSIONS,
   VITE_CONFIG_FILE,
 } from "@r_masseater/glossary";
 import {
-  JSX_MODULE_EXTENSIONS,
   JSONC_EXTENSION,
+  JSX_MODULE_EXTENSIONS,
+  TOML_EXTENSION,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
 import { workspaceConfigs } from "@r_masseater/msch-workspace/package";
@@ -22,11 +24,11 @@ const SKIPPED_FILES = new Set([PACKAGE_JSON_FILE, VITE_CONFIG_FILE, "renovate.js
 const TEXT_EXTENSIONS = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,
-  ".json",
+  JSON_EXTENSION,
   JSONC_EXTENSION,
   MARKDOWN_EXTENSION,
   ...YAML_EXTENSIONS,
-  ".toml",
+  TOML_EXTENSION,
 ]);
 
 /** @internal */

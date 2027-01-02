@@ -28,11 +28,26 @@ const LONGEST_ROW_RUN = 4;
 /** @hime5 msch.enumeration-signals.most-values-for-a-flag */
 const MOST_VALUES_FOR_A_FLAG = 2;
 
-/** @hime5 msch.enumeration-signals.first */
-const FIRST = 1;
+/** @hime5 msch.enumeration-signals.step */
+const STEP = 1;
 
-/** @hime5 msch.enumeration-signals.none */
-const NONE = 0;
+/** @hime5 msch.enumeration-signals.opened-fence */
+const OPENED_FENCE = 1;
+
+/** @hime5 msch.enumeration-signals.tail */
+const TAIL = 1;
+
+/** @hime5 msch.enumeration-signals.head */
+const HEAD = 1;
+
+/** @hime5 msch.enumeration-signals.nothing */
+const NOTHING = 0;
+
+/** @hime5 msch.enumeration-signals.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.enumeration-signals.start */
+const START = 0;
 
 /** @hime5 msch.enumeration-signals.line-break */
 const LINE_BREAK = "\n";
@@ -68,11 +83,11 @@ type Node = Tree["children"][number];
 /** @hime5 msch.enumeration-signals.line-range */
 type LineRange = Readonly<{ from: number; to: number }>;
 
-const lineNumberOf = (index: number): number => index + FIRST;
+const lineNumberOf = (index: number): number => index + STEP;
 
 const linesOf = (node: Node): LineRange =>
   Option.match(Option.fromNullishOr(node.position), {
-    onNone: () => ({ from: NONE, to: NONE }),
+    onNone: () => ({ from: NOTHING, to: NOTHING }),
     onSome: ({ start, end }) => ({ from: start.line, to: end.line }),
   });
 
@@ -87,7 +102,7 @@ const rangeLines = ({ from, to }: LineRange): readonly number[] => {
   if (to < from) {
     return [];
   }
-  return Arr.makeBy(to - from + FIRST, (offset) => from + offset);
+  return Arr.makeBy(to - from + STEP, (offset) => from + offset);
 };
 
 const mentions =
@@ -100,18 +115,21 @@ const lineOfMarker =
   (nodes: readonly Node[]): readonly LineRange[] =>
     pipe(nodes, Arr.filter(mentions(marker)), Arr.map(linesOf));
 
+/** @hime5 msch.enumeration-signals.marker-kind */
+type MarkerKind = "start" | "end";
+
 /** @hime5 msch.enumeration-signals.marker-event */
 interface MarkerEvent {
-  readonly kind: "start" | "end";
+  readonly kind: MarkerKind;
   readonly from: number;
   readonly to: number;
 }
 
-const eventRank = (kind: MarkerEvent["kind"]): number => {
+const eventRank = (kind: MarkerKind): number => {
   if (kind === "start") {
-    return NONE;
+    return NOTHING;
   }
-  return FIRST;
+  return OPENED_FENCE;
 };
 
 const byFrom: Order.Order<MarkerEvent> = Order.mapInput(
@@ -149,8 +167,8 @@ const stepMarkerEvent = (state: MarkerState, event: MarkerEvent): MarkerState =>
   if (Option.isNone(top)) {
     return state;
   }
-  const rest = Arr.dropRight(state.stack, FIRST);
-  if (rest.length === NONE) {
+  const rest = Arr.dropRight(state.stack, TAIL);
+  if (rest.length === VACANT) {
     return { stack: rest, ranges: [...state.ranges, { from: top.value, to: event.to }] };
   }
   return { stack: rest, ranges: state.ranges };
@@ -313,27 +331,27 @@ const rowRuns = (
   rows: ReadonlySet<number>,
   skipped: ReadonlySet<number>,
 ): readonly Signal[] => {
-  if (count <= NONE) {
+  if (count <= NOTHING) {
     return [];
   }
   const runs = pipe(
     Arr.makeBy(count, lineNumberOf),
-    Arr.scan(NONE, (run, line) =>
+    Arr.scan(NOTHING, (run, line) =>
       pipe(
-        Option.liftPredicate(run + FIRST, () => rows.has(line) && !skipped.has(line)),
-        Option.getOrElse(() => NONE),
+        Option.liftPredicate(run + STEP, () => rows.has(line) && !skipped.has(line)),
+        Option.getOrElse(() => NOTHING),
       ),
     ),
-    Arr.drop(FIRST),
+    Arr.drop(HEAD),
   );
   return pipe(
     runs,
     Arr.flatMap((run, index) =>
       pipe(
-        Option.liftPredicate(index, () => run === LONGEST_ROW_RUN + FIRST),
+        Option.liftPredicate(index, () => run === LONGEST_ROW_RUN + STEP),
         Option.map((at): Signal => ({
           line: lineNumberOf(at),
-          reason: `${String(LONGEST_ROW_RUN + FIRST)} or more rows in a row each start with a skill or plugin name; that table or list grows with every skill, so derive it`,
+          reason: `${String(LONGEST_ROW_RUN + STEP)} or more rows in a row each start with a skill or plugin name; that table or list grows with every skill, so derive it`,
         })),
         Option.toArray,
       ),
@@ -343,7 +361,7 @@ const rowRuns = (
 
 const valueAfter = (words: readonly string[], index: number): Option.Option<string> =>
   pipe(
-    Arr.get(words, index + FIRST),
+    Arr.get(words, index + STEP),
     Option.filter((value) => !Str.startsWith(OPTION_PREFIX)(value)),
   );
 
@@ -359,7 +377,7 @@ const flagWithValue = (
   const at = Str.indexOf(ASSIGNMENT)(body);
   const flag = Option.match(at, {
     onNone: () => body,
-    onSome: (found) => Str.slice(NONE, found)(body),
+    onSome: (found) => Str.slice(START, found)(body),
   });
   const given = pipe(
     at,
@@ -465,7 +483,7 @@ const startOfNode = (node: unknown): number =>
     Option.liftPredicate(node, Predicate.isReadonlyObject),
     Option.flatMap((found) => Option.fromNullishOr(found["start"])),
     Option.filter(Predicate.isNumber),
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => NOTHING),
   );
 
 const namesInArrays = (

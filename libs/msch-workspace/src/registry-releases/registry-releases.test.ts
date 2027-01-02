@@ -10,11 +10,11 @@ import { registryRelease } from "./registry-releases.ts";
 /** @hime5 msch.test.registry-releases.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.registry-releases.one */
-const ONE = 1;
+/** @hime5 msch.test.registry-releases.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.registry-releases.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.registry-releases.not-found */
 const NOT_FOUND = 404;

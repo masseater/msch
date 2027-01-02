@@ -1,3 +1,4 @@
+import { FOUNDATION_PACKAGE } from "@r_masseater/msch-vocabulary";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, pipe } from "effect";
@@ -16,11 +17,8 @@ const EXACT_KEY: RuleName = "exact-patch-key";
 /** @hime5 msch.patches.unpatched-effect-rule */
 const UNPATCHED_EFFECT: RuleName = "unpatched-effect";
 
-/** @hime5 msch.patches.effect-package */
-const EFFECT = "effect";
-
-/** @hime5 msch.patches.next-major */
-const NEXT = 1;
+/** @hime5 msch.patches.step */
+const STEP = 1;
 
 const exactKeyProblem = ({
   file,
@@ -35,7 +33,7 @@ const exactKeyProblem = ({
     Option.map((exact) =>
       problemAtIndex(EXACT_KEY)(file, source)(
         index,
-        `The patch of ${name} applies to ${exact.version} only. When ${name} moves to another version, pnpm stops with ERR_PNPM_UNUSED_PATCH and writes no lockfile. Write the key as "${name}@>=${exact.version} <${String(exact.major + NEXT)}", so that pnpm tries the patch on the new version.`,
+        `The patch of ${name} applies to ${exact.version} only. When ${name} moves to another version, pnpm stops with ERR_PNPM_UNUSED_PATCH and writes no lockfile. Write the key as "${name}@>=${exact.version} <${String(exact.major + STEP)}", so that pnpm tries the patch on the new version.`,
       ),
     ),
   );
@@ -47,7 +45,7 @@ const unpatchedProblems = Effect.fn(function* unpatchedProblems(
   if (
     pipe(
       patched,
-      Arr.some(({ name }) => name === EFFECT),
+      Arr.some(({ name }) => name === FOUNDATION_PACKAGE.effect),
     )
   ) {
     return [];

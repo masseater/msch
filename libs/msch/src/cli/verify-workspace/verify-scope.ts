@@ -5,13 +5,13 @@ import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
 import { planOf } from "./run-plan.ts";
 import { jsonText, numbersFromText } from "./verify-json.ts";
-import type { Peaks } from "./verify-memory.ts";
+import type { NumberRecord } from "./verify-json.ts";
 import { closureOf, partition, rootsOf, shardTasks } from "./verify-plan.ts";
-import type { Durations, Plan, ScheduledTask, Slice } from "./verify-plan.ts";
+import type { Plan, ScheduledTask, Slice } from "./verify-plan.ts";
 import { planWithTasks, sliceOf, withoutPlan } from "./verify-refusals.ts";
 
-/** @hime5 msch.verify-scope.none */
-const NONE = 0;
+/** @hime5 msch.verify-scope.nothing */
+const NOTHING = 0;
 
 /** @hime5 msch.verify-scope.peaks-file */
 const PEAKS_FILE = "verify-weights.json";
@@ -40,7 +40,7 @@ interface Assigned {
 /** @hime5 msch.verify-scope.scope */
 export interface Scope extends Assigned {
   readonly plan: Plan;
-  readonly durations: Durations;
+  readonly durations: NumberRecord;
   readonly slice: Option.Option<Slice>;
 }
 
@@ -66,7 +66,7 @@ const planFor = Effect.fn(function* planFor(verifyTask: string, launch: Launch) 
   });
 });
 
-const lastDurations = (plan: Plan, slice: Option.Option<Slice>): Durations => {
+const lastDurations = (plan: Plan, slice: Option.Option<Slice>): NumberRecord => {
   if (Option.isSome(slice)) {
     return {};
   }
@@ -80,7 +80,7 @@ const durationsIn = Effect.fn(function* durationsIn(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(files.resolve(file));
   return yield* Option.match(text, {
-    onNone: () => Effect.succeed<Durations>({}),
+    onNone: () => Effect.succeed<NumberRecord>({}),
     onSome: numbersFromText(file),
   });
 });
@@ -94,7 +94,7 @@ export const savedPeaks = Effect.fn(function* savedPeaks(file: string) {
   const files = yield* RepositoryFiles;
   const text = yield* files.readFile(file);
   return yield* Option.match(text, {
-    onNone: () => Effect.succeed<Peaks>({}),
+    onNone: () => Effect.succeed<NumberRecord>({}),
     onSome: numbersFromText(file),
   });
 });
@@ -104,11 +104,11 @@ const durationOf = (plan: Plan, task: string): readonly [string, number] => [
   pipe(
     Rec.get(plan, task),
     Option.map((planned) => planned.durationMs),
-    Option.getOrElse(() => NONE),
+    Option.getOrElse(() => NOTHING),
   ),
 ];
 
-const measured = (plan: Plan, roots: readonly string[]): Durations =>
+const measured = (plan: Plan, roots: readonly string[]): NumberRecord =>
   pipe(
     roots,
     Arr.flatMap((root) => [...closureOf(plan, root)]),

@@ -1,4 +1,5 @@
 import { parse } from "@pnpm/deps.path";
+import { PNPM_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { lockedGraph } from "@r_masseater/pnpm-files/pnpm";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -13,9 +14,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.typescript-generation.rule */
 const RULE: RuleName = "legacy-typescript";
 
-/** @hime5 msch.typescript-generation.lockfile */
-const LOCKFILE = "pnpm-lock.yaml";
-
 /** @hime5 msch.typescript-generation.compiler */
 const COMPILER = "typescript";
 
@@ -25,8 +23,8 @@ const CURRENT_MAJOR = 7;
 /** @hime5 msch.typescript-generation.legacy-package-prefix */
 const LEGACY_COMPILER_PREFIX = "@typescript/typescript";
 
-/** @hime5 msch.typescript-generation.first-line */
-const FIRST = 1;
+/** @hime5 msch.typescript-generation.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.typescript-generation.legacy */
 interface Legacy {
@@ -77,7 +75,7 @@ const lineOf =
       Arr.findFirstIndex(
         (line) => Str.replaceAll('"', "")(Str.replaceAll("'", "")(Str.trim(line))) === `${id}:`,
       ),
-      Option.match({ onNone: () => FIRST, onSome: (index) => index + FIRST }),
+      Option.match({ onNone: () => FILE_START, onSome: (index) => index + FILE_START }),
     );
 
 const messageOf = (legacy: Legacy, dependents: readonly string[]): string =>
@@ -88,7 +86,7 @@ export const checkTypescriptGeneration = Effect.fn(function* checkTypescriptGene
   root: string,
 ) {
   const files = yield* RepositoryFiles;
-  const file = files.join(root, LOCKFILE);
+  const file = files.join(root, PNPM_LOCK_FILE);
   const nodes = yield* lockedGraph(root).pipe(Effect.orElseSucceed(() => Option.none()));
   const read = yield* files.readFile(file);
   const source = Option.getOrElse(read, () => "");
@@ -98,7 +96,7 @@ export const checkTypescriptGeneration = Effect.fn(function* checkTypescriptGene
     Arr.map((legacy): Problem => ({
       file,
       line: lineOf(source)(legacy.id),
-      column: FIRST,
+      column: FILE_START,
       rule: RULE,
       message: messageOf(legacy, dependentsOf(Option.getOrElse(nodes, () => []))(legacy.id)),
     })),

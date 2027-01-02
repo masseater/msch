@@ -23,11 +23,11 @@ type DerivedOptions = Parameters<typeof assembledFrom>[0];
 /** @hime5 msch.test.repository-config.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.repository-config.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-config.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.repository-config.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.repository-config.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";

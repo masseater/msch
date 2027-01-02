@@ -1,3 +1,4 @@
+import { FOUNDATION_PACKAGE } from "@r_masseater/msch-vocabulary";
 import { unwrapExpression } from "@r_masseater/msch-workspace/read-estree";
 import { Array as Arr, Option, pipe } from "effect";
 import type { ESTree, Rule } from "vite-plus/lint/plugins";
@@ -22,11 +23,11 @@ const RANDOM_PARAMS_NAME = "oracleRandomParameters";
 /** @hime5 msch.oracle-rules.replayable-seed.single-segment */
 const SINGLE_SEGMENT = 1;
 
-/** @hime5 msch.oracle-rules.replayable-seed.second-index */
-const SECOND = 1;
+/** @hime5 msch.oracle-rules.replayable-seed.member-name */
+const MEMBER_NAME = 1;
 
-/** @hime5 msch.oracle-rules.replayable-seed.fc-package */
-const FC_PACKAGE = "fast-check";
+/** @hime5 msch.oracle-rules.replayable-seed.options-argument */
+const OPTIONS_ARGUMENT = 1;
 
 /** @hime5 msch.oracle-rules.replayable-seed.fc-root */
 const FC_ROOT = "fc";
@@ -53,7 +54,7 @@ const collectFcAssertBindings = (program: ESTree.Program): ReadonlySet<string> =
         if (
           item.type !== "ImportDeclaration" ||
           item.importKind === "type" ||
-          item.source.value !== FC_PACKAGE
+          item.source.value !== FOUNDATION_PACKAGE.fastCheck
         ) {
           return [];
         }
@@ -112,7 +113,7 @@ const isFcAssertCall = (
   ) {
     return true;
   }
-  const second = Arr.get(chain, SECOND);
+  const second = Arr.get(chain, MEMBER_NAME);
   return (
     Option.contains(root, FC_ROOT) &&
     Option.exists(second, (method) => Arr.contains(FC_METHODS, method))
@@ -135,7 +136,7 @@ const seedsIn = (node: ESTree.CallExpression, context: SeedContext): readonly ES
   if (isOraclePropertyCall(node)) {
     return oracleSeedsIn(node, constNumbers);
   }
-  const second = Arr.get(node.arguments, SECOND);
+  const second = Arr.get(node.arguments, OPTIONS_ARGUMENT);
   if (isRandomParamsCall(node)) {
     return pipe(
       second,

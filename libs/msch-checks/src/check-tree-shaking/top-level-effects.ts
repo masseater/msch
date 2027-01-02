@@ -17,7 +17,6 @@ export { bundledSideEffectProblems } from "./bundled-side-effects.ts";
 /** @hime5 msch.top-level-effects.rule */
 const RULE: RuleName = "top-level-effect";
 
-/** @hime5 msch.top-level-effects.code-file */
 const CODE_EXTENSIONS: ReadonlySet<string> = new Set(SCRIPT_EXTENSIONS);
 
 /** @hime5 msch.top-level-effects.read-concurrency */

@@ -1,4 +1,5 @@
 import { PNPM_WORKSPACE_FILE, RUNTIME_SECTIONS } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { workspaceManifest } from "@r_masseater/msch-workspace/workspace";
 import { run } from "@r_masseater/node-repo/process";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
@@ -22,9 +23,6 @@ type WorkspaceManifest = Option.Option.Value<
 >;
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
-
-/** @hime5 msch.change-log.catalog-protocol */
-const CATALOG_PROTOCOL = "catalog:";
 
 /** @hime5 msch.change-log.default-catalog */
 const DEFAULT_CATALOG = "default";
@@ -81,7 +79,7 @@ type Entries = Readonly<Record<string, string>>;
 const git = (args: readonly string[]): ReturnType<typeof run> => run("git", args);
 
 const catalogNameOf = (specifier: string): string => {
-  const named = Str.trim(Str.slice(CATALOG_PROTOCOL.length)(specifier));
+  const named = Str.trim(Str.slice(SPECIFIER_PROTOCOL.catalog.length)(specifier));
   if (Str.isEmpty(named)) {
     return DEFAULT_CATALOG;
   }
@@ -93,7 +91,7 @@ export const catalogedOf = (manifest: PackageJson): readonly Cataloged[] =>
   pipe(
     RUNTIME_SECTIONS,
     Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
-    Arr.filter(([, specifier]) => Str.startsWith(CATALOG_PROTOCOL)(specifier)),
+    Arr.filter(([, specifier]) => Str.startsWith(SPECIFIER_PROTOCOL.catalog)(specifier)),
     Arr.map(([name, specifier]): Cataloged => ({ name, catalog: catalogNameOf(specifier) })),
   );
 

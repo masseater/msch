@@ -9,8 +9,8 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.claude-link.rule */
 const RULE: RuleName = "claude-md-link";
 
-/** @hime5 msch.claude-link.first */
-const FIRST = 1;
+/** @hime5 msch.claude-link.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.claude-link.message */
 const MESSAGE = `${CLAUDE_FILE} must be a symbolic link to ${AGENTS_FILE}`;
@@ -32,8 +32,8 @@ export const checkClaudeLinks = Effect.fn(function* checkClaudeLinks(root: strin
     ),
     Option.map((path): Problem => ({
       file: path,
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: RULE,
       message: MESSAGE,
     })),

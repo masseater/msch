@@ -11,8 +11,8 @@ import { isRequiredValue, itemsOf, pairsAt, scalarText, stepsOf } from "./yaml-n
 const PINNED_PREFIX = `${ACTIONS_REPOSITORY}/.github/`;
 /** @hime5 msch.served-inputs.local-use */
 const LOCAL_PREFIXES: readonly string[] = ["./.github/", "$/.github/"];
-/** @hime5 msch.served-inputs.single */
-const SINGLE = 1;
+/** @hime5 msch.served-inputs.alone */
+const ALONE = 1;
 /** @hime5 msch.served-inputs.start */
 const START = 0;
 
@@ -242,7 +242,7 @@ const agreedValue = (values: readonly string[]): Option.Option<string> => {
   const distinct = Arr.dedupe(values);
   return pipe(
     Arr.head(distinct),
-    Option.filter(() => distinct.length === SINGLE),
+    Option.filter(() => distinct.length === ALONE),
     Option.filter(portable),
   );
 };

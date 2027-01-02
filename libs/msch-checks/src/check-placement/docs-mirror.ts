@@ -1,4 +1,5 @@
-import { AGENTS_FILE, CLAUDE_FILE, MARKDOWN_EXTENSION, SKILL_FILE } from "@r_masseater/glossary";
+import { AGENTS_FILE, CLAUDE_FILE, SKILL_FILE } from "@r_masseater/glossary";
+import { ARCHITECTURE_FILE, README_FILE } from "@r_masseater/msch-vocabulary";
 import { gfmDescendants, readGfm } from "@r_masseater/msch-workspace/gfm-markdown";
 import { isIdentChar, positionOf } from "@r_masseater/msch-workspace/text-position";
 import { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
@@ -16,13 +17,7 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 const RULE: RuleName = "docs-mirror";
 
 /** @hime5 msch.docs-mirror.doc-names */
-const DOCS = new Set([
-  `README${MARKDOWN_EXTENSION}`,
-  AGENTS_FILE,
-  `ARCHITECTURE${MARKDOWN_EXTENSION}`,
-  CLAUDE_FILE,
-  SKILL_FILE,
-]);
+const DOCS = new Set([README_FILE, AGENTS_FILE, ARCHITECTURE_FILE, CLAUDE_FILE, SKILL_FILE]);
 
 /** @hime5 msch.docs-mirror.mirror-limit */
 const MIRROR_LIMIT = 3;

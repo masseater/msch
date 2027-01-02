@@ -11,11 +11,14 @@ const AUTHORITY = "libs/msch/AGENTS.md";
 /** @hime5 msch.test.locked-crates.runs */
 const RUNS = 200;
 
-/** @hime5 msch.test.locked-crates.one */
-const ONE = 1;
+/** @hime5 msch.test.locked-crates.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.locked-crates.alone */
+const ALONE = 1;
 
 /** @hime5 msch.test.locked-crates.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.locked-crates.crate */
 interface Crate {
@@ -77,7 +80,7 @@ const isAlone = ({ name }: Crate): boolean =>
   pipe(
     CRATES,
     Arr.filter((crate) => crate.name === name),
-  ).length === ONE;
+  ).length === ALONE;
 
 const writtenIn =
   ({ isLong }: Plan) =>

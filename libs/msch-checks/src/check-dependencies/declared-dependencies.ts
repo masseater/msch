@@ -20,25 +20,19 @@ type ToolError = ReturnType<typeof checksFailed>;
 type DependencySection = Parameters<typeof namesIn>[1][number];
 
 /**
- * @hime5 msch.declared-dependencies.dependency-field
- * @internal
- */
-export type DependencyField = DependencySection;
-
-/**
  * @hime5 msch.declared-dependencies.dependency
  * @internal
  */
 export interface Dependency {
   readonly manifest: string;
-  readonly field: DependencyField;
+  readonly field: DependencySection;
   readonly name: string;
   readonly specifier: string;
 }
 
 /** @hime5 msch.dependencies.declared-map */
 type DeclaredDependencies = Readonly<
-  Partial<Record<DependencyField, Readonly<Record<string, string>>>>
+  Partial<Record<DependencySection, Readonly<Record<string, string>>>>
 >;
 
 /** @hime5 msch.declared-dependencies.listed-manifest */

@@ -1,5 +1,6 @@
 import {
   DECLARATION_EXTENSIONS,
+  SCRIPT_EXTENSION,
   SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
 } from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS, MSCH_ORACLES } from "@r_masseater/msch-vocabulary";
@@ -30,13 +31,10 @@ const READ_CONCURRENCY = 16;
 /** @hime5 msch.oracle-workspaces.src-directory */
 const SRC_DIR = "src";
 
-/** @hime5 msch.oracle-workspaces.script-extensions */
 const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
-/** @hime5 msch.oracle-workspaces.ts-extensions */
-export const TS_EXTENSIONS: readonly string[] = [".ts", ".tsx"];
+export const TS_EXTENSIONS: readonly string[] = [SCRIPT_EXTENSION.ts, SCRIPT_EXTENSION.tsx];
 
-/** @hime5 msch.oracle-workspaces.ts-extension-set */
 export const TS_EXTENSION_SET = new Set(TS_EXTENSIONS);
 
 /** @hime5 msch.oracle-workspaces.boundary-suffixes */

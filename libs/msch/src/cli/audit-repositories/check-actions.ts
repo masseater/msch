@@ -16,8 +16,8 @@ const RULE: Parameters<typeof problemInFile>[0] = "action-advisory";
 /** @hime5 msch.check-actions.not-run */
 const NOT_RUN: Parameters<typeof problemInFile>[0] = "failed-lookup";
 
-/** @hime5 msch.check-actions.first-position */
-const FIRST = 1;
+/** @hime5 msch.check-actions.file-start */
+const FILE_START = 1;
 
 type Finding = Effect.Success<ReturnType<typeof checkSettings>>["findings"][number];
 type Problem = ReturnType<ReturnType<typeof problemInFile>>;
@@ -36,7 +36,7 @@ const installsMsch = Effect.fn(function* installsMsch(root: string) {
 
 const problemOf =
   (join: (file: string) => string) =>
-  ({ rule, file, line = FIRST, column = FIRST, message }: Finding): Problem =>
+  ({ rule, file, line = FILE_START, column = FILE_START, message }: Finding): Problem =>
     problemAtPosition(RULE)(
       join(file),
       { line, column },

@@ -26,11 +26,23 @@ import type { Due } from "./due.ts";
 /** @hime5 msch.test.dispatch.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.dispatch.zero */
-const ZERO = 0;
+/** @hime5 msch.test.dispatch.no-runner */
+const NO_RUNNER = 0;
 
-/** @hime5 msch.test.dispatch.one */
-const ONE = 1;
+/** @hime5 msch.test.dispatch.lowest */
+const LOWEST = 0;
+
+/** @hime5 msch.test.dispatch.success */
+const SUCCESS = 0;
+
+/** @hime5 msch.test.dispatch.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.dispatch.step */
+const STEP = 1;
+
+/** @hime5 msch.test.dispatch.initial-attempt */
+const INITIAL_ATTEMPT = 1;
 
 /** @hime5 msch.test.dispatch.runner-id */
 const RUNNER = 7;
@@ -51,7 +63,7 @@ const LAST_ATTEMPT = 20;
 const RELEASED = "@r_masseater/node-repo";
 
 /** @hime5 msch.test.dispatch.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.dispatch.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -189,13 +201,13 @@ const heldPlanArb = record({
 /** @hime5 msch.test.dispatch.job-arb */
 const jobArb = record({
   conclusion: constantFrom<Conclusion>("success", "failure", "cancelled", "skipped"),
-  runner_id: constantFrom(ZERO, RUNNER),
+  runner_id: constantFrom(NO_RUNNER, RUNNER),
 });
 
 /** @hime5 msch.test.dispatch.run-plan-arb */
 const runPlanArb = record({
   conclusion: constantFrom<Conclusion>("failure", "cancelled", "success"),
-  jobs: array(jobArb, { minLength: ZERO, maxLength: MAX_JOBS }),
+  jobs: array(jobArb, { minLength: LOWEST, maxLength: MAX_JOBS }),
 });
 
 /** @hime5 msch.test.dispatch.waves-plan-arb */
@@ -214,7 +226,7 @@ const wavesPlanArb = record({
 });
 
 const isUnacquiredJob = (job: JobPlan): boolean =>
-  job.conclusion === "cancelled" && job.runner_id === ZERO;
+  job.conclusion === "cancelled" && job.runner_id === NO_RUNNER;
 
 const depsForMsch = (
   plan: Pick<StepsPlan, "mschNeedsFu4" | "mschNeedsWism">,
@@ -369,7 +381,7 @@ const bytesOf = (text: string): Stream.Stream<Uint8Array> => {
 };
 
 const okHandle = (stdout: string): ChildProcessSpawner.ChildProcessHandle => {
-  const exitCode = ChildProcessSpawner.ExitCode(ZERO);
+  const exitCode = ChildProcessSpawner.ExitCode(SUCCESS);
   const reref: ChildProcessSpawner.Reref = Effect.void;
   return ChildProcessSpawner.makeHandle({
     pid: ChildProcessSpawner.ProcessId(FAKE_PID),
@@ -407,7 +419,7 @@ const earlierJobsOf = ({ wismBefore }: WavesPlan): unknown => {
   return {
     jobs: [
       { conclusion: "success", runner_id: RUNNER },
-      { conclusion: "cancelled", runner_id: ZERO },
+      { conclusion: "cancelled", runner_id: NO_RUNNER },
     ],
   };
 };
@@ -432,7 +444,7 @@ const publishRunsFor = (plan: WavesPlan): string => {
   }
   const attempt = pipe(
     Option.liftPredicate(LAST_ATTEMPT, () => plan.wismBefore === "no-runner-at-last"),
-    Option.getOrElse(() => LAST_ATTEMPT - ONE),
+    Option.getOrElse(() => LAST_ATTEMPT - STEP),
   );
   return `{"workflow_runs":[{"id":${String(EARLIER_RUN)},"run_attempt":${String(attempt)},"display_title":"${RUN_NAME_PREFIX}libs/wism",${earlierStateOf(plan)},"head_sha":"${HEAD}"}]}`;
 };
@@ -680,7 +692,7 @@ oracleProperty({
       plan.runs,
       Arr.map(({ directory, status, conclusion, head }, id) => ({
         id,
-        run_attempt: ONE,
+        run_attempt: INITIAL_ATTEMPT,
         display_title: `${RUN_NAME_PREFIX}${directory}`,
         status,
         conclusion,

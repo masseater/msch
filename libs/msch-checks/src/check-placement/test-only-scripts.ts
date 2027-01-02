@@ -1,4 +1,4 @@
-import { SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { SCRIPT_EXTENSIONS, TEST_FILE_MARKER } from "@r_masseater/glossary";
 import { parseScript } from "@r_masseater/msch-workspace/parse-script";
 import { stringsIn } from "@r_masseater/msch-workspace/workspace";
 import { baseName, endsWithAny, hasExtension, parent } from "@r_masseater/quinvaro";
@@ -36,7 +36,7 @@ const KINDS: readonly TestOnlyScript[] = [
 ];
 
 /** @hime5 msch.test-only-scripts.test-stem-suffixes */
-const TEST_STEM_SUFFIXES: readonly string[] = [".test", ".spec"];
+const TEST_STEM_SUFFIXES: readonly string[] = [TEST_FILE_MARKER, ".spec"];
 
 /** @hime5 msch.test-only-scripts.read-concurrency */
 const READ_CONCURRENCY = 8;

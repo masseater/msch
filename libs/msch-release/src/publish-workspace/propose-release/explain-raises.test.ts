@@ -7,8 +7,14 @@ import { explainRaises } from "./explain-raises.ts";
 /** @hime5 msch.test.explain-raises.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.explain-raises.one */
-const ONE = 1;
+/** @hime5 msch.test.explain-raises.count-start */
+const COUNT_START = 1;
+
+/** @hime5 msch.test.explain-raises.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.explain-raises.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.explain-raises.shown */
 const SHOWN = 10;
@@ -18,7 +24,7 @@ const MOST = 30;
 
 const reasonsUpTo = (count: number): readonly string[] =>
   pipe(
-    Arr.range(ONE, count),
+    Arr.range(COUNT_START, count),
     Arr.map((index) => `fix(a): @scope/b の ${String(index)} を直す`),
   );
 
@@ -38,14 +44,18 @@ oracleProperty({
     authority: "libs/msch/skills/release-msch-workspace/SKILL.md",
     limits: "Evaluated on one raise with one to thirty distinct reasons.",
   },
-  histories: { arbitrary: integer({ min: ONE, max: MOST }), runs: RUNS, fixedSeeds: [ONE] },
+  histories: {
+    arbitrary: integer({ min: AT_LEAST, max: MOST }),
+    runs: RUNS,
+    fixedSeeds: [REPLAY_SEED],
+  },
   model: (count) => {
     const shown = Math.min(count, SHOWN);
     return Arr.join(
       [
         "- a: 1.0.0 → 1.0.1",
         ...pipe(
-          Arr.range(ONE, shown),
+          Arr.range(COUNT_START, shown),
           Arr.map((index) => `  - fix(a): @&#8203;scope/b の ${String(index)} を直す`),
         ),
         ...hiddenLine(count),

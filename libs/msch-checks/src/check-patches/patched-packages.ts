@@ -1,11 +1,9 @@
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { WORKSPACE_SECTION } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
 
 import { workspaceDeviations } from "#/check-upstream-exits/index.ts";
-
-/** @hime5 msch.patched-packages.file */
-const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /** @hime5 msch.patched-packages.version-separator */
 const VERSION_SEPARATOR = "@";
@@ -13,8 +11,8 @@ const VERSION_SEPARATOR = "@";
 /** @hime5 msch.patched-packages.start */
 const START = 0;
 
-/** @hime5 msch.patched-packages.one */
-const ONE = 1;
+/** @hime5 msch.patched-packages.step */
+const STEP = 1;
 
 /** @hime5 msch.patched-packages.patched-package */
 export interface PatchedPackage {
@@ -33,14 +31,14 @@ const nameAndVersion = (key: string): Pick<PatchedPackage, "name" | "version"> =
       onNone: () => ({ name: key, version: Option.none() }),
       onSome: (index) => ({
         name: Str.slice(START, index)(key),
-        version: Option.some(Str.slice(index + ONE)(key)),
+        version: Option.some(Str.slice(index + STEP)(key)),
       }),
     }),
   );
 
 export const patchedPackages = Effect.fn(function* patchedPackages(root: string) {
   const files = yield* RepositoryFiles;
-  const file = files.join(root, WORKSPACE_FILE);
+  const file = files.join(root, PNPM_WORKSPACE_FILE);
   const text = yield* files.readFile(file);
   const source = Option.getOrElse(text, () => "");
   return pipe(

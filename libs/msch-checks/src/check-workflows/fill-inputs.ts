@@ -11,8 +11,8 @@ import type { Edit } from "./yaml-nodes.ts";
 const INDENT = "  ";
 /** @hime5 msch.fill-inputs.newline */
 const NEWLINE = "\n";
-/** @hime5 msch.fill-inputs.previous */
-const PREVIOUS = 1;
+/** @hime5 msch.fill-inputs.step-back */
+const STEP_BACK = 1;
 /** @hime5 msch.fill-inputs.value-end */
 const VALUE_END = 1;
 
@@ -127,7 +127,7 @@ const sectionsOf = (known: Known, call: Call): readonly Section[] =>
   });
 
 const textOf = (source: string, { at, lines }: Insertion): string => {
-  const ends = pipe(source, Str.slice(at - PREVIOUS, at)) === NEWLINE;
+  const ends = pipe(source, Str.slice(at - STEP_BACK, at)) === NEWLINE;
   if (ends) {
     return pipe(
       lines,

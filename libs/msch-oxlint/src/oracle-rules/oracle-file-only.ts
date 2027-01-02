@@ -1,3 +1,4 @@
+import { FOUNDATION_PACKAGE } from "@r_masseater/msch-vocabulary";
 import {
   childNodesOf,
   importedName,
@@ -17,8 +18,8 @@ import type { Finding } from "./ast-walk.ts";
 import { collectFileDeclarations, resolveLocalNode } from "./file-graph.ts";
 import type { FileDeclarations } from "./file-graph.ts";
 
-/** @hime5 msch.oracle-rules.oracle-file-only.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.oracle-file-only.vacant */
+const VACANT = 0;
 
 /** @hime5 msch.oracle-rules.oracle-file-only.banned-roots */
 const BANNED_TEST_ROOTS: readonly string[] = ["test", "it", "describe", "suite", "bench", "layer"];
@@ -30,7 +31,7 @@ const ALLOWED_TYPE_ROOTS: readonly string[] = ["expectTypeOf", "assertType"];
 const BANNED_FC_METHODS: readonly string[] = ["assert", "check", "pre", "prop"];
 
 /** @hime5 msch.oracle-rules.oracle-file-only.fc-packages */
-const FC_PACKAGES: readonly string[] = ["fast-check", "@fast-check/vitest"];
+const FC_PACKAGES: readonly string[] = [FOUNDATION_PACKAGE.fastCheck, "@fast-check/vitest"];
 
 /** @hime5 msch.oracle-rules.oracle-file-only.fc-imported-runners */
 const FC_IMPORTED_RUNNERS: readonly string[] = ["assert", "check", "pre", "testProp"];
@@ -56,8 +57,8 @@ const REQUIRED_LAW_FIELDS: readonly string[] = ["statement", "authority", "limit
 /** @hime5 msch.oracle-rules.oracle-file-only.law-slot */
 const LAW_SLOT = "law";
 
-/** @hime5 msch.oracle-rules.oracle-file-only.second-index */
-const SECOND = 1;
+/** @hime5 msch.oracle-rules.oracle-file-only.member-name */
+const MEMBER_NAME = 1;
 
 /** @hime5 msch.oracle-rules.oracle-file-only.messages */
 const MESSAGES = {
@@ -168,7 +169,7 @@ const bannedCallMessageOf = (
   if (Option.exists(root, (name) => fcRunnerBindings.has(name))) {
     return Option.some(MESSAGES.rawFastCheck);
   }
-  const second = Arr.get(chain, SECOND);
+  const second = Arr.get(chain, MEMBER_NAME);
   if (
     Option.contains(root, FC_ROOT) &&
     Option.exists(second, (name) => Arr.contains(BANNED_FC_METHODS, name))
@@ -193,7 +194,7 @@ const isAllowedTopLevelExpression = (node: ESTree.Node): boolean => {
 
 const hasBannedCallInside = (root: ESTree.Node, fcRunnerBindings: ReadonlySet<string>): boolean => {
   const stack: ESTree.Node[] = [root];
-  while (stack.length > ZERO) {
+  while (stack.length > VACANT) {
     const current = stack.pop();
     if (Predicate.isNotUndefined(current)) {
       if (

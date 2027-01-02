@@ -11,11 +11,11 @@ const AUTHORITY = "libs/msch/AGENTS.md";
 /** @hime5 msch.test.locked-bundles.runs */
 const RUNS = 500;
 
-/** @hime5 msch.test.locked-bundles.one */
-const ONE = 1;
+/** @hime5 msch.test.locked-bundles.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.locked-bundles.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.locked-bundles.locked */
 interface Locked {

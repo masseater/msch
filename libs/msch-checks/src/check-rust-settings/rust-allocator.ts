@@ -15,8 +15,8 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.rust-allocator.rule */
 const RULE: RuleName = "rust-allocator";
 
-/** @hime5 msch.rust-allocator.first */
-const FIRST = 1;
+/** @hime5 msch.rust-allocator.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.rust-allocator.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -58,8 +58,8 @@ interface CrateManifest {
 
 const problemFor = (crate: Crate, message: string): Problem => ({
   file: crate.manifest,
-  line: FIRST,
-  column: FIRST,
+  line: FILE_START,
+  column: FILE_START,
   rule: RULE,
   message,
 });

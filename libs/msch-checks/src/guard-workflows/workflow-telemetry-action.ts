@@ -1,4 +1,4 @@
-import { defineRule } from "@r_masseater/fu4";
+import { defineRule, inputKind } from "@r_masseater/fu4";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import { beforeRefOf, rootOf, stringOf, valuesNamed } from "./yaml.ts";
@@ -17,7 +17,7 @@ const MESSAGE =
 export const workflowTelemetryAction = defineRule({
   meta: {
     description: `Reports ${BANNED}, because it sends the email address of the commit author`,
-    kinds: ["workflow", "action"],
+    kinds: [inputKind().workflow, inputKind().action],
   },
   check: (context): void => {
     const found = pipe(

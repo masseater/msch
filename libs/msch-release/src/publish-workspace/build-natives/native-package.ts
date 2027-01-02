@@ -1,5 +1,6 @@
 import { arch, platform } from "node:os";
 
+import { README_FILE } from "@r_masseater/msch-vocabulary";
 import { shippedBy } from "@r_masseater/msch-workspace/files-field";
 import { readRawPackageJson, writePackageJson } from "@r_masseater/pnpm-files/npm";
 import {
@@ -139,7 +140,7 @@ export const writeNative = Effect.fn(function* writeNative(
   yield* Effect.all(
     [
       writePackageJson(target, { ...kept, ...nativeFields(native) }),
-      fileSystem.writeFileString(path.join(target, "README.md"), nativeReadme(native)),
+      fileSystem.writeFileString(path.join(target, README_FILE), nativeReadme(native)),
     ],
     { concurrency: "unbounded" },
   );

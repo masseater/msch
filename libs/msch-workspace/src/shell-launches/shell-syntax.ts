@@ -5,8 +5,11 @@ import type { Command } from "unbash";
 /** @hime5 msch.shell-syntax.start */
 const START = 0;
 
-/** @hime5 msch.shell-syntax.next */
-const NEXT = 1;
+/** @hime5 msch.shell-syntax.tail */
+const TAIL = 1;
+
+/** @hime5 msch.shell-syntax.step */
+const STEP = 1;
 
 /** @hime5 msch.shell-syntax.normalized-shell */
 export interface NormalizedShell {
@@ -25,10 +28,10 @@ const foldCrlf = (source: string): CrlfFold => {
   const parts = Str.split("\r\n")(source);
   const lfNewlines: number[] = [];
   let length = START;
-  for (const part of Arr.dropRight(parts, NEXT)) {
+  for (const part of Arr.dropRight(parts, TAIL)) {
     length += part.length;
     lfNewlines.push(length);
-    length += NEXT;
+    length += STEP;
   }
   return { text: Arr.join(parts, "\n"), lfNewlines };
 };

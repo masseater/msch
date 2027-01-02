@@ -24,8 +24,8 @@ type DependencySection = Parameters<typeof namesIn>[1][number];
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
 
-/** @hime5 msch.scan-specifiers.one */
-const ONE = 1;
+/** @hime5 msch.scan-specifiers.alone */
+const ALONE = 1;
 
 const EXCLUDED = GIT_ATTR_EXCLUDED;
 
@@ -84,7 +84,7 @@ const workspaceProblems = Effect.fn(function* workspaceProblems(root: string, sc
 const onlySectionOf = ({ sections }: SpecifierScan): Option.Option<DependencySection> =>
   pipe(
     Option.fromUndefinedOr(sections),
-    Option.filter((held) => held.length === ONE),
+    Option.filter((held) => held.length === ALONE),
     Option.flatMap(Arr.head),
   );
 

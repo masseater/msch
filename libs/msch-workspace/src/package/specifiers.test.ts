@@ -16,11 +16,11 @@ const RUNS = 100;
 /** @hime5 msch.test.specifiers.start */
 const START = 0;
 
-/** @hime5 msch.test.specifiers.one */
-const ONE = 1;
+/** @hime5 msch.test.specifiers.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.specifiers.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.specifiers.authority */
 const AUTHORITY = "libs/msch/src/package/specifiers.ts";

@@ -24,8 +24,8 @@ export interface RustFile {
 /** @hime5 msch.rust-syntax.ignored-items */
 const IGNORED_ITEMS: readonly string[] = ["line_comment", "block_comment"];
 
-/** @hime5 msch.rust-syntax.next */
-const NEXT = 1;
+/** @hime5 msch.rust-syntax.count-start */
+const COUNT_START = 1;
 
 /** @hime5 msch.rust-syntax.allocator */
 const ALLOCATOR = "global_allocator";
@@ -38,8 +38,8 @@ const itemOf = (node: SyntaxNode): RustItem => ({
   name: Option.map(field(node, "name"), (name) => name.text),
   inline: Option.isSome(field(node, "body")),
   visible: Arr.some(namedChildrenOf(node), (child) => child.type === "visibility_modifier"),
-  line: node.startPosition.row + NEXT,
-  column: node.startPosition.column + NEXT,
+  line: node.startPosition.row + COUNT_START,
+  column: node.startPosition.column + COUNT_START,
 });
 
 const replacesAllocator = (root: SyntaxNode): boolean =>

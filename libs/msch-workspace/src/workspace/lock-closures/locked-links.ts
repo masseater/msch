@@ -1,12 +1,10 @@
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { readWantedLockfile } from "@r_masseater/pnpm-files/pnpm";
 import type { depPathsOf } from "@r_masseater/pnpm-files/pnpm";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
 type ResolvedDependencies = NonNullable<Parameters<typeof depPathsOf>[0]>;
-
-/** @hime5 msch.locked-links.link */
-const LINK = "link:";
 
 /** @hime5 msch.locked-links.workspace-link */
 export interface WorkspaceLink {
@@ -20,8 +18,8 @@ export const linkedPaths = (
   pipe(
     sections,
     Arr.flatMap((resolved) => Rec.values(resolved ?? {})),
-    Arr.filter(Str.startsWith(LINK)),
-    Arr.map((reference) => Str.slice(LINK.length)(reference)),
+    Arr.filter(Str.startsWith(SPECIFIER_PROTOCOL.link)),
+    Arr.map((reference) => Str.slice(SPECIFIER_PROTOCOL.link.length)(reference)),
   );
 
 /** @internal */

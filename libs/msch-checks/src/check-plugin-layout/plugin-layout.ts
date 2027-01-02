@@ -54,8 +54,8 @@ const ALLOWED_PATH = /^[A-Za-z0-9 _.\-/(),]+$/u;
 /** @hime5 msch.plugin-layout.archive */
 const ARCHIVE = ".zip";
 
-/** @hime5 msch.plugin-layout.single */
-const SINGLE = 1;
+/** @hime5 msch.plugin-layout.alone */
+const ALONE = 1;
 
 /** @hime5 msch.plugin-layout.skill-fields */
 const SkillFields = Schema.Struct({
@@ -236,7 +236,7 @@ const skillViolations = (skills: readonly SkillText[]): readonly Violation[] => 
           Option.liftPredicate(`shares the name ${name} with another SKILL.md of the plugin.`, () =>
             pipe(
               Rec.get(counts, name),
-              Option.exists((group) => group.length > SINGLE),
+              Option.exists((group) => group.length > ALONE),
             ),
           ),
         ],

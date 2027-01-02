@@ -19,8 +19,11 @@ const FINISHED_CALL = `${workflowPath(FINISHED_WORKFLOW)}@`;
 /** @hime5 msch.finish-jobs.start */
 const START = 0;
 
-/** @hime5 msch.finish-jobs.next */
-const NEXT = 1;
+/** @hime5 msch.finish-jobs.tail */
+const TAIL = 1;
+
+/** @hime5 msch.finish-jobs.step */
+const STEP = 1;
 
 const singleTrailingNewline = (text: string): string => {
   if (!Str.endsWith("\n")(text)) {
@@ -28,7 +31,7 @@ const singleTrailingNewline = (text: string): string => {
   }
   let trimmed = text;
   while (Str.endsWith("\n")(trimmed)) {
-    trimmed = Str.slice(START, trimmed.length - NEXT)(trimmed);
+    trimmed = Str.slice(START, trimmed.length - TAIL)(trimmed);
   }
   return `${trimmed}\n`;
 };
@@ -58,7 +61,7 @@ const finishEdits = (source: string): readonly Edit[] => {
   const pairs = jobPairs(source);
   return pipe(
     pairs,
-    Arr.map((pair, index) => ({ pair, next: Arr.get(pairs, index + NEXT) })),
+    Arr.map((pair, index) => ({ pair, next: Arr.get(pairs, index + STEP) })),
     Arr.filter(({ pair }) => reportsFinish(pair.value)),
     Arr.flatMap(({ pair, next }) =>
       pipe(

@@ -21,6 +21,7 @@ import type { ChildProcessSpawner } from "effect/process";
 import { admittedIn, blocked, idsIn, ready, withState, withoutKey } from "./load-scheduler.ts";
 import type { Board, Capacity, Load, TaskState } from "./load-scheduler.ts";
 import { cacheReportOf, isLockedOut } from "./verify-cache.ts";
+import type { NumberRecord } from "./verify-json.ts";
 import {
   expectedBytes,
   headroomBytes,
@@ -31,17 +32,26 @@ import {
   treeBytes,
   usedBytes,
 } from "./verify-memory.ts";
-import type { Peaks, ProcessRow } from "./verify-memory.ts";
+import type { ProcessRow } from "./verify-memory.ts";
 import { boardOf, weigher } from "./verify-plan.ts";
-import type { Durations, Plan, ScheduledTask } from "./verify-plan.ts";
+import type { Plan, ScheduledTask } from "./verify-plan.ts";
 
 type CpuSample = ReturnType<typeof sampleCpu>;
 
-/** @hime5 msch.verify-run.none */
-const NONE = 0;
+/** @hime5 msch.verify-run.success */
+const SUCCESS = 0;
 
-/** @hime5 msch.verify-run.one */
-const ONE = 1;
+/** @hime5 msch.verify-run.no-bytes */
+const NO_BYTES = 0;
+
+/** @hime5 msch.verify-run.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.verify-run.never */
+const NEVER = 0;
+
+/** @hime5 msch.verify-run.shown-decimals */
+const SHOWN_DECIMALS = 1;
 
 /** @hime5 msch.verify-run.sample-seconds */
 const SAMPLE_SECONDS = 1;
@@ -51,9 +61,6 @@ const MEBIBYTE = 1_048_576;
 
 /** @hime5 msch.verify-run.locked-retries */
 const LOCKED_RETRIES = 5;
-
-/** @hime5 msch.verify-run.spawner */
-type Spawner = ChildProcessSpawner.ChildProcessSpawner;
 
 /** @hime5 msch.verify-run.finished */
 interface Finished {
@@ -70,7 +77,7 @@ interface Attempt {
 /** @hime5 msch.verify-run.run-context */
 interface RunContext {
   readonly tasks: ReadonlyMap<string, ScheduledTask>;
-  readonly peaks: Peaks;
+  readonly peaks: NumberRecord;
   readonly pids: Ref.Ref<ReadonlyMap<string, number>>;
   readonly observed: Ref.Ref<ReadonlyMap<string, number>>;
   readonly finished: Queue.Queue<Finished>;
@@ -116,9 +123,9 @@ interface LoadQuery {
 /** @hime5 msch.verify-run.schedule */
 export interface Schedule {
   readonly plan: Plan;
-  readonly durations: Durations;
+  readonly durations: NumberRecord;
   readonly tasks: readonly ScheduledTask[];
-  readonly peaks: Peaks;
+  readonly peaks: NumberRecord;
   readonly env: Readonly<Record<string, string>>;
 }
 
@@ -127,7 +134,7 @@ const megabytes = (bytes: number): string => String(Math.round(bytes / MEBIBYTE)
 const running = (run: Run): readonly string[] => idsIn(run.board, "running");
 
 const verdictOf = (code: number): TaskState => {
-  if (code === NONE) {
+  if (code === SUCCESS) {
     return "passed";
   }
   return "failed";
@@ -181,7 +188,10 @@ const lockNoted = (task: ScheduledTask, attempt: Attempt): Effect.Effect<void> =
   return Effect.void;
 };
 
-const executed = (ctx: RunContext, task: ScheduledTask): Effect.Effect<TaskState, never, Spawner> =>
+const executed = (
+  ctx: RunContext,
+  task: ScheduledTask,
+): Effect.Effect<TaskState, never, ChildProcessSpawner.ChildProcessSpawner> =>
   attempted(ctx, task).pipe(
     Effect.tap((attempt) => lockNoted(task, attempt)),
     Effect.repeat({ while: lockedOut, times: LOCKED_RETRIES }),
@@ -208,7 +218,10 @@ const cacheSpanAttributes = (
   return { "msch.verify.cache.status": report.kind, "msch.verify.cache.reason": "" };
 };
 
-const cacheNoted = (ctx: RunContext, task: ScheduledTask): Effect.Effect<void, never, Spawner> =>
+const cacheNoted = (
+  ctx: RunContext,
+  task: ScheduledTask,
+): Effect.Effect<void, never, ChildProcessSpawner.ChildProcessSpawner> =>
   cacheReportOf({ args: task.args, env: ctx.env, cwd: Option.none() }).pipe(
     Effect.flatMap((report) => Effect.annotateCurrentSpan(cacheSpanAttributes(report))),
   );
@@ -236,7 +249,7 @@ const launch = (
   ctx: RunContext,
   id: string,
   admission: Admission,
-): Effect.Effect<void, never, Spawner> =>
+): Effect.Effect<void, never, ChildProcessSpawner.ChildProcessSpawner> =>
   pipe(
     Option.fromNullishOr(ctx.tasks.get(id)),
     Option.match({
@@ -285,7 +298,7 @@ const peaked = (
     [...bytes],
     Arr.map(([task, size]): readonly [string, number] => [
       task,
-      Math.max(size, observed.get(task) ?? NONE),
+      Math.max(size, observed.get(task) ?? NO_BYTES),
     ]),
   );
   return new Map([...observed, ...seen]);
@@ -304,7 +317,7 @@ const currentOf = (run: Run): ReadonlyMap<string, number> =>
   new Map(
     pipe(
       running(run),
-      Arr.map((task): readonly [string, number] => [task, run.current.get(task) ?? NONE]),
+      Arr.map((task): readonly [string, number] => [task, run.current.get(task) ?? NO_BYTES]),
     ),
   );
 
@@ -330,7 +343,7 @@ const loadOf = ({ ctx, run, idleCores, id }: LoadQuery): Load => ({
 
 const announced = (query: LoadQuery): Effect.Effect<void> => {
   const load = loadOf(query);
-  const cores = load.idleCores.toFixed(ONE);
+  const cores = load.idleCores.toFixed(SHOWN_DECIMALS);
   const free = megabytes(load.headroomBytes);
   const needed = megabytes(load.expectedBytes);
   return Console.error(
@@ -356,7 +369,11 @@ const admissionOf = (ctx: RunContext, run: Run, id: string): Admission => ({
   expectedBytes: expectedOf(ctx)(id),
 });
 
-const started = (ctx: RunContext, run: Run, id: string): Effect.Effect<Run, never, Spawner> =>
+const started = (
+  ctx: RunContext,
+  run: Run,
+  id: string,
+): Effect.Effect<Run, never, ChildProcessSpawner.ChildProcessSpawner> =>
   launch(ctx, id, admissionOf(ctx, run, id)).pipe(
     Effect.as({ ...run, board: withState(run.board, id, "running") }),
   );
@@ -365,7 +382,7 @@ const admitted = (
   ctx: RunContext,
   run: Run,
   idleCores: number,
-): Effect.Effect<Run, never, Spawner> =>
+): Effect.Effect<Run, never, ChildProcessSpawner.ChildProcessSpawner> =>
   Arr.matchLeft(admittedIn(ready(run.board), capacityOf(ctx, run, idleCores), expectedOf(ctx)), {
     onEmpty: () => deferring(ctx, run, idleCores),
     onNonEmpty: (first, rest) =>
@@ -377,7 +394,7 @@ const admitted = (
   });
 
 const waitedFor = (ctx: RunContext, run: Run): Effect.Effect<Option.Option<Finished>> => {
-  if (running(run).length === NONE) {
+  if (running(run).length === VACANT) {
     return Effect.succeedNone;
   }
   return Queue.take(ctx.finished).pipe(Effect.timeoutOption(Duration.seconds(SAMPLE_SECONDS)));
@@ -387,7 +404,11 @@ const advanced = Effect.fn(function* advanced(
   ctx: RunContext,
   run: Run,
   before: CpuSample,
-): Effect.fn.Return<Advanced, never, Spawner | FileSystem.FileSystem> {
+): Effect.fn.Return<
+  Advanced,
+  never,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem
+> {
   const event = yield* waitedFor(ctx, run);
   const sampledAt = yield* Clock.currentTimeMillis;
   const rows = yield* processRows;
@@ -405,13 +426,13 @@ const advanced = Effect.fn(function* advanced(
 });
 
 const finishedRun = (run: Run): boolean =>
-  running(run).length === NONE && ready(run.board).length === NONE;
+  running(run).length === VACANT && ready(run.board).length === VACANT;
 
 const looped = (
   ctx: RunContext,
   run: Run,
   sample: CpuSample,
-): Effect.Effect<Run, never, Spawner | FileSystem.FileSystem> =>
+): Effect.Effect<Run, never, ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem> =>
   Effect.suspend(() => {
     if (finishedRun(run)) {
       return Effect.succeed(run);
@@ -426,8 +447,8 @@ const runOf = (board: Board): Run => ({
   current: new Map<string, number>(),
   readySince: new Map<string, number>(),
   deferred: new Set<string>(),
-  used: NONE,
-  sampledAt: NONE,
+  used: NO_BYTES,
+  sampledAt: NEVER,
 });
 
 /** @internal */

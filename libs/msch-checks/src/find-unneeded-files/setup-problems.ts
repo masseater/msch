@@ -1,4 +1,4 @@
-import { YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
+import { TOML_EXTENSION, YAML_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { scanText } from "@r_masseater/msch-workspace/scanned-files";
 import { isToolVersions } from "@r_masseater/msch-workspace/scanned-files";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
@@ -45,9 +45,6 @@ const RUST_SETUP_ACTIONS = new Set([
 
 /** @hime5 msch.setup-problems.rust-tools */
 const RUST_TOOLS = new Set(["rust", "rustup"]);
-
-/** @hime5 msch.setup-problems.toml-extension */
-const TOML_EXTENSION = ".toml";
 
 /** @hime5 msch.setup-problems.tools-table */
 const TOOLS_TABLE = "tools";

@@ -13,8 +13,8 @@ const NO_SEPARATOR = "";
 /** @hime5 msch.located-parts.start */
 const START = 0;
 
-/** @hime5 msch.located-parts.one */
-const ONE = 1;
+/** @hime5 msch.located-parts.open-parts-kept */
+const OPEN_PARTS_KEPT = 1;
 
 /** @hime5 msch.located-parts.joining-calls */
 const JOINING: ReadonlySet<string> = new Set(["join", "resolve"]);
@@ -149,7 +149,7 @@ const joined = (parts: readonly Part[], separator: string): Part => {
     Arr.drop(parts, from),
     Arr.span((part) => !isOpenPart(part)),
   );
-  const kept = [...closed, ...Arr.take(open, ONE)];
+  const kept = [...closed, ...Arr.take(open, OPEN_PARTS_KEPT)];
   const text = textOf(kept, separator);
   const isLocated = pipe(kept, Arr.some(isLocatedPart));
   if (Arr.isReadonlyArrayNonEmpty(open)) {

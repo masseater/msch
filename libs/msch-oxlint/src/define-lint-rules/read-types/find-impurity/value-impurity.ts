@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import type { Type } from "tsrs/sync";
 import type { Context } from "vite-plus/lint/plugins";
@@ -14,9 +15,6 @@ import type { ParserServices } from "#/define-lint-rules/typed-rule.ts";
 
 import type { Impurity } from "./body-impurity.ts";
 import { isEmpty, isNullish, isPromise } from "./empty-type.ts";
-
-/** @hime5 msch.value-impurity.component-file */
-const COMPONENT_FILE = ".tsx";
 
 /** @hime5 msch.value-impurity.view-builder */
 const VIEW_BUILDER = "~effect/ui/View/BuilderMsg";
@@ -38,7 +36,8 @@ export const valueFinding = (
   );
   const isComponent =
     Str.capitalize(name) === name &&
-    (Str.endsWith(COMPONENT_FILE)(context.filename) || pipe(members, Arr.some(isView(services))));
+    (Str.endsWith(SCRIPT_EXTENSION.tsx)(context.filename) ||
+      pipe(members, Arr.some(isView(services))));
   if (pipe(members, Arr.some(isPromise(services.program.native.checker)))) {
     return pipe(
       Option.some("promise" as const),

@@ -7,17 +7,29 @@ import type { Finding, FunctionNode } from "./ast-walk.ts";
 import { collectFileDeclarations, isReferenceIdentifier, resolveLocalNode } from "./file-graph.ts";
 import { optionsRuleOf } from "./options-rule.ts";
 
-/** @hime5 msch.oracle-rules.no-tautological-check.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.no-tautological-check.actual-argument */
+const ACTUAL_ARGUMENT = 0;
 
-/** @hime5 msch.oracle-rules.no-tautological-check.one */
-const ONE = 1;
+/** @hime5 msch.oracle-rules.no-tautological-check.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.oracle-rules.no-tautological-check.two */
-const TWO = 2;
+/** @hime5 msch.oracle-rules.no-tautological-check.expected-argument */
+const EXPECTED_ARGUMENT = 1;
 
-/** @hime5 msch.oracle-rules.no-tautological-check.three */
-const THREE = 3;
+/** @hime5 msch.oracle-rules.no-tautological-check.observations-param */
+const OBSERVATIONS_PARAM = 1;
+
+/** @hime5 msch.oracle-rules.no-tautological-check.labeled-actual-argument */
+const LABELED_ACTUAL_ARGUMENT = 2;
+
+/** @hime5 msch.oracle-rules.no-tautological-check.model-param */
+const MODEL_PARAM = 2;
+
+/** @hime5 msch.oracle-rules.no-tautological-check.labeled-expected-argument */
+const LABELED_EXPECTED_ARGUMENT = 3;
+
+/** @hime5 msch.oracle-rules.no-tautological-check.check-params */
+const CHECK_PARAMS = 3;
 
 /** @hime5 msch.oracle-rules.no-tautological-check.check-slot */
 const CHECK_SLOT = "check";
@@ -147,11 +159,11 @@ const callComparedPairOf = (
 ): Option.Option<readonly [ESTree.Node, ESTree.Node]> => {
   const callee = unwrapExpression(node.callee);
   if (callee.type === "Identifier" && callee.name === DIFFERS_NAME) {
-    return argPairAt(node.arguments, TWO, THREE);
+    return argPairAt(node.arguments, LABELED_ACTUAL_ARGUMENT, LABELED_EXPECTED_ARGUMENT);
   }
   const dotted = pipe(memberChainOf(callee), Arr.join("."));
   if (Arr.contains(TWO_ARG_COMPARATORS, dotted)) {
-    return argPairAt(node.arguments, ZERO, ONE);
+    return argPairAt(node.arguments, ACTUAL_ARGUMENT, EXPECTED_ARGUMENT);
   }
   return expectMatcherPairOf(callee, node.arguments);
 };
@@ -169,7 +181,7 @@ const comparedPairOf = (node: ESTree.Node): Option.Option<readonly [ESTree.Node,
 const collectReferencedNames = (body: ESTree.Node): ReadonlySet<string> => {
   const names = new Set<string>();
   const stack: ESTree.Node[] = [body];
-  while (stack.length > ZERO) {
+  while (stack.length > VACANT) {
     const current = stack.pop();
     if (Predicate.isNotUndefined(current)) {
       if (current.type === "Identifier" && isReferenceIdentifier(current)) {
@@ -200,9 +212,9 @@ const usesParam = (
 const unusedParamsIn = (fn: FunctionNode): readonly Finding[] => {
   const referenced = collectReferencedNames(fn.body);
   if (
-    fn.params.length >= THREE &&
-    usesParam(fn, ONE, referenced) &&
-    usesParam(fn, TWO, referenced)
+    fn.params.length >= CHECK_PARAMS &&
+    usesParam(fn, OBSERVATIONS_PARAM, referenced) &&
+    usesParam(fn, MODEL_PARAM, referenced)
   ) {
     return [];
   }
@@ -218,7 +230,7 @@ const comparesWithItself = (node: ESTree.Node): boolean =>
 const tautologiesIn = (body: ESTree.Node): readonly Finding[] => {
   const found: Finding[] = [];
   const stack: ESTree.Node[] = [body];
-  while (stack.length > ZERO) {
+  while (stack.length > VACANT) {
     const current = stack.pop();
     if (Predicate.isNotUndefined(current)) {
       if (comparesWithItself(current)) {

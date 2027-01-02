@@ -1,4 +1,5 @@
 import { NODE_MODULES_DIRECTORY, DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import type { scanPublishedManifests } from "@r_masseater/msch-workspace/package";
 import { entryOffsetIn } from "@r_masseater/msch-workspace/package";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
@@ -36,17 +37,11 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.bin-standalone-install.rule */
 const RULE: RuleName = "bin-standalone-install";
 
-/** @hime5 msch.bin-standalone-install.workspace-prefix */
-const WORKSPACE_PREFIX = "workspace:";
-
 /** @hime5 msch.bin-standalone-install.own-scope-sign */
 const OWN_SCOPE_SIGN = "~";
 
 /** @hime5 msch.bin-standalone-install.other-scope-sign */
 const OTHER_SCOPE_SIGN = "^";
-
-/** @hime5 msch.bin-standalone-install.catalog-prefix */
-const CATALOG_PREFIX = "catalog:";
 
 /** @hime5 msch.bin-standalone-install.concurrency */
 const READ_CONCURRENCY = 4;
@@ -115,10 +110,13 @@ export const normalizeSpecifier = (
   installedVersion: Option.Option<string>,
   ownScope: boolean,
 ): Option.Option<string> => {
-  if (Str.startsWith(WORKSPACE_PREFIX)(specifier)) {
-    return normalizeWorkspace(Str.slice(WORKSPACE_PREFIX.length)(specifier), installedVersion);
+  if (Str.startsWith(SPECIFIER_PROTOCOL.workspace)(specifier)) {
+    return normalizeWorkspace(
+      Str.slice(SPECIFIER_PROTOCOL.workspace.length)(specifier),
+      installedVersion,
+    );
   }
-  if (!Str.startsWith(CATALOG_PREFIX)(specifier)) {
+  if (!Str.startsWith(SPECIFIER_PROTOCOL.catalog)(specifier)) {
     return Option.some(specifier);
   }
   const sign = Bool.match(ownScope, {

@@ -52,7 +52,6 @@ const clonedRepository = Effect.gen(function* clonedRepository() {
   return root;
 });
 
-/** @hime5 msch.test.config.remote-cache-of-repository */
 const remoteCacheOfRepository = Effect.fn(function* remoteCacheOfRepository(given: string) {
   const root = yield* clonedRepository;
   const config = yield* configIn(root, { run: { cache: { remote: { url: given } } } });

@@ -21,8 +21,8 @@ const VERSION_MARKS: readonly string[] = ["@", ":"];
 /** @hime5 msch.profile-packages.start */
 const START = 0;
 
-/** @hime5 msch.profile-packages.one */
-const ONE = 1;
+/** @hime5 msch.profile-packages.step */
+const STEP = 1;
 
 /** @hime5 msch.profile-packages.halves */
 interface Halves {
@@ -37,7 +37,7 @@ const byLast =
       Str.lastIndexOf(separator)(text),
       Option.map((at) => ({
         before: Str.slice(START, at)(text),
-        after: Str.slice(at + ONE)(text),
+        after: Str.slice(at + STEP)(text),
       })),
     );
 

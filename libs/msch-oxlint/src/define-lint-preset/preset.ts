@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { DECISION_MODEL, DECISION_TIMEOUT_MS, generated } from "@r_masseater/msch-vocabulary";
 import baselineJs from "eslint-plugin-baseline-js";
 import type { UserConfig } from "vite-plus";
@@ -114,7 +115,7 @@ const rules = {
   ],
   "typescript/no-empty-interface": ["error", { allowSingleExtends: true }],
   "typescript/no-empty-object-type": ["error", { allowInterfaces: "with-single-extends" }],
-  "react/jsx-filename-extension": ["error", { extensions: [".tsx"] }],
+  "react/jsx-filename-extension": ["error", { extensions: [SCRIPT_EXTENSION.tsx] }],
   "react/only-export-components": ["error", { allowExportNames: ["Route"] }],
 } satisfies LintConfig["rules"];
 

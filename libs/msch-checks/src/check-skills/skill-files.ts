@@ -1,3 +1,4 @@
+import { SKILL_FILE } from "@r_masseater/glossary";
 import { baseName, segments } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -8,9 +9,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 
 /** @hime5 msch.skill-files.rule */
 const RULE: RuleName = "skill-file";
-
-/** @hime5 msch.skill-files.skill-file */
-const SKILL_FILE = "SKILL.md";
 
 /** @hime5 msch.skill-files.installed-roots */
 const INSTALLED_ROOTS = new Set([".agents", ".claude", ".codex"]);
@@ -24,13 +22,16 @@ const FIXTURE = "fixtures";
 /** @hime5 msch.skill-files.start */
 const START = 0;
 
-/** @hime5 msch.skill-files.first */
-const FIRST = 1;
+/** @hime5 msch.skill-files.step */
+const STEP = 1;
+
+/** @hime5 msch.skill-files.file-start */
+const FILE_START = 1;
 
 const isInstalledSkill = (name: string): boolean => {
   const parts = segments(name);
-  for (let index = START; index + FIRST < parts.length; index += FIRST) {
-    if (INSTALLED_ROOTS.has(parts[index] ?? "") && parts[index + FIRST] === SKILLS_SEGMENT) {
+  for (let index = START; index + STEP < parts.length; index += STEP) {
+    if (INSTALLED_ROOTS.has(parts[index] ?? "") && parts[index + STEP] === SKILLS_SEGMENT) {
       return true;
     }
   }
@@ -59,8 +60,8 @@ const licensesIn =
       Arr.filter((entry) => isLicenseFile(files.basename(entry))),
       Arr.map((entry): Problem => ({
         file: files.join(root, entry),
-        line: FIRST,
-        column: FIRST,
+        line: FILE_START,
+        column: FILE_START,
         rule: RULE,
         message:
           "is a license file inside a skill. Skills here carry neither a license field nor a LICENSE file. Delete it.",

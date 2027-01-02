@@ -8,8 +8,8 @@ import { mschLintPlugin } from "./plugin.ts";
 /** @hime5 msch.test.drawing.name */
 const NAME = "plain-function-is-pure";
 
-/** @hime5 msch.test.drawing.three */
-const THREE = `export declare class Vector3 {
+/** @hime5 msch.test.drawing.vector-library */
+const VECTOR_LIBRARY = `export declare class Vector3 {
   x: number;
   y: number;
   z: number;
@@ -46,7 +46,7 @@ const live = Layer.effect(
     "tsconfig.json": TSCONFIG,
     "package.json": '{ "name": "garage" }',
     "node_modules/@types/three/package.json": '{ "name": "@types/three", "types": "index.d.ts" }',
-    "node_modules/@types/three/index.d.ts": THREE,
+    "node_modules/@types/three/index.d.ts": VECTOR_LIBRARY,
     "node_modules/engine/package.json": '{ "name": "engine", "types": "index.d.ts" }',
     "node_modules/engine/index.d.ts": "export declare class Motor { running: boolean; }\n",
     "libs/effect-three/tsconfig.json": TSCONFIG,

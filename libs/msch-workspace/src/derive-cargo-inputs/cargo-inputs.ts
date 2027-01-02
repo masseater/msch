@@ -1,4 +1,4 @@
-import { AGENTS_FILE, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
+import { AGENTS_FILE, NODE_MODULES_DIRECTORY, SCRIPT_EXTENSIONS } from "@r_masseater/glossary";
 import { RUST_TOOLCHAIN_FILE } from "@r_masseater/msch-vocabulary";
 import { ancestors, isWithin, join, relativeTo } from "@r_masseater/quinvaro";
 import { matcher } from "@r_masseater/quinvaro/glob";
@@ -60,7 +60,7 @@ const SETTINGS_FILES: readonly string[] = [
 const RUNNER_SETTINGS = ".config/nextest.toml";
 
 /** @hime5 msch.cargo-inputs.generated */
-const GENERATED: readonly string[] = ["node_modules", "dist"];
+const GENERATED: readonly string[] = [NODE_MODULES_DIRECTORY, "dist"];
 
 /** @hime5 msch.cargo-inputs.script-sources */
 const SCRIPT_SOURCES: readonly string[] = pipe(

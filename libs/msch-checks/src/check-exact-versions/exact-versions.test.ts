@@ -7,11 +7,11 @@ import { isRange } from "./exact-versions.ts";
 /** @hime5 msch.test.exact-versions.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.exact-versions.one */
-const ONE = 1;
+/** @hime5 msch.test.exact-versions.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.exact-versions.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.exact-versions.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";

@@ -16,17 +16,23 @@ import type { Arbitrary } from "fast-check";
 import { admits, admittedIn, blocked, rankedBy, ready } from "./load-scheduler.ts";
 import type { Board, Capacity, Load, TaskState } from "./load-scheduler.ts";
 
-/** @hime5 msch.test.load-scheduler.zero */
-const ZERO = 0;
+/** @hime5 msch.test.load-scheduler.nothing */
+const NOTHING = 0;
 
-/** @hime5 msch.test.load-scheduler.one */
-const ONE = 1;
+/** @hime5 msch.test.load-scheduler.lowest */
+const LOWEST = 0;
+
+/** @hime5 msch.test.load-scheduler.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.load-scheduler.idle-core */
+const IDLE_CORE = 1;
 
 /** @hime5 msch.test.load-scheduler.runs */
 const RUNS = 100;
 
 /** @hime5 msch.test.load-scheduler.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.load-scheduler.authority */
 const AUTHORITY =
@@ -60,7 +66,7 @@ const MAX_RUNNING = 3;
 const MAX_BYTES = 6;
 
 /** @hime5 msch.test.load-scheduler.idle-levels */
-const IDLE_LEVELS: readonly number[] = [ZERO, LOW_IDLE, ONE, HIGH_IDLE];
+const IDLE_LEVELS: readonly number[] = [NOTHING, LOW_IDLE, IDLE_CORE, HIGH_IDLE];
 
 /** @hime5 msch.test.load-scheduler.states */
 const STATES: readonly TaskState[] = ["waiting", "running", "passed", "failed", "skipped"];
@@ -83,14 +89,14 @@ const idOf = (index: number): string => `task-${String(index)}`;
 
 /** @hime5 msch.test.load-scheduler.load-arb */
 const loadArb: Arbitrary<Load> = record({
-  running: integer({ min: ZERO, max: MAX_RUNNING }),
+  running: integer({ min: LOWEST, max: MAX_RUNNING }),
   idleCores: constantFrom(...IDLE_LEVELS),
-  headroomBytes: integer({ min: ZERO, max: MAX_BYTES }),
-  expectedBytes: integer({ min: ZERO, max: MAX_BYTES }),
+  headroomBytes: integer({ min: LOWEST, max: MAX_BYTES }),
+  expectedBytes: integer({ min: LOWEST, max: MAX_BYTES }),
 });
 
 /** @hime5 msch.test.load-scheduler.board-arb */
-const boardArb: Arbitrary<BoardCase> = integer({ min: ZERO, max: MAX_TASKS }).chain((count) => {
+const boardArb: Arbitrary<BoardCase> = integer({ min: LOWEST, max: MAX_TASKS }).chain((count) => {
   const ids = pipe(Arr.makeBy(MAX_TASKS, idOf), Arr.take(count));
   const specs = pipe(
     ids,
@@ -99,7 +105,7 @@ const boardArb: Arbitrary<BoardCase> = integer({ min: ZERO, max: MAX_TASKS }).ch
         id: constant(id),
         dependsOn: subarray(Arr.take(ids, index)),
         state: constantFrom(...STATES),
-        weight: integer({ min: ZERO, max: MAX_WEIGHT }),
+        weight: integer({ min: LOWEST, max: MAX_WEIGHT }),
       }),
     ),
   );
@@ -119,10 +125,8 @@ const dependenciesPassed = (tasks: readonly TaskCase[], task: TaskCase): boolean
     Arr.every((dependency) => stateIn(tasks, dependency) === "passed"),
   );
 
-/** @hime5 msch.test.load-scheduler.highest-first */
 const highestFirst = Order.mapInput(Order.flip(Order.Number), (task: TaskCase) => task.weight);
 
-/** @hime5 msch.test.load-scheduler.by-id */
 const byId = Order.mapInput(Order.String, (task: TaskCase) => task.id);
 
 const readyIn = (tasks: readonly TaskCase[]): readonly string[] =>
@@ -151,14 +155,14 @@ const weightIn =
     pipe(
       Arr.findFirst(tasks, (task) => task.id === id),
       Option.map((task) => task.weight),
-      Option.getOrElse(() => ZERO),
+      Option.getOrElse(() => NOTHING),
     );
 
 const admittedBy = (load: Load): boolean => {
-  if (load.running === ZERO) {
+  if (load.running === NOTHING) {
     return true;
   }
-  return load.idleCores >= ONE && load.headroomBytes >= load.expectedBytes;
+  return load.idleCores >= IDLE_CORE && load.headroomBytes >= load.expectedBytes;
 };
 
 oracleProperty({
@@ -278,7 +282,7 @@ const longestPathIn = (tasks: readonly TaskCase[], task: TaskCase): number =>
       Arr.map((path) => weightOfPath(path)),
     ),
     {
-      onEmpty: () => ZERO,
+      onEmpty: () => NOTHING,
       onNonEmpty: (weights) => Arr.max(weights, Num.Order),
     },
   );
@@ -343,11 +347,11 @@ interface AdmissionCase {
 const admissionArb: Arbitrary<AdmissionCase> = record({
   candidates: shuffledSubarray(Arr.makeBy(MAX_TASKS, idOf)),
   capacity: record({
-    running: integer({ min: ZERO, max: MAX_RUNNING }),
+    running: integer({ min: LOWEST, max: MAX_RUNNING }),
     idleCores: constantFrom(...IDLE_LEVELS, MAX_IDLE - LOW_IDLE, MAX_IDLE),
-    headroomBytes: integer({ min: ZERO, max: MAX_HEADROOM }),
+    headroomBytes: integer({ min: LOWEST, max: MAX_HEADROOM }),
   }),
-  expected: array(integer({ min: ZERO, max: MAX_BYTES }), {
+  expected: array(integer({ min: LOWEST, max: MAX_BYTES }), {
     minLength: MAX_TASKS,
     maxLength: MAX_TASKS,
   }),
@@ -359,7 +363,7 @@ const expectedIn =
     pipe(
       Arr.findFirstIndex(Arr.makeBy(MAX_TASKS, idOf), (candidate) => candidate === id),
       Option.flatMap((index) => Arr.get(input.expected, index)),
-      Option.getOrElse(() => ZERO),
+      Option.getOrElse(() => NOTHING),
     );
 
 const fitsAfter = (input: AdmissionCase, before: readonly string[], id: string): boolean => {
@@ -370,11 +374,11 @@ const fitsAfter = (input: AdmissionCase, before: readonly string[], id: string):
       Arr.map((earlier) => expectedIn(input)(earlier)),
     ),
   );
-  if (input.capacity.running + taken === ZERO) {
+  if (input.capacity.running + taken === NOTHING) {
     return true;
   }
   return (
-    input.capacity.idleCores - taken >= ONE &&
+    input.capacity.idleCores - taken >= IDLE_CORE &&
     input.capacity.headroomBytes - reserved >= expectedIn(input)(id)
   );
 };

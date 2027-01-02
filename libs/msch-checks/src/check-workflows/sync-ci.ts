@@ -31,12 +31,6 @@ const ACTIONS = ".github/actions";
 /** @hime5 msch.sync-ci.sequential */
 const SEQUENTIAL = { concurrency: 1 } as const;
 
-/**
- * @hime5 msch.sync-ci.services
- * @internal
- */
-export type Services = PinnedServices;
-
 const entriesOf = (
   directory: string,
 ): Effect.Effect<readonly string[], never, FileSystem.FileSystem> =>
@@ -59,7 +53,7 @@ const readSource = (
 
 const workflowSources = Effect.fn(function* workflowSources(
   root: string,
-): Effect.fn.Return<readonly Source[], never, Services> {
+): Effect.fn.Return<readonly Source[], never, PinnedServices> {
   const path = yield* Path.Path;
   const directory = path.join(root, WORKFLOWS);
   const entries = yield* entriesOf(directory);
@@ -76,7 +70,7 @@ const workflowSources = Effect.fn(function* workflowSources(
 const actionFile = Effect.fn(function* actionFile(
   directory: string,
   name: string,
-): Effect.fn.Return<Option.Option<Source>, never, Services> {
+): Effect.fn.Return<Option.Option<Source>, never, PinnedServices> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const found = yield* Effect.findFirst(
@@ -98,7 +92,7 @@ const actionFile = Effect.fn(function* actionFile(
 
 const actionSources = Effect.fn(function* actionSources(
   root: string,
-): Effect.fn.Return<readonly Source[], never, Services> {
+): Effect.fn.Return<readonly Source[], never, PinnedServices> {
   const path = yield* Path.Path;
   const directory = path.join(root, ACTIONS);
   const names = yield* entriesOf(directory);
@@ -109,7 +103,7 @@ const actionSources = Effect.fn(function* actionSources(
 const write = Effect.fn(function* write(
   root: string,
   { file, source }: Written,
-): Effect.fn.Return<void, PlatformError.PlatformError, Services | Stdio.Stdio> {
+): Effect.fn.Return<void, PlatformError.PlatformError, PinnedServices | Stdio.Stdio> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fs.writeFileString(file, source);
@@ -125,7 +119,7 @@ const OWN_CI: Planned = { changes: [], sources: [], writes: [] };
 
 const isHost = Effect.fn(function* isHost(
   root: string,
-): Effect.fn.Return<boolean, never, Services> {
+): Effect.fn.Return<boolean, never, PinnedServices> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   return yield* fs.exists(path.join(root, WORKFLOWS, MAINTAIN_WORKFLOW_FILE)).pipe(Effect.orDie);
@@ -175,7 +169,7 @@ const planRewrites = Effect.fn(function* planRewrites(
 
 const planned = Effect.fn(function* planned(
   root: string,
-): Effect.fn.Return<Planned, never, Services> {
+): Effect.fn.Return<Planned, never, PinnedServices> {
   if (yield* isHost(root)) {
     return OWN_CI;
   }
@@ -196,7 +190,9 @@ interface Planned {
 }
 
 /** @internal */
-export const findCiDrift = (root: string): Effect.Effect<readonly CiDrift[], never, Services> =>
+export const findCiDrift = (
+  root: string,
+): Effect.Effect<readonly CiDrift[], never, PinnedServices> =>
   planned(root).pipe(
     Effect.map(({ changes, sources }) => [...changeDrift(changes), ...refDrift(sources)]),
   );
@@ -204,7 +200,7 @@ export const findCiDrift = (root: string): Effect.Effect<readonly CiDrift[], nev
 /** @internal */
 export const syncCi = (
   root: string,
-): Effect.Effect<void, PlatformError.PlatformError, Services | Stdio.Stdio> =>
+): Effect.Effect<void, PlatformError.PlatformError, PinnedServices | Stdio.Stdio> =>
   planned(root).pipe(
     Effect.flatMap(({ writes }) =>
       Effect.forEach(writes, (written) => write(root, written), { ...SEQUENTIAL, discard: true }),

@@ -9,8 +9,11 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.agent-docs-length.recommended-lines */
 const RECOMMENDED_LINES = 200;
 
-/** @hime5 msch.agent-docs-length.first */
-const FIRST = 1;
+/** @hime5 msch.agent-docs-length.step */
+const STEP = 1;
+
+/** @hime5 msch.agent-docs-length.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.agent-docs-length.rule */
 const RULE: RuleName = "agent-docs-length";
@@ -25,8 +28,8 @@ const problemFor =
     }
     return Option.some({
       file,
-      line: RECOMMENDED_LINES + FIRST,
-      column: FIRST,
+      line: RECOMMENDED_LINES + STEP,
+      column: FILE_START,
       rule: RULE,
       message: `has ${String(lines)} lines. Claude Code recommends under ${String(RECOMMENDED_LINES)} lines per file: longer files cost context and are followed less reliably. Cut what the code already tells, and move rules shared across repositories into skills.`,
     });

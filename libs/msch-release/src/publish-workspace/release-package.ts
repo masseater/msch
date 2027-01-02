@@ -1,4 +1,5 @@
 import { DEPENDENCY_SECTIONS, RUNTIME_SECTIONS } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import type { manifestTexts } from "@r_masseater/msch-workspace/manifest-texts";
 import { namesIn } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
@@ -17,9 +18,6 @@ export const ROOT = ".";
 
 /** @hime5 msch.release-changes.files-part */
 export const FILES_PART = 1;
-
-/** @hime5 msch.release-changes.workspace-protocol */
-const WORKSPACE_PROTOCOL = "workspace:";
 
 /** @hime5 msch.release-package.package */
 export interface Package {
@@ -63,7 +61,7 @@ const linkedIn = (
   pipe(
     [...sections],
     Arr.flatMap((section) => Rec.toEntries(manifest[section] ?? {})),
-    Arr.filter(([, specifier]) => Str.startsWith(WORKSPACE_PROTOCOL)(specifier)),
+    Arr.filter(([, specifier]) => Str.startsWith(SPECIFIER_PROTOCOL.workspace)(specifier)),
     Arr.map(([name]) => name),
   );
 

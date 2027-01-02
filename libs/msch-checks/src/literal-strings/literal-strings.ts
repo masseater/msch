@@ -27,7 +27,6 @@ interface ScriptTree {
   readonly offset: number;
 }
 
-/** @hime5 msch.literal-strings.script-extensions */
 const ALL_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,
@@ -107,8 +106,8 @@ const scalarStrings = (node: unknown): readonly LocatedText[] => {
   return [];
 };
 
-/** @hime5 msch.literal-strings.next */
-const NEXT = 1;
+/** @hime5 msch.literal-strings.step */
+const STEP = 1;
 
 /** @internal */
 export const shellStatements = (
@@ -125,7 +124,7 @@ export const shellStatements = (
     Arr.map((statement, index) => {
       const start = toOriginalOffset(statement.pos);
       const end = pipe(
-        Arr.get(statements, index + NEXT),
+        Arr.get(statements, index + STEP),
         Option.match({
           onNone: () => source.length,
           onSome: (next) => toOriginalOffset(next.pos),

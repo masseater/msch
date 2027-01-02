@@ -3,6 +3,7 @@ import {
   JSONC_EXTENSION,
   JSX_MODULE_EXTENSIONS,
   SHELL_INTERPRETERS,
+  TOML_EXTENSION,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
@@ -25,7 +26,7 @@ const SCANNED_EXTENSIONS = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,
   ...JSON_EXTENSIONS,
-  ".toml",
+  TOML_EXTENSION,
   ...YAML_EXTENSIONS,
   ...pipe(
     SHELL_INTERPRETERS,
@@ -97,7 +98,7 @@ export const isToolVersions = ({ name }: Listed): boolean => {
   }
   return (
     withoutDot === "mise.toml" ||
-    (Str.startsWith("mise.")(withoutDot) && Str.endsWith(".toml")(withoutDot))
+    (Str.startsWith("mise.")(withoutDot) && Str.endsWith(TOML_EXTENSION)(withoutDot))
   );
 };
 

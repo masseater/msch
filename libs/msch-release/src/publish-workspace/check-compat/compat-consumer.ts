@@ -1,4 +1,5 @@
 import { readWorkspaceManifestKeys } from "@pnpm/workspace.workspace-manifest-reader";
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { run } from "@r_masseater/node-repo/process";
 import { installedPackageJson } from "@r_masseater/pnpm-files/node";
 import {
@@ -100,7 +101,7 @@ export interface InstalledConsumer {
 
 const runtimeIn = Effect.fn(function* runtimeIn(directory: string) {
   const path = yield* Path.Path;
-  const node = path.join(directory, "node_modules", "node");
+  const node = path.join(directory, NODE_MODULES_DIRECTORY, "node");
   const { version } = yield* readVersionedPackageJson(node);
   return {
     directory,

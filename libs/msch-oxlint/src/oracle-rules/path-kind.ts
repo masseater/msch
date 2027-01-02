@@ -1,12 +1,17 @@
+import { TEST_FILE_MARKER } from "@r_masseater/glossary";
+import { FOUNDATION_PACKAGE } from "@r_masseater/msch-vocabulary";
 import { endsWithAny, isTestFile } from "@r_masseater/quinvaro";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 import { normalize } from "pathe";
 
-/** @hime5 msch.oracle-rules.path-kind.zero */
-const ZERO = 0;
+/** @hime5 msch.oracle-rules.path-kind.start */
+const START = 0;
 
-/** @hime5 msch.oracle-rules.path-kind.one */
-const ONE = 1;
+/** @hime5 msch.oracle-rules.path-kind.head */
+const HEAD = 1;
+
+/** @hime5 msch.oracle-rules.path-kind.step */
+const STEP = 1;
 
 /** @hime5 msch.oracle-rules.path-kind.test-suffixes */
 const TEST_FILE_SUFFIXES: readonly string[] = [
@@ -18,7 +23,7 @@ const TEST_FILE_SUFFIXES: readonly string[] = [
 
 /** @hime5 msch.oracle-rules.path-kind.test-specifier-suffixes */
 const TEST_SPECIFIER_SUFFIXES: readonly string[] = [
-  ".test",
+  TEST_FILE_MARKER,
   ".test.ts",
   ".test.tsx",
   ".test.mts",
@@ -38,8 +43,7 @@ const TEST_SPECIFIER_SUFFIXES: readonly string[] = [
   ".boundary.test.cjs",
 ];
 
-/** @hime5 msch.oracle-rules.path-kind.foundation-exact */
-const FOUNDATION_EXACT: readonly string[] = ["effect", "fast-check", "@tanstack/oracles"];
+const FOUNDATION_EXACT: readonly string[] = Object.values(FOUNDATION_PACKAGE);
 
 /** @hime5 msch.oracle-rules.path-kind.foundation-prefixes */
 const FOUNDATION_PREFIXES: readonly string[] = ["effect/", "fast-check/", "@tanstack/oracles/"];
@@ -68,8 +72,8 @@ const SYMBOL_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 const fragmentStartOf = (specifier: string): Option.Option<number> => {
   if (Str.startsWith(HASH)(specifier)) {
     return pipe(
-      Str.indexOf(HASH)(Str.slice(ONE)(specifier)),
-      Option.map((index) => index + ONE),
+      Str.indexOf(HASH)(Str.slice(HEAD)(specifier)),
+      Option.map((index) => index + STEP),
     );
   }
   return Str.indexOf(HASH)(specifier);
@@ -78,11 +82,11 @@ const fragmentStartOf = (specifier: string): Option.Option<number> => {
 const stripQueryAndHash = (specifier: string): string => {
   const withoutHash = Option.match(fragmentStartOf(specifier), {
     onNone: () => specifier,
-    onSome: (index) => Str.slice(ZERO, index)(specifier),
+    onSome: (index) => Str.slice(START, index)(specifier),
   });
   return Option.match(Str.indexOf(QUERY)(withoutHash), {
     onNone: () => withoutHash,
-    onSome: (index) => Str.slice(ZERO, index)(withoutHash),
+    onSome: (index) => Str.slice(START, index)(withoutHash),
   });
 };
 
@@ -151,8 +155,8 @@ export const isValidOwnsEntry = (entry: string): boolean => {
     Str.indexOf(HASH)(entry),
     Option.exists(
       (hashIndex) =>
-        hasValidFileSegments(Str.slice(ZERO, hashIndex)(entry)) &&
-        hasValidSymbolPart(Str.slice(hashIndex + ONE)(entry)),
+        hasValidFileSegments(Str.slice(START, hashIndex)(entry)) &&
+        hasValidSymbolPart(Str.slice(hashIndex + STEP)(entry)),
     ),
   );
 };
@@ -164,8 +168,8 @@ export const isValidProbeName = (name: string): boolean => {
   return pipe(
     Str.indexOf(HASH)(name),
     Option.exists((hashIndex) => {
-      const left = Str.slice(ZERO, hashIndex)(name);
-      const right = Str.slice(hashIndex + ONE)(name);
+      const left = Str.slice(START, hashIndex)(name);
+      const right = Str.slice(hashIndex + STEP)(name);
       return !Str.isEmpty(left) && !Str.isEmpty(right) && !Str.includes(HASH)(right);
     }),
   );

@@ -1,6 +1,7 @@
 import {
   PACKAGE_JSON_FILE,
   SCRIPT_EXTENSIONS as BASE_SCRIPT_EXTENSIONS,
+  TEST_FILE_MARKER,
 } from "@r_masseater/glossary";
 import { JSX_MODULE_EXTENSIONS } from "@r_masseater/msch-vocabulary";
 import type { workspaceProjects } from "@r_masseater/msch-workspace/workspace";
@@ -28,7 +29,7 @@ const MESSAGE =
   "belongs to a package published to npm that has no tests. Write tests for what the package offers before publishing it.";
 
 const isTestFile = (file: string): boolean =>
-  hasExtension(SCRIPT_EXTENSIONS)(file) && Str.endsWith(".test")(withoutExtension(file));
+  hasExtension(SCRIPT_EXTENSIONS)(file) && Str.endsWith(TEST_FILE_MARKER)(withoutExtension(file));
 
 const testedIn =
   (listed: readonly string[]) =>

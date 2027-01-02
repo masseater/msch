@@ -25,11 +25,11 @@ const END = 1;
 /** @hime5 msch.get-or-insert-ast.key-argument */
 const KEY = 0;
 
-/** @hime5 msch.get-or-insert-ast.value-argument */
-const VALUE = 1;
+/** @hime5 msch.get-or-insert-ast.stored-argument */
+const STORED_ARGUMENT = 1;
 
-/** @hime5 msch.get-or-insert-ast.single-statement-count */
-const ONE = 1;
+/** @hime5 msch.get-or-insert-ast.alone */
+const ALONE = 1;
 
 /** @hime5 msch.get-or-insert-ast.range-schema */
 const RangeSchema = Schema.Tuple([Schema.Finite, Schema.Finite]);
@@ -106,7 +106,7 @@ export const accessOf =
           Option.map((key) => ({
             map: textOf(scope)(call.callee.object),
             key: textOf(scope)(key),
-            value: pipe(Arr.get(call.arguments, VALUE), Option.map(textOf(scope))),
+            value: pipe(Arr.get(call.arguments, STORED_ARGUMENT), Option.map(textOf(scope))),
           })),
         ),
       ),
@@ -152,7 +152,7 @@ export const onlyStatement = (statement: unknown): Option.Option<unknown> =>
     onNone: () => Option.some(statement),
     onSome: (body) =>
       Option.flatMap(
-        Option.liftPredicate(body, (all) => all.length === ONE),
+        Option.liftPredicate(body, (all) => all.length === ALONE),
         Arr.head,
       ),
   });

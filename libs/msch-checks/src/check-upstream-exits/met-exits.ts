@@ -80,8 +80,8 @@ const declaresMet =
     });
   };
 
-/** @hime5 msch.met-exits.empty */
-const EMPTY = 0;
+/** @hime5 msch.met-exits.vacant */
+const VACANT = 0;
 
 /** @hime5 msch.met-exits.standard-prerelease-channels */
 const STANDARD_PRERELEASE_CHANNELS: readonly string[] = ["alpha", "beta", "rc"];
@@ -97,7 +97,7 @@ const comparatorAcceptsPrerelease = (
   version: semver.SemVer,
 ): boolean => {
   if (
-    comparator.semver.prerelease.length === EMPTY ||
+    comparator.semver.prerelease.length === VACANT ||
     !sameReleaseTuple(comparator.semver, version)
   ) {
     return false;
@@ -121,7 +121,7 @@ export const satisfiesPublishedRange = (version: string, range: string): boolean
   if (parsedVersion === null || semver.validRange(range) === null) {
     return false;
   }
-  if (parsedVersion.prerelease.length === EMPTY) {
+  if (parsedVersion.prerelease.length === VACANT) {
     return semver.satisfies(parsedVersion, range);
   }
   const parsedRange = new semver.Range(range);

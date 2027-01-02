@@ -1,9 +1,11 @@
+import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import {
   checkerInputs,
   generated,
   modTypes,
   SELF_NAME,
   vendored,
+  WORKSPACE_GROUP,
   WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
 import { mergeValue, sectionOf } from "@r_masseater/msch-workspace/merge-value";
@@ -87,7 +89,7 @@ const PRESET = {
   usedClassMembers: [{ implements: "TestSequencer", members: ["shard", "sort"] }],
   overrides: [{ files: generated, rules: { "unused-enum-member": "off" } }],
   health: { ignore: generated },
-  typeAware: { enabled: true, require: "complete", apiEntryPoints: ["vite.config.ts"] },
+  typeAware: { enabled: true, require: "complete", apiEntryPoints: [VITE_CONFIG_FILE] },
   ignoreExportsUsedInFile: true,
   keepExportTags: ["public"],
   failOnParseError: true,
@@ -111,7 +113,7 @@ const PRESET = {
     {
       name: "vite-plus",
       enablers: ["vite-plus"],
-      entryPoints: ["vite.config.ts"],
+      entryPoints: [VITE_CONFIG_FILE],
       toolingDependencies: ["publint"],
     },
     {
@@ -248,11 +250,11 @@ type WorkspaceGroup = (typeof WORKSPACE_GROUPS)[number];
 
 /** @hime5 msch.fallow-config.allowed-imports */
 const ALLOWED: Readonly<Record<WorkspaceGroup, readonly WorkspaceGroup[]>> = {
-  apps: ["libs", "infra"],
+  apps: [WORKSPACE_GROUP.libs, WORKSPACE_GROUP.infra],
   libs: [],
-  tools: ["libs"],
-  infra: ["libs"],
-  plugins: ["libs"],
+  tools: [WORKSPACE_GROUP.libs],
+  infra: [WORKSPACE_GROUP.libs],
+  plugins: [WORKSPACE_GROUP.libs],
 };
 
 /** @hime5 msch.fallow-config.separate-groups */

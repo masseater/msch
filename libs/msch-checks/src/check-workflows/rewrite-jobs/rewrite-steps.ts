@@ -46,8 +46,8 @@ const SETUP_INPUTS: readonly (readonly [string, string])[] = [
 /** @hime5 msch.rewrite-steps.indent */
 const INDENT = "  ";
 
-/** @hime5 msch.rewrite-steps.first */
-const FIRST = 0;
+/** @hime5 msch.rewrite-steps.head-index */
+const HEAD_INDEX = 0;
 
 /**
  * @hime5 msch.rewrite-steps.rewrite
@@ -186,7 +186,7 @@ const inputLines = (inputs: readonly string[], given: Given, pad: string): reado
   `${pad}with:`,
   ...pipe(
     SETUP_INPUTS,
-    Arr.map((input) => `${pad}${INDENT}${input[FIRST]}: ${valueOf(inputs, given, input)}`),
+    Arr.map((input) => `${pad}${INDENT}${input[HEAD_INDEX]}: ${valueOf(inputs, given, input)}`),
   ),
 ];
 
@@ -254,7 +254,7 @@ const managedEdits = (rewrite: Rewrite, items: readonly unknown[]): readonly Edi
     items,
     Arr.filter(isManaged),
     Arr.map((step, index) => {
-      if (index === FIRST && !hasSetup) {
+      if (index === HEAD_INDEX && !hasSetup) {
         return replacement(rewrite, step);
       }
       return removal(rewrite.source, step);

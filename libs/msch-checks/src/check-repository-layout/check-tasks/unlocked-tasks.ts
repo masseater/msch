@@ -1,3 +1,4 @@
+import { VP_SUBCOMMAND } from "@r_masseater/msch-vocabulary";
 import { firstPositionalArg } from "@r_masseater/msch-workspace/command-operands";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
@@ -39,8 +40,7 @@ const VP_VALUE_FLAGS = new Set([
   "-l",
 ]);
 
-/** @hime5 msch.unlocked-tasks.dependency-subcommands */
-const DEPENDENCY_SUBCOMMANDS = new Set(["test", "pack", "build"]);
+const DEPENDENCY_SUBCOMMANDS: ReadonlySet<string> = new Set(Object.values(VP_SUBCOMMAND));
 
 const readsDependencies = (line: string): boolean =>
   pipe(

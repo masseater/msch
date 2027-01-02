@@ -11,8 +11,8 @@ import { lockedCache } from "#/locked-inputs/index.ts";
 
 import { library } from "./index.ts";
 
-/** @hime5 msch.test.public-subpaths.empty */
-const EMPTY = 0;
+/** @hime5 msch.test.public-subpaths.vacant */
+const VACANT = 0;
 
 /** @hime5 msch.test.public-subpaths.bin-manifest */
 const BIN_MANIFEST = `{
@@ -70,7 +70,7 @@ const exportsRulePlugins = Effect.sync(() => {
       plugins,
       Arr.map((plugin) => ({
         name: plugin.meta.name,
-        hasRules: Rec.keys(plugin.rules).length > EMPTY,
+        hasRules: Rec.keys(plugin.rules).length > VACANT,
       })),
     ),
   ).toStrictEqual([

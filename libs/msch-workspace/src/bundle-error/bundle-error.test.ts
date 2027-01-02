@@ -8,8 +8,8 @@ import { bundleErrorDetail } from "./bundle-error.ts";
 /** @hime5 msch.test.bundle-error.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.bundle-error.one */
-const ONE = 1;
+/** @hime5 msch.test.bundle-error.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.bundle-error.max-lines */
 const MAX_LINES = 6;
@@ -18,7 +18,7 @@ const MAX_LINES = 6;
 const SHOWN = 3;
 
 /** @hime5 msch.test.bundle-error.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.bundle-error.no-detail */
 const NO_DETAIL = "Run the bundle to see the error.";

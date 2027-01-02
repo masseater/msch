@@ -31,8 +31,8 @@ const INDEX = "index.";
 /** @hime5 msch.explicit-import-path.default-quote */
 const DEFAULT_QUOTE = '"';
 
-/** @hime5 msch.explicit-import-path.first-character */
-const FIRST = 0;
+/** @hime5 msch.explicit-import-path.start */
+const START = 0;
 
 /** @hime5 msch.explicit-import-path.parts */
 interface Parts {
@@ -44,7 +44,7 @@ const partsOf = (specifier: string): Parts =>
   Option.match(Str.indexOf(QUERY_DELIMITER)(specifier), {
     onNone: (): Parts => ({ path: specifier, query: "" }),
     onSome: (at): Parts => ({
-      path: Str.slice(FIRST, at)(specifier),
+      path: Str.slice(START, at)(specifier),
       query: Str.slice(at)(specifier),
     }),
   });
@@ -93,7 +93,7 @@ const fixedOf = (services: ParserServices, source: ESTree.StringLiteral): Option
 const quoteOf = (source: ESTree.StringLiteral): string =>
   pipe(
     Option.fromNullishOr(source.raw),
-    Option.flatMap(Str.charAt(FIRST)),
+    Option.flatMap(Str.charAt(START)),
     Option.getOrElse(() => DEFAULT_QUOTE),
   );
 

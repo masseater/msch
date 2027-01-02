@@ -1,3 +1,4 @@
+import { README_FILE } from "@r_masseater/msch-vocabulary";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Effect, Option, Result, pipe } from "effect";
@@ -6,9 +7,6 @@ import { fileProblem } from "#/check-placement/member-sources.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
-
-/** @hime5 msch.readme-file.name */
-const README_FILE = "README.md";
 
 /** @hime5 msch.readme-file.readme */
 interface Readme {

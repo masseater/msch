@@ -48,8 +48,8 @@ type Tasks = Readonly<Record<string, Task>>;
 /** @hime5 msch.test.verify-boundary.whole */
 const WHOLE: Tasks = { lint: PASSING, verify: { command: [], dependsOn: ["lint"] } };
 
-/** @hime5 msch.test.verify-boundary.empty */
-const EMPTY: Tasks = { lint: { command: [] }, verify: { command: [], dependsOn: ["lint"] } };
+/** @hime5 msch.test.verify-boundary.commandless */
+const COMMANDLESS: Tasks = { lint: { command: [] }, verify: { command: [], dependsOn: ["lint"] } };
 
 /** @hime5 msch.test.verify-boundary.broken */
 const BROKEN: Tasks = {
@@ -149,7 +149,7 @@ const failsForATaskWithItsOwnCommand = Effect.gen(function* failsForATaskWithIts
 
 /** @hime5 msch.test.verify-boundary.no-command */
 const failsWithoutAnyCommand = Effect.gen(function* failsWithoutAnyCommand() {
-  const root = yield* repositoryWith(EMPTY, "");
+  const root = yield* repositoryWith(COMMANDLESS, "");
   const { code, stderr } = yield* verified(root, ["verify"]);
 
   expect(code).toBe(FAILED);

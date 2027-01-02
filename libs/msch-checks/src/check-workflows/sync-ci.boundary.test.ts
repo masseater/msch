@@ -41,7 +41,7 @@ const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
 
 /** @hime5 msch.test.sync-ci.no-local-setups */
-const NONE: ReadonlySet<string> = new Set();
+const NO_LOCAL_SETUPS: ReadonlySet<string> = new Set();
 
 /** @hime5 msch.test.sync-ci.local-setups */
 const LOCAL: ReadonlySet<string> = new Set(["setup"]);
@@ -77,7 +77,10 @@ const HAND_WRITTEN = lines(
 );
 
 const replacesHandWrittenCaches = (): void => {
-  const { source, includesSetup } = rewriteDocument({ source: HAND_WRITTEN, localSetups: NONE });
+  const { source, includesSetup } = rewriteDocument({
+    source: HAND_WRITTEN,
+    localSetups: NO_LOCAL_SETUPS,
+  });
   assertTrue(includesSetup);
   deepStrictEqual(
     source,
@@ -104,8 +107,8 @@ const replacesHandWrittenCaches = (): void => {
 };
 
 const stableWhenRepeated = (): void => {
-  const once = rewriteDocument({ source: HAND_WRITTEN, localSetups: NONE }).source;
-  strictEqual(rewriteDocument({ source: once, localSetups: NONE }).source, once);
+  const once = rewriteDocument({ source: HAND_WRITTEN, localSetups: NO_LOCAL_SETUPS }).source;
+  strictEqual(rewriteDocument({ source: once, localSetups: NO_LOCAL_SETUPS }).source, once);
 };
 
 /** @hime5 msch.test.sync-ci.wrapper */
@@ -128,7 +131,10 @@ const WRAPPER = lines(
 );
 
 const forwardsMatchingInputsOfAWrapper = (): void => {
-  const { source, includesSetup } = rewriteDocument({ source: WRAPPER, localSetups: NONE });
+  const { source, includesSetup } = rewriteDocument({
+    source: WRAPPER,
+    localSetups: NO_LOCAL_SETUPS,
+  });
   assertTrue(includesSetup);
   deepStrictEqual(
     source,

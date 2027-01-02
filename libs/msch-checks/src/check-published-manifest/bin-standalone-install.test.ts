@@ -16,14 +16,17 @@ type PackageJson = Parameters<typeof optionalPeerNames>[0];
 /** @hime5 msch.test.bin-standalone-install.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.bin-standalone-install.zero */
-const ZERO = 0;
+/** @hime5 msch.test.bin-standalone-install.supplied */
+const SUPPLIED = 0;
 
-/** @hime5 msch.test.bin-standalone-install.one */
-const ONE = 1;
+/** @hime5 msch.test.bin-standalone-install.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.bin-standalone-install.reported-once */
+const REPORTED_ONCE = 1;
 
 /** @hime5 msch.test.bin-standalone-install.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.bin-standalone-install.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -208,8 +211,8 @@ oracleProperty({
   histories: { arbitrary: conflictPlanArb, runs: RUNS, fixedSeeds: FIXED_SEEDS },
   model: (plan) => ({
     conflictCount: Bool.match(plan.sameTarget && DISJOINT_PAIRS.has(`${plan.left}:${plan.right}`), {
-      onTrue: () => ONE,
-      onFalse: () => ZERO,
+      onTrue: () => REPORTED_ONCE,
+      onFalse: () => SUPPLIED,
     }),
   }),
   driver: (plan, observe) => {

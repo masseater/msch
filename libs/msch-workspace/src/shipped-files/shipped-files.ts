@@ -1,3 +1,5 @@
+import { AGENTS_FILE, CLAUDE_FILE } from "@r_masseater/glossary";
+import { CHANGELOG_FILE } from "@r_masseater/msch-vocabulary";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, String as Str, pipe } from "effect";
 
@@ -8,7 +10,7 @@ const FILE_NAME = 1;
 const UNSHIPPED_DIRS = new Set(["fixtures", "__tests__", "test", "tests"]);
 
 /** @hime5 msch.shipped-files.unshipped-docs */
-const UNSHIPPED_DOCS = new Set(["AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]);
+const UNSHIPPED_DOCS: ReadonlySet<string> = new Set([AGENTS_FILE, CLAUDE_FILE, CHANGELOG_FILE]);
 
 export const isShipped = (file: string): boolean => {
   const name = baseName(file);

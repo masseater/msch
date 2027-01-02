@@ -12,11 +12,23 @@ import { matchingFixedText } from "./regex-repair.ts";
 /** @hime5 msch.no-boilerplate-regex.usage */
 type Usage = "general" | "replace" | "replace-all" | "split";
 
-/** @hime5 msch.no-boilerplate-regex.zero */
-const ZERO = 0;
+/** @hime5 msch.no-boilerplate-regex.start */
+const START = 0;
 
-/** @hime5 msch.no-boilerplate-regex.one */
-const ONE = 1;
+/** @hime5 msch.no-boilerplate-regex.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.no-boilerplate-regex.alone */
+const ALONE = 1;
+
+/** @hime5 msch.no-boilerplate-regex.head */
+const HEAD = 1;
+
+/** @hime5 msch.no-boilerplate-regex.tail */
+const TAIL = 1;
+
+/** @hime5 msch.no-boilerplate-regex.after-head */
+const AFTER_HEAD = 1;
 
 /** @hime5 msch.no-boilerplate-regex.parser */
 const regexParser = new RegExpParser();
@@ -45,7 +57,7 @@ const MESSAGES = {
 
 const parsePatternAst = (pattern: string, flags: string): Option.Option<AST.Pattern> =>
   Option.liftThrowable(() =>
-    regexParser.parsePattern(pattern, ZERO, pattern.length, {
+    regexParser.parsePattern(pattern, START, pattern.length, {
       unicode: Str.includes("u")(flags),
       unicodeSets: Str.includes("v")(flags),
     }),
@@ -58,7 +70,7 @@ const isPureLiteralNode = (node: AST.Element): boolean => {
   if (
     node.type === "Group" &&
     Predicate.isNull(node.modifiers) &&
-    node.alternatives.length === ONE
+    node.alternatives.length === ALONE
   ) {
     return Option.exists(Arr.head(node.alternatives), (alternative) =>
       pipe(alternative.elements, Arr.every(isPureLiteralNode)),
@@ -100,10 +112,10 @@ const stripBoundaryAnchors = (
 ): readonly AST.Element[] => {
   let core = items;
   if (hasStart) {
-    core = Arr.drop(core, ONE);
+    core = Arr.drop(core, HEAD);
   }
   if (hasEnd) {
-    core = Arr.dropRight(core, ONE);
+    core = Arr.dropRight(core, TAIL);
   }
   return core;
 };
@@ -136,7 +148,7 @@ const classifyFixedString = (
     }
     const core = stripBoundaryAnchors(items, hasStart, hasEnd);
     if (
-      (!hasStart && !hasEnd && core.length === ZERO) ||
+      (!hasStart && !hasEnd && core.length === VACANT) ||
       !pipe(core, Arr.every(isPureLiteralNode))
     ) {
       return Option.none();
@@ -208,7 +220,7 @@ const staticRegExpCall = (
   if (Option.isNone(pattern)) {
     return Option.none();
   }
-  const secondArg = Arr.get(node.arguments, ONE);
+  const secondArg = Arr.get(node.arguments, AFTER_HEAD);
   if (Option.isNone(secondArg)) {
     return Option.some({ pattern: pattern.value, flags: "" });
   }

@@ -21,11 +21,14 @@ import type { Access, Scope } from "./get-or-insert-ast.ts";
 const MESSAGE =
   "Use getOrInsert or getOrInsertComputed on the Map or WeakMap, so that reading a key and storing its first value is one call. Do not read the key and then set it by hand.";
 
-/** @hime5 msch.get-or-insert.one */
-const ONE = 1;
+/** @hime5 msch.get-or-insert.step */
+const STEP = 1;
 
-/** @hime5 msch.get-or-insert.two */
-const TWO = 2;
+/** @hime5 msch.get-or-insert.alone */
+const ALONE = 1;
+
+/** @hime5 msch.get-or-insert.before-return */
+const BEFORE_RETURN = 2;
 
 /** @hime5 msch.get-or-insert.option-from */
 const OPTION_FROM: ReadonlySet<string> = new Set([
@@ -135,7 +138,7 @@ const fallbackIndices = (scope: Scope, body: readonly unknown[]): readonly numbe
   pipe(
     body,
     Arr.map((statement, index) => {
-      const fallsBackLater = fallsBack(scope, Arr.drop(body, index + ONE));
+      const fallsBackLater = fallsBack(scope, Arr.drop(body, index + STEP));
       return pipe(
         decodeDeclaration(statement),
         Option.map((declaration) => declaration.declarations),
@@ -211,7 +214,7 @@ const earlyReturn = (scope: Scope, body: readonly unknown[], stored: Access): bo
         Option.flatMap((declaration) => Arr.head(declaration.declarations)),
         Option.filter(readsCached(scope, stored)),
         Option.exists((declarator) =>
-          Option.exists(Arr.get(body, index + ONE), returnsCached(scope, declarator.id.name)),
+          Option.exists(Arr.get(body, index + STEP), returnsCached(scope, declarator.id.name)),
         ),
       ),
     ),
@@ -220,7 +223,7 @@ const earlyReturn = (scope: Scope, body: readonly unknown[], stored: Access): bo
 const memoizedEntry = (scope: Scope, body: readonly unknown[]): Option.Option<Access> => {
   const returned = pipe(Arr.last(body), Option.flatMap(returnedText(scope)));
   return pipe(
-    Arr.get(body, body.length - TWO),
+    Arr.get(body, body.length - BEFORE_RETURN),
     Option.flatMap(storeOf(scope)),
     Option.filter(
       (stored) => Option.isSome(returned) && Option.contains(stored.value, returned.value),
@@ -250,13 +253,13 @@ const readsThroughOption =
 const storesOnce =
   (scope: Scope, stored: Access) =>
   (region: unknown): boolean =>
-    pipe(accessesIn(scope)("set")(region), Arr.filter(sameEntry(stored))).length === ONE;
+    pipe(accessesIn(scope)("set")(region), Arr.filter(sameEntry(stored))).length === ALONE;
 
 const returnsOnce = (scope: Scope, block: unknown): boolean =>
   pipe(
     descendants(scope.keys)(block),
     Arr.filter((node) => typeOf(node) === "ReturnStatement"),
-  ).length === ONE;
+  ).length === ALONE;
 
 const fallsBackInOption = (scope: Scope, block: unknown, stored: Access): boolean =>
   returnsOnce(scope, block) &&

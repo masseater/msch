@@ -16,8 +16,8 @@ import {
 import { reachable } from "./load-scheduler.ts";
 import type { NumberRecord } from "./verify-json.ts";
 
-/** @hime5 msch.verify-memory.none */
-const NONE = 0;
+/** @hime5 msch.verify-memory.no-bytes */
+const NO_BYTES = 0;
 
 /** @hime5 msch.verify-memory.kibibyte */
 const KIBIBYTE = 1024;
@@ -37,9 +37,6 @@ export interface ProcessRow {
   readonly parent: number;
   readonly bytes: number;
 }
-
-/** @hime5 msch.verify-memory.peaks */
-export type Peaks = NumberRecord;
 
 /** @hime5 msch.verify-memory.headroom */
 export interface Headroom {
@@ -162,7 +159,7 @@ export const treeBytes = (rows: readonly ProcessRow[], root: number): number => 
   );
 };
 
-export const expectedBytes = (peaks: Peaks, task: string, share: number): number =>
+export const expectedBytes = (peaks: NumberRecord, task: string, share: number): number =>
   pipe(
     Rec.get(peaks, task),
     Option.getOrElse(() => share),
@@ -170,12 +167,12 @@ export const expectedBytes = (peaks: Peaks, task: string, share: number): number
 
 export const reservedBytes = (
   current: ReadonlyMap<string, number>,
-  peaks: Peaks,
+  peaks: NumberRecord,
   share: number,
 ): number =>
   pipe(
     [...current],
-    Arr.map(([task, bytes]) => Math.max(NONE, expectedBytes(peaks, task, share) - bytes)),
+    Arr.map(([task, bytes]) => Math.max(NO_BYTES, expectedBytes(peaks, task, share) - bytes)),
     Num.sumAll,
   );
 
@@ -185,18 +182,21 @@ export const headroomBytes = ({
   limitBytes: limit,
 }: Headroom): number => limit - used - reserved - limit * MARGIN_SHARE;
 
-export const mergedPeaks = (peaks: Peaks, observed: ReadonlyMap<string, number>): Peaks =>
+export const mergedPeaks = (
+  peaks: NumberRecord,
+  observed: ReadonlyMap<string, number>,
+): NumberRecord =>
   Arr.reduce([...observed], peaks, (merged, [task, bytes]) => ({
     ...merged,
     [task]: Math.max(
       bytes,
-      Option.getOrElse(Rec.get(merged, task), () => NONE),
+      Option.getOrElse(Rec.get(merged, task), () => NO_BYTES),
     ),
   }));
 
 export const limitBytes = (): number => {
   const constrained = constrainedMemory();
-  if (constrained > NONE) {
+  if (constrained > NO_BYTES) {
     return Math.min(constrained, totalmem());
   }
   return totalmem();

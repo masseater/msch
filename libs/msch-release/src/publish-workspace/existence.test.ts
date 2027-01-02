@@ -32,17 +32,35 @@ import type { Tags } from "./tags.ts";
 /** @hime5 msch.test.existence.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.existence.zero */
-const ZERO = 0;
+/** @hime5 msch.test.existence.no-status */
+const NO_STATUS = 0;
 
-/** @hime5 msch.test.existence.one */
-const ONE = 1;
+/** @hime5 msch.test.existence.succeeded */
+const SUCCEEDED = 0;
+
+/** @hime5 msch.test.existence.nothing */
+const NOTHING = 0;
+
+/** @hime5 msch.test.existence.lowest */
+const LOWEST = 0;
+
+/** @hime5 msch.test.existence.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.existence.failed */
+const FAILED = 1;
+
+/** @hime5 msch.test.existence.step */
+const STEP = 1;
+
+/** @hime5 msch.test.existence.requested-once */
+const REQUESTED_ONCE = 1;
 
 /** @hime5 msch.test.existence.fake-pid */
 const FAKE_PID = 42;
 
 /** @hime5 msch.test.existence.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.existence.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -83,7 +101,7 @@ const NPM_STATUSES: Readonly<Record<NpmScenario, number>> = {
   "malformed-json": OK,
   "rate-limited": 429,
   "server-error": UNAVAILABLE,
-  "network-error": ZERO,
+  "network-error": NO_STATUS,
   recovers: OK,
 };
 
@@ -222,81 +240,81 @@ const encodeJson = (value: unknown): string =>
 
 /** @hime5 msch.test.existence.github-responses */
 const GITHUB_RESPONSES: Readonly<Record<GitHubScenario, FakeProcess>> = {
-  exists: { code: ZERO, stdout: "[]", stderr: "" },
+  exists: { code: SUCCEEDED, stdout: "[]", stderr: "" },
   "not-found": {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Not Found","status":"404"}',
     stderr: "gh: Not Found (HTTP 404)\n",
   },
   unauthorized: {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Bad credentials","status":"401"}',
     stderr: "gh: Bad credentials (HTTP 401)\n",
   },
   forbidden: {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"API rate limit exceeded","status":"403"}',
     stderr: "gh: Forbidden (HTTP 403)\n",
   },
   "rate-limited": {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Too Many Requests","status":"429"}',
     stderr: "gh: Too Many Requests (HTTP 429)\n",
   },
   "server-error": {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Bad Gateway","status":"502"}',
     stderr: "gh: Bad Gateway (HTTP 502)\n",
   },
   "network-error": {
-    code: ONE,
+    code: FAILED,
     stdout: "",
     stderr: "dial tcp: lookup api.github.com: no such host\n",
   },
-  "html-gateway": { code: ONE, stdout: "<html>503 Service Unavailable</html>", stderr: "" },
+  "html-gateway": { code: FAILED, stdout: "<html>503 Service Unavailable</html>", stderr: "" },
 };
 
 /** @hime5 msch.test.existence.release-responses */
 const RELEASE_RESPONSES: Readonly<Record<ReleaseScenario, FakeProcess>> = {
   "exists-with-assets": {
-    code: ZERO,
+    code: SUCCEEDED,
     stdout:
       '{"id":1,"assets":[{"name":"linux","state":"uploaded"},{"name":"macos","state":"uploaded"}]}',
     stderr: "",
   },
   "exists-with-broken-upload": {
-    code: ZERO,
+    code: SUCCEEDED,
     stdout:
       '{"id":1,"assets":[{"name":"linux","state":"uploaded"},{"name":"macos","state":"starter"}]}',
     stderr: "",
   },
-  "exists-without-assets": { code: ZERO, stdout: '{"id":1,"assets":[]}', stderr: "" },
+  "exists-without-assets": { code: SUCCEEDED, stdout: '{"id":1,"assets":[]}', stderr: "" },
   "not-found": {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Not Found","status":"404"}',
     stderr: "gh: Not Found (HTTP 404)\n",
   },
   unauthorized: {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Bad credentials","status":"401"}',
     stderr: "gh: Bad credentials (HTTP 401)\n",
   },
   forbidden: {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Forbidden","status":"403"}',
     stderr: "gh: Forbidden (HTTP 403)\n",
   },
   "rate-limited": {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Too Many Requests","status":"429"}',
     stderr: "gh: Too Many Requests (HTTP 429)\n",
   },
   "server-error": {
-    code: ONE,
+    code: FAILED,
     stdout: '{"message":"Internal Server Error","status":"500"}',
     stderr: "gh: Internal Server Error (HTTP 500)\n",
   },
-  "network-error": { code: ONE, stdout: "", stderr: "dial tcp: connection reset by peer\n" },
+  "network-error": { code: FAILED, stdout: "", stderr: "dial tcp: connection reset by peer\n" },
 };
 
 const isStandard = Predicate.isTagged("StandardCommand");
@@ -379,7 +397,7 @@ const summarizeExit = <Value>(
 const manifestResponse = (): Response => Response.json({ dist: {} });
 
 const npmResponse = (scenario: NpmScenario, earlier: number): Response => {
-  if (scenario === "recovers" && earlier + ONE < REQUESTS_TO_RECOVER) {
+  if (scenario === "recovers" && earlier + STEP < REQUESTS_TO_RECOVER) {
     return new Response("", { status: UNAVAILABLE });
   }
   if (scenario === "exists" || scenario === "recovers") {
@@ -390,7 +408,7 @@ const npmResponse = (scenario: NpmScenario, earlier: number): Response => {
 
 const npmAnswering = (requests: Ref.Ref<number>, scenario: NpmScenario): HttpClient.HttpClient =>
   HttpClient.make((request: HttpClientRequest.HttpClientRequest) =>
-    Ref.getAndUpdate(requests, (count) => count + ONE).pipe(
+    Ref.getAndUpdate(requests, (count) => count + STEP).pipe(
       Effect.flatMap((earlier) => {
         if (scenario === "network-error") {
           const reason = new HttpClientError.TransportError({ request });
@@ -408,7 +426,7 @@ const expectedRequests = (scenario: NpmScenario): number => {
   if (scenario === "recovers") {
     return REQUESTS_TO_RECOVER;
   }
-  return ONE;
+  return REQUESTED_ONCE;
 };
 
 const expectedOnNpm = (scenario: NpmScenario): Readonly<{ ok: boolean; value?: boolean }> => {
@@ -431,7 +449,7 @@ const tagsAnswer = (plan: GitHubPlan): FakeProcess => {
     return GITHUB_RESPONSES[plan.scenario];
   }
   const refs = pipe(plan.names, Arr.map(refOf));
-  return { code: ZERO, stdout: encodeJson(refs), stderr: "" };
+  return { code: SUCCEEDED, stdout: encodeJson(refs), stderr: "" };
 };
 
 const shaOf = (version: string): string => `built-${version}`;
@@ -572,7 +590,7 @@ oracleProperty({
   }),
   driver: ({ scenario }, observe) =>
     Effect.gen(function* runOnNpm() {
-      const requests = yield* Ref.make(ZERO);
+      const requests = yield* Ref.make(NOTHING);
       const fiber = yield* onNpm({ name: PACKAGE, version: "1.2.3" }).pipe(
         Effect.provideService(HttpClient.HttpClient, npmAnswering(requests, scenario)),
         Effect.exit,
@@ -693,7 +711,7 @@ oracleProperty({
   driver: ({ tag }, observe) =>
     Effect.gen(function* runTagCommit() {
       const captured = yield* Ref.make(true);
-      const answer = { code: ZERO, stdout: `${TARGET_COMMITS.annotated}\n`, stderr: "" };
+      const answer = { code: SUCCEEDED, stdout: `${TARGET_COMMITS.annotated}\n`, stderr: "" };
       const commit = yield* tagCommit(TAG_TARGETS, tag).pipe(
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
@@ -861,11 +879,11 @@ const VISIBLE_CHECKS = 361;
 const WAITED = "31 minutes";
 
 /** @hime5 msch.test.existence.visible-plan-arb */
-const visiblePlanArb = record({ hidden: integer({ min: ZERO, max: MOST_HIDDEN }) });
+const visiblePlanArb = record({ hidden: integer({ min: LOWEST, max: MOST_HIDDEN }) });
 
 const hidingRegistry = (checks: Ref.Ref<number>, hidden: number): HttpClient.HttpClient =>
   HttpClient.make((request: HttpClientRequest.HttpClientRequest) =>
-    Ref.getAndUpdate(checks, (count) => count + ONE).pipe(
+    Ref.getAndUpdate(checks, (count) => count + STEP).pipe(
       Effect.map((count) => {
         if (count < hidden) {
           return new Response("", { status: NOT_FOUND });
@@ -892,13 +910,13 @@ oracleProperty({
   },
   model: (plan) => {
     if (plan.hidden < VISIBLE_CHECKS) {
-      return { result: { ok: true }, checks: plan.hidden + ONE };
+      return { result: { ok: true }, checks: plan.hidden + STEP };
     }
     return { result: { ok: false }, checks: VISIBLE_CHECKS };
   },
   driver: (plan, observe) =>
     Effect.gen(function* runUntilVisible() {
-      const checks = yield* Ref.make(ZERO);
+      const checks = yield* Ref.make(NOTHING);
       const fiber = yield* untilVisible({ name: PACKAGE, version: "1.2.3" }).pipe(
         Effect.provideService(HttpClient.HttpClient, hidingRegistry(checks, plan.hidden)),
         Effect.exit,

@@ -12,7 +12,6 @@ export interface LiteralObject {
 
 type Wrapper = Extract<ESTree.Node, { readonly type: (typeof TS_WRAPPER_TYPES)[number] }>;
 
-/** @hime5 msch.config-literal.wrapper-set */
 const WRAPPER_TYPES: ReadonlySet<unknown> = new Set<string>(TS_WRAPPER_TYPES);
 
 /** @hime5 msch.config-literal.key-schema */

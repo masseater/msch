@@ -13,11 +13,14 @@ import { followingRaises } from "./following-raises.ts";
 /** @hime5 msch.test.propose.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.propose.zero */
-const ZERO = 0;
+/** @hime5 msch.test.propose.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.propose.one */
-const ONE = 1;
+/** @hime5 msch.test.propose.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.propose.at-least */
+const AT_LEAST = 1;
 
 /** @hime5 msch.test.propose.max-commits */
 const MAX_COMMITS = 5;
@@ -26,7 +29,7 @@ const MAX_COMMITS = 5;
 const MAX_FILES = 3;
 
 /** @hime5 msch.test.propose.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.propose.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -95,12 +98,12 @@ const messageArb = constantFrom(
 /** @hime5 msch.test.propose.commit-arb */
 const commitArb = record({
   message: messageArb,
-  files: array(fileCaseArb, { minLength: ONE, maxLength: MAX_FILES }),
+  files: array(fileCaseArb, { minLength: AT_LEAST, maxLength: MAX_FILES }),
 });
 
 /** @hime5 msch.test.propose.shipped-plan-arb */
 const shippedPlanArb = record({
-  commits: array(commitArb, { minLength: ZERO, maxLength: MAX_COMMITS }),
+  commits: array(commitArb, { minLength: LOWEST, maxLength: MAX_COMMITS }),
 });
 
 /** @hime5 msch.test.propose.rewrite-plan-arb */

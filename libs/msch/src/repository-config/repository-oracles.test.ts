@@ -18,17 +18,17 @@ const configOf = (options: Parameters<typeof assembledFrom>[0]): UserConfig =>
 /** @hime5 msch.test.repository-oracles.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.repository-oracles.zero */
-const ZERO = 0;
+/** @hime5 msch.test.repository-oracles.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.repository-oracles.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-oracles.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.repository-oracles.overrides-per-workspace */
 const OVERRIDES_PER_WORKSPACE = 4;
 
 /** @hime5 msch.test.repository-oracles.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.repository-oracles.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -122,7 +122,7 @@ oracleProperty({
   model: (plan) => ({
     overrideCount: plan.oracles.length * OVERRIDES_PER_WORKSPACE,
     allWorkspacesCovered: true,
-    emptyHasNone: plan.oracles.length === ZERO,
+    emptyHasNone: plan.oracles.length === VACANT,
   }),
   driver: (plan, observe) => {
     const overrides = oracleOverridesOf(plan.oracles);
@@ -148,7 +148,7 @@ oracleProperty({
     observe("result", {
       overrideCount: overrides.length,
       allWorkspacesCovered: allCovered,
-      emptyHasNone: overrides.length === ZERO,
+      emptyHasNone: overrides.length === VACANT,
     });
   },
   check: (_plan, observations, expected) =>

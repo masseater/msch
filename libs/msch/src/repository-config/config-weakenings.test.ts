@@ -22,11 +22,14 @@ const configOf = (options: Parameters<typeof assembledFrom>[0]): UserConfig =>
 /** @hime5 msch.test.config-weakenings.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.config-weakenings.one */
-const ONE = 1;
+/** @hime5 msch.test.config-weakenings.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.config-weakenings.head */
+const HEAD = 1;
 
 /** @hime5 msch.test.config-weakenings.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.config-weakenings.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -209,7 +212,7 @@ const mutateLint = (built: ReturnType<typeof configOf>, kind: string): FinalConf
       lint: { ...lint, categories: { ...lint.categories, pedantic: "off" } },
     },
     "clear-ignores": { ...built, lint: { ...lint, ignorePatterns: [] } },
-    "drop-override": { ...built, lint: { ...lint, overrides: Arr.drop(overrides, ONE) } },
+    "drop-override": { ...built, lint: { ...lint, overrides: Arr.drop(overrides, HEAD) } },
     "omit-lint": Struct.omit(built, ["lint"]),
     "disable-rule": overriding("**/*.ts", { "eslint/no-console": "off" }),
     "relax-everywhere": overriding("**", { "import/no-default-export": "off" }),

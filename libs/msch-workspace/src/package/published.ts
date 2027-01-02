@@ -1,4 +1,4 @@
-import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { PACKAGE_JSON_FILE, SCRIPT_EXTENSION, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
 import { baseName } from "@r_masseater/quinvaro";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -25,8 +25,12 @@ const SEPARATOR = "/";
 /** @hime5 msch.published.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published.source-extension */
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts"]);
+const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
+  SCRIPT_EXTENSION.ts,
+  SCRIPT_EXTENSION.tsx,
+  SCRIPT_EXTENSION.mts,
+  SCRIPT_EXTENSION.cts,
+]);
 
 /** @hime5 msch.published.pack-entry */
 const PackEntry = Schema.Union([

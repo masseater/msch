@@ -1,7 +1,7 @@
 import { Array as Arr, Option, Order, pipe } from "effect";
 
-/** @hime5 msch.load-scheduler.none */
-const NONE = 0;
+/** @hime5 msch.load-scheduler.nothing */
+const NOTHING = 0;
 
 /** @hime5 msch.load-scheduler.one-core */
 const ONE_CORE = 1;
@@ -89,7 +89,7 @@ export const withoutKey = <Value>(
   );
 
 export const admits = ({ running, idleCores, headroomBytes, expectedBytes }: Load): boolean =>
-  running === NONE || (idleCores >= ONE_CORE && headroomBytes >= expectedBytes);
+  running === NOTHING || (idleCores >= ONE_CORE && headroomBytes >= expectedBytes);
 
 const reservedFor = (capacity: Capacity, bytes: number): Capacity => ({
   running: capacity.running + ONE_CORE,
@@ -175,10 +175,10 @@ const rankIn = (
     rankIn(graph, current, dependent),
   );
   const highest = Math.max(
-    NONE,
+    NOTHING,
     ...pipe(
       dependents,
-      Arr.map((dependent) => known.get(dependent) ?? NONE),
+      Arr.map((dependent) => known.get(dependent) ?? NOTHING),
     ),
   );
   return new Map([...known, [task, graph.weightOf(task) + highest]]);

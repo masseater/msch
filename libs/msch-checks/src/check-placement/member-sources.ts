@@ -8,8 +8,8 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.member-sources.root-workspace */
 const ROOT_WORKSPACE = ".";
 
-/** @hime5 msch.member-sources.first */
-const FIRST = 1;
+/** @hime5 msch.member-sources.file-start */
+const FILE_START = 1;
 
 export const memberWorkspaces = Effect.fn(function* memberWorkspaces(root: string) {
   const declared = yield* workspaceDirectories(root);
@@ -25,8 +25,8 @@ export const fileProblem = ({
   message,
 }: Readonly<{ file: string; rule: RuleName; message: string }>): Problem => ({
   file,
-  line: FIRST,
-  column: FIRST,
+  line: FILE_START,
+  column: FILE_START,
   rule,
   message,
 });

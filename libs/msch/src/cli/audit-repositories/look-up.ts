@@ -1,3 +1,4 @@
+import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
 import { checkUnpublished } from "@r_masseater/msch-checks/check-published-versions";
 import { checkReferences } from "@r_masseater/msch-checks/check-references";
 import { checkMetExits } from "@r_masseater/msch-checks/check-upstream-exits";
@@ -29,7 +30,7 @@ const orProblem =
 /** @internal */
 export const lookUp = Effect.fn(function* lookUp(root: string) {
   const files = yield* RepositoryFiles;
-  const file = files.join(root, "package.json");
+  const file = files.join(root, PACKAGE_JSON_FILE);
   const found = yield* Effect.all(
     [
       checkMetExits(root),

@@ -13,11 +13,20 @@ import { median, rankedBy, reachable } from "./load-scheduler.ts";
 import type { Board, TaskState } from "./load-scheduler.ts";
 import type { NumberRecord } from "./verify-json.ts";
 
-/** @hime5 msch.verify-plan.none */
-const NONE = 0;
+/** @hime5 msch.verify-plan.no-time */
+const NO_TIME = 0;
 
-/** @hime5 msch.verify-plan.one */
-const ONE = 1;
+/** @hime5 msch.verify-plan.start */
+const START = 0;
+
+/** @hime5 msch.verify-plan.unsharded-parts */
+const UNSHARDED_PARTS = 1;
+
+/** @hime5 msch.verify-plan.unknown-duration */
+const UNKNOWN_DURATION = 1;
+
+/** @hime5 msch.verify-plan.step */
+const STEP = 1;
 
 /** @hime5 msch.verify-plan.separator */
 const SEPARATOR = "#";
@@ -35,13 +44,10 @@ export interface PlannedTask {
 /** @hime5 msch.verify-plan.plan */
 export type Plan = Readonly<Record<string, PlannedTask>>;
 
-/** @hime5 msch.verify-plan.durations */
-export type Durations = NumberRecord;
-
 /** @hime5 msch.verify-plan.split */
 export interface Split {
   readonly plan: Plan;
-  readonly durations: Durations;
+  readonly durations: NumberRecord;
   readonly count: number;
   readonly verifyTask: string;
 }
@@ -97,7 +103,7 @@ interface Weighing {
 }
 
 /** @hime5 msch.verify-plan.empty-shard */
-const EMPTY_SHARD: Shard = { roots: [], load: NONE };
+const EMPTY_SHARD: Shard = { roots: [], load: NO_TIME };
 
 export const dependenciesOf = (plan: Plan, id: string): readonly string[] =>
   pipe(
@@ -111,7 +117,7 @@ export const closureOf = (plan: Plan, root: string): ReadonlySet<string> =>
 
 const selectorOf = (id: string): readonly string[] => {
   const parts = Str.split(id, SEPARATOR);
-  if (parts.length === ONE) {
+  if (parts.length === UNSHARDED_PARTS) {
     return ["-w", id];
   }
   return [
@@ -162,12 +168,12 @@ const oneShardRoots = (plan: Plan, verifyTask: string): readonly string[] => {
   return pipe([...rootsOf(plan, verifyTask), ...metered], Arr.dedupe, Arr.difference(repeated));
 };
 
-export const weigher = (durations: Durations): ((task: string) => number) => {
+export const weigher = (durations: NumberRecord): ((task: string) => number) => {
   const known = pipe(
     durations,
-    Rec.filter((duration) => duration > NONE),
+    Rec.filter((duration) => duration > NO_TIME),
   );
-  const fallback = median(Rec.values(known), ONE);
+  const fallback = median(Rec.values(known), UNKNOWN_DURATION);
   return (task) =>
     pipe(
       Rec.get(known, task),
@@ -263,7 +269,7 @@ const lightest = (shards: readonly Shard[]): number =>
     Arr.map((shard, index) => ({ index, load: shard.load })),
     Arr.sortBy(byLoad, byIndex),
     Arr.head,
-    Option.match({ onNone: () => NONE, onSome: ({ index }) => index }),
+    Option.match({ onNone: () => START, onSome: ({ index }) => index }),
   );
 
 const placedIn = (shard: Shard, group: Weighted): Shard => ({
@@ -297,7 +303,7 @@ export const partition = ({
 export const slicedRun = ({ index, count }: Slice): readonly string[] => [
   "-w",
   SLICED_TASK,
-  `--shard=${String(index + ONE)}/${String(count)}`,
+  `--shard=${String(index + STEP)}/${String(count)}`,
 ];
 
 const argsOf = (id: string, slice: Option.Option<Slice>): readonly string[] => {

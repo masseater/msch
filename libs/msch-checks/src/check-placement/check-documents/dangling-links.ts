@@ -11,8 +11,8 @@ const RULE: RuleName = "dangling-link";
 /** @hime5 msch.dangling-links.separator */
 const SEPARATOR = "/";
 
-/** @hime5 msch.dangling-links.first */
-const FIRST = 1;
+/** @hime5 msch.dangling-links.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.dangling-links.read-concurrency */
 const READ_CONCURRENCY = 16;
@@ -37,8 +37,8 @@ export const checkDanglingLinks = Effect.fn(function* checkDanglingLinks(root: s
       Option.filter((target) => !pipe(listed, Arr.some(holds(target)))),
       Option.map((target): Problem => ({
         file,
-        line: FIRST,
-        column: FIRST,
+        line: FILE_START,
+        column: FILE_START,
         rule: RULE,
         message: `is a link to ${target}, where no file is tracked. A fresh checkout gets a link to nothing, and GitHub Actions fails to load the repository's actions. Track a file there, such as .gitkeep, or delete the link.`,
       })),

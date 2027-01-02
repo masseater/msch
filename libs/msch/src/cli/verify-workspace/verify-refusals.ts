@@ -3,11 +3,14 @@ import { Array as Arr, Effect, Option, Record as Rec, Schema, String as Str, pip
 import { rootsOf } from "./verify-plan.ts";
 import type { Plan, Slice } from "./verify-plan.ts";
 
-/** @hime5 msch.verify-refusals.none */
-const NONE = 0;
+/** @hime5 msch.verify-refusals.start */
+const START = 0;
 
-/** @hime5 msch.verify-refusals.one */
-const ONE = 1;
+/** @hime5 msch.verify-refusals.unsharded */
+const UNSHARDED = 1;
+
+/** @hime5 msch.verify-refusals.step */
+const STEP = 1;
 
 /** @hime5 msch.verify-refusals.shown-characters */
 const SHOWN_CHARACTERS = 500;
@@ -27,7 +30,7 @@ export const withoutPlan = (
   task: string,
   printed: string,
 ): Effect.Effect<never, NothingVerified> => {
-  const shown = pipe(printed, Str.slice(NONE, SHOWN_CHARACTERS));
+  const shown = pipe(printed, Str.slice(START, SHOWN_CHARACTERS));
   return refused(
     `vp run --dry-run --json ${task} printed something else than a run plan. What vite.config.ts loads must not print to stdout. It printed:\n${shown}`,
   );
@@ -51,16 +54,16 @@ export const sliceOf = (
   shard: Option.Option<number>,
   count: number,
 ): Effect.Effect<Option.Option<Slice>, NothingVerified> => {
-  if (count <= ONE) {
+  if (count <= UNSHARDED) {
     return Effect.succeedNone;
   }
   return pipe(
     shard,
-    Option.filter((index) => index >= NONE && index < count),
+    Option.filter((index) => index >= START && index < count),
     Option.match({
       onNone: () =>
         refused(
-          `with --shards ${String(count)}, --shard must be a number from 0 to ${String(count - ONE)}`,
+          `with --shards ${String(count)}, --shard must be a number from 0 to ${String(count - STEP)}`,
         ),
       onSome: (index) => Effect.succeedSome<Slice>({ index, count }),
     }),

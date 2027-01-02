@@ -20,14 +20,17 @@ type WorkspaceSettings = Effect.Success<ReturnType<typeof collectWorkspaceSettin
 /** @hime5 msch.test.repository-tasks.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.repository-tasks.zero */
-const ZERO = 0;
+/** @hime5 msch.test.repository-tasks.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.repository-tasks.one */
-const ONE = 1;
+/** @hime5 msch.test.repository-tasks.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.repository-tasks.exclusion-mark-width */
+const EXCLUSION_MARK_WIDTH = 1;
 
 /** @hime5 msch.test.repository-tasks.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.repository-tasks.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -371,7 +374,7 @@ oracleProperty({
           `cargo nextest run --manifest-path ${directory}/Cargo.toml --locked --no-tests=pass`,
       ),
     ),
-    ciTestsCargo: plan.hasCargo && plan.untested.length > ZERO,
+    ciTestsCargo: plan.hasCargo && plan.untested.length > VACANT,
     usageDefined: plan.hasUsage,
     mschMetered: plan.hasUsage,
     testWaitsForChecks: false,
@@ -446,7 +449,7 @@ const hasRequiredExclusions = (cache: Readonly<Record<string, unknown>>): boolea
 };
 
 const hasEmptyOutput = (cache: Readonly<Record<string, unknown>>): boolean =>
-  Arr.isArray(cache["output"]) && cache["output"].length === ZERO;
+  Arr.isArray(cache["output"]) && cache["output"].length === VACANT;
 
 const hasUntrackedEnv = (cache: Readonly<Record<string, unknown>>): boolean =>
   Arr.isArray(cache["untrackedEnv"]) &&
@@ -583,7 +586,7 @@ const leftOutIn = (cache: Readonly<Record<string, unknown>>): readonly string[] 
     return pipe(
       [...pipe(cache["input"], Arr.filter(Predicate.isString)), ...patternsIn(cache)],
       Arr.filter(Str.startsWith("!")),
-      Arr.map(Str.slice(ONE)),
+      Arr.map(Str.slice(EXCLUSION_MARK_WIDTH)),
     );
   }
   return [];
@@ -668,7 +671,7 @@ oracleProperty({
       hidden: hiddenIn(tasks),
       leavingFilesOut: pipe(
         tracked,
-        Arr.filter((name) => leavesOut(tasks, name, contents).length > ZERO),
+        Arr.filter((name) => leavesOut(tasks, name, contents).length > VACANT),
       ),
       listingNames: pipe(
         tracked,

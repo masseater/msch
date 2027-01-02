@@ -1,5 +1,6 @@
 import { removePeersSuffix } from "@pnpm/deps.path";
 import { PACKAGE_JSON_FILE } from "@r_masseater/glossary";
+import { PNPM_LOCK_FILE } from "@r_masseater/msch-vocabulary";
 import { reachable } from "@r_masseater/msch-workspace/reachable";
 import { depPathsOf, readWantedLockfile } from "@r_masseater/pnpm-files/pnpm";
 import {
@@ -22,9 +23,6 @@ import { blobAt, blobText } from "./old-files.ts";
 type WantedLockfile = Option.Option.Value<Effect.Success<ReturnType<typeof readWantedLockfile>>>;
 
 type ResolvedDependencies = NonNullable<Parameters<typeof depPathsOf>[0]>;
-
-/** @hime5 msch.locked-bundles.lock-file */
-const LOCK_FILE = "pnpm-lock.yaml";
 
 /** @hime5 msch.locked-bundles.root-importer */
 const ROOT_IMPORTER = ".";
@@ -154,7 +152,7 @@ const graphOf = Effect.fn(function* graphOf(blob: Option.Option<string>) {
   const path = yield* Path.Path;
   const text = yield* blobText(blob.value);
   const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "msch-lock-" });
-  yield* fileSystem.writeFileString(path.join(root, LOCK_FILE), text);
+  yield* fileSystem.writeFileString(path.join(root, PNPM_LOCK_FILE), text);
   const lockfile = yield* readWantedLockfile(root).pipe(Effect.orElseSucceed(() => Option.none()));
   return pipe(
     lockfile,
@@ -167,7 +165,7 @@ const graphOf = Effect.fn(function* graphOf(blob: Option.Option<string>) {
 export const lockHistory = Effect.fn(function* lockHistory() {
   const blobs = yield* Cache.make({
     capacity: Number.POSITIVE_INFINITY,
-    lookup: (revision: string) => blobAt(revision, LOCK_FILE),
+    lookup: (revision: string) => blobAt(revision, PNPM_LOCK_FILE),
   });
   const graphs = yield* Cache.make({ capacity: Number.POSITIVE_INFINITY, lookup: graphOf });
   const isMoved = Effect.fn(function* isMoved(taken: Taken, before: string, after: string) {
@@ -184,7 +182,7 @@ export const lockHistory = Effect.fn(function* lockHistory() {
     if (!takesIn(taken) || !(yield* isMoved(taken, since, head))) {
       return [];
     }
-    const commits = yield* commitsOn(LOCK_FILE, since, head);
+    const commits = yield* commitsOn(PNPM_LOCK_FILE, since, head);
     const moved = yield* Effect.filter(
       commits,
       ({ commit }) => isMoved(taken, `${commit}^`, commit),

@@ -1,3 +1,4 @@
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
 import { segments, toPosix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Schema, Stream, String as Str, pipe } from "effect";
 import { ChildProcess } from "effect/process";
@@ -42,7 +43,7 @@ const LAST_SEGMENT = 1;
 
 const isInstalled = (manifestPath: string): boolean => {
   const parts = segments(toPosix(manifestPath));
-  return Arr.contains(Arr.dropRight(parts, LAST_SEGMENT), "node_modules");
+  return Arr.contains(Arr.dropRight(parts, LAST_SEGMENT), NODE_MODULES_DIRECTORY);
 };
 
 const crateOf = (crate: typeof CrateEntry.Type): Crate => ({

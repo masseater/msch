@@ -1,3 +1,4 @@
+import { PACKAGE_JSON_FILE, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { programOf } from "@r_masseater/msch-workspace/workspace";
 import { baseName } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Equal, Option, Record as Rec, Schema, pipe } from "effect";
@@ -38,8 +39,8 @@ const manifestPart = (_file: string, text: string): Effect.Effect<Option.Option<
 
 /** @hime5 msch.unshipped-edits.shipped-parts */
 const SHIPPED_PARTS: ReadonlyMap<string, typeof configPart> = new Map([
-  ["vite.config.ts", configPart],
-  ["package.json", manifestPart],
+  [VITE_CONFIG_FILE, configPart],
+  [PACKAGE_JSON_FILE, manifestPart],
 ]);
 
 const partReader = (file: string): Option.Option<typeof configPart> =>

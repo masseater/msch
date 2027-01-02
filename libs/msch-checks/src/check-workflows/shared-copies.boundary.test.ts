@@ -88,7 +88,7 @@ const SETUP = `${SETUP_ACTION}@${ACTIONS_REF}`;
 const OLD_REF = "9d0fe8a13d313a1110407250085e8ddb0d7e3e13";
 
 /** @hime5 msch.test.shared-copies.no-local-setups */
-const NONE: ReadonlySet<string> = new Set();
+const NO_LOCAL_SETUPS: ReadonlySet<string> = new Set();
 
 /** @hime5 msch.test.shared-copies.cache-workflow */
 const CACHE_WORKFLOW = lines(
@@ -153,7 +153,7 @@ const TOKEN_INPUTS = lines(
 );
 
 const dropsTheTokenInput = (): void => {
-  const { source } = rewriteDocument({ source: TOKEN_INPUTS, localSetups: NONE });
+  const { source } = rewriteDocument({ source: TOKEN_INPUTS, localSetups: NO_LOCAL_SETUPS });
   deepStrictEqual(
     source,
     lines(

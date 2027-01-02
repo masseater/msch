@@ -105,7 +105,6 @@ export const childNodesOf = (node: ESTree.Node): readonly ESTree.Node[] =>
       ),
   });
 
-/** @hime5 msch.read-estree.wrapper-set */
 const WRAPPER_SET: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 type WrapperNode = Extract<ESTree.Node, { readonly type: (typeof TS_WRAPPER_TYPES)[number] }>;

@@ -17,17 +17,35 @@ import type { Plan } from "./verify-plan.ts";
 /** @hime5 msch.test.run-plan.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.run-plan.zero */
-const ZERO = 0;
+/** @hime5 msch.test.run-plan.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.run-plan.one */
-const ONE = 1;
+/** @hime5 msch.test.run-plan.start */
+const START = 0;
+
+/** @hime5 msch.test.run-plan.nothing */
+const NOTHING = 0;
+
+/** @hime5 msch.test.run-plan.vacant */
+const VACANT = 0;
+
+/** @hime5 msch.test.run-plan.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.run-plan.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.run-plan.plan-version */
+const PLAN_VERSION = 1;
+
+/** @hime5 msch.test.run-plan.cut-tail */
+const CUT_TAIL = 1;
 
 /** @hime5 msch.test.run-plan.next-version */
 const NEXT_VERSION = 2;
 
 /** @hime5 msch.test.run-plan.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.run-plan.authority */
 const AUTHORITY =
@@ -60,7 +78,7 @@ type Tasks = Readonly<Record<string, Task>>;
 const nameArb = constantFrom(...NAMES);
 
 /** @hime5 msch.test.run-plan.step-arb */
-const stepArb = option(integer({ min: ZERO, max: 5000 }));
+const stepArb = option(integer({ min: LOWEST, max: 5000 }));
 
 /** @hime5 msch.test.run-plan.task-arb */
 const taskArb = record({
@@ -69,7 +87,7 @@ const taskArb = record({
 });
 
 /** @hime5 msch.test.run-plan.tasks-arb */
-const tasksArb = dictionary(nameArb, taskArb, { minKeys: ONE });
+const tasksArb = dictionary(nameArb, taskArb, { minKeys: AT_LEAST });
 
 const jsonText = (value: unknown): string =>
   Option.getOrElse(Schema.encodeOption(Json)(value), () => "");
@@ -100,7 +118,7 @@ const taskJson = ({ dependsOn, steps }: Task, name: string): Readonly<Record<str
 
 const printed = (tasks: Tasks): Readonly<Record<string, unknown>> => ({
   $schema: "file:///tmp/run-plan.json",
-  version: ONE,
+  version: PLAN_VERSION,
   workspaceRoot: "/work",
   plan: pipe(tasks, Rec.map(taskJson)),
 });
@@ -111,7 +129,7 @@ const damaged = (tasks: Tasks, damage: Damage): string => {
   const texts: Readonly<Record<Damage, string>> = {
     before: `the config is loaded\n${text}`,
     after: `${text}\nthe config is closed`,
-    cut: pipe(text, Str.slice(ZERO, text.length - ONE)),
+    cut: pipe(text, Str.slice(START, text.length - CUT_TAIL)),
     version: jsonText({ ...whole, version: NEXT_VERSION }),
     steps: jsonText({
       ...whole,
@@ -120,7 +138,7 @@ const damaged = (tasks: Tasks, damage: Damage): string => {
         Rec.map(({ dependsOn }) => ({ dependsOn })),
       ),
     }),
-    plan: jsonText({ version: ONE }),
+    plan: jsonText({ version: PLAN_VERSION }),
   };
   return texts[damage];
 };
@@ -133,10 +151,10 @@ const expectedPlan = (tasks: Tasks): Plan =>
       durationMs: Num.sumAll(
         pipe(
           steps,
-          Arr.map((step) => step ?? ZERO),
+          Arr.map((step) => step ?? NOTHING),
         ),
       ),
-      runs: steps.length > ZERO,
+      runs: steps.length > VACANT,
     })),
   );
 

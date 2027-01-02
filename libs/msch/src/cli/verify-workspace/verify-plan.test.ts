@@ -4,20 +4,48 @@ import { Array as Arr, Option, Order, Record as Rec, String as Str, pipe } from 
 import { array, boolean, constant, integer, record, subarray, tuple } from "fast-check";
 import type { Arbitrary } from "fast-check";
 
+import type { NumberRecord } from "./verify-json.ts";
 import { boardOf, partition, shardTasks } from "./verify-plan.ts";
-import type { Durations, Plan, PlannedTask, Slice } from "./verify-plan.ts";
+import type { Plan, PlannedTask, Slice } from "./verify-plan.ts";
 
-/** @hime5 msch.test.verify-plan.zero */
-const ZERO = 0;
+/** @hime5 msch.test.verify-plan.divisible */
+const DIVISIBLE = 0;
 
-/** @hime5 msch.test.verify-plan.one */
-const ONE = 1;
+/** @hime5 msch.test.verify-plan.lowest */
+const LOWEST = 0;
+
+/** @hime5 msch.test.verify-plan.no-time */
+const NO_TIME = 0;
+
+/** @hime5 msch.test.verify-plan.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.verify-plan.at-least */
+const AT_LEAST = 1;
+
+/** @hime5 msch.test.verify-plan.step */
+const STEP = 1;
+
+/** @hime5 msch.test.verify-plan.alone */
+const ALONE = 1;
+
+/** @hime5 msch.test.verify-plan.unsharded */
+const UNSHARDED = 1;
+
+/** @hime5 msch.test.verify-plan.unknown-weight */
+const UNKNOWN_WEIGHT = 1;
+
+/** @hime5 msch.test.verify-plan.count-start */
+const COUNT_START = 1;
+
+/** @hime5 msch.test.verify-plan.shortest */
+const SHORTEST = 1;
 
 /** @hime5 msch.test.verify-plan.runs */
 const RUNS = 100;
 
 /** @hime5 msch.test.verify-plan.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.verify-plan.authority */
 const AUTHORITY =
@@ -59,12 +87,12 @@ const NAMES: Readonly<Record<number, string>> = { 1: USAGE_TASK, 3: SLICED_TASK 
 /** @hime5 msch.test.verify-plan.dag-case */
 interface DagCase {
   readonly plan: Plan;
-  readonly durations: Durations;
+  readonly durations: NumberRecord;
   readonly count: number;
 }
 
 const unnamedTask = (index: number): string => {
-  if (index % EVEN === ZERO) {
+  if (index % EVEN === DIVISIBLE) {
     return `libs/pkg-${String(index)}#check`;
   }
   return `root-task-${String(index)}`;
@@ -72,7 +100,7 @@ const unnamedTask = (index: number): string => {
 
 const taskName = (index: number): string => NAMES[index] ?? unnamedTask(index);
 
-const buildDurations = (recorded: readonly string[], values: readonly number[]): Durations =>
+const buildDurations = (recorded: readonly string[], values: readonly number[]): NumberRecord =>
   pipe(
     recorded,
     Arr.flatMap((name, index): readonly (readonly [string, number])[] =>
@@ -89,8 +117,8 @@ const buildDurations = (recorded: readonly string[], values: readonly number[]):
 
 /** @hime5 msch.test.verify-plan.dag-arb */
 const dagArb: Arbitrary<DagCase> = record({
-  taskCount: integer({ min: ZERO, max: MAX_TASKS }),
-  count: integer({ min: ONE, max: MAX_SHARDS }),
+  taskCount: integer({ min: LOWEST, max: MAX_TASKS }),
+  count: integer({ min: AT_LEAST, max: MAX_SHARDS }),
 }).chain(({ taskCount, count }) => {
   const names = pipe(Arr.makeBy(MAX_TASKS, taskName), Arr.take(taskCount));
   const nodeSpecs = pipe(
@@ -99,8 +127,8 @@ const dagArb: Arbitrary<DagCase> = record({
       record({
         name: constant(name),
         runs: boolean(),
-        durationMs: integer({ min: ZERO, max: MAX_DURATION }),
-        dependsOn: subarray(Arr.drop(names, index + ONE)),
+        durationMs: integer({ min: LOWEST, max: MAX_DURATION }),
+        dependsOn: subarray(Arr.drop(names, index + STEP)),
       }),
     ),
   );
@@ -108,7 +136,7 @@ const dagArb: Arbitrary<DagCase> = record({
     nodes: tuple(...nodeSpecs),
     verifyDeps: subarray(names),
     recordedDurations: subarray(names),
-    durationValues: array(integer({ min: ONE, max: MAX_DURATION }), {
+    durationValues: array(integer({ min: AT_LEAST, max: MAX_DURATION }), {
       minLength: taskCount,
       maxLength: taskCount,
     }),
@@ -122,7 +150,7 @@ const dagArb: Arbitrary<DagCase> = record({
     );
     return {
       plan: Rec.fromEntries([
-        [VERIFY_TASK, { dependsOn: verifyDeps, durationMs: ZERO, runs: false }],
+        [VERIFY_TASK, { dependsOn: verifyDeps, durationMs: NO_TIME, runs: false }],
         ...entries,
       ]),
       durations: buildDurations(recordedDurations, durationValues),
@@ -325,13 +353,13 @@ const scheduledIds = (plan: Plan, shards: readonly (readonly string[])[]): reado
 const onSeveralShards = (ids: readonly string[]): readonly string[] =>
   pipe(
     Arr.groupBy(ids, (id) => id),
-    Rec.filter((runs) => runs.length > ONE),
+    Rec.filter((runs) => runs.length > ALONE),
     Rec.keys,
     Arr.sortBy(Order.String),
   );
 
 const everyShardRuns = (dag: DagCase): readonly string[] => {
-  if (dag.count <= ONE) {
+  if (dag.count <= UNSHARDED) {
     return [];
   }
   const repeated = onEveryShard(dag.plan);
@@ -389,7 +417,7 @@ interface UsageOnShard {
 
 const usageOnShard = (plan: Plan, roots: readonly string[], slice: Slice): UsageOnShard => {
   const tasks = shardTasks({ plan, verifyTask: VERIFY_TASK, roots, slice: Option.some(slice) });
-  const { dependsOn } = boardOf(plan, tasks, () => ONE);
+  const { dependsOn } = boardOf(plan, tasks, () => UNKNOWN_WEIGHT);
   const awaited = dependsOn.get(USAGE_TASK) ?? [];
   const unawaited = pipe(
     tasks,
@@ -475,11 +503,11 @@ const TESTING_CASES: readonly TestingCase[] = pipe(
   Arr.bind("named", () => NAMED_TASKS),
   Arr.bind("coverageDependsOnTest", () => [true, false]),
   Arr.bind("testRuns", () => [true, false]),
-  Arr.bind("count", () => Arr.range(ONE, MAX_SHARDS)),
+  Arr.bind("count", () => Arr.range(COUNT_START, MAX_SHARDS)),
 );
 
 const testingPlan = ({ named, coverageDependsOnTest, testRuns }: TestingCase): Plan => {
-  const task: PlannedTask = { dependsOn: [], durationMs: ONE, runs: true };
+  const task: PlannedTask = { dependsOn: [], durationMs: SHORTEST, runs: true };
   const tested = pipe(
     [SLICED_TASK],
     Arr.filter(() => coverageDependsOnTest),
@@ -530,7 +558,7 @@ const owedTestParts = (testing: TestingCase): readonly string[] => {
     "one shard runs every test": [WHOLE_TEST],
     "each shard runs a slice": Arr.makeBy(
       testing.count,
-      (index) => `${String(index + ONE)}/${String(testing.count)}`,
+      (index) => `${String(index + STEP)}/${String(testing.count)}`,
     ),
   };
   return parts[stateOf(testing)];

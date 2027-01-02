@@ -17,20 +17,29 @@ import { buildsOf, checksOf, nativeTargetsOf } from "./runners.ts";
 /** @hime5 msch.test.platforms.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.platforms.zero */
-const ZERO = 0;
+/** @hime5 msch.test.platforms.lowest */
+const LOWEST = 0;
 
-/** @hime5 msch.test.platforms.one */
-const ONE = 1;
+/** @hime5 msch.test.platforms.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.platforms.two */
-const TWO = 2;
+/** @hime5 msch.test.platforms.os-index */
+const OS_INDEX = 0;
+
+/** @hime5 msch.test.platforms.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.platforms.cpu-index */
+const CPU_INDEX = 1;
+
+/** @hime5 msch.test.platforms.abi-index */
+const ABI_INDEX = 2;
 
 /** @hime5 msch.test.platforms.max-items */
 const MAX_ITEMS = 6;
 
 /** @hime5 msch.test.platforms.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.platforms.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -116,7 +125,7 @@ const runnerPlanArb = record({
       "release:check:macos",
       "release:publish",
     ),
-    { minLength: ZERO, maxLength: MAX_ITEMS },
+    { minLength: LOWEST, maxLength: MAX_ITEMS },
   ),
 });
 
@@ -130,7 +139,7 @@ const nativePlanArb = record({
       "darwin-arm64",
       "freebsd-x64",
     ),
-    { minLength: ZERO, maxLength: MAX_ITEMS },
+    { minLength: LOWEST, maxLength: MAX_ITEMS },
   ),
   target: constantFrom("linux-x64-gnu", "linux-x64-musl", "win32-x64-msvc", "darwin-arm64"),
   binary: constantFrom("y8", "veltrion"),
@@ -156,7 +165,7 @@ const privacyOf = (mode: PrivateMode): { readonly private?: boolean } => {
 };
 
 const scopedName = (scope: string, pkg: string): string => {
-  if (scope.length === ZERO) {
+  if (scope.length === VACANT) {
     return pkg;
   }
   return `${scope}/${pkg}`;
@@ -183,7 +192,7 @@ const expectedNativeFields = (plan: NativePlan): Record<string, unknown> => {
   const parts = Str.split(plan.target, "-");
   const file = expectedNativeFile(plan.binary, plan.target, plan.executable);
   const libc = pipe(
-    Arr.get(parts, TWO),
+    Arr.get(parts, ABI_INDEX),
     Option.flatMap((abi) => Rec.get(ABI_LIBC, abi)),
     Option.match({ onNone: () => ({}), onSome: (value) => ({ libc: [value] }) }),
   );
@@ -194,8 +203,8 @@ const expectedNativeFields = (plan: NativePlan): Record<string, unknown> => {
   return {
     name: `@r_masseater/${plan.binary}-${plan.target}`,
     version: plan.version,
-    os: Option.toArray(Arr.get(parts, ZERO)),
-    cpu: Option.toArray(Arr.get(parts, ONE)),
+    os: Option.toArray(Arr.get(parts, OS_INDEX)),
+    cpu: Option.toArray(Arr.get(parts, CPU_INDEX)),
     ...libc,
     ...mainField,
     files: [file],

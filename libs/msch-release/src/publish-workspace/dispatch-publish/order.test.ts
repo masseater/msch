@@ -8,14 +8,20 @@ import { CircularDependencies, wavesOf } from "./order.ts";
 /** @hime5 msch.test.order.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.order.zero */
-const ZERO = 0;
+/** @hime5 msch.test.order.root-depth */
+const ROOT_DEPTH = 0;
 
-/** @hime5 msch.test.order.one */
-const ONE = 1;
+/** @hime5 msch.test.order.replay-seed */
+const REPLAY_SEED = 1;
+
+/** @hime5 msch.test.order.behind-root */
+const BEHIND_ROOT = 1;
+
+/** @hime5 msch.test.order.step */
+const STEP = 1;
 
 /** @hime5 msch.test.order.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.order.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";
@@ -69,7 +75,7 @@ const maxOf = (values: readonly number[]): number => {
   if (Arr.isReadonlyArrayNonEmpty(values)) {
     return Arr.max(values, Num.Order);
   }
-  return ZERO;
+  return ROOT_DEPTH;
 };
 
 /** @hime5 msch.test.order.dag-plan-arb */
@@ -115,18 +121,18 @@ const buildDagSteps = (plan: DagPlan): readonly StepSpec[] => {
 
 const depthOfB = (plan: DagPlan): number => {
   if (plan.bNeedsC) {
-    return ONE;
+    return BEHIND_ROOT;
   }
-  return ZERO;
+  return ROOT_DEPTH;
 };
 
 const depthOfA = (plan: DagPlan): number => {
   const depths: number[] = [];
   if (plan.aNeedsB) {
-    depths.push(depthOfB(plan) + ONE);
+    depths.push(depthOfB(plan) + STEP);
   }
   if (plan.aNeedsC) {
-    depths.push(ONE);
+    depths.push(BEHIND_ROOT);
   }
   return maxOf(depths);
 };
@@ -138,7 +144,7 @@ const depthOf = (plan: DagPlan, directory: NodeDirectory): number => {
   if (directory === "libs/a") {
     return depthOfA(plan);
   }
-  return ZERO;
+  return ROOT_DEPTH;
 };
 
 const expectedWaves = (plan: DagPlan): readonly (readonly string[])[] => {
@@ -149,7 +155,7 @@ const expectedWaves = (plan: DagPlan): readonly (readonly string[])[] => {
     ),
   );
   const waves: (readonly string[])[] = [];
-  for (let level = ZERO; level <= maxDepth; level += ONE) {
+  for (let level = ROOT_DEPTH; level <= maxDepth; level += STEP) {
     waves.push(
       pipe(
         NODES,

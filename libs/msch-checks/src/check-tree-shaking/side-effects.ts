@@ -20,8 +20,8 @@ const BUNDLE_CONCURRENCY = 4;
 /** @hime5 msch.side-effects.start */
 const START = 0;
 
-/** @hime5 msch.side-effects.first */
-const FIRST = 1;
+/** @hime5 msch.side-effects.shown-exports */
+const SHOWN_EXPORTS = 1;
 
 /** @hime5 msch.side-effects.listed-packages */
 const LISTED_PACKAGES = 4;
@@ -90,10 +90,10 @@ const importsOf = (packages: readonly string[]): string =>
   });
 
 const othersOf = (total: number): string => {
-  if (total <= FIRST) {
+  if (total <= SHOWN_EXPORTS) {
     return "";
   }
-  return ` The same happens for ${String(total - FIRST)} other exports.`;
+  return ` The same happens for ${String(total - SHOWN_EXPORTS)} other exports.`;
 };
 
 const messageOf = (worst: Excess, total: number): string =>

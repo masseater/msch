@@ -1,3 +1,4 @@
+import { AGENTS_FILE, CLAUDE_FILE } from "@r_masseater/glossary";
 import { splitAtTask } from "@r_masseater/msch-workspace/command-operands";
 import { firstLines } from "@r_masseater/msch-workspace/first-lines";
 import {
@@ -34,7 +35,7 @@ const RULE: RuleName = "documented-commands";
 const DOCUMENTS = ["*AGENTS.md", "*CLAUDE.md"];
 
 /** @hime5 msch.commands.document-names */
-const DOCUMENT_NAMES: ReadonlySet<string> = new Set(["AGENTS.md", "CLAUDE.md"]);
+const DOCUMENT_NAMES: ReadonlySet<string> = new Set([AGENTS_FILE, CLAUDE_FILE]);
 
 /** @hime5 msch.commands.vp-program */
 const VP_PROGRAM = "vp";
@@ -81,8 +82,17 @@ const RECURSIVE_FLAGS: ReadonlySet<string> = new Set(["-r", "--recursive"]);
 /** @hime5 msch.commands.root-flags */
 const ROOT_FLAGS: ReadonlySet<string> = new Set(["-w", "--workspace-root"]);
 
-/** @hime5 msch.commands.one */
-const ONE = 1;
+/** @hime5 msch.commands.step */
+const STEP = 1;
+
+/** @hime5 msch.commands.tail */
+const TAIL = 1;
+
+/** @hime5 msch.commands.head */
+const HEAD = 1;
+
+/** @hime5 msch.commands.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.commands.scope */
 type Scope =
@@ -113,7 +123,7 @@ const filterOf = (tokens: readonly string[]): Option.Option<string> =>
   pipe(
     tokens,
     Arr.findFirstIndex((token) => FILTER_FLAGS.has(token)),
-    Option.flatMap((index) => Arr.get(tokens, index + ONE)),
+    Option.flatMap((index) => Arr.get(tokens, index + STEP)),
     Option.orElse(() =>
       pipe(
         tokens,
@@ -169,7 +179,7 @@ const parsed = (args: readonly string[]): Option.Option<Invocation> => {
 };
 
 const ancestorsOf = (file: string): readonly string[] => [
-  ...Arr.dropRight(ancestors(file), ONE),
+  ...Arr.dropRight(ancestors(file), TAIL),
   ROOT,
 ];
 
@@ -275,7 +285,7 @@ const commandsInSnippet = (snippet: string, offset: number): readonly FoundComma
   );
   const [, found] = Arr.mapAccum(launches, START, (cursor, launch) => {
     const [nextCursor, relative] = commandOffsetIn(snippet, cursor);
-    const args = Arr.drop(launch.args, ONE);
+    const args = Arr.drop(launch.args, HEAD);
     return [
       nextCursor,
       {
@@ -366,8 +376,8 @@ export const checkDocumentedCommands = Effect.fn(function* checkDocumentedComman
     onFailure: (reason): readonly Problem[] => [
       {
         file: absolute(Arr.headNonEmpty(commanded).file),
-        line: ONE,
-        column: ONE,
+        line: FILE_START,
+        column: FILE_START,
         rule: RULE,
         message: `msch could not list the tasks. ${firstLines(reason)}`,
       },

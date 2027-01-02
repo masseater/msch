@@ -1,2 +1,2 @@
-/** @hime5 msch.test.explicit-import-path.d-tsx.value */
-export const value = 1;
+/** @hime5 msch.test.explicit-import-path.d-tsx.sample */
+export const sample = 1;

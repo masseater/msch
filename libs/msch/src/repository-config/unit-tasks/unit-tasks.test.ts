@@ -9,14 +9,14 @@ import type { Tasks } from "./unit-tasks.ts";
 /** @hime5 msch.test.unit-tasks.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.unit-tasks.zero */
-const ZERO = 0;
+/** @hime5 msch.test.unit-tasks.vacant */
+const VACANT = 0;
 
-/** @hime5 msch.test.unit-tasks.one */
-const ONE = 1;
+/** @hime5 msch.test.unit-tasks.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.unit-tasks.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.unit-tasks.authority */
 const AUTHORITY = "libs/msch/AGENTS.md and repository#2281 Section 4";
@@ -116,7 +116,7 @@ const hasEmptyOutput = (task: unknown): boolean => {
     return false;
   }
   const { output } = cache;
-  return Arr.isArray(output) && output.length === ZERO;
+  return Arr.isArray(output) && output.length === VACANT;
 };
 
 const taskDepsOf = (task: unknown): readonly string[] => {

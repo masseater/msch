@@ -38,8 +38,8 @@ const TASK_SEPARATOR = "#";
 /** @hime5 msch.unused-workspaces.start */
 const START = 0;
 
-/** @hime5 msch.unused-workspaces.first */
-const FIRST = 1;
+/** @hime5 msch.unused-workspaces.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.unused-workspaces.read-concurrency */
 const READ_CONCURRENCY = 8;
@@ -230,8 +230,8 @@ export const checkUnusedWorkspaces = Effect.fn(function* checkUnusedWorkspaces(r
     Arr.filter((member) => !isDependedOn(links)(member)),
     Arr.map(({ directory }): Problem => ({
       file: files.join(root, directory, PACKAGE_JSON_FILE),
-      line: FIRST,
-      column: FIRST,
+      line: FILE_START,
+      column: FILE_START,
       rule: RULE,
       message: `${directory} is a private library, and no other workspace depends on it through package.json, a Cargo path dependency or a task. Delete it, or depend on it from the code that uses it.`,
     })),

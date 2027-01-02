@@ -1,5 +1,11 @@
+import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
-import { ENTRIES_DIRECTORY, TASK_NAMES } from "@r_masseater/msch-vocabulary";
+import {
+  ENTRIES_DIRECTORY,
+  NPMRC_FILE,
+  PNPM_LOCK_FILE,
+  TASK_NAMES,
+} from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import type { Effect, Option } from "effect";
 import type { UserConfig } from "vite-plus";
@@ -54,7 +60,12 @@ const FORMAT = "vp fmt --check --no-error-on-unmatched-pattern";
 const MSCH = "msch --no-history";
 
 /** @hime5 msch.repository-tasks.audit-files */
-const AUDIT_FILES = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".npmrc"];
+const AUDIT_FILES: readonly string[] = [
+  PACKAGE_JSON_FILE,
+  PNPM_WORKSPACE_FILE,
+  PNPM_LOCK_FILE,
+  NPMRC_FILE,
+];
 
 /** @hime5 msch.repository-tasks.audit-command */
 const AUDIT = Arr.join(

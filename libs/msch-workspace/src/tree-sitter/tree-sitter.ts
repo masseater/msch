@@ -5,16 +5,10 @@ import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
 
 import { startedOnce } from "#/started-once/index.ts";
 
-/** @hime5 msch.tree-sitter.language */
-type Language = treeSitter.Language;
-
-/** @hime5 msch.tree-sitter.syntax-node */
-type SyntaxNode = treeSitter.Node;
-
 interface TreeReading<Result> {
-  readonly language: Language;
+  readonly language: treeSitter.Language;
   readonly source: string;
-  readonly read: (root: SyntaxNode) => Result;
+  readonly read: (root: treeSitter.Node) => Result;
 }
 
 const taggedError = Schema.TaggedError;
@@ -29,12 +23,14 @@ const PARSER_KEY = "parser";
 
 const initParser = startedOnce<unknown>();
 
-const loadOnce = startedOnce<Language>();
+const loadOnce = startedOnce<treeSitter.Language>();
 
 const grammarFile = (grammar: string): string =>
   fileURLToPath(import.meta.resolve(`@vscode/tree-sitter-wasm/wasm/tree-sitter-${grammar}.wasm`));
 
-export const loadLanguage = (grammar: string): Effect.Effect<Language, GrammarUnreadable> => {
+export const loadLanguage = (
+  grammar: string,
+): Effect.Effect<treeSitter.Language, GrammarUnreadable> => {
   const unreadable = (cause: unknown): GrammarUnreadable =>
     GrammarUnreadable.make({ grammar, message: String(cause) });
   return Effect.tryPromise({
@@ -50,7 +46,7 @@ export const loadLanguage = (grammar: string): Effect.Effect<Language, GrammarUn
   );
 };
 
-export const namedChildrenOf = (node: SyntaxNode): readonly SyntaxNode[] =>
+export const namedChildrenOf = (node: treeSitter.Node): readonly treeSitter.Node[] =>
   pipe(
     node.namedChildren,
     Arr.flatMap((child) => Option.toArray(Option.fromNullishOr(child))),

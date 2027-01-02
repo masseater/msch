@@ -1,3 +1,4 @@
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import { conceptTag } from "@r_masseater/hime5/tool-name";
 import {
   CARGO_TOML_FILE,
@@ -40,7 +41,7 @@ export const DEFAULT_ALLOWANCES: readonly Allowance[] = [
   },
   { files: ["**/*"], hashbang: true },
   { files: [".github/**/*.{yml,yaml}"], after: "uses", version: true },
-  { files: ["pnpm-workspace.yaml"], within: WORKSPACE_SECTIONS, field: EXIT_FIELD },
+  { files: [PNPM_WORKSPACE_FILE], within: WORKSPACE_SECTIONS, field: EXIT_FIELD },
   { files: ["**/*.sql"], text: "> statement-breakpoint" },
   { files: [CARGO_TOML_FILE], within: [DEVIATION_SECTION.patch], field: EXIT_FIELD },
 ];

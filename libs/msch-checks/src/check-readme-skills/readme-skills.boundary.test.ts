@@ -9,8 +9,8 @@ import { checkReadmeSkills } from "./readme-skills.ts";
 /** @hime5 msch.test.readme-skills.start */
 const START = "<!-- skills:generated -->";
 
-/** @hime5 msch.test.readme-skills.single */
-const SINGLE = 1;
+/** @hime5 msch.test.readme-skills.alone */
+const ALONE = 1;
 
 /** @hime5 msch.test.readme-skills.end */
 const END = "<!-- /skills:generated -->";
@@ -88,7 +88,7 @@ const replacesOnlyTheGeneratedBlock = Effect.gen(function* replacesOnlyTheGenera
   const found = yield* checkReadmeSkills(root);
   const written = yield* readmeOf(root, "sample");
 
-  expect(found).toHaveLength(SINGLE);
+  expect(found).toHaveLength(ALONE);
   expect(written).toBe(
     `# sample\n\n## スキル\n\n${START}\n\n${TABLE}\n\n${END}\n\n## 使い方\n\n手順。\n`,
   );

@@ -24,8 +24,8 @@ const MANIFEST = CARGO_TOML_FILE;
 /** @hime5 msch.rust-settings.lockfile */
 const LOCKFILE = "Cargo.lock";
 
-/** @hime5 msch.rust-settings.first */
-const FIRST = 1;
+/** @hime5 msch.rust-settings.file-start */
+const FILE_START = 1;
 
 /** @hime5 msch.rust-settings.read-concurrency */
 const READ_CONCURRENCY = 8;
@@ -38,8 +38,8 @@ const INHERITED_LINTS = { workspace: true };
 
 const problemIn = (file: string, message: string): Problem => ({
   file,
-  line: FIRST,
-  column: FIRST,
+  line: FILE_START,
+  column: FILE_START,
   rule: RULE,
   message,
 });

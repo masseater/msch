@@ -1,8 +1,11 @@
 import { Array as Arr, Option, pipe } from "effect";
 import type { Context, Diagnostic, ESTree } from "vite-plus/lint/plugins";
 
-/** @hime5 msch.autofix.single */
-const SINGLE = 1;
+/** @hime5 msch.autofix.alone */
+const ALONE = 1;
+
+/** @hime5 msch.autofix.head */
+const HEAD = 1;
 
 export type Repair = NonNullable<Diagnostic["fix"]>;
 
@@ -45,7 +48,7 @@ export const nameOf = (node: ESTree.Node): Option.Option<string> =>
 export const onlyOne = <Item>(items: readonly Item[]): Option.Option<Item> =>
   pipe(
     Arr.head(items),
-    Option.filter(() => items.length === SINGLE),
+    Option.filter(() => items.length === ALONE),
   );
 
 export const settingTrue =
@@ -82,7 +85,7 @@ export const removingArgument: RepairOf = (context, node) =>
     const rest = pipe(
       call.arguments,
       Arr.dropWhile((argument) => argument !== node),
-      Arr.drop(SINGLE),
+      Arr.drop(HEAD),
     );
     return Option.match(Arr.head(rest), {
       onNone: (): Repair => (fixer) =>

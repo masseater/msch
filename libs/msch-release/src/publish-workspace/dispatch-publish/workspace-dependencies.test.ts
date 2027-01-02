@@ -13,11 +13,11 @@ const AUTHORITY = "libs/msch/AGENTS.md";
 /** @hime5 msch.test.workspace-dependencies.runs */
 const RUNS = 100;
 
-/** @hime5 msch.test.workspace-dependencies.one */
-const ONE = 1;
+/** @hime5 msch.test.workspace-dependencies.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.workspace-dependencies.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.workspace-dependencies.field-check */
 interface FieldCheck {

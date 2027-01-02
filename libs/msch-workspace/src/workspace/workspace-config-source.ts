@@ -5,8 +5,8 @@ import { parse } from "vite-plus";
 
 import { isWrittenInPlace, literalOf, nestedValues } from "./config-literal.ts";
 
-/** @hime5 msch.workspace-config-source.single */
-const SINGLE = 1;
+/** @hime5 msch.workspace-config-source.alone */
+const ALONE = 1;
 
 /** @hime5 msch.workspace-config-source.msch-section */
 const MSCH_SECTION = "msch";
@@ -42,7 +42,7 @@ const singleValue = Effect.fn(function* singleValue(source: WorkspaceSource, pat
     return yield* settingsInvalid(source.file)(notLiteral([section]));
   }
   const found = nestedValues(path)(source.program);
-  if (found.length > SINGLE) {
+  if (found.length > ALONE) {
     return yield* settingsInvalid(source.file)(`${Arr.join(path, ".")} appears more than once.`);
   }
   return Arr.head(found);

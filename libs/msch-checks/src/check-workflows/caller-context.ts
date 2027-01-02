@@ -4,8 +4,8 @@ import { Array as Arr, Option, String as Str, pipe } from "effect";
 /** @hime5 msch.caller-context.contexts */
 const CALLER_CONTEXTS = ["inputs.", "matrix.", "needs.", "steps.", "strategy."] as const;
 
-/** @hime5 msch.caller-context.single */
-const SINGLE = 1;
+/** @hime5 msch.caller-context.step */
+const STEP = 1;
 
 /** @hime5 msch.caller-context.start */
 const START = 0;
@@ -30,10 +30,10 @@ const hasContextInExpr = (expr: string, ctx: string): boolean => {
       return false;
     }
     const at = found.value;
-    if (at === START || !Option.exists(Str.charAt(at - SINGLE)(expr), isIdentChar)) {
+    if (at === START || !Option.exists(Str.charAt(at - STEP)(expr), isIdentChar)) {
       return true;
     }
-    cursor = at + SINGLE;
+    cursor = at + STEP;
   }
   return false;
 };

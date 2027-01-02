@@ -16,14 +16,14 @@ type WorkspaceManifest = Option.Option.Value<
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 type DependencySection = Parameters<typeof namesIn>[1][number];
 
-/** @hime5 msch.test.change-log.one */
-const ONE = 1;
+/** @hime5 msch.test.change-log.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.change-log.runs */
 const RUNS = 100;
 
 /** @hime5 msch.test.change-log.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.change-log.authority */
 const AUTHORITY = "libs/msch/AGENTS.md";

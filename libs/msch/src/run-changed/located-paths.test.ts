@@ -8,14 +8,14 @@ import { locatedPathsIn } from "./located-paths.ts";
 /** @hime5 msch.test.located-paths.runs */
 const RUNS = 400;
 
-/** @hime5 msch.test.located-paths.one */
-const ONE = 1;
+/** @hime5 msch.test.located-paths.replay-seed */
+const REPLAY_SEED = 1;
 
 /** @hime5 msch.test.located-paths.most-steps */
 const MOST_STEPS = 3;
 
 /** @hime5 msch.test.located-paths.fixed-seeds */
-const FIXED_SEEDS: readonly number[] = [ONE];
+const FIXED_SEEDS: readonly number[] = [REPLAY_SEED];
 
 /** @hime5 msch.test.located-paths.file */
 const FILE = "/repo/libs/a/src/read.test.ts";

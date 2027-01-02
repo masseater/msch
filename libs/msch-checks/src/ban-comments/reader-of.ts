@@ -2,6 +2,7 @@ import {
   JSX_MODULE_EXTENSIONS,
   SCRIPT_LANGUAGE,
   SHELL_INTERPRETERS,
+  TOML_EXTENSION,
   TREE_SITTER_GRAMMAR,
   YAML_EXTENSIONS,
 } from "@r_masseater/msch-vocabulary";
@@ -81,7 +82,7 @@ const READERS_BY_EXTENSION: Readonly<Record<string, Reader>> = {
       Arr.map((extension) => [extension, CONFIG_READER.yaml] as const),
     ),
   ),
-  ".toml": CONFIG_READER.toml,
+  [TOML_EXTENSION]: CONFIG_READER.toml,
   ".sql": CONFIG_READER.sql,
   ".dockerfile": CONFIG_READER.dockerfile,
 };
@@ -142,7 +143,6 @@ const readerByPath = (name: string): Option.Option<Reader> => {
   );
 };
 
-/** @hime5 msch.reader-of.code-readers */
 const CODE_READERS: ReadonlySet<string> = new Set([
   ...Rec.values(TREE_SITTER_GRAMMAR),
   ...Rec.values(SHELL_GRAMMAR),

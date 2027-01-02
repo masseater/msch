@@ -13,8 +13,17 @@ type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 /** @hime5 msch.banned-native-slices.start */
 const START = 0;
 
-/** @hime5 msch.banned-native-slices.next */
-const NEXT = 1;
+/** @hime5 msch.banned-native-slices.octal-mark-width */
+const OCTAL_MARK_WIDTH = 1;
+
+/** @hime5 msch.banned-native-slices.alone */
+const ALONE = 1;
+
+/** @hime5 msch.banned-native-slices.past-inclusive-end */
+const PAST_INCLUSIVE_END = 1;
+
+/** @hime5 msch.banned-native-slices.step */
+const STEP = 1;
 
 /** @hime5 msch.banned-native-slices.double-width */
 const DOUBLE_WIDTH = 2;
@@ -107,8 +116,8 @@ const radixPartsOf = (
     ),
     {
       onNone: () => {
-        if (goOctal && lowered.length > NEXT && Str.startsWith("0")(lowered)) {
-          return { body: Str.slice(NEXT)(lowered), radix: OCTAL_RADIX };
+        if (goOctal && lowered.length > OCTAL_MARK_WIDTH && Str.startsWith("0")(lowered)) {
+          return { body: Str.slice(OCTAL_MARK_WIDTH)(lowered), radix: OCTAL_RADIX };
         }
         return { body: lowered, radix: DECIMAL_RADIX };
       },
@@ -218,7 +227,7 @@ const rangeStartBound = (before: readonly SyntaxNode[]): Option.Option<SliceEndp
   if (before.length === START) {
     return Option.some(fromStart(START));
   }
-  if (before.length > NEXT) {
+  if (before.length > ALONE) {
     return Option.none();
   }
   return pipe(
@@ -234,12 +243,12 @@ const rangeEndBound = (
   if (after.length === START) {
     return Option.some(Option.none());
   }
-  if (after.length > NEXT) {
+  if (after.length > ALONE) {
     return Option.none();
   }
   let extraOffset = START;
   if (inclusive) {
-    extraOffset = NEXT;
+    extraOffset = PAST_INCLUSIVE_END;
   }
   return pipe(
     Option.fromUndefinedOr(after[START]),
@@ -262,7 +271,7 @@ const rangeBoundsOf = (rangeNode: SyntaxNode): Option.Option<SliceBounds> => {
     (op) => op.type === "..=",
   );
   const start = rangeStartBound(Arr.take(tokens, opIndex.value));
-  const end = rangeEndBound(Arr.drop(tokens, opIndex.value + NEXT), inclusive);
+  const end = rangeEndBound(Arr.drop(tokens, opIndex.value + STEP), inclusive);
   return Option.zipWith(start, end, (from, to): SliceBounds => ({ start: from, end: to }));
 };
 
@@ -308,7 +317,7 @@ const rustRangeToInclusiveBounds = (node: SyntaxNode): Option.Option<SliceBounds
       }
       const tokens = nonCommentTokens(left);
       return (
-        tokens.length === NEXT &&
+        tokens.length === ALONE &&
         Option.exists(Option.fromUndefinedOr(tokens[START]), (token) => token.type === "..")
       );
     },
@@ -320,7 +329,7 @@ const rustRangeToInclusiveBounds = (node: SyntaxNode): Option.Option<SliceBounds
     nonNegativeIntOf(node.childForFieldName("right")),
     Option.map((value): SliceBounds => ({
       start: fromStart(START),
-      end: Option.some(fromStart(value + NEXT)),
+      end: Option.some(fromStart(value + STEP)),
     })),
   );
 };
@@ -344,7 +353,7 @@ export const rustSubscriptBounds = (rawSubscript: SyntaxNode): Option.Option<Sli
 
 export const csharpRangeSubscriptBounds = (subscript: SyntaxNode): Option.Option<SliceBounds> => {
   const args = nonNullChildren(subscript);
-  if (args.length !== NEXT) {
+  if (args.length !== ALONE) {
     return Option.none();
   }
   return Option.fromUndefinedOr(args[START]).pipe(
