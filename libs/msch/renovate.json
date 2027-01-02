@@ -18,6 +18,14 @@
     "41898282+github-actions[bot]@users.noreply.github.com",
     "342306539+masseater-manager[bot]@users.noreply.github.com"
   ],
+  "customDatasources": {
+    "alchemy": {
+      "defaultRegistryUrlTemplate": "https://npm.flatt.tech/@alchemy.run/cloudflare",
+      "transformTemplates": [
+        "{ \"releases\": [$distinct(versions.*.dependencies.\"@distilled.cloud/core\").{ \"version\": $ }] }"
+      ]
+    }
+  },
   "packageRules": [
     {
       "description": "Renovate 自身では自動マージしない。PR はほかの PR と同じく merge queue が入れる。queue は main の verify が赤い間は bot の PR を止め、入れた PR を赤を起こす通知に載せる。Renovate が GitHub の自動マージで入れると、この 2 つを素通りして、赤い main に次の更新が重なる。",
@@ -90,6 +98,13 @@
         "@distilled.cloud/**"
       ],
       "groupName": "effect and alchemy"
+    },
+    {
+      "description": "@distilled.cloud の版は、npm の最新ではなく、@alchemy.run/cloudflare の各版が dependencies に固定した @distilled.cloud/core の版から選ぶ（@distilled.cloud はどれも同じ版でそろって出る）。@distilled.cloud は Alchemy より先に新しい版が出るので、最新を追うと、Alchemy が追いつくまで verify の落ちる PR が開いたまま残り、同じ組の effect の更新も止まる（rc.25 へ上げる masseater/plover#54 で起きた。Alchemy は rc.23 を固定していた）。最新の版が固定した値だけを候補にすると、古い版を使うリポジトリの今の版が候補に無くなり、Renovate が更新を出さない。",
+      "matchPackageNames": ["@distilled.cloud/**"],
+      "overrideDatasource": "custom.alchemy",
+      "registryUrls": ["https://npm.flatt.tech/@alchemy.run/cloudflare"],
+      "versioning": "npm"
     },
     {
       "description": "Node.js 本体（engines.node、node のイメージ、setup-node の node-version）は公開後の待機期間を掛けない。Node のセキュリティリリースは npm の脆弱性通知に載らず、待機期間と日次の PR の分だけ修正版の取り込みが遅れる。待機期間が防ぐ npm パッケージの乗っ取りや取り下げは、nodejs.org が出す本体には当たらない。",
