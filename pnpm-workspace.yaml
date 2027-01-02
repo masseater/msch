@@ -37,14 +37,14 @@ catalog:
   "@r_masseater/oxlint-typed-rules": 0.21.0
   "@r_masseater/oxlint-typed-rules-drizzle": 0.4.0
   "@r_masseater/quinvaro": 0.5.7
-  "@r_masseater/textlint-rule-preset-ja": 0.22.4
+  "@r_masseater/textlint-rule-preset-ja": 0.22.5
   "@r_masseater/vpa": 0.11.4
   "@r_masseater/vpa-lintframe": 0.18.5
   "@r_masseater/wism": 0.35.3
   "@r_masseater/wism-rules": 0.14.1
   "@r_masseater/workers-otel": 0.25.2
   "@r_masseater/y8": 0.42.0
-  "@r_masseater/y8-rules": 0.12.0
+  "@r_masseater/y8-rules": 0.12.1
   "@r_masseater/vpa-attw": 0.7.3
   "@r_masseater/vpa-commitlint": 0.7.2
   "@r_masseater/vpa-dependencies": 0.7.6
@@ -97,7 +97,7 @@ catalog:
   vitest: 5.1.2
   yaml: 2.9.1
   "@r_masseater/msch": 0.229.0
-  "@r_masseater/repo-kit": 0.7.5
+  "@r_masseater/repo-kit": 0.7.6
 catalogs:
   stack:
     "@effect/tsgo": 0.81.1
