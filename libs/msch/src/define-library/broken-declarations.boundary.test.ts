@@ -53,10 +53,30 @@ const namesAnyExports = Effect.gen(function* namesAnyExports() {
   ]);
 });
 
+/** @hime5 msch.test.broken-declarations.judges-each-meaning */
+const judgesEachMeaning = Effect.gen(function* judgesEachMeaning() {
+  const root = yield* directoryWith({
+    "tsconfig.json": TSCONFIG,
+    "dist/index.d.mts":
+      "export declare namespace OnlyTypes { type Inner = string }\nexport interface Merged { readonly a: 1 }\nexport declare namespace Merged { type Inner = string }\nexport declare const LooseType: string;\nexport type LooseType = any;\nexport declare const LooseValue: any;\nexport type LooseValue = string;\nexport declare const Both: string;\nexport type Both = string;\n",
+  });
+  const error = yield* Effect.flip(judged(root));
+
+  expect(Arr.tailNonEmpty(Str.split(error.message, "\n"))).toStrictEqual([
+    "dist/index.d.mts: LooseType",
+    "dist/index.d.mts: LooseValue",
+  ]);
+});
+
 layer(fixtureLayer)("brokenDeclarations", (it) => {
   it.effect("names the file and the type that nothing declares", () => namesUndeclaredType);
 
   it.effect("names each export of an entry whose type is any", () => namesAnyExports);
+
+  it.effect(
+    "judges the value and the type of one name apart, and no namespace that holds only types",
+    () => judgesEachMeaning,
+  );
 
   it.effect("accepts declarations whose types are all declared", () => acceptsDeclaredType);
 });

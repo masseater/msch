@@ -1,13 +1,27 @@
 import { declarationsOf, isTypeDeclaration, resolvedSymbol } from "@r_masseater/repo-kit/syntax";
 import { Array as Arr, Option, pipe } from "effect";
+import type { Node } from "tsrs/ast";
+import { isModuleDeclaration, isTypeAliasDeclaration } from "tsrs/ast/is";
 import { TypeFlags } from "tsrs/sync";
 import type { Checker, Project, Symbol as TypeSymbol, Type } from "tsrs/sync";
 
-const typeOf = (checker: Checker, symbol: TypeSymbol): Type => {
-  if (pipe(declarationsOf(symbol), Arr.every(isTypeDeclaration))) {
-    return checker.getDeclaredTypeOfSymbol(symbol);
-  }
-  return checker.getTypeOfSymbol(symbol);
+const holdsValue = (declaration: Node): boolean =>
+  !isTypeDeclaration(declaration) && !isModuleDeclaration(declaration);
+
+const typesOf = (checker: Checker, symbol: TypeSymbol): readonly Type[] => {
+  const declarations = declarationsOf(symbol);
+  return [
+    ...pipe(
+      Arr.findFirst(declarations, isTypeAliasDeclaration),
+      Option.map(() => checker.getDeclaredTypeOfSymbol(symbol)),
+      Option.toArray,
+    ),
+    ...pipe(
+      Arr.findFirst(declarations, holdsValue),
+      Option.map(() => checker.getTypeOfSymbol(symbol)),
+      Option.toArray,
+    ),
+  ];
 };
 
 export const anyExportsIn =
@@ -19,7 +33,12 @@ export const anyExportsIn =
       Option.flatMapNullishOr((source) => checker.getSymbolAtLocation(source)),
       Option.map((module) => checker.getExportsOfModule(module)),
       Option.getOrElse((): readonly TypeSymbol[] => []),
-      Arr.filter((exported) => typeOf(checker, resolved(exported)).flags === TypeFlags.Any),
+      Arr.filter((exported) =>
+        pipe(
+          typesOf(checker, resolved(exported)),
+          Arr.some(({ flags }) => flags === TypeFlags.Any),
+        ),
+      ),
       Arr.map(({ name }) => name),
     );
   };
