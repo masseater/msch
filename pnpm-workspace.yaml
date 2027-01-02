@@ -57,8 +57,8 @@ catalog:
   "@tanstack/intent": 0.5.7
   "@tanstack/oracles": 0.0.11
   "@textlint-ja/textlint-rule-preset-ai-writing": 1.7.3
-  "@textlint/kernel": 16.2.4
-  "@textlint/types": 16.2.4
+  "@textlint/kernel": 16.2.5
+  "@textlint/types": 16.2.5
   "@types/node": 26.6.12
   "@types/semver": 7.8.0
   "@vscode/tree-sitter-wasm": 0.3.1
@@ -86,7 +86,7 @@ catalog:
   sentence-splitter: 5.1.2
   sql-parser-cst: 0.48.0
   string-width: 9.0.0
-  textlint: 16.2.4
+  textlint: 16.2.5
   textlint-filter-rule-allowlist: 4.0.0
   textlint-filter-rule-node-types: 1.1.0
   textlint-rule-preset-ja-technical-writing: 12.1.0
