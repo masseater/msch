@@ -251,6 +251,8 @@ The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNIN
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
+`rust-lint-attribute` reports `#[allow(...)]`, `#![allow(...)]`, `#[expect(...)]` and `#![expect(...)]`, also inside `cfg_attr` and in the body of a macro. Delete the attribute, run `vp run cargo`, and change the code that rustc or Clippy reports. A `reason` changes nothing. Generated files, which `.gitattributes` marks `linguist-generated`, and the code under `generated/`, `upstream/` and `patches/crates/` are not read.
+
 `crate-tag-version` reports a crate of msch's scope whose Git tag in a `Cargo.toml`, such as `tag = "vpa-lintframe-v0.11.0"`, names another version than the npm package of the same name in `pnpm-workspace.yaml`. Raise the older of the two, then run `cargo update --workspace` for a raised tag or `vp install` for a raised package.
 
 ### Let `msch ci` fill in the inputs of shared actions

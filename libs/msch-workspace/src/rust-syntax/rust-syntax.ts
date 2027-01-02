@@ -3,6 +3,9 @@ import { Array as Arr, Option, pipe } from "effect";
 import { namedChildrenOf } from "#/tree-sitter/index.ts";
 import type { readTree } from "#/tree-sitter/index.ts";
 
+import { lintRelaxations } from "./lint-relaxations.ts";
+import type { LintRelaxation } from "./lint-relaxations.ts";
+
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
 /** @hime5 msch.rust-syntax.rust-item */
@@ -19,6 +22,7 @@ export interface RustItem {
 export interface RustFile {
   readonly items: readonly RustItem[];
   readonly replacesAllocator: boolean;
+  readonly relaxations: readonly LintRelaxation[];
 }
 
 /** @hime5 msch.rust-syntax.ignored-items */
@@ -58,4 +62,5 @@ export const readRustFile = (root: SyntaxNode): RustFile => ({
     Arr.map(itemOf),
   ),
   replacesAllocator: replacesAllocator(root),
+  relaxations: lintRelaxations(root),
 });
