@@ -1,6 +1,6 @@
 import { pathToFileURL } from "node:url";
 
-import { moduleFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
+import { moduleFiles, orphanedFiles, pluginNameOf } from "@r_masseater/agent-effect-plugins";
 import type { staleFiles } from "@r_masseater/agent-effect-plugins";
 import { PLUGIN_DEFINITION_FILE } from "@r_masseater/msch-vocabulary";
 import { reasonOf } from "@r_masseater/quinvaro";
@@ -22,9 +22,6 @@ const RULE: RuleName = "plugin-definition";
 
 /** @hime5 msch.plugin-definition.concurrency */
 const CONCURRENCY = 4;
-
-/** @hime5 msch.plugin-definition.antigravity-manifest */
-const ANTIGRAVITY_MANIFEST = ".antigravity-plugin/plugin.json";
 
 const problem = problemInFile(RULE);
 
@@ -50,32 +47,39 @@ const rewrite = Effect.fn(function* rewrite(directory: string, { path, text }: P
   );
 });
 
-const leftover = Effect.fn(function* leftover(directory: string, written: readonly PluginFile[]) {
+const removeOrphaned = Effect.fn(function* removeOrphaned(
+  directory: string,
+  written: readonly PluginFile[],
+) {
   const files = yield* RepositoryFiles;
-  const file = files.join(directory, ANTIGRAVITY_MANIFEST);
-  const present = yield* files.exists(file);
-  const wanted = pipe(
-    written,
-    Arr.some(({ path }) => path === ANTIGRAVITY_MANIFEST),
+  const orphaned = yield* orphanedFiles(written, (path) =>
+    files.readFile(files.join(directory, path)),
   );
-  return pipe(
-    Option.liftPredicate(
-      problem(
-        file,
-        `${PLUGIN_DEFINITION_FILE} no longer generates this file, and Antigravity ignores the root plugin.json and hooks.json while it exists. Delete it.`,
-      ),
-      () => present && !wanted,
-    ),
-    Option.toArray,
+  return yield* Effect.forEach(
+    orphaned,
+    (path) => {
+      const file = files.join(directory, path);
+      return files
+        .removeFile(file)
+        .pipe(
+          Effect.as(
+            problem(
+              file,
+              `${PLUGIN_DEFINITION_FILE} no longer generates ${path}. msch deleted it; commit the result.`,
+            ),
+          ),
+        );
+    },
+    { concurrency: 1 },
   );
 });
 
 const writeAll = Effect.fn(function* writeAll(directory: string, written: readonly PluginFile[]) {
+  const removed = yield* removeOrphaned(directory, written);
   const rewritten = yield* Effect.forEach(written, (file) => rewrite(directory, file), {
     concurrency: 1,
   });
-  const left = yield* leftover(directory, written);
-  return [...Arr.getSomes(rewritten), ...left];
+  return [...removed, ...Arr.getSomes(rewritten)];
 });
 
 /** @internal */
