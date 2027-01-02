@@ -61,7 +61,7 @@ export const effect = definePreset({
       ),
     skills: () =>
       pipe(
-        Effect.promise(() => import("@r_masseater/msch-checks/check-skills")),
+        Effect.promise(() => import("@r_masseater/msch-checks/default-skills")),
         Effect.map(({ defaultSkills }) => defaultSkills()),
         Effect.runPromise,
       ),

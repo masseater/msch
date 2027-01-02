@@ -9,7 +9,8 @@ import {
 import { Array as Arr, Effect, pipe } from "effect";
 import { expect } from "vite-plus/test";
 
-import { defaultSkills } from "./default-skills.ts";
+import { defaultSkills } from "#/default-skills.ts";
+
 import { checkSkillEntry } from "./skill-entry.ts";
 
 /** @hime5 msch.test.skill-entry.config */

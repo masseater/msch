@@ -17,7 +17,7 @@ import {
 } from "effect";
 import { parse } from "rolldown/utils";
 
-import { defaultSkills } from "./default-skills.ts";
+import { defaultSkills } from "#/default-skills.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
 type RuleName = Parameters<typeof problemAtPosition>[0];
