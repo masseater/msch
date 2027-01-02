@@ -9,7 +9,7 @@ import {
 } from "@r_masseater/msch-workspace/workspace";
 import { binEntriesOf, publicEntriesOf } from "@r_masseater/pnpm-files";
 import type { optionalPeerNames } from "@r_masseater/pnpm-files";
-import { withoutPrefix } from "@r_masseater/quinvaro";
+import { hasExtension, withoutExtension, withoutPrefix } from "@r_masseater/quinvaro";
 import { readManifest } from "@r_masseater/repo-kit/package-dependencies";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -22,7 +22,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { extname } from "pathe";
 
 type FoundString = ReturnType<typeof stringsIn>[number];
 
@@ -67,7 +66,7 @@ const FILE_START = 1;
 const RUN_FILE =
   /(?:^|[\s;&|(])(?:node|vpx|tsx|bun|deno)\s+(?:-\S+\s+)*(?<file>[^\s;&|)]+\.[cm]?[jt]s)\b/gu;
 
-const COMMAND_EXTENSIONS: ReadonlySet<string> = new Set([
+const isCommandScript = hasExtension([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.mts,
   SCRIPT_EXTENSION.cts,
@@ -91,9 +90,6 @@ interface Entries {
 /** @hime5 msch.command-entries.no-entries */
 const NO_ENTRIES: Entries = { all: [], bins: [] };
 
-/** @hime5 msch.command-entries.start */
-const START = 0;
-
 /** @hime5 msch.command-entries.command-path-parts */
 const COMMAND_PATH_PARTS = 2;
 
@@ -108,15 +104,13 @@ const isCommandFilePath = (path: string): boolean => {
   );
 };
 
-const isCommandPath = (path: string): boolean =>
-  isCommandFilePath(path) && COMMAND_EXTENSIONS.has(extname(path));
+const isCommandPath = (path: string): boolean => isCommandFilePath(path) && isCommandScript(path);
 
 const isNotCommand = (path: string): boolean => {
-  const extension = extname(path);
-  if (!COMMAND_EXTENSIONS.has(extension)) {
+  if (!isCommandScript(path)) {
     return false;
   }
-  const stem = Str.slice(START, -extension.length)(path);
+  const stem = withoutExtension(path);
   return pipe(
     NOT_COMMAND_SUFFIXES,
     Arr.some((suffix) => Str.endsWith(suffix)(stem)),

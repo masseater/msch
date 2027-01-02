@@ -1,7 +1,7 @@
 import { TEST_FILE_MARKER } from "@r_masseater/glossary";
 import { FOUNDATION_PACKAGE } from "@r_masseater/msch-vocabulary";
 import { endsWithAny, isTestFile } from "@r_masseater/quinvaro";
-import { Array as Arr, Option, String as Str, pipe } from "effect";
+import { Array as Arr, Option, Record as Rec, String as Str, pipe } from "effect";
 import { normalize } from "pathe";
 
 /** @hime5 msch.oracle-rules.path-kind.start */
@@ -43,7 +43,8 @@ const TEST_SPECIFIER_SUFFIXES: readonly string[] = [
   ".boundary.test.cjs",
 ];
 
-const FOUNDATION_EXACT: readonly string[] = Object.values(FOUNDATION_PACKAGE);
+/** @hime5 msch.path-kind.foundation-exact */
+const FOUNDATION_EXACT: readonly string[] = Rec.values(FOUNDATION_PACKAGE);
 
 /** @hime5 msch.oracle-rules.path-kind.foundation-prefixes */
 const FOUNDATION_PREFIXES: readonly string[] = ["effect/", "fast-check/", "@tanstack/oracles/"];

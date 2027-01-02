@@ -1,11 +1,5 @@
-import { PACKAGE_JSON_FILE, PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
 import type { collectWorkspaceSettings } from "@r_masseater/msch-checks/build-workspace-settings";
-import {
-  ENTRIES_DIRECTORY,
-  NPMRC_FILE,
-  PNPM_LOCK_FILE,
-  TASK_NAMES,
-} from "@r_masseater/msch-vocabulary";
+import { ENTRIES_DIRECTORY, TASK_NAMES } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Record as Rec, pipe } from "effect";
 import type { Effect, Option } from "effect";
 import type { UserConfig } from "vite-plus";
@@ -13,6 +7,7 @@ import type { UserConfig } from "vite-plus";
 import {
   CHECK,
   ENTRIES_TASK,
+  RESOLUTION_FILES,
   SKILL_LINKS,
   UNTRACKED_ENV,
   readsBuiltOutputs,
@@ -59,20 +54,12 @@ const FORMAT = "vp fmt --check --no-error-on-unmatched-pattern";
 /** @hime5 msch.repository-tasks.msch-command */
 const MSCH = "msch --no-history";
 
-/** @hime5 msch.repository-tasks.audit-files */
-const AUDIT_FILES: readonly string[] = [
-  PACKAGE_JSON_FILE,
-  PNPM_WORKSPACE_FILE,
-  PNPM_LOCK_FILE,
-  NPMRC_FILE,
-];
-
 /** @hime5 msch.repository-tasks.audit-command */
 const AUDIT = Arr.join(
   [
     'copy="$(mktemp -d)"',
     `trap 'rm -rf "$copy"' EXIT`,
-    `for file in ${Arr.join(AUDIT_FILES, " ")}; do if [ -f "$file" ]; then cp "$file" "$copy/"; fi; done`,
+    `for file in ${Arr.join(RESOLUTION_FILES, " ")}; do if [ -f "$file" ]; then cp "$file" "$copy/"; fi; done`,
     '(cd "$copy" && vp pm audit --fix >/dev/null) || exit',
     `added="$(diff pnpm-workspace.yaml "$copy/pnpm-workspace.yaml" | sed -n '/^> /{s/^> //;/ # exit: /!s/$/ # exit: unused/;p;}')"`,
     'if [ -z "$added" ]; then exit 0; fi',

@@ -11,7 +11,7 @@ import {
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
-import { Array as Arr, Effect, Option, Schema, pipe } from "effect";
+import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
 
 type RunTask = ReturnType<typeof runTasksIn>[number];
 type RunTasks = Option.Option.Value<Effect.Success<ReturnType<typeof runTasksOf>>>;
@@ -40,7 +40,8 @@ const VP_VALUE_FLAGS = new Set([
   "-l",
 ]);
 
-const DEPENDENCY_SUBCOMMANDS: ReadonlySet<string> = new Set(Object.values(VP_SUBCOMMAND));
+/** @hime5 msch.unlocked-tasks.dependency-subcommands */
+const DEPENDENCY_SUBCOMMANDS: ReadonlySet<string> = new Set(Rec.values(VP_SUBCOMMAND));
 
 const readsDependencies = (line: string): boolean =>
   pipe(

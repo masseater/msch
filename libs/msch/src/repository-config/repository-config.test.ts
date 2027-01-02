@@ -201,7 +201,9 @@ const exemptionsAlignedFor = (config: UserConfig): boolean =>
 
 const h56mMatches = (config: UserConfig): boolean =>
   pipe(
-    config.h56m?.extends ?? [],
+    Option.fromNullishOr(config.h56m),
+    Option.flatMap(({ extends: shared }) => Option.fromNullishOr(shared)),
+    Option.getOrElse((): NonNullable<NonNullable<UserConfig["h56m"]>["extends"]> => []),
     Arr.flatMap(({ filter }) => Arr.fromNullishOr(filter)),
     Arr.some((filter) => Str.includes("fixtures")(filter) && filter === SECRETS.filter),
   );

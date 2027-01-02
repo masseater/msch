@@ -26,6 +26,7 @@ const INSTALL_DEPS_FILE = "hooks/install-deps.sh";
 /** @hime5 msch.plugin-install.install-patches */
 const INSTALL_PATCHES_DIRECTORY = "hooks/patches";
 
+/** @hime5 msch.plugin-install.source-extensions */
 const SOURCE_EXTENSIONS = new Set<string>([...SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.plugin-dependencies.test-suffixes */

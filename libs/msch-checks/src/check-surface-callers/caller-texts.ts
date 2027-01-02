@@ -39,6 +39,7 @@ const UNTRACKED_DIRS: ReadonlySet<string> = new Set([NODE_MODULES_DIRECTORY, ".g
 /** @hime5 msch.caller-texts.not-a-caller */
 const NOT_A_CALLER_FILES = new Set([README_FILE, CHANGELOG_FILE, PNPM_LOCK_FILE]);
 
+/** @hime5 msch.caller-texts.code-extensions */
 const CODE_EXTENSIONS: ReadonlySet<string> = new Set(SCRIPT_EXTENSIONS);
 
 /** @hime5 msch.caller-texts.extra-text-extensions */
@@ -122,6 +123,7 @@ export const ownTexts = Effect.fn(function* ownTexts(root: string) {
 /** @hime5 msch.caller-texts.step */
 const STEP = 1;
 
+/** @hime5 msch.caller-texts.command-file-extensions */
 const COMMAND_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.mts,

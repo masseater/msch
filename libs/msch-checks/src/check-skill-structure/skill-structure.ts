@@ -34,6 +34,7 @@ const RULE: RuleName = "skill-maintainer-context";
 /** @hime5 msch.skill-structure.concurrency */
 const CONCURRENCY = 16;
 
+/** @hime5 msch.skill-structure.script-extensions */
 const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.js,
   SCRIPT_EXTENSION.mjs,
@@ -43,6 +44,7 @@ const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.cts,
 ]);
 
+/** @hime5 msch.skill-structure.test-extensions */
 const TEST_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.skill-structure.binary-extensions */

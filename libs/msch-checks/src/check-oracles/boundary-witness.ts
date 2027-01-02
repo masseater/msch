@@ -25,6 +25,7 @@ const NON_FILE_WITNESS_IDENTIFIERS = new Set([
   "dlopen",
 ]);
 
+/** @hime5 msch.boundary-witness.file-read-modules */
 const FILE_READ_MODULES = new Set(FILE_READ_EXACT_MODULES);
 
 /** @hime5 msch.boundary-witness.file-read-callees */

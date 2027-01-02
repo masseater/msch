@@ -15,6 +15,7 @@ const FRAMEWORK_SITES = "Website";
 /** @hime5 msch.deploy-entries.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.deploy-entries.script-extensions */
 const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.tsx,

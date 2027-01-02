@@ -2,7 +2,7 @@ import { differs, oracleProperty, pass } from "@tanstack/oracles";
 import type { Observation, Verdict } from "@tanstack/oracles";
 import { Array as Arr, Option, Predicate, pipe } from "effect";
 
-import decisionPlugin from "./decision-questions/index.ts";
+import { decisionPlugin } from "./decision-questions/index.ts";
 import { decisionRules } from "./lint.config.ts";
 import { lint } from "./preset.ts";
 

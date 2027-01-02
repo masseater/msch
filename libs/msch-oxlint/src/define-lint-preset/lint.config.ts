@@ -2,7 +2,7 @@ import { presets as effectPresets } from "@effect/tsgo/oxlint-presets";
 import drizzlePlugin from "@r_masseater/oxlint-typed-rules-drizzle";
 import { Array as Arr, Record as Rec, Struct, pipe } from "effect";
 
-import decisionPlugin from "./decision-questions/index.ts";
+import { decisionPlugin } from "./decision-questions/index.ts";
 
 const asErrors = (names: readonly string[]): Readonly<Record<string, "error">> =>
   Rec.fromEntries(

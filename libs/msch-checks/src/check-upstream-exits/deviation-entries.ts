@@ -1,4 +1,9 @@
-import { DEVIATION_SECTION as SECTION, WORKSPACE_SECTIONS } from "@r_masseater/msch-vocabulary";
+import { PNPM_WORKSPACE_FILE } from "@r_masseater/glossary";
+import {
+  CARGO_TOML_FILE,
+  DEVIATION_SECTION as SECTION,
+  WORKSPACE_SECTIONS,
+} from "@r_masseater/msch-vocabulary";
 import {
   tomlSourceComments,
   yamlSourceComments,
@@ -237,3 +242,12 @@ export const commentsByLine = (
       Arr.map((comment) => [comment.line, comment] as const),
     ),
   );
+
+/**
+ * @hime5 msch.deviation-entries.deviation-files
+ * @internal
+ */
+export const DEVIATION_FILES = [
+  { name: PNPM_WORKSPACE_FILE, deviationsOf: workspaceDeviations },
+  { name: CARGO_TOML_FILE, deviationsOf: cargoDeviations },
+] as const;

@@ -40,6 +40,7 @@ const START = 0;
 /** @hime5 msch.replaced-tools.step */
 const STEP = 1;
 
+/** @hime5 msch.replaced-tools.script-extensions */
 const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.js,
   SCRIPT_EXTENSION.mjs,

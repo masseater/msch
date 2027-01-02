@@ -20,6 +20,7 @@ export interface LibraryEntry {
   readonly source: string;
 }
 
+/** @hime5 msch.define-library.entries.source-extensions */
 const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.tsx,

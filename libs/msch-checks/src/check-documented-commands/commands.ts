@@ -8,7 +8,6 @@ import {
 } from "@r_masseater/msch-workspace/gfm-markdown";
 import { launchesIn } from "@r_masseater/msch-workspace/shell-launches";
 import { positionOf, startOffsetOf } from "@r_masseater/msch-workspace/text-position";
-import { ancestors } from "@r_masseater/quinvaro";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -22,7 +21,7 @@ import {
   pipe,
 } from "effect";
 
-import { GivenTaskGraph, hasTask, listedTasks } from "./task-graph.ts";
+import { GivenTaskGraph, hasTask, listedTasks, packageHolding, ROOT } from "./task-graph.ts";
 import type { TaskGraph } from "./task-graph.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -55,9 +54,6 @@ const hasPlaceholder = (token: string): boolean =>
     Arr.some((character) => Str.includes(character)(token)),
   );
 
-/** @hime5 msch.commands.root */
-const ROOT = ".";
-
 /** @hime5 msch.commands.separator */
 const SEPARATOR = "/";
 
@@ -84,9 +80,6 @@ const ROOT_FLAGS: ReadonlySet<string> = new Set(["-w", "--workspace-root"]);
 
 /** @hime5 msch.commands.step */
 const STEP = 1;
-
-/** @hime5 msch.commands.tail */
-const TAIL = 1;
 
 /** @hime5 msch.commands.head */
 const HEAD = 1;
@@ -178,11 +171,6 @@ const parsed = (args: readonly string[]): Option.Option<Invocation> => {
   );
 };
 
-const ancestorsOf = (file: string): readonly string[] => [
-  ...Arr.dropRight(ancestors(file), TAIL),
-  ROOT,
-];
-
 const named =
   (graph: TaskGraph, name: string) =>
   (directory: string): boolean =>
@@ -205,11 +193,7 @@ const packagesOf =
     if (scope.kind === "package") {
       return pipe(directories, Arr.filter(named(graph, scope.name)));
     }
-    return pipe(
-      ancestorsOf(file),
-      Arr.findFirst((directory) => Rec.has(graph.packages, directory)),
-      Option.toArray,
-    );
+    return Option.toArray(packageHolding(graph, file));
   };
 
 const whereOf = (scope: Scope, file: string): string => {

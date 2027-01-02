@@ -75,6 +75,9 @@ const SINKS: readonly string[] = [
   "zip-slip",
 ];
 
+/** @hime5 msch.fallow-config.duplication-threshold */
+const DUPLICATION_THRESHOLD = 1;
+
 /** @hime5 msch.fallow-config.plugin-files */
 const PLUGIN_FILES = ["plugins/*/hooks/generated/**", "**/skills/*/assets/**"];
 
@@ -100,7 +103,7 @@ const isParsed = hasExtension([...SCRIPT_EXTENSIONS, ...MARKUP_EXTENSIONS]);
 const matchingAny =
   (files: readonly string[]) =>
   (glob: string): boolean =>
-    Arr.some(files, matcher([glob]));
+    pipe(files, Arr.some(matcher([glob])));
 
 /** @hime5 msch.fallow-config.preset */
 const PRESET = {
@@ -326,25 +329,44 @@ export const boundariesOf = (directories: readonly string[]): Boundaries => {
   };
 };
 
-const claudeModuleOf = (files: readonly string[]): readonly string[] =>
-  Bool.match(Arr.some(modTypes, matchingAny(files)), {
-    onTrue: () => ["claude-code"],
-    onFalse: () => [],
-  });
+/** @hime5 msch.fallow-config.override */
+type Override = Readonly<{
+  files: readonly string[];
+  rules: Readonly<{ "unused-enum-member": "off" }>;
+}>;
 
-const overridesOf = (files: readonly string[]): readonly FallowConfig[] =>
+/** @hime5 msch.fallow-config.exclusions */
+type Exclusions = Readonly<{
+  ignoreDependencies: readonly string[];
+  ignorePatterns: readonly string[];
+  ignoreExports: readonly Readonly<{ file: string; exports: readonly string[] }>[];
+  overrides: readonly Override[];
+  health: Readonly<{ ignore: readonly string[] }>;
+  duplication: Readonly<{ threshold: number; ignore: readonly string[] }>;
+}>;
+
+const claudeModuleOf = (files: readonly string[]): readonly string[] =>
+  pipe(
+    modTypes,
+    Arr.filter(matchingAny(files)),
+    Arr.map(() => "claude-code"),
+    Arr.dedupe,
+  );
+
+const overridesOf = (files: readonly string[]): readonly Override[] =>
   Bool.match(Arr.isReadonlyArrayNonEmpty(files), {
     onTrue: () => [{ files, rules: { "unused-enum-member": "off" } }],
     onFalse: () => [],
   });
 
-const exclusionsIn = (files: readonly string[]): FallowConfig => {
+const exclusionsIn = (files: readonly string[]): Exclusions => {
   const parsed = pipe(files, Arr.filter(isParsed));
   const ignorePatterns = pipe(
     [...vendored, ...checkerInputs, ...modTypes, ...PLUGIN_FILES],
     Arr.filter(matchingAny(parsed)),
   );
-  const analyzed = pipe(parsed, Arr.filter(Predicate.not(matcher(ignorePatterns))));
+  const isIgnored = matcher(ignorePatterns);
+  const analyzed = pipe(parsed, Arr.filter(Predicate.not(isIgnored)));
   const isAnalyzed = matchingAny(analyzed);
   const made = pipe(generated, Arr.filter(isAnalyzed));
   return {
@@ -357,7 +379,7 @@ const exclusionsIn = (files: readonly string[]): FallowConfig => {
     overrides: overridesOf(made),
     health: { ignore: made },
     duplication: {
-      threshold: 1,
+      threshold: DUPLICATION_THRESHOLD,
       ignore: pipe([...generated, `**/${VITE_CONFIG_FILE}`], Arr.filter(isAnalyzed)),
     },
   };

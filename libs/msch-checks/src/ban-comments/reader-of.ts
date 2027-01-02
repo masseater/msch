@@ -143,6 +143,7 @@ const readerByPath = (name: string): Option.Option<Reader> => {
   );
 };
 
+/** @hime5 msch.reader-of.code-readers */
 const CODE_READERS: ReadonlySet<string> = new Set([
   ...Rec.values(TREE_SITTER_GRAMMAR),
   ...Rec.values(SHELL_GRAMMAR),

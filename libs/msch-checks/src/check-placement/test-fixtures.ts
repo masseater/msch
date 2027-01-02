@@ -40,6 +40,7 @@ const READ_CONCURRENCY = 8;
 
 const EXCLUDED = GIT_ATTR_EXCLUDED;
 
+/** @hime5 msch.test-fixtures.script-extensions */
 const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
 /** @hime5 msch.test-fixtures.support-infixes */

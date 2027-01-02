@@ -31,10 +31,13 @@ const READ_CONCURRENCY = 16;
 /** @hime5 msch.oracle-workspaces.src-directory */
 const SRC_DIR = "src";
 
+/** @hime5 msch.oracle-workspaces.script-extensions */
 const SCRIPT_EXTENSIONS = new Set<string>([...BASE_SCRIPT_EXTENSIONS, ...JSX_MODULE_EXTENSIONS]);
 
+/** @hime5 msch.oracle-workspaces.ts-extensions */
 export const TS_EXTENSIONS: readonly string[] = [SCRIPT_EXTENSION.ts, SCRIPT_EXTENSION.tsx];
 
+/** @hime5 msch.oracle-workspaces.ts-extension-set */
 export const TS_EXTENSION_SET = new Set(TS_EXTENSIONS);
 
 /** @hime5 msch.oracle-workspaces.boundary-suffixes */

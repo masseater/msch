@@ -1,6 +1,7 @@
 export {
   CHECK,
   ENTRIES_TASK,
+  RESOLUTION_FILES,
   SKILL_LINKS,
   UNTRACKED_ENV,
   readsBuiltOutputs,

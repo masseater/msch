@@ -3,16 +3,12 @@ import { withoutSuffix } from "@r_masseater/quinvaro";
 import { Array as Arr, Effect, Option, Path, Schema, pipe } from "effect";
 
 import { buildsOf, checksOf, nativeTargetsOf } from "#/publish-workspace/build-natives/index.ts";
-import { checkedOutCommit } from "#/publish-workspace/checked-out-commit.ts";
-import { graphTasks, listedAt, listedIn } from "#/publish-workspace/graph.ts";
-import type { Listed, Tasks } from "#/publish-workspace/graph.ts";
+import { graphTasks, listedAt } from "#/publish-workspace/graph.ts";
 import type { VersionedPackageJson } from "#/publish-workspace/manifest.ts";
 import { environmentOf, isVersioned, releaseName, tagOf } from "#/publish-workspace/manifest.ts";
 
-import { NO_WORK } from "./due.ts";
 import { requireNames } from "./missing-names.ts";
-import { passedVerify } from "./passed-verify.ts";
-import { workNow } from "./ready.ts";
+import { workOf } from "./verified-work.ts";
 
 /** @hime5 msch.plan.release-hook */
 const HOOK = "release:publish";
@@ -71,26 +67,6 @@ const runnersOf = (
   }
   return { builds: [], checks: [] };
 };
-
-const verifiedWork = Effect.fn(function* verifiedWork(graph: Tasks, own: Listed) {
-  const commit = yield* checkedOutCommit;
-  const passed = yield* passedVerify(commit);
-  if (!passed) {
-    yield* Effect.logWarning(
-      `not publishing ${own.directory}: the job verify has not passed on ${commit}`,
-    );
-    return NO_WORK;
-  }
-  const workspaces = yield* listedIn(graph);
-  return yield* workNow(own, workspaces);
-});
-
-const workOf = Effect.fn(function* workOf(graph: Tasks, own: Listed) {
-  if (!isVersioned(own.manifest)) {
-    return NO_WORK;
-  }
-  return yield* verifiedWork(graph, own);
-});
 
 /** @internal */
 export const planOf = Effect.fn(function* planOf(directory: string) {

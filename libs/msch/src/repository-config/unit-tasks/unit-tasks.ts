@@ -90,8 +90,11 @@ const DIST_EXCLUSIONS = ["!**/dist", "!**/dist/**"];
 /** @hime5 msch.unit-tasks.installed-dist-exclusions */
 const INSTALLED_DIST_EXCLUSIONS = ["!**/node_modules/**/dist", "!**/node_modules/**/dist/**"];
 
-/** @hime5 msch.unit-tasks.compat-root-inputs */
-const COMPAT_ROOT_INPUTS: readonly string[] = [
+/**
+ * @hime5 msch.unit-tasks.resolution-files
+ * @internal
+ */
+export const RESOLUTION_FILES: readonly string[] = [
   PACKAGE_JSON_FILE,
   PNPM_WORKSPACE_FILE,
   PNPM_LOCK_FILE,
@@ -247,7 +250,7 @@ export const unitTasksOf = ({
     {
       prefix: COMPAT_UNIT,
       command: compatCommandOf(compat),
-      inputs: [...readsBuiltOutputs(inputs), ...COMPAT_ROOT_INPUTS],
+      inputs: [...readsBuiltOutputs(inputs), ...RESOLUTION_FILES],
     },
     ({ builds }) => [MSCH_TASK, ...builds],
   );

@@ -28,6 +28,7 @@ const RULE: RuleName = "tested-verify";
 /** @hime5 msch.tested-verify.read-concurrency */
 const READ_CONCURRENCY = 8;
 
+/** @hime5 msch.tested-verify.tests */
 const TESTS: ReadonlySet<string> = new Set(TEST_TASK_NAMES);
 
 /** @hime5 msch.tested-verify.test-commands */

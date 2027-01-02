@@ -1,1 +1,1 @@
-export { default } from "./decision-rules.ts";
+export { default as decisionPlugin } from "./decision-rules.ts";

@@ -1,7 +1,8 @@
 import { DEPENDENCY_SECTION } from "@r_masseater/glossary";
+import { SPECIFIER_PROTOCOL } from "@r_masseater/msch-vocabulary";
 import { specifiedIn } from "@r_masseater/msch-workspace/package";
 import { decodePackageJson } from "@r_masseater/pnpm-files/npm";
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, HashMap, Option, String as Str, pipe } from "effect";
 
 type Specified = ReturnType<typeof specifiedIn>[number];
 
@@ -49,3 +50,18 @@ export const packageAt = (file: string, text: string): Option.Option<PackageEntr
       ),
     ),
   );
+
+/** @internal */
+export const isSiblingSpecifier = ({ specifier }: Specified): boolean =>
+  Str.startsWith(SPECIFIER_PROTOCOL.workspace)(specifier);
+
+/** @internal */
+export const rangeOf = (
+  catalog: HashMap.HashMap<string, string>,
+  { name, specifier }: Specified,
+): Option.Option<string> => {
+  if (Str.startsWith(SPECIFIER_PROTOCOL.catalog)(specifier)) {
+    return HashMap.get(catalog, name);
+  }
+  return Option.some(specifier);
+};

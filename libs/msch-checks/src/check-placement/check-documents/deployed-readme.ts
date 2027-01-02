@@ -6,7 +6,7 @@ import {
   owningWorkspace,
   workspaceDirectories,
 } from "@r_masseater/msch-workspace/workspace";
-import { baseName } from "@r_masseater/quinvaro";
+import { baseName, hasExtension } from "@r_masseater/quinvaro";
 import type { problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import {
@@ -19,7 +19,6 @@ import {
   String as Str,
   pipe,
 } from "effect";
-import { extname } from "pathe";
 import { parse } from "vite-plus";
 
 import { fileProblem } from "#/check-placement/member-sources.ts";
@@ -51,7 +50,7 @@ const ADDRESS_KEYS = ["domain", "domains", "routes", "hostname"];
 /** @hime5 msch.deployed-readme.url-key */
 const URL_KEY = "url";
 
-const STACK_EXTENSIONS: ReadonlySet<string> = new Set([
+const isStackScript = hasExtension([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.mts,
   SCRIPT_EXTENSION.cts,
@@ -59,11 +58,7 @@ const STACK_EXTENSIONS: ReadonlySet<string> = new Set([
 
 const isStackFile = (file: string): boolean => {
   const base = baseName(file);
-  return (
-    Str.startsWith("alchemy.")(base) &&
-    !Str.includes(".test.")(base) &&
-    STACK_EXTENSIONS.has(extname(base))
-  );
+  return Str.startsWith("alchemy.")(base) && !Str.includes(".test.")(base) && isStackScript(base);
 };
 
 const isAlchemySpecifier = (specifier: string): boolean =>

@@ -51,6 +51,10 @@ const ManifestPackageManager = Schema.Struct({
   devEngines: Schema.optionalKey(DevEngines),
 });
 
+/** @internal */
+export const installedIn = (path: Path.Path, consumer: string, name: string): string =>
+  path.join(consumer, NODE_MODULES_DIRECTORY, name);
+
 const packageManagerOf = Effect.fn(function* packageManagerOf(root: string) {
   const manifest = yield* readRawPackageJson(root);
   return yield* Schema.decodeEffect(ManifestPackageManager)(manifest);
