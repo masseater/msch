@@ -57,8 +57,9 @@ const writeConfig = Effect.fn(function* writeConfig(root: string, own: FallowCon
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const config = path.join(root, "fallow.config.json");
+  const files = yield* fs.readDirectory(root, { recursive: true });
   const text = yield* Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(
-    fallowOf([own]),
+    fallowOf(files, [own]),
   );
   yield* fs.writeFileString(config, text);
   return config;
@@ -140,6 +141,7 @@ const PLUGIN_FILES_FIXTURE: Readonly<Record<string, string>> = {
     '{ "name": "sample-plugin", "private": true, "type": "module", "dependencies": { "@r_masseater/agent-effect-plugins": "1.0.0" } }',
   "plugins/sample/plugin.ts":
     'import { definePlugin } from "@r_masseater/agent-effect-plugins";\nimport { atom } from "claude-code";\nexport const plugin = definePlugin(atom);\n',
+  "plugins/sample/.claude-plugin/types/claude-code.d.ts": SAMPLE_SOURCE,
   "plugins/sample/hooks/generated/start.js": SAMPLE_SOURCE,
   "plugins/sample/hooks/unused.js": SAMPLE_SOURCE,
   "plugins/sample/skills/draw/assets/template.ts": SAMPLE_SOURCE,
@@ -229,6 +231,29 @@ const knowsFrameworkEntries = Effect.gen(function* knowsFrameworkEntries() {
   ]);
 });
 
+/** @hime5 msch.test.fallow-config.sparse-fixture */
+const SPARSE_FIXTURE: Readonly<Record<string, string>> = {
+  ...FIXTURE,
+  "libs/fixture/src/generated/table.ts": SAMPLE_SOURCE,
+  "CHANGELOG.md": "# Changelog\n",
+};
+
+/** @hime5 msch.test.fallow-config.names-no-absent-files */
+const namesNoAbsentFiles = Effect.gen(function* namesNoAbsentFiles() {
+  const fs = yield* FileSystem.FileSystem;
+  const root = yield* directoryWith(SPARSE_FIXTURE);
+  const files = yield* fs.readDirectory(root, { recursive: true });
+
+  expect(fallowOf(files, [])).toMatchObject({
+    ignoreDependencies: ["@effect/language-service"],
+    ignorePatterns: [],
+    ignoreExports: [{ file: "**/generated/**", exports: ["*"] }],
+    overrides: [{ files: ["**/generated/**"] }],
+    health: { ignore: ["**/generated/**"] },
+    duplication: { ignore: ["**/generated/**"] },
+  });
+});
+
 /** @hime5 msch.test.fallow-config.fallow-timeout */
 const FALLOW_TIMEOUT = 60_000;
 
@@ -261,5 +286,10 @@ layer(Layer.merge(fixtureLayer, nodeServicesLayer))("fallowOf", (it) => {
     "the bundled hooks of a plugin, the assets of a skill and the claude-code module that Claude Code provides are no findings",
     () => passesOverPluginFiles,
     FALLOW_TIMEOUT,
+  );
+
+  it.effect(
+    "leaves out the files that no file of the repository matches, since fallow reports a setting without effect",
+    () => namesNoAbsentFiles,
   );
 });

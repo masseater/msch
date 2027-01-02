@@ -52,7 +52,7 @@ export const assembledFrom = (options: DerivedOptions): Assembled => {
   const run = runOf(options);
   const base = withStableShards({
     ...distributedConfig(workspace, options.cargo),
-    fallow: fallowOf([...derivedFallow, ...workspace.fallow]),
+    fallow: fallowOf(workspace.files, [...derivedFallow, ...workspace.fallow]),
     run,
   });
   const { gitHooks, ...rest } = preparedText(given);

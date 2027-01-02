@@ -63,6 +63,7 @@ const checksWith = (
         testProjects: [],
         tasks: { verify: [], test: [], native: [] },
         indexSkill: Option.none(),
+        files: [],
         fallow: [],
       },
       added: [],

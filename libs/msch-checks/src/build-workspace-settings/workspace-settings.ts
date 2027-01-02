@@ -32,6 +32,9 @@ type WorkspaceTasks = ReturnType<ReturnType<typeof tasksOf>>;
 /** @hime5 msch.workspace-settings.read-concurrency */
 const READ_CONCURRENCY = 16;
 
+/** @hime5 msch.workspace-settings.tasks-framework */
+const TASKS = "vite-tasks";
+
 /** @hime5 msch.workspace-settings.mod-sources */
 const MOD_SOURCES = "**/*.{ts,tsx}";
 
@@ -64,6 +67,7 @@ export interface WorkspaceSettings {
   readonly testProjects: readonly TestProjectInlineConfiguration[];
   readonly tasks: WorkspaceTasks;
   readonly indexSkill: Option.Option<string>;
+  readonly files: readonly string[];
   readonly fallow: readonly Readonly<Record<string, unknown>>[];
 }
 
@@ -188,7 +192,9 @@ const fallowUses = (used: Used): WorkspaceSettings["fallow"] =>
     used,
     Arr.map(({ directory, names }) => {
       if (Str.isEmpty(directory)) {
-        return { ignoreDependencies: names };
+        return {
+          framework: [{ name: TASKS, enablers: names, toolingDependencies: names }],
+        };
       }
       return { workspaces: { settings: { [directory]: { ignoreDependencies: names } } } };
     }),
@@ -222,7 +228,9 @@ export const collectWorkspaceSettings = Effect.fn(function* collectWorkspaceSett
   const members = yield* structureMembers(options.root, directories);
   const { source, packaged } = yield* splitPlugins(options.root, directories);
   const entries = yield* recordedEntries(options.root);
+  const files = yield* RepositoryFiles;
   const settings: WorkspaceSettings = {
+    files: yield* files.listedFiles(options.root),
     members,
     plugins: source,
     packagedPlugins: packaged,

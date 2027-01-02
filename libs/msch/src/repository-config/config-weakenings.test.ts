@@ -149,6 +149,7 @@ const WORKSPACE: WorkspaceSettings = {
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: [], test: [], native: [] },
   indexSkill: Option.none(),
+  files: [],
   fallow: [],
 };
 

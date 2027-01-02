@@ -75,6 +75,7 @@ const workspaceFixture = (): WorkspaceSettings => ({
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: [], test: [], native: [] },
   indexSkill: Option.none(),
+  files: [],
   fallow: [],
 });
 

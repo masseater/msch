@@ -74,6 +74,14 @@ const LITERAL_SETTINGS = {
   ],
   tasks: { verify: [], test: ["own#test"], native: [] },
   indexSkill: Option.none(),
+  files: [
+    "apps/web/package.json",
+    "apps/web/vite.config.ts",
+    "libs/fixture/nested/vite.config.ts",
+    "libs/own/package.json",
+    "libs/own/vite.config.ts",
+    "pnpm-workspace.yaml",
+  ],
   fallow: [],
 };
 
@@ -118,7 +126,7 @@ const readsUsesOfUpstream = Effect.gen(function* readsUsesOfUpstream() {
   });
 
   expect(settings.fallow).toStrictEqual([
-    { ignoreDependencies: ["top"] },
+    { framework: [{ name: "vite-tasks", enablers: ["top"], toolingDependencies: ["top"] }] },
     { workspaces: { settings: { "libs/own": { ignoreDependencies: ["copied"] } } } },
   ]);
 });

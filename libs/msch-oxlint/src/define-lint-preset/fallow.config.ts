@@ -1,4 +1,4 @@
-import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
+import { SCRIPT_EXTENSIONS, VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import {
   checkerInputs,
   generated,
@@ -9,11 +9,14 @@ import {
   WORKSPACE_GROUPS,
 } from "@r_masseater/msch-vocabulary";
 import { mergeValue, sectionOf } from "@r_masseater/msch-workspace/merge-value";
+import { hasExtension } from "@r_masseater/quinvaro";
+import { matcher } from "@r_masseater/quinvaro/glob";
 import {
   Array as Arr,
   Boolean as Bool,
   Equal,
   Option,
+  Predicate,
   Record as Rec,
   String as Str,
   pipe,
@@ -75,27 +78,41 @@ const SINKS: readonly string[] = [
 /** @hime5 msch.fallow-config.plugin-files */
 const PLUGIN_FILES = ["plugins/*/hooks/generated/**", "**/skills/*/assets/**"];
 
+/** @hime5 msch.fallow-config.markup-extensions */
+const MARKUP_EXTENSIONS: readonly string[] = [
+  ".astro",
+  ".css",
+  ".gjs",
+  ".gql",
+  ".graphql",
+  ".gts",
+  ".html",
+  ".less",
+  ".mdx",
+  ".sass",
+  ".scss",
+  ".svelte",
+  ".vue",
+];
+
+const isParsed = hasExtension([...SCRIPT_EXTENSIONS, ...MARKUP_EXTENSIONS]);
+
+const matchingAny =
+  (files: readonly string[]) =>
+  (glob: string): boolean =>
+    Arr.some(files, matcher([glob]));
+
 /** @hime5 msch.fallow-config.preset */
 const PRESET = {
   production: true,
-  entry: ["bin/*.ts", "*/*/bin/*.ts"],
   dynamicallyLoaded: ["**/*.d.*.ts"],
-  ignoreDependencies: ["@effect/language-service", "claude-code"],
-  ignorePatterns: [...vendored, ...checkerInputs, ...modTypes, ...PLUGIN_FILES],
-  ignoreExports: pipe(
-    generated,
-    Arr.map((file) => ({ file, exports: ["*"] })),
-  ),
   usedClassMembers: [{ implements: "TestSequencer", members: ["shard", "sort"] }],
-  overrides: [{ files: generated, rules: { "unused-enum-member": "off" } }],
-  health: { ignore: generated },
   typeAware: { enabled: true, require: "complete", apiEntryPoints: [VITE_CONFIG_FILE] },
   ignoreExportsUsedInFile: true,
   keepExportTags: ["public"],
   failOnParseError: true,
   audit: { gate: "all" },
   security: { candidates: [...SINKS, "server-leaks"] },
-  duplication: { threshold: 1, ignore: [...generated, "**/vite.config.ts"] },
   flags: {
     sdkPatterns: [
       { function: "getBooleanValue", nameArg: 0, provider: "OpenFeature" },
@@ -309,8 +326,45 @@ export const boundariesOf = (directories: readonly string[]): Boundaries => {
   };
 };
 
-export const fallowOf = (owns: readonly FallowConfig[]): FallowConfig =>
-  Arr.reduce<FallowConfig, FallowConfig>(owns, PRESET, (merged, own) =>
+const claudeModuleOf = (files: readonly string[]): readonly string[] =>
+  Bool.match(Arr.some(modTypes, matchingAny(files)), {
+    onTrue: () => ["claude-code"],
+    onFalse: () => [],
+  });
+
+const overridesOf = (files: readonly string[]): readonly FallowConfig[] =>
+  Bool.match(Arr.isReadonlyArrayNonEmpty(files), {
+    onTrue: () => [{ files, rules: { "unused-enum-member": "off" } }],
+    onFalse: () => [],
+  });
+
+const exclusionsIn = (files: readonly string[]): FallowConfig => {
+  const parsed = pipe(files, Arr.filter(isParsed));
+  const ignorePatterns = pipe(
+    [...vendored, ...checkerInputs, ...modTypes, ...PLUGIN_FILES],
+    Arr.filter(matchingAny(parsed)),
+  );
+  const analyzed = pipe(parsed, Arr.filter(Predicate.not(matcher(ignorePatterns))));
+  const isAnalyzed = matchingAny(analyzed);
+  const made = pipe(generated, Arr.filter(isAnalyzed));
+  return {
+    ignoreDependencies: ["@effect/language-service", ...claudeModuleOf(files)],
+    ignorePatterns,
+    ignoreExports: pipe(
+      made,
+      Arr.map((file) => ({ file, exports: ["*"] })),
+    ),
+    overrides: overridesOf(made),
+    health: { ignore: made },
+    duplication: {
+      threshold: 1,
+      ignore: pipe([...generated, `**/${VITE_CONFIG_FILE}`], Arr.filter(isAnalyzed)),
+    },
+  };
+};
+
+export const fallowOf = (files: readonly string[], owns: readonly FallowConfig[]): FallowConfig =>
+  Arr.reduce<FallowConfig, FallowConfig>([exclusionsIn(files), ...owns], PRESET, (merged, own) =>
     Rec.union(merged, own, mergeValue),
   );
 
