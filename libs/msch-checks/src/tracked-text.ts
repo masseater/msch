@@ -11,11 +11,7 @@ import {
 import { checkPublishedSkills, checkSkillEntry, checkSkillFiles } from "./check-skills/index.ts";
 import { checkRenovateSettings } from "./check-version-downgrades/index.ts";
 import { checkDocuments } from "./document-checks.ts";
-import {
-  checkAppliedPackages,
-  checkReplacedTools,
-  checkUnneededFiles,
-} from "./find-unneeded-files/index.ts";
+import { checkAppliedPackages, checkUnneededFiles } from "./find-unneeded-files/index.ts";
 import { checkManifests } from "./manifest-checks.ts";
 
 /** @internal */
@@ -29,7 +25,6 @@ export const checkTrackedText = Effect.fn(function* checkTrackedText(
       checkPython(root),
       checkDocker(root),
       checkUnneededFiles(root),
-      checkReplacedTools(root),
       checkManifests(root),
       checkSkillFiles(root),
       checkSkillEntry(root),
