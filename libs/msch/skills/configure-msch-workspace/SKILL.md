@@ -67,6 +67,12 @@ No setting of a workspace adds an entry or an exclusion to fallow. It knows a fi
 
 A dependency counts as used when code imports or resolves it, when a script in `package.json` or a command in `run.tasks` runs one of its binaries, or when a copy in an `upstream/` directory imports it. The command may also be a string in `vite.config.ts` that the task takes from a constant.
 
+These uses count for the workspace that declares the dependency, and for no other:
+
+- A shell code block in a Markdown file under `skills/` starts a file of the package by its path from the plugin, such as `node "${CLAUDE_PLUGIN_ROOT}/node_modules/<package>/src/cli.mjs"`. A path that does not start at the plugin, and a path in prose, count for nothing.
+- A file of a Claude Code mod imports the copy of the package in the `vendor/` directory next to the module that `hooks/hooks.json` lists, such as `./vendor/shell-quote.js`, or `./vendor/_scope/name.js` for `@scope/name`. A copy that no file of the mod imports counts for nothing.
+- `fallow-similar-code` stands beside a `fallow` of the same version, and a script passes `similar-code` to it or a task runs `fallow similar-code`. fallow looks the package up by name only then.
+
 ### Lock the cache of tasks that read dependencies
 
 A `run.tasks` entry whose command starts with `vp test`, `vp pack` or `vp build` reads installed dependencies. Give it `cache: lockedCache()` from `@r_masseater/msch/locked-inputs`, extend it as `cache: { input: [...lockedCache().input, "!dist/**"] }`, or set `cache: false`. Hand-written inputs, or no `cache` at all, are reported as `unlocked-task`: such a task reruns after every lockfile change and misses a moved transitive dependency.

@@ -67,6 +67,8 @@ const plugin: ReturnType<typeof createDecisionPlugin> = createDecisionPlugin({
         "Answer no when only a reason that means absence, such as NotFound or a 404 status, is answered with the empty value and the other failures still fail or are logged.",
         "Answer no when the empty value stands for an optional field that is missing from data that did decode.",
         "Answer no when the decode only asks whether a value has a shape, such as matching a node of a syntax tree, narrowing a value of unknown type to one of several forms, or a predicate.",
+        "Answer no when the decode narrows what a caller handed over, such as the input of a hook or a tool call, one of its fields or an argument: a shape that the code does not know is another kind of input, not corrupt data.",
+        "The names of the parameter and the Schema tell which value is decoded: one named only value, input or call is handed over by a caller, while a text, a manifest, settings, a layer of settings, frontmatter, a cache or a response was saved or received.",
         "Answer no when the code releases a resource, as in a finalizer or the release function of Effect.acquireRelease, and when the failure is logged, reported or returned to the caller.",
       ]),
       message:

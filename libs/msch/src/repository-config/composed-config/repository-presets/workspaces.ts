@@ -35,7 +35,14 @@ export const workspaces = ({
   definePreset({
     reason: "ワークスペースの入口とテストは、package.json と設定から見つける",
     parts: {
-      ...lintFor([...deployEntries, ...siteEntries], { "msch-lint/traced-effect-run": "error" }),
+      lint: {
+        overrides: [
+          ...overriding([...deployEntries, ...siteEntries], {
+            "msch-lint/traced-effect-run": "error",
+          }),
+          ...overriding(mods, { "import/no-relative-parent-imports": "off" }),
+        ],
+      },
       test: { projects: [...testProjects] },
       fallow: Arr.reduce<FallowSection, FallowSection>(
         fallow,

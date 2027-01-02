@@ -179,6 +179,30 @@ const checksSkillsOnly = Effect.gen(function* skillsOnly() {
   expect(found).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.module-tree.splits-mod */
+const splitsMod = Effect.gen(function* splitMod() {
+  const found = yield* lintTree(
+    {
+      "plugins/mod/package.json": `{ "name": "mod" }`,
+      "plugins/mod/hooks/hooks.json": `{ "modules": ["./register.ts"] }`,
+      "plugins/mod/hooks/register.ts": `import { trim } from "./output/index.js";\nimport { parse } from "./shell/index.js";\nexport const register = [trim, parse];\n`,
+      "plugins/mod/hooks/output/index.ts": `export { trim } from "./trim.js";\n`,
+      "plugins/mod/hooks/output/trim.ts": `import { parse } from "../shell/index.js";\nexport const trim = parse;\n`,
+      "plugins/mod/hooks/shell/index.ts": `export { parse } from "./parse.js";\n`,
+      "plugins/mod/hooks/shell/parse.ts": "export const parse = 1;\n",
+    },
+    structureOf({
+      members: [],
+      plugins: ["plugins/mod"],
+      packagedPlugins: [],
+      crates: [],
+      ignorePatterns: [],
+    }),
+  );
+
+  expect(found).toStrictEqual([]);
+});
+
 layer(nodeServices)("structureOf", (it) => {
   it.effect("lays out an app and the crate inside it as module trees", () => checksAppCrate);
 
@@ -196,4 +220,9 @@ layer(nodeServices)("structureOf", (it) => {
   it.effect("places nothing in a repository without a module tree", () => checksSkillsOnly);
 
   it.effect("lets a skill keep its evals and the files they hand out", () => checksSkillEvals);
+
+  it.effect(
+    "lets the files of a mod sit in directories that import each other by parent relative paths",
+    () => splitsMod,
+  );
 });

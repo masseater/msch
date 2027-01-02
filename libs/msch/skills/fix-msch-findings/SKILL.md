@@ -144,7 +144,7 @@ const settings = pipe(
 
 Use `Effect.catchTag` or `Effect.catchTags` for errors of the repository. Work that must go on whatever fails keeps the failure: `Effect.ignore({ log: "Warn" })`, or `Effect.tapError` before the recovery. A finalizer may drop its failures, because nobody can handle them there.
 
-The decision rule `stack/no-silent-fallback` asks the same about failures that a type does not separate, such as a rejected promise or a failed decode that becomes an empty list.
+The decision rule `stack/no-silent-fallback` asks the same about failures that a type does not separate, such as a rejected promise or a failed decode that becomes an empty list. It is about data that was saved, written in a file or received: decode a manifest, settings or a cache so that a mismatch fails or is logged, and answer only a missing one with the empty value. Narrowing what a caller handed over, such as the input of a hook or a tool call, to the fields that the code knows is no fallback. Name the parameter after what it holds, because the model tells the two apart by the names.
 
 ### Let a plain function only compute
 
@@ -326,6 +326,12 @@ Move the tests along, and change `src/parse/index.ts#parse` in the `owns` of an 
 | `entry-reexport-only`      | Leave in a `mod.rs` only the names that it passes on. For TypeScript, `re-export-only-entries` reports the same. |
 
 After a move, run `vp run wism` again: what the moved file alone used may have to follow it.
+
+Files import across directories through a `#` alias of `package.json`, and `import/no-relative-parent-imports` reports `../`. The rule is off in the directory of a Claude Code mod, the one that holds a module listed under `modules` in `hooks/hooks.json`. Claude Code loads the files of a mod by relative path only and refuses an alias there, so split a crowded mod into directories that import each other by parent relative paths:
+
+```ts
+import { trim } from "../output/index.js";
+```
 
 ### Keep only agent plugins in `plugins/`
 
