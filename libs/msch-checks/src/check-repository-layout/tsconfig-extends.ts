@@ -75,15 +75,23 @@ const withBase = (inherited: Inherited, added: Inherited): Inherited => ({
 const installedPath = (path: string, extended: string): Option.Option<string> =>
   Option.liftThrowable(() => createRequire(path).resolve(extended))();
 
+/** @internal */
+export const localBaseOf = Effect.fn(function* localBaseOf(from: string, extended: string) {
+  const files = yield* RepositoryFiles;
+  return pipe(
+    Option.liftPredicate(extended, Str.startsWith(RELATIVE)),
+    Option.map((relative) => files.resolve(files.dirname(from), withExtension(relative))),
+  );
+});
+
 const parentOf = Effect.fn(function* parentOf(
   visited: Arr.NonEmptyReadonlyArray<string>,
   extended: string,
 ) {
-  const files = yield* RepositoryFiles;
   const from = Arr.lastNonEmpty(visited);
+  const local = yield* localBaseOf(from, extended);
   const path = pipe(
-    Option.liftPredicate(extended, Str.startsWith(RELATIVE)),
-    Option.map((relative) => files.resolve(files.dirname(from), withExtension(relative))),
+    local,
     Option.orElse(() => installedPath(from, extended)),
     Option.filter((found) => !Arr.contains(visited, found)),
   );

@@ -105,7 +105,7 @@ The `hime5` task runs the concept check over the whole repository. A module-scop
 
 ### Take shared settings from msch
 
-`shared-tsconfig` reports a root `tsconfig.json` whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
+`shared-tsconfig` reports a root `tsconfig.json`, or a file of the repository that another tsconfig extends, whose `extends` do not lead to `@r_masseater/msch/tsconfig`, directly or through another file. Extend it and delete the options it holds. `inherited-compiler-option` reports each option that repeats the value of a config the file extends, including a config in an installed package. Keep an option whose value differs.
 
 When the root `vite.config.ts` does not load and the message starts with `プリセットから設定を組み立てられない`, a line in it contradicts or repeats what a preset of msch sets. The message numbers each of them and gives the key, both values, who asked for them and the line to delete or to write. `unreadable-config` carries the same message when `vp exec msch` runs alone.
 
