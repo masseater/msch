@@ -2,7 +2,7 @@ import { readCurrentLockfile } from "@pnpm/lockfile.fs";
 import { INSTALLED_LOCK_FILE, INSTALL_STATE_FILE } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { toolFailed } from "@r_masseater/vpa";
-import { Effect, Option, pipe } from "effect";
+import { Console, Effect, Option, pipe } from "effect";
 
 export type InstalledLockfile = NonNullable<Awaited<ReturnType<typeof readCurrentLockfile>>>;
 
@@ -24,6 +24,10 @@ export const installedLockfile = Effect.fn(function* installedLockfile(root: str
     catch: toolFailed("pnpm"),
   }).pipe(
     Effect.map(Option.fromNullishOr),
-    Effect.orElseSucceed(() => Option.none<InstalledLockfile>()),
+    Effect.catchTag("VpaError", ({ message }) =>
+      Console.error(
+        `msch: the installed lockfile could not be read, so no task is cached by its packages: ${message}`,
+      ).pipe(Effect.as(Option.none<InstalledLockfile>())),
+    ),
   );
 });

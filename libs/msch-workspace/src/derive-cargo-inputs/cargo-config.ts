@@ -1,5 +1,5 @@
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Option, Predicate, Schema, pipe } from "effect";
+import { Array as Arr, Console, Effect, Option, Predicate, Schema, pipe } from "effect";
 
 import { readStaticToml } from "#/toml-entries/index.ts";
 
@@ -26,26 +26,35 @@ const pathOf = (entry: Include): string => {
   return entry.path;
 };
 
-const includesOf = (text: string): readonly string[] =>
+const includesOf = (text: string): Option.Option<readonly string[]> =>
   pipe(
     readStaticToml(text),
     Option.flatMap(decodeConfig),
-    Option.flatMap((config) => Option.fromUndefinedOr(config.include)),
-    Option.map((include) => pipe(Arr.ensure(include), Arr.map(pathOf))),
-    Option.getOrElse((): readonly string[] => []),
+    Option.map(({ include = [] }) => pipe(Arr.ensure(include), Arr.map(pathOf))),
   );
+
+const reportedIncludes = (text: string): Effect.Effect<readonly string[]> =>
+  Option.match(includesOf(text), {
+    onNone: () =>
+      Console.error(
+        `msch: ${CONFIG_FILE} is not a Cargo configuration, so its include is not read.`,
+      ).pipe(Effect.as([])),
+    onSome: Effect.succeed,
+  });
 
 export const unwrittenIncludes = Effect.fn(function* unwrittenIncludes(root: string) {
   const files = yield* RepositoryFiles;
   const file = files.join(root, CONFIG_FILE);
   const text = yield* files.readFile(file);
   const directory = files.dirname(file);
-  return yield* Effect.filter(
-    pipe(
-      text,
-      Option.map(includesOf),
-      Option.getOrElse((): readonly string[] => []),
+  const includes = yield* Option.match(text, {
+    onNone: (): Effect.Effect<readonly string[]> => Effect.succeed([]),
+    onSome: reportedIncludes,
+  });
+  return yield* pipe(
+    includes,
+    Effect.filter((include) =>
+      Effect.map(files.exists(files.resolve(directory, include)), (found) => !found),
     ),
-    (include) => Effect.map(files.exists(files.resolve(directory, include)), (found) => !found),
   );
 });

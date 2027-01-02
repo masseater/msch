@@ -142,10 +142,9 @@ export const cacheReportOf = Effect.fn(
   },
   Effect.scoped,
   (effect, { args }) =>
-    Effect.tapError(effect, ({ message }) =>
+    Effect.catchTag(effect, "PlatformError", ({ message }) =>
       Console.error(
         `msch verify: the cache state of ${Arr.join(args, " ")} could not be read, so it is recorded as unknown: ${message}`,
-      ),
+      ).pipe(Effect.as(UNKNOWN_REPORT)),
     ),
-  Effect.orElseSucceed(() => UNKNOWN_REPORT),
 );

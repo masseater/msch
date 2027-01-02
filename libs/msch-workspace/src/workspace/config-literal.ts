@@ -192,7 +192,7 @@ export const childrenOf = (node: unknown): readonly unknown[] => {
   return [];
 };
 
-const decodeList = Schema.decodeUnknownOption(
+const isListNode = Schema.is(
   Schema.Struct({
     type: Schema.Literal("ArrayExpression"),
     elements: Schema.Array(Schema.Unknown),
@@ -200,12 +200,13 @@ const decodeList = Schema.decodeUnknownOption(
 );
 
 /** @internal */
-export const elementsOf = (list: unknown): readonly unknown[] =>
-  pipe(
-    decodeList(unwrapped(list)),
-    Option.map(({ elements }) => elements),
-    Option.getOrElse((): readonly unknown[] => []),
-  );
+export const elementsOf = (list: unknown): readonly unknown[] => {
+  const node = unwrapped(list);
+  if (isListNode(node)) {
+    return node.elements;
+  }
+  return [];
+};
 
 const objectsIn = (node: unknown): readonly unknown[] => {
   const nested = pipe(childrenOf(node), Arr.flatMap(objectsIn));

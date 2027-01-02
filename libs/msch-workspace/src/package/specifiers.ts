@@ -18,13 +18,17 @@ export type Fields = Readonly<Record<string, unknown>>;
 /** @hime5 msch.specifiers.fields-schema */
 const FieldsSchema = Schema.Record(Schema.String, Schema.Unknown);
 
-const decodeFields = Schema.decodeUnknownOption(FieldsSchema);
+const isFields = Schema.is(FieldsSchema);
 
 const decodeString = Schema.decodeUnknownOption(Schema.String);
 
 /** @internal */
-export const fieldsOf = (value: unknown): Fields =>
-  Option.getOrElse(decodeFields(value), () => ({}));
+export const fieldsOf = (value: unknown): Fields => {
+  if (isFields(value)) {
+    return value;
+  }
+  return {};
+};
 
 /** @internal */
 export const namedCatalogsOf = (settings: Fields): readonly (readonly [string, unknown])[] =>
