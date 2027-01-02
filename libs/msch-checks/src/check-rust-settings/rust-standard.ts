@@ -1,4 +1,5 @@
-import { Predicate } from "effect";
+import { NODE_MODULES_DIRECTORY } from "@r_masseater/glossary";
+import { Array as Arr, Predicate, pipe } from "effect";
 
 /** @hime5 msch.rust-standard.deny */
 const DENY = "deny";
@@ -10,7 +11,12 @@ const ALLOW = "allow";
 const GROUP = { level: DENY, priority: -1 } as const;
 
 /** @hime5 msch.rust-standard.setting */
-export type RustSetting = string | number | boolean | Readonly<{ level: string; priority: number }>;
+export type RustSetting =
+  | string
+  | number
+  | boolean
+  | readonly string[]
+  | Readonly<{ level: string; priority: number }>;
 
 /** @hime5 msch.rust-standard.table */
 export interface RustTable {
@@ -23,6 +29,7 @@ export const RUST_TABLES: readonly RustTable[] = [
   {
     path: ["workspace", "lints", "rust"],
     entries: {
+      unsafe_code: DENY,
       ambiguous_negative_literals: DENY,
       elided_lifetimes_in_paths: DENY,
       explicit_outlives_requirements: DENY,
@@ -53,19 +60,8 @@ export const RUST_TABLES: readonly RustTable[] = [
       todo: DENY,
       unimplemented: DENY,
       unused_result_ok: DENY,
-      cast_possible_truncation: ALLOW,
-      cast_possible_wrap: ALLOW,
-      cast_precision_loss: ALLOW,
-      cast_sign_loss: ALLOW,
-      future_not_send: ALLOW,
-      imprecise_flops: ALLOW,
-      many_single_char_names: ALLOW,
       missing_errors_doc: ALLOW,
       missing_panics_doc: ALLOW,
-      needless_range_loop: ALLOW,
-      option_if_let_else: ALLOW,
-      significant_drop_tightening: ALLOW,
-      similar_names: ALLOW,
       suboptimal_flops: ALLOW,
     },
   },
@@ -76,12 +72,32 @@ export const RUST_TABLES: readonly RustTable[] = [
   },
 ];
 
+/** @hime5 msch.rust-standard.cargo-config */
+export const CARGO_CONFIG_TABLES: readonly RustTable[] = [
+  {
+    path: ["env", "COMPILER_PATH"],
+    entries: { value: `${NODE_MODULES_DIRECTORY}/.bin`, relative: true },
+  },
+  {
+    path: ["target", 'cfg(target_os = "linux")'],
+    entries: { rustflags: ["-Clink-arg=-fuse-ld=mold"] },
+  },
+];
+
 export const settingText = (value: RustSetting): string => {
-  if (typeof value === "object") {
-    return `{ level = "${value.level}", priority = ${String(value.priority)} }`;
-  }
   if (Predicate.isString(value)) {
     return `"${value}"`;
   }
-  return String(value);
+  if (Predicate.isNumber(value) || Predicate.isBoolean(value)) {
+    return String(value);
+  }
+  if ("level" in value) {
+    return `{ level = "${value.level}", priority = ${String(value.priority)} }`;
+  }
+  const entries = pipe(
+    value,
+    Arr.map((entry) => `"${entry}"`),
+    Arr.join(", "),
+  );
+  return `[${entries}]`;
 };

@@ -2,14 +2,14 @@ import { CARGO_TOML_FILE } from "@r_masseater/msch-vocabulary";
 import { cratesIn } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
-import { Array as Arr, Effect, Equal, Option, Record as Rec, pipe } from "effect";
+import { Array as Arr, Effect, Equal, Option, Record as Rec, String as Str, pipe } from "effect";
 
 import { manifestTable, tableAt } from "./manifest-tables.ts";
 import type { Table } from "./manifest-tables.ts";
 import { unlockedProfilePackages } from "./profile-packages.ts";
 import { repeatedVersionProblems } from "./repeated-versions.ts";
 import { allocatorProblems } from "./rust-allocator.ts";
-import { RUST_TABLES, settingText } from "./rust-standard.ts";
+import { CARGO_CONFIG_TABLES, RUST_TABLES, settingText } from "./rust-standard.ts";
 import type { RustTable } from "./rust-standard.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -29,6 +29,9 @@ const FILE_START = 1;
 
 /** @hime5 msch.rust-settings.read-concurrency */
 const READ_CONCURRENCY = 8;
+
+/** @hime5 msch.rust-settings.cargo-config */
+const CARGO_CONFIG = ".cargo/config.toml";
 
 /** @hime5 msch.rust-settings.profile-overrides */
 const PROFILE_OVERRIDES = new Set(["package", "build-override"]);
@@ -55,10 +58,22 @@ const listedProblem = (
   return [problemIn(file, message(Arr.join(found, ", ")))];
 };
 
+const tableName = (path: readonly string[]): string =>
+  pipe(
+    path,
+    Arr.map((key) => {
+      if (Str.includes("(")(key)) {
+        return `'${key}'`;
+      }
+      return key;
+    }),
+    Arr.join("."),
+  );
+
 const tableProblems =
   (file: string, manifest: Table) =>
   ({ path, entries }: RustTable): readonly Problem[] => {
-    const name = Arr.join(path, ".");
+    const name = tableName(path);
     const written = tableAt(manifest, path);
     const differing = pipe(
       Rec.toEntries(entries),
@@ -111,6 +126,18 @@ const profileProblems = Effect.fn(function* profileProblems(root: string, manife
   );
 });
 
+const linkerProblems = Effect.fn(function* linkerProblems(root: string) {
+  const files = yield* RepositoryFiles;
+  const file = files.join(root, CARGO_CONFIG);
+  const source = yield* files.readFile(file);
+  const config = pipe(
+    source,
+    Option.getOrElse(() => ""),
+    manifestTable,
+  );
+  return pipe(CARGO_CONFIG_TABLES, Arr.flatMap(tableProblems(file, config)));
+});
+
 /** @internal */
 export const checkRustSettings = Effect.fn(function* checkRustSettings(root: string) {
   const files = yield* RepositoryFiles;
@@ -146,6 +173,7 @@ export const checkRustSettings = Effect.fn(function* checkRustSettings(root: str
       manifests,
       Arr.flatMap((own) => inheritanceProblems(own.crate.manifest, own.manifest)),
     ),
+    ...(yield* linkerProblems(root)),
     ...allocators,
     ...(yield* profileProblems(root, manifest)),
   ];

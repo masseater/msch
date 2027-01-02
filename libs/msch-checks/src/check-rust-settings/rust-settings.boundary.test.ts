@@ -6,25 +6,35 @@ import { Array as Arr, Effect, Layer, Record as Rec, String as Str, pipe } from 
 import { expect } from "vite-plus/test";
 
 import { checkRustSettings } from "./rust-settings.ts";
-import { RUST_TABLES, settingText } from "./rust-standard.ts";
+import { CARGO_CONFIG_TABLES, RUST_TABLES, settingText } from "./rust-standard.ts";
+
+const tomlOf = (tables: typeof RUST_TABLES): string =>
+  pipe(
+    tables,
+    Arr.map(({ path, entries }) =>
+      Arr.join(
+        [
+          `[${pipe(
+            path,
+            Arr.map((key) => `'${key}'`),
+            Arr.join("."),
+          )}]`,
+          ...pipe(
+            Rec.toEntries(entries),
+            Arr.map(([key, value]) => `${key} = ${settingText(value)}`),
+          ),
+        ],
+        "\n",
+      ),
+    ),
+    Arr.join("\n\n"),
+  );
 
 /** @hime5 msch.test.rust-settings.standard */
-const STANDARD = pipe(
-  RUST_TABLES,
-  Arr.map(({ path, entries }) =>
-    Arr.join(
-      [
-        `[${Arr.join(path, ".")}]`,
-        ...pipe(
-          Rec.toEntries(entries),
-          Arr.map(([key, value]) => `${key} = ${settingText(value)}`),
-        ),
-      ],
-      "\n",
-    ),
-  ),
-  Arr.join("\n\n"),
-);
+const STANDARD = tomlOf(RUST_TABLES);
+
+/** @hime5 msch.test.rust-settings.linked */
+const LINKED = { ".cargo/config.toml": tomlOf(CARGO_CONFIG_TABLES) };
 
 /** @hime5 msch.test.rust-settings.workspace */
 const WORKSPACE = '[workspace]\nmembers = ["app"]\nresolver = "3"\n\n';
@@ -44,7 +54,7 @@ const SHOWN_WORDS = 6;
 
 const findingsFor = Effect.fn(function* findingsFor(contents: Readonly<Record<string, string>>) {
   const files = yield* RepositoryFiles;
-  const root = yield* gitRepositoryWith(contents);
+  const root = yield* gitRepositoryWith({ ...LINKED, ...contents });
   const problems = yield* checkRustSettings(root);
   return pipe(
     problems,
@@ -120,6 +130,7 @@ const findsUnlockedProfilePackages = Effect.gen(function* findsUnlockedProfilePa
     Arr.join("\n"),
   );
   const root = yield* gitRepositoryWith({
+    ...LINKED,
     "Cargo.toml": `${WORKSPACE}${STANDARD}\n\n${profiles}`,
     "Cargo.lock": `version = 4\n\n${lockedCrate("app", "0.0.0")}\n${lockedCrate("serde", "1.0.2")}`,
     "app/Cargo.toml": `${PACKAGE}${INHERITS}`,
@@ -149,6 +160,31 @@ const reportsDifferences = Effect.gen(function* reportsDifferences() {
     "rust-settings Cargo.toml [profile.release] does not hold these lines",
     "rust-settings Cargo.toml [profile.release] sets panic, which the other",
     "rust-settings app/Cargo.toml [lints] does not hold only workspace",
+  ]);
+});
+
+/** @hime5 msch.test.rust-settings.requires-the-linker */
+const requiresTheLinker = Effect.gen(function* requiresTheLinker() {
+  const crates = {
+    "Cargo.toml": `${WORKSPACE}${STANDARD}\n`,
+    "app/Cargo.toml": `${PACKAGE}${INHERITS}`,
+    "app/src/lib.rs": "",
+  };
+  const unset = yield* findingsFor({ ...crates, ".cargo/config.toml": "" });
+  const changed = yield* findingsFor({
+    ...crates,
+    ".cargo/config.toml": `${Str.replace(LINKED[".cargo/config.toml"], "ld=mold", "ld=lld")}\nlinker = "clang"\n`,
+  });
+
+  expect([unset, changed]).toStrictEqual([
+    [
+      "rust-settings .cargo/config.toml [env.COMPILER_PATH] does not hold these lines",
+      "rust-settings .cargo/config.toml [target.'cfg(target_os = \"linux\")'] does not hold",
+    ],
+    [
+      "rust-settings .cargo/config.toml [target.'cfg(target_os = \"linux\")'] does not hold",
+      "rust-settings .cargo/config.toml [target.'cfg(target_os = \"linux\")'] sets linker, which",
+    ],
   ]);
 });
 
@@ -197,6 +233,8 @@ layer(Layer.mergeAll(nodeServicesLayer, fixtureLayer))("Rust settings", (it) => 
     "accepts the standard tables, a library without an allocator and a repository without Rust",
     () => acceptsTheStandard,
   );
+
+  it.effect("requires Linux builds to link with mold", () => requiresTheLinker);
 
   it.effect(
     "reports a changed setting, an added setting and a crate with lints of its own",

@@ -40,7 +40,6 @@ const VP_VALUE_FLAGS = new Set([
   "-l",
 ]);
 
-/** @hime5 msch.unlocked-tasks.dependency-subcommands */
 const DEPENDENCY_SUBCOMMANDS: ReadonlySet<string> = new Set(Rec.values(VP_SUBCOMMAND));
 
 const readsDependencies = (line: string): boolean =>

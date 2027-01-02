@@ -4,15 +4,21 @@ import type { readTree } from "#/tree-sitter/index.ts";
 
 type SyntaxNode = Parameters<Parameters<typeof readTree>[0]["read"]>[0];
 
+/** @hime5 msch.lint-relaxations.allowed */
+const ALLOWED = "allow";
+
+/** @hime5 msch.lint-relaxations.expected */
+const EXPECTED = "expect";
+
 /** @hime5 msch.lint-relaxations.relaxation */
 export interface LintRelaxation {
   readonly level: string;
+  readonly lints: readonly string[];
+  readonly reasoned: boolean;
+  readonly inner: boolean;
   readonly line: number;
   readonly column: number;
 }
-
-/** @hime5 msch.lint-relaxations.relaxing-levels */
-const RELAXING_LEVELS: readonly string[] = ["allow", "expect"];
 
 /** @hime5 msch.lint-relaxations.conditional */
 const CONDITIONAL = "cfg_attr";
@@ -23,6 +29,15 @@ const TOKENS = "token_tree";
 /** @hime5 msch.lint-relaxations.attribute */
 const ATTRIBUTE = "attribute";
 
+/** @hime5 msch.lint-relaxations.inner-attribute */
+const INNER_ATTRIBUTE = "inner_attribute_item";
+
+/** @hime5 msch.lint-relaxations.reason */
+const REASON = "reason";
+
+/** @hime5 msch.lint-relaxations.string-content */
+const STRING_CONTENT = "string_content";
+
 /** @hime5 msch.lint-relaxations.attribute-marks */
 const ATTRIBUTE_MARK = { outer: "#", inner: "!", open: "[" } as const;
 
@@ -31,6 +46,9 @@ const SEPARATOR = ",";
 
 /** @hime5 msch.lint-relaxations.bracket */
 const BRACKET = 1;
+
+/** @hime5 msch.lint-relaxations.condition */
+const CONDITION = 1;
 
 /** @hime5 msch.lint-relaxations.count-start */
 const COUNT_START = 1;
@@ -51,23 +69,20 @@ const childrenOf = (node: SyntaxNode): readonly SyntaxNode[] =>
 const insideBrackets = (tokens: SyntaxNode): readonly SyntaxNode[] =>
   pipe(childrenOf(tokens), Arr.drop(BRACKET), Arr.dropRight(BRACKET));
 
-const attributesOf = (tokens: SyntaxNode): readonly (readonly SyntaxNode[])[] =>
-  pipe(
-    Arr.reduce(
-      insideBrackets(tokens),
-      [[]] as readonly (readonly SyntaxNode[])[],
-      (groups, token) => {
-        if (token.type === SEPARATOR) {
-          return [...groups, []];
-        }
-        const open = pipe(
-          Arr.last(groups),
-          Option.getOrElse((): readonly SyntaxNode[] => []),
-        );
-        return [...Arr.dropRight(groups, BRACKET), [...open, token]];
-      },
-    ),
-    Arr.drop(BRACKET),
+const argumentsOf = (tokens: SyntaxNode): readonly (readonly SyntaxNode[])[] =>
+  Arr.reduce(
+    insideBrackets(tokens),
+    [[]] as readonly (readonly SyntaxNode[])[],
+    (groups, token) => {
+      if (token.type === SEPARATOR) {
+        return [...groups, []];
+      }
+      const open = pipe(
+        Arr.last(groups),
+        Option.getOrElse((): readonly SyntaxNode[] => []),
+      );
+      return [...Arr.dropRight(groups, BRACKET), [...open, token]];
+    },
   );
 
 const nameOf = ({ text }: SyntaxNode): string => {
@@ -77,32 +92,63 @@ const nameOf = ({ text }: SyntaxNode): string => {
   return text;
 };
 
-const relaxationsOf = (attribute: readonly SyntaxNode[]): readonly LintRelaxation[] =>
+const isReason = (argument: readonly SyntaxNode[]): boolean =>
+  Option.exists(Arr.head(argument), (name) => nameOf(name) === REASON);
+
+const hasText = (argument: readonly SyntaxNode[]): boolean =>
   pipe(
-    Arr.head(attribute),
-    Option.map((name): readonly LintRelaxation[] => {
-      const level = nameOf(name);
-      if (Arr.contains(RELAXING_LEVELS, level)) {
-        return [
-          {
-            level,
-            line: name.startPosition.row + COUNT_START,
-            column: name.startPosition.column + COUNT_START,
-          },
-        ];
-      }
-      if (level !== CONDITIONAL) {
-        return [];
-      }
-      return pipe(
-        attribute,
-        Arr.filter((node) => node.type === TOKENS),
-        Arr.flatMap(attributesOf),
-        Arr.flatMap(relaxationsOf),
-      );
-    }),
-    Option.getOrElse((): readonly LintRelaxation[] => []),
+    argument,
+    Arr.flatMap(childrenOf),
+    Arr.some(({ type, text }) => type === STRING_CONTENT && Str.isNonEmpty(Str.trim(text))),
   );
+
+const termsOf = (attribute: readonly SyntaxNode[]): Pick<LintRelaxation, "lints" | "reasoned"> => {
+  const given = pipe(
+    attribute,
+    Arr.filter((node) => node.type === TOKENS),
+    Arr.flatMap(argumentsOf),
+    Arr.filter(Arr.isReadonlyArrayNonEmpty),
+  );
+  return {
+    lints: pipe(
+      given,
+      Arr.filter((argument) => !isReason(argument)),
+      Arr.map((argument) => pipe(argument, Arr.map(nameOf), Arr.join(""))),
+    ),
+    reasoned: pipe(given, Arr.filter(isReason), Arr.some(hasText)),
+  };
+};
+
+const relaxationsOf =
+  (inner: boolean) =>
+  (attribute: readonly SyntaxNode[]): readonly LintRelaxation[] =>
+    pipe(
+      Arr.head(attribute),
+      Option.map((name): readonly LintRelaxation[] => {
+        const level = nameOf(name);
+        if (level === ALLOWED || level === EXPECTED) {
+          return [
+            {
+              level,
+              ...termsOf(attribute),
+              inner,
+              line: name.startPosition.row + COUNT_START,
+              column: name.startPosition.column + COUNT_START,
+            },
+          ];
+        }
+        if (level !== CONDITIONAL) {
+          return [];
+        }
+        return pipe(
+          attribute,
+          Arr.filter((node) => node.type === TOKENS),
+          Arr.flatMap((tokens) => pipe(argumentsOf(tokens), Arr.drop(CONDITION))),
+          Arr.flatMap(relaxationsOf(inner)),
+        );
+      }),
+      Option.getOrElse((): readonly LintRelaxation[] => []),
+    );
 
 const siblingBefore = (node: SyntaxNode): Option.Option<SyntaxNode> =>
   Option.fromNullishOr(node.previousSibling);
@@ -126,6 +172,12 @@ const isMacroAttribute = (tokens: SyntaxNode): boolean => {
   );
 };
 
+const isInnerAttribute = (attribute: SyntaxNode): boolean =>
+  Option.exists(Option.fromNullishOr(attribute.parent), isMark(INNER_ATTRIBUTE));
+
+const isInnerMacroAttribute = (tokens: SyntaxNode): boolean =>
+  Option.exists(siblingBefore(tokens), isMark(ATTRIBUTE_MARK.inner));
+
 const nodesOf = (root: SyntaxNode, type: string): readonly SyntaxNode[] =>
   pipe(
     root.descendantsOfType(type),
@@ -133,11 +185,13 @@ const nodesOf = (root: SyntaxNode, type: string): readonly SyntaxNode[] =>
   );
 
 export const lintRelaxations = (root: SyntaxNode): readonly LintRelaxation[] => [
-  ...pipe(nodesOf(root, ATTRIBUTE), Arr.map(childrenOf), Arr.flatMap(relaxationsOf)),
+  ...pipe(
+    nodesOf(root, ATTRIBUTE),
+    Arr.flatMap((attribute) => relaxationsOf(isInnerAttribute(attribute))(childrenOf(attribute))),
+  ),
   ...pipe(
     nodesOf(root, TOKENS),
     Arr.filter(isMacroAttribute),
-    Arr.map(insideBrackets),
-    Arr.flatMap(relaxationsOf),
+    Arr.flatMap((tokens) => relaxationsOf(isInnerMacroAttribute(tokens))(insideBrackets(tokens))),
   ),
 ];

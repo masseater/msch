@@ -12,7 +12,6 @@ const SEPARATOR = "/";
 
 type PackageJson = Parameters<typeof optionalPeerNames>[0];
 
-/** @hime5 msch.public-entries.source-extensions */
 const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.tsx,
@@ -20,7 +19,6 @@ const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.cts,
 ]);
 
-/** @hime5 msch.public-entries.built-script-extensions */
 const BUILT_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.mts,

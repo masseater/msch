@@ -10,7 +10,6 @@ import { parse as parseScript } from "rolldown/utils";
 import { argvMatchesAt, launchMatchesAt, placeholderWordsOf } from "./banned-matchers.ts";
 import type { BannedMatcher, CommandMatch } from "./banned-matchers.ts";
 
-/** @hime5 msch.banned-scripts.js-extensions */
 const JS_EXTENSIONS: ReadonlySet<string> = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,
@@ -54,7 +53,6 @@ const templateText = (quasi: unknown): string => {
   return "";
 };
 
-/** @hime5 msch.banned-scripts.wrapper-expressions */
 const WRAPPER_EXPRESSIONS: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 export const unwrapExpression = (node: unknown): unknown => {

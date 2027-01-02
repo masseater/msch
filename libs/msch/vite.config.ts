@@ -19,9 +19,10 @@ const CACHED_RUN_TESTS = [
 ];
 
 export default defineConfig({
-  msch: {
+  presets: {
     oracles: true,
-    publish: { installSize: "380 MB", anyOwner: true },
+    "published-library": { installSize: "380 MB" },
+    "any-owner": true,
   },
   plugins: [otlp()],
   resolve: {

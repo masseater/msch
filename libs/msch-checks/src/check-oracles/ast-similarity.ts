@@ -50,7 +50,6 @@ const OPERATOR_TYPES = new Set([
   "UpdateExpression",
 ]);
 
-/** @hime5 msch.ast-similarity.wrapper-types */
 const WRAPPER_TYPES: ReadonlySet<string> = new Set(TS_WRAPPER_TYPES);
 
 /** @hime5 msch.ast-similarity.skipped-types */

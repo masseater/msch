@@ -43,7 +43,6 @@ const TEST_SPECIFIER_SUFFIXES: readonly string[] = [
   ".boundary.test.cjs",
 ];
 
-/** @hime5 msch.path-kind.foundation-exact */
 const FOUNDATION_EXACT: readonly string[] = Rec.values(FOUNDATION_PACKAGE);
 
 /** @hime5 msch.oracle-rules.path-kind.foundation-prefixes */

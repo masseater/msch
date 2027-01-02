@@ -5,6 +5,7 @@ import { agentDocs } from "./agent-docs.ts";
 import { dotnetStyle } from "./dotnet-style.ts";
 import { moduleTree } from "./module-tree.ts";
 import type { RepositoryFacts } from "./repository-facts.ts";
+import { rustLinker } from "./rust-linker.ts";
 import { rustTests } from "./rust-tests.ts";
 import { uncountedFiles } from "./uncounted-files.ts";
 import { workspaces } from "./workspaces.ts";
@@ -19,6 +20,13 @@ const tasksPreset = (run: Option.Option.Value<RepositoryFacts["run"]>): LocalPre
     reason: "検査とテストのタスクは、どのリポジトリでも同じ名前と中身で流す",
     parts: { run },
   });
+
+const rustPresets = (usesCargo: boolean): LocalPresets => {
+  if (!usesCargo) {
+    return {};
+  }
+  return { "local/rust-linker": rustLinker, "local/rust-tests": rustTests };
+};
 
 /** @internal */
 export const presetsFor = ({ workspace, usesCargo, run }: RepositoryFacts): LocalPresets => ({
@@ -36,11 +44,5 @@ export const presetsFor = ({ workspace, usesCargo, run }: RepositoryFacts): Loca
     onNone: (): LocalPresets => ({}),
     onSome: (tasks) => ({ "local/tasks": tasksPreset(tasks) }),
   }),
-  ...Option.match(
-    Option.liftPredicate(rustTests, () => usesCargo),
-    {
-      onNone: (): LocalPresets => ({}),
-      onSome: (preset) => ({ "local/rust-tests": preset }),
-    },
-  ),
+  ...rustPresets(usesCargo),
 });

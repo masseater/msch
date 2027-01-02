@@ -27,7 +27,6 @@ interface ScriptTree {
   readonly offset: number;
 }
 
-/** @hime5 msch.literal-strings.all-script-extensions */
 const ALL_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   ...SCRIPT_EXTENSIONS,
   ...JSX_MODULE_EXTENSIONS,

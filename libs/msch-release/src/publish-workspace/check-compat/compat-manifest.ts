@@ -28,7 +28,6 @@ const VITE = "vite";
  */
 export const VITE_PLUS = "vite-plus";
 
-/** @hime5 msch.compat-manifest.module-extensions */
 const MODULE_EXTENSIONS: readonly string[] = [
   SCRIPT_EXTENSION.js,
   SCRIPT_EXTENSION.mjs,

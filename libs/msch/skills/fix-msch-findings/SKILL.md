@@ -245,13 +245,26 @@ This rule and `stack/no-silent-fallback` ask a language model, which can be wron
 
 A repository with crates holds msch's standard lint tables, `[profile.dev]` and `[profile.release]` in its root `Cargo.toml`, and msch reports a missing, different or added key as `rust-settings`. Each crate inherits them with `workspace = true` as the only key of `[lints]`. Overrides for dependencies, such as `[profile.dev.package."*"]`, stay free as long as `Cargo.lock` holds the package they name.
 
+The table turns on every Clippy lint of `pedantic` and `nursery` except the ones it sets to `allow`. `missing_errors_doc` and `missing_panics_doc` are off because they ask for a doc comment, which msch does not accept in Rust. `suboptimal_flops` is off because it asks for `mul_add`, which calls a slow function of the C library and changes the result on the x86-64 that Rust targets by default.
+
+On Linux, Rust is linked with mold, which msch installs as `node_modules/.bin/ld.mold`. The root `.cargo/config.toml` is committed, so drop it from `.gitignore`, and holds these tables next to the block that `pnpm install` writes. msch reports a missing or different line as `rust-settings`.
+
+```toml
+[env.COMPILER_PATH]
+value = "node_modules/.bin"
+relative = true
+
+[target.'cfg(target_os = "linux")']
+rustflags = ["-Clink-arg=-fuse-ld=mold"]
+```
+
 `repeated-crate-version` reports an external crate whose version more than one `Cargo.toml` of the Cargo workspace writes. Write the version once under `[workspace.dependencies]` of the root `Cargo.toml`, and take it in each crate with `workspace = true`; features stay in the crate that needs them.
 
 The `cargo` task runs Clippy through `msch task clippy` with `CARGO_BUILD_WARNINGS=deny`, which fails on every warning of rustc and Clippy. Cargo only prints its own warnings, such as an unused manifest key, so the task reads them and fails on them too. It leaves out the report on code of dependencies that a later Rust will reject.
 
 `rust-allocator` reports a crate that builds a program or a `cdylib` without a `#[global_allocator]`. Use mimalloc, with the feature `local_dynamic_tls` in a `cdylib`. `cargo-test-command` reports a task that runs `cargo test`; run `cargo nextest run --no-tests=pass`, which msch installs, with the same package flags.
 
-`rust-lint-attribute` reports `#[allow(...)]`, `#![allow(...)]`, `#[expect(...)]` and `#![expect(...)]`, also inside `cfg_attr` and in the body of a macro. Delete the attribute, run `vp run cargo`, and change the code that rustc or Clippy reports. A `reason` changes nothing. Files that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, and the code under `generated/`, `fixtures/`, `upstream/` and `patches/crates/` are not read. The standard lint table leaves out `clippy::allow_attributes`, whose advice to write `expect` would fail here.
+`rust-lint-attribute` reports `#[allow(...)]`, `#![allow(...)]`, `#[expect(...)]` and `#![expect(...)]`, also inside `cfg_attr` and in the body of a macro. Delete the attribute, run `vp run cargo`, and change the code that rustc or Clippy reports. The only accepted form is `#[expect(unsafe_code, reason = "...")]` on one item, for code such as FFI that Rust lets you write only with `unsafe`; `#![expect(unsafe_code)]` on a whole file and an `expect` without a reason or with another lint still fail. Files that `.gitattributes` marks `linguist-generated` or `linguist-vendored`, and the code under `generated/`, `fixtures/`, `upstream/` and `patches/crates/` are not read. The standard lint table leaves out `clippy::allow_attributes`, whose advice to write `expect` would fail here.
 
 `crate-tag-version` reports a crate of msch's scope whose Git tag in a `Cargo.toml`, such as `tag = "vpa-lintframe-v0.11.0"`, names another version than the npm package of the same name in `pnpm-workspace.yaml`. Raise the older of the two, then run `cargo update --workspace` for a raised tag or `vp install` for a raised package.
 

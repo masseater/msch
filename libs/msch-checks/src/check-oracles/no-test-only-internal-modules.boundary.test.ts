@@ -154,3 +154,21 @@ layer(fixtureLayer)("the commands of a workspace", (it) => {
     }),
   );
 });
+
+layer(fixtureLayer)("the vite.config.ts of a workspace", (it) => {
+  it.effect("is an entry of the modules that it imports or names by URL", () =>
+    Effect.gen(function* acceptsConfigModules() {
+      const found = yield* unreachableFiles({
+        "libs/kit/package.json": `{ "name": "kit", "exports": { ".": "./src/index.ts" } }`,
+        "libs/kit/vite.config.ts": `import { redirect } from "./src/redirect.ts";\n\nconst shim = new URL("./src/shim/index.ts", import.meta.url).pathname;\nconst elsewhere = new URL("./src/remote.ts", "https://example.com/");\n\nexport default { presets: { oracles: true }, plugins: [redirect(shim, elsewhere)] };\n`,
+        "libs/kit/src/index.ts": `export const value = 1;\n`,
+        "libs/kit/src/redirect.ts": `export const redirect = () => 2;\n`,
+        "libs/kit/src/shim/index.ts": `export { shim } from "./shim.ts";\n`,
+        "libs/kit/src/shim/shim.ts": `export const shim = 3;\n`,
+        "libs/kit/src/remote.ts": `export const remote = 4;\n`,
+      });
+
+      expect(found).toStrictEqual(["libs/kit/src/remote.ts"]);
+    }),
+  );
+});

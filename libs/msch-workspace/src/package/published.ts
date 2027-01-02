@@ -25,7 +25,6 @@ const SEPARATOR = "/";
 /** @hime5 msch.published.read-concurrency */
 const READ_CONCURRENCY = 16;
 
-/** @hime5 msch.published.source-extensions */
 const SOURCE_EXTENSIONS: ReadonlySet<string> = new Set([
   SCRIPT_EXTENSION.ts,
   SCRIPT_EXTENSION.tsx,

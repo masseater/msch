@@ -29,6 +29,43 @@ macro_rules! plugin {
 
 #[r#allow(dead_code)]
 fn raw() {}
+
+#[expect(unsafe_code)]
+fn unexplained() {}
+
+#[expect(unsafe_code, reason = " ")]
+fn blank() {}
+
+#[expect(unsafe_code, clippy::unwrap_used, reason = "tested")]
+fn mixed() {}
+
+#[allow(unsafe_code, reason = "tested")]
+fn allowed() {}
+
+mod whole {
+    #![expect(unsafe_code, reason = "tested")]
+}
+`;
+
+/** @hime5 msch.test.rust-attributes.unsafe-code */
+const UNSAFE = `#[expect(unsafe_code, reason = "loading a plugin runs its native code")]
+fn entry() {}
+
+#[expect(
+    unsafe_code,
+    reason = "the host declares the callbacks unsafe",
+)]
+fn callback() {}
+
+#[cfg_attr(unix, expect(unsafe_code, reason = "the handle is borrowed"))]
+fn handle() {}
+
+macro_rules! plugin {
+    () => {
+        #[expect(unsafe_code, reason = "the addon exports C symbols")]
+        mod hidden {}
+    };
+}
 `;
 
 /** @hime5 msch.test.rust-attributes.strict */
@@ -71,7 +108,12 @@ const reportsEveryForm = Effect.gen(function* reportsEveryForm() {
     "rust-lint-attribute libs/app/src/lib.rs:14 allow",
     "rust-lint-attribute libs/app/src/lib.rs:16 expect",
     "rust-lint-attribute libs/app/src/lib.rs:21 allow",
+    "rust-lint-attribute libs/app/src/lib.rs:24 expect",
+    "rust-lint-attribute libs/app/src/lib.rs:27 expect",
     "rust-lint-attribute libs/app/src/lib.rs:3 expect",
+    "rust-lint-attribute libs/app/src/lib.rs:30 expect",
+    "rust-lint-attribute libs/app/src/lib.rs:33 allow",
+    "rust-lint-attribute libs/app/src/lib.rs:37 expect",
     "rust-lint-attribute libs/app/src/lib.rs:5 allow",
     "rust-lint-attribute libs/app/src/lib.rs:9 allow",
     "rust-lint-attribute libs/app/src/lib.rs:9 expect",
@@ -81,6 +123,13 @@ const reportsEveryForm = Effect.gen(function* reportsEveryForm() {
 /** @hime5 msch.test.rust-attributes.accepts-other-uses */
 const acceptsOtherUses = Effect.gen(function* acceptsOtherUses() {
   const found = yield* findingsFor({ "libs/app/src/lib.rs": STRICT });
+
+  expect(found).toStrictEqual([]);
+});
+
+/** @hime5 msch.test.rust-attributes.accepts-reasoned-unsafe */
+const acceptsReasonedUnsafe = Effect.gen(function* acceptsReasonedUnsafe() {
+  const found = yield* findingsFor({ "libs/app/src/lib.rs": UNSAFE });
 
   expect(found).toStrictEqual([]);
 });
@@ -105,6 +154,8 @@ layer(fixtureLayer)("checkRustAttributes", (it) => {
   );
 
   it.effect("accepts the same words outside a lint attribute", () => acceptsOtherUses);
+
+  it.effect("accepts a reasoned expect of unsafe_code on one item", () => acceptsReasonedUnsafe);
 
   it.effect("leaves out generated, vendored and patched code", () => leavesCodeOfOthers);
 });

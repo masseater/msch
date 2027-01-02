@@ -18,7 +18,6 @@ type RuleName = Parameters<typeof problemAtPosition>[0];
 /** @hime5 msch.uncataloged-dependencies.rule */
 const RULE: RuleName = "uncataloged-dependency";
 
-/** @hime5 msch.uncataloged-dependencies.owned-elsewhere */
 const OWNED_ELSEWHERE: readonly string[] = [
   SPECIFIER_PROTOCOL.catalog,
   SPECIFIER_PROTOCOL.workspace,

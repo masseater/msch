@@ -14,6 +14,9 @@ const START = 0;
 /** @hime5 msch.module-graph.head-index */
 const HEAD_INDEX = 0;
 
+/** @hime5 msch.module-graph.url-base */
+const URL_BASE = 1;
+
 /** @hime5 msch.module-graph.candidate-extensions */
 const CANDIDATE_EXTENSIONS: readonly string[] = [
   ...TS_EXTENSIONS,
@@ -74,19 +77,45 @@ const requireSpecifier = (node: AstNode): Option.Option<string> => {
   return pipe(Arr.get(args, HEAD_INDEX), Option.flatMap(literalString));
 };
 
-const ownSpecifierOf = (node: AstNode): Option.Option<string> => {
-  const kind = stringField(node, "type");
-  if (Option.isNone(kind)) {
+const isModuleUrl = (node: unknown): boolean => {
+  if (!isAstNode(node) || node["type"] !== "MemberExpression") {
+    return false;
+  }
+  const { object, property } = node;
+  return (
+    isAstNode(object) &&
+    object["type"] === "MetaProperty" &&
+    isAstNode(property) &&
+    property["name"] === "url"
+  );
+};
+
+const urlSpecifier = (node: AstNode): Option.Option<string> => {
+  const { callee, arguments: args } = node;
+  if (!isAstNode(callee) || callee["name"] !== "URL" || !Arr.isArray(args)) {
     return Option.none();
   }
-  if (IMPORT_NODE_TYPES.has(kind.value)) {
-    const { source } = node;
-    return literalString(source);
-  }
-  if (kind.value === "CallExpression") {
+  return pipe(
+    Arr.get(args, URL_BASE),
+    Option.filter(isModuleUrl),
+    Option.flatMap(() => Arr.get(args, HEAD_INDEX)),
+    Option.flatMap(literalString),
+  );
+};
+
+const ownSpecifierOf = (node: AstNode): Option.Option<string> => {
+  const { type, source } = node;
+  if (type === "CallExpression") {
     return requireSpecifier(node);
   }
-  return Option.none();
+  if (type === "NewExpression") {
+    return urlSpecifier(node);
+  }
+  return pipe(
+    stringField(node, "type"),
+    Option.filter((kind) => IMPORT_NODE_TYPES.has(kind)),
+    Option.flatMap(() => literalString(source)),
+  );
 };
 
 export const collectImportSpecifiers = (node: unknown): readonly string[] => {

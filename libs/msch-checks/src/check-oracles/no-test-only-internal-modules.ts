@@ -1,5 +1,5 @@
 import { literalOf, nestedValues } from "@r_masseater/msch-workspace/workspace";
-import { toPosix } from "@r_masseater/quinvaro";
+import { baseName, toPosix } from "@r_masseater/quinvaro";
 import { problemInFile } from "@r_masseater/repo-kit/problem";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
@@ -153,7 +153,10 @@ const declaredEntriesOf = Effect.fn(function* declaredEntriesOf({
     Arr.filter((candidate) => Option.isNone(matchProductionFile(candidate, productionSet))),
     Arr.filter(isScriptFile),
   );
-  return { inSrc: Arr.dedupe(inSrc), external: Arr.dedupe(external) };
+  return {
+    inSrc: Arr.dedupe(inSrc),
+    external: Arr.dedupe([baseName(workspace.configFile), ...external]),
+  };
 });
 
 const reachableFilesOf = Effect.fn(function* reachableFilesOf(
