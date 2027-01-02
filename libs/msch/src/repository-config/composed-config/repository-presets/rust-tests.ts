@@ -6,7 +6,7 @@ export const rustTests = definePreset({
   parts: {
     dependencies: {
       "nextest-rs/nextest": {
-        version: "0.9.154",
+        version: "0.9.155",
         base: "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-{version}",
         bin: ["cargo-nextest"],
         assets: {

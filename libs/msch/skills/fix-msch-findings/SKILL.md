@@ -316,6 +316,7 @@ After a move, run `vp run wism` again: what the moved file alone used may have t
 Every workspace lives under `apps/`, `libs/`, `tools/`, `infra/` or `plugins/`, and every code file lives in one of them. The repository root holds only settings, such as `vite.config.ts`, and documents.
 
 - `workspace-placement` reports a workspace elsewhere. Move it to the group of its kind: what is deployed or started to `apps/`, what other workspaces import to `libs/`, commands and scripts of the repository to `tools/`, cloud resources to `infra/`, and agent plugins to `plugins/`. Then change the paths that name it and the `packages` of `pnpm-workspace.yaml`.
+- `workspace-name` reports a workspace whose package or directory is called `core` or ends in `-core`. Rename both after what the workspace does, or move its code into the workspace that uses it. Then change the dependencies and imports that name it.
 - `root-code` reports a code file outside the groups, told by its extension, once for each top-level file or directory. Generated, vendored and hidden files, declarations and `*.config.*` files at the root pass. Move the code into a workspace that uses it, or make it a workspace of its own.
 
 ### Keep only settings that change something
