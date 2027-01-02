@@ -2,6 +2,7 @@ import { japaneseLetterCount } from "@r_masseater/quinvaro";
 import presetJa from "@r_masseater/textlint-rule-preset-ja";
 import {
   Array as Arr,
+  Data,
   Option,
   Predicate,
   Record as Rec,
@@ -116,9 +117,11 @@ const forJapanese = (rule: Reporter | Readonly<Fixable>): Rule => {
   return { linter: japaneseOnly(rule.linter), fixer: japaneseOnly(rule.fixer) };
 };
 
+class JapanesePreset extends Data.Class<Preset> {}
+
 const japanesePreset = (specifier: string, loaded: unknown): Preset => {
   const { rules, rulesConfig } = presetOf(specifier, loaded);
-  return { rules: pipe(rules, Rec.map(forJapanese)), rulesConfig };
+  return new JapanesePreset({ rules: pipe(rules, Rec.map(forJapanese)), rulesConfig });
 };
 
 /** @hime5 msch.textlint-presets.presets */

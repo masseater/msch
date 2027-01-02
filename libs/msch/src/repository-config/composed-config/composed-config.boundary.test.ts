@@ -202,6 +202,18 @@ const keepsOwnTextRules = Effect.gen(function* keepsOwnTextRules() {
   ]);
 });
 
+/** @hime5 msch.test.composed-config.keeps-each-text-rule */
+const keepsEachTextRule = Effect.gen(function* keepsEachTextRule() {
+  const { textlint = {} } = yield* builtWith({});
+  const rulesIn = pipe(
+    textlint.presets ?? {},
+    Rec.map(({ rules }) => Rec.values(rules)),
+  );
+
+  expect(rulesIn).toHaveProperty(["preset-ja-technical-writing"]);
+  expect(pipe(rulesIn, Rec.map(Arr.dedupe))).toStrictEqual(rulesIn);
+});
+
 /** @hime5 msch.test.composed-config.keeps-own-values */
 const keepsOwnValues = Effect.gen(function* keepsOwnValues() {
   const config = yield* builtWith({
@@ -236,6 +248,8 @@ layer(nodeServicesLayer)("composedConfig", (it) => {
     () => composesOneKey,
     TIMEOUT,
   );
+
+  it.effect("keeps each rule of the textlint presets apart", () => keepsEachTextRule, TIMEOUT);
 
   it.effect("keeps what a repository adds", () => keepsOwnValues, TIMEOUT);
 
