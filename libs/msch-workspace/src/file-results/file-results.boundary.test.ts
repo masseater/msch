@@ -11,8 +11,11 @@ import { expect } from "vite-plus/test";
 
 import { cachedScanText } from "./file-results.ts";
 
-/** @hime5 msch.test.file-results.lockfile */
-const LOCKFILE = { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" } as const;
+/** @hime5 msch.test.file-results.installed-files */
+const INSTALLED_FILES = {
+  "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
+  "node_modules/.modules.yaml": "{}\n",
+} as const;
 
 /** @hime5 msch.test.file-results.settle-time */
 const SETTLE_TIME = "20 millis";
@@ -57,7 +60,7 @@ const editedRuns = Effect.fn(function* editedRuns(): Effect.fn.Return<
   never,
   FixtureFiles | RepositoryFiles | Scope.Scope
 > {
-  const root = yield* gitRepositoryWith({ ...LOCKFILE, ...COUNTED_FILES });
+  const root = yield* gitRepositoryWith({ ...INSTALLED_FILES, ...COUNTED_FILES });
   const fixtures = yield* FixtureFiles;
   const files = yield* RepositoryFiles;
   yield* Effect.sleep(SETTLE_TIME);
