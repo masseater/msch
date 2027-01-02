@@ -32,6 +32,7 @@ const FACTS: RepositoryFacts = {
     files: ["libs/kit/src/index.ts"],
     fallow: [],
   }),
+  peers: Option.some({}),
   usesCargo: true,
   run: Option.some({
     cache: { scripts: true, tasks: true },
@@ -152,6 +153,16 @@ const REFUSED: readonly (readonly [string, UserConfig, string])[] = [
     "a rule of fallow that msch leaves off turned on",
     own({ fallow: { rules: { "private-type-leak": "error" } } }),
     "private-type-leak",
+  ],
+  [
+    "a banned package",
+    { treelint: { rules: { "dependencies/banned": "off" } } },
+    "dependencies/banned",
+  ],
+  [
+    "a package.json that the dependency rules do not read",
+    { treelint: { ignores: ["libs/**"] } },
+    "libs/**",
   ],
   [
     "tests in verify",

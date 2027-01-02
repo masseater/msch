@@ -8,18 +8,14 @@ import {
 } from "@r_masseater/pnpm-files/pnpm";
 import { Array as Arr, Effect, Option, Record as Rec, String as Str, pipe } from "effect";
 
-import { workspaceOf } from "./declared-dependencies.ts";
-import type { Dependency } from "./declared-dependencies.ts";
-import type { DependencyRules } from "./settings.ts";
-
 /** @hime5 msch.own-peers.own-scope */
 const OWN_SCOPE = scopeOfName(SELF_NAME);
 
-/** @hime5 msch.own-peers.reason */
-const REASON = "packages of this scope ask for it as a peer";
-
-/** @hime5 msch.own-peers.package-peers */
-type PackagePeers = Readonly<Record<string, readonly string[]>>;
+/**
+ * @hime5 msch.own-peers.package-peers
+ * @internal
+ */
+export type PackagePeers = Readonly<Record<string, readonly string[]>>;
 
 const isOwn = (name: string): boolean =>
   Option.exists(OWN_SCOPE, (scope) => Str.startsWith(scope)(name));
@@ -77,30 +73,3 @@ export const ownPeers = Effect.fn(function* ownPeers(root: string) {
     ),
   ]);
 });
-
-/** @internal */
-export const withOwnPeers = (
-  rules: DependencyRules,
-  dependencies: readonly Dependency[],
-  peers: PackagePeers,
-): DependencyRules => {
-  const asked = pipe(
-    dependencies,
-    Arr.groupBy(workspaceOf),
-    Rec.toEntries,
-    Arr.map(([workspace, declared]) => ({
-      workspace,
-      names: pipe(
-        declared,
-        Arr.flatMap(({ name }) => peers[name] ?? []),
-        Arr.dedupe,
-      ),
-    })),
-    Arr.filter(({ names }) => Arr.isReadonlyArrayNonEmpty(names)),
-    Arr.map(
-      ({ workspace, names }) =>
-        [`${workspace}: ${REASON}`, { workspaces: [workspace], dependencies: names }] as const,
-    ),
-  );
-  return { ...rules, allowed: { ...rules.allowed, ...Rec.fromEntries(asked) } };
-};

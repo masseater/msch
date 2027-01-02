@@ -1,17 +1,10 @@
-import { requiredStack, stackReplacements } from "@r_masseater/msch-vocabulary";
+import { stackReplacements } from "@r_masseater/msch-vocabulary";
 import { problemAtIndex } from "@r_masseater/msch-workspace/text-position";
 import { workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { Array as Arr, Effect, Option, Record as Rec, pipe } from "effect";
 
-import {
-  bannedDependencies,
-  listDependencies,
-  ownPeers,
-  withOwnPeers,
-  withRemotionVideos,
-  workspaceOf,
-} from "#/check-dependencies/index.ts";
+import { askedPeers, listDependencies, ownPeers, workspaceOf } from "#/check-dependencies/index.ts";
 
 import { importsOf } from "./written-imports.ts";
 import type { WrittenImport } from "./written-imports.ts";
@@ -27,12 +20,7 @@ const RULE: RuleName = "own-peer-import";
 const bannedPeers = Effect.fn(function* bannedPeers(root: string) {
   const dependencies = yield* listDependencies(root);
   const peers = yield* ownPeers(root);
-  const rules = withRemotionVideos({ banned: requiredStack }, dependencies);
-  const beyondPeers = bannedDependencies(withOwnPeers(rules, dependencies, peers), dependencies);
-  return pipe(
-    bannedDependencies(rules, dependencies),
-    Arr.filter((dependency) => !beyondPeers.includes(dependency)),
-  );
+  return askedPeers(peers, dependencies);
 });
 
 const fixFor = (name: string): string =>

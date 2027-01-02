@@ -25,7 +25,7 @@ Each check is a task of its own, so one check runs alone with `vp run <task>`:
 | `history`                            | Versions and migrations against `main`, also in `vp exec msch` |
 | `hime5`                              | One tag for every concept                                      |
 | `y8`, `textlint`                     | Markdown and Japanese prose                                    |
-| `wism`, `dependencyRules`, `fallow`  | Structure and imports, declared dependencies, and dead code    |
+| `wism`, `treelint`, `fallow`         | Structure and imports, declared dependencies, and dead code    |
 | `fu4`, `h56m`, `commitlint`          | GitHub Actions, secrets, and commit messages                   |
 | `bannedFiles`                        | Files of tools and languages that msch replaced                |
 | `attw`, `compat`, `tree-shaking`     | The types, the installation and the size of published builds   |

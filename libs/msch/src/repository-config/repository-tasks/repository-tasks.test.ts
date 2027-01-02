@@ -50,7 +50,7 @@ const CORE_CHECKS: readonly string[] = [
   "fmt",
   "hime5",
   "h56m",
-  "dependencyRules",
+  "treelint",
   "commitlint",
   "textlint",
   "fallow",

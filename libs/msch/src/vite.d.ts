@@ -20,11 +20,6 @@ export interface PublishedLibrary {
   readonly installSize: InstallSize | InstallSizeByEntry;
 }
 
-export interface DependencyRules {
-  readonly banned?: Readonly<Record<string, readonly string[]>>;
-  readonly exactDependencies?: Readonly<Record<string, readonly string[]>>;
-}
-
 export interface UsageSettings {
   readonly endpoint: string;
 }
@@ -46,7 +41,6 @@ declare module "vite" {
     readonly "usage-report": Parameterized<UsageSettings>;
   }
   interface UserConfig extends LinterSettings {
-    readonly dependencyRules?: DependencyRules;
     readonly attw?: ReturnType<typeof attw>["settings"]["Encoded"];
     readonly commitlint?: ReturnType<typeof commitlint>["settings"]["Encoded"];
     readonly dependencies?: ReturnType<typeof dependencies>["settings"]["Encoded"];

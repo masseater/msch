@@ -5,7 +5,6 @@ import { Command } from "effect/cli";
 import { changedCommand } from "#/run-changed/index.ts";
 
 import { clippyCommand } from "./check-cargo/index.ts";
-import { dependencyRulesCommand } from "./dependency-rules-command.ts";
 import { historyCommand } from "./history-command.ts";
 import { publishedCommand } from "./published-command.ts";
 import { usageCommand } from "./usage/index.ts";
@@ -19,7 +18,6 @@ export const taskCommand = Command.make("task").pipe(
   Command.withSubcommands([
     changedCommand,
     clippyCommand,
-    dependencyRulesCommand,
     entriesCommand,
     historyCommand,
     publishedCommand,

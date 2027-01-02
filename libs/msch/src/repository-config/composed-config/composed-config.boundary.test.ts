@@ -43,6 +43,7 @@ const WORKSPACE: WorkspaceSettings = {
 /** @hime5 msch.test.composed-config.facts */
 const FACTS: RepositoryFacts = {
   workspace: Option.some(WORKSPACE),
+  peers: Option.some({ "@r_masseater/kit": ["@opentelemetry/api"] }),
   usesCargo: true,
   run: Option.some({
     cache: { scripts: true, tasks: true },

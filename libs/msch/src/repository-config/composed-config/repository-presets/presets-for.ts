@@ -2,11 +2,11 @@ import { definePreset } from "@r_masseater/vpa-presets";
 import { Option } from "effect";
 
 import { agentDocs } from "./agent-docs.ts";
+import { declaredDependencies } from "./declared-dependencies.ts";
 import { dotnetStyle } from "./dotnet-style.ts";
 import { moduleTree } from "./module-tree.ts";
 import type { RepositoryFacts } from "./repository-facts.ts";
-import { rustLinker } from "./rust-linker.ts";
-import { rustTests } from "./rust-tests.ts";
+import { rustPresets } from "./rust-presets.ts";
 import { uncountedFiles } from "./uncounted-files.ts";
 import { workspaces } from "./workspaces.ts";
 
@@ -21,15 +21,13 @@ const tasksPreset = (run: Option.Option.Value<RepositoryFacts["run"]>): LocalPre
     parts: { run },
   });
 
-const rustPresets = (usesCargo: boolean): LocalPresets => {
-  if (!usesCargo) {
-    return {};
-  }
-  return { "local/rust-linker": rustLinker, "local/rust-tests": rustTests };
-};
-
 /** @internal */
-export const presetsFor = ({ workspace, usesCargo, run }: RepositoryFacts): LocalPresets => ({
+export const presetsFor = ({
+  workspace,
+  peers,
+  usesCargo,
+  run,
+}: RepositoryFacts): LocalPresets => ({
   ...Option.match(workspace, {
     onNone: (): LocalPresets => ({}),
     onSome: (settings) => ({
@@ -38,6 +36,12 @@ export const presetsFor = ({ workspace, usesCargo, run }: RepositoryFacts): Loca
       "local/module-tree": moduleTree(settings),
       "local/uncounted-files": uncountedFiles(settings),
       "local/workspaces": workspaces(settings),
+    }),
+  }),
+  ...Option.match(Option.all({ workspace, peers }), {
+    onNone: (): LocalPresets => ({}),
+    onSome: (facts) => ({
+      "local/declared-dependencies": declaredDependencies(facts.workspace, facts.peers),
     }),
   }),
   ...Option.match(run, {

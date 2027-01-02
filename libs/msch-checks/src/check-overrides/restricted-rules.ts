@@ -43,7 +43,7 @@ const problemOf =
     file: entry.file,
     ...positionOf(source)(index),
     rule: RULE,
-    message: `${text} is not used in this repository, because its name does not say what an entry protects. Ban a package in dependencyRules.banned, and write any other restriction as a rule in msch-lint whose name states the intent.`,
+    message: `${text} is not used in this repository, because its name does not say what an entry protects. Ban a package with the rule dependencies/banned of treelint, and write any other restriction as a rule in msch-lint whose name states the intent.`,
   });
 
 const problemsIn = (entry: Listed, source: string): Effect.Effect<readonly Problem[]> =>

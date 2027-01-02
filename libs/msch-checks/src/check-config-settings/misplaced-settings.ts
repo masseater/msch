@@ -18,7 +18,6 @@ const ROOT_KEYS: readonly string[] = [
   "bannedFiles",
   "commitlint",
   "dependencies",
-  "dependencyRules",
   "fallow",
   "gitHooks",
   "skills",

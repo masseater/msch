@@ -83,6 +83,7 @@ const isBannedWith = Effect.fn(function* isBannedWith(workspace: Facts["workspac
     given: {},
     keys: Option.some(["bannedFiles"]),
     workspace,
+    peers: Option.none(),
     usesCargo: false,
     run: Option.none(),
   });
