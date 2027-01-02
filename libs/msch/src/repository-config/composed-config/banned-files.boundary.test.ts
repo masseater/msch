@@ -76,12 +76,13 @@ const KEPT: readonly string[] = [
   "libs/kit/src/generated/main.py",
 ];
 
-/** @hime5 msch.test.banned-files.bans-replaced-tools */
-const bansTheFilesOfReplacedTools = Effect.gen(function* bansTheFilesOfReplacedTools() {
+type Facts = Parameters<typeof composedConfig>[0];
+
+const isBannedWith = Effect.fn(function* isBannedWith(workspace: Facts["workspace"]) {
   const { bannedFiles } = yield* composedConfig({
     given: {},
     keys: Option.some(["bannedFiles"]),
-    workspace: Option.none(),
+    workspace,
     usesCargo: false,
     run: Option.none(),
   });
@@ -93,11 +94,16 @@ const bansTheFilesOfReplacedTools = Effect.gen(function* bansTheFilesOfReplacedT
       leaves: matcher(pipe(listOf(excludeFiles), Arr.filter(Predicate.isString))),
     })),
   );
-  const isBanned = (file: string): boolean =>
+  return (file: string): boolean =>
     pipe(
       bans,
       Arr.some(({ covers, leaves }) => covers(file) && !leaves(file)),
     );
+});
+
+/** @hime5 msch.test.banned-files.bans-replaced-tools */
+const bansTheFilesOfReplacedTools = Effect.gen(function* bansTheFilesOfReplacedTools() {
+  const isBanned = yield* isBannedWith(Option.none());
 
   expect(
     pipe(
@@ -108,9 +114,44 @@ const bansTheFilesOfReplacedTools = Effect.gen(function* bansTheFilesOfReplacedT
   expect(pipe(KEPT, Arr.filter(isBanned))).toStrictEqual([]);
 });
 
+/** @hime5 msch.test.banned-files.keeps-dotnet-style */
+const keepsDotnetStyle = Effect.gen(function* keepsDotnetStyle() {
+  const isBanned = yield* isBannedWith(
+    Option.some({
+      lint: {
+        oracles: [],
+        publicEntries: [],
+        deployEntries: [],
+        siteEntries: [],
+        launchedEntries: [],
+        alchemyRuntimeClasses: [],
+        mods: [],
+      },
+      members: ["apps/mods", "apps/web"],
+      plugins: [],
+      packagedPlugins: [],
+      crates: [],
+      ignoredDirectories: [],
+      testProjects: [],
+      tasks: { verify: [], test: [], native: [] },
+      indexSkill: Option.none(),
+      files: ["apps/mods/.editorconfig", "apps/mods/src/mods.csproj", "apps/web/.editorconfig"],
+      fallow: [],
+    }),
+  );
+
+  expect(isBanned("apps/mods/.editorconfig")).toBe(false);
+  expect(isBanned("apps/web/.editorconfig")).toBe(true);
+});
+
 layer(nodeServicesLayer)("files of the tools that msch replaced", (it) => {
   it.effect(
     "bans the settings of each tool that msch replaced, and no file that msch reads",
     () => bansTheFilesOfReplacedTools,
+  );
+
+  it.effect(
+    "keeps the style file that a .NET build reads for the projects below it",
+    () => keepsDotnetStyle,
   );
 });

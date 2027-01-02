@@ -2,6 +2,7 @@ import { definePreset } from "@r_masseater/vpa-presets";
 import { Option } from "effect";
 
 import { agentDocs } from "./agent-docs.ts";
+import { dotnetStyle } from "./dotnet-style.ts";
 import { moduleTree } from "./module-tree.ts";
 import type { RepositoryFacts } from "./repository-facts.ts";
 import { rustTests } from "./rust-tests.ts";
@@ -25,6 +26,7 @@ export const presetsFor = ({ workspace, usesCargo, run }: RepositoryFacts): Loca
     onNone: (): LocalPresets => ({}),
     onSome: (settings) => ({
       "local/agent-docs": agentDocs(settings),
+      "local/dotnet-style": dotnetStyle(settings),
       "local/module-tree": moduleTree(settings),
       "local/uncounted-files": uncountedFiles(settings),
       "local/workspaces": workspaces(settings),

@@ -12,7 +12,16 @@ import { collectTaskFacts } from "./task-facts.ts";
 type Keys = Option.Option<readonly string[]>;
 
 /** @hime5 msch.derived-config.workspace-keys */
-const WORKSPACE_KEYS = ["dependencyRules", "fallow", "lint", "run", "test", "wism", "y8"];
+const WORKSPACE_KEYS = [
+  "bannedFiles",
+  "dependencyRules",
+  "fallow",
+  "lint",
+  "run",
+  "test",
+  "wism",
+  "y8",
+];
 
 /** @hime5 msch.derived-config.cargo-keys */
 const CARGO_KEYS = ["dependencies", "run"];
