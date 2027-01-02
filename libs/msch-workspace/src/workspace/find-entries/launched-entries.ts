@@ -5,6 +5,13 @@ import { PLUGIN_FILE } from "@r_masseater/msch-vocabulary";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, Order, Schema, String as Str, pipe } from "effect";
 
+import { workspaceDirectories } from "#/workspace/workspace-projects.ts";
+
+import { taskEntries } from "./task-entries.ts";
+
+/** @hime5 msch.launched-entries.root */
+const ROOT = ".";
+
 /** @hime5 msch.launched-entries.hooks-file */
 const HOOKS_FILE = "hooks/hooks.json";
 
@@ -85,8 +92,14 @@ export const launchedEntries = Effect.fn(function* launchedEntries(root: string)
     (skill) => skillEntries(root, skill),
     { concurrency: READ_CONCURRENCY },
   );
+  const directories = yield* workspaceDirectories(root);
+  const fromTasks = yield* Effect.forEach(
+    Arr.dedupe([ROOT, ...directories]),
+    (directory) => taskEntries(root, directory),
+    { concurrency: READ_CONCURRENCY },
+  );
   return pipe(
-    [...Arr.flatten(fromPlugins), ...Arr.flatten(fromSkills)],
+    Arr.flatten([...fromPlugins, ...fromSkills, ...fromTasks]),
     Arr.filter((file) => Arr.contains(listed, file)),
     Arr.dedupe,
     (found) => Arr.sort(found, Order.String),

@@ -1,3 +1,4 @@
+import { SCRIPT_EXTENSION } from "@r_masseater/glossary";
 import { RUN_TASKS } from "@r_masseater/msch-vocabulary";
 import { Array as Arr, Option, String as Str, pipe } from "effect";
 
@@ -15,6 +16,9 @@ const AFTER_EXEC = 1;
 
 /** @hime5 msch.launched-programs.no-value-flags */
 const NO_VALUE_FLAGS: ReadonlySet<string> = new Set();
+
+/** @hime5 msch.launched-programs.node */
+const NODE = "node";
 
 const programsOf = ({ program, args }: Launch): readonly string[] => {
   if (EXEC_PROGRAMS.has(program) && Option.contains(Arr.head(args), "exec")) {
@@ -34,12 +38,19 @@ const commandsIn = (program: unknown): readonly string[] => [
   ...pipe(textsIn(program), Arr.filter(Str.includes(" "))),
 ];
 
+const launchesOf = (program: unknown): readonly Launch[] =>
+  pipe(commandsIn(program), Arr.dedupe, Arr.flatMap(launchesIn));
+
 /** @internal */
 export const programsIn = (program: unknown): readonly string[] =>
+  pipe(launchesOf(program), Arr.flatMap(programsOf), Arr.dedupe);
+
+/** @internal */
+export const nodeScriptsIn = (program: unknown): readonly string[] =>
   pipe(
-    commandsIn(program),
-    Arr.dedupe,
-    Arr.flatMap(launchesIn),
-    Arr.flatMap(programsOf),
+    launchesOf(program),
+    Arr.filter((launch) => Arr.contains(programsOf(launch), NODE)),
+    Arr.flatMap(({ args }) => args),
+    Arr.filter(Str.endsWith(SCRIPT_EXTENSION.ts)),
     Arr.dedupe,
   );
