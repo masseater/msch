@@ -256,8 +256,8 @@ catalogs:
       specifier: 0.10.2
       version: 0.10.2
     '@r_masseater/msch':
-      specifier: 0.226.0
-      version: 0.226.0
+      specifier: 0.226.1
+      version: 0.226.1
     '@r_masseater/node-repo':
       specifier: 0.21.4
       version: 0.21.4
@@ -280,8 +280,8 @@ catalogs:
       specifier: 0.5.6
       version: 0.5.6
     '@r_masseater/repo-kit':
-      specifier: 0.7.4
-      version: 0.7.4
+      specifier: 0.7.5
+      version: 0.7.5
     '@r_masseater/textlint-rule-preset-ja':
       specifier: 0.22.3
       version: 0.22.3
@@ -496,7 +496,7 @@ importers:
         version: 0.81.1(patch_hash=28995f7b120c2c9337f962a43e6a4637629948e5a2bf626bb4bccc05a26c02bd)
       '@r_masseater/msch':
         specifier: 'catalog:'
-        version: 0.226.0(8147c7fa0d7c837904ec9165d8dc464b)
+        version: 0.226.1(8147c7fa0d7c837904ec9165d8dc464b)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -767,7 +767,7 @@ importers:
         version: 0.20.8(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(tsrs@7.1.2)
       '@r_masseater/repo-kit':
         specifier: 'catalog:'
-        version: 0.7.4(91d329c9b2a405c1d40955bbe4ae05e4)
+        version: 0.7.5(91d329c9b2a405c1d40955bbe4ae05e4)
       '@r_masseater/workers-otel':
         specifier: 'catalog:'
         version: 0.25.0(@bufbuild/protobuf@2.17.0)(@effect/platform-node-shared@4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1)))(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(parse5@8.1.1)(vite-plus@1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
@@ -872,7 +872,7 @@ importers:
         version: 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.33)
       '@r_masseater/repo-kit':
         specifier: 'catalog:'
-        version: 0.7.4(91d329c9b2a405c1d40955bbe4ae05e4)
+        version: 0.7.5(91d329c9b2a405c1d40955bbe4ae05e4)
       '@r_masseater/vpa':
         specifier: 'catalog:'
         version: 0.11.3(9054fb715414963fb0aa2ca22310de44)
@@ -1051,7 +1051,7 @@ importers:
         version: 0.1.4(@npmcli/package-json@8.0.1)(@pnpm/deps.path@1101.0.11)(@pnpm/lockfile.fs@1100.2.20(@pnpm/logger@1100.0.0))(@pnpm/workspace.projects-reader@1101.1.10(@pnpm/logger@1100.0.0))(@pnpm/workspace.workspace-manifest-reader@1100.3.4)(@pnpm/workspace.workspace-manifest-writer@1100.2.13)(@r_masseater/glossary@0.3.1)(@r_masseater/quinvaro@0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.33))(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
       '@r_masseater/repo-kit':
         specifier: 'catalog:'
-        version: 0.7.4(91d329c9b2a405c1d40955bbe4ae05e4)
+        version: 0.7.5(91d329c9b2a405c1d40955bbe4ae05e4)
       '@r_masseater/vpa-lintframe':
         specifier: 'catalog:'
         version: 0.17.1(9191b7ac6d09c6e0e3871a645387fb13)
@@ -1114,7 +1114,7 @@ importers:
         version: 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.33)
       '@r_masseater/repo-kit':
         specifier: 'catalog:'
-        version: 0.7.4(91d329c9b2a405c1d40955bbe4ae05e4)
+        version: 0.7.5(91d329c9b2a405c1d40955bbe4ae05e4)
       '@r_masseater/vpa':
         specifier: 'catalog:'
         version: 0.11.3(9054fb715414963fb0aa2ca22310de44)
@@ -1195,7 +1195,7 @@ importers:
         version: 0.5.6(@r_masseater/glossary@0.3.1)(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))(minimatch@11.0.33)
       '@r_masseater/repo-kit':
         specifier: 'catalog:'
-        version: 0.7.4(91d329c9b2a405c1d40955bbe4ae05e4)
+        version: 0.7.5(91d329c9b2a405c1d40955bbe4ae05e4)
       '@r_masseater/vpa':
         specifier: 'catalog:'
         version: 0.11.3(9054fb715414963fb0aa2ca22310de44)
@@ -2338,8 +2338,8 @@ packages:
       string-width: ^9.0.0
       vite-plus: '>=1.10.0'
 
-  '@r_masseater/msch@0.226.0':
-    resolution: {integrity: sha512-rZbUw9aNPRNU3cnjedsm93ZJnlKeSm6ABh9ui/Ap6JCTl3Jg877ZHGvfjg3+YyBxPctoWWddELoAMkkaW0vBKg==}
+  '@r_masseater/msch@0.226.1':
+    resolution: {integrity: sha512-VvUlQujZhAX3sj3Eq23KAmgp4+PjJ4TlW54Di+dSI4UiHH022VAyB+XAe2Qwz/5q4H7sxDEhSshS7AMn/uBfrQ==}
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
@@ -2451,8 +2451,8 @@ packages:
       minimatch:
         optional: true
 
-  '@r_masseater/repo-kit@0.7.4':
-    resolution: {integrity: sha512-r4w5TOkk5CIWx7u2306YcqmsN6pW8/vKzmx3jt7y6tDT3w6Ow1SCipwQKX3GVqDBdh6YvT9N7DJJuLScMgy/Kw==}
+  '@r_masseater/repo-kit@0.7.5':
+    resolution: {integrity: sha512-ayXaY2C6VBMSfuos2wOhp68r0kb5m3ZJcXHhsHd4hcQVuirU50BDTd3Jh9XrPDAlg4b/Cl3dbiXPawIwazcIfQ==}
     engines: {node: '>=26.13.1'}
     peerDependencies:
       '@effect/platform-node-shared': ^4.1.0
@@ -6845,7 +6845,7 @@ snapshots:
       string-width: 9.0.0
       vite-plus: 1.12.0(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(playwright@1.66.1)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)
 
-  '@r_masseater/msch@0.226.0(8147c7fa0d7c837904ec9165d8dc464b)':
+  '@r_masseater/msch@0.226.1(8147c7fa0d7c837904ec9165d8dc464b)':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@effect/platform-node-shared': 4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
@@ -6990,7 +6990,7 @@ snapshots:
     optionalDependencies:
       minimatch: 11.0.33
 
-  '@r_masseater/repo-kit@0.7.4(91d329c9b2a405c1d40955bbe4ae05e4)':
+  '@r_masseater/repo-kit@0.7.5(91d329c9b2a405c1d40955bbe4ae05e4)':
     dependencies:
       '@effect/platform-node-shared': 4.2.3(effect@4.2.3(patch_hash=9112bdfaaefdd1a16fba31bb4ff72b89c7dec32a2b0bd44085bb3c9395ab66a1))
       '@npmcli/package-json': 8.0.1

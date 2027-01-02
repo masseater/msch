@@ -81,5 +81,6 @@ export const markdownOf = (indexSkill: Option.Option<string>): Y8Settings => ({
     pipe(indexSkill, indexSkillOf, agentMdRules, composable),
   ],
   ignores: MARKDOWN_IGNORES,
+  rules: { "markdownlint/MD060": "off" },
   overrides: [{ files: EVAL_FILES, rules: { "markdownlint/MD041": "off" } }],
 });
