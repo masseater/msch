@@ -6,6 +6,7 @@ import semver from "semver";
 
 import { patchedPackages } from "./patched-packages.ts";
 import type { PatchedPackage } from "./patched-packages.ts";
+import { recordsUnnamed } from "./records-unnamed.ts";
 import { unnamedSpans } from "./unnamed-spans.ts";
 
 type Problem = Parameters<typeof describeFinding>[0];
@@ -56,7 +57,7 @@ const unpatchedProblems = Effect.fn(function* unpatchedProblems(
     Option.map(({ file, source, start }) =>
       problemAtIndex(UNPATCHED_EFFECT)(file, source)(
         start,
-        `This repository calls Effect.fn without a name ${String(spans.length)} times, and effect as released records no span for such a call. Copy patches/effect.patch from the repository of @r_masseater/msch and list it in patchedDependencies of pnpm-workspace.yaml, which names the span after the generator function.`,
+        `This repository calls Effect.fn without a name ${String(spans.length)} times, and the effect it installs records no span for such a call. Copy patches/effect.patch from the repository of @r_masseater/msch and list it in patchedDependencies of pnpm-workspace.yaml, which names the span after the generator function.`,
       ),
     ),
     Option.toArray,
@@ -64,8 +65,20 @@ const unpatchedProblems = Effect.fn(function* unpatchedProblems(
 });
 
 /** @internal */
-export const checkPatches = Effect.fn(function* checkPatches(root: string) {
+export const patchProblems = Effect.fn(function* patchProblems(
+  root: string,
+  recordsUnnamedSpans: boolean,
+) {
   const patched = yield* patchedPackages(root);
-  const unpatched = yield* unpatchedProblems(root, patched);
-  return [...pipe(patched, Arr.map(exactKeyProblem), Arr.getSomes), ...unpatched];
+  const exactKeys = pipe(patched, Arr.map(exactKeyProblem), Arr.getSomes);
+  if (recordsUnnamedSpans) {
+    return exactKeys;
+  }
+  return [...exactKeys, ...(yield* unpatchedProblems(root, patched))];
+});
+
+/** @internal */
+export const checkPatches = Effect.fn(function* checkPatches(root: string) {
+  const recordsUnnamedSpans = yield* recordsUnnamed;
+  return yield* patchProblems(root, recordsUnnamedSpans);
 });

@@ -112,7 +112,7 @@ A file that `bannedFiles` reports has no exception. Move what is still needed to
 
 ### Patch effect, and key patches by a range
 
-The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. Copy `patches/effect.patch` from the repository of `@r_masseater/msch` and list it:
+The lint bans a name in `Effect.fn`, and effect as released records a span only for a named one. `unpatched-effect` reports a repository that calls `Effect.fn` without a name and has no `effect` entry in `patchedDependencies` of `pnpm-workspace.yaml`. It asks the installed effect whether it records such a span, so it stops reporting by itself once a release of effect does. Copy `patches/effect.patch` from the repository of `@r_masseater/msch` and list it:
 
 ```yaml
 patchedDependencies:
