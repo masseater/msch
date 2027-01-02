@@ -282,6 +282,10 @@ A derived type needs no `@hime5` tag. For a generic function, give the type argu
 
 Keep a constant, a Schema, an error class or any other value inside the package, and export a function that does the work the caller did with it: one that decodes, matches the error or builds the object.
 
+### Give every public export a type
+
+`vp pack` of a package that `library()` configures reads the declarations it built and stops when they have a type error, or when an entry exports a name whose type is `any`. Both mean that callers get no type check, often because the declaration could not name a type of the source. Annotate the export with a type that its callers can name, such as `ReturnType` of an exported function, or export the function that builds the value, and build again.
+
 ### Keep an index file to re-exports
 
 `msch-lint/re-export-only-entries` reports an `index.ts`, or an `index` file of another script extension, that holds anything but `export { name } from "./file.ts"`. An import, a declaration, a default export of a value and a call each count, and the finding points at the first of them. Move them into a file of the same directory named after what it does, and leave in the index the names that other modules use:

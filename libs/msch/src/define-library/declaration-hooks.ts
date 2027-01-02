@@ -13,18 +13,25 @@ export const isDeclaration = (file: string): boolean =>
     Arr.some((extension) => Str.endsWith(extension)(file)),
   );
 
+const isEntry = (chunk: Built["chunks"][number]): boolean =>
+  chunk.type === "chunk" && chunk.isEntry;
+
+const pathOf = ({ outDir, fileName }: Built["chunks"][number]): string => `${outDir}/${fileName}`;
+
 const checkBuilt = Effect.fn(function* checkBuilt(
   directory: string,
   chunks: readonly Built["chunks"][number][],
 ) {
   const declarations = pipe(
     chunks,
-    Arr.map(({ outDir, fileName }) => `${outDir}/${fileName}`),
-    Arr.filter(isDeclaration),
+    Arr.filter(({ fileName }) => isDeclaration(fileName)),
   );
   if (Arr.isReadonlyArrayNonEmpty(declarations)) {
     const { brokenDeclarations } = yield* Effect.promise(() => import("./broken-declarations.ts"));
-    yield* brokenDeclarations(directory, declarations);
+    yield* brokenDeclarations(directory, {
+      files: pipe(declarations, Arr.map(pathOf)),
+      entries: pipe(declarations, Arr.filter(isEntry), Arr.map(pathOf)),
+    });
   }
 });
 
