@@ -31,13 +31,36 @@ const ACCEPTED: readonly Readonly<Record<string, string>>[] = [
 ];
 
 /** @hime5 msch.test.shared-tsconfig.reported */
-const REPORTED: readonly Readonly<Record<string, string>>[] = [
-  { "tsconfig.json": '{ "compilerOptions": { "strict": true } }\n' },
+const REPORTED = [
   {
-    "tsconfig.json": '{ "extends": "./tsconfig.base.json" }\n',
-    "tsconfig.base.json": '{ "extends": "./tsconfig.json" }\n',
+    name: "a root tsconfig.json that extends nothing",
+    contents: { "tsconfig.json": '{ "compilerOptions": { "strict": true } }\n' },
+    reported: ["tsconfig.json"],
   },
-  { "libs/kit/tsconfig.json": `{ "extends": "${BASE}" }\n` },
+  {
+    name: "a root tsconfig.json and the file it extends",
+    contents: {
+      "tsconfig.json": '{ "extends": "./tsconfig.base.json" }\n',
+      "tsconfig.base.json": '{ "extends": "./tsconfig.json" }\n',
+    },
+    reported: ["tsconfig.json", "tsconfig.base.json"],
+  },
+  {
+    name: "a missing root tsconfig.json",
+    contents: { "libs/kit/tsconfig.json": `{ "extends": "${BASE}" }\n` },
+    reported: ["tsconfig.json"],
+  },
+  {
+    name: "a file that only workspaces extend",
+    contents: {
+      "tsconfig.json": `{ "extends": "${BASE}", "include": ["*.ts"] }\n`,
+      "tsconfig.base.json": '{ "compilerOptions": { "strict": true } }\n',
+      "apps/site/tsconfig.json": '{ "extends": "../../tsconfig.base" }\n',
+      "libs/kit/tsconfig.json": '{ "extends": "../../tsconfig.base.json" }\n',
+      "libs/alone/tsconfig.json": '{ "compilerOptions": { "strict": true } }\n',
+    },
+    reported: ["tsconfig.base.json"],
+  },
 ];
 
 layer(fixtureLayer)("shared tsconfig", (it) => {
@@ -51,16 +74,12 @@ layer(fixtureLayer)("shared tsconfig", (it) => {
     }),
   );
 
-  it.effect("reports a root tsconfig.json whose extends never lead to the one of msch", () =>
-    Effect.gen(function* reportsUnreached() {
-      const found = yield* Effect.forEach(REPORTED, (contents) => findingsIn(contents), {
-        concurrency: 1,
-      });
-
+  it.effect.each(REPORTED)("reports $name", ({ contents, reported }) =>
+    Effect.map(findingsIn(contents), (found) => {
       expect(found).toStrictEqual(
         pipe(
-          REPORTED,
-          Arr.map(() => ["shared-tsconfig tsconfig.json"]),
+          reported,
+          Arr.map((file) => `shared-tsconfig ${file}`),
         ),
       );
     }),
