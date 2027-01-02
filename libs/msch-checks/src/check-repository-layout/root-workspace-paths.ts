@@ -1,6 +1,14 @@
 import { VITE_CONFIG_FILE } from "@r_masseater/glossary";
 import { positionOf } from "@r_masseater/msch-workspace/text-position";
-import { stringsIn, workspaceDirectories } from "@r_masseater/msch-workspace/workspace";
+import {
+  elementsOf,
+  keyValues,
+  nestedValues,
+  propertyValue,
+  settingsIn,
+  stringsIn,
+  workspaceDirectories,
+} from "@r_masseater/msch-workspace/workspace";
 import type { describeFinding, problemAtPosition } from "@r_masseater/repo-kit/problem";
 import { RepositoryFiles } from "@r_masseater/repo-kit/repository-files";
 import { Array as Arr, Effect, Option, String as Str, pipe } from "effect";
@@ -28,6 +36,29 @@ const HEAD = 1;
 
 /** @hime5 msch.root-workspace-paths.character-width */
 const CHARACTER_WIDTH = 1;
+
+/** @hime5 msch.root-workspace-paths.own-preset-prefix */
+const OWN_PRESET = "local/";
+
+/** @hime5 msch.root-workspace-paths.file-keys */
+const FILE_KEYS: readonly string[] = ["files", "excludeFiles"];
+
+const ruledFiles = (program: unknown): readonly FoundString[] =>
+  pipe(
+    program,
+    keyValues("presets"),
+    Arr.flatMap(settingsIn),
+    Arr.filter(({ name }) => Str.startsWith(OWN_PRESET)(name)),
+    Arr.flatMap(({ value }) => nestedValues(["lint", "overrides"])(value)),
+    Arr.flatMap(elementsOf),
+    Arr.flatMap((override) =>
+      pipe(
+        FILE_KEYS,
+        Arr.flatMap((key) => Option.toArray(propertyValue(key)(override))),
+      ),
+    ),
+    Arr.flatMap(stringsIn),
+  );
 
 const isBoundary = (character: string, allowed: RegExp): boolean =>
   character === "" || !allowed.test(character);
@@ -60,7 +91,7 @@ const problemsIn =
         file,
         ...positionOf(source)(found.start),
         rule: RULE,
-        message: `${directory} is a workspace. The root ${VITE_CONFIG_FILE} holds what applies to every workspace, so move what only ${directory} needs into ${directory}/${VITE_CONFIG_FILE}: its presets, its pack or its tasks. Lint rules stay in the root one, in a preset whose overrides name files by what they are.`,
+        message: `${directory} is a workspace. The root ${VITE_CONFIG_FILE} holds what applies to every workspace, so move what only ${directory} needs into ${directory}/${VITE_CONFIG_FILE}: its presets, its pack or its tasks. Only the lint rules of one workspace stay in the root one, in the overrides of a ${OWN_PRESET} preset.`,
       })),
     );
 
@@ -74,5 +105,13 @@ export const checkRootWorkspacePaths = Effect.fn(function* checkRootWorkspacePat
   }
   const directories = yield* workspaceDirectories(root);
   const parsed = yield* Effect.promise(() => parse(file, source.value, { lang: "ts" }));
-  return pipe(stringsIn(parsed.program), Arr.flatMap(problemsIn(file, source.value, directories)));
+  const ruled = pipe(
+    ruledFiles(parsed.program),
+    Arr.map(({ start }) => start),
+  );
+  return pipe(
+    stringsIn(parsed.program),
+    Arr.filter(({ start }) => !Arr.contains(ruled, start)),
+    Arr.flatMap(problemsIn(file, source.value, directories)),
+  );
 });

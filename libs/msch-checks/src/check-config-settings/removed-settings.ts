@@ -19,7 +19,7 @@ const NO_SUCH_SETTING = "Remove it.";
 
 /** @hime5 msch.removed-settings.fixes */
 const FIXES: Readonly<Record<string, string>> = {
-  lint: 'Rules of this repository live in a preset of the root vite.config.ts: presets: { "local/<name>": definePreset({ reason, parts: { lint: { overrides } } }) }, with definePreset from @r_masseater/msch and files that name what the rule is about.',
+  lint: 'Rules of this repository live in a preset of the root vite.config.ts: presets: { "local/<name>": definePreset({ reason, parts: { lint: { overrides } } }) }, with definePreset from @r_masseater/msch and files that start with the directory of the workspace.',
   oracles: "Write presets: { oracles: true } in the same file.",
   publish:
     'Write presets: { "published-library": { installSize } } in the same file, and "any-owner": true beside it for a package that works for any owner.',
