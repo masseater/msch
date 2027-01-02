@@ -3,7 +3,7 @@ import { exempt } from "@r_masseater/msch-vocabulary";
 import { matcher } from "@r_masseater/quinvaro/glob";
 import { nodeServicesLayer } from "@r_masseater/repo-kit/node-repository-files";
 import { definePreset } from "@r_masseater/vpa-presets";
-import { Array as Arr, Effect, Option, Record as Rec, Schema, pipe } from "effect";
+import { Array as Arr, Effect, FileSystem, Option, Record as Rec, Schema, pipe } from "effect";
 import type { UserConfig } from "vite-plus";
 import { expect } from "vite-plus/test";
 
@@ -34,6 +34,7 @@ const WORKSPACE: WorkspaceSettings = {
   ignoredDirectories: [],
   testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
   tasks: { verify: [], test: [], native: [] },
+  ploverPlugin: Option.none(),
   indexSkill: Option.none(),
   files: ["libs/kit/src/index.ts", "libs/kit/src/generated/table.ts"],
   fallow: [],
@@ -240,7 +241,30 @@ const keepsOwnValues = Effect.gen(function* keepsOwnValues() {
   });
 });
 
+/** @hime5 msch.test.composed-config.lints-plover */
+const lintsPloverSources = Effect.gen(function* lintsPloverSources() {
+  const files = yield* FileSystem.FileSystem;
+  const directory = yield* files.makeTempDirectoryScoped();
+  const plugin = `${directory}/plugin.mjs`;
+  yield* files.writeFileString(plugin, "export default { rules: { gate: {} } };\n");
+  const { lint = {} } = yield* composedConfig({
+    ...FACTS,
+    workspace: Option.some({ ...WORKSPACE, ploverPlugin: Option.some(plugin) }),
+    given: {},
+    keys: Option.none(),
+  });
+
+  expect(lint.jsPlugins).toContainEqual({ name: "plover", specifier: plugin });
+  expect(lint.rules).toMatchObject({ "plover/gate": "error" });
+}).pipe(Effect.scoped);
+
 layer(nodeServicesLayer)("composedConfig", (it) => {
+  it.effect(
+    "lints the sources with the rules of the plover that an app installed",
+    () => lintsPloverSources,
+    TIMEOUT,
+  );
+
   it.effect.each(SETTINGS)("sets %s in %s", setsRule, TIMEOUT);
 
   it.effect(

@@ -55,5 +55,6 @@ export { cratesIn, owningWorkspace } from "./cargo-crates.ts";
 export { crateWorkspaces } from "./crate-workspaces.ts";
 export { namesSkill, pluginsIn } from "./plugins.ts";
 export { indexSkillIn } from "./index-skill.ts";
+export { ploverPluginIn } from "./plover-plugin.ts";
 export { modDirectories } from "./mod-directories.ts";
 export { typeAwareProjects } from "./type-aware-projects.ts";

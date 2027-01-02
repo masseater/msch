@@ -134,6 +134,7 @@ const keepsDotnetStyle = Effect.gen(function* keepsDotnetStyle() {
       ignoredDirectories: [],
       testProjects: [],
       tasks: { verify: [], test: [], native: [] },
+      ploverPlugin: Option.none(),
       indexSkill: Option.none(),
       files: ["apps/mods/.editorconfig", "apps/mods/src/mods.csproj", "apps/web/.editorconfig"],
       fallow: [],

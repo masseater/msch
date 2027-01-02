@@ -73,6 +73,7 @@ const workspaceFixture = (): WorkspaceSettings => ({
   ignoredDirectories: [],
   testProjects: [{ root: "libs/kit", test: { name: "libs/kit" } }],
   tasks: { verify: [], test: [], native: [] },
+  ploverPlugin: Option.none(),
   indexSkill: Option.none(),
   files: [],
   fallow: [],

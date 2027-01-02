@@ -27,6 +27,7 @@ const FACTS: RepositoryFacts = {
     ignoredDirectories: [],
     testProjects: [{ root: "apps/web", test: { name: "apps/web" } }],
     tasks: { verify: [], test: [], native: [] },
+    ploverPlugin: Option.none(),
     indexSkill: Option.none(),
     files: ["libs/kit/src/index.ts"],
     fallow: [],

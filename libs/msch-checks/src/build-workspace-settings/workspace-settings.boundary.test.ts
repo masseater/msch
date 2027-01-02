@@ -1,6 +1,6 @@
 import { layer } from "@effect/vitest";
 import { fixtureLayer, gitRepositoryWith } from "@r_masseater/repo-kit/repository-fixtures";
-import { Effect, Option } from "effect";
+import { Effect, Option, String as Str } from "effect";
 import { expect } from "vite-plus/test";
 
 import { collectWorkspaceSettings } from "./workspace-settings.ts";
@@ -55,6 +55,7 @@ const LITERAL_SETTINGS = {
     },
   ],
   tasks: { verify: [], test: ["own#test"], native: [] },
+  ploverPlugin: Option.none(),
   indexSkill: Option.none(),
   files: [
     "apps/web/package.json",
@@ -78,6 +79,23 @@ const readsLiteralSettings = Effect.gen(function* readsLiteralSettings() {
   });
 
   expect(settings).toStrictEqual(LITERAL_SETTINGS);
+});
+
+/** @hime5 msch.workspace-settings.test.plover-manifest */
+const PLOVER_MANIFEST = `{ "name": "@r_masseater/plover", "exports": { "./oxlint-plugin": "./plugin.mjs" } }`;
+
+/** @hime5 msch.workspace-settings.test.finds-plover */
+const findsPloverPlugin = Effect.gen(function* findsPloverPlugin() {
+  const installed = "apps/web/node_modules/@r_masseater/plover";
+  const settings = yield* settingsOf({
+    ".gitignore": "node_modules/\n",
+    "apps/web/package.json": `{ "name": "web", "dependencies": { "@r_masseater/plover": "1.0.0" } }`,
+    [`${installed}/package.json`]: PLOVER_MANIFEST,
+    [`${installed}/plugin.mjs`]: "export default { rules: {} };\n",
+    "libs/plain/package.json": `{ "name": "plain" }`,
+  });
+
+  expect(Option.exists(settings.ploverPlugin, Str.endsWith(`${installed}/plugin.mjs`))).toBe(true);
 });
 
 /** @hime5 msch.workspace-settings.test.reads-tasks */
@@ -279,4 +297,8 @@ layer(fixtureLayer)("workspace settings", (it) => {
     "lists the directories of the modules that a Claude Code plugin loads",
     () => leavesModsToClaudeCodeTypes,
   );
+});
+
+layer(fixtureLayer)("workspace settings of a plover app", (it) => {
+  it.effect("finds the lint plugin of the plover that an app installed", () => findsPloverPlugin);
 });

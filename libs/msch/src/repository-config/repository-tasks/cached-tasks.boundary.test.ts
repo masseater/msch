@@ -61,6 +61,7 @@ const checksWith = (
         ignoredDirectories,
         testProjects: [],
         tasks: { verify: [], test: [], native: [] },
+        ploverPlugin: Option.none(),
         indexSkill: Option.none(),
         files: [],
         fallow: [],
