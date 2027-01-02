@@ -26,6 +26,9 @@ macro_rules! plugin {
         }
     };
 }
+
+#[r#allow(dead_code)]
+fn raw() {}
 `;
 
 /** @hime5 msch.test.rust-attributes.strict */
@@ -67,6 +70,7 @@ const reportsEveryForm = Effect.gen(function* reportsEveryForm() {
     "rust-lint-attribute libs/app/src/lib.rs:1 allow",
     "rust-lint-attribute libs/app/src/lib.rs:14 allow",
     "rust-lint-attribute libs/app/src/lib.rs:16 expect",
+    "rust-lint-attribute libs/app/src/lib.rs:21 allow",
     "rust-lint-attribute libs/app/src/lib.rs:3 expect",
     "rust-lint-attribute libs/app/src/lib.rs:5 allow",
     "rust-lint-attribute libs/app/src/lib.rs:9 allow",

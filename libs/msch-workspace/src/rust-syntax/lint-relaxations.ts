@@ -1,4 +1,4 @@
-import { Array as Arr, Option, pipe } from "effect";
+import { Array as Arr, Option, String as Str, pipe } from "effect";
 
 import type { readTree } from "#/tree-sitter/index.ts";
 
@@ -35,6 +35,9 @@ const BRACKET = 1;
 /** @hime5 msch.lint-relaxations.count-start */
 const COUNT_START = 1;
 
+/** @hime5 msch.lint-relaxations.raw-prefix */
+const RAW_PREFIX = "r#";
+
 /** @hime5 msch.lint-relaxations.comments */
 const COMMENTS: readonly string[] = ["line_comment", "block_comment"];
 
@@ -67,20 +70,28 @@ const attributesOf = (tokens: SyntaxNode): readonly (readonly SyntaxNode[])[] =>
     Arr.drop(BRACKET),
   );
 
+const nameOf = ({ text }: SyntaxNode): string => {
+  if (Str.startsWith(RAW_PREFIX)(text)) {
+    return Str.slice(RAW_PREFIX.length)(text);
+  }
+  return text;
+};
+
 const relaxationsOf = (attribute: readonly SyntaxNode[]): readonly LintRelaxation[] =>
   pipe(
     Arr.head(attribute),
     Option.map((name): readonly LintRelaxation[] => {
-      if (Arr.contains(RELAXING_LEVELS, name.text)) {
+      const level = nameOf(name);
+      if (Arr.contains(RELAXING_LEVELS, level)) {
         return [
           {
-            level: name.text,
+            level,
             line: name.startPosition.row + COUNT_START,
             column: name.startPosition.column + COUNT_START,
           },
         ];
       }
-      if (name.text !== CONDITIONAL) {
+      if (level !== CONDITIONAL) {
         return [];
       }
       return pipe(
